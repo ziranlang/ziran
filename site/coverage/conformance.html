@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="../assets/coverage.css?v=044f5893b8d1" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
-    <script defer src="../assets/coverage.js?v=d981348f7a7e"></script>
+    <script defer src="../assets/coverage.js?v=ae29956e4f31"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -96,38 +96,45 @@
     <main id="main">
       <nav class="section-nav" aria-label="Coverage reports">
         <a href="/coverage">Overview</a>
-        <a href="/coverage/c">C99</a>
-        <a href="/coverage/java">Java</a>
-        <a href="/coverage/typescript">TypeScript</a>
-        <a href="/coverage/javascript">JavaScript</a>
-        <a href="/coverage/lua">Lua</a>
-        <a href="/coverage/python">Python</a>
-        <a href="/coverage/react">React</a>
-        <a href="/coverage/mui">MUI</a>
-        <a href="/coverage/love">LÖVE</a>
-        <a href="/coverage/libgdx">libGDX</a>
+        <a href="/coverage/re">re</a>
+        <a href="/coverage/marked">Marked</a>
+        <a href="/coverage/commonmark">CommonMark</a>
+        <a href="/coverage/gfm">GFM</a>
+        <a href="/coverage/numpy">NumPy</a>
+        <a href="/coverage/random">random</a>
+        <a href="/coverage/datetime">datetime</a>
+        <a href="/coverage/json">JSON</a>
+        <a href="/coverage/xml">XML</a>
+        <a href="/coverage/csv">CSV</a>
+        <a href="/coverage/tsv">TSV</a>
+        <a href="/coverage/struct">struct</a>
+        <a href="/coverage/gnumeric">Gnumeric XML</a>
+        <a href="/coverage/ods">ODS</a>
+        <a href="/coverage/xlsx">XLSX</a>
+        <a href="/coverage/requests">requests</a>
+        <a href="/coverage/pathlib">pathlib</a>
+        <a href="/coverage/collections">collections</a>
+        <a href="/coverage/itertools">itertools</a>
         <a href="/coverage/three">Three.js</a>
         <a href="/coverage/raylib">raylib</a>
         <a href="/coverage/raygui">raygui</a>
         <a href="/coverage/direct2d">Direct2D</a>
         <a href="/coverage/cui">CUI</a>
-        <a href="/coverage/marked">Marked</a>
         <a href="/coverage/xterm">xterm.js</a>
         <a href="/coverage/tkinter">Tkinter</a>
-        <a href="/coverage/re">re</a>
-        <a href="/coverage/pathlib">pathlib</a>
-        <a href="/coverage/collections">collections</a>
-        <a href="/coverage/datetime">datetime</a>
-        <a href="/coverage/struct">struct</a>
-        <a href="/coverage/itertools">itertools</a>
-        <a href="/coverage/argparse">argparse</a>
-        <a href="/coverage/numpy">NumPy</a>
-        <a href="/coverage/random">random</a>
-        <a href="/coverage/requests">requests</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/libgdx">libGDX</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/mui">MUI</a>
         <a href="/coverage/html">HTML</a>
         <a href="/coverage/css">CSS</a>
-        <a href="/coverage/json">JSON</a>
-        <a href="/coverage/xml">XML</a>
+        <a href="/coverage/c">C99</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/python">Python</a>
+        <a href="/coverage/java">Java</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/argparse">argparse</a>
         <a href="/coverage/android">Android</a>
         <a href="/coverage/linux">Linux</a>
         <a href="/coverage/behavior">Behavior checks</a>
@@ -147,8 +154,8 @@
           <a href="/coverage">feature inventories</a>. The
           <a href="/coverage/behavior">behavior report</a> includes full eligible
           TypeScript results, diagnostic positions and additional runtime profiles.
-          Selected counts show how many eligible cases were tried. An unresolved case
-          has no usable reference result.
+          Untested includes unselected files, excluded files and cases without a usable
+          reference.
         </p>
         <div class="table-wrap">
           <table
@@ -158,21 +165,17 @@
             <thead>
               <tr>
                 <th scope="col">Test profile</th>
-                <th scope="col">Selected / eligible</th>
+                <th scope="col">Total</th>
                 <th scope="col">Passed</th>
-                <th scope="col">Failed</th>
-                <th scope="col">Unresolved</th>
+                <th scope="col">Failing</th>
+                <th scope="col">Untested</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <th scope="row">Test262 · JavaScript</th>
-                <td data-label="Selected / eligible">
-                  <a
-                    href="/coverage/conformance?suite=test262&amp;state=all#conformance-cases"
-                    >256</a
-                  >
-                  / <a href="/coverage/javascript#javascript-features">6,633</a>
+                <td data-label="Total">
+                  <a href="/coverage/javascript#javascript-features">54,293</a>
                 </td>
                 <td data-label="Passed" class="success-count">
                   <a
@@ -180,17 +183,13 @@
                     >256</a
                   >
                 </td>
-                <td data-label="Failed" class="muted">0</td>
-                <td data-label="Unresolved" class="muted">0</td>
+                <td data-label="Failing" class="muted">0</td>
+                <td data-label="Untested" class="uncertain-count">54,037</td>
               </tr>
               <tr>
                 <th scope="row">Microsoft TypeScript</th>
-                <td data-label="Selected / eligible">
-                  <a
-                    href="/coverage/conformance?suite=typescript&amp;state=all#conformance-cases"
-                    >256</a
-                  >
-                  / <a href="/coverage/behavior?suite=ts-corpus#observations">3,195</a>
+                <td data-label="Total">
+                  <a href="/coverage/typescript#typescript-features">5,908</a>
                 </td>
                 <td data-label="Passed" class="success-count">
                   <a
@@ -198,98 +197,68 @@
                     >256</a
                   >
                 </td>
-                <td data-label="Failed" class="muted">0</td>
-                <td data-label="Unresolved" class="muted">0</td>
+                <td data-label="Failing" class="muted">0</td>
+                <td data-label="Untested" class="uncertain-count">5,652</td>
               </tr>
               <tr>
                 <th scope="row">WPT · HTML references</th>
-                <td data-label="Selected / eligible">
-                  <a
-                    href="/coverage/conformance?suite=html&amp;state=all#conformance-cases"
-                    >2,231</a
-                  >
-                  / 2,231
-                </td>
+                <td data-label="Total">17,758</td>
                 <td data-label="Passed" class="success-count">
                   <a
                     href="/coverage/conformance?suite=html&amp;state=pass#conformance-cases"
                     >2,231</a
                   >
                 </td>
-                <td data-label="Failed" class="muted">0</td>
-                <td data-label="Unresolved" class="muted">0</td>
+                <td data-label="Failing" class="muted">0</td>
+                <td data-label="Untested" class="uncertain-count">15,527</td>
               </tr>
               <tr>
                 <th scope="row">WPT · CSS colors</th>
-                <td data-label="Selected / eligible">
-                  <a
-                    href="/coverage/conformance?suite=css&amp;state=all#conformance-cases"
-                    >238</a
-                  >
-                  / 238
-                </td>
+                <td data-label="Total">59,582</td>
                 <td data-label="Passed" class="success-count">
                   <a
                     href="/coverage/conformance?suite=css&amp;state=pass#conformance-cases"
                     >238</a
                   >
                 </td>
-                <td data-label="Failed" class="muted">0</td>
-                <td data-label="Unresolved" class="muted">0</td>
+                <td data-label="Failing" class="muted">0</td>
+                <td data-label="Untested" class="uncertain-count">59,344</td>
               </tr>
               <tr>
                 <th scope="row">Randomized programs</th>
-                <td data-label="Selected / eligible">
-                  <a
-                    href="/coverage/conformance?suite=random&amp;state=all#conformance-cases"
-                    >128</a
-                  >
-                  / 128
-                </td>
+                <td data-label="Total">128</td>
                 <td data-label="Passed" class="success-count">
                   <a
                     href="/coverage/conformance?suite=random&amp;state=pass#conformance-cases"
                     >128</a
                   >
                 </td>
-                <td data-label="Failed" class="muted">0</td>
-                <td data-label="Unresolved" class="muted">0</td>
+                <td data-label="Failing" class="muted">0</td>
+                <td data-label="Untested" class="uncertain-count">0</td>
               </tr>
               <tr>
                 <th scope="row">Feature interactions</th>
-                <td data-label="Selected / eligible">
-                  <a
-                    href="/coverage/conformance?suite=interactions&amp;state=all#conformance-cases"
-                    >16</a
-                  >
-                  / 16
-                </td>
+                <td data-label="Total">16</td>
                 <td data-label="Passed" class="success-count">
                   <a
                     href="/coverage/conformance?suite=interactions&amp;state=pass#conformance-cases"
                     >16</a
                   >
                 </td>
-                <td data-label="Failed" class="muted">0</td>
-                <td data-label="Unresolved" class="muted">0</td>
+                <td data-label="Failing" class="muted">0</td>
+                <td data-label="Untested" class="uncertain-count">0</td>
               </tr>
               <tr>
                 <th scope="row">Invalid TypeScript</th>
-                <td data-label="Selected / eligible">
-                  <a
-                    href="/coverage/conformance?suite=invalid&amp;state=all#conformance-cases"
-                    >8</a
-                  >
-                  / 8
-                </td>
+                <td data-label="Total">8</td>
                 <td data-label="Passed" class="success-count">
                   <a
                     href="/coverage/conformance?suite=invalid&amp;state=pass#conformance-cases"
                     >8</a
                   >
                 </td>
-                <td data-label="Failed" class="muted">0</td>
-                <td data-label="Unresolved" class="muted">0</td>
+                <td data-label="Failing" class="muted">0</td>
+                <td data-label="Untested" class="uncertain-count">0</td>
               </tr>
             </tbody>
           </table>
@@ -306,7 +275,7 @@
               · 54,293 files scanned, 47,660 outside the profile and 6,377 eligible
               files outside this sample.
               <a href="/coverage/javascript#javascript-features"
-                >Inspect the full eligible set.</a
+                >Inspect the full inventory.</a
               >
               The reference uses Node.js 26.15.0 and isolated realms for cross-realm
               tests. Bun 1.4.4 and engine262
@@ -325,8 +294,8 @@
               >
               · 5,695 files scanned, 2,500 outside the profile and 2,939 eligible files
               outside this sample.
-              <a href="/coverage/behavior?suite=ts-corpus#observations"
-                >Inspect the full eligible set.</a
+              <a href="/coverage/typescript#typescript-features"
+                >Inspect the full inventory.</a
               >
               Standalone files are rechecked in strict ESNext mode. Ziran must agree
               with TypeScript 7.0.2 on acceptance or the first error code. The invalid
@@ -337,9 +306,11 @@
                 href="https://github.com/web-platform-tests/wpt/tree/3d7a5a5ccb0373abe7072dab20be08072ac99753"
                 >Web Platform Tests (WPT)</a
               >
-              · Native parsers check decoded text for every named reference and validity
-              in seven CSS color files. 83 color cases also check RGBA channels with a
-              tolerance of one step on the 0–255 scale. Browser layout and CSS
+              · Each HTML and CSS tree file, including support files, counts once as
+              untested. Parser probes count separately and never imply a full WPT file
+              passed. Native parsers check decoded text for every named reference and
+              validity in seven CSS color files. 83 color cases also check RGBA channels
+              with a tolerance of one step on the 0–255 scale. Browser layout and CSS
               serialization are outside this run.
             </li>
             <li>

@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="../assets/coverage.css?v=044f5893b8d1" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
-    <script defer src="../assets/coverage.js?v=d981348f7a7e"></script>
+    <script defer src="../assets/coverage.js?v=ae29956e4f31"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -144,7 +144,7 @@
       <section id="tsv" aria-labelledby="tsv-title">
         <div class="suite-overview">
           <div>
-            <h1 id="tsv-title">IANA TSV selected constraints</h1>
+            <h1 id="tsv-title">IANA TSV rules and checks</h1>
             <p>
               <strong>Stale run · source inputs changed</strong> · 2026-12-16 ·
               <code>3dac826ecbeb</code><br />Compiler hash unavailable · Runner hash
@@ -155,8 +155,7 @@
               <a href="/coverage/method">How to read the evidence</a>
             </p>
             <p>
-              <strong>9 / 9 inventory features exercised.</strong> 9 / 9 cases passed, 0
-              failed.
+              <strong>9 / 16 inventory features passed.</strong> 0 failing · 7 untested.
             </p>
             <nav class="report-links" aria-label="TSV evidence">
               <a href="#tsv-features">Search inventory</a>
@@ -174,6 +173,7 @@
                 behavior earns no standard credit. MIME parameters, encoding and a
                 complete grammar inventory remain unmeasured.
               </p>
+              <p>9 / 9 cases passed, 0 failed.</p>
               <p>TypeScript frontend / frozen C ZX interpreter</p>
               <p class="digest">
                 Frozen compiler SHA-256
@@ -229,7 +229,7 @@
               aria-labelledby="tsv-diagram-title"
             >
               <title id="tsv-diagram-title">
-                Inventory · 9 passed, 0 failing, 0 untested
+                Inventory · 9 passed, 0 failing, 7 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -237,7 +237,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="276.46015 276.46015"
+                stroke-dasharray="155.50884 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -246,10 +246,10 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-276.46015"
+                stroke-dashoffset="-155.50884"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">56.2%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Inventory">
@@ -263,7 +263,7 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >0</strong
+                  ><a href="/coverage/tsv?state=untested#tsv-features">7</a></strong
                 >
               </li>
             </ul>
@@ -313,6 +313,38 @@
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
+              <tr>
+                <th scope="row">Grammar</th>
+                <td data-label="Total">
+                  <a href="/coverage/tsv?state=all&amp;category=Grammar#tsv-features"
+                    >5</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/tsv?state=untested&amp;category=Grammar#tsv-features"
+                    >5</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Media type</th>
+                <td data-label="Total">
+                  <a href="/coverage/tsv?state=all&amp;category=Media+type#tsv-features"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/tsv?state=untested&amp;category=Media+type#tsv-features"
+                    >2</a
+                  >
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -347,7 +379,7 @@
           </ul>
         </details>
         <details id="tsv-features" class="feature-explorer" data-suite="tsv">
-          <summary>Explore all 9 TSV inventory features</summary>
+          <summary>Explore all 16 TSV inventory features</summary>
           <div class="toolbar">
             <label
               >Find a feature<input
@@ -360,13 +392,15 @@
                 <option value="all">All categories</option>
                 <option>Import</option>
                 <option>Export</option>
+                <option>Grammar</option>
+                <option>Media type</option>
               </select></label
             >
             <label
               >Evidence state<select id="tsv-state">
                 <option value="all">All states</option>
-                <option value="pass">Passing cases</option>
-                <option value="fail">Failing cases</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failing</option>
                 <option value="untested">Untested</option>
               </select></label
             >
@@ -588,7 +622,9 @@
               "name": "Quoted tab-delimited dialect",
               "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
               "count": 6,
-              "reason": "Preserved in formats/tsv-dialect.json; not IANA TSV conformance."
+              "reason": "Preserved in formats/tsv-dialect.json; not IANA TSV conformance.",
+              "id": "dialect/0",
+              "category": "Outside standard"
             }
           ],
           "features": [
@@ -597,72 +633,128 @@
               "name": "Name line followed by records · BNF tsv",
               "category": "Import",
               "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "status": "pass",
-              "cases": ["header-and-records"]
+              "cases": ["header-and-records"],
+              "status": "pass"
             },
             {
               "id": "spaces-in-fields",
               "name": "Spaces in names and values · BNF name and field",
               "category": "Import",
               "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "status": "pass",
-              "cases": ["spaces-in-fields"]
+              "cases": ["spaces-in-fields"],
+              "status": "pass"
             },
             {
               "id": "literal-quotes",
               "name": "Literal quotes · BNF field",
               "category": "Import",
               "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "status": "pass",
-              "cases": ["literal-quotes"]
+              "cases": ["literal-quotes"],
+              "status": "pass"
             },
             {
               "id": "doubled-quotes-are-literal",
               "name": "Two literal quotes · BNF field",
               "category": "Import",
               "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "status": "pass",
-              "cases": ["doubled-quotes-are-literal"]
+              "cases": ["doubled-quotes-are-literal"],
+              "status": "pass"
             },
             {
               "id": "quoted-tab-is-not-escape",
               "name": "Tab inside quotes separates fields · BNF record",
               "category": "Import",
               "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "status": "pass",
-              "cases": ["quoted-tab-is-not-escape"]
+              "cases": ["quoted-tab-is-not-escape"],
+              "status": "pass"
             },
             {
               "id": "unequal-field-count",
               "name": "Validate constant tab count · record width",
               "category": "Import",
               "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "status": "pass",
-              "cases": ["unequal-field-count"]
+              "cases": ["unequal-field-count"],
+              "status": "pass"
             },
             {
               "id": "empty-field-outside-bnf",
               "name": "Reject empty fields · BNF field",
               "category": "Import",
               "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "status": "pass",
-              "cases": ["empty-field-outside-bnf"]
+              "cases": ["empty-field-outside-bnf"],
+              "status": "pass"
             },
             {
               "id": "generate-record-lines",
               "name": "Terminate every line · BNF nameline and record",
               "category": "Export",
               "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "status": "pass",
-              "cases": ["generate-record-lines"]
+              "cases": ["generate-record-lines"],
+              "status": "pass"
             },
             {
               "id": "generate-literal-quotes",
               "name": "Write quotes literally · BNF field",
               "category": "Export",
               "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "status": "pass",
-              "cases": ["generate-literal-quotes"]
+              "cases": ["generate-literal-quotes"],
+              "status": "pass"
+            },
+            {
+              "id": "Grammar/field",
+              "name": "field",
+              "category": "Grammar",
+              "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Grammar/name",
+              "name": "name",
+              "category": "Grammar",
+              "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Grammar/nameline",
+              "name": "nameline",
+              "category": "Grammar",
+              "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Grammar/record",
+              "name": "record",
+              "category": "Grammar",
+              "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Grammar/tsv",
+              "name": "tsv",
+              "category": "Grammar",
+              "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Media type/Character Set",
+              "name": "Character Set",
+              "category": "Media type",
+              "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Media type/Encoding Type",
+              "name": "Encoding Type",
+              "category": "Media type",
+              "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
+              "cases": [],
+              "status": "untested"
             }
           ],
           "results": [
@@ -764,13 +856,29 @@
               "failing": 0,
               "untested": 0,
               "tested_percent": 100.0
+            },
+            "Grammar": {
+              "total": 5,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 5,
+              "tested_percent": 0.0
+            },
+            "Media type": {
+              "total": 2,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 2,
+              "tested_percent": 0.0
             }
           },
           "summary": {
-            "features": 9,
+            "features": 16,
             "tested_features": 9,
-            "untested_features": 0,
-            "tested_feature_percent": 100.0,
+            "untested_features": 7,
+            "tested_feature_percent": 56.25,
             "cases": 9,
             "passed": 9,
             "failed": 0,

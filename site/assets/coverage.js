@@ -394,11 +394,9 @@ async function featureExplorer(explorer) {
       const badge = document.createElement("span");
       badge.className = `badge ${feature.status}`;
       badge.textContent = {
-        pass: "Passing cases",
-        fail: "Failing cases",
-        untested: feature.cases.some((id) => cases.get(id)?.status === "unresolved")
-          ? "Unresolved reference"
-          : "Untested"
+        pass: "Passed",
+        fail: "Failing",
+        untested: "Untested"
       }[feature.status];
       evidence.append(badge);
       if (feature.kind) {

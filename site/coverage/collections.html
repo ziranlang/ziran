@@ -15,9 +15,8 @@
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="../assets/coverage.css?v=044f5893b8d1" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
-    <script defer src="../assets/coverage.js?v=d981348f7a7e"></script>
-
-    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer src="../assets/coverage.js?v=ae29956e4f31"></script>
+  <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
@@ -158,8 +157,7 @@
               <a href="/coverage/method">How to read the evidence</a>
             </p>
             <p>
-              <strong>77 / 77 public names exercised.</strong> 80 / 80 cases passed, 0
-              failed.
+              <strong>77 / 159 public names passed.</strong> 0 failing · 82 untested.
             </p>
             <nav class="report-links" aria-label="collections evidence">
               <a href="#collections-features">Search inventory</a>
@@ -176,14 +174,15 @@
               <summary>Measurement details</summary>
               <p>
                 The pinned inventory counts public exports of the listed reference
-                modules and public members of the classes selected in refresh.py.
-                Untested names remain in the denominator. All six languages use the C99
-                modules. Each case compares its normalized output with the reference
-                Python implementation. Only Python also measures a native executable
-                here. Numeric comparisons use the case tolerance, defaulting to 1e-6. A
-                passing row describes its listed inputs, not every method, overload,
-                submodule or binary interface.
+                modules and public members of exported classes and additional classes
+                listed in refresh.py. Untested names remain in the denominator. All six
+                languages use the C99 modules. Each case compares its normalized output
+                with the reference Python implementation. Only Python also measures a
+                native executable here. Numeric comparisons use the case tolerance,
+                defaulting to 1e-6. A passing row describes its listed inputs, not every
+                method, overload, submodule or binary interface.
               </p>
+              <p>80 / 80 cases passed, 0 failed.</p>
 
               <p class="depth-links">
                 <a href="/coverage/collections?depth=single#collections-features"
@@ -288,7 +287,7 @@
               aria-labelledby="collections-diagram-title"
             >
               <title id="collections-diagram-title">
-                Inventory · 77 passed, 0 failing, 0 untested
+                Inventory · 77 passed, 0 failing, 82 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -296,7 +295,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="276.46015 276.46015"
+                stroke-dasharray="133.88322 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -305,10 +304,10 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-276.46015"
+                stroke-dashoffset="-133.88322"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">48.4%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Inventory">
@@ -324,7 +323,9 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >0</strong
+                  ><a href="/coverage/collections?state=untested#collections-features"
+                    >82</a
+                  ></strong
                 >
               </li>
             </ul>
@@ -625,21 +626,21 @@ int main(void) {
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
-                <th scope="row">deque</th>
+                <th scope="row">ChainMap</th>
                 <td data-label="Total">
                   <a
-                    href="/coverage/collections?state=all&amp;category=deque#collections-features"
-                    >15</a
+                    href="/coverage/collections?state=all&amp;category=ChainMap#collections-features"
+                    >13</a
                   >
                 </td>
-                <td data-label="Passing">
-                  <a
-                    href="/coverage/collections?state=pass&amp;category=deque#collections-features"
-                    >15</a
-                  >
-                </td>
+                <td data-label="Passing">0</td>
                 <td data-label="Failing">0</td>
-                <td data-label="Untested">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/collections?state=untested&amp;category=ChainMap#collections-features"
+                    >13</a
+                  >
+                </td>
               </tr>
               <tr>
                 <th scope="row">Counter</th>
@@ -659,6 +660,74 @@ int main(void) {
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
+                <th scope="row">OrderedDict</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/collections?state=all&amp;category=OrderedDict#collections-features"
+                    >12</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/collections?state=pass&amp;category=OrderedDict#collections-features"
+                    >12</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">UserDict</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/collections?state=all&amp;category=UserDict#collections-features"
+                    >11</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/collections?state=untested&amp;category=UserDict#collections-features"
+                    >11</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">UserList</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/collections?state=all&amp;category=UserList#collections-features"
+                    >11</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/collections?state=untested&amp;category=UserList#collections-features"
+                    >11</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">UserString</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/collections?state=all&amp;category=UserString#collections-features"
+                    >47</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/collections?state=untested&amp;category=UserString#collections-features"
+                    >47</a
+                  >
+                </td>
+              </tr>
+              <tr>
                 <th scope="row">defaultdict</th>
                 <td data-label="Total">
                   <a
@@ -676,17 +745,17 @@ int main(void) {
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
-                <th scope="row">OrderedDict</th>
+                <th scope="row">deque</th>
                 <td data-label="Total">
                   <a
-                    href="/coverage/collections?state=all&amp;category=OrderedDict#collections-features"
-                    >12</a
+                    href="/coverage/collections?state=all&amp;category=deque#collections-features"
+                    >15</a
                   >
                 </td>
                 <td data-label="Passing">
                   <a
-                    href="/coverage/collections?state=pass&amp;category=OrderedDict#collections-features"
-                    >12</a
+                    href="/coverage/collections?state=pass&amp;category=deque#collections-features"
+                    >15</a
                   >
                 </td>
                 <td data-label="Failing">0</td>
@@ -837,7 +906,7 @@ int main(void) {
           class="feature-explorer"
           data-suite="collections"
         >
-          <summary>Explore all 77 collections public names</summary>
+          <summary>Explore all 159 collections public names</summary>
           <div class="toolbar">
             <label
               >Find a feature<input
@@ -849,10 +918,14 @@ int main(void) {
               >Category<select id="collections-category">
                 <option value="all">All categories</option>
                 <option>collections</option>
-                <option>deque</option>
+                <option>ChainMap</option>
                 <option>Counter</option>
-                <option>defaultdict</option>
                 <option>OrderedDict</option>
+                <option>UserDict</option>
+                <option>UserList</option>
+                <option>UserString</option>
+                <option>defaultdict</option>
+                <option>deque</option>
                 <option>heapq</option>
                 <option>bisect</option>
               </select></label
@@ -860,8 +933,8 @@ int main(void) {
             <label
               >Evidence state<select id="collections-state">
                 <option value="all">All states</option>
-                <option value="pass">Passing cases</option>
-                <option value="fail">Failing cases</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failing</option>
                 <option value="untested">Untested</option>
               </select></label
             >
@@ -9148,15 +9221,15 @@ int main(void) {
             ]
           },
           "summary": {
-            "features": 77,
+            "features": 159,
             "tested_features": 77,
-            "untested_features": 0,
-            "tested_feature_percent": 100,
+            "untested_features": 82,
+            "tested_feature_percent": 48.43,
             "cases": 80,
             "passed": 80,
             "failed": 0,
             "case_pass_percent": 100,
-            "inventory_complete": true,
+            "inventory_complete": false,
             "backends": {
               "py-zx": {
                 "passed": 80,
@@ -9195,15 +9268,15 @@ int main(void) {
               "passing": 9,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
             },
-            "deque": {
-              "total": 15,
-              "tested": 15,
-              "passing": 15,
+            "ChainMap": {
+              "total": 13,
+              "tested": 0,
+              "passing": 0,
               "failing": 0,
-              "untested": 0,
-              "tested_percent": 100
+              "untested": 13,
+              "tested_percent": 0.0
             },
             "Counter": {
               "total": 15,
@@ -9211,15 +9284,7 @@ int main(void) {
               "passing": 15,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
-            },
-            "defaultdict": {
-              "total": 12,
-              "tested": 12,
-              "passing": 12,
-              "failing": 0,
-              "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
             },
             "OrderedDict": {
               "total": 12,
@@ -9227,7 +9292,47 @@ int main(void) {
               "passing": 12,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
+            },
+            "UserDict": {
+              "total": 11,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 11,
+              "tested_percent": 0.0
+            },
+            "UserList": {
+              "total": 11,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 11,
+              "tested_percent": 0.0
+            },
+            "UserString": {
+              "total": 47,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 47,
+              "tested_percent": 0.0
+            },
+            "defaultdict": {
+              "total": 12,
+              "tested": 12,
+              "passing": 12,
+              "failing": 0,
+              "untested": 0,
+              "tested_percent": 100.0
+            },
+            "deque": {
+              "total": 15,
+              "tested": 15,
+              "passing": 15,
+              "failing": 0,
+              "untested": 0,
+              "tested_percent": 100.0
             },
             "heapq": {
               "total": 8,
@@ -9235,7 +9340,7 @@ int main(void) {
               "passing": 8,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
             },
             "bisect": {
               "total": 6,
@@ -9243,7 +9348,7 @@ int main(void) {
               "passing": 6,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
             }
           },
           "results": [
@@ -10374,625 +10479,1281 @@ int main(void) {
               "name": "ChainMap",
               "category": "collections",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-ChainMap"]
+              "cases": ["collections-ChainMap"],
+              "status": "pass"
             },
             {
               "id": "Counter",
               "name": "Counter",
               "category": "collections",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-counter"]
+              "cases": ["collections-counter"],
+              "status": "pass"
             },
             {
               "id": "OrderedDict",
               "name": "OrderedDict",
               "category": "collections",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-ordered-dict"]
+              "cases": ["collections-ordered-dict"],
+              "status": "pass"
             },
             {
               "id": "UserDict",
               "name": "UserDict",
               "category": "collections",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-UserDict"]
+              "cases": ["collections-UserDict"],
+              "status": "pass"
             },
             {
               "id": "UserList",
               "name": "UserList",
               "category": "collections",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-UserList"]
+              "cases": ["collections-UserList"],
+              "status": "pass"
             },
             {
               "id": "UserString",
               "name": "UserString",
               "category": "collections",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-UserString"]
+              "cases": ["collections-UserString"],
+              "status": "pass"
             },
             {
               "id": "defaultdict",
               "name": "defaultdict",
               "category": "collections",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-defaultdict"]
+              "cases": ["collections-defaultdict"],
+              "status": "pass"
             },
             {
               "id": "deque",
               "name": "deque",
               "category": "collections",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-deque"]
+              "cases": ["collections-deque"],
+              "status": "pass"
             },
             {
               "id": "namedtuple",
               "name": "namedtuple",
               "category": "collections",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-namedtuple"]
+              "cases": ["collections-namedtuple"],
+              "status": "pass"
             },
             {
-              "id": "deque.append",
-              "name": "deque.append",
-              "category": "deque",
+              "id": "ChainMap.clear",
+              "name": "ChainMap.clear",
+              "category": "ChainMap",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-deque-append"]
+              "cases": [],
+              "status": "untested"
             },
             {
-              "id": "deque.appendleft",
-              "name": "deque.appendleft",
-              "category": "deque",
+              "id": "ChainMap.copy",
+              "name": "ChainMap.copy",
+              "category": "ChainMap",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-deque-appendleft"]
+              "cases": [],
+              "status": "untested"
             },
             {
-              "id": "deque.clear",
-              "name": "deque.clear",
-              "category": "deque",
+              "id": "ChainMap.fromkeys",
+              "name": "ChainMap.fromkeys",
+              "category": "ChainMap",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-deque-clear"]
+              "cases": [],
+              "status": "untested"
             },
             {
-              "id": "deque.copy",
-              "name": "deque.copy",
-              "category": "deque",
+              "id": "ChainMap.get",
+              "name": "ChainMap.get",
+              "category": "ChainMap",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-deque-copy"]
+              "cases": [],
+              "status": "untested"
             },
             {
-              "id": "deque.count",
-              "name": "deque.count",
-              "category": "deque",
+              "id": "ChainMap.items",
+              "name": "ChainMap.items",
+              "category": "ChainMap",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-deque-count"]
+              "cases": [],
+              "status": "untested"
             },
             {
-              "id": "deque.extend",
-              "name": "deque.extend",
-              "category": "deque",
+              "id": "ChainMap.keys",
+              "name": "ChainMap.keys",
+              "category": "ChainMap",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-deque-extend"]
+              "cases": [],
+              "status": "untested"
             },
             {
-              "id": "deque.extendleft",
-              "name": "deque.extendleft",
-              "category": "deque",
+              "id": "ChainMap.new_child",
+              "name": "ChainMap.new_child",
+              "category": "ChainMap",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-deque-extendleft"]
+              "cases": [],
+              "status": "untested"
             },
             {
-              "id": "deque.index",
-              "name": "deque.index",
-              "category": "deque",
+              "id": "ChainMap.parents",
+              "name": "ChainMap.parents",
+              "category": "ChainMap",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-deque-index"]
+              "cases": [],
+              "status": "untested"
             },
             {
-              "id": "deque.insert",
-              "name": "deque.insert",
-              "category": "deque",
+              "id": "ChainMap.pop",
+              "name": "ChainMap.pop",
+              "category": "ChainMap",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-deque-insert"]
+              "cases": [],
+              "status": "untested"
             },
             {
-              "id": "deque.maxlen",
-              "name": "deque.maxlen",
-              "category": "deque",
+              "id": "ChainMap.popitem",
+              "name": "ChainMap.popitem",
+              "category": "ChainMap",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-deque-maxlen"]
+              "cases": [],
+              "status": "untested"
             },
             {
-              "id": "deque.pop",
-              "name": "deque.pop",
-              "category": "deque",
+              "id": "ChainMap.setdefault",
+              "name": "ChainMap.setdefault",
+              "category": "ChainMap",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-deque-pop"]
+              "cases": [],
+              "status": "untested"
             },
             {
-              "id": "deque.popleft",
-              "name": "deque.popleft",
-              "category": "deque",
+              "id": "ChainMap.update",
+              "name": "ChainMap.update",
+              "category": "ChainMap",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-deque-popleft"]
+              "cases": [],
+              "status": "untested"
             },
             {
-              "id": "deque.remove",
-              "name": "deque.remove",
-              "category": "deque",
+              "id": "ChainMap.values",
+              "name": "ChainMap.values",
+              "category": "ChainMap",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-deque-remove"]
-            },
-            {
-              "id": "deque.reverse",
-              "name": "deque.reverse",
-              "category": "deque",
-              "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-deque-reverse"]
-            },
-            {
-              "id": "deque.rotate",
-              "name": "deque.rotate",
-              "category": "deque",
-              "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-deque-rotate"]
+              "cases": [],
+              "status": "untested"
             },
             {
               "id": "Counter.clear",
               "name": "Counter.clear",
               "category": "Counter",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-Counter-clear"]
+              "cases": ["collections-Counter-clear"],
+              "status": "pass"
             },
             {
               "id": "Counter.copy",
               "name": "Counter.copy",
               "category": "Counter",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-Counter-copy"]
+              "cases": ["collections-Counter-copy"],
+              "status": "pass"
             },
             {
               "id": "Counter.elements",
               "name": "Counter.elements",
               "category": "Counter",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-Counter-elements"]
+              "cases": ["collections-Counter-elements"],
+              "status": "pass"
             },
             {
               "id": "Counter.fromkeys",
               "name": "Counter.fromkeys",
               "category": "Counter",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-Counter-fromkeys"]
+              "cases": ["collections-Counter-fromkeys"],
+              "status": "pass"
             },
             {
               "id": "Counter.get",
               "name": "Counter.get",
               "category": "Counter",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-Counter-get"]
+              "cases": ["collections-Counter-get"],
+              "status": "pass"
             },
             {
               "id": "Counter.items",
               "name": "Counter.items",
               "category": "Counter",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-Counter-items"]
+              "cases": ["collections-Counter-items"],
+              "status": "pass"
             },
             {
               "id": "Counter.keys",
               "name": "Counter.keys",
               "category": "Counter",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-Counter-keys"]
+              "cases": ["collections-Counter-keys"],
+              "status": "pass"
             },
             {
               "id": "Counter.most_common",
               "name": "Counter.most_common",
               "category": "Counter",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-Counter-most_common"]
+              "cases": ["collections-Counter-most_common"],
+              "status": "pass"
             },
             {
               "id": "Counter.pop",
               "name": "Counter.pop",
               "category": "Counter",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-Counter-pop"]
+              "cases": ["collections-Counter-pop"],
+              "status": "pass"
             },
             {
               "id": "Counter.popitem",
               "name": "Counter.popitem",
               "category": "Counter",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-Counter-popitem"]
+              "cases": ["collections-Counter-popitem"],
+              "status": "pass"
             },
             {
               "id": "Counter.setdefault",
               "name": "Counter.setdefault",
               "category": "Counter",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-Counter-setdefault"]
+              "cases": ["collections-Counter-setdefault"],
+              "status": "pass"
             },
             {
               "id": "Counter.subtract",
               "name": "Counter.subtract",
               "category": "Counter",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-Counter-subtract"]
+              "cases": ["collections-Counter-subtract"],
+              "status": "pass"
             },
             {
               "id": "Counter.total",
               "name": "Counter.total",
               "category": "Counter",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-Counter-total"]
+              "cases": ["collections-Counter-total"],
+              "status": "pass"
             },
             {
               "id": "Counter.update",
               "name": "Counter.update",
               "category": "Counter",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-Counter-update"]
+              "cases": ["collections-Counter-update"],
+              "status": "pass"
             },
             {
               "id": "Counter.values",
               "name": "Counter.values",
               "category": "Counter",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-Counter-values"]
-            },
-            {
-              "id": "defaultdict.clear",
-              "name": "defaultdict.clear",
-              "category": "defaultdict",
-              "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-defaultdict-clear"]
-            },
-            {
-              "id": "defaultdict.copy",
-              "name": "defaultdict.copy",
-              "category": "defaultdict",
-              "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-defaultdict-copy"]
-            },
-            {
-              "id": "defaultdict.default_factory",
-              "name": "defaultdict.default_factory",
-              "category": "defaultdict",
-              "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-defaultdict-default_factory"]
-            },
-            {
-              "id": "defaultdict.fromkeys",
-              "name": "defaultdict.fromkeys",
-              "category": "defaultdict",
-              "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-defaultdict-fromkeys"]
-            },
-            {
-              "id": "defaultdict.get",
-              "name": "defaultdict.get",
-              "category": "defaultdict",
-              "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-defaultdict-get"]
-            },
-            {
-              "id": "defaultdict.items",
-              "name": "defaultdict.items",
-              "category": "defaultdict",
-              "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-defaultdict-items"]
-            },
-            {
-              "id": "defaultdict.keys",
-              "name": "defaultdict.keys",
-              "category": "defaultdict",
-              "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-defaultdict-keys"]
-            },
-            {
-              "id": "defaultdict.pop",
-              "name": "defaultdict.pop",
-              "category": "defaultdict",
-              "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-defaultdict-pop"]
-            },
-            {
-              "id": "defaultdict.popitem",
-              "name": "defaultdict.popitem",
-              "category": "defaultdict",
-              "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-defaultdict-popitem"]
-            },
-            {
-              "id": "defaultdict.setdefault",
-              "name": "defaultdict.setdefault",
-              "category": "defaultdict",
-              "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-defaultdict-setdefault"]
-            },
-            {
-              "id": "defaultdict.update",
-              "name": "defaultdict.update",
-              "category": "defaultdict",
-              "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-defaultdict-update"]
-            },
-            {
-              "id": "defaultdict.values",
-              "name": "defaultdict.values",
-              "category": "defaultdict",
-              "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-defaultdict-values"]
+              "cases": ["collections-Counter-values"],
+              "status": "pass"
             },
             {
               "id": "OrderedDict.clear",
               "name": "OrderedDict.clear",
               "category": "OrderedDict",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-OrderedDict-clear"]
+              "cases": ["collections-OrderedDict-clear"],
+              "status": "pass"
             },
             {
               "id": "OrderedDict.copy",
               "name": "OrderedDict.copy",
               "category": "OrderedDict",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-OrderedDict-copy"]
+              "cases": ["collections-OrderedDict-copy"],
+              "status": "pass"
             },
             {
               "id": "OrderedDict.fromkeys",
               "name": "OrderedDict.fromkeys",
               "category": "OrderedDict",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-OrderedDict-fromkeys"]
+              "cases": ["collections-OrderedDict-fromkeys"],
+              "status": "pass"
             },
             {
               "id": "OrderedDict.get",
               "name": "OrderedDict.get",
               "category": "OrderedDict",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-OrderedDict-get"]
+              "cases": ["collections-OrderedDict-get"],
+              "status": "pass"
             },
             {
               "id": "OrderedDict.items",
               "name": "OrderedDict.items",
               "category": "OrderedDict",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-OrderedDict-items"]
+              "cases": ["collections-OrderedDict-items"],
+              "status": "pass"
             },
             {
               "id": "OrderedDict.keys",
               "name": "OrderedDict.keys",
               "category": "OrderedDict",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-OrderedDict-keys"]
+              "cases": ["collections-OrderedDict-keys"],
+              "status": "pass"
             },
             {
               "id": "OrderedDict.move_to_end",
               "name": "OrderedDict.move_to_end",
               "category": "OrderedDict",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-OrderedDict-move_to_end"]
+              "cases": ["collections-OrderedDict-move_to_end"],
+              "status": "pass"
             },
             {
               "id": "OrderedDict.pop",
               "name": "OrderedDict.pop",
               "category": "OrderedDict",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-OrderedDict-pop"]
+              "cases": ["collections-OrderedDict-pop"],
+              "status": "pass"
             },
             {
               "id": "OrderedDict.popitem",
               "name": "OrderedDict.popitem",
               "category": "OrderedDict",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-OrderedDict-popitem"]
+              "cases": ["collections-OrderedDict-popitem"],
+              "status": "pass"
             },
             {
               "id": "OrderedDict.setdefault",
               "name": "OrderedDict.setdefault",
               "category": "OrderedDict",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-OrderedDict-setdefault"]
+              "cases": ["collections-OrderedDict-setdefault"],
+              "status": "pass"
             },
             {
               "id": "OrderedDict.update",
               "name": "OrderedDict.update",
               "category": "OrderedDict",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-OrderedDict-update"]
+              "cases": ["collections-OrderedDict-update"],
+              "status": "pass"
             },
             {
               "id": "OrderedDict.values",
               "name": "OrderedDict.values",
               "category": "OrderedDict",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-OrderedDict-values"]
+              "cases": ["collections-OrderedDict-values"],
+              "status": "pass"
+            },
+            {
+              "id": "UserDict.clear",
+              "name": "UserDict.clear",
+              "category": "UserDict",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserDict.copy",
+              "name": "UserDict.copy",
+              "category": "UserDict",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserDict.fromkeys",
+              "name": "UserDict.fromkeys",
+              "category": "UserDict",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserDict.get",
+              "name": "UserDict.get",
+              "category": "UserDict",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserDict.items",
+              "name": "UserDict.items",
+              "category": "UserDict",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserDict.keys",
+              "name": "UserDict.keys",
+              "category": "UserDict",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserDict.pop",
+              "name": "UserDict.pop",
+              "category": "UserDict",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserDict.popitem",
+              "name": "UserDict.popitem",
+              "category": "UserDict",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserDict.setdefault",
+              "name": "UserDict.setdefault",
+              "category": "UserDict",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserDict.update",
+              "name": "UserDict.update",
+              "category": "UserDict",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserDict.values",
+              "name": "UserDict.values",
+              "category": "UserDict",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserList.append",
+              "name": "UserList.append",
+              "category": "UserList",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserList.clear",
+              "name": "UserList.clear",
+              "category": "UserList",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserList.copy",
+              "name": "UserList.copy",
+              "category": "UserList",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserList.count",
+              "name": "UserList.count",
+              "category": "UserList",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserList.extend",
+              "name": "UserList.extend",
+              "category": "UserList",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserList.index",
+              "name": "UserList.index",
+              "category": "UserList",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserList.insert",
+              "name": "UserList.insert",
+              "category": "UserList",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserList.pop",
+              "name": "UserList.pop",
+              "category": "UserList",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserList.remove",
+              "name": "UserList.remove",
+              "category": "UserList",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserList.reverse",
+              "name": "UserList.reverse",
+              "category": "UserList",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserList.sort",
+              "name": "UserList.sort",
+              "category": "UserList",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.capitalize",
+              "name": "UserString.capitalize",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.casefold",
+              "name": "UserString.casefold",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.center",
+              "name": "UserString.center",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.count",
+              "name": "UserString.count",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.encode",
+              "name": "UserString.encode",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.endswith",
+              "name": "UserString.endswith",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.expandtabs",
+              "name": "UserString.expandtabs",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.find",
+              "name": "UserString.find",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.format",
+              "name": "UserString.format",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.format_map",
+              "name": "UserString.format_map",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.index",
+              "name": "UserString.index",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.isalnum",
+              "name": "UserString.isalnum",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.isalpha",
+              "name": "UserString.isalpha",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.isascii",
+              "name": "UserString.isascii",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.isdecimal",
+              "name": "UserString.isdecimal",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.isdigit",
+              "name": "UserString.isdigit",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.isidentifier",
+              "name": "UserString.isidentifier",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.islower",
+              "name": "UserString.islower",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.isnumeric",
+              "name": "UserString.isnumeric",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.isprintable",
+              "name": "UserString.isprintable",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.isspace",
+              "name": "UserString.isspace",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.istitle",
+              "name": "UserString.istitle",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.isupper",
+              "name": "UserString.isupper",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.join",
+              "name": "UserString.join",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.ljust",
+              "name": "UserString.ljust",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.lower",
+              "name": "UserString.lower",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.lstrip",
+              "name": "UserString.lstrip",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.maketrans",
+              "name": "UserString.maketrans",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.partition",
+              "name": "UserString.partition",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.removeprefix",
+              "name": "UserString.removeprefix",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.removesuffix",
+              "name": "UserString.removesuffix",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.replace",
+              "name": "UserString.replace",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.rfind",
+              "name": "UserString.rfind",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.rindex",
+              "name": "UserString.rindex",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.rjust",
+              "name": "UserString.rjust",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.rpartition",
+              "name": "UserString.rpartition",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.rsplit",
+              "name": "UserString.rsplit",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.rstrip",
+              "name": "UserString.rstrip",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.split",
+              "name": "UserString.split",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.splitlines",
+              "name": "UserString.splitlines",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.startswith",
+              "name": "UserString.startswith",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.strip",
+              "name": "UserString.strip",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.swapcase",
+              "name": "UserString.swapcase",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.title",
+              "name": "UserString.title",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.translate",
+              "name": "UserString.translate",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.upper",
+              "name": "UserString.upper",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UserString.zfill",
+              "name": "UserString.zfill",
+              "category": "UserString",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "defaultdict.clear",
+              "name": "defaultdict.clear",
+              "category": "defaultdict",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-defaultdict-clear"],
+              "status": "pass"
+            },
+            {
+              "id": "defaultdict.copy",
+              "name": "defaultdict.copy",
+              "category": "defaultdict",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-defaultdict-copy"],
+              "status": "pass"
+            },
+            {
+              "id": "defaultdict.default_factory",
+              "name": "defaultdict.default_factory",
+              "category": "defaultdict",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-defaultdict-default_factory"],
+              "status": "pass"
+            },
+            {
+              "id": "defaultdict.fromkeys",
+              "name": "defaultdict.fromkeys",
+              "category": "defaultdict",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-defaultdict-fromkeys"],
+              "status": "pass"
+            },
+            {
+              "id": "defaultdict.get",
+              "name": "defaultdict.get",
+              "category": "defaultdict",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-defaultdict-get"],
+              "status": "pass"
+            },
+            {
+              "id": "defaultdict.items",
+              "name": "defaultdict.items",
+              "category": "defaultdict",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-defaultdict-items"],
+              "status": "pass"
+            },
+            {
+              "id": "defaultdict.keys",
+              "name": "defaultdict.keys",
+              "category": "defaultdict",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-defaultdict-keys"],
+              "status": "pass"
+            },
+            {
+              "id": "defaultdict.pop",
+              "name": "defaultdict.pop",
+              "category": "defaultdict",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-defaultdict-pop"],
+              "status": "pass"
+            },
+            {
+              "id": "defaultdict.popitem",
+              "name": "defaultdict.popitem",
+              "category": "defaultdict",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-defaultdict-popitem"],
+              "status": "pass"
+            },
+            {
+              "id": "defaultdict.setdefault",
+              "name": "defaultdict.setdefault",
+              "category": "defaultdict",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-defaultdict-setdefault"],
+              "status": "pass"
+            },
+            {
+              "id": "defaultdict.update",
+              "name": "defaultdict.update",
+              "category": "defaultdict",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-defaultdict-update"],
+              "status": "pass"
+            },
+            {
+              "id": "defaultdict.values",
+              "name": "defaultdict.values",
+              "category": "defaultdict",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-defaultdict-values"],
+              "status": "pass"
+            },
+            {
+              "id": "deque.append",
+              "name": "deque.append",
+              "category": "deque",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-deque-append"],
+              "status": "pass"
+            },
+            {
+              "id": "deque.appendleft",
+              "name": "deque.appendleft",
+              "category": "deque",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-deque-appendleft"],
+              "status": "pass"
+            },
+            {
+              "id": "deque.clear",
+              "name": "deque.clear",
+              "category": "deque",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-deque-clear"],
+              "status": "pass"
+            },
+            {
+              "id": "deque.copy",
+              "name": "deque.copy",
+              "category": "deque",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-deque-copy"],
+              "status": "pass"
+            },
+            {
+              "id": "deque.count",
+              "name": "deque.count",
+              "category": "deque",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-deque-count"],
+              "status": "pass"
+            },
+            {
+              "id": "deque.extend",
+              "name": "deque.extend",
+              "category": "deque",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-deque-extend"],
+              "status": "pass"
+            },
+            {
+              "id": "deque.extendleft",
+              "name": "deque.extendleft",
+              "category": "deque",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-deque-extendleft"],
+              "status": "pass"
+            },
+            {
+              "id": "deque.index",
+              "name": "deque.index",
+              "category": "deque",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-deque-index"],
+              "status": "pass"
+            },
+            {
+              "id": "deque.insert",
+              "name": "deque.insert",
+              "category": "deque",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-deque-insert"],
+              "status": "pass"
+            },
+            {
+              "id": "deque.maxlen",
+              "name": "deque.maxlen",
+              "category": "deque",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-deque-maxlen"],
+              "status": "pass"
+            },
+            {
+              "id": "deque.pop",
+              "name": "deque.pop",
+              "category": "deque",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-deque-pop"],
+              "status": "pass"
+            },
+            {
+              "id": "deque.popleft",
+              "name": "deque.popleft",
+              "category": "deque",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-deque-popleft"],
+              "status": "pass"
+            },
+            {
+              "id": "deque.remove",
+              "name": "deque.remove",
+              "category": "deque",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-deque-remove"],
+              "status": "pass"
+            },
+            {
+              "id": "deque.reverse",
+              "name": "deque.reverse",
+              "category": "deque",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-deque-reverse"],
+              "status": "pass"
+            },
+            {
+              "id": "deque.rotate",
+              "name": "deque.rotate",
+              "category": "deque",
+              "url": "https://docs.python.org/3.13/library/collections.html",
+              "cases": ["collections-deque-rotate"],
+              "status": "pass"
             },
             {
               "id": "heapq.heapify",
               "name": "heapq.heapify",
               "category": "heapq",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-heapq"]
+              "cases": ["collections-heapq"],
+              "status": "pass"
             },
             {
               "id": "heapq.heappop",
               "name": "heapq.heappop",
               "category": "heapq",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-heapq-heappop"]
+              "cases": ["collections-heapq-heappop"],
+              "status": "pass"
             },
             {
               "id": "heapq.heappush",
               "name": "heapq.heappush",
               "category": "heapq",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-heapq-heappush"]
+              "cases": ["collections-heapq-heappush"],
+              "status": "pass"
             },
             {
               "id": "heapq.heappushpop",
               "name": "heapq.heappushpop",
               "category": "heapq",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-heapq-heappushpop"]
+              "cases": ["collections-heapq-heappushpop"],
+              "status": "pass"
             },
             {
               "id": "heapq.heapreplace",
               "name": "heapq.heapreplace",
               "category": "heapq",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-heapq-heapreplace"]
+              "cases": ["collections-heapq-heapreplace"],
+              "status": "pass"
             },
             {
               "id": "heapq.merge",
               "name": "heapq.merge",
               "category": "heapq",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
               "cases": [
                 "collections-heapq-merge",
                 "collections-merge-reverse-stable-key"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "heapq.nlargest",
               "name": "heapq.nlargest",
               "category": "heapq",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-heapq-nlargest"]
+              "cases": ["collections-heapq-nlargest"],
+              "status": "pass"
             },
             {
               "id": "heapq.nsmallest",
               "name": "heapq.nsmallest",
               "category": "heapq",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-heapq-nsmallest"]
+              "cases": ["collections-heapq-nsmallest"],
+              "status": "pass"
             },
             {
               "id": "bisect.bisect",
               "name": "bisect.bisect",
               "category": "bisect",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-bisect-bisect"]
+              "cases": ["collections-bisect-bisect"],
+              "status": "pass"
             },
             {
               "id": "bisect.bisect_left",
               "name": "bisect.bisect_left",
               "category": "bisect",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
               "cases": [
                 "collections-bisect-key-on-existing-values",
                 "collections-bisect"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "bisect.bisect_right",
               "name": "bisect.bisect_right",
               "category": "bisect",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
               "cases": [
                 "collections-bisect-upper-bounds",
                 "collections-bisect-bisect_right"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "bisect.insort",
               "name": "bisect.insort",
               "category": "bisect",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-bisect-insort"]
+              "cases": ["collections-bisect-insort"],
+              "status": "pass"
             },
             {
               "id": "bisect.insort_left",
               "name": "bisect.insort_left",
               "category": "bisect",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-bisect-insort_left"]
+              "cases": ["collections-bisect-insort_left"],
+              "status": "pass"
             },
             {
               "id": "bisect.insort_right",
               "name": "bisect.insort_right",
               "category": "bisect",
               "url": "https://docs.python.org/3.13/library/collections.html",
-              "status": "pass",
-              "cases": ["collections-bisect-insort_right"]
+              "cases": ["collections-bisect-insort_right"],
+              "status": "pass"
             }
           ]
         },
@@ -14391,10 +15152,11 @@ int main(void) {
           "single": {
             "title": "with one registered case",
             "indices": [
-              0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
-              21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38,
-              39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56,
-              57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 69, 70, 71, 74, 75, 76
+              0, 1, 2, 3, 4, 5, 6, 7, 8, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33,
+              34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 118, 119, 120,
+              121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135,
+              136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 151,
+              152, 153, 156, 157, 158
             ]
           }
         }

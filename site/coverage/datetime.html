@@ -15,9 +15,8 @@
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="../assets/coverage.css?v=044f5893b8d1" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
-    <script defer src="../assets/coverage.js?v=d981348f7a7e"></script>
-
-    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer src="../assets/coverage.js?v=ae29956e4f31"></script>
+  <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
@@ -158,8 +157,7 @@
               <a href="/coverage/method">How to read the evidence</a>
             </p>
             <p>
-              <strong>99 / 99 public names exercised.</strong> 99 / 99 cases passed, 0
-              failed.
+              <strong>99 / 103 public names passed.</strong> 0 failing · 4 untested.
             </p>
             <nav class="report-links" aria-label="datetime evidence">
               <a href="#datetime-features">Search inventory</a>
@@ -176,14 +174,15 @@
               <summary>Measurement details</summary>
               <p>
                 The pinned inventory counts public exports of the listed reference
-                modules and public members of the classes selected in refresh.py.
-                Untested names remain in the denominator. All six languages use the C99
-                modules. Each case compares its normalized output with the reference
-                Python implementation. Only Python also measures a native executable
-                here. Numeric comparisons use the case tolerance, defaulting to 1e-6. A
-                passing row describes its listed inputs, not every method, overload,
-                submodule or binary interface.
+                modules and public members of exported classes and additional classes
+                listed in refresh.py. Untested names remain in the denominator. All six
+                languages use the C99 modules. Each case compares its normalized output
+                with the reference Python implementation. Only Python also measures a
+                native executable here. Numeric comparisons use the case tolerance,
+                defaulting to 1e-6. A passing row describes its listed inputs, not every
+                method, overload, submodule or binary interface.
               </p>
+              <p>99 / 99 cases passed, 0 failed.</p>
 
               <p class="depth-links">
                 <a href="/coverage/datetime?depth=single#datetime-features"
@@ -288,7 +287,7 @@
               aria-labelledby="datetime-diagram-title"
             >
               <title id="datetime-diagram-title">
-                Inventory · 99 passed, 0 failing, 0 untested
+                Inventory · 99 passed, 0 failing, 4 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -296,7 +295,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="276.46015 276.46015"
+                stroke-dasharray="265.72384 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -305,10 +304,10 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-276.46015"
+                stroke-dashoffset="-265.72384"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">96.1%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Inventory">
@@ -324,7 +323,9 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >0</strong
+                  ><a href="/coverage/datetime?state=untested#datetime-features"
+                    >4</a
+                  ></strong
                 >
               </li>
             </ul>
@@ -663,6 +664,23 @@ int main(void) {
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
+              <tr>
+                <th scope="row">tzinfo</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/datetime?state=all&amp;category=tzinfo#datetime-features"
+                    >4</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/datetime?state=untested&amp;category=tzinfo#datetime-features"
+                    >4</a
+                  >
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -752,7 +770,7 @@ int main(void) {
           </ul>
         </details>
         <details id="datetime-features" class="feature-explorer" data-suite="datetime">
-          <summary>Explore all 99 datetime public names</summary>
+          <summary>Explore all 103 datetime public names</summary>
           <div class="toolbar">
             <label
               >Find a feature<input
@@ -768,13 +786,14 @@ int main(void) {
                 <option>time</option>
                 <option>timedelta</option>
                 <option>timezone</option>
+                <option>tzinfo</option>
               </select></label
             >
             <label
               >Evidence state<select id="datetime-state">
                 <option value="all">All states</option>
-                <option value="pass">Passing cases</option>
-                <option value="fail">Failing cases</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failing</option>
                 <option value="untested">Untested</option>
               </select></label
             >
@@ -8371,15 +8390,15 @@ int main(void) {
             ]
           },
           "summary": {
-            "features": 99,
+            "features": 103,
             "tested_features": 99,
-            "untested_features": 0,
-            "tested_feature_percent": 100,
+            "untested_features": 4,
+            "tested_feature_percent": 96.12,
             "cases": 99,
             "passed": 99,
             "failed": 0,
             "case_pass_percent": 100,
-            "inventory_complete": true,
+            "inventory_complete": false,
             "backends": {
               "py-zx": {
                 "passed": 99,
@@ -8418,7 +8437,7 @@ int main(void) {
               "passing": 49,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
             },
             "date": {
               "total": 20,
@@ -8426,7 +8445,7 @@ int main(void) {
               "passing": 20,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
             },
             "time": {
               "total": 16,
@@ -8434,7 +8453,7 @@ int main(void) {
               "passing": 16,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
             },
             "timedelta": {
               "total": 7,
@@ -8442,7 +8461,7 @@ int main(void) {
               "passing": 7,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
             },
             "timezone": {
               "total": 7,
@@ -8450,7 +8469,15 @@ int main(void) {
               "passing": 7,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
+            },
+            "tzinfo": {
+              "total": 4,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 4,
+              "tested_percent": 0.0
             }
           },
           "results": [
@@ -9847,792 +9874,824 @@ int main(void) {
               "name": "MAXYEAR",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-MAXYEAR"]
+              "cases": ["datetime-MAXYEAR"],
+              "status": "pass"
             },
             {
               "id": "MINYEAR",
               "name": "MINYEAR",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-MINYEAR"]
+              "cases": ["datetime-MINYEAR"],
+              "status": "pass"
             },
             {
               "id": "UTC",
               "name": "UTC",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-UTC"]
+              "cases": ["datetime-UTC"],
+              "status": "pass"
             },
             {
               "id": "date",
               "name": "date",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-date-iso"]
+              "cases": ["datetime-date-iso"],
+              "status": "pass"
             },
             {
               "id": "datetime",
               "name": "datetime",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime"]
+              "cases": ["datetime-datetime"],
+              "status": "pass"
             },
             {
               "id": "time",
               "name": "time",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-time"]
+              "cases": ["datetime-time"],
+              "status": "pass"
             },
             {
               "id": "timedelta",
               "name": "timedelta",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-timedelta"]
+              "cases": ["datetime-timedelta"],
+              "status": "pass"
             },
             {
               "id": "timezone",
               "name": "timezone",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-timezone"]
+              "cases": ["datetime-timezone"],
+              "status": "pass"
             },
             {
               "id": "tzinfo",
               "name": "tzinfo",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-tzinfo"]
+              "cases": ["datetime-tzinfo"],
+              "status": "pass"
             },
             {
               "id": "date.ctime",
               "name": "date.ctime",
               "category": "date",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-date-ctime"]
+              "cases": ["datetime-date-ctime"],
+              "status": "pass"
             },
             {
               "id": "date.day",
               "name": "date.day",
               "category": "date",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-date-day"]
+              "cases": ["datetime-date-day"],
+              "status": "pass"
             },
             {
               "id": "date.fromisocalendar",
               "name": "date.fromisocalendar",
               "category": "date",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-date-fromisocalendar"]
+              "cases": ["datetime-date-fromisocalendar"],
+              "status": "pass"
             },
             {
               "id": "date.fromisoformat",
               "name": "date.fromisoformat",
               "category": "date",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-date-fromisoformat"]
+              "cases": ["datetime-date-fromisoformat"],
+              "status": "pass"
             },
             {
               "id": "date.fromordinal",
               "name": "date.fromordinal",
               "category": "date",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-date-fromordinal"]
+              "cases": ["datetime-date-fromordinal"],
+              "status": "pass"
             },
             {
               "id": "date.fromtimestamp",
               "name": "date.fromtimestamp",
               "category": "date",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-date-fromtimestamp"]
+              "cases": ["datetime-date-fromtimestamp"],
+              "status": "pass"
             },
             {
               "id": "date.isocalendar",
               "name": "date.isocalendar",
               "category": "date",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-date-isocalendar"]
+              "cases": ["datetime-date-isocalendar"],
+              "status": "pass"
             },
             {
               "id": "date.isoformat",
               "name": "date.isoformat",
               "category": "date",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-date-isoformat"]
+              "cases": ["datetime-date-isoformat"],
+              "status": "pass"
             },
             {
               "id": "date.isoweekday",
               "name": "date.isoweekday",
               "category": "date",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-date-isoweekday"]
+              "cases": ["datetime-date-isoweekday"],
+              "status": "pass"
             },
             {
               "id": "date.max",
               "name": "date.max",
               "category": "date",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-date-max"]
+              "cases": ["datetime-date-max"],
+              "status": "pass"
             },
             {
               "id": "date.min",
               "name": "date.min",
               "category": "date",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-date-min"]
+              "cases": ["datetime-date-min"],
+              "status": "pass"
             },
             {
               "id": "date.month",
               "name": "date.month",
               "category": "date",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-date-month"]
+              "cases": ["datetime-date-month"],
+              "status": "pass"
             },
             {
               "id": "date.replace",
               "name": "date.replace",
               "category": "date",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-date-replace"]
+              "cases": ["datetime-date-replace"],
+              "status": "pass"
             },
             {
               "id": "date.resolution",
               "name": "date.resolution",
               "category": "date",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-date-resolution"]
+              "cases": ["datetime-date-resolution"],
+              "status": "pass"
             },
             {
               "id": "date.strftime",
               "name": "date.strftime",
               "category": "date",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-date-strftime"]
+              "cases": ["datetime-date-strftime"],
+              "status": "pass"
             },
             {
               "id": "date.timetuple",
               "name": "date.timetuple",
               "category": "date",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-date-timetuple"]
+              "cases": ["datetime-date-timetuple"],
+              "status": "pass"
             },
             {
               "id": "date.today",
               "name": "date.today",
               "category": "date",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-date-today"]
+              "cases": ["datetime-date-today"],
+              "status": "pass"
             },
             {
               "id": "date.toordinal",
               "name": "date.toordinal",
               "category": "date",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-date-toordinal"]
+              "cases": ["datetime-date-toordinal"],
+              "status": "pass"
             },
             {
               "id": "date.weekday",
               "name": "date.weekday",
               "category": "date",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-date-weekday"]
+              "cases": ["datetime-date-weekday"],
+              "status": "pass"
             },
             {
               "id": "date.year",
               "name": "date.year",
               "category": "date",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-date-year"]
-            },
-            {
-              "id": "time.dst",
-              "name": "time.dst",
-              "category": "time",
-              "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-time-dst"]
-            },
-            {
-              "id": "time.fold",
-              "name": "time.fold",
-              "category": "time",
-              "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-time-fold"]
-            },
-            {
-              "id": "time.fromisoformat",
-              "name": "time.fromisoformat",
-              "category": "time",
-              "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-time-fromisoformat"]
-            },
-            {
-              "id": "time.hour",
-              "name": "time.hour",
-              "category": "time",
-              "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-time-hour"]
-            },
-            {
-              "id": "time.isoformat",
-              "name": "time.isoformat",
-              "category": "time",
-              "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-time-isoformat"]
-            },
-            {
-              "id": "time.max",
-              "name": "time.max",
-              "category": "time",
-              "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-time-max"]
-            },
-            {
-              "id": "time.microsecond",
-              "name": "time.microsecond",
-              "category": "time",
-              "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-time-microsecond"]
-            },
-            {
-              "id": "time.min",
-              "name": "time.min",
-              "category": "time",
-              "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-time-min"]
-            },
-            {
-              "id": "time.minute",
-              "name": "time.minute",
-              "category": "time",
-              "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-time-minute"]
-            },
-            {
-              "id": "time.replace",
-              "name": "time.replace",
-              "category": "time",
-              "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-time-replace"]
-            },
-            {
-              "id": "time.resolution",
-              "name": "time.resolution",
-              "category": "time",
-              "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-time-resolution"]
-            },
-            {
-              "id": "time.second",
-              "name": "time.second",
-              "category": "time",
-              "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-time-second"]
-            },
-            {
-              "id": "time.strftime",
-              "name": "time.strftime",
-              "category": "time",
-              "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-time-strftime"]
-            },
-            {
-              "id": "time.tzinfo",
-              "name": "time.tzinfo",
-              "category": "time",
-              "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-time-tzinfo"]
-            },
-            {
-              "id": "time.tzname",
-              "name": "time.tzname",
-              "category": "time",
-              "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-time-tzname"]
-            },
-            {
-              "id": "time.utcoffset",
-              "name": "time.utcoffset",
-              "category": "time",
-              "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-time-utcoffset"]
+              "cases": ["datetime-date-year"],
+              "status": "pass"
             },
             {
               "id": "datetime.astimezone",
               "name": "datetime.astimezone",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-astimezone"]
+              "cases": ["datetime-datetime-astimezone"],
+              "status": "pass"
             },
             {
               "id": "datetime.combine",
               "name": "datetime.combine",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-combine"]
+              "cases": ["datetime-datetime-combine"],
+              "status": "pass"
             },
             {
               "id": "datetime.ctime",
               "name": "datetime.ctime",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-ctime"]
+              "cases": ["datetime-datetime-ctime"],
+              "status": "pass"
             },
             {
               "id": "datetime.date",
               "name": "datetime.date",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-date"]
+              "cases": ["datetime-datetime-date"],
+              "status": "pass"
             },
             {
               "id": "datetime.day",
               "name": "datetime.day",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-day"]
+              "cases": ["datetime-datetime-day"],
+              "status": "pass"
             },
             {
               "id": "datetime.dst",
               "name": "datetime.dst",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-dst"]
+              "cases": ["datetime-datetime-dst"],
+              "status": "pass"
             },
             {
               "id": "datetime.fold",
               "name": "datetime.fold",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-fold"]
+              "cases": ["datetime-datetime-fold"],
+              "status": "pass"
             },
             {
               "id": "datetime.fromisocalendar",
               "name": "datetime.fromisocalendar",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-fromisocalendar"]
+              "cases": ["datetime-datetime-fromisocalendar"],
+              "status": "pass"
             },
             {
               "id": "datetime.fromisoformat",
               "name": "datetime.fromisoformat",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-fromisoformat"]
+              "cases": ["datetime-fromisoformat"],
+              "status": "pass"
             },
             {
               "id": "datetime.fromordinal",
               "name": "datetime.fromordinal",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-fromordinal"]
+              "cases": ["datetime-datetime-fromordinal"],
+              "status": "pass"
             },
             {
               "id": "datetime.fromtimestamp",
               "name": "datetime.fromtimestamp",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-fromtimestamp"]
+              "cases": ["datetime-datetime-fromtimestamp"],
+              "status": "pass"
             },
             {
               "id": "datetime.hour",
               "name": "datetime.hour",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-hour"]
+              "cases": ["datetime-datetime-hour"],
+              "status": "pass"
             },
             {
               "id": "datetime.isocalendar",
               "name": "datetime.isocalendar",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-isocalendar"]
+              "cases": ["datetime-datetime-isocalendar"],
+              "status": "pass"
             },
             {
               "id": "datetime.isoformat",
               "name": "datetime.isoformat",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-isoformat"]
+              "cases": ["datetime-datetime-isoformat"],
+              "status": "pass"
             },
             {
               "id": "datetime.isoweekday",
               "name": "datetime.isoweekday",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-isoweekday"]
+              "cases": ["datetime-datetime-isoweekday"],
+              "status": "pass"
             },
             {
               "id": "datetime.max",
               "name": "datetime.max",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-max"]
+              "cases": ["datetime-datetime-max"],
+              "status": "pass"
             },
             {
               "id": "datetime.microsecond",
               "name": "datetime.microsecond",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-microsecond"]
+              "cases": ["datetime-datetime-microsecond"],
+              "status": "pass"
             },
             {
               "id": "datetime.min",
               "name": "datetime.min",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-min"]
+              "cases": ["datetime-datetime-min"],
+              "status": "pass"
             },
             {
               "id": "datetime.minute",
               "name": "datetime.minute",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-minute"]
+              "cases": ["datetime-datetime-minute"],
+              "status": "pass"
             },
             {
               "id": "datetime.month",
               "name": "datetime.month",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-month"]
+              "cases": ["datetime-datetime-month"],
+              "status": "pass"
             },
             {
               "id": "datetime.now",
               "name": "datetime.now",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-now"]
+              "cases": ["datetime-datetime-now"],
+              "status": "pass"
             },
             {
               "id": "datetime.replace",
               "name": "datetime.replace",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-replace"]
+              "cases": ["datetime-datetime-replace"],
+              "status": "pass"
             },
             {
               "id": "datetime.resolution",
               "name": "datetime.resolution",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-resolution"]
+              "cases": ["datetime-datetime-resolution"],
+              "status": "pass"
             },
             {
               "id": "datetime.second",
               "name": "datetime.second",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-second"]
+              "cases": ["datetime-datetime-second"],
+              "status": "pass"
             },
             {
               "id": "datetime.strftime",
               "name": "datetime.strftime",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-strftime"]
+              "cases": ["datetime-datetime-strftime"],
+              "status": "pass"
             },
             {
               "id": "datetime.strptime",
               "name": "datetime.strptime",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-strptime"]
+              "cases": ["datetime-strptime"],
+              "status": "pass"
             },
             {
               "id": "datetime.time",
               "name": "datetime.time",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-time"]
+              "cases": ["datetime-datetime-time"],
+              "status": "pass"
             },
             {
               "id": "datetime.timestamp",
               "name": "datetime.timestamp",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-timestamp"]
+              "cases": ["datetime-datetime-timestamp"],
+              "status": "pass"
             },
             {
               "id": "datetime.timetuple",
               "name": "datetime.timetuple",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-timetuple"]
+              "cases": ["datetime-datetime-timetuple"],
+              "status": "pass"
             },
             {
               "id": "datetime.timetz",
               "name": "datetime.timetz",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-timetz"]
+              "cases": ["datetime-datetime-timetz"],
+              "status": "pass"
             },
             {
               "id": "datetime.today",
               "name": "datetime.today",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-today"]
+              "cases": ["datetime-datetime-today"],
+              "status": "pass"
             },
             {
               "id": "datetime.toordinal",
               "name": "datetime.toordinal",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-toordinal"]
+              "cases": ["datetime-datetime-toordinal"],
+              "status": "pass"
             },
             {
               "id": "datetime.tzinfo",
               "name": "datetime.tzinfo",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-tzinfo"]
+              "cases": ["datetime-datetime-tzinfo"],
+              "status": "pass"
             },
             {
               "id": "datetime.tzname",
               "name": "datetime.tzname",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-tzname"]
+              "cases": ["datetime-datetime-tzname"],
+              "status": "pass"
             },
             {
               "id": "datetime.utcfromtimestamp",
               "name": "datetime.utcfromtimestamp",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-utcfromtimestamp"]
+              "cases": ["datetime-datetime-utcfromtimestamp"],
+              "status": "pass"
             },
             {
               "id": "datetime.utcnow",
               "name": "datetime.utcnow",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-utcnow"]
+              "cases": ["datetime-datetime-utcnow"],
+              "status": "pass"
             },
             {
               "id": "datetime.utcoffset",
               "name": "datetime.utcoffset",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-utcoffset"]
+              "cases": ["datetime-datetime-utcoffset"],
+              "status": "pass"
             },
             {
               "id": "datetime.utctimetuple",
               "name": "datetime.utctimetuple",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-utctimetuple"]
+              "cases": ["datetime-datetime-utctimetuple"],
+              "status": "pass"
             },
             {
               "id": "datetime.weekday",
               "name": "datetime.weekday",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-weekday"]
+              "cases": ["datetime-datetime-weekday"],
+              "status": "pass"
             },
             {
               "id": "datetime.year",
               "name": "datetime.year",
               "category": "datetime",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-datetime-year"]
+              "cases": ["datetime-datetime-year"],
+              "status": "pass"
+            },
+            {
+              "id": "time.dst",
+              "name": "time.dst",
+              "category": "time",
+              "url": "https://docs.python.org/3.13/library/datetime.html",
+              "cases": ["datetime-time-dst"],
+              "status": "pass"
+            },
+            {
+              "id": "time.fold",
+              "name": "time.fold",
+              "category": "time",
+              "url": "https://docs.python.org/3.13/library/datetime.html",
+              "cases": ["datetime-time-fold"],
+              "status": "pass"
+            },
+            {
+              "id": "time.fromisoformat",
+              "name": "time.fromisoformat",
+              "category": "time",
+              "url": "https://docs.python.org/3.13/library/datetime.html",
+              "cases": ["datetime-time-fromisoformat"],
+              "status": "pass"
+            },
+            {
+              "id": "time.hour",
+              "name": "time.hour",
+              "category": "time",
+              "url": "https://docs.python.org/3.13/library/datetime.html",
+              "cases": ["datetime-time-hour"],
+              "status": "pass"
+            },
+            {
+              "id": "time.isoformat",
+              "name": "time.isoformat",
+              "category": "time",
+              "url": "https://docs.python.org/3.13/library/datetime.html",
+              "cases": ["datetime-time-isoformat"],
+              "status": "pass"
+            },
+            {
+              "id": "time.max",
+              "name": "time.max",
+              "category": "time",
+              "url": "https://docs.python.org/3.13/library/datetime.html",
+              "cases": ["datetime-time-max"],
+              "status": "pass"
+            },
+            {
+              "id": "time.microsecond",
+              "name": "time.microsecond",
+              "category": "time",
+              "url": "https://docs.python.org/3.13/library/datetime.html",
+              "cases": ["datetime-time-microsecond"],
+              "status": "pass"
+            },
+            {
+              "id": "time.min",
+              "name": "time.min",
+              "category": "time",
+              "url": "https://docs.python.org/3.13/library/datetime.html",
+              "cases": ["datetime-time-min"],
+              "status": "pass"
+            },
+            {
+              "id": "time.minute",
+              "name": "time.minute",
+              "category": "time",
+              "url": "https://docs.python.org/3.13/library/datetime.html",
+              "cases": ["datetime-time-minute"],
+              "status": "pass"
+            },
+            {
+              "id": "time.replace",
+              "name": "time.replace",
+              "category": "time",
+              "url": "https://docs.python.org/3.13/library/datetime.html",
+              "cases": ["datetime-time-replace"],
+              "status": "pass"
+            },
+            {
+              "id": "time.resolution",
+              "name": "time.resolution",
+              "category": "time",
+              "url": "https://docs.python.org/3.13/library/datetime.html",
+              "cases": ["datetime-time-resolution"],
+              "status": "pass"
+            },
+            {
+              "id": "time.second",
+              "name": "time.second",
+              "category": "time",
+              "url": "https://docs.python.org/3.13/library/datetime.html",
+              "cases": ["datetime-time-second"],
+              "status": "pass"
+            },
+            {
+              "id": "time.strftime",
+              "name": "time.strftime",
+              "category": "time",
+              "url": "https://docs.python.org/3.13/library/datetime.html",
+              "cases": ["datetime-time-strftime"],
+              "status": "pass"
+            },
+            {
+              "id": "time.tzinfo",
+              "name": "time.tzinfo",
+              "category": "time",
+              "url": "https://docs.python.org/3.13/library/datetime.html",
+              "cases": ["datetime-time-tzinfo"],
+              "status": "pass"
+            },
+            {
+              "id": "time.tzname",
+              "name": "time.tzname",
+              "category": "time",
+              "url": "https://docs.python.org/3.13/library/datetime.html",
+              "cases": ["datetime-time-tzname"],
+              "status": "pass"
+            },
+            {
+              "id": "time.utcoffset",
+              "name": "time.utcoffset",
+              "category": "time",
+              "url": "https://docs.python.org/3.13/library/datetime.html",
+              "cases": ["datetime-time-utcoffset"],
+              "status": "pass"
             },
             {
               "id": "timedelta.days",
               "name": "timedelta.days",
               "category": "timedelta",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-timedelta-days"]
+              "cases": ["datetime-timedelta-days"],
+              "status": "pass"
             },
             {
               "id": "timedelta.max",
               "name": "timedelta.max",
               "category": "timedelta",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-timedelta-max"]
+              "cases": ["datetime-timedelta-max"],
+              "status": "pass"
             },
             {
               "id": "timedelta.microseconds",
               "name": "timedelta.microseconds",
               "category": "timedelta",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-timedelta-microseconds"]
+              "cases": ["datetime-timedelta-microseconds"],
+              "status": "pass"
             },
             {
               "id": "timedelta.min",
               "name": "timedelta.min",
               "category": "timedelta",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-timedelta-min"]
+              "cases": ["datetime-timedelta-min"],
+              "status": "pass"
             },
             {
               "id": "timedelta.resolution",
               "name": "timedelta.resolution",
               "category": "timedelta",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-timedelta-resolution"]
+              "cases": ["datetime-timedelta-resolution"],
+              "status": "pass"
             },
             {
               "id": "timedelta.seconds",
               "name": "timedelta.seconds",
               "category": "timedelta",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-timedelta-seconds"]
+              "cases": ["datetime-timedelta-seconds"],
+              "status": "pass"
             },
             {
               "id": "timedelta.total_seconds",
               "name": "timedelta.total_seconds",
               "category": "timedelta",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-timedelta-total_seconds"]
+              "cases": ["datetime-timedelta-total_seconds"],
+              "status": "pass"
             },
             {
               "id": "timezone.dst",
               "name": "timezone.dst",
               "category": "timezone",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-timezone-dst"]
+              "cases": ["datetime-timezone-dst"],
+              "status": "pass"
             },
             {
               "id": "timezone.fromutc",
               "name": "timezone.fromutc",
               "category": "timezone",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-timezone-fromutc"]
+              "cases": ["datetime-timezone-fromutc"],
+              "status": "pass"
             },
             {
               "id": "timezone.max",
               "name": "timezone.max",
               "category": "timezone",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-timezone-max"]
+              "cases": ["datetime-timezone-max"],
+              "status": "pass"
             },
             {
               "id": "timezone.min",
               "name": "timezone.min",
               "category": "timezone",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-timezone-min"]
+              "cases": ["datetime-timezone-min"],
+              "status": "pass"
             },
             {
               "id": "timezone.tzname",
               "name": "timezone.tzname",
               "category": "timezone",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-timezone-tzname"]
+              "cases": ["datetime-timezone-tzname"],
+              "status": "pass"
             },
             {
               "id": "timezone.utc",
               "name": "timezone.utc",
               "category": "timezone",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-timezone-utc"]
+              "cases": ["datetime-timezone-utc"],
+              "status": "pass"
             },
             {
               "id": "timezone.utcoffset",
               "name": "timezone.utcoffset",
               "category": "timezone",
               "url": "https://docs.python.org/3.13/library/datetime.html",
-              "status": "pass",
-              "cases": ["datetime-timezone-utcoffset"]
+              "cases": ["datetime-timezone-utcoffset"],
+              "status": "pass"
+            },
+            {
+              "id": "tzinfo.dst",
+              "name": "tzinfo.dst",
+              "category": "tzinfo",
+              "url": "https://docs.python.org/3.13/library/datetime.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "tzinfo.fromutc",
+              "name": "tzinfo.fromutc",
+              "category": "tzinfo",
+              "url": "https://docs.python.org/3.13/library/datetime.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "tzinfo.tzname",
+              "name": "tzinfo.tzname",
+              "category": "tzinfo",
+              "url": "https://docs.python.org/3.13/library/datetime.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "tzinfo.utcoffset",
+              "name": "tzinfo.utcoffset",
+              "category": "tzinfo",
+              "url": "https://docs.python.org/3.13/library/datetime.html",
+              "cases": [],
+              "status": "untested"
             }
           ]
         },

@@ -15,9 +15,8 @@
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="../assets/coverage.css?v=044f5893b8d1" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
-    <script defer src="../assets/coverage.js?v=d981348f7a7e"></script>
-
-    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer src="../assets/coverage.js?v=ae29956e4f31"></script>
+  <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
@@ -158,8 +157,7 @@
               <a href="/coverage/method">How to read the evidence</a>
             </p>
             <p>
-              <strong>138 / 138 public names exercised.</strong> 148 / 148 cases passed,
-              0 failed.
+              <strong>138 / 321 public names passed.</strong> 0 failing · 183 untested.
             </p>
             <nav class="report-links" aria-label="pathlib evidence">
               <a href="#pathlib-features">Search inventory</a>
@@ -176,14 +174,15 @@
               <summary>Measurement details</summary>
               <p>
                 The pinned inventory counts public exports of the listed reference
-                modules and public members of the classes selected in refresh.py.
-                Untested names remain in the denominator. All six languages use the C99
-                modules. Each case compares its normalized output with the reference
-                Python implementation. Only Python also measures a native executable
-                here. Numeric comparisons use the case tolerance, defaulting to 1e-6. A
-                passing row describes its listed inputs, not every method, overload,
-                submodule or binary interface.
+                modules and public members of exported classes and additional classes
+                listed in refresh.py. Untested names remain in the denominator. All six
+                languages use the C99 modules. Each case compares its normalized output
+                with the reference Python implementation. Only Python also measures a
+                native executable here. Numeric comparisons use the case tolerance,
+                defaulting to 1e-6. A passing row describes its listed inputs, not every
+                method, overload, submodule or binary interface.
               </p>
+              <p>148 / 148 cases passed, 0 failed.</p>
 
               <p class="depth-links">
                 <a href="/coverage/pathlib?depth=single#pathlib-features"
@@ -288,7 +287,7 @@
               aria-labelledby="pathlib-diagram-title"
             >
               <title id="pathlib-diagram-title">
-                Inventory · 138 passed, 0 failing, 0 untested
+                Inventory · 138 passed, 0 failing, 183 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -296,7 +295,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="276.46015 276.46015"
+                stroke-dasharray="118.85203 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -305,10 +304,10 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-276.46015"
+                stroke-dashoffset="-118.85203"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">43%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Inventory">
@@ -324,7 +323,9 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >0</strong
+                  ><a href="/coverage/pathlib?state=untested#pathlib-features"
+                    >183</a
+                  ></strong
                 >
               </li>
             </ul>
@@ -615,6 +616,40 @@ int main(void) {
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
+                <th scope="row">PosixPath</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pathlib?state=all&amp;category=PosixPath#pathlib-features"
+                    >65</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pathlib?state=untested&amp;category=PosixPath#pathlib-features"
+                    >65</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">PurePath</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pathlib?state=all&amp;category=PurePath#pathlib-features"
+                    >24</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pathlib?state=untested&amp;category=PurePath#pathlib-features"
+                    >24</a
+                  >
+                </td>
+              </tr>
+              <tr>
                 <th scope="row">PurePosixPath</th>
                 <td data-label="Total">
                   <a
@@ -630,6 +665,57 @@ int main(void) {
                 </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">PureWindowsPath</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pathlib?state=all&amp;category=PureWindowsPath#pathlib-features"
+                    >25</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pathlib?state=untested&amp;category=PureWindowsPath#pathlib-features"
+                    >25</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">UnsupportedOperation</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pathlib?state=all&amp;category=UnsupportedOperation#pathlib-features"
+                    >3</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pathlib?state=untested&amp;category=UnsupportedOperation#pathlib-features"
+                    >3</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">WindowsPath</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pathlib?state=all&amp;category=WindowsPath#pathlib-features"
+                    >66</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pathlib?state=untested&amp;category=WindowsPath#pathlib-features"
+                    >66</a
+                  >
+                </td>
               </tr>
               <tr>
                 <th scope="row">
@@ -742,7 +828,7 @@ int main(void) {
           </ul>
         </details>
         <details id="pathlib-features" class="feature-explorer" data-suite="pathlib">
-          <summary>Explore all 138 pathlib public names</summary>
+          <summary>Explore all 321 pathlib public names</summary>
           <div class="toolbar">
             <label
               >Find a feature<input
@@ -755,15 +841,20 @@ int main(void) {
                 <option value="all">All categories</option>
                 <option>pathlib</option>
                 <option>Path</option>
+                <option>PosixPath</option>
+                <option>PurePath</option>
                 <option>PurePosixPath</option>
+                <option>PureWindowsPath</option>
+                <option>UnsupportedOperation</option>
+                <option>WindowsPath</option>
                 <option>posixpath</option>
               </select></label
             >
             <label
               >Evidence state<select id="pathlib-state">
                 <option value="all">All states</option>
-                <option value="pass">Passing cases</option>
-                <option value="fail">Failing cases</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failing</option>
                 <option value="untested">Untested</option>
               </select></label
             >
@@ -8518,15 +8609,15 @@ int main(void) {
             ]
           },
           "summary": {
-            "features": 138,
+            "features": 321,
             "tested_features": 138,
-            "untested_features": 0,
-            "tested_feature_percent": 100,
+            "untested_features": 183,
+            "tested_feature_percent": 42.99,
             "cases": 148,
             "passed": 148,
             "failed": 0,
             "case_pass_percent": 100,
-            "inventory_complete": true,
+            "inventory_complete": false,
             "backends": {
               "py-zx": {
                 "passed": 148,
@@ -8565,7 +8656,7 @@ int main(void) {
               "passing": 7,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
             },
             "Path": {
               "total": 65,
@@ -8573,7 +8664,23 @@ int main(void) {
               "passing": 65,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
+            },
+            "PosixPath": {
+              "total": 65,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 65,
+              "tested_percent": 0.0
+            },
+            "PurePath": {
+              "total": 24,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 24,
+              "tested_percent": 0.0
             },
             "PurePosixPath": {
               "total": 24,
@@ -8581,7 +8688,31 @@ int main(void) {
               "passing": 24,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
+            },
+            "PureWindowsPath": {
+              "total": 25,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 25,
+              "tested_percent": 0.0
+            },
+            "UnsupportedOperation": {
+              "total": 3,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 3,
+              "tested_percent": 0.0
+            },
+            "WindowsPath": {
+              "total": 66,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 66,
+              "tested_percent": 0.0
             },
             "posixpath": {
               "total": 42,
@@ -8589,7 +8720,7 @@ int main(void) {
               "passing": 42,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
             }
           },
           "results": [
@@ -10672,1107 +10803,2571 @@ int main(void) {
               "name": "Path",
               "category": "pathlib",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-path-ctor"]
+              "cases": ["pathlib-path-ctor"],
+              "status": "pass"
             },
             {
               "id": "PosixPath",
               "name": "PosixPath",
               "category": "pathlib",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PosixPath"]
+              "cases": ["pathlib-PosixPath"],
+              "status": "pass"
             },
             {
               "id": "PurePath",
               "name": "PurePath",
               "category": "pathlib",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePath"]
+              "cases": ["pathlib-PurePath"],
+              "status": "pass"
             },
             {
               "id": "PurePosixPath",
               "name": "PurePosixPath",
               "category": "pathlib",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath"]
+              "cases": ["pathlib-PurePosixPath"],
+              "status": "pass"
             },
             {
               "id": "PureWindowsPath",
               "name": "PureWindowsPath",
               "category": "pathlib",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PureWindowsPath"]
+              "cases": ["pathlib-PureWindowsPath"],
+              "status": "pass"
             },
             {
               "id": "UnsupportedOperation",
               "name": "UnsupportedOperation",
               "category": "pathlib",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-UnsupportedOperation"]
+              "cases": ["pathlib-UnsupportedOperation"],
+              "status": "pass"
             },
             {
               "id": "WindowsPath",
               "name": "WindowsPath",
               "category": "pathlib",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-WindowsPath-error"]
+              "cases": ["pathlib-WindowsPath-error"],
+              "status": "pass"
             },
             {
               "id": "Path.absolute",
               "name": "Path.absolute",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-absolute"]
+              "cases": ["pathlib-Path-absolute"],
+              "status": "pass"
             },
             {
               "id": "Path.anchor",
               "name": "Path.anchor",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-anchor"]
+              "cases": ["pathlib-Path-anchor"],
+              "status": "pass"
             },
             {
               "id": "Path.as_posix",
               "name": "Path.as_posix",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-as_posix"]
+              "cases": ["pathlib-Path-as_posix"],
+              "status": "pass"
             },
             {
               "id": "Path.as_uri",
               "name": "Path.as_uri",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-as_uri-error", "pathlib-Path-as_uri"]
+              "cases": ["pathlib-Path-as_uri-error", "pathlib-Path-as_uri"],
+              "status": "pass"
             },
             {
               "id": "Path.chmod",
               "name": "Path.chmod",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-chmod"]
+              "cases": ["pathlib-Path-chmod"],
+              "status": "pass"
             },
             {
               "id": "Path.cwd",
               "name": "Path.cwd",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-cwd"]
+              "cases": ["pathlib-Path-cwd"],
+              "status": "pass"
             },
             {
               "id": "Path.drive",
               "name": "Path.drive",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-drive"]
+              "cases": ["pathlib-Path-drive"],
+              "status": "pass"
             },
             {
               "id": "Path.exists",
               "name": "Path.exists",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-exists"]
+              "cases": ["pathlib-Path-exists"],
+              "status": "pass"
             },
             {
               "id": "Path.expanduser",
               "name": "Path.expanduser",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-expanduser"]
+              "cases": ["pathlib-Path-expanduser"],
+              "status": "pass"
             },
             {
               "id": "Path.from_uri",
               "name": "Path.from_uri",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-from_uri"]
+              "cases": ["pathlib-Path-from_uri"],
+              "status": "pass"
             },
             {
               "id": "Path.full_match",
               "name": "Path.full_match",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-full_match"]
+              "cases": ["pathlib-Path-full_match"],
+              "status": "pass"
             },
             {
               "id": "Path.glob",
               "name": "Path.glob",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
               "cases": [
                 "pathlib-Path-glob",
                 "pathlib-glob-directory-and-case-selection"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "Path.group",
               "name": "Path.group",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-group"]
+              "cases": ["pathlib-Path-group"],
+              "status": "pass"
             },
             {
               "id": "Path.hardlink_to",
               "name": "Path.hardlink_to",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-hardlink_to"]
+              "cases": ["pathlib-Path-hardlink_to"],
+              "status": "pass"
             },
             {
               "id": "Path.home",
               "name": "Path.home",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-home"]
+              "cases": ["pathlib-Path-home"],
+              "status": "pass"
             },
             {
               "id": "Path.is_absolute",
               "name": "Path.is_absolute",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-is_absolute"]
+              "cases": ["pathlib-Path-is_absolute"],
+              "status": "pass"
             },
             {
               "id": "Path.is_block_device",
               "name": "Path.is_block_device",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-is_block_device"]
+              "cases": ["pathlib-Path-is_block_device"],
+              "status": "pass"
             },
             {
               "id": "Path.is_char_device",
               "name": "Path.is_char_device",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-is_char_device"]
+              "cases": ["pathlib-Path-is_char_device"],
+              "status": "pass"
             },
             {
               "id": "Path.is_dir",
               "name": "Path.is_dir",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-is_dir"]
+              "cases": ["pathlib-Path-is_dir"],
+              "status": "pass"
             },
             {
               "id": "Path.is_fifo",
               "name": "Path.is_fifo",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-is_fifo"]
+              "cases": ["pathlib-Path-is_fifo"],
+              "status": "pass"
             },
             {
               "id": "Path.is_file",
               "name": "Path.is_file",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-is_file"]
+              "cases": ["pathlib-Path-is_file"],
+              "status": "pass"
             },
             {
               "id": "Path.is_junction",
               "name": "Path.is_junction",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-is_junction"]
+              "cases": ["pathlib-Path-is_junction"],
+              "status": "pass"
             },
             {
               "id": "Path.is_mount",
               "name": "Path.is_mount",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-is_mount"]
+              "cases": ["pathlib-Path-is_mount"],
+              "status": "pass"
             },
             {
               "id": "Path.is_relative_to",
               "name": "Path.is_relative_to",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-is_relative_to"]
+              "cases": ["pathlib-Path-is_relative_to"],
+              "status": "pass"
             },
             {
               "id": "Path.is_reserved",
               "name": "Path.is_reserved",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-is_reserved"]
+              "cases": ["pathlib-Path-is_reserved"],
+              "status": "pass"
             },
             {
               "id": "Path.is_socket",
               "name": "Path.is_socket",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-is_socket"]
+              "cases": ["pathlib-Path-is_socket"],
+              "status": "pass"
             },
             {
               "id": "Path.is_symlink",
               "name": "Path.is_symlink",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-is_symlink"]
+              "cases": ["pathlib-Path-is_symlink"],
+              "status": "pass"
             },
             {
               "id": "Path.iterdir",
               "name": "Path.iterdir",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-iterdir"]
+              "cases": ["pathlib-Path-iterdir"],
+              "status": "pass"
             },
             {
               "id": "Path.joinpath",
               "name": "Path.joinpath",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-joinpath"]
+              "cases": ["pathlib-joinpath"],
+              "status": "pass"
             },
             {
               "id": "Path.lchmod",
               "name": "Path.lchmod",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-lchmod"]
+              "cases": ["pathlib-Path-lchmod"],
+              "status": "pass"
             },
             {
               "id": "Path.lstat",
               "name": "Path.lstat",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-lstat"]
+              "cases": ["pathlib-Path-lstat"],
+              "status": "pass"
             },
             {
               "id": "Path.match",
               "name": "Path.match",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-match"]
+              "cases": ["pathlib-match"],
+              "status": "pass"
             },
             {
               "id": "Path.mkdir",
               "name": "Path.mkdir",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-mkdir-error", "pathlib-Path-mkdir"]
+              "cases": ["pathlib-Path-mkdir-error", "pathlib-Path-mkdir"],
+              "status": "pass"
             },
             {
               "id": "Path.name",
               "name": "Path.name",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-name-stem-suffix"]
+              "cases": ["pathlib-name-stem-suffix"],
+              "status": "pass"
             },
             {
               "id": "Path.open",
               "name": "Path.open",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-open", "pathlib-open-across-replace"]
+              "cases": ["pathlib-Path-open", "pathlib-open-across-replace"],
+              "status": "pass"
             },
             {
               "id": "Path.owner",
               "name": "Path.owner",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-owner"]
+              "cases": ["pathlib-Path-owner"],
+              "status": "pass"
             },
             {
               "id": "Path.parent",
               "name": "Path.parent",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-parts-parent"]
+              "cases": ["pathlib-parts-parent"],
+              "status": "pass"
             },
             {
               "id": "Path.parents",
               "name": "Path.parents",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-parents"]
+              "cases": ["pathlib-Path-parents"],
+              "status": "pass"
             },
             {
               "id": "Path.parser",
               "name": "Path.parser",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-parser"]
+              "cases": ["pathlib-Path-parser"],
+              "status": "pass"
             },
             {
               "id": "Path.parts",
               "name": "Path.parts",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-parts"]
+              "cases": ["pathlib-Path-parts"],
+              "status": "pass"
             },
             {
               "id": "Path.read_bytes",
               "name": "Path.read_bytes",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-read_bytes"]
+              "cases": ["pathlib-Path-read_bytes"],
+              "status": "pass"
             },
             {
               "id": "Path.read_text",
               "name": "Path.read_text",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-read_text"]
+              "cases": ["pathlib-Path-read_text"],
+              "status": "pass"
             },
             {
               "id": "Path.readlink",
               "name": "Path.readlink",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-readlink"]
+              "cases": ["pathlib-Path-readlink"],
+              "status": "pass"
             },
             {
               "id": "Path.relative_to",
               "name": "Path.relative_to",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-relative-to-walk-up", "pathlib-relative-to"]
+              "cases": ["pathlib-relative-to-walk-up", "pathlib-relative-to"],
+              "status": "pass"
             },
             {
               "id": "Path.rename",
               "name": "Path.rename",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-rename"]
+              "cases": ["pathlib-Path-rename"],
+              "status": "pass"
             },
             {
               "id": "Path.replace",
               "name": "Path.replace",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-replace"]
+              "cases": ["pathlib-Path-replace"],
+              "status": "pass"
             },
             {
               "id": "Path.resolve",
               "name": "Path.resolve",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-resolve"]
+              "cases": ["pathlib-Path-resolve"],
+              "status": "pass"
             },
             {
               "id": "Path.rglob",
               "name": "Path.rglob",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-rglob"]
+              "cases": ["pathlib-Path-rglob"],
+              "status": "pass"
             },
             {
               "id": "Path.rmdir",
               "name": "Path.rmdir",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-rmdir"]
+              "cases": ["pathlib-Path-rmdir"],
+              "status": "pass"
             },
             {
               "id": "Path.root",
               "name": "Path.root",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-root"]
+              "cases": ["pathlib-Path-root"],
+              "status": "pass"
             },
             {
               "id": "Path.samefile",
               "name": "Path.samefile",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-samefile"]
+              "cases": ["pathlib-Path-samefile"],
+              "status": "pass"
             },
             {
               "id": "Path.stat",
               "name": "Path.stat",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-stat-error", "pathlib-Path-stat"]
+              "cases": ["pathlib-Path-stat-error", "pathlib-Path-stat"],
+              "status": "pass"
             },
             {
               "id": "Path.stem",
               "name": "Path.stem",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-stem"]
+              "cases": ["pathlib-Path-stem"],
+              "status": "pass"
             },
             {
               "id": "Path.suffix",
               "name": "Path.suffix",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-suffix"]
+              "cases": ["pathlib-Path-suffix"],
+              "status": "pass"
             },
             {
               "id": "Path.suffixes",
               "name": "Path.suffixes",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-suffixes"]
+              "cases": ["pathlib-Path-suffixes"],
+              "status": "pass"
             },
             {
               "id": "Path.symlink_to",
               "name": "Path.symlink_to",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-symlink_to"]
+              "cases": ["pathlib-Path-symlink_to"],
+              "status": "pass"
             },
             {
               "id": "Path.touch",
               "name": "Path.touch",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-touch"]
+              "cases": ["pathlib-Path-touch"],
+              "status": "pass"
             },
             {
               "id": "Path.unlink",
               "name": "Path.unlink",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-unlink-error", "pathlib-Path-unlink"]
+              "cases": ["pathlib-Path-unlink-error", "pathlib-Path-unlink"],
+              "status": "pass"
             },
             {
               "id": "Path.walk",
               "name": "Path.walk",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-walk", "pathlib-bottom-up-walk-following-links"]
+              "cases": ["pathlib-Path-walk", "pathlib-bottom-up-walk-following-links"],
+              "status": "pass"
             },
             {
               "id": "Path.with_name",
               "name": "Path.with_name",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-with-name"]
+              "cases": ["pathlib-with-name"],
+              "status": "pass"
             },
             {
               "id": "Path.with_segments",
               "name": "Path.with_segments",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-with_segments"]
+              "cases": ["pathlib-Path-with_segments"],
+              "status": "pass"
             },
             {
               "id": "Path.with_stem",
               "name": "Path.with_stem",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-with_stem"]
+              "cases": ["pathlib-Path-with_stem"],
+              "status": "pass"
             },
             {
               "id": "Path.with_suffix",
               "name": "Path.with_suffix",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-with-suffix"]
+              "cases": ["pathlib-with-suffix"],
+              "status": "pass"
             },
             {
               "id": "Path.write_bytes",
               "name": "Path.write_bytes",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-write_bytes"]
+              "cases": ["pathlib-Path-write_bytes"],
+              "status": "pass"
             },
             {
               "id": "Path.write_text",
               "name": "Path.write_text",
               "category": "Path",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-Path-write_text"]
+              "cases": ["pathlib-Path-write_text"],
+              "status": "pass"
+            },
+            {
+              "id": "PosixPath.absolute",
+              "name": "PosixPath.absolute",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.anchor",
+              "name": "PosixPath.anchor",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.as_posix",
+              "name": "PosixPath.as_posix",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.as_uri",
+              "name": "PosixPath.as_uri",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.chmod",
+              "name": "PosixPath.chmod",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.cwd",
+              "name": "PosixPath.cwd",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.drive",
+              "name": "PosixPath.drive",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.exists",
+              "name": "PosixPath.exists",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.expanduser",
+              "name": "PosixPath.expanduser",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.from_uri",
+              "name": "PosixPath.from_uri",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.full_match",
+              "name": "PosixPath.full_match",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.glob",
+              "name": "PosixPath.glob",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.group",
+              "name": "PosixPath.group",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.hardlink_to",
+              "name": "PosixPath.hardlink_to",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.home",
+              "name": "PosixPath.home",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.is_absolute",
+              "name": "PosixPath.is_absolute",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.is_block_device",
+              "name": "PosixPath.is_block_device",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.is_char_device",
+              "name": "PosixPath.is_char_device",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.is_dir",
+              "name": "PosixPath.is_dir",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.is_fifo",
+              "name": "PosixPath.is_fifo",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.is_file",
+              "name": "PosixPath.is_file",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.is_junction",
+              "name": "PosixPath.is_junction",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.is_mount",
+              "name": "PosixPath.is_mount",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.is_relative_to",
+              "name": "PosixPath.is_relative_to",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.is_reserved",
+              "name": "PosixPath.is_reserved",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.is_socket",
+              "name": "PosixPath.is_socket",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.is_symlink",
+              "name": "PosixPath.is_symlink",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.iterdir",
+              "name": "PosixPath.iterdir",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.joinpath",
+              "name": "PosixPath.joinpath",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.lchmod",
+              "name": "PosixPath.lchmod",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.lstat",
+              "name": "PosixPath.lstat",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.match",
+              "name": "PosixPath.match",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.mkdir",
+              "name": "PosixPath.mkdir",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.name",
+              "name": "PosixPath.name",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.open",
+              "name": "PosixPath.open",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.owner",
+              "name": "PosixPath.owner",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.parent",
+              "name": "PosixPath.parent",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.parents",
+              "name": "PosixPath.parents",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.parser",
+              "name": "PosixPath.parser",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.parts",
+              "name": "PosixPath.parts",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.read_bytes",
+              "name": "PosixPath.read_bytes",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.read_text",
+              "name": "PosixPath.read_text",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.readlink",
+              "name": "PosixPath.readlink",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.relative_to",
+              "name": "PosixPath.relative_to",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.rename",
+              "name": "PosixPath.rename",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.replace",
+              "name": "PosixPath.replace",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.resolve",
+              "name": "PosixPath.resolve",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.rglob",
+              "name": "PosixPath.rglob",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.rmdir",
+              "name": "PosixPath.rmdir",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.root",
+              "name": "PosixPath.root",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.samefile",
+              "name": "PosixPath.samefile",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.stat",
+              "name": "PosixPath.stat",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.stem",
+              "name": "PosixPath.stem",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.suffix",
+              "name": "PosixPath.suffix",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.suffixes",
+              "name": "PosixPath.suffixes",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.symlink_to",
+              "name": "PosixPath.symlink_to",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.touch",
+              "name": "PosixPath.touch",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.unlink",
+              "name": "PosixPath.unlink",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.walk",
+              "name": "PosixPath.walk",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.with_name",
+              "name": "PosixPath.with_name",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.with_segments",
+              "name": "PosixPath.with_segments",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.with_stem",
+              "name": "PosixPath.with_stem",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.with_suffix",
+              "name": "PosixPath.with_suffix",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.write_bytes",
+              "name": "PosixPath.write_bytes",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PosixPath.write_text",
+              "name": "PosixPath.write_text",
+              "category": "PosixPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PurePath.anchor",
+              "name": "PurePath.anchor",
+              "category": "PurePath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PurePath.as_posix",
+              "name": "PurePath.as_posix",
+              "category": "PurePath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PurePath.as_uri",
+              "name": "PurePath.as_uri",
+              "category": "PurePath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PurePath.drive",
+              "name": "PurePath.drive",
+              "category": "PurePath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PurePath.full_match",
+              "name": "PurePath.full_match",
+              "category": "PurePath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PurePath.is_absolute",
+              "name": "PurePath.is_absolute",
+              "category": "PurePath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PurePath.is_relative_to",
+              "name": "PurePath.is_relative_to",
+              "category": "PurePath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PurePath.is_reserved",
+              "name": "PurePath.is_reserved",
+              "category": "PurePath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PurePath.joinpath",
+              "name": "PurePath.joinpath",
+              "category": "PurePath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PurePath.match",
+              "name": "PurePath.match",
+              "category": "PurePath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PurePath.name",
+              "name": "PurePath.name",
+              "category": "PurePath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PurePath.parent",
+              "name": "PurePath.parent",
+              "category": "PurePath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PurePath.parents",
+              "name": "PurePath.parents",
+              "category": "PurePath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PurePath.parser",
+              "name": "PurePath.parser",
+              "category": "PurePath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PurePath.parts",
+              "name": "PurePath.parts",
+              "category": "PurePath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PurePath.relative_to",
+              "name": "PurePath.relative_to",
+              "category": "PurePath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PurePath.root",
+              "name": "PurePath.root",
+              "category": "PurePath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PurePath.stem",
+              "name": "PurePath.stem",
+              "category": "PurePath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PurePath.suffix",
+              "name": "PurePath.suffix",
+              "category": "PurePath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PurePath.suffixes",
+              "name": "PurePath.suffixes",
+              "category": "PurePath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PurePath.with_name",
+              "name": "PurePath.with_name",
+              "category": "PurePath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PurePath.with_segments",
+              "name": "PurePath.with_segments",
+              "category": "PurePath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PurePath.with_stem",
+              "name": "PurePath.with_stem",
+              "category": "PurePath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PurePath.with_suffix",
+              "name": "PurePath.with_suffix",
+              "category": "PurePath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
             },
             {
               "id": "PurePosixPath.anchor",
               "name": "PurePosixPath.anchor",
               "category": "PurePosixPath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath-anchor"]
+              "cases": ["pathlib-PurePosixPath-anchor"],
+              "status": "pass"
             },
             {
               "id": "PurePosixPath.as_posix",
               "name": "PurePosixPath.as_posix",
               "category": "PurePosixPath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath-as_posix"]
+              "cases": ["pathlib-PurePosixPath-as_posix"],
+              "status": "pass"
             },
             {
               "id": "PurePosixPath.as_uri",
               "name": "PurePosixPath.as_uri",
               "category": "PurePosixPath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath-as_uri"]
+              "cases": ["pathlib-PurePosixPath-as_uri"],
+              "status": "pass"
             },
             {
               "id": "PurePosixPath.drive",
               "name": "PurePosixPath.drive",
               "category": "PurePosixPath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath-drive"]
+              "cases": ["pathlib-PurePosixPath-drive"],
+              "status": "pass"
             },
             {
               "id": "PurePosixPath.full_match",
               "name": "PurePosixPath.full_match",
               "category": "PurePosixPath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath-full_match"]
+              "cases": ["pathlib-PurePosixPath-full_match"],
+              "status": "pass"
             },
             {
               "id": "PurePosixPath.is_absolute",
               "name": "PurePosixPath.is_absolute",
               "category": "PurePosixPath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath-is_absolute"]
+              "cases": ["pathlib-PurePosixPath-is_absolute"],
+              "status": "pass"
             },
             {
               "id": "PurePosixPath.is_relative_to",
               "name": "PurePosixPath.is_relative_to",
               "category": "PurePosixPath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath-is_relative_to"]
+              "cases": ["pathlib-PurePosixPath-is_relative_to"],
+              "status": "pass"
             },
             {
               "id": "PurePosixPath.is_reserved",
               "name": "PurePosixPath.is_reserved",
               "category": "PurePosixPath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath-is_reserved"]
+              "cases": ["pathlib-PurePosixPath-is_reserved"],
+              "status": "pass"
             },
             {
               "id": "PurePosixPath.joinpath",
               "name": "PurePosixPath.joinpath",
               "category": "PurePosixPath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath-joinpath"]
+              "cases": ["pathlib-PurePosixPath-joinpath"],
+              "status": "pass"
             },
             {
               "id": "PurePosixPath.match",
               "name": "PurePosixPath.match",
               "category": "PurePosixPath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath-match"]
+              "cases": ["pathlib-PurePosixPath-match"],
+              "status": "pass"
             },
             {
               "id": "PurePosixPath.name",
               "name": "PurePosixPath.name",
               "category": "PurePosixPath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath-name"]
+              "cases": ["pathlib-PurePosixPath-name"],
+              "status": "pass"
             },
             {
               "id": "PurePosixPath.parent",
               "name": "PurePosixPath.parent",
               "category": "PurePosixPath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath-parent"]
+              "cases": ["pathlib-PurePosixPath-parent"],
+              "status": "pass"
             },
             {
               "id": "PurePosixPath.parents",
               "name": "PurePosixPath.parents",
               "category": "PurePosixPath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath-parents"]
+              "cases": ["pathlib-PurePosixPath-parents"],
+              "status": "pass"
             },
             {
               "id": "PurePosixPath.parser",
               "name": "PurePosixPath.parser",
               "category": "PurePosixPath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath-parser"]
+              "cases": ["pathlib-PurePosixPath-parser"],
+              "status": "pass"
             },
             {
               "id": "PurePosixPath.parts",
               "name": "PurePosixPath.parts",
               "category": "PurePosixPath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath-parts"]
+              "cases": ["pathlib-PurePosixPath-parts"],
+              "status": "pass"
             },
             {
               "id": "PurePosixPath.relative_to",
               "name": "PurePosixPath.relative_to",
               "category": "PurePosixPath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath-relative_to"]
+              "cases": ["pathlib-PurePosixPath-relative_to"],
+              "status": "pass"
             },
             {
               "id": "PurePosixPath.root",
               "name": "PurePosixPath.root",
               "category": "PurePosixPath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath-root"]
+              "cases": ["pathlib-PurePosixPath-root"],
+              "status": "pass"
             },
             {
               "id": "PurePosixPath.stem",
               "name": "PurePosixPath.stem",
               "category": "PurePosixPath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath-stem"]
+              "cases": ["pathlib-PurePosixPath-stem"],
+              "status": "pass"
             },
             {
               "id": "PurePosixPath.suffix",
               "name": "PurePosixPath.suffix",
               "category": "PurePosixPath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath-suffix"]
+              "cases": ["pathlib-PurePosixPath-suffix"],
+              "status": "pass"
             },
             {
               "id": "PurePosixPath.suffixes",
               "name": "PurePosixPath.suffixes",
               "category": "PurePosixPath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath-suffixes"]
+              "cases": ["pathlib-PurePosixPath-suffixes"],
+              "status": "pass"
             },
             {
               "id": "PurePosixPath.with_name",
               "name": "PurePosixPath.with_name",
               "category": "PurePosixPath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath-with_name"]
+              "cases": ["pathlib-PurePosixPath-with_name"],
+              "status": "pass"
             },
             {
               "id": "PurePosixPath.with_segments",
               "name": "PurePosixPath.with_segments",
               "category": "PurePosixPath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath-with_segments"]
+              "cases": ["pathlib-PurePosixPath-with_segments"],
+              "status": "pass"
             },
             {
               "id": "PurePosixPath.with_stem",
               "name": "PurePosixPath.with_stem",
               "category": "PurePosixPath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath-with_stem"]
+              "cases": ["pathlib-PurePosixPath-with_stem"],
+              "status": "pass"
             },
             {
               "id": "PurePosixPath.with_suffix",
               "name": "PurePosixPath.with_suffix",
               "category": "PurePosixPath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-PurePosixPath-with_suffix"]
+              "cases": ["pathlib-PurePosixPath-with_suffix"],
+              "status": "pass"
+            },
+            {
+              "id": "PureWindowsPath.anchor",
+              "name": "PureWindowsPath.anchor",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureWindowsPath.as_posix",
+              "name": "PureWindowsPath.as_posix",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureWindowsPath.as_uri",
+              "name": "PureWindowsPath.as_uri",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureWindowsPath.drive",
+              "name": "PureWindowsPath.drive",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureWindowsPath.full_match",
+              "name": "PureWindowsPath.full_match",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureWindowsPath.is_absolute",
+              "name": "PureWindowsPath.is_absolute",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureWindowsPath.is_relative_to",
+              "name": "PureWindowsPath.is_relative_to",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureWindowsPath.is_reserved",
+              "name": "PureWindowsPath.is_reserved",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureWindowsPath.joinpath",
+              "name": "PureWindowsPath.joinpath",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureWindowsPath.match",
+              "name": "PureWindowsPath.match",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureWindowsPath.name",
+              "name": "PureWindowsPath.name",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureWindowsPath.ntpath",
+              "name": "PureWindowsPath.ntpath",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureWindowsPath.parent",
+              "name": "PureWindowsPath.parent",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureWindowsPath.parents",
+              "name": "PureWindowsPath.parents",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureWindowsPath.parser",
+              "name": "PureWindowsPath.parser",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureWindowsPath.parts",
+              "name": "PureWindowsPath.parts",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureWindowsPath.relative_to",
+              "name": "PureWindowsPath.relative_to",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureWindowsPath.root",
+              "name": "PureWindowsPath.root",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureWindowsPath.stem",
+              "name": "PureWindowsPath.stem",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureWindowsPath.suffix",
+              "name": "PureWindowsPath.suffix",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureWindowsPath.suffixes",
+              "name": "PureWindowsPath.suffixes",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureWindowsPath.with_name",
+              "name": "PureWindowsPath.with_name",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureWindowsPath.with_segments",
+              "name": "PureWindowsPath.with_segments",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureWindowsPath.with_stem",
+              "name": "PureWindowsPath.with_stem",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureWindowsPath.with_suffix",
+              "name": "PureWindowsPath.with_suffix",
+              "category": "PureWindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UnsupportedOperation.add_note",
+              "name": "UnsupportedOperation.add_note",
+              "category": "UnsupportedOperation",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UnsupportedOperation.args",
+              "name": "UnsupportedOperation.args",
+              "category": "UnsupportedOperation",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "UnsupportedOperation.with_traceback",
+              "name": "UnsupportedOperation.with_traceback",
+              "category": "UnsupportedOperation",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.absolute",
+              "name": "WindowsPath.absolute",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.anchor",
+              "name": "WindowsPath.anchor",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.as_posix",
+              "name": "WindowsPath.as_posix",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.as_uri",
+              "name": "WindowsPath.as_uri",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.chmod",
+              "name": "WindowsPath.chmod",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.cwd",
+              "name": "WindowsPath.cwd",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.drive",
+              "name": "WindowsPath.drive",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.exists",
+              "name": "WindowsPath.exists",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.expanduser",
+              "name": "WindowsPath.expanduser",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.from_uri",
+              "name": "WindowsPath.from_uri",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.full_match",
+              "name": "WindowsPath.full_match",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.glob",
+              "name": "WindowsPath.glob",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.group",
+              "name": "WindowsPath.group",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.hardlink_to",
+              "name": "WindowsPath.hardlink_to",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.home",
+              "name": "WindowsPath.home",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.is_absolute",
+              "name": "WindowsPath.is_absolute",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.is_block_device",
+              "name": "WindowsPath.is_block_device",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.is_char_device",
+              "name": "WindowsPath.is_char_device",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.is_dir",
+              "name": "WindowsPath.is_dir",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.is_fifo",
+              "name": "WindowsPath.is_fifo",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.is_file",
+              "name": "WindowsPath.is_file",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.is_junction",
+              "name": "WindowsPath.is_junction",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.is_mount",
+              "name": "WindowsPath.is_mount",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.is_relative_to",
+              "name": "WindowsPath.is_relative_to",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.is_reserved",
+              "name": "WindowsPath.is_reserved",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.is_socket",
+              "name": "WindowsPath.is_socket",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.is_symlink",
+              "name": "WindowsPath.is_symlink",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.iterdir",
+              "name": "WindowsPath.iterdir",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.joinpath",
+              "name": "WindowsPath.joinpath",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.lchmod",
+              "name": "WindowsPath.lchmod",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.lstat",
+              "name": "WindowsPath.lstat",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.match",
+              "name": "WindowsPath.match",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.mkdir",
+              "name": "WindowsPath.mkdir",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.name",
+              "name": "WindowsPath.name",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.ntpath",
+              "name": "WindowsPath.ntpath",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.open",
+              "name": "WindowsPath.open",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.owner",
+              "name": "WindowsPath.owner",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.parent",
+              "name": "WindowsPath.parent",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.parents",
+              "name": "WindowsPath.parents",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.parser",
+              "name": "WindowsPath.parser",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.parts",
+              "name": "WindowsPath.parts",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.read_bytes",
+              "name": "WindowsPath.read_bytes",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.read_text",
+              "name": "WindowsPath.read_text",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.readlink",
+              "name": "WindowsPath.readlink",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.relative_to",
+              "name": "WindowsPath.relative_to",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.rename",
+              "name": "WindowsPath.rename",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.replace",
+              "name": "WindowsPath.replace",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.resolve",
+              "name": "WindowsPath.resolve",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.rglob",
+              "name": "WindowsPath.rglob",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.rmdir",
+              "name": "WindowsPath.rmdir",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.root",
+              "name": "WindowsPath.root",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.samefile",
+              "name": "WindowsPath.samefile",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.stat",
+              "name": "WindowsPath.stat",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.stem",
+              "name": "WindowsPath.stem",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.suffix",
+              "name": "WindowsPath.suffix",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.suffixes",
+              "name": "WindowsPath.suffixes",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.symlink_to",
+              "name": "WindowsPath.symlink_to",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.touch",
+              "name": "WindowsPath.touch",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.unlink",
+              "name": "WindowsPath.unlink",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.walk",
+              "name": "WindowsPath.walk",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.with_name",
+              "name": "WindowsPath.with_name",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.with_segments",
+              "name": "WindowsPath.with_segments",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.with_stem",
+              "name": "WindowsPath.with_stem",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.with_suffix",
+              "name": "WindowsPath.with_suffix",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.write_bytes",
+              "name": "WindowsPath.write_bytes",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "WindowsPath.write_text",
+              "name": "WindowsPath.write_text",
+              "category": "WindowsPath",
+              "url": "https://docs.python.org/3.13/library/pathlib.html",
+              "cases": [],
+              "status": "untested"
             },
             {
               "id": "posixpath.ALLOW_MISSING",
               "name": "posixpath.ALLOW_MISSING",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-ALLOW_MISSING"]
+              "cases": ["pathlib-posixpath-ALLOW_MISSING"],
+              "status": "pass"
             },
             {
               "id": "posixpath.abspath",
               "name": "posixpath.abspath",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-abspath"]
+              "cases": ["pathlib-posixpath-abspath"],
+              "status": "pass"
             },
             {
               "id": "posixpath.altsep",
               "name": "posixpath.altsep",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-altsep"]
+              "cases": ["pathlib-posixpath-altsep"],
+              "status": "pass"
             },
             {
               "id": "posixpath.basename",
               "name": "posixpath.basename",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-basename"]
+              "cases": ["pathlib-posixpath-basename"],
+              "status": "pass"
             },
             {
               "id": "posixpath.commonpath",
               "name": "posixpath.commonpath",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-commonpath"]
+              "cases": ["pathlib-posixpath-commonpath"],
+              "status": "pass"
             },
             {
               "id": "posixpath.commonprefix",
               "name": "posixpath.commonprefix",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-commonprefix"]
+              "cases": ["pathlib-posixpath-commonprefix"],
+              "status": "pass"
             },
             {
               "id": "posixpath.curdir",
               "name": "posixpath.curdir",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-curdir"]
+              "cases": ["pathlib-posixpath-curdir"],
+              "status": "pass"
             },
             {
               "id": "posixpath.defpath",
               "name": "posixpath.defpath",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-defpath"]
+              "cases": ["pathlib-posixpath-defpath"],
+              "status": "pass"
             },
             {
               "id": "posixpath.devnull",
               "name": "posixpath.devnull",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-devnull"]
+              "cases": ["pathlib-posixpath-devnull"],
+              "status": "pass"
             },
             {
               "id": "posixpath.dirname",
               "name": "posixpath.dirname",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-dirname"]
+              "cases": ["pathlib-posixpath-dirname"],
+              "status": "pass"
             },
             {
               "id": "posixpath.exists",
               "name": "posixpath.exists",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-exists"]
+              "cases": ["pathlib-posixpath-exists"],
+              "status": "pass"
             },
             {
               "id": "posixpath.expanduser",
               "name": "posixpath.expanduser",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-expanduser"]
+              "cases": ["pathlib-posixpath-expanduser"],
+              "status": "pass"
             },
             {
               "id": "posixpath.expandvars",
               "name": "posixpath.expandvars",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-expandvars"]
+              "cases": ["pathlib-posixpath-expandvars"],
+              "status": "pass"
             },
             {
               "id": "posixpath.extsep",
               "name": "posixpath.extsep",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-extsep"]
+              "cases": ["pathlib-posixpath-extsep"],
+              "status": "pass"
             },
             {
               "id": "posixpath.getatime",
               "name": "posixpath.getatime",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-getatime"]
+              "cases": ["pathlib-posixpath-getatime"],
+              "status": "pass"
             },
             {
               "id": "posixpath.getctime",
               "name": "posixpath.getctime",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-getctime"]
+              "cases": ["pathlib-posixpath-getctime"],
+              "status": "pass"
             },
             {
               "id": "posixpath.getmtime",
               "name": "posixpath.getmtime",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-getmtime"]
+              "cases": ["pathlib-posixpath-getmtime"],
+              "status": "pass"
             },
             {
               "id": "posixpath.getsize",
               "name": "posixpath.getsize",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-getsize"]
+              "cases": ["pathlib-posixpath-getsize"],
+              "status": "pass"
             },
             {
               "id": "posixpath.isabs",
               "name": "posixpath.isabs",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-isabs"]
+              "cases": ["pathlib-posixpath-isabs"],
+              "status": "pass"
             },
             {
               "id": "posixpath.isdevdrive",
               "name": "posixpath.isdevdrive",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-isdevdrive"]
+              "cases": ["pathlib-posixpath-isdevdrive"],
+              "status": "pass"
             },
             {
               "id": "posixpath.isdir",
               "name": "posixpath.isdir",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-isdir"]
+              "cases": ["pathlib-posixpath-isdir"],
+              "status": "pass"
             },
             {
               "id": "posixpath.isfile",
               "name": "posixpath.isfile",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-isfile"]
+              "cases": ["pathlib-posixpath-isfile"],
+              "status": "pass"
             },
             {
               "id": "posixpath.isjunction",
               "name": "posixpath.isjunction",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-isjunction"]
+              "cases": ["pathlib-posixpath-isjunction"],
+              "status": "pass"
             },
             {
               "id": "posixpath.islink",
               "name": "posixpath.islink",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-islink"]
+              "cases": ["pathlib-posixpath-islink"],
+              "status": "pass"
             },
             {
               "id": "posixpath.ismount",
               "name": "posixpath.ismount",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-ismount"]
+              "cases": ["pathlib-posixpath-ismount"],
+              "status": "pass"
             },
             {
               "id": "posixpath.join",
               "name": "posixpath.join",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-join", "pathlib-posix-join"]
+              "cases": ["pathlib-posixpath-join", "pathlib-posix-join"],
+              "status": "pass"
             },
             {
               "id": "posixpath.lexists",
               "name": "posixpath.lexists",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-lexists"]
+              "cases": ["pathlib-posixpath-lexists"],
+              "status": "pass"
             },
             {
               "id": "posixpath.normcase",
               "name": "posixpath.normcase",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-normcase"]
+              "cases": ["pathlib-posixpath-normcase"],
+              "status": "pass"
             },
             {
               "id": "posixpath.normpath",
               "name": "posixpath.normpath",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-normpath"]
+              "cases": ["pathlib-posixpath-normpath"],
+              "status": "pass"
             },
             {
               "id": "posixpath.pardir",
               "name": "posixpath.pardir",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-pardir"]
+              "cases": ["pathlib-posixpath-pardir"],
+              "status": "pass"
             },
             {
               "id": "posixpath.pathsep",
               "name": "posixpath.pathsep",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-pathsep"]
+              "cases": ["pathlib-posixpath-pathsep"],
+              "status": "pass"
             },
             {
               "id": "posixpath.realpath",
               "name": "posixpath.realpath",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-realpath"]
+              "cases": ["pathlib-posixpath-realpath"],
+              "status": "pass"
             },
             {
               "id": "posixpath.relpath",
               "name": "posixpath.relpath",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-relpath"]
+              "cases": ["pathlib-posixpath-relpath"],
+              "status": "pass"
             },
             {
               "id": "posixpath.samefile",
               "name": "posixpath.samefile",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-samefile"]
+              "cases": ["pathlib-posixpath-samefile"],
+              "status": "pass"
             },
             {
               "id": "posixpath.sameopenfile",
               "name": "posixpath.sameopenfile",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-sameopenfile"]
+              "cases": ["pathlib-posixpath-sameopenfile"],
+              "status": "pass"
             },
             {
               "id": "posixpath.samestat",
               "name": "posixpath.samestat",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-samestat"]
+              "cases": ["pathlib-posixpath-samestat"],
+              "status": "pass"
             },
             {
               "id": "posixpath.sep",
               "name": "posixpath.sep",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-sep"]
+              "cases": ["pathlib-posixpath-sep"],
+              "status": "pass"
             },
             {
               "id": "posixpath.split",
               "name": "posixpath.split",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-split"]
+              "cases": ["pathlib-posixpath-split"],
+              "status": "pass"
             },
             {
               "id": "posixpath.splitdrive",
               "name": "posixpath.splitdrive",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-splitdrive"]
+              "cases": ["pathlib-posixpath-splitdrive"],
+              "status": "pass"
             },
             {
               "id": "posixpath.splitext",
               "name": "posixpath.splitext",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-splitext", "pathlib-posix-splitext"]
+              "cases": ["pathlib-posixpath-splitext", "pathlib-posix-splitext"],
+              "status": "pass"
             },
             {
               "id": "posixpath.splitroot",
               "name": "posixpath.splitroot",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-splitroot"]
+              "cases": ["pathlib-posixpath-splitroot"],
+              "status": "pass"
             },
             {
               "id": "posixpath.supports_unicode_filenames",
               "name": "posixpath.supports_unicode_filenames",
               "category": "posixpath",
               "url": "https://docs.python.org/3.13/library/pathlib.html",
-              "status": "pass",
-              "cases": ["pathlib-posixpath-supports_unicode_filenames"]
+              "cases": ["pathlib-posixpath-supports_unicode_filenames"],
+              "status": "pass"
             }
           ]
         },
@@ -14950,11 +16545,11 @@ int main(void) {
               0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22,
               23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 40, 42,
               43, 44, 45, 46, 47, 48, 49, 51, 52, 53, 54, 55, 56, 57, 59, 60, 61, 62,
-              63, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82,
-              83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100,
-              101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115,
-              116, 117, 118, 119, 120, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131,
-              132, 133, 134, 136, 137
+              63, 66, 67, 68, 69, 70, 71, 161, 162, 163, 164, 165, 166, 167, 168, 169,
+              170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184,
+              279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 293,
+              294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 305, 306, 307, 308, 309,
+              310, 311, 312, 313, 314, 315, 316, 317, 319, 320
             ]
           }
         }

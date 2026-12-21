@@ -15,9 +15,8 @@
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="../assets/coverage.css?v=044f5893b8d1" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
-    <script defer src="../assets/coverage.js?v=d981348f7a7e"></script>
-
-    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer src="../assets/coverage.js?v=ae29956e4f31"></script>
+  <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
@@ -158,8 +157,7 @@
               <a href="/coverage/method">How to read the evidence</a>
             </p>
             <p>
-              <strong>73 / 73 public names exercised.</strong> 95 / 95 cases passed, 0
-              failed.
+              <strong>73 / 114 public names passed.</strong> 0 failing · 41 untested.
             </p>
             <nav class="report-links" aria-label="random evidence">
               <a href="#random-features">Search inventory</a>
@@ -176,14 +174,15 @@
               <summary>Measurement details</summary>
               <p>
                 The pinned inventory counts public exports of the listed reference
-                modules and public members of the classes selected in refresh.py.
-                Untested names remain in the denominator. All six languages use the C99
-                modules. Each case compares its normalized output with the reference
-                Python implementation. Only Python also measures a native executable
-                here. Numeric comparisons use the case tolerance, defaulting to 1e-6. A
-                passing row describes its listed inputs, not every method, overload,
-                submodule or binary interface.
+                modules and public members of exported classes and additional classes
+                listed in refresh.py. Untested names remain in the denominator. All six
+                languages use the C99 modules. Each case compares its normalized output
+                with the reference Python implementation. Only Python also measures a
+                native executable here. Numeric comparisons use the case tolerance,
+                defaulting to 1e-6. A passing row describes its listed inputs, not every
+                method, overload, submodule or binary interface.
               </p>
+              <p>95 / 95 cases passed, 0 failed.</p>
 
               <p class="depth-links">
                 <a href="/coverage/random?depth=single#random-features"
@@ -288,7 +287,7 @@
               aria-labelledby="random-diagram-title"
             >
               <title id="random-diagram-title">
-                Inventory · 73 passed, 0 failing, 0 untested
+                Inventory · 73 passed, 0 failing, 41 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -296,7 +295,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="276.46015 276.46015"
+                stroke-dasharray="177.03150 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -305,10 +304,10 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-276.46015"
+                stroke-dashoffset="-177.03150"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">64%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Inventory">
@@ -322,7 +321,9 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >0</strong
+                  ><a href="/coverage/random?state=untested#random-features"
+                    >41</a
+                  ></strong
                 >
               </li>
             </ul>
@@ -641,6 +642,23 @@ int main(void) {
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
+                <th scope="row">SystemRandom</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/random?state=all&amp;category=SystemRandom#random-features"
+                    >25</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/random?state=untested&amp;category=SystemRandom#random-features"
+                    >25</a
+                  >
+                </td>
+              </tr>
+              <tr>
                 <th scope="row">
                   <a
                     data-module="statistics"
@@ -662,6 +680,40 @@ int main(void) {
                 </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">statistics.NormalDist</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/random?state=all&amp;category=statistics.NormalDist#random-features"
+                    >13</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/random?state=untested&amp;category=statistics.NormalDist#random-features"
+                    >13</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">statistics.StatisticsError</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/random?state=all&amp;category=statistics.StatisticsError#random-features"
+                    >3</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/random?state=untested&amp;category=statistics.StatisticsError#random-features"
+                    >3</a
+                  >
+                </td>
               </tr>
             </tbody>
           </table>
@@ -743,7 +795,7 @@ int main(void) {
           </ul>
         </details>
         <details id="random-features" class="feature-explorer" data-suite="random">
-          <summary>Explore all 73 random public names</summary>
+          <summary>Explore all 114 random public names</summary>
           <div class="toolbar">
             <label
               >Find a feature<input
@@ -756,14 +808,17 @@ int main(void) {
                 <option value="all">All categories</option>
                 <option>random</option>
                 <option>Random</option>
+                <option>SystemRandom</option>
                 <option>statistics</option>
+                <option>statistics.NormalDist</option>
+                <option>statistics.StatisticsError</option>
               </select></label
             >
             <label
               >Evidence state<select id="random-state">
                 <option value="all">All states</option>
-                <option value="pass">Passing cases</option>
-                <option value="fail">Failing cases</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failing</option>
                 <option value="untested">Untested</option>
               </select></label
             >
@@ -9028,15 +9083,15 @@ int main(void) {
             ]
           },
           "summary": {
-            "features": 73,
+            "features": 114,
             "tested_features": 73,
-            "untested_features": 0,
-            "tested_feature_percent": 100,
+            "untested_features": 41,
+            "tested_feature_percent": 64.04,
             "cases": 95,
             "passed": 95,
             "failed": 0,
             "case_pass_percent": 100,
-            "inventory_complete": true,
+            "inventory_complete": false,
             "backends": {
               "py-zx": {
                 "passed": 95,
@@ -9075,7 +9130,7 @@ int main(void) {
               "passing": 26,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
             },
             "Random": {
               "total": 25,
@@ -9083,7 +9138,15 @@ int main(void) {
               "passing": 25,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
+            },
+            "SystemRandom": {
+              "total": 25,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 25,
+              "tested_percent": 0.0
             },
             "statistics": {
               "total": 22,
@@ -9091,7 +9154,23 @@ int main(void) {
               "passing": 22,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
+            },
+            "statistics.NormalDist": {
+              "total": 13,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 13,
+              "tested_percent": 0.0
+            },
+            "statistics.StatisticsError": {
+              "total": 3,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 3,
+              "tested_percent": 0.0
             }
           },
           "results": [
@@ -10432,167 +10511,166 @@ int main(void) {
               "name": "Random",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-Random"]
+              "cases": ["random-Random"],
+              "status": "pass"
             },
             {
               "id": "SystemRandom",
               "name": "SystemRandom",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-SystemRandom"]
+              "cases": ["random-SystemRandom"],
+              "status": "pass"
             },
             {
               "id": "betavariate",
               "name": "betavariate",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-module-betavariate-sequence"]
+              "cases": ["random-module-betavariate-sequence"],
+              "status": "pass"
             },
             {
               "id": "binomialvariate",
               "name": "binomialvariate",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-module-binomialvariate-sequence"]
+              "cases": ["random-module-binomialvariate-sequence"],
+              "status": "pass"
             },
             {
               "id": "choice",
               "name": "choice",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-module-choice-sequence"]
+              "cases": ["random-module-choice-sequence"],
+              "status": "pass"
             },
             {
               "id": "choices",
               "name": "choices",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
               "cases": [
                 "random-module-choices-sequence",
                 "random-choices-cumulative-weights"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "expovariate",
               "name": "expovariate",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-module-expovariate-sequence"]
+              "cases": ["random-module-expovariate-sequence"],
+              "status": "pass"
             },
             {
               "id": "gammavariate",
               "name": "gammavariate",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-module-gammavariate-sequence"]
+              "cases": ["random-module-gammavariate-sequence"],
+              "status": "pass"
             },
             {
               "id": "gauss",
               "name": "gauss",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-module-gauss-sequence"]
+              "cases": ["random-module-gauss-sequence"],
+              "status": "pass"
             },
             {
               "id": "getrandbits",
               "name": "getrandbits",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-module-getrandbits-sequence"]
+              "cases": ["random-module-getrandbits-sequence"],
+              "status": "pass"
             },
             {
               "id": "getstate",
               "name": "getstate",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-module-getstate-sequence"]
+              "cases": ["random-module-getstate-sequence"],
+              "status": "pass"
             },
             {
               "id": "lognormvariate",
               "name": "lognormvariate",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-module-lognormvariate-sequence"]
+              "cases": ["random-module-lognormvariate-sequence"],
+              "status": "pass"
             },
             {
               "id": "normalvariate",
               "name": "normalvariate",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-module-normalvariate-sequence"]
+              "cases": ["random-module-normalvariate-sequence"],
+              "status": "pass"
             },
             {
               "id": "paretovariate",
               "name": "paretovariate",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-module-paretovariate-sequence"]
+              "cases": ["random-module-paretovariate-sequence"],
+              "status": "pass"
             },
             {
               "id": "randbytes",
               "name": "randbytes",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-module-randbytes-sequence"]
+              "cases": ["random-module-randbytes-sequence"],
+              "status": "pass"
             },
             {
               "id": "randint",
               "name": "randint",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-module-randint-sequence"]
+              "cases": ["random-module-randint-sequence"],
+              "status": "pass"
             },
             {
               "id": "random",
               "name": "random",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-module-random-sequence"]
+              "cases": ["random-module-random-sequence"],
+              "status": "pass"
             },
             {
               "id": "randrange",
               "name": "randrange",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-module-randrange-sequence"]
+              "cases": ["random-module-randrange-sequence"],
+              "status": "pass"
             },
             {
               "id": "sample",
               "name": "sample",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
               "cases": [
                 "random-module-sample-sequence",
                 "random-sample-with-counts",
                 "random-sample-sparse-population",
                 "random-sample"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "seed",
               "name": "seed",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
               "cases": [
                 "random-seed-utf8-0",
                 "random-seed-utf8-1",
@@ -10601,328 +10679,528 @@ int main(void) {
                 "random-seed-legacy-version-one",
                 "random-module-seed-sequence",
                 "random-seed-repeat"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "setstate",
               "name": "setstate",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-module-setstate-sequence"]
+              "cases": ["random-module-setstate-sequence"],
+              "status": "pass"
             },
             {
               "id": "shuffle",
               "name": "shuffle",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-module-shuffle-sequence"]
+              "cases": ["random-module-shuffle-sequence"],
+              "status": "pass"
             },
             {
               "id": "triangular",
               "name": "triangular",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-module-triangular-sequence"]
+              "cases": ["random-module-triangular-sequence"],
+              "status": "pass"
             },
             {
               "id": "uniform",
               "name": "uniform",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-module-uniform-sequence"]
+              "cases": ["random-module-uniform-sequence"],
+              "status": "pass"
             },
             {
               "id": "vonmisesvariate",
               "name": "vonmisesvariate",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-module-vonmisesvariate-sequence"]
+              "cases": ["random-module-vonmisesvariate-sequence"],
+              "status": "pass"
             },
             {
               "id": "weibullvariate",
               "name": "weibullvariate",
               "category": "random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-module-weibullvariate-sequence"]
+              "cases": ["random-module-weibullvariate-sequence"],
+              "status": "pass"
             },
             {
               "id": "Random.VERSION",
               "name": "Random.VERSION",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-Random-VERSION"]
+              "cases": ["random-Random-VERSION"],
+              "status": "pass"
             },
             {
               "id": "Random.betavariate",
               "name": "Random.betavariate",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-instance-betavariate-sequence"]
+              "cases": ["random-instance-betavariate-sequence"],
+              "status": "pass"
             },
             {
               "id": "Random.binomialvariate",
               "name": "Random.binomialvariate",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-instance-binomialvariate-sequence"]
+              "cases": ["random-instance-binomialvariate-sequence"],
+              "status": "pass"
             },
             {
               "id": "Random.choice",
               "name": "Random.choice",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-instance-choice-sequence"]
+              "cases": ["random-instance-choice-sequence"],
+              "status": "pass"
             },
             {
               "id": "Random.choices",
               "name": "Random.choices",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-instance-choices-sequence"]
+              "cases": ["random-instance-choices-sequence"],
+              "status": "pass"
             },
             {
               "id": "Random.expovariate",
               "name": "Random.expovariate",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-instance-expovariate-sequence"]
+              "cases": ["random-instance-expovariate-sequence"],
+              "status": "pass"
             },
             {
               "id": "Random.gammavariate",
               "name": "Random.gammavariate",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-instance-gammavariate-sequence"]
+              "cases": ["random-instance-gammavariate-sequence"],
+              "status": "pass"
             },
             {
               "id": "Random.gauss",
               "name": "Random.gauss",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-instance-gauss-sequence"]
+              "cases": ["random-instance-gauss-sequence"],
+              "status": "pass"
             },
             {
               "id": "Random.getrandbits",
               "name": "Random.getrandbits",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-instance-getrandbits-sequence"]
+              "cases": ["random-instance-getrandbits-sequence"],
+              "status": "pass"
             },
             {
               "id": "Random.getstate",
               "name": "Random.getstate",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-instance-getstate-sequence"]
+              "cases": ["random-instance-getstate-sequence"],
+              "status": "pass"
             },
             {
               "id": "Random.lognormvariate",
               "name": "Random.lognormvariate",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-instance-lognormvariate-sequence"]
+              "cases": ["random-instance-lognormvariate-sequence"],
+              "status": "pass"
             },
             {
               "id": "Random.normalvariate",
               "name": "Random.normalvariate",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-instance-normalvariate-sequence"]
+              "cases": ["random-instance-normalvariate-sequence"],
+              "status": "pass"
             },
             {
               "id": "Random.paretovariate",
               "name": "Random.paretovariate",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-instance-paretovariate-sequence"]
+              "cases": ["random-instance-paretovariate-sequence"],
+              "status": "pass"
             },
             {
               "id": "Random.randbytes",
               "name": "Random.randbytes",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-instance-randbytes-sequence"]
+              "cases": ["random-instance-randbytes-sequence"],
+              "status": "pass"
             },
             {
               "id": "Random.randint",
               "name": "Random.randint",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-instance-randint-sequence"]
+              "cases": ["random-instance-randint-sequence"],
+              "status": "pass"
             },
             {
               "id": "Random.random",
               "name": "Random.random",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-instance-random-sequence"]
+              "cases": ["random-instance-random-sequence"],
+              "status": "pass"
             },
             {
               "id": "Random.randrange",
               "name": "Random.randrange",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-instance-randrange-sequence"]
+              "cases": ["random-instance-randrange-sequence"],
+              "status": "pass"
             },
             {
               "id": "Random.sample",
               "name": "Random.sample",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-instance-sample-sequence"]
+              "cases": ["random-instance-sample-sequence"],
+              "status": "pass"
             },
             {
               "id": "Random.seed",
               "name": "Random.seed",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
               "cases": [
                 "random-seed-binary-leading-zero",
                 "random-instance-seed-sequence",
                 "random-seed-fractional-negative"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "Random.setstate",
               "name": "Random.setstate",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-instance-setstate-sequence"]
+              "cases": ["random-instance-setstate-sequence"],
+              "status": "pass"
             },
             {
               "id": "Random.shuffle",
               "name": "Random.shuffle",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-instance-shuffle-sequence"]
+              "cases": ["random-instance-shuffle-sequence"],
+              "status": "pass"
             },
             {
               "id": "Random.triangular",
               "name": "Random.triangular",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-instance-triangular-sequence"]
+              "cases": ["random-instance-triangular-sequence"],
+              "status": "pass"
             },
             {
               "id": "Random.uniform",
               "name": "Random.uniform",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-instance-uniform-sequence"]
+              "cases": ["random-instance-uniform-sequence"],
+              "status": "pass"
             },
             {
               "id": "Random.vonmisesvariate",
               "name": "Random.vonmisesvariate",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-instance-vonmisesvariate-sequence"]
+              "cases": ["random-instance-vonmisesvariate-sequence"],
+              "status": "pass"
             },
             {
               "id": "Random.weibullvariate",
               "name": "Random.weibullvariate",
               "category": "Random",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-instance-weibullvariate-sequence"]
+              "cases": ["random-instance-weibullvariate-sequence"],
+              "status": "pass"
+            },
+            {
+              "id": "SystemRandom.VERSION",
+              "name": "SystemRandom.VERSION",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SystemRandom.betavariate",
+              "name": "SystemRandom.betavariate",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SystemRandom.binomialvariate",
+              "name": "SystemRandom.binomialvariate",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SystemRandom.choice",
+              "name": "SystemRandom.choice",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SystemRandom.choices",
+              "name": "SystemRandom.choices",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SystemRandom.expovariate",
+              "name": "SystemRandom.expovariate",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SystemRandom.gammavariate",
+              "name": "SystemRandom.gammavariate",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SystemRandom.gauss",
+              "name": "SystemRandom.gauss",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SystemRandom.getrandbits",
+              "name": "SystemRandom.getrandbits",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SystemRandom.getstate",
+              "name": "SystemRandom.getstate",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SystemRandom.lognormvariate",
+              "name": "SystemRandom.lognormvariate",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SystemRandom.normalvariate",
+              "name": "SystemRandom.normalvariate",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SystemRandom.paretovariate",
+              "name": "SystemRandom.paretovariate",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SystemRandom.randbytes",
+              "name": "SystemRandom.randbytes",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SystemRandom.randint",
+              "name": "SystemRandom.randint",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SystemRandom.random",
+              "name": "SystemRandom.random",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SystemRandom.randrange",
+              "name": "SystemRandom.randrange",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SystemRandom.sample",
+              "name": "SystemRandom.sample",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SystemRandom.seed",
+              "name": "SystemRandom.seed",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SystemRandom.setstate",
+              "name": "SystemRandom.setstate",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SystemRandom.shuffle",
+              "name": "SystemRandom.shuffle",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SystemRandom.triangular",
+              "name": "SystemRandom.triangular",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SystemRandom.uniform",
+              "name": "SystemRandom.uniform",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SystemRandom.vonmisesvariate",
+              "name": "SystemRandom.vonmisesvariate",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SystemRandom.weibullvariate",
+              "name": "SystemRandom.weibullvariate",
+              "category": "SystemRandom",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
             },
             {
               "id": "statistics.NormalDist",
               "name": "statistics.NormalDist",
               "category": "statistics",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
               "cases": [
                 "random-normal-fit-quantiles-samples-overlap",
                 "random-statistics-NormalDist"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "statistics.StatisticsError",
               "name": "statistics.StatisticsError",
               "category": "statistics",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
               "cases": [
                 "random-statistics-error-empty-mean",
                 "random-statistics-StatisticsError"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "statistics.correlation",
               "name": "statistics.correlation",
               "category": "statistics",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-quantiles-corr"]
+              "cases": ["random-quantiles-corr"],
+              "status": "pass"
             },
             {
               "id": "statistics.covariance",
               "name": "statistics.covariance",
               "category": "statistics",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-statistics-covariance"]
+              "cases": ["random-statistics-covariance"],
+              "status": "pass"
             },
             {
               "id": "statistics.fmean",
               "name": "statistics.fmean",
               "category": "statistics",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-statistics-fmean"]
+              "cases": ["random-statistics-fmean"],
+              "status": "pass"
             },
             {
               "id": "statistics.geometric_mean",
               "name": "statistics.geometric_mean",
               "category": "statistics",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-statistics-geometric_mean"]
+              "cases": ["random-statistics-geometric_mean"],
+              "status": "pass"
             },
             {
               "id": "statistics.harmonic_mean",
               "name": "statistics.harmonic_mean",
               "category": "statistics",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-statistics-harmonic_mean"]
+              "cases": ["random-statistics-harmonic_mean"],
+              "status": "pass"
             },
             {
               "id": "statistics.kde",
               "name": "statistics.kde",
               "category": "statistics",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
               "cases": [
                 "random-kernel-logistic-pdf-cdf-draw",
                 "random-kernel-sigmoid-pdf-cdf-draw",
@@ -10933,119 +11211,248 @@ int main(void) {
                 "random-kernel-triweight-pdf-cdf-draw",
                 "random-kernel-cosine-pdf-cdf-draw",
                 "random-statistics-kde"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "statistics.kde_random",
               "name": "statistics.kde_random",
               "category": "statistics",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-statistics-kde_random"]
+              "cases": ["random-statistics-kde_random"],
+              "status": "pass"
             },
             {
               "id": "statistics.linear_regression",
               "name": "statistics.linear_regression",
               "category": "statistics",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-statistics-linear_regression"]
+              "cases": ["random-statistics-linear_regression"],
+              "status": "pass"
             },
             {
               "id": "statistics.mean",
               "name": "statistics.mean",
               "category": "statistics",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-mean-median"]
+              "cases": ["random-mean-median"],
+              "status": "pass"
             },
             {
               "id": "statistics.median",
               "name": "statistics.median",
               "category": "statistics",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-statistics-median"]
+              "cases": ["random-statistics-median"],
+              "status": "pass"
             },
             {
               "id": "statistics.median_grouped",
               "name": "statistics.median_grouped",
               "category": "statistics",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-statistics-median_grouped"]
+              "cases": ["random-statistics-median_grouped"],
+              "status": "pass"
             },
             {
               "id": "statistics.median_high",
               "name": "statistics.median_high",
               "category": "statistics",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-statistics-median_high"]
+              "cases": ["random-statistics-median_high"],
+              "status": "pass"
             },
             {
               "id": "statistics.median_low",
               "name": "statistics.median_low",
               "category": "statistics",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-statistics-median_low"]
+              "cases": ["random-statistics-median_low"],
+              "status": "pass"
             },
             {
               "id": "statistics.mode",
               "name": "statistics.mode",
               "category": "statistics",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-statistics-mode"]
+              "cases": ["random-statistics-mode"],
+              "status": "pass"
             },
             {
               "id": "statistics.multimode",
               "name": "statistics.multimode",
               "category": "statistics",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-statistics-multimode"]
+              "cases": ["random-statistics-multimode"],
+              "status": "pass"
             },
             {
               "id": "statistics.pstdev",
               "name": "statistics.pstdev",
               "category": "statistics",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-statistics-pstdev"]
+              "cases": ["random-statistics-pstdev"],
+              "status": "pass"
             },
             {
               "id": "statistics.pvariance",
               "name": "statistics.pvariance",
               "category": "statistics",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-statistics-pvariance"]
+              "cases": ["random-statistics-pvariance"],
+              "status": "pass"
             },
             {
               "id": "statistics.quantiles",
               "name": "statistics.quantiles",
               "category": "statistics",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-statistics-quantiles"]
+              "cases": ["random-statistics-quantiles"],
+              "status": "pass"
             },
             {
               "id": "statistics.stdev",
               "name": "statistics.stdev",
               "category": "statistics",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-stdev-var"]
+              "cases": ["random-stdev-var"],
+              "status": "pass"
             },
             {
               "id": "statistics.variance",
               "name": "statistics.variance",
               "category": "statistics",
               "url": "https://docs.python.org/3.13/library/random.html",
-              "status": "pass",
-              "cases": ["random-statistics-variance"]
+              "cases": ["random-statistics-variance"],
+              "status": "pass"
+            },
+            {
+              "id": "statistics.NormalDist.cdf",
+              "name": "statistics.NormalDist.cdf",
+              "category": "statistics.NormalDist",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "statistics.NormalDist.from_samples",
+              "name": "statistics.NormalDist.from_samples",
+              "category": "statistics.NormalDist",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "statistics.NormalDist.inv_cdf",
+              "name": "statistics.NormalDist.inv_cdf",
+              "category": "statistics.NormalDist",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "statistics.NormalDist.mean",
+              "name": "statistics.NormalDist.mean",
+              "category": "statistics.NormalDist",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "statistics.NormalDist.median",
+              "name": "statistics.NormalDist.median",
+              "category": "statistics.NormalDist",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "statistics.NormalDist.mode",
+              "name": "statistics.NormalDist.mode",
+              "category": "statistics.NormalDist",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "statistics.NormalDist.overlap",
+              "name": "statistics.NormalDist.overlap",
+              "category": "statistics.NormalDist",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "statistics.NormalDist.pdf",
+              "name": "statistics.NormalDist.pdf",
+              "category": "statistics.NormalDist",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "statistics.NormalDist.quantiles",
+              "name": "statistics.NormalDist.quantiles",
+              "category": "statistics.NormalDist",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "statistics.NormalDist.samples",
+              "name": "statistics.NormalDist.samples",
+              "category": "statistics.NormalDist",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "statistics.NormalDist.stdev",
+              "name": "statistics.NormalDist.stdev",
+              "category": "statistics.NormalDist",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "statistics.NormalDist.variance",
+              "name": "statistics.NormalDist.variance",
+              "category": "statistics.NormalDist",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "statistics.NormalDist.zscore",
+              "name": "statistics.NormalDist.zscore",
+              "category": "statistics.NormalDist",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "statistics.StatisticsError.add_note",
+              "name": "statistics.StatisticsError.add_note",
+              "category": "statistics.StatisticsError",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "statistics.StatisticsError.args",
+              "name": "statistics.StatisticsError.args",
+              "category": "statistics.StatisticsError",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "statistics.StatisticsError.with_traceback",
+              "name": "statistics.StatisticsError.with_traceback",
+              "category": "statistics.StatisticsError",
+              "url": "https://docs.python.org/3.13/library/random.html",
+              "cases": [],
+              "status": "untested"
             }
           ]
         },
@@ -14439,8 +14846,8 @@ int main(void) {
             "indices": [
               0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20, 21, 22, 23,
               24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41,
-              42, 43, 45, 46, 47, 48, 49, 50, 53, 54, 55, 56, 57, 59, 60, 61, 62, 63,
-              64, 65, 66, 67, 68, 69, 70, 71, 72
+              42, 43, 45, 46, 47, 48, 49, 50, 78, 79, 80, 81, 82, 84, 85, 86, 87, 88,
+              89, 90, 91, 92, 93, 94, 95, 96, 97
             ]
           }
         }

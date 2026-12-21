@@ -15,9 +15,8 @@
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="../assets/coverage.css?v=044f5893b8d1" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
-    <script defer src="../assets/coverage.js?v=d981348f7a7e"></script>
-
-    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer src="../assets/coverage.js?v=ae29956e4f31"></script>
+  <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
@@ -158,8 +157,7 @@
               <a href="/coverage/method">How to read the evidence</a>
             </p>
             <p>
-              <strong>36 / 36 public names exercised.</strong> 37 / 37 cases passed, 0
-              failed.
+              <strong>36 / 79 public names passed.</strong> 0 failing · 43 untested.
             </p>
             <nav class="report-links" aria-label="argparse evidence">
               <a href="#argparse-features">Search inventory</a>
@@ -176,14 +174,15 @@
               <summary>Measurement details</summary>
               <p>
                 The pinned inventory counts public exports of the listed reference
-                modules and public members of the classes selected in refresh.py.
-                Untested names remain in the denominator. All six languages use the C99
-                modules. Each case compares its normalized output with the reference
-                Python implementation. Only Python also measures a native executable
-                here. Numeric comparisons use the case tolerance, defaulting to 1e-6. A
-                passing row describes its listed inputs, not every method, overload,
-                submodule or binary interface.
+                modules and public members of exported classes and additional classes
+                listed in refresh.py. Untested names remain in the denominator. All six
+                languages use the C99 modules. Each case compares its normalized output
+                with the reference Python implementation. Only Python also measures a
+                native executable here. Numeric comparisons use the case tolerance,
+                defaulting to 1e-6. A passing row describes its listed inputs, not every
+                method, overload, submodule or binary interface.
               </p>
+              <p>37 / 37 cases passed, 0 failed.</p>
 
               <p class="depth-links">
                 <a href="/coverage/argparse?depth=single#argparse-features"
@@ -288,7 +287,7 @@
               aria-labelledby="argparse-diagram-title"
             >
               <title id="argparse-diagram-title">
-                Inventory · 36 passed, 0 failing, 0 untested
+                Inventory · 36 passed, 0 failing, 43 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -296,7 +295,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="276.46015 276.46015"
+                stroke-dasharray="125.98184 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -305,10 +304,10 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-276.46015"
+                stroke-dashoffset="-125.98184"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">45.6%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Inventory">
@@ -324,7 +323,9 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >0</strong
+                  ><a href="/coverage/argparse?state=untested#argparse-features"
+                    >43</a
+                  ></strong
                 >
               </li>
             </ul>
@@ -604,6 +605,57 @@ int main(void) {
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
+                <th scope="row">Action</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/argparse?state=all&amp;category=Action#argparse-features"
+                    >1</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/argparse?state=untested&amp;category=Action#argparse-features"
+                    >1</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ArgumentDefaultsHelpFormatter</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/argparse?state=all&amp;category=ArgumentDefaultsHelpFormatter#argparse-features"
+                    >7</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/argparse?state=untested&amp;category=ArgumentDefaultsHelpFormatter#argparse-features"
+                    >7</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ArgumentError</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/argparse?state=all&amp;category=ArgumentError#argparse-features"
+                    >3</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/argparse?state=untested&amp;category=ArgumentError#argparse-features"
+                    >3</a
+                  >
+                </td>
+              </tr>
+              <tr>
                 <th scope="row">ArgumentParser</th>
                 <td data-label="Total">
                   <a
@@ -619,6 +671,108 @@ int main(void) {
                 </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">ArgumentTypeError</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/argparse?state=all&amp;category=ArgumentTypeError#argparse-features"
+                    >3</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/argparse?state=untested&amp;category=ArgumentTypeError#argparse-features"
+                    >3</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">BooleanOptionalAction</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/argparse?state=all&amp;category=BooleanOptionalAction#argparse-features"
+                    >1</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/argparse?state=untested&amp;category=BooleanOptionalAction#argparse-features"
+                    >1</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">HelpFormatter</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/argparse?state=all&amp;category=HelpFormatter#argparse-features"
+                    >7</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/argparse?state=untested&amp;category=HelpFormatter#argparse-features"
+                    >7</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">MetavarTypeHelpFormatter</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/argparse?state=all&amp;category=MetavarTypeHelpFormatter#argparse-features"
+                    >7</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/argparse?state=untested&amp;category=MetavarTypeHelpFormatter#argparse-features"
+                    >7</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">RawDescriptionHelpFormatter</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/argparse?state=all&amp;category=RawDescriptionHelpFormatter#argparse-features"
+                    >7</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/argparse?state=untested&amp;category=RawDescriptionHelpFormatter#argparse-features"
+                    >7</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">RawTextHelpFormatter</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/argparse?state=all&amp;category=RawTextHelpFormatter#argparse-features"
+                    >7</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/argparse?state=untested&amp;category=RawTextHelpFormatter#argparse-features"
+                    >7</a
+                  >
+                </td>
               </tr>
             </tbody>
           </table>
@@ -709,7 +863,7 @@ int main(void) {
           </ul>
         </details>
         <details id="argparse-features" class="feature-explorer" data-suite="argparse">
-          <summary>Explore all 36 argparse public names</summary>
+          <summary>Explore all 79 argparse public names</summary>
           <div class="toolbar">
             <label
               >Find a feature<input
@@ -721,14 +875,23 @@ int main(void) {
               >Category<select id="argparse-category">
                 <option value="all">All categories</option>
                 <option>argparse</option>
+                <option>Action</option>
+                <option>ArgumentDefaultsHelpFormatter</option>
+                <option>ArgumentError</option>
                 <option>ArgumentParser</option>
+                <option>ArgumentTypeError</option>
+                <option>BooleanOptionalAction</option>
+                <option>HelpFormatter</option>
+                <option>MetavarTypeHelpFormatter</option>
+                <option>RawDescriptionHelpFormatter</option>
+                <option>RawTextHelpFormatter</option>
               </select></label
             >
             <label
               >Evidence state<select id="argparse-state">
                 <option value="all">All states</option>
-                <option value="pass">Passing cases</option>
-                <option value="fail">Failing cases</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failing</option>
                 <option value="untested">Untested</option>
               </select></label
             >
@@ -8463,15 +8626,15 @@ int main(void) {
             ]
           },
           "summary": {
-            "features": 36,
+            "features": 79,
             "tested_features": 36,
-            "untested_features": 0,
-            "tested_feature_percent": 100,
+            "untested_features": 43,
+            "tested_feature_percent": 45.57,
             "cases": 37,
             "passed": 37,
             "failed": 0,
             "case_pass_percent": 100,
-            "inventory_complete": true,
+            "inventory_complete": false,
             "backends": {
               "py-zx": {
                 "passed": 37,
@@ -8510,7 +8673,31 @@ int main(void) {
               "passing": 18,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
+            },
+            "Action": {
+              "total": 1,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 1,
+              "tested_percent": 0.0
+            },
+            "ArgumentDefaultsHelpFormatter": {
+              "total": 7,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 7,
+              "tested_percent": 0.0
+            },
+            "ArgumentError": {
+              "total": 3,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 3,
+              "tested_percent": 0.0
             },
             "ArgumentParser": {
               "total": 18,
@@ -8518,7 +8705,55 @@ int main(void) {
               "passing": 18,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
+            },
+            "ArgumentTypeError": {
+              "total": 3,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 3,
+              "tested_percent": 0.0
+            },
+            "BooleanOptionalAction": {
+              "total": 1,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 1,
+              "tested_percent": 0.0
+            },
+            "HelpFormatter": {
+              "total": 7,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 7,
+              "tested_percent": 0.0
+            },
+            "MetavarTypeHelpFormatter": {
+              "total": 7,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 7,
+              "tested_percent": 0.0
+            },
+            "RawDescriptionHelpFormatter": {
+              "total": 7,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 7,
+              "tested_percent": 0.0
+            },
+            "RawTextHelpFormatter": {
+              "total": 7,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 7,
+              "tested_percent": 0.0
             }
           },
           "results": [
@@ -9047,288 +9282,632 @@ int main(void) {
               "name": "Action",
               "category": "argparse",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-Action"]
+              "cases": ["argparse-Action"],
+              "status": "pass"
             },
             {
               "id": "ArgumentDefaultsHelpFormatter",
               "name": "ArgumentDefaultsHelpFormatter",
               "category": "argparse",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-ArgumentDefaultsHelpFormatter"]
+              "cases": ["argparse-ArgumentDefaultsHelpFormatter"],
+              "status": "pass"
             },
             {
               "id": "ArgumentError",
               "name": "ArgumentError",
               "category": "argparse",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-ArgumentError"]
+              "cases": ["argparse-ArgumentError"],
+              "status": "pass"
             },
             {
               "id": "ArgumentParser",
               "name": "ArgumentParser",
               "category": "argparse",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-ArgumentParser"]
+              "cases": ["argparse-ArgumentParser"],
+              "status": "pass"
             },
             {
               "id": "ArgumentTypeError",
               "name": "ArgumentTypeError",
               "category": "argparse",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-ArgumentTypeError"]
+              "cases": ["argparse-ArgumentTypeError"],
+              "status": "pass"
             },
             {
               "id": "BooleanOptionalAction",
               "name": "BooleanOptionalAction",
               "category": "argparse",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-BooleanOptionalAction"]
+              "cases": ["argparse-BooleanOptionalAction"],
+              "status": "pass"
             },
             {
               "id": "FileType",
               "name": "FileType",
               "category": "argparse",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-FileType"]
+              "cases": ["argparse-FileType"],
+              "status": "pass"
             },
             {
               "id": "HelpFormatter",
               "name": "HelpFormatter",
               "category": "argparse",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-HelpFormatter"]
+              "cases": ["argparse-HelpFormatter"],
+              "status": "pass"
             },
             {
               "id": "MetavarTypeHelpFormatter",
               "name": "MetavarTypeHelpFormatter",
               "category": "argparse",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-MetavarTypeHelpFormatter"]
+              "cases": ["argparse-MetavarTypeHelpFormatter"],
+              "status": "pass"
             },
             {
               "id": "Namespace",
               "name": "Namespace",
               "category": "argparse",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-Namespace"]
+              "cases": ["argparse-Namespace"],
+              "status": "pass"
             },
             {
               "id": "ONE_OR_MORE",
               "name": "ONE_OR_MORE",
               "category": "argparse",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-ONE_OR_MORE"]
+              "cases": ["argparse-ONE_OR_MORE"],
+              "status": "pass"
             },
             {
               "id": "OPTIONAL",
               "name": "OPTIONAL",
               "category": "argparse",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-OPTIONAL"]
+              "cases": ["argparse-OPTIONAL"],
+              "status": "pass"
             },
             {
               "id": "PARSER",
               "name": "PARSER",
               "category": "argparse",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-PARSER"]
+              "cases": ["argparse-PARSER"],
+              "status": "pass"
             },
             {
               "id": "REMAINDER",
               "name": "REMAINDER",
               "category": "argparse",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-REMAINDER"]
+              "cases": ["argparse-REMAINDER"],
+              "status": "pass"
             },
             {
               "id": "RawDescriptionHelpFormatter",
               "name": "RawDescriptionHelpFormatter",
               "category": "argparse",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-RawDescriptionHelpFormatter"]
+              "cases": ["argparse-RawDescriptionHelpFormatter"],
+              "status": "pass"
             },
             {
               "id": "RawTextHelpFormatter",
               "name": "RawTextHelpFormatter",
               "category": "argparse",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-RawTextHelpFormatter"]
+              "cases": ["argparse-RawTextHelpFormatter"],
+              "status": "pass"
             },
             {
               "id": "SUPPRESS",
               "name": "SUPPRESS",
               "category": "argparse",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-SUPPRESS"]
+              "cases": ["argparse-SUPPRESS"],
+              "status": "pass"
             },
             {
               "id": "ZERO_OR_MORE",
               "name": "ZERO_OR_MORE",
               "category": "argparse",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-ZERO_OR_MORE"]
+              "cases": ["argparse-ZERO_OR_MORE"],
+              "status": "pass"
+            },
+            {
+              "id": "Action.format_usage",
+              "name": "Action.format_usage",
+              "category": "Action",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ArgumentDefaultsHelpFormatter.add_argument",
+              "name": "ArgumentDefaultsHelpFormatter.add_argument",
+              "category": "ArgumentDefaultsHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ArgumentDefaultsHelpFormatter.add_arguments",
+              "name": "ArgumentDefaultsHelpFormatter.add_arguments",
+              "category": "ArgumentDefaultsHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ArgumentDefaultsHelpFormatter.add_text",
+              "name": "ArgumentDefaultsHelpFormatter.add_text",
+              "category": "ArgumentDefaultsHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ArgumentDefaultsHelpFormatter.add_usage",
+              "name": "ArgumentDefaultsHelpFormatter.add_usage",
+              "category": "ArgumentDefaultsHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ArgumentDefaultsHelpFormatter.end_section",
+              "name": "ArgumentDefaultsHelpFormatter.end_section",
+              "category": "ArgumentDefaultsHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ArgumentDefaultsHelpFormatter.format_help",
+              "name": "ArgumentDefaultsHelpFormatter.format_help",
+              "category": "ArgumentDefaultsHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ArgumentDefaultsHelpFormatter.start_section",
+              "name": "ArgumentDefaultsHelpFormatter.start_section",
+              "category": "ArgumentDefaultsHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ArgumentError.add_note",
+              "name": "ArgumentError.add_note",
+              "category": "ArgumentError",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ArgumentError.args",
+              "name": "ArgumentError.args",
+              "category": "ArgumentError",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ArgumentError.with_traceback",
+              "name": "ArgumentError.with_traceback",
+              "category": "ArgumentError",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
             },
             {
               "id": "ArgumentParser.add_argument",
               "name": "ArgumentParser.add_argument",
               "category": "ArgumentParser",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-ArgumentParser-add_argument"]
+              "cases": ["argparse-ArgumentParser-add_argument"],
+              "status": "pass"
             },
             {
               "id": "ArgumentParser.add_argument_group",
               "name": "ArgumentParser.add_argument_group",
               "category": "ArgumentParser",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-ArgumentParser-add_argument_group"]
+              "cases": ["argparse-ArgumentParser-add_argument_group"],
+              "status": "pass"
             },
             {
               "id": "ArgumentParser.add_mutually_exclusive_group",
               "name": "ArgumentParser.add_mutually_exclusive_group",
               "category": "ArgumentParser",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-ArgumentParser-add_mutually_exclusive_group"]
+              "cases": ["argparse-ArgumentParser-add_mutually_exclusive_group"],
+              "status": "pass"
             },
             {
               "id": "ArgumentParser.add_subparsers",
               "name": "ArgumentParser.add_subparsers",
               "category": "ArgumentParser",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-subparsers"]
+              "cases": ["argparse-subparsers"],
+              "status": "pass"
             },
             {
               "id": "ArgumentParser.convert_arg_line_to_args",
               "name": "ArgumentParser.convert_arg_line_to_args",
               "category": "ArgumentParser",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-ArgumentParser-convert_arg_line_to_args"]
+              "cases": ["argparse-ArgumentParser-convert_arg_line_to_args"],
+              "status": "pass"
             },
             {
               "id": "ArgumentParser.error",
               "name": "ArgumentParser.error",
               "category": "ArgumentParser",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-ArgumentParser-error"]
+              "cases": ["argparse-ArgumentParser-error"],
+              "status": "pass"
             },
             {
               "id": "ArgumentParser.exit",
               "name": "ArgumentParser.exit",
               "category": "ArgumentParser",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-ArgumentParser-exit"]
+              "cases": ["argparse-ArgumentParser-exit"],
+              "status": "pass"
             },
             {
               "id": "ArgumentParser.format_help",
               "name": "ArgumentParser.format_help",
               "category": "ArgumentParser",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-ArgumentParser-format_help"]
+              "cases": ["argparse-ArgumentParser-format_help"],
+              "status": "pass"
             },
             {
               "id": "ArgumentParser.format_usage",
               "name": "ArgumentParser.format_usage",
               "category": "ArgumentParser",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-ArgumentParser-format_usage"]
+              "cases": ["argparse-ArgumentParser-format_usage"],
+              "status": "pass"
             },
             {
               "id": "ArgumentParser.get_default",
               "name": "ArgumentParser.get_default",
               "category": "ArgumentParser",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-ArgumentParser-get_default"]
+              "cases": ["argparse-ArgumentParser-get_default"],
+              "status": "pass"
             },
             {
               "id": "ArgumentParser.parse_args",
               "name": "ArgumentParser.parse_args",
               "category": "ArgumentParser",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-parse-grouped-options", "argparse-parse-args"]
+              "cases": ["argparse-parse-grouped-options", "argparse-parse-args"],
+              "status": "pass"
             },
             {
               "id": "ArgumentParser.parse_intermixed_args",
               "name": "ArgumentParser.parse_intermixed_args",
               "category": "ArgumentParser",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-ArgumentParser-parse_intermixed_args"]
+              "cases": ["argparse-ArgumentParser-parse_intermixed_args"],
+              "status": "pass"
             },
             {
               "id": "ArgumentParser.parse_known_args",
               "name": "ArgumentParser.parse_known_args",
               "category": "ArgumentParser",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-known-args"]
+              "cases": ["argparse-known-args"],
+              "status": "pass"
             },
             {
               "id": "ArgumentParser.parse_known_intermixed_args",
               "name": "ArgumentParser.parse_known_intermixed_args",
               "category": "ArgumentParser",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-ArgumentParser-parse_known_intermixed_args"]
+              "cases": ["argparse-ArgumentParser-parse_known_intermixed_args"],
+              "status": "pass"
             },
             {
               "id": "ArgumentParser.print_help",
               "name": "ArgumentParser.print_help",
               "category": "ArgumentParser",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-ArgumentParser-print_help"]
+              "cases": ["argparse-ArgumentParser-print_help"],
+              "status": "pass"
             },
             {
               "id": "ArgumentParser.print_usage",
               "name": "ArgumentParser.print_usage",
               "category": "ArgumentParser",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-ArgumentParser-print_usage"]
+              "cases": ["argparse-ArgumentParser-print_usage"],
+              "status": "pass"
             },
             {
               "id": "ArgumentParser.register",
               "name": "ArgumentParser.register",
               "category": "ArgumentParser",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-ArgumentParser-register"]
+              "cases": ["argparse-ArgumentParser-register"],
+              "status": "pass"
             },
             {
               "id": "ArgumentParser.set_defaults",
               "name": "ArgumentParser.set_defaults",
               "category": "ArgumentParser",
               "url": "https://docs.python.org/3.13/library/argparse.html",
-              "status": "pass",
-              "cases": ["argparse-ArgumentParser-set_defaults"]
+              "cases": ["argparse-ArgumentParser-set_defaults"],
+              "status": "pass"
+            },
+            {
+              "id": "ArgumentTypeError.add_note",
+              "name": "ArgumentTypeError.add_note",
+              "category": "ArgumentTypeError",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ArgumentTypeError.args",
+              "name": "ArgumentTypeError.args",
+              "category": "ArgumentTypeError",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ArgumentTypeError.with_traceback",
+              "name": "ArgumentTypeError.with_traceback",
+              "category": "ArgumentTypeError",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "BooleanOptionalAction.format_usage",
+              "name": "BooleanOptionalAction.format_usage",
+              "category": "BooleanOptionalAction",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "HelpFormatter.add_argument",
+              "name": "HelpFormatter.add_argument",
+              "category": "HelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "HelpFormatter.add_arguments",
+              "name": "HelpFormatter.add_arguments",
+              "category": "HelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "HelpFormatter.add_text",
+              "name": "HelpFormatter.add_text",
+              "category": "HelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "HelpFormatter.add_usage",
+              "name": "HelpFormatter.add_usage",
+              "category": "HelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "HelpFormatter.end_section",
+              "name": "HelpFormatter.end_section",
+              "category": "HelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "HelpFormatter.format_help",
+              "name": "HelpFormatter.format_help",
+              "category": "HelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "HelpFormatter.start_section",
+              "name": "HelpFormatter.start_section",
+              "category": "HelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "MetavarTypeHelpFormatter.add_argument",
+              "name": "MetavarTypeHelpFormatter.add_argument",
+              "category": "MetavarTypeHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "MetavarTypeHelpFormatter.add_arguments",
+              "name": "MetavarTypeHelpFormatter.add_arguments",
+              "category": "MetavarTypeHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "MetavarTypeHelpFormatter.add_text",
+              "name": "MetavarTypeHelpFormatter.add_text",
+              "category": "MetavarTypeHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "MetavarTypeHelpFormatter.add_usage",
+              "name": "MetavarTypeHelpFormatter.add_usage",
+              "category": "MetavarTypeHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "MetavarTypeHelpFormatter.end_section",
+              "name": "MetavarTypeHelpFormatter.end_section",
+              "category": "MetavarTypeHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "MetavarTypeHelpFormatter.format_help",
+              "name": "MetavarTypeHelpFormatter.format_help",
+              "category": "MetavarTypeHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "MetavarTypeHelpFormatter.start_section",
+              "name": "MetavarTypeHelpFormatter.start_section",
+              "category": "MetavarTypeHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RawDescriptionHelpFormatter.add_argument",
+              "name": "RawDescriptionHelpFormatter.add_argument",
+              "category": "RawDescriptionHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RawDescriptionHelpFormatter.add_arguments",
+              "name": "RawDescriptionHelpFormatter.add_arguments",
+              "category": "RawDescriptionHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RawDescriptionHelpFormatter.add_text",
+              "name": "RawDescriptionHelpFormatter.add_text",
+              "category": "RawDescriptionHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RawDescriptionHelpFormatter.add_usage",
+              "name": "RawDescriptionHelpFormatter.add_usage",
+              "category": "RawDescriptionHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RawDescriptionHelpFormatter.end_section",
+              "name": "RawDescriptionHelpFormatter.end_section",
+              "category": "RawDescriptionHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RawDescriptionHelpFormatter.format_help",
+              "name": "RawDescriptionHelpFormatter.format_help",
+              "category": "RawDescriptionHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RawDescriptionHelpFormatter.start_section",
+              "name": "RawDescriptionHelpFormatter.start_section",
+              "category": "RawDescriptionHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RawTextHelpFormatter.add_argument",
+              "name": "RawTextHelpFormatter.add_argument",
+              "category": "RawTextHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RawTextHelpFormatter.add_arguments",
+              "name": "RawTextHelpFormatter.add_arguments",
+              "category": "RawTextHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RawTextHelpFormatter.add_text",
+              "name": "RawTextHelpFormatter.add_text",
+              "category": "RawTextHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RawTextHelpFormatter.add_usage",
+              "name": "RawTextHelpFormatter.add_usage",
+              "category": "RawTextHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RawTextHelpFormatter.end_section",
+              "name": "RawTextHelpFormatter.end_section",
+              "category": "RawTextHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RawTextHelpFormatter.format_help",
+              "name": "RawTextHelpFormatter.format_help",
+              "category": "RawTextHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RawTextHelpFormatter.start_section",
+              "name": "RawTextHelpFormatter.start_section",
+              "category": "RawTextHelpFormatter",
+              "url": "https://docs.python.org/3.13/library/argparse.html",
+              "cases": [],
+              "status": "untested"
             }
           ]
         },
@@ -12496,8 +13075,8 @@ int main(void) {
           "single": {
             "title": "with one registered case",
             "indices": [
-              0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
-              21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 35
+              0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 29, 30, 31,
+              32, 33, 34, 35, 36, 37, 38, 40, 41, 42, 43, 44, 45, 46
             ]
           }
         }

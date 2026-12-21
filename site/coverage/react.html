@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="../assets/coverage.css?v=044f5893b8d1" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
-    <script defer src="../assets/coverage.js?v=d981348f7a7e"></script>
+    <script defer src="../assets/coverage.js?v=ae29956e4f31"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -155,8 +155,8 @@
               <a href="/coverage/method">How to read the evidence</a>
             </p>
             <p>
-              <strong>40 / 40 inventory features exercised.</strong> 83 / 83 cases
-              passed, 0 failed.
+              <strong>40 / 91 inventory features passed.</strong> 0 failing · 51
+              untested.
             </p>
             <nav class="report-links" aria-label="React evidence">
               <a href="#react-features">Search inventory</a>
@@ -177,7 +177,14 @@
                       class="pass-count"
                       href="/coverage/behavior?suite=accessibility&amp;state=pass#observations"
                       >16 passed</a
-                    ></span
+                    >
+                    ·
+                    <a
+                      class="fail-count"
+                      href="/coverage/behavior?suite=accessibility&amp;state=fail#observations"
+                      >0 failing</a
+                    >
+                    · 0 untested</span
                   >
                 </li>
                 <li>
@@ -187,7 +194,14 @@
                       class="pass-count"
                       href="/coverage/behavior?suite=reader&amp;state=pass#observations"
                       >6 passed</a
-                    ></span
+                    >
+                    ·
+                    <a
+                      class="fail-count"
+                      href="/coverage/behavior?suite=reader&amp;state=fail#observations"
+                      >0 failing</a
+                    >
+                    · 0 untested</span
                   >
                 </li>
                 <li>
@@ -197,7 +211,14 @@
                       class="pass-count"
                       href="/coverage/behavior?suite=workflows&amp;state=pass#observations"
                       >18 passed</a
-                    ></span
+                    >
+                    ·
+                    <a
+                      class="fail-count"
+                      href="/coverage/behavior?suite=workflows&amp;state=fail#observations"
+                      >0 failing</a
+                    >
+                    · 0 untested</span
                   >
                 </li>
               </ul>
@@ -205,13 +226,15 @@
             <details>
               <summary>Measurement details</summary>
               <p>
-                The inventory covers stable public exports of the pinned React
-                production entry. The same TSX component runs with React DOM and as a
-                compiled ZX view in Chromium. The cases exercise state updates, keyed
-                children, reducers, refs, memoization and element helpers. ZX provides
-                its own root binding and component wrapper. A failed import counts as a
-                compiler failure.
+                The inventory covers React production exports and component members, JSX
+                and compiler runtimes, and the React DOM main, client, server, static
+                and test utility entries. The same TSX component runs with React DOM and
+                as a compiled ZX view in Chromium. The cases exercise state updates,
+                keyed children, reducers, refs, memoization and element helpers. ZX
+                provides its own root binding and component wrapper. A failed import
+                counts as a compiler failure.
               </p>
+              <p>83 / 83 cases passed, 0 failed.</p>
 
               <p>Targets · compile, browser</p>
               <p>
@@ -257,7 +280,7 @@
               aria-labelledby="react-diagram-title"
             >
               <title id="react-diagram-title">
-                Inventory · 40 passed, 0 failing, 0 untested
+                Inventory · 40 passed, 0 failing, 51 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -265,7 +288,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="276.46015 276.46015"
+                stroke-dasharray="121.52095 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -274,10 +297,10 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-276.46015"
+                stroke-dashoffset="-121.52095"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">44%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Inventory">
@@ -291,7 +314,9 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >0</strong
+                  ><a href="/coverage/react?state=untested#react-features"
+                    >51</a
+                  ></strong
                 >
               </li>
             </ul>
@@ -329,34 +354,192 @@
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
+                <th scope="row">Members</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/react?state=all&amp;category=Members#react-features"
+                    >10</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/react?state=untested&amp;category=Members#react-features"
+                    >10</a
+                  >
+                </td>
+              </tr>
+              <tr>
                 <th scope="row">APIs</th>
                 <td data-label="Total">
                   <a href="/coverage/react?state=all&amp;category=APIs#react-features"
-                    >12</a
+                    >17</a
                   >
                 </td>
                 <td data-label="Passing">
                   <a href="/coverage/react?state=pass&amp;category=APIs#react-features"
-                    >12</a
+                    >13</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/react?state=untested&amp;category=APIs#react-features"
+                    >4</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Hooks</th>
+                <td data-label="Total">
+                  <a href="/coverage/react?state=all&amp;category=Hooks#react-features"
+                    >18</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a href="/coverage/react?state=pass&amp;category=Hooks#react-features"
+                    >18</a
                   >
                 </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
-                <th scope="row">Hooks</th>
+                <th scope="row">react/jsx-runtime</th>
                 <td data-label="Total">
-                  <a href="/coverage/react?state=all&amp;category=Hooks#react-features"
-                    >19</a
+                  <a
+                    href="/coverage/react?state=all&amp;category=react%2Fjsx-runtime#react-features"
+                    >3</a
                   >
                 </td>
-                <td data-label="Passing">
-                  <a href="/coverage/react?state=pass&amp;category=Hooks#react-features"
-                    >19</a
-                  >
-                </td>
+                <td data-label="Passing">0</td>
                 <td data-label="Failing">0</td>
-                <td data-label="Untested">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/react?state=untested&amp;category=react%2Fjsx-runtime#react-features"
+                    >3</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">react/jsx-dev-runtime</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/react?state=all&amp;category=react%2Fjsx-dev-runtime#react-features"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/react?state=untested&amp;category=react%2Fjsx-dev-runtime#react-features"
+                    >2</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">react/compiler-runtime</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/react?state=all&amp;category=react%2Fcompiler-runtime#react-features"
+                    >1</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/react?state=untested&amp;category=react%2Fcompiler-runtime#react-features"
+                    >1</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">react-dom</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/react?state=all&amp;category=react-dom#react-features"
+                    >15</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/react?state=untested&amp;category=react-dom#react-features"
+                    >15</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">react-dom/client</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/react?state=all&amp;category=react-dom%2Fclient#react-features"
+                    >3</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/react?state=untested&amp;category=react-dom%2Fclient#react-features"
+                    >3</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">react-dom/server</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/react?state=all&amp;category=react-dom%2Fserver#react-features"
+                    >7</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/react?state=untested&amp;category=react-dom%2Fserver#react-features"
+                    >7</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">react-dom/static</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/react?state=all&amp;category=react-dom%2Fstatic#react-features"
+                    >5</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/react?state=untested&amp;category=react-dom%2Fstatic#react-features"
+                    >5</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">react-dom/test-utils</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/react?state=all&amp;category=react-dom%2Ftest-utils#react-features"
+                    >1</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/react?state=untested&amp;category=react-dom%2Ftest-utils#react-features"
+                    >1</a
+                  >
+                </td>
               </tr>
             </tbody>
           </table>
@@ -397,7 +580,7 @@
           </ul>
         </details>
         <details id="react-features" class="feature-explorer" data-suite="react">
-          <summary>Explore all 40 React inventory features</summary>
+          <summary>Explore all 91 React inventory features</summary>
           <div class="toolbar">
             <label
               >Find a feature<input
@@ -409,15 +592,24 @@
               >Category<select id="react-category">
                 <option value="all">All categories</option>
                 <option>Components and namespaces</option>
+                <option>Members</option>
                 <option>APIs</option>
                 <option>Hooks</option>
+                <option>react/jsx-runtime</option>
+                <option>react/jsx-dev-runtime</option>
+                <option>react/compiler-runtime</option>
+                <option>react-dom</option>
+                <option>react-dom/client</option>
+                <option>react-dom/server</option>
+                <option>react-dom/static</option>
+                <option>react-dom/test-utils</option>
               </select></label
             >
             <label
               >Evidence state<select id="react-state">
                 <option value="all">All states</option>
-                <option value="pass">Passing cases</option>
-                <option value="fail">Failing cases</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failing</option>
                 <option value="untested">Untested</option>
               </select></label
             >
@@ -476,37 +668,73 @@
                 0b5529981841afa1b58c76ba85c29bb681ff5f07cd8cde6a10b967d3915b8e1c</code
               >
             </li>
+            <li>
+              <a href="https://cdn.jsdelivr.net/npm/react@19.3.1/jsx-runtime.js"
+                >react jsx-runtime.js</a
+              ><code class="digest"
+                >SHA-256
+                b392951a77d0a2e6a6bd017e49d768481ae5b63c4109c6c31f622cf7b2433edc</code
+              >
+            </li>
+            <li>
+              <a href="https://cdn.jsdelivr.net/npm/react@19.3.1/jsx-dev-runtime.js"
+                >react jsx-dev-runtime.js</a
+              ><code class="digest"
+                >SHA-256
+                486589120a962721c8281b5acec2f6d49e60ce5f9d908cc814ddfe71c6163ace</code
+              >
+            </li>
+            <li>
+              <a href="https://cdn.jsdelivr.net/npm/react@19.3.1/compiler-runtime.js"
+                >react compiler-runtime.js</a
+              ><code class="digest"
+                >SHA-256
+                5c00456a0180b7b6b2366348f7218b0ea2c3a85c7fefe24c18533ed54126f601</code
+              >
+            </li>
+            <li>
+              <a href="https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js"
+                >react-dom index.js</a
+              ><code class="digest"
+                >SHA-256
+                ba1a3e33489f868371561777607e3ee5091df0f7ea3f1a10f789d6b86e4c1505</code
+              >
+            </li>
+            <li>
+              <a href="https://cdn.jsdelivr.net/npm/react-dom@19.3.1/client.js"
+                >react-dom client.js</a
+              ><code class="digest"
+                >SHA-256
+                00e348ab3d6bc2eef908345d0bc4e008c95bcfecec060dfda5c4967953761396</code
+              >
+            </li>
+            <li>
+              <a href="https://cdn.jsdelivr.net/npm/react-dom@19.3.1/server.node.js"
+                >react-dom server.node.js</a
+              ><code class="digest"
+                >SHA-256
+                f2dd93f6f91f983cd91232098d4ac55578596d33d680d7cb9438ea3b0a611b4b</code
+              >
+            </li>
+            <li>
+              <a href="https://cdn.jsdelivr.net/npm/react-dom@19.3.1/static.node.js"
+                >react-dom static.node.js</a
+              ><code class="digest"
+                >SHA-256
+                39e134ed6dc903d8972b3ae5e2aa21a8772c6a53fed34457f4dc07f6b315727b</code
+              >
+            </li>
+            <li>
+              <a href="https://cdn.jsdelivr.net/npm/react-dom@19.3.1/test-utils.js"
+                >react-dom test-utils.js</a
+              ><code class="digest"
+                >SHA-256
+                9fe1733413e1437d8602ed78ee14e932bebc8b4193657d2430f42ff0fc529cc1</code
+              >
+            </li>
           </ul>
         </details>
-        <details>
-          <summary>Reference exclusions · 4</summary>
-          <ul>
-            <li>
-              <a
-                href="https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js"
-                >__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE</a
-              >: Internal, unstable or version metadata export.
-            </li>
-            <li>
-              <a
-                href="https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js"
-                >__COMPILER_RUNTIME</a
-              >: Internal, unstable or version metadata export.
-            </li>
-            <li>
-              <a
-                href="https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js"
-                >unstable_useCacheRefresh</a
-              >: Internal, unstable or version metadata export.
-            </li>
-            <li>
-              <a
-                href="https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js"
-                >version</a
-              >: Internal, unstable or version metadata export.
-            </li>
-          </ul>
-        </details>
+
         <p class="muted">
           Measured checkout base <code>5f338eca350dc92f752b41750e5891c78d6508da</code>.
           Local source changes, where present, are identified by exact input hashes
@@ -4149,48 +4377,75 @@
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "sha256": "0b5529981841afa1b58c76ba85c29bb681ff5f07cd8cde6a10b967d3915b8e1c",
               "license": "MIT"
+            },
+            {
+              "name": "react jsx-runtime.js",
+              "version": "19.3.1",
+              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/jsx-runtime.js",
+              "sha256": "b392951a77d0a2e6a6bd017e49d768481ae5b63c4109c6c31f622cf7b2433edc",
+              "license": "MIT"
+            },
+            {
+              "name": "react jsx-dev-runtime.js",
+              "version": "19.3.1",
+              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/jsx-dev-runtime.js",
+              "sha256": "486589120a962721c8281b5acec2f6d49e60ce5f9d908cc814ddfe71c6163ace",
+              "license": "MIT"
+            },
+            {
+              "name": "react compiler-runtime.js",
+              "version": "19.3.1",
+              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/compiler-runtime.js",
+              "sha256": "5c00456a0180b7b6b2366348f7218b0ea2c3a85c7fefe24c18533ed54126f601",
+              "license": "MIT"
+            },
+            {
+              "name": "react-dom index.js",
+              "version": "19.3.1",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+              "sha256": "ba1a3e33489f868371561777607e3ee5091df0f7ea3f1a10f789d6b86e4c1505",
+              "license": "MIT"
+            },
+            {
+              "name": "react-dom client.js",
+              "version": "19.3.1",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/client.js",
+              "sha256": "00e348ab3d6bc2eef908345d0bc4e008c95bcfecec060dfda5c4967953761396",
+              "license": "MIT"
+            },
+            {
+              "name": "react-dom server.node.js",
+              "version": "19.3.1",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/server.node.js",
+              "sha256": "f2dd93f6f91f983cd91232098d4ac55578596d33d680d7cb9438ea3b0a611b4b",
+              "license": "MIT"
+            },
+            {
+              "name": "react-dom static.node.js",
+              "version": "19.3.1",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/static.node.js",
+              "sha256": "39e134ed6dc903d8972b3ae5e2aa21a8772c6a53fed34457f4dc07f6b315727b",
+              "license": "MIT"
+            },
+            {
+              "name": "react-dom test-utils.js",
+              "version": "19.3.1",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/test-utils.js",
+              "sha256": "9fe1733413e1437d8602ed78ee14e932bebc8b4193657d2430f42ff0fc529cc1",
+              "license": "MIT"
             }
           ],
-          "excluded": [
-            {
-              "id": "__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE",
-              "name": "__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE",
-              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
-              "category": "APIs",
-              "reason": "Internal, unstable or version metadata export."
-            },
-            {
-              "id": "__COMPILER_RUNTIME",
-              "name": "__COMPILER_RUNTIME",
-              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
-              "category": "APIs",
-              "reason": "Internal, unstable or version metadata export."
-            },
-            {
-              "id": "unstable_useCacheRefresh",
-              "name": "unstable_useCacheRefresh",
-              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
-              "category": "APIs",
-              "reason": "Internal, unstable or version metadata export."
-            },
-            {
-              "id": "version",
-              "name": "version",
-              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
-              "category": "APIs",
-              "reason": "Internal, unstable or version metadata export."
-            }
-          ],
+          "excluded": [],
           "summary": {
-            "features": 40,
+            "features": 91,
             "tested_features": 40,
-            "untested_features": 0,
-            "tested_feature_percent": 100,
+            "untested_features": 51,
+            "tested_feature_percent": 43.96,
             "cases": 83,
             "passed": 83,
             "failed": 0,
             "case_pass_percent": 100,
-            "inventory_complete": true,
+            "inventory_complete": false,
             "backends": {
               "compile": {
                 "passed": 83,
@@ -4209,23 +4464,95 @@
               "passing": 9,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
+            },
+            "Members": {
+              "total": 10,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 10,
+              "tested_percent": 0.0
             },
             "APIs": {
-              "total": 12,
-              "tested": 12,
-              "passing": 12,
+              "total": 17,
+              "tested": 13,
+              "passing": 13,
               "failing": 0,
-              "untested": 0,
-              "tested_percent": 100
+              "untested": 4,
+              "tested_percent": 76.47
             },
             "Hooks": {
-              "total": 19,
-              "tested": 19,
-              "passing": 19,
+              "total": 18,
+              "tested": 18,
+              "passing": 18,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
+            },
+            "react/jsx-runtime": {
+              "total": 3,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 3,
+              "tested_percent": 0.0
+            },
+            "react/jsx-dev-runtime": {
+              "total": 2,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 2,
+              "tested_percent": 0.0
+            },
+            "react/compiler-runtime": {
+              "total": 1,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 1,
+              "tested_percent": 0.0
+            },
+            "react-dom": {
+              "total": 15,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 15,
+              "tested_percent": 0.0
+            },
+            "react-dom/client": {
+              "total": 3,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 3,
+              "tested_percent": 0.0
+            },
+            "react-dom/server": {
+              "total": 7,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 7,
+              "tested_percent": 0.0
+            },
+            "react-dom/static": {
+              "total": 5,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 5,
+              "tested_percent": 0.0
+            },
+            "react-dom/test-utils": {
+              "total": 1,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 1,
+              "tested_percent": 0.0
             }
           },
           "results": [
@@ -5201,398 +5528,806 @@
               "name": "Activity",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Components and namespaces",
-              "status": "pass",
               "cases": [
                 "activity-hide-restore-state",
                 "activity-disconnect-and-reconnect-effects"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "Children",
               "name": "Children",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Components and namespaces",
-              "status": "pass",
               "cases": [
                 "children-flatten-empty-slots",
                 "children-map-preserves-index-through-empty-slots"
-              ]
+              ],
+              "status": "pass"
+            },
+            {
+              "id": "Children.count",
+              "name": "Children.count",
+              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+              "category": "Members",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Children.forEach",
+              "name": "Children.forEach",
+              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+              "category": "Members",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Children.map",
+              "name": "Children.map",
+              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+              "category": "Members",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Children.only",
+              "name": "Children.only",
+              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+              "category": "Members",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Children.toArray",
+              "name": "Children.toArray",
+              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+              "category": "Members",
+              "cases": [],
+              "status": "untested"
             },
             {
               "id": "Component",
               "name": "Component",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Components and namespaces",
-              "status": "pass",
-              "cases": ["class-state-merge", "class-mount-update-unmount"]
+              "cases": ["class-state-merge", "class-mount-update-unmount"],
+              "status": "pass"
+            },
+            {
+              "id": "Component.forceUpdate",
+              "name": "Component.forceUpdate",
+              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+              "category": "Members",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Component.setState",
+              "name": "Component.setState",
+              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+              "category": "Members",
+              "cases": [],
+              "status": "untested"
             },
             {
               "id": "Fragment",
               "name": "Fragment",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Components and namespaces",
-              "status": "pass",
-              "cases": ["fragment-key-resets-child", "fragment-no-wrapper"]
+              "cases": ["fragment-key-resets-child", "fragment-no-wrapper"],
+              "status": "pass"
             },
             {
               "id": "Profiler",
               "name": "Profiler",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Components and namespaces",
-              "status": "pass",
-              "cases": ["production-profiler", "nested-profiler-children-and-siblings"]
+              "cases": ["production-profiler", "nested-profiler-children-and-siblings"],
+              "status": "pass"
             },
             {
               "id": "PureComponent",
               "name": "PureComponent",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Components and namespaces",
-              "status": "pass",
-              "cases": ["pure-class-prop-equality", "pure-component-local-state"]
+              "cases": ["pure-class-prop-equality", "pure-component-local-state"],
+              "status": "pass"
+            },
+            {
+              "id": "PureComponent.forceUpdate",
+              "name": "PureComponent.forceUpdate",
+              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+              "category": "Members",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureComponent.isPureReactComponent",
+              "name": "PureComponent.isPureReactComponent",
+              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+              "category": "Members",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PureComponent.setState",
+              "name": "PureComponent.setState",
+              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+              "category": "Members",
+              "cases": [],
+              "status": "untested"
             },
             {
               "id": "StrictMode",
               "name": "StrictMode",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Components and namespaces",
-              "status": "pass",
               "cases": [
                 "strict-mode-production-render",
                 "production-strict-mode-effect-lifetime"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "Suspense",
               "name": "Suspense",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Components and namespaces",
-              "status": "pass",
-              "cases": ["suspense-pending-boundary", "suspense-retry-after-release"]
+              "cases": ["suspense-pending-boundary", "suspense-retry-after-release"],
+              "status": "pass"
             },
             {
               "id": "ViewTransition",
               "name": "ViewTransition",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Components and namespaces",
-              "status": "pass",
               "cases": [
                 "view-transition-single-child",
                 "view-transition-replace-host-tag"
-              ]
+              ],
+              "status": "pass"
+            },
+            {
+              "id": "__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE",
+              "name": "__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE",
+              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "__COMPILER_RUNTIME",
+              "name": "__COMPILER_RUNTIME",
+              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
             },
             {
               "id": "addTransitionType",
               "name": "addTransitionType",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "APIs",
-              "status": "pass",
-              "cases": ["transition-types-deduplicate", "transition-type-scope"]
+              "cases": ["transition-types-deduplicate", "transition-type-scope"],
+              "status": "pass"
             },
             {
               "id": "cache",
               "name": "cache",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "APIs",
-              "status": "pass",
               "cases": [
                 "client-cache-independent-calls",
                 "client-cache-object-identity-across-updates"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "cacheSignal",
               "name": "cacheSignal",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "APIs",
-              "status": "pass",
-              "cases": ["cache-signal-outside-server", "cache-signal-inside-event"]
+              "cases": ["cache-signal-outside-server", "cache-signal-inside-event"],
+              "status": "pass"
             },
             {
               "id": "cloneElement",
               "name": "cloneElement",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "APIs",
-              "status": "pass",
               "cases": [
                 "clone-replace-handler-keep-children",
                 "clone-preserve-and-override"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "createContext",
               "name": "createContext",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "APIs",
-              "status": "pass",
               "cases": [
                 "context-default-and-provider",
                 "nested-provider-restores-outer-consumer"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "createElement",
               "name": "createElement",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "APIs",
-              "status": "pass",
               "cases": [
                 "element-function-component-children",
                 "element-props-and-child"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "createRef",
               "name": "createRef",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "APIs",
-              "status": "pass",
-              "cases": ["object-ref-cleared-on-remove", "create-ref-fresh-and-null"]
+              "cases": ["object-ref-cleared-on-remove", "create-ref-fresh-and-null"],
+              "status": "pass"
             },
             {
               "id": "forwardRef",
               "name": "forwardRef",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "APIs",
-              "status": "pass",
-              "cases": ["forward-input-ref", "forwarded-ref-cleared-on-remove"]
+              "cases": ["forward-input-ref", "forwarded-ref-cleared-on-remove"],
+              "status": "pass"
             },
             {
               "id": "isValidElement",
               "name": "isValidElement",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "APIs",
-              "status": "pass",
               "cases": [
                 "element-check-rejects-props-lookalike",
                 "distinguish-elements-and-children"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "lazy",
               "name": "lazy",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "APIs",
-              "status": "pass",
-              "cases": ["lazy-resolve-once", "lazy-remount-reuses-loader"]
+              "cases": ["lazy-resolve-once", "lazy-remount-reuses-loader"],
+              "status": "pass"
             },
             {
               "id": "memo",
               "name": "memo",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "APIs",
-              "status": "pass",
-              "cases": ["memo-prop-equality", "memo-custom-comparator"]
+              "cases": ["memo-prop-equality", "memo-custom-comparator"],
+              "status": "pass"
             },
             {
               "id": "startTransition",
               "name": "startTransition",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "APIs",
-              "status": "pass",
               "cases": [
                 "transition-state-update",
                 "transition-queued-functional-updates"
-              ]
+              ],
+              "status": "pass"
+            },
+            {
+              "id": "unstable_useCacheRefresh",
+              "name": "unstable_useCacheRefresh",
+              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
             },
             {
               "id": "use",
               "name": "use",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
-              "category": "Hooks",
-              "status": "pass",
-              "cases": ["conditional-context-read", "use-shared-promise-two-readers"]
+              "category": "APIs",
+              "cases": ["conditional-context-read", "use-shared-promise-two-readers"],
+              "status": "pass"
             },
             {
               "id": "useActionState",
               "name": "useActionState",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Hooks",
-              "status": "pass",
               "cases": [
                 "action-state-accumulate",
                 "action-state-queue-in-one-transition"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "useCallback",
               "name": "useCallback",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Hooks",
-              "status": "pass",
               "cases": [
                 "callback-ref-cleanup-on-replacement",
                 "callback-capture-by-dependency"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "useContext",
               "name": "useContext",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Hooks",
-              "status": "pass",
               "cases": [
                 "context-provider-updates",
                 "context-explicit-null-overrides-default"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "useDebugValue",
               "name": "useDebugValue",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Hooks",
-              "status": "pass",
               "cases": [
                 "debug-format-lazy-in-production",
                 "debug-value-does-not-shift-state-slots"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "useDeferredValue",
               "name": "useDeferredValue",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Hooks",
-              "status": "pass",
               "cases": [
                 "deferred-value-catches-up",
                 "deferred-value-initial-and-resolved-commit"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "useEffect",
               "name": "useEffect",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Hooks",
-              "status": "pass",
               "cases": [
                 "effect-dependencies-remove-and-remount",
                 "pending-request-ignore-stale-result",
                 "effect-after-mount"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "useEffectEvent",
               "name": "useEffectEvent",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Hooks",
-              "status": "pass",
               "cases": [
                 "effect-event-read-latest",
                 "effect-event-latest-state-without-resubscribe"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "useId",
               "name": "useId",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Hooks",
-              "status": "pass",
               "cases": [
                 "id-label-activates-associated-checkbox",
                 "id-stable-and-distinct"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "useImperativeHandle",
               "name": "useImperativeHandle",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Hooks",
-              "status": "pass",
               "cases": [
                 "imperative-handle-update",
                 "imperative-handle-detaches-at-unmount"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "useInsertionEffect",
               "name": "useInsertionEffect",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Hooks",
-              "status": "pass",
-              "cases": ["insert-before-layout", "insertion-cleanup-before-new-style"]
+              "cases": ["insert-before-layout", "insertion-cleanup-before-new-style"],
+              "status": "pass"
             },
             {
               "id": "useLayoutEffect",
               "name": "useLayoutEffect",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Hooks",
-              "status": "pass",
               "cases": [
                 "layout-cleanup-before-setup",
                 "layout-passive-order-on-key-change"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "useMemo",
               "name": "useMemo",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Hooks",
-              "status": "pass",
               "cases": [
                 "memo-object-is-nan-and-signed-zero",
                 "memo-skip-and-invalidate"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "useOptimistic",
               "name": "useOptimistic",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Hooks",
-              "status": "pass",
               "cases": [
                 "optimistic-pending-and-rollback",
                 "optimistic-rebase-and-commit"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "useReducer",
               "name": "useReducer",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Hooks",
-              "status": "pass",
               "cases": [
                 "reducer-dispatch-order-with-reset",
                 "reducer-init-and-dispatch"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "useRef",
               "name": "useRef",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Hooks",
-              "status": "pass",
-              "cases": ["ref-read-during-keyboard-edit", "ref-persist-across-renders"]
+              "cases": ["ref-read-during-keyboard-edit", "ref-persist-across-renders"],
+              "status": "pass"
             },
             {
               "id": "useState",
               "name": "useState",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Hooks",
-              "status": "pass",
               "cases": [
                 "controlled-input-keeps-selection-and-focus",
                 "state-replace-slide-key",
                 "state-lazy-and-queued",
                 "state-keyed-siblings"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "useSyncExternalStore",
               "name": "useSyncExternalStore",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Hooks",
-              "status": "pass",
-              "cases": ["external-store-notify", "store-release-and-resubscribe"]
+              "cases": ["external-store-notify", "store-release-and-resubscribe"],
+              "status": "pass"
             },
             {
               "id": "useTransition",
               "name": "useTransition",
               "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
               "category": "Hooks",
-              "status": "pass",
               "cases": [
                 "transition-pending-and-complete",
                 "transition-overlap-await-both"
-              ]
+              ],
+              "status": "pass"
+            },
+            {
+              "id": "version",
+              "name": "version",
+              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react/jsx-runtime.Fragment",
+              "name": "react/jsx-runtime.Fragment",
+              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/jsx-runtime.js",
+              "category": "react/jsx-runtime",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react/jsx-runtime.jsx",
+              "name": "react/jsx-runtime.jsx",
+              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/jsx-runtime.js",
+              "category": "react/jsx-runtime",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react/jsx-runtime.jsxs",
+              "name": "react/jsx-runtime.jsxs",
+              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/jsx-runtime.js",
+              "category": "react/jsx-runtime",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react/jsx-dev-runtime.Fragment",
+              "name": "react/jsx-dev-runtime.Fragment",
+              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/jsx-dev-runtime.js",
+              "category": "react/jsx-dev-runtime",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react/jsx-dev-runtime.jsxDEV",
+              "name": "react/jsx-dev-runtime.jsxDEV",
+              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/jsx-dev-runtime.js",
+              "category": "react/jsx-dev-runtime",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react/compiler-runtime.c",
+              "name": "react/compiler-runtime.c",
+              "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/compiler-runtime.js",
+              "category": "react/compiler-runtime",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE",
+              "name": "react-dom.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+              "category": "react-dom",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom.browser",
+              "name": "react-dom.browser",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+              "category": "react-dom",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom.createPortal",
+              "name": "react-dom.createPortal",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+              "category": "react-dom",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom.flushSync",
+              "name": "react-dom.flushSync",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+              "category": "react-dom",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom.preconnect",
+              "name": "react-dom.preconnect",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+              "category": "react-dom",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom.prefetchDNS",
+              "name": "react-dom.prefetchDNS",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+              "category": "react-dom",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom.preinit",
+              "name": "react-dom.preinit",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+              "category": "react-dom",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom.preinitModule",
+              "name": "react-dom.preinitModule",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+              "category": "react-dom",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom.preload",
+              "name": "react-dom.preload",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+              "category": "react-dom",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom.preloadModule",
+              "name": "react-dom.preloadModule",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+              "category": "react-dom",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom.requestFormReset",
+              "name": "react-dom.requestFormReset",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+              "category": "react-dom",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom.unstable_batchedUpdates",
+              "name": "react-dom.unstable_batchedUpdates",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+              "category": "react-dom",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom.useFormState",
+              "name": "react-dom.useFormState",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+              "category": "react-dom",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom.useFormStatus",
+              "name": "react-dom.useFormStatus",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+              "category": "react-dom",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom.version",
+              "name": "react-dom.version",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+              "category": "react-dom",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom/client.createRoot",
+              "name": "react-dom/client.createRoot",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/client.js",
+              "category": "react-dom/client",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom/client.hydrateRoot",
+              "name": "react-dom/client.hydrateRoot",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/client.js",
+              "category": "react-dom/client",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom/client.version",
+              "name": "react-dom/client.version",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/client.js",
+              "category": "react-dom/client",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom/server.renderToPipeableStream",
+              "name": "react-dom/server.renderToPipeableStream",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/server.node.js",
+              "category": "react-dom/server",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom/server.renderToReadableStream",
+              "name": "react-dom/server.renderToReadableStream",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/server.node.js",
+              "category": "react-dom/server",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom/server.renderToStaticMarkup",
+              "name": "react-dom/server.renderToStaticMarkup",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/server.node.js",
+              "category": "react-dom/server",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom/server.renderToString",
+              "name": "react-dom/server.renderToString",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/server.node.js",
+              "category": "react-dom/server",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom/server.resume",
+              "name": "react-dom/server.resume",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/server.node.js",
+              "category": "react-dom/server",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom/server.resumeToPipeableStream",
+              "name": "react-dom/server.resumeToPipeableStream",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/server.node.js",
+              "category": "react-dom/server",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom/server.version",
+              "name": "react-dom/server.version",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/server.node.js",
+              "category": "react-dom/server",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom/static.prerender",
+              "name": "react-dom/static.prerender",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/static.node.js",
+              "category": "react-dom/static",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom/static.prerenderToNodeStream",
+              "name": "react-dom/static.prerenderToNodeStream",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/static.node.js",
+              "category": "react-dom/static",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom/static.resumeAndPrerender",
+              "name": "react-dom/static.resumeAndPrerender",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/static.node.js",
+              "category": "react-dom/static",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom/static.resumeAndPrerenderToNodeStream",
+              "name": "react-dom/static.resumeAndPrerenderToNodeStream",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/static.node.js",
+              "category": "react-dom/static",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom/static.version",
+              "name": "react-dom/static.version",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/static.node.js",
+              "category": "react-dom/static",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "react-dom/test-utils.act",
+              "name": "react-dom/test-utils.act",
+              "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/test-utils.js",
+              "category": "react-dom/test-utils",
+              "cases": [],
+              "status": "untested"
             }
           ]
         },
@@ -8127,7 +8862,7 @@
         "groups": {
           "recovered": {
             "title": "with recovered cases",
-            "indices": [3, 14, 17]
+            "indices": [10, 26, 29]
           }
         }
       }

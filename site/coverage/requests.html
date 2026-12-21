@@ -15,9 +15,8 @@
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="../assets/coverage.css?v=044f5893b8d1" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
-    <script defer src="../assets/coverage.js?v=d981348f7a7e"></script>
-
-    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer src="../assets/coverage.js?v=ae29956e4f31"></script>
+  <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
@@ -158,8 +157,7 @@
               <a href="/coverage/method">How to read the evidence</a>
             </p>
             <p>
-              <strong>118 / 118 public names exercised.</strong> 307 / 307 cases passed,
-              0 failed.
+              <strong>118 / 282 public names passed.</strong> 0 failing · 164 untested.
             </p>
             <nav class="report-links" aria-label="requests evidence">
               <a href="#requests-features">Search inventory</a>
@@ -177,14 +175,15 @@
               <summary>Measurement details</summary>
               <p>
                 The pinned inventory counts public exports of the listed reference
-                modules and public members of the classes selected in refresh.py.
-                Untested names remain in the denominator. All six languages use the C99
-                modules. Each case compares its normalized output with the reference
-                Python implementation. Only Python also measures a native executable
-                here. Numeric comparisons use the case tolerance, defaulting to 1e-6. A
-                passing row describes its listed inputs, not every method, overload,
-                submodule or binary interface.
+                modules and public members of exported classes and additional classes
+                listed in refresh.py. Untested names remain in the denominator. All six
+                languages use the C99 modules. Each case compares its normalized output
+                with the reference Python implementation. Only Python also measures a
+                native executable here. Numeric comparisons use the case tolerance,
+                defaulting to 1e-6. A passing row describes its listed inputs, not every
+                method, overload, submodule or binary interface.
               </p>
+              <p>307 / 307 cases passed, 0 failed.</p>
 
               <p class="depth-links">
                 <a href="/coverage/requests?depth=single#requests-features"
@@ -295,7 +294,7 @@
               aria-labelledby="requests-diagram-title"
             >
               <title id="requests-diagram-title">
-                Inventory · 118 passed, 0 failing, 0 untested
+                Inventory · 118 passed, 0 failing, 164 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -303,7 +302,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="276.46015 276.46015"
+                stroke-dasharray="115.68191 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -312,10 +311,10 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-276.46015"
+                stroke-dashoffset="-115.68191"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">41.8%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Inventory">
@@ -331,7 +330,9 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >0</strong
+                  ><a href="/coverage/requests?state=untested#requests-features"
+                    >164</a
+                  ></strong
                 >
               </li>
             </ul>
@@ -654,21 +655,123 @@ int main(void) {
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
-                <th scope="row">Request</th>
+                <th scope="row">ConnectTimeout</th>
                 <td data-label="Total">
                   <a
-                    href="/coverage/requests?state=all&amp;category=Request#requests-features"
-                    >3</a
+                    href="/coverage/requests?state=all&amp;category=ConnectTimeout#requests-features"
+                    >8</a
                   >
                 </td>
-                <td data-label="Passing">
-                  <a
-                    href="/coverage/requests?state=pass&amp;category=Request#requests-features"
-                    >3</a
-                  >
-                </td>
+                <td data-label="Passing">0</td>
                 <td data-label="Failing">0</td>
-                <td data-label="Untested">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/requests?state=untested&amp;category=ConnectTimeout#requests-features"
+                    >8</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ConnectionError</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/requests?state=all&amp;category=ConnectionError#requests-features"
+                    >8</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/requests?state=untested&amp;category=ConnectionError#requests-features"
+                    >8</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">DependencyWarning</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/requests?state=all&amp;category=DependencyWarning#requests-features"
+                    >3</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/requests?state=untested&amp;category=DependencyWarning#requests-features"
+                    >3</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">FileModeWarning</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/requests?state=all&amp;category=FileModeWarning#requests-features"
+                    >3</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/requests?state=untested&amp;category=FileModeWarning#requests-features"
+                    >3</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">HTTPError</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/requests?state=all&amp;category=HTTPError#requests-features"
+                    >8</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/requests?state=untested&amp;category=HTTPError#requests-features"
+                    >8</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">JSONDecodeError</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/requests?state=all&amp;category=JSONDecodeError#requests-features"
+                    >8</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/requests?state=untested&amp;category=JSONDecodeError#requests-features"
+                    >8</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">NullHandler</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/requests?state=all&amp;category=NullHandler#requests-features"
+                    >17</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/requests?state=untested&amp;category=NullHandler#requests-features"
+                    >17</a
+                  >
+                </td>
               </tr>
               <tr>
                 <th scope="row">PreparedRequest</th>
@@ -686,6 +789,74 @@ int main(void) {
                 </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">ReadTimeout</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/requests?state=all&amp;category=ReadTimeout#requests-features"
+                    >8</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/requests?state=untested&amp;category=ReadTimeout#requests-features"
+                    >8</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Request</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/requests?state=all&amp;category=Request#requests-features"
+                    >3</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/requests?state=pass&amp;category=Request#requests-features"
+                    >3</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">RequestException</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/requests?state=all&amp;category=RequestException#requests-features"
+                    >8</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/requests?state=untested&amp;category=RequestException#requests-features"
+                    >8</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">RequestsDependencyWarning</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/requests?state=all&amp;category=RequestsDependencyWarning#requests-features"
+                    >3</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/requests?state=untested&amp;category=RequestsDependencyWarning#requests-features"
+                    >3</a
+                  >
+                </td>
               </tr>
               <tr>
                 <th scope="row">Response</th>
@@ -722,6 +893,57 @@ int main(void) {
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
+                <th scope="row">Timeout</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/requests?state=all&amp;category=Timeout#requests-features"
+                    >8</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/requests?state=untested&amp;category=Timeout#requests-features"
+                    >8</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">TooManyRedirects</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/requests?state=all&amp;category=TooManyRedirects#requests-features"
+                    >8</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/requests?state=untested&amp;category=TooManyRedirects#requests-features"
+                    >8</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">URLRequired</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/requests?state=all&amp;category=URLRequired#requests-features"
+                    >8</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/requests?state=untested&amp;category=URLRequired#requests-features"
+                    >8</a
+                  >
+                </td>
+              </tr>
+              <tr>
                 <th scope="row">
                   <a
                     data-module="urllib.parse"
@@ -743,6 +965,108 @@ int main(void) {
                 </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">urllib.parse.DefragResult</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/requests?state=all&amp;category=urllib.parse.DefragResult#requests-features"
+                    >6</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/requests?state=untested&amp;category=urllib.parse.DefragResult#requests-features"
+                    >6</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">urllib.parse.DefragResultBytes</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/requests?state=all&amp;category=urllib.parse.DefragResultBytes#requests-features"
+                    >6</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/requests?state=untested&amp;category=urllib.parse.DefragResultBytes#requests-features"
+                    >6</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">urllib.parse.ParseResult</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/requests?state=all&amp;category=urllib.parse.ParseResult#requests-features"
+                    >14</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/requests?state=untested&amp;category=urllib.parse.ParseResult#requests-features"
+                    >14</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">urllib.parse.ParseResultBytes</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/requests?state=all&amp;category=urllib.parse.ParseResultBytes#requests-features"
+                    >14</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/requests?state=untested&amp;category=urllib.parse.ParseResultBytes#requests-features"
+                    >14</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">urllib.parse.SplitResult</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/requests?state=all&amp;category=urllib.parse.SplitResult#requests-features"
+                    >13</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/requests?state=untested&amp;category=urllib.parse.SplitResult#requests-features"
+                    >13</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">urllib.parse.SplitResultBytes</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/requests?state=all&amp;category=urllib.parse.SplitResultBytes#requests-features"
+                    >13</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/requests?state=untested&amp;category=urllib.parse.SplitResultBytes#requests-features"
+                    >13</a
+                  >
+                </td>
               </tr>
             </tbody>
           </table>
@@ -833,7 +1157,7 @@ int main(void) {
           </ul>
         </details>
         <details id="requests-features" class="feature-explorer" data-suite="requests">
-          <summary>Explore all 118 requests public names</summary>
+          <summary>Explore all 282 requests public names</summary>
           <div class="toolbar">
             <label
               >Find a feature<input
@@ -845,18 +1169,37 @@ int main(void) {
               >Category<select id="requests-category">
                 <option value="all">All categories</option>
                 <option>requests</option>
-                <option>Request</option>
+                <option>ConnectTimeout</option>
+                <option>ConnectionError</option>
+                <option>DependencyWarning</option>
+                <option>FileModeWarning</option>
+                <option>HTTPError</option>
+                <option>JSONDecodeError</option>
+                <option>NullHandler</option>
                 <option>PreparedRequest</option>
+                <option>ReadTimeout</option>
+                <option>Request</option>
+                <option>RequestException</option>
+                <option>RequestsDependencyWarning</option>
                 <option>Response</option>
                 <option>Session</option>
+                <option>Timeout</option>
+                <option>TooManyRedirects</option>
+                <option>URLRequired</option>
                 <option>urllib.parse</option>
+                <option>urllib.parse.DefragResult</option>
+                <option>urllib.parse.DefragResultBytes</option>
+                <option>urllib.parse.ParseResult</option>
+                <option>urllib.parse.ParseResultBytes</option>
+                <option>urllib.parse.SplitResult</option>
+                <option>urllib.parse.SplitResultBytes</option>
               </select></label
             >
             <label
               >Evidence state<select id="requests-state">
                 <option value="all">All states</option>
-                <option value="pass">Passing cases</option>
-                <option value="fail">Failing cases</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failing</option>
                 <option value="untested">Untested</option>
               </select></label
             >
@@ -11024,15 +11367,15 @@ int main(void) {
             ]
           },
           "summary": {
-            "features": 118,
+            "features": 282,
             "tested_features": 118,
-            "untested_features": 0,
-            "tested_feature_percent": 100,
+            "untested_features": 164,
+            "tested_feature_percent": 41.84,
             "cases": 307,
             "passed": 307,
             "failed": 0,
             "case_pass_percent": 100,
-            "inventory_complete": true,
+            "inventory_complete": false,
             "backends": {
               "py-zx": {
                 "passed": 307,
@@ -11071,15 +11414,63 @@ int main(void) {
               "passing": 48,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
             },
-            "Request": {
-              "total": 3,
-              "tested": 3,
-              "passing": 3,
+            "ConnectTimeout": {
+              "total": 8,
+              "tested": 0,
+              "passing": 0,
               "failing": 0,
-              "untested": 0,
-              "tested_percent": 100
+              "untested": 8,
+              "tested_percent": 0.0
+            },
+            "ConnectionError": {
+              "total": 8,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 8,
+              "tested_percent": 0.0
+            },
+            "DependencyWarning": {
+              "total": 3,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 3,
+              "tested_percent": 0.0
+            },
+            "FileModeWarning": {
+              "total": 3,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 3,
+              "tested_percent": 0.0
+            },
+            "HTTPError": {
+              "total": 8,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 8,
+              "tested_percent": 0.0
+            },
+            "JSONDecodeError": {
+              "total": 8,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 8,
+              "tested_percent": 0.0
+            },
+            "NullHandler": {
+              "total": 17,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 17,
+              "tested_percent": 0.0
             },
             "PreparedRequest": {
               "total": 13,
@@ -11087,7 +11478,39 @@ int main(void) {
               "passing": 13,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
+            },
+            "ReadTimeout": {
+              "total": 8,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 8,
+              "tested_percent": 0.0
+            },
+            "Request": {
+              "total": 3,
+              "tested": 3,
+              "passing": 3,
+              "failing": 0,
+              "untested": 0,
+              "tested_percent": 100.0
+            },
+            "RequestException": {
+              "total": 8,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 8,
+              "tested_percent": 0.0
+            },
+            "RequestsDependencyWarning": {
+              "total": 3,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 3,
+              "tested_percent": 0.0
             },
             "Response": {
               "total": 13,
@@ -11095,7 +11518,7 @@ int main(void) {
               "passing": 13,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
             },
             "Session": {
               "total": 20,
@@ -11103,7 +11526,31 @@ int main(void) {
               "passing": 20,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
+            },
+            "Timeout": {
+              "total": 8,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 8,
+              "tested_percent": 0.0
+            },
+            "TooManyRedirects": {
+              "total": 8,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 8,
+              "tested_percent": 0.0
+            },
+            "URLRequired": {
+              "total": 8,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 8,
+              "tested_percent": 0.0
             },
             "urllib.parse": {
               "total": 21,
@@ -11111,7 +11558,55 @@ int main(void) {
               "passing": 21,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
+            },
+            "urllib.parse.DefragResult": {
+              "total": 6,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 6,
+              "tested_percent": 0.0
+            },
+            "urllib.parse.DefragResultBytes": {
+              "total": 6,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 6,
+              "tested_percent": 0.0
+            },
+            "urllib.parse.ParseResult": {
+              "total": 14,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 14,
+              "tested_percent": 0.0
+            },
+            "urllib.parse.ParseResultBytes": {
+              "total": 14,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 14,
+              "tested_percent": 0.0
+            },
+            "urllib.parse.SplitResult": {
+              "total": 13,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 13,
+              "tested_percent": 0.0
+            },
+            "urllib.parse.SplitResultBytes": {
+              "total": 13,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 13,
+              "tested_percent": 0.0
             }
           },
           "results": [
@@ -15420,199 +15915,198 @@ int main(void) {
               "name": "ConnectTimeout",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-ConnectTimeout"]
+              "cases": ["requests-ConnectTimeout"],
+              "status": "pass"
             },
             {
               "id": "ConnectionError",
               "name": "ConnectionError",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-ConnectionError"]
+              "cases": ["requests-ConnectionError"],
+              "status": "pass"
             },
             {
               "id": "DependencyWarning",
               "name": "DependencyWarning",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-DependencyWarning"]
+              "cases": ["requests-DependencyWarning"],
+              "status": "pass"
             },
             {
               "id": "FileModeWarning",
               "name": "FileModeWarning",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-FileModeWarning"]
+              "cases": ["requests-FileModeWarning"],
+              "status": "pass"
             },
             {
               "id": "HTTPError",
               "name": "HTTPError",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-HTTPError"]
+              "cases": ["requests-HTTPError"],
+              "status": "pass"
             },
             {
               "id": "JSONDecodeError",
               "name": "JSONDecodeError",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-JSONDecodeError"]
+              "cases": ["requests-JSONDecodeError"],
+              "status": "pass"
             },
             {
               "id": "NullHandler",
               "name": "NullHandler",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-NullHandler"]
+              "cases": ["requests-NullHandler"],
+              "status": "pass"
             },
             {
               "id": "PreparedRequest",
               "name": "PreparedRequest",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-PreparedRequest"]
+              "cases": ["requests-PreparedRequest"],
+              "status": "pass"
             },
             {
               "id": "ReadTimeout",
               "name": "ReadTimeout",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-ReadTimeout"]
+              "cases": ["requests-ReadTimeout"],
+              "status": "pass"
             },
             {
               "id": "Request",
               "name": "Request",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-request-prepare"]
+              "cases": ["requests-request-prepare"],
+              "status": "pass"
             },
             {
               "id": "RequestException",
               "name": "RequestException",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-RequestException"]
+              "cases": ["requests-RequestException"],
+              "status": "pass"
             },
             {
               "id": "RequestsDependencyWarning",
               "name": "RequestsDependencyWarning",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-RequestsDependencyWarning"]
+              "cases": ["requests-RequestsDependencyWarning"],
+              "status": "pass"
             },
             {
               "id": "Response",
               "name": "Response",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Response"]
+              "cases": ["requests-Response"],
+              "status": "pass"
             },
             {
               "id": "Session",
               "name": "Session",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Session"]
+              "cases": ["requests-Session"],
+              "status": "pass"
             },
             {
               "id": "Timeout",
               "name": "Timeout",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Timeout"]
+              "cases": ["requests-Timeout"],
+              "status": "pass"
             },
             {
               "id": "TooManyRedirects",
               "name": "TooManyRedirects",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-TooManyRedirects"]
+              "cases": ["requests-TooManyRedirects"],
+              "status": "pass"
             },
             {
               "id": "URLRequired",
               "name": "URLRequired",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-URLRequired"]
+              "cases": ["requests-URLRequired"],
+              "status": "pass"
             },
             {
               "id": "adapters",
               "name": "adapters",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-adapters"]
+              "cases": ["requests-adapters"],
+              "status": "pass"
             },
             {
               "id": "api",
               "name": "api",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-api"]
+              "cases": ["requests-api"],
+              "status": "pass"
             },
             {
               "id": "auth",
               "name": "auth",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-auth"]
+              "cases": ["requests-auth"],
+              "status": "pass"
             },
             {
               "id": "certs",
               "name": "certs",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-certs"]
+              "cases": ["requests-certs"],
+              "status": "pass"
             },
             {
               "id": "chardet_version",
               "name": "chardet_version",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-chardet_version"]
+              "cases": ["requests-chardet_version"],
+              "status": "pass"
             },
             {
               "id": "charset_normalizer_version",
               "name": "charset_normalizer_version",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-charset_normalizer_version"]
+              "cases": ["requests-charset_normalizer_version"],
+              "status": "pass"
             },
             {
               "id": "check_compatibility",
               "name": "check_compatibility",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-check_compatibility"]
+              "cases": ["requests-check_compatibility"],
+              "status": "pass"
             },
             {
               "id": "codes",
               "name": "codes",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
               "cases": [
                 "requests-codes-aliases-100",
                 "requests-codes-aliases-101",
@@ -15683,194 +16177,194 @@ int main(void) {
                 "requests-codes-aliases-510",
                 "requests-codes-aliases-511",
                 "requests-codes"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "compat",
               "name": "compat",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-compat"]
+              "cases": ["requests-compat"],
+              "status": "pass"
             },
             {
               "id": "cookies",
               "name": "cookies",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-cookies"]
+              "cases": ["requests-cookies"],
+              "status": "pass"
             },
             {
               "id": "delete",
               "name": "delete",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-delete"]
+              "cases": ["requests-delete"],
+              "status": "pass"
             },
             {
               "id": "exceptions",
               "name": "exceptions",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
               "cases": [
                 "requests-exceptions",
                 "requests-exception-secondary-base-ConnectTimeout",
                 "requests-exception-secondary-base-JSONDecodeError",
                 "requests-exception-secondary-base-MissingSchema",
                 "requests-exception-secondary-base-FileModeWarning"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "get",
               "name": "get",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-get", "requests-get-follow-redirect"]
+              "cases": ["requests-get", "requests-get-follow-redirect"],
+              "status": "pass"
             },
             {
               "id": "head",
               "name": "head",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-head"]
+              "cases": ["requests-head"],
+              "status": "pass"
             },
             {
               "id": "hooks",
               "name": "hooks",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-hooks"]
+              "cases": ["requests-hooks"],
+              "status": "pass"
             },
             {
               "id": "logging",
               "name": "logging",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-logging"]
+              "cases": ["requests-logging"],
+              "status": "pass"
             },
             {
               "id": "models",
               "name": "models",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-models"]
+              "cases": ["requests-models"],
+              "status": "pass"
             },
             {
               "id": "options",
               "name": "options",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-options"]
+              "cases": ["requests-options"],
+              "status": "pass"
             },
             {
               "id": "packages",
               "name": "packages",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-packages"]
+              "cases": ["requests-packages"],
+              "status": "pass"
             },
             {
               "id": "patch",
               "name": "patch",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-patch"]
+              "cases": ["requests-patch"],
+              "status": "pass"
             },
             {
               "id": "post",
               "name": "post",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
               "cases": [
                 "requests-post",
                 "requests-post-json-wire",
                 "requests-multipart-wire-0",
                 "requests-multipart-wire-1",
                 "requests-multipart-wire-2"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "put",
               "name": "put",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-put"]
+              "cases": ["requests-put"],
+              "status": "pass"
             },
             {
               "id": "request",
               "name": "request",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-request"]
+              "cases": ["requests-request"],
+              "status": "pass"
             },
             {
               "id": "session",
               "name": "session",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-session"]
+              "cases": ["requests-session"],
+              "status": "pass"
             },
             {
               "id": "sessions",
               "name": "sessions",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-sessions"]
+              "cases": ["requests-sessions"],
+              "status": "pass"
             },
             {
               "id": "ssl",
               "name": "ssl",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-ssl"]
+              "cases": ["requests-ssl"],
+              "status": "pass"
             },
             {
               "id": "status_codes",
               "name": "status_codes",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-status_codes"]
+              "cases": ["requests-status_codes"],
+              "status": "pass"
             },
             {
               "id": "structures",
               "name": "structures",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-structures"]
+              "cases": ["requests-structures"],
+              "status": "pass"
             },
             {
               "id": "urllib3",
               "name": "urllib3",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-urllib3"]
+              "cases": ["requests-urllib3"],
+              "status": "pass"
             },
             {
               "id": "utils",
               "name": "utils",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
               "cases": [
                 "requests-utils-json-encoding-0",
                 "requests-utils-json-encoding-1",
@@ -15889,86 +16383,502 @@ int main(void) {
                 "requests-utils-json-encoding-14",
                 "requests-utils-json-encoding-15",
                 "requests-utils"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "warnings",
               "name": "warnings",
               "category": "requests",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-warnings"]
+              "cases": ["requests-warnings"],
+              "status": "pass"
             },
             {
-              "id": "Request.deregister_hook",
-              "name": "Request.deregister_hook",
-              "category": "Request",
+              "id": "ConnectTimeout.add_note",
+              "name": "ConnectTimeout.add_note",
+              "category": "ConnectTimeout",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Request-deregister_hook"]
+              "cases": [],
+              "status": "untested"
             },
             {
-              "id": "Request.prepare",
-              "name": "Request.prepare",
-              "category": "Request",
+              "id": "ConnectTimeout.args",
+              "name": "ConnectTimeout.args",
+              "category": "ConnectTimeout",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Request-prepare"]
+              "cases": [],
+              "status": "untested"
             },
             {
-              "id": "Request.register_hook",
-              "name": "Request.register_hook",
-              "category": "Request",
+              "id": "ConnectTimeout.characters_written",
+              "name": "ConnectTimeout.characters_written",
+              "category": "ConnectTimeout",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Request-register_hook"]
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ConnectTimeout.errno",
+              "name": "ConnectTimeout.errno",
+              "category": "ConnectTimeout",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ConnectTimeout.filename",
+              "name": "ConnectTimeout.filename",
+              "category": "ConnectTimeout",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ConnectTimeout.filename2",
+              "name": "ConnectTimeout.filename2",
+              "category": "ConnectTimeout",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ConnectTimeout.strerror",
+              "name": "ConnectTimeout.strerror",
+              "category": "ConnectTimeout",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ConnectTimeout.with_traceback",
+              "name": "ConnectTimeout.with_traceback",
+              "category": "ConnectTimeout",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ConnectionError.add_note",
+              "name": "ConnectionError.add_note",
+              "category": "ConnectionError",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ConnectionError.args",
+              "name": "ConnectionError.args",
+              "category": "ConnectionError",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ConnectionError.characters_written",
+              "name": "ConnectionError.characters_written",
+              "category": "ConnectionError",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ConnectionError.errno",
+              "name": "ConnectionError.errno",
+              "category": "ConnectionError",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ConnectionError.filename",
+              "name": "ConnectionError.filename",
+              "category": "ConnectionError",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ConnectionError.filename2",
+              "name": "ConnectionError.filename2",
+              "category": "ConnectionError",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ConnectionError.strerror",
+              "name": "ConnectionError.strerror",
+              "category": "ConnectionError",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ConnectionError.with_traceback",
+              "name": "ConnectionError.with_traceback",
+              "category": "ConnectionError",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "DependencyWarning.add_note",
+              "name": "DependencyWarning.add_note",
+              "category": "DependencyWarning",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "DependencyWarning.args",
+              "name": "DependencyWarning.args",
+              "category": "DependencyWarning",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "DependencyWarning.with_traceback",
+              "name": "DependencyWarning.with_traceback",
+              "category": "DependencyWarning",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "FileModeWarning.add_note",
+              "name": "FileModeWarning.add_note",
+              "category": "FileModeWarning",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "FileModeWarning.args",
+              "name": "FileModeWarning.args",
+              "category": "FileModeWarning",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "FileModeWarning.with_traceback",
+              "name": "FileModeWarning.with_traceback",
+              "category": "FileModeWarning",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "HTTPError.add_note",
+              "name": "HTTPError.add_note",
+              "category": "HTTPError",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "HTTPError.args",
+              "name": "HTTPError.args",
+              "category": "HTTPError",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "HTTPError.characters_written",
+              "name": "HTTPError.characters_written",
+              "category": "HTTPError",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "HTTPError.errno",
+              "name": "HTTPError.errno",
+              "category": "HTTPError",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "HTTPError.filename",
+              "name": "HTTPError.filename",
+              "category": "HTTPError",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "HTTPError.filename2",
+              "name": "HTTPError.filename2",
+              "category": "HTTPError",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "HTTPError.strerror",
+              "name": "HTTPError.strerror",
+              "category": "HTTPError",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "HTTPError.with_traceback",
+              "name": "HTTPError.with_traceback",
+              "category": "HTTPError",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "JSONDecodeError.add_note",
+              "name": "JSONDecodeError.add_note",
+              "category": "JSONDecodeError",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "JSONDecodeError.args",
+              "name": "JSONDecodeError.args",
+              "category": "JSONDecodeError",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "JSONDecodeError.characters_written",
+              "name": "JSONDecodeError.characters_written",
+              "category": "JSONDecodeError",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "JSONDecodeError.errno",
+              "name": "JSONDecodeError.errno",
+              "category": "JSONDecodeError",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "JSONDecodeError.filename",
+              "name": "JSONDecodeError.filename",
+              "category": "JSONDecodeError",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "JSONDecodeError.filename2",
+              "name": "JSONDecodeError.filename2",
+              "category": "JSONDecodeError",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "JSONDecodeError.strerror",
+              "name": "JSONDecodeError.strerror",
+              "category": "JSONDecodeError",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "JSONDecodeError.with_traceback",
+              "name": "JSONDecodeError.with_traceback",
+              "category": "JSONDecodeError",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "NullHandler.acquire",
+              "name": "NullHandler.acquire",
+              "category": "NullHandler",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "NullHandler.addFilter",
+              "name": "NullHandler.addFilter",
+              "category": "NullHandler",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "NullHandler.close",
+              "name": "NullHandler.close",
+              "category": "NullHandler",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "NullHandler.createLock",
+              "name": "NullHandler.createLock",
+              "category": "NullHandler",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "NullHandler.emit",
+              "name": "NullHandler.emit",
+              "category": "NullHandler",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "NullHandler.filter",
+              "name": "NullHandler.filter",
+              "category": "NullHandler",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "NullHandler.flush",
+              "name": "NullHandler.flush",
+              "category": "NullHandler",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "NullHandler.format",
+              "name": "NullHandler.format",
+              "category": "NullHandler",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "NullHandler.get_name",
+              "name": "NullHandler.get_name",
+              "category": "NullHandler",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "NullHandler.handle",
+              "name": "NullHandler.handle",
+              "category": "NullHandler",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "NullHandler.handleError",
+              "name": "NullHandler.handleError",
+              "category": "NullHandler",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "NullHandler.name",
+              "name": "NullHandler.name",
+              "category": "NullHandler",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "NullHandler.release",
+              "name": "NullHandler.release",
+              "category": "NullHandler",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "NullHandler.removeFilter",
+              "name": "NullHandler.removeFilter",
+              "category": "NullHandler",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "NullHandler.setFormatter",
+              "name": "NullHandler.setFormatter",
+              "category": "NullHandler",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "NullHandler.setLevel",
+              "name": "NullHandler.setLevel",
+              "category": "NullHandler",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "NullHandler.set_name",
+              "name": "NullHandler.set_name",
+              "category": "NullHandler",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
             },
             {
               "id": "PreparedRequest.copy",
               "name": "PreparedRequest.copy",
               "category": "PreparedRequest",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-PreparedRequest-copy"]
+              "cases": ["requests-PreparedRequest-copy"],
+              "status": "pass"
             },
             {
               "id": "PreparedRequest.deregister_hook",
               "name": "PreparedRequest.deregister_hook",
               "category": "PreparedRequest",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-PreparedRequest-deregister_hook"]
+              "cases": ["requests-PreparedRequest-deregister_hook"],
+              "status": "pass"
             },
             {
               "id": "PreparedRequest.path_url",
               "name": "PreparedRequest.path_url",
               "category": "PreparedRequest",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-PreparedRequest-path_url"]
+              "cases": ["requests-PreparedRequest-path_url"],
+              "status": "pass"
             },
             {
               "id": "PreparedRequest.prepare",
               "name": "PreparedRequest.prepare",
               "category": "PreparedRequest",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-PreparedRequest-prepare"]
+              "cases": ["requests-PreparedRequest-prepare"],
+              "status": "pass"
             },
             {
               "id": "PreparedRequest.prepare_auth",
               "name": "PreparedRequest.prepare_auth",
               "category": "PreparedRequest",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-PreparedRequest-prepare_auth"]
+              "cases": ["requests-PreparedRequest-prepare_auth"],
+              "status": "pass"
             },
             {
               "id": "PreparedRequest.prepare_body",
               "name": "PreparedRequest.prepare_body",
               "category": "PreparedRequest",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
               "cases": [
                 "requests-PreparedRequest-prepare_body",
                 "requests-prepare-body-json-empty-0",
@@ -15976,139 +16886,315 @@ int main(void) {
                 "requests-prepare-body-json-empty-2",
                 "requests-prepare-body-json-empty-3",
                 "requests-prepare-body-json-empty-4"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "PreparedRequest.prepare_content_length",
               "name": "PreparedRequest.prepare_content_length",
               "category": "PreparedRequest",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-PreparedRequest-prepare_content_length"]
+              "cases": ["requests-PreparedRequest-prepare_content_length"],
+              "status": "pass"
             },
             {
               "id": "PreparedRequest.prepare_cookies",
               "name": "PreparedRequest.prepare_cookies",
               "category": "PreparedRequest",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-PreparedRequest-prepare_cookies"]
+              "cases": ["requests-PreparedRequest-prepare_cookies"],
+              "status": "pass"
             },
             {
               "id": "PreparedRequest.prepare_headers",
               "name": "PreparedRequest.prepare_headers",
               "category": "PreparedRequest",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-PreparedRequest-prepare_headers"]
+              "cases": ["requests-PreparedRequest-prepare_headers"],
+              "status": "pass"
             },
             {
               "id": "PreparedRequest.prepare_hooks",
               "name": "PreparedRequest.prepare_hooks",
               "category": "PreparedRequest",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-PreparedRequest-prepare_hooks"]
+              "cases": ["requests-PreparedRequest-prepare_hooks"],
+              "status": "pass"
             },
             {
               "id": "PreparedRequest.prepare_method",
               "name": "PreparedRequest.prepare_method",
               "category": "PreparedRequest",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-PreparedRequest-prepare_method"]
+              "cases": ["requests-PreparedRequest-prepare_method"],
+              "status": "pass"
             },
             {
               "id": "PreparedRequest.prepare_url",
               "name": "PreparedRequest.prepare_url",
               "category": "PreparedRequest",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
               "cases": [
                 "requests-PreparedRequest-prepare_url",
                 "requests-prepare-url-userinfo-case",
                 "requests-prepare-url-none-sequence"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "PreparedRequest.register_hook",
               "name": "PreparedRequest.register_hook",
               "category": "PreparedRequest",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-PreparedRequest-register_hook"]
+              "cases": ["requests-PreparedRequest-register_hook"],
+              "status": "pass"
+            },
+            {
+              "id": "ReadTimeout.add_note",
+              "name": "ReadTimeout.add_note",
+              "category": "ReadTimeout",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ReadTimeout.args",
+              "name": "ReadTimeout.args",
+              "category": "ReadTimeout",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ReadTimeout.characters_written",
+              "name": "ReadTimeout.characters_written",
+              "category": "ReadTimeout",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ReadTimeout.errno",
+              "name": "ReadTimeout.errno",
+              "category": "ReadTimeout",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ReadTimeout.filename",
+              "name": "ReadTimeout.filename",
+              "category": "ReadTimeout",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ReadTimeout.filename2",
+              "name": "ReadTimeout.filename2",
+              "category": "ReadTimeout",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ReadTimeout.strerror",
+              "name": "ReadTimeout.strerror",
+              "category": "ReadTimeout",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ReadTimeout.with_traceback",
+              "name": "ReadTimeout.with_traceback",
+              "category": "ReadTimeout",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Request.deregister_hook",
+              "name": "Request.deregister_hook",
+              "category": "Request",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": ["requests-Request-deregister_hook"],
+              "status": "pass"
+            },
+            {
+              "id": "Request.prepare",
+              "name": "Request.prepare",
+              "category": "Request",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": ["requests-Request-prepare"],
+              "status": "pass"
+            },
+            {
+              "id": "Request.register_hook",
+              "name": "Request.register_hook",
+              "category": "Request",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": ["requests-Request-register_hook"],
+              "status": "pass"
+            },
+            {
+              "id": "RequestException.add_note",
+              "name": "RequestException.add_note",
+              "category": "RequestException",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RequestException.args",
+              "name": "RequestException.args",
+              "category": "RequestException",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RequestException.characters_written",
+              "name": "RequestException.characters_written",
+              "category": "RequestException",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RequestException.errno",
+              "name": "RequestException.errno",
+              "category": "RequestException",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RequestException.filename",
+              "name": "RequestException.filename",
+              "category": "RequestException",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RequestException.filename2",
+              "name": "RequestException.filename2",
+              "category": "RequestException",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RequestException.strerror",
+              "name": "RequestException.strerror",
+              "category": "RequestException",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RequestException.with_traceback",
+              "name": "RequestException.with_traceback",
+              "category": "RequestException",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RequestsDependencyWarning.add_note",
+              "name": "RequestsDependencyWarning.add_note",
+              "category": "RequestsDependencyWarning",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RequestsDependencyWarning.args",
+              "name": "RequestsDependencyWarning.args",
+              "category": "RequestsDependencyWarning",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RequestsDependencyWarning.with_traceback",
+              "name": "RequestsDependencyWarning.with_traceback",
+              "category": "RequestsDependencyWarning",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
             },
             {
               "id": "Response.apparent_encoding",
               "name": "Response.apparent_encoding",
               "category": "Response",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Response-apparent_encoding"]
+              "cases": ["requests-Response-apparent_encoding"],
+              "status": "pass"
             },
             {
               "id": "Response.close",
               "name": "Response.close",
               "category": "Response",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Response-close"]
+              "cases": ["requests-Response-close"],
+              "status": "pass"
             },
             {
               "id": "Response.content",
               "name": "Response.content",
               "category": "Response",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
               "cases": [
                 "requests-Response-content",
                 "requests-response-content-binary-roundtrip"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "Response.is_permanent_redirect",
               "name": "Response.is_permanent_redirect",
               "category": "Response",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
               "cases": [
                 "requests-Response-is_permanent_redirect",
                 "requests-response-is_permanent_redirect-live-state"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "Response.is_redirect",
               "name": "Response.is_redirect",
               "category": "Response",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
               "cases": [
                 "requests-Response-is_redirect",
                 "requests-response-is_redirect-live-state"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "Response.iter_content",
               "name": "Response.iter_content",
               "category": "Response",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Response-iter_content"]
+              "cases": ["requests-Response-iter_content"],
+              "status": "pass"
             },
             {
               "id": "Response.iter_lines",
               "name": "Response.iter_lines",
               "category": "Response",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Response-iter_lines"]
+              "cases": ["requests-Response-iter_lines"],
+              "status": "pass"
             },
             {
               "id": "Response.json",
               "name": "Response.json",
               "category": "Response",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
               "cases": [
                 "requests-response-json-option-raw-integers",
                 "requests-response-json-option-raw-floats",
@@ -16186,395 +17272,1116 @@ int main(void) {
                 "requests-response-json-dictionary",
                 "requests-response-json-nested-direct",
                 "requests-response-json-nested-saved"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "Response.links",
               "name": "Response.links",
               "category": "Response",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
               "cases": [
                 "requests-Response-links",
                 "requests-response-links-live-headers"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "Response.next",
               "name": "Response.next",
               "category": "Response",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Response-next"]
+              "cases": ["requests-Response-next"],
+              "status": "pass"
             },
             {
               "id": "Response.ok",
               "name": "Response.ok",
               "category": "Response",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Response-ok", "requests-response-ok-live-status"]
+              "cases": ["requests-Response-ok", "requests-response-ok-live-status"],
+              "status": "pass"
             },
             {
               "id": "Response.raise_for_status",
               "name": "Response.raise_for_status",
               "category": "Response",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
               "cases": [
                 "requests-Response-raise_for_status",
                 "requests-response-http-error"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "Response.text",
               "name": "Response.text",
               "category": "Response",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
               "cases": [
                 "requests-Response-text",
                 "requests-response-text-ISO-8859-1",
                 "requests-response-text-ascii",
                 "requests-response-text-utf-8"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "Session.close",
               "name": "Session.close",
               "category": "Session",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Session-close"]
+              "cases": ["requests-Session-close"],
+              "status": "pass"
             },
             {
               "id": "Session.delete",
               "name": "Session.delete",
               "category": "Session",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Session-delete"]
+              "cases": ["requests-Session-delete"],
+              "status": "pass"
             },
             {
               "id": "Session.get",
               "name": "Session.get",
               "category": "Session",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Session-get"]
+              "cases": ["requests-Session-get"],
+              "status": "pass"
             },
             {
               "id": "Session.get_adapter",
               "name": "Session.get_adapter",
               "category": "Session",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Session-get_adapter"]
+              "cases": ["requests-Session-get_adapter"],
+              "status": "pass"
             },
             {
               "id": "Session.get_redirect_target",
               "name": "Session.get_redirect_target",
               "category": "Session",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Session-get_redirect_target"]
+              "cases": ["requests-Session-get_redirect_target"],
+              "status": "pass"
             },
             {
               "id": "Session.head",
               "name": "Session.head",
               "category": "Session",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Session-head"]
+              "cases": ["requests-Session-head"],
+              "status": "pass"
             },
             {
               "id": "Session.merge_environment_settings",
               "name": "Session.merge_environment_settings",
               "category": "Session",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Session-merge_environment_settings"]
+              "cases": ["requests-Session-merge_environment_settings"],
+              "status": "pass"
             },
             {
               "id": "Session.mount",
               "name": "Session.mount",
               "category": "Session",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Session-mount"]
+              "cases": ["requests-Session-mount"],
+              "status": "pass"
             },
             {
               "id": "Session.options",
               "name": "Session.options",
               "category": "Session",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Session-options"]
+              "cases": ["requests-Session-options"],
+              "status": "pass"
             },
             {
               "id": "Session.patch",
               "name": "Session.patch",
               "category": "Session",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Session-patch"]
+              "cases": ["requests-Session-patch"],
+              "status": "pass"
             },
             {
               "id": "Session.post",
               "name": "Session.post",
               "category": "Session",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
               "cases": [
                 "requests-Session-post",
                 "requests-session-multipart-wire-0",
                 "requests-session-multipart-wire-1",
                 "requests-session-multipart-wire-2"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "Session.prepare_request",
               "name": "Session.prepare_request",
               "category": "Session",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
               "cases": [
                 "requests-Session-prepare_request",
                 "requests-prepare-request-remove-header",
                 "requests-prepare-request-remove-param"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "Session.put",
               "name": "Session.put",
               "category": "Session",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Session-put"]
+              "cases": ["requests-Session-put"],
+              "status": "pass"
             },
             {
               "id": "Session.rebuild_auth",
               "name": "Session.rebuild_auth",
               "category": "Session",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Session-rebuild_auth"]
+              "cases": ["requests-Session-rebuild_auth"],
+              "status": "pass"
             },
             {
               "id": "Session.rebuild_method",
               "name": "Session.rebuild_method",
               "category": "Session",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Session-rebuild_method"]
+              "cases": ["requests-Session-rebuild_method"],
+              "status": "pass"
             },
             {
               "id": "Session.rebuild_proxies",
               "name": "Session.rebuild_proxies",
               "category": "Session",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Session-rebuild_proxies"]
+              "cases": ["requests-Session-rebuild_proxies"],
+              "status": "pass"
             },
             {
               "id": "Session.request",
               "name": "Session.request",
               "category": "Session",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Session-request"]
+              "cases": ["requests-Session-request"],
+              "status": "pass"
             },
             {
               "id": "Session.resolve_redirects",
               "name": "Session.resolve_redirects",
               "category": "Session",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Session-resolve_redirects"]
+              "cases": ["requests-Session-resolve_redirects"],
+              "status": "pass"
             },
             {
               "id": "Session.send",
               "name": "Session.send",
               "category": "Session",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Session-send"]
+              "cases": ["requests-Session-send"],
+              "status": "pass"
             },
             {
               "id": "Session.should_strip_auth",
               "name": "Session.should_strip_auth",
               "category": "Session",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-Session-should_strip_auth"]
+              "cases": ["requests-Session-should_strip_auth"],
+              "status": "pass"
+            },
+            {
+              "id": "Timeout.add_note",
+              "name": "Timeout.add_note",
+              "category": "Timeout",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Timeout.args",
+              "name": "Timeout.args",
+              "category": "Timeout",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Timeout.characters_written",
+              "name": "Timeout.characters_written",
+              "category": "Timeout",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Timeout.errno",
+              "name": "Timeout.errno",
+              "category": "Timeout",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Timeout.filename",
+              "name": "Timeout.filename",
+              "category": "Timeout",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Timeout.filename2",
+              "name": "Timeout.filename2",
+              "category": "Timeout",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Timeout.strerror",
+              "name": "Timeout.strerror",
+              "category": "Timeout",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Timeout.with_traceback",
+              "name": "Timeout.with_traceback",
+              "category": "Timeout",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "TooManyRedirects.add_note",
+              "name": "TooManyRedirects.add_note",
+              "category": "TooManyRedirects",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "TooManyRedirects.args",
+              "name": "TooManyRedirects.args",
+              "category": "TooManyRedirects",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "TooManyRedirects.characters_written",
+              "name": "TooManyRedirects.characters_written",
+              "category": "TooManyRedirects",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "TooManyRedirects.errno",
+              "name": "TooManyRedirects.errno",
+              "category": "TooManyRedirects",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "TooManyRedirects.filename",
+              "name": "TooManyRedirects.filename",
+              "category": "TooManyRedirects",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "TooManyRedirects.filename2",
+              "name": "TooManyRedirects.filename2",
+              "category": "TooManyRedirects",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "TooManyRedirects.strerror",
+              "name": "TooManyRedirects.strerror",
+              "category": "TooManyRedirects",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "TooManyRedirects.with_traceback",
+              "name": "TooManyRedirects.with_traceback",
+              "category": "TooManyRedirects",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "URLRequired.add_note",
+              "name": "URLRequired.add_note",
+              "category": "URLRequired",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "URLRequired.args",
+              "name": "URLRequired.args",
+              "category": "URLRequired",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "URLRequired.characters_written",
+              "name": "URLRequired.characters_written",
+              "category": "URLRequired",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "URLRequired.errno",
+              "name": "URLRequired.errno",
+              "category": "URLRequired",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "URLRequired.filename",
+              "name": "URLRequired.filename",
+              "category": "URLRequired",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "URLRequired.filename2",
+              "name": "URLRequired.filename2",
+              "category": "URLRequired",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "URLRequired.strerror",
+              "name": "URLRequired.strerror",
+              "category": "URLRequired",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "URLRequired.with_traceback",
+              "name": "URLRequired.with_traceback",
+              "category": "URLRequired",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
             },
             {
               "id": "urllib.parse.DefragResult",
               "name": "urllib.parse.DefragResult",
               "category": "urllib.parse",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-urllib-parse-DefragResult"]
+              "cases": ["requests-urllib-parse-DefragResult"],
+              "status": "pass"
             },
             {
               "id": "urllib.parse.DefragResultBytes",
               "name": "urllib.parse.DefragResultBytes",
               "category": "urllib.parse",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-urllib-parse-DefragResultBytes"]
+              "cases": ["requests-urllib-parse-DefragResultBytes"],
+              "status": "pass"
             },
             {
               "id": "urllib.parse.ParseResult",
               "name": "urllib.parse.ParseResult",
               "category": "urllib.parse",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-urllib-parse-ParseResult"]
+              "cases": ["requests-urllib-parse-ParseResult"],
+              "status": "pass"
             },
             {
               "id": "urllib.parse.ParseResultBytes",
               "name": "urllib.parse.ParseResultBytes",
               "category": "urllib.parse",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-urllib-parse-ParseResultBytes"]
+              "cases": ["requests-urllib-parse-ParseResultBytes"],
+              "status": "pass"
             },
             {
               "id": "urllib.parse.SplitResult",
               "name": "urllib.parse.SplitResult",
               "category": "urllib.parse",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-urllib-parse-SplitResult"]
+              "cases": ["requests-urllib-parse-SplitResult"],
+              "status": "pass"
             },
             {
               "id": "urllib.parse.SplitResultBytes",
               "name": "urllib.parse.SplitResultBytes",
               "category": "urllib.parse",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-urllib-parse-SplitResultBytes"]
+              "cases": ["requests-urllib-parse-SplitResultBytes"],
+              "status": "pass"
             },
             {
               "id": "urllib.parse.parse_qs",
               "name": "urllib.parse.parse_qs",
               "category": "urllib.parse",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-parse-qs"]
+              "cases": ["requests-parse-qs"],
+              "status": "pass"
             },
             {
               "id": "urllib.parse.parse_qsl",
               "name": "urllib.parse.parse_qsl",
               "category": "urllib.parse",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-urllib-parse-parse_qsl"]
+              "cases": ["requests-urllib-parse-parse_qsl"],
+              "status": "pass"
             },
             {
               "id": "urllib.parse.quote",
               "name": "urllib.parse.quote",
               "category": "urllib.parse",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-quote-unquote"]
+              "cases": ["requests-quote-unquote"],
+              "status": "pass"
             },
             {
               "id": "urllib.parse.quote_from_bytes",
               "name": "urllib.parse.quote_from_bytes",
               "category": "urllib.parse",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-urllib-parse-quote_from_bytes"]
+              "cases": ["requests-urllib-parse-quote_from_bytes"],
+              "status": "pass"
             },
             {
               "id": "urllib.parse.quote_plus",
               "name": "urllib.parse.quote_plus",
               "category": "urllib.parse",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-urllib-parse-quote_plus"]
+              "cases": ["requests-urllib-parse-quote_plus"],
+              "status": "pass"
             },
             {
               "id": "urllib.parse.unquote",
               "name": "urllib.parse.unquote",
               "category": "urllib.parse",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-urllib-parse-unquote"]
+              "cases": ["requests-urllib-parse-unquote"],
+              "status": "pass"
             },
             {
               "id": "urllib.parse.unquote_plus",
               "name": "urllib.parse.unquote_plus",
               "category": "urllib.parse",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-urllib-parse-unquote_plus"]
+              "cases": ["requests-urllib-parse-unquote_plus"],
+              "status": "pass"
             },
             {
               "id": "urllib.parse.unquote_to_bytes",
               "name": "urllib.parse.unquote_to_bytes",
               "category": "urllib.parse",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-urllib-parse-unquote_to_bytes"]
+              "cases": ["requests-urllib-parse-unquote_to_bytes"],
+              "status": "pass"
             },
             {
               "id": "urllib.parse.urldefrag",
               "name": "urllib.parse.urldefrag",
               "category": "urllib.parse",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-urllib-parse-urldefrag"]
+              "cases": ["requests-urllib-parse-urldefrag"],
+              "status": "pass"
             },
             {
               "id": "urllib.parse.urlencode",
               "name": "urllib.parse.urlencode",
               "category": "urllib.parse",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-urllib-parse-urlencode"]
+              "cases": ["requests-urllib-parse-urlencode"],
+              "status": "pass"
             },
             {
               "id": "urllib.parse.urljoin",
               "name": "urllib.parse.urljoin",
               "category": "urllib.parse",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-urljoin"]
+              "cases": ["requests-urljoin"],
+              "status": "pass"
             },
             {
               "id": "urllib.parse.urlparse",
               "name": "urllib.parse.urlparse",
               "category": "urllib.parse",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-urlparse"]
+              "cases": ["requests-urlparse"],
+              "status": "pass"
             },
             {
               "id": "urllib.parse.urlsplit",
               "name": "urllib.parse.urlsplit",
               "category": "urllib.parse",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-urllib-parse-urlsplit"]
+              "cases": ["requests-urllib-parse-urlsplit"],
+              "status": "pass"
             },
             {
               "id": "urllib.parse.urlunparse",
               "name": "urllib.parse.urlunparse",
               "category": "urllib.parse",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-urllib-parse-urlunparse"]
+              "cases": ["requests-urllib-parse-urlunparse"],
+              "status": "pass"
             },
             {
               "id": "urllib.parse.urlunsplit",
               "name": "urllib.parse.urlunsplit",
               "category": "urllib.parse",
               "url": "https://requests.readthedocs.io/en/latest/api/",
-              "status": "pass",
-              "cases": ["requests-urllib-parse-urlunsplit"]
+              "cases": ["requests-urllib-parse-urlunsplit"],
+              "status": "pass"
+            },
+            {
+              "id": "urllib.parse.DefragResult.count",
+              "name": "urllib.parse.DefragResult.count",
+              "category": "urllib.parse.DefragResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.DefragResult.encode",
+              "name": "urllib.parse.DefragResult.encode",
+              "category": "urllib.parse.DefragResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.DefragResult.fragment",
+              "name": "urllib.parse.DefragResult.fragment",
+              "category": "urllib.parse.DefragResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.DefragResult.geturl",
+              "name": "urllib.parse.DefragResult.geturl",
+              "category": "urllib.parse.DefragResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.DefragResult.index",
+              "name": "urllib.parse.DefragResult.index",
+              "category": "urllib.parse.DefragResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.DefragResult.url",
+              "name": "urllib.parse.DefragResult.url",
+              "category": "urllib.parse.DefragResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.DefragResultBytes.count",
+              "name": "urllib.parse.DefragResultBytes.count",
+              "category": "urllib.parse.DefragResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.DefragResultBytes.decode",
+              "name": "urllib.parse.DefragResultBytes.decode",
+              "category": "urllib.parse.DefragResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.DefragResultBytes.fragment",
+              "name": "urllib.parse.DefragResultBytes.fragment",
+              "category": "urllib.parse.DefragResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.DefragResultBytes.geturl",
+              "name": "urllib.parse.DefragResultBytes.geturl",
+              "category": "urllib.parse.DefragResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.DefragResultBytes.index",
+              "name": "urllib.parse.DefragResultBytes.index",
+              "category": "urllib.parse.DefragResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.DefragResultBytes.url",
+              "name": "urllib.parse.DefragResultBytes.url",
+              "category": "urllib.parse.DefragResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResult.count",
+              "name": "urllib.parse.ParseResult.count",
+              "category": "urllib.parse.ParseResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResult.encode",
+              "name": "urllib.parse.ParseResult.encode",
+              "category": "urllib.parse.ParseResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResult.fragment",
+              "name": "urllib.parse.ParseResult.fragment",
+              "category": "urllib.parse.ParseResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResult.geturl",
+              "name": "urllib.parse.ParseResult.geturl",
+              "category": "urllib.parse.ParseResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResult.hostname",
+              "name": "urllib.parse.ParseResult.hostname",
+              "category": "urllib.parse.ParseResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResult.index",
+              "name": "urllib.parse.ParseResult.index",
+              "category": "urllib.parse.ParseResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResult.netloc",
+              "name": "urllib.parse.ParseResult.netloc",
+              "category": "urllib.parse.ParseResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResult.params",
+              "name": "urllib.parse.ParseResult.params",
+              "category": "urllib.parse.ParseResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResult.password",
+              "name": "urllib.parse.ParseResult.password",
+              "category": "urllib.parse.ParseResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResult.path",
+              "name": "urllib.parse.ParseResult.path",
+              "category": "urllib.parse.ParseResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResult.port",
+              "name": "urllib.parse.ParseResult.port",
+              "category": "urllib.parse.ParseResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResult.query",
+              "name": "urllib.parse.ParseResult.query",
+              "category": "urllib.parse.ParseResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResult.scheme",
+              "name": "urllib.parse.ParseResult.scheme",
+              "category": "urllib.parse.ParseResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResult.username",
+              "name": "urllib.parse.ParseResult.username",
+              "category": "urllib.parse.ParseResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResultBytes.count",
+              "name": "urllib.parse.ParseResultBytes.count",
+              "category": "urllib.parse.ParseResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResultBytes.decode",
+              "name": "urllib.parse.ParseResultBytes.decode",
+              "category": "urllib.parse.ParseResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResultBytes.fragment",
+              "name": "urllib.parse.ParseResultBytes.fragment",
+              "category": "urllib.parse.ParseResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResultBytes.geturl",
+              "name": "urllib.parse.ParseResultBytes.geturl",
+              "category": "urllib.parse.ParseResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResultBytes.hostname",
+              "name": "urllib.parse.ParseResultBytes.hostname",
+              "category": "urllib.parse.ParseResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResultBytes.index",
+              "name": "urllib.parse.ParseResultBytes.index",
+              "category": "urllib.parse.ParseResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResultBytes.netloc",
+              "name": "urllib.parse.ParseResultBytes.netloc",
+              "category": "urllib.parse.ParseResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResultBytes.params",
+              "name": "urllib.parse.ParseResultBytes.params",
+              "category": "urllib.parse.ParseResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResultBytes.password",
+              "name": "urllib.parse.ParseResultBytes.password",
+              "category": "urllib.parse.ParseResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResultBytes.path",
+              "name": "urllib.parse.ParseResultBytes.path",
+              "category": "urllib.parse.ParseResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResultBytes.port",
+              "name": "urllib.parse.ParseResultBytes.port",
+              "category": "urllib.parse.ParseResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResultBytes.query",
+              "name": "urllib.parse.ParseResultBytes.query",
+              "category": "urllib.parse.ParseResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResultBytes.scheme",
+              "name": "urllib.parse.ParseResultBytes.scheme",
+              "category": "urllib.parse.ParseResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.ParseResultBytes.username",
+              "name": "urllib.parse.ParseResultBytes.username",
+              "category": "urllib.parse.ParseResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResult.count",
+              "name": "urllib.parse.SplitResult.count",
+              "category": "urllib.parse.SplitResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResult.encode",
+              "name": "urllib.parse.SplitResult.encode",
+              "category": "urllib.parse.SplitResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResult.fragment",
+              "name": "urllib.parse.SplitResult.fragment",
+              "category": "urllib.parse.SplitResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResult.geturl",
+              "name": "urllib.parse.SplitResult.geturl",
+              "category": "urllib.parse.SplitResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResult.hostname",
+              "name": "urllib.parse.SplitResult.hostname",
+              "category": "urllib.parse.SplitResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResult.index",
+              "name": "urllib.parse.SplitResult.index",
+              "category": "urllib.parse.SplitResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResult.netloc",
+              "name": "urllib.parse.SplitResult.netloc",
+              "category": "urllib.parse.SplitResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResult.password",
+              "name": "urllib.parse.SplitResult.password",
+              "category": "urllib.parse.SplitResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResult.path",
+              "name": "urllib.parse.SplitResult.path",
+              "category": "urllib.parse.SplitResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResult.port",
+              "name": "urllib.parse.SplitResult.port",
+              "category": "urllib.parse.SplitResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResult.query",
+              "name": "urllib.parse.SplitResult.query",
+              "category": "urllib.parse.SplitResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResult.scheme",
+              "name": "urllib.parse.SplitResult.scheme",
+              "category": "urllib.parse.SplitResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResult.username",
+              "name": "urllib.parse.SplitResult.username",
+              "category": "urllib.parse.SplitResult",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResultBytes.count",
+              "name": "urllib.parse.SplitResultBytes.count",
+              "category": "urllib.parse.SplitResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResultBytes.decode",
+              "name": "urllib.parse.SplitResultBytes.decode",
+              "category": "urllib.parse.SplitResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResultBytes.fragment",
+              "name": "urllib.parse.SplitResultBytes.fragment",
+              "category": "urllib.parse.SplitResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResultBytes.geturl",
+              "name": "urllib.parse.SplitResultBytes.geturl",
+              "category": "urllib.parse.SplitResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResultBytes.hostname",
+              "name": "urllib.parse.SplitResultBytes.hostname",
+              "category": "urllib.parse.SplitResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResultBytes.index",
+              "name": "urllib.parse.SplitResultBytes.index",
+              "category": "urllib.parse.SplitResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResultBytes.netloc",
+              "name": "urllib.parse.SplitResultBytes.netloc",
+              "category": "urllib.parse.SplitResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResultBytes.password",
+              "name": "urllib.parse.SplitResultBytes.password",
+              "category": "urllib.parse.SplitResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResultBytes.path",
+              "name": "urllib.parse.SplitResultBytes.path",
+              "category": "urllib.parse.SplitResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResultBytes.port",
+              "name": "urllib.parse.SplitResultBytes.port",
+              "category": "urllib.parse.SplitResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResultBytes.query",
+              "name": "urllib.parse.SplitResultBytes.query",
+              "category": "urllib.parse.SplitResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResultBytes.scheme",
+              "name": "urllib.parse.SplitResultBytes.scheme",
+              "category": "urllib.parse.SplitResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "urllib.parse.SplitResultBytes.username",
+              "name": "urllib.parse.SplitResultBytes.username",
+              "category": "urllib.parse.SplitResultBytes",
+              "url": "https://requests.readthedocs.io/en/latest/api/",
+              "cases": [],
+              "status": "untested"
             }
           ]
         },
@@ -20780,10 +22587,11 @@ int main(void) {
             "indices": [
               0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
               21, 22, 23, 25, 26, 27, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42,
-              43, 44, 45, 47, 48, 49, 50, 51, 52, 53, 54, 55, 57, 58, 59, 60, 61, 63,
-              64, 65, 69, 70, 73, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 89, 90, 91,
-              92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107,
-              108, 109, 110, 111, 112, 113, 114, 115, 116, 117
+              43, 44, 45, 47, 103, 104, 105, 106, 107, 109, 110, 111, 112, 113, 115,
+              124, 125, 126, 138, 139, 143, 144, 147, 151, 152, 153, 154, 155, 156, 157,
+              158, 159, 160, 163, 164, 165, 166, 167, 168, 169, 170, 195, 196, 197, 198,
+              199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213,
+              214, 215
             ]
           }
         }

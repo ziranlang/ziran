@@ -15,9 +15,8 @@
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="../assets/coverage.css?v=044f5893b8d1" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
-    <script defer src="../assets/coverage.js?v=d981348f7a7e"></script>
-
-    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer src="../assets/coverage.js?v=ae29956e4f31"></script>
+  <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
@@ -158,8 +157,7 @@
               <a href="/coverage/method">How to read the evidence</a>
             </p>
             <p>
-              <strong>58 / 58 public names exercised.</strong> 59 / 59 cases passed, 0
-              failed.
+              <strong>58 / 83 public names passed.</strong> 0 failing · 25 untested.
             </p>
             <nav class="report-links" aria-label="re evidence">
               <a href="#re-features">Search inventory</a>
@@ -176,14 +174,15 @@
               <summary>Measurement details</summary>
               <p>
                 The pinned inventory counts public exports of the listed reference
-                modules and public members of the classes selected in refresh.py.
-                Untested names remain in the denominator. All six languages use the C99
-                modules. Each case compares its normalized output with the reference
-                Python implementation. Only Python also measures a native executable
-                here. Numeric comparisons use the case tolerance, defaulting to 1e-6. A
-                passing row describes its listed inputs, not every method, overload,
-                submodule or binary interface.
+                modules and public members of exported classes and additional classes
+                listed in refresh.py. Untested names remain in the denominator. All six
+                languages use the C99 modules. Each case compares its normalized output
+                with the reference Python implementation. Only Python also measures a
+                native executable here. Numeric comparisons use the case tolerance,
+                defaulting to 1e-6. A passing row describes its listed inputs, not every
+                method, overload, submodule or binary interface.
               </p>
+              <p>59 / 59 cases passed, 0 failed.</p>
 
               <p class="depth-links">
                 <a href="/coverage/re?depth=single#re-features"
@@ -284,7 +283,7 @@
               aria-labelledby="re-diagram-title"
             >
               <title id="re-diagram-title">
-                Inventory · 58 passed, 0 failing, 0 untested
+                Inventory · 58 passed, 0 failing, 25 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -292,7 +291,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="276.46015 276.46015"
+                stroke-dasharray="193.18902 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -301,10 +300,10 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-276.46015"
+                stroke-dashoffset="-193.18902"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">69.9%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Inventory">
@@ -318,7 +317,7 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >0</strong
+                  ><a href="/coverage/re?state=untested#re-features">25</a></strong
                 >
               </li>
             </ul>
@@ -583,6 +582,19 @@ int main(void) {
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
+                <th scope="row">Match</th>
+                <td data-label="Total">
+                  <a href="/coverage/re?state=all&amp;category=Match#re-features">14</a>
+                </td>
+                <td data-label="Passing">
+                  <a href="/coverage/re?state=pass&amp;category=Match#re-features"
+                    >14</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
                 <th scope="row">Pattern</th>
                 <td data-label="Total">
                   <a href="/coverage/re?state=all&amp;category=Pattern#re-features"
@@ -598,17 +610,49 @@ int main(void) {
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
-                <th scope="row">Match</th>
+                <th scope="row">PatternError</th>
                 <td data-label="Total">
-                  <a href="/coverage/re?state=all&amp;category=Match#re-features">14</a>
-                </td>
-                <td data-label="Passing">
-                  <a href="/coverage/re?state=pass&amp;category=Match#re-features"
-                    >14</a
+                  <a href="/coverage/re?state=all&amp;category=PatternError#re-features"
+                    >3</a
                   >
                 </td>
+                <td data-label="Passing">0</td>
                 <td data-label="Failing">0</td>
-                <td data-label="Untested">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/re?state=untested&amp;category=PatternError#re-features"
+                    >3</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">RegexFlag</th>
+                <td data-label="Total">
+                  <a href="/coverage/re?state=all&amp;category=RegexFlag#re-features"
+                    >19</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/re?state=untested&amp;category=RegexFlag#re-features"
+                    >19</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">error</th>
+                <td data-label="Total">
+                  <a href="/coverage/re?state=all&amp;category=error#re-features">3</a>
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a href="/coverage/re?state=untested&amp;category=error#re-features"
+                    >3</a
+                  >
+                </td>
               </tr>
             </tbody>
           </table>
@@ -674,7 +718,7 @@ int main(void) {
           </ul>
         </details>
         <details id="re-features" class="feature-explorer" data-suite="re">
-          <summary>Explore all 58 re public names</summary>
+          <summary>Explore all 83 re public names</summary>
           <div class="toolbar">
             <label
               >Find a feature<input
@@ -686,15 +730,18 @@ int main(void) {
               >Category<select id="re-category">
                 <option value="all">All categories</option>
                 <option>re</option>
-                <option>Pattern</option>
                 <option>Match</option>
+                <option>Pattern</option>
+                <option>PatternError</option>
+                <option>RegexFlag</option>
+                <option>error</option>
               </select></label
             >
             <label
               >Evidence state<select id="re-state">
                 <option value="all">All states</option>
-                <option value="pass">Passing cases</option>
-                <option value="fail">Failing cases</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failing</option>
                 <option value="untested">Untested</option>
               </select></label
             >
@@ -8236,15 +8283,15 @@ int main(void) {
             ]
           },
           "summary": {
-            "features": 58,
+            "features": 83,
             "tested_features": 58,
-            "untested_features": 0,
-            "tested_feature_percent": 100,
+            "untested_features": 25,
+            "tested_feature_percent": 69.88,
             "cases": 59,
             "passed": 59,
             "failed": 0,
             "case_pass_percent": 100,
-            "inventory_complete": true,
+            "inventory_complete": false,
             "backends": {
               "py-zx": {
                 "passed": 59,
@@ -8283,15 +8330,7 @@ int main(void) {
               "passing": 31,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
-            },
-            "Pattern": {
-              "total": 13,
-              "tested": 13,
-              "passing": 13,
-              "failing": 0,
-              "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
             },
             "Match": {
               "total": 14,
@@ -8299,7 +8338,39 @@ int main(void) {
               "passing": 14,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
+            },
+            "Pattern": {
+              "total": 13,
+              "tested": 13,
+              "passing": 13,
+              "failing": 0,
+              "untested": 0,
+              "tested_percent": 100.0
+            },
+            "PatternError": {
+              "total": 3,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 3,
+              "tested_percent": 0.0
+            },
+            "RegexFlag": {
+              "total": 19,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 19,
+              "tested_percent": 0.0
+            },
+            "error": {
+              "total": 3,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 3,
+              "tested_percent": 0.0
             }
           },
           "results": [
@@ -9136,464 +9207,664 @@ int main(void) {
               "name": "A",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-A"]
+              "cases": ["re-A"],
+              "status": "pass"
             },
             {
               "id": "ASCII",
               "name": "ASCII",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-ASCII"]
+              "cases": ["re-ASCII"],
+              "status": "pass"
             },
             {
               "id": "DOTALL",
               "name": "DOTALL",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-DOTALL"]
+              "cases": ["re-DOTALL"],
+              "status": "pass"
             },
             {
               "id": "I",
               "name": "I",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-I"]
+              "cases": ["re-I"],
+              "status": "pass"
             },
             {
               "id": "IGNORECASE",
               "name": "IGNORECASE",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-IGNORECASE"]
+              "cases": ["re-IGNORECASE"],
+              "status": "pass"
             },
             {
               "id": "L",
               "name": "L",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-L"]
+              "cases": ["re-L"],
+              "status": "pass"
             },
             {
               "id": "LOCALE",
               "name": "LOCALE",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-LOCALE"]
+              "cases": ["re-LOCALE"],
+              "status": "pass"
             },
             {
               "id": "M",
               "name": "M",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-M"]
+              "cases": ["re-M"],
+              "status": "pass"
             },
             {
               "id": "MULTILINE",
               "name": "MULTILINE",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-MULTILINE"]
+              "cases": ["re-MULTILINE"],
+              "status": "pass"
             },
             {
               "id": "Match",
               "name": "Match",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Match"]
+              "cases": ["re-Match"],
+              "status": "pass"
             },
             {
               "id": "NOFLAG",
               "name": "NOFLAG",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-NOFLAG"]
+              "cases": ["re-NOFLAG"],
+              "status": "pass"
             },
             {
               "id": "Pattern",
               "name": "Pattern",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Pattern"]
+              "cases": ["re-Pattern"],
+              "status": "pass"
             },
             {
               "id": "PatternError",
               "name": "PatternError",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-PatternError"]
+              "cases": ["re-PatternError"],
+              "status": "pass"
             },
             {
               "id": "RegexFlag",
               "name": "RegexFlag",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-RegexFlag"]
+              "cases": ["re-RegexFlag"],
+              "status": "pass"
             },
             {
               "id": "S",
               "name": "S",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-S"]
+              "cases": ["re-S"],
+              "status": "pass"
             },
             {
               "id": "U",
               "name": "U",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-U"]
+              "cases": ["re-U"],
+              "status": "pass"
             },
             {
               "id": "UNICODE",
               "name": "UNICODE",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-UNICODE"]
+              "cases": ["re-UNICODE"],
+              "status": "pass"
             },
             {
               "id": "VERBOSE",
               "name": "VERBOSE",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-VERBOSE"]
+              "cases": ["re-VERBOSE"],
+              "status": "pass"
             },
             {
               "id": "X",
               "name": "X",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-X"]
+              "cases": ["re-X"],
+              "status": "pass"
             },
             {
               "id": "compile",
               "name": "compile",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-compile"]
+              "cases": ["re-compile"],
+              "status": "pass"
             },
             {
               "id": "error",
               "name": "error",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-error"]
+              "cases": ["re-error"],
+              "status": "pass"
             },
             {
               "id": "escape",
               "name": "escape",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-escape"]
+              "cases": ["re-escape"],
+              "status": "pass"
             },
             {
               "id": "findall",
               "name": "findall",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-findall"]
+              "cases": ["re-findall"],
+              "status": "pass"
             },
             {
               "id": "finditer",
               "name": "finditer",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-finditer"]
+              "cases": ["re-finditer"],
+              "status": "pass"
             },
             {
               "id": "fullmatch",
               "name": "fullmatch",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-fullmatch"]
+              "cases": ["re-fullmatch"],
+              "status": "pass"
             },
             {
               "id": "match",
               "name": "match",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-match"]
+              "cases": ["re-match"],
+              "status": "pass"
             },
             {
               "id": "purge",
               "name": "purge",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-purge"]
+              "cases": ["re-purge"],
+              "status": "pass"
             },
             {
               "id": "search",
               "name": "search",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-search"]
+              "cases": ["re-search"],
+              "status": "pass"
             },
             {
               "id": "split",
               "name": "split",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-split"]
+              "cases": ["re-split"],
+              "status": "pass"
             },
             {
               "id": "sub",
               "name": "sub",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-sub"]
+              "cases": ["re-sub"],
+              "status": "pass"
             },
             {
               "id": "subn",
               "name": "subn",
               "category": "re",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-subn"]
-            },
-            {
-              "id": "Pattern.findall",
-              "name": "Pattern.findall",
-              "category": "Pattern",
-              "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-pattern-flags"]
-            },
-            {
-              "id": "Pattern.finditer",
-              "name": "Pattern.finditer",
-              "category": "Pattern",
-              "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Pattern-finditer"]
-            },
-            {
-              "id": "Pattern.flags",
-              "name": "Pattern.flags",
-              "category": "Pattern",
-              "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Pattern-flags"]
-            },
-            {
-              "id": "Pattern.fullmatch",
-              "name": "Pattern.fullmatch",
-              "category": "Pattern",
-              "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Pattern-fullmatch"]
-            },
-            {
-              "id": "Pattern.groupindex",
-              "name": "Pattern.groupindex",
-              "category": "Pattern",
-              "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Pattern-groupindex"]
-            },
-            {
-              "id": "Pattern.groups",
-              "name": "Pattern.groups",
-              "category": "Pattern",
-              "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Pattern-groups"]
-            },
-            {
-              "id": "Pattern.match",
-              "name": "Pattern.match",
-              "category": "Pattern",
-              "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Pattern-match"]
-            },
-            {
-              "id": "Pattern.pattern",
-              "name": "Pattern.pattern",
-              "category": "Pattern",
-              "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Pattern-pattern"]
-            },
-            {
-              "id": "Pattern.scanner",
-              "name": "Pattern.scanner",
-              "category": "Pattern",
-              "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Pattern-scanner"]
-            },
-            {
-              "id": "Pattern.search",
-              "name": "Pattern.search",
-              "category": "Pattern",
-              "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Pattern-search"]
-            },
-            {
-              "id": "Pattern.split",
-              "name": "Pattern.split",
-              "category": "Pattern",
-              "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Pattern-split"]
-            },
-            {
-              "id": "Pattern.sub",
-              "name": "Pattern.sub",
-              "category": "Pattern",
-              "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Pattern-sub"]
-            },
-            {
-              "id": "Pattern.subn",
-              "name": "Pattern.subn",
-              "category": "Pattern",
-              "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Pattern-subn"]
+              "cases": ["re-subn"],
+              "status": "pass"
             },
             {
               "id": "Match.end",
               "name": "Match.end",
               "category": "Match",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Match-end"]
+              "cases": ["re-Match-end"],
+              "status": "pass"
             },
             {
               "id": "Match.endpos",
               "name": "Match.endpos",
               "category": "Match",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Match-endpos"]
+              "cases": ["re-Match-endpos"],
+              "status": "pass"
             },
             {
               "id": "Match.expand",
               "name": "Match.expand",
               "category": "Match",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Match-expand"]
+              "cases": ["re-Match-expand"],
+              "status": "pass"
             },
             {
               "id": "Match.group",
               "name": "Match.group",
               "category": "Match",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Match-group", "re-match-named"]
+              "cases": ["re-Match-group", "re-match-named"],
+              "status": "pass"
             },
             {
               "id": "Match.groupdict",
               "name": "Match.groupdict",
               "category": "Match",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Match-groupdict"]
+              "cases": ["re-Match-groupdict"],
+              "status": "pass"
             },
             {
               "id": "Match.groups",
               "name": "Match.groups",
               "category": "Match",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Match-groups"]
+              "cases": ["re-Match-groups"],
+              "status": "pass"
             },
             {
               "id": "Match.lastgroup",
               "name": "Match.lastgroup",
               "category": "Match",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Match-lastgroup"]
+              "cases": ["re-Match-lastgroup"],
+              "status": "pass"
             },
             {
               "id": "Match.lastindex",
               "name": "Match.lastindex",
               "category": "Match",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Match-lastindex"]
+              "cases": ["re-Match-lastindex"],
+              "status": "pass"
             },
             {
               "id": "Match.pos",
               "name": "Match.pos",
               "category": "Match",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Match-pos"]
+              "cases": ["re-Match-pos"],
+              "status": "pass"
             },
             {
               "id": "Match.re",
               "name": "Match.re",
               "category": "Match",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Match-re"]
+              "cases": ["re-Match-re"],
+              "status": "pass"
             },
             {
               "id": "Match.regs",
               "name": "Match.regs",
               "category": "Match",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Match-regs"]
+              "cases": ["re-Match-regs"],
+              "status": "pass"
             },
             {
               "id": "Match.span",
               "name": "Match.span",
               "category": "Match",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-match-span"]
+              "cases": ["re-match-span"],
+              "status": "pass"
             },
             {
               "id": "Match.start",
               "name": "Match.start",
               "category": "Match",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Match-start"]
+              "cases": ["re-Match-start"],
+              "status": "pass"
             },
             {
               "id": "Match.string",
               "name": "Match.string",
               "category": "Match",
               "url": "https://docs.python.org/3.13/library/re.html",
-              "status": "pass",
-              "cases": ["re-Match-string"]
+              "cases": ["re-Match-string"],
+              "status": "pass"
+            },
+            {
+              "id": "Pattern.findall",
+              "name": "Pattern.findall",
+              "category": "Pattern",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": ["re-pattern-flags"],
+              "status": "pass"
+            },
+            {
+              "id": "Pattern.finditer",
+              "name": "Pattern.finditer",
+              "category": "Pattern",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": ["re-Pattern-finditer"],
+              "status": "pass"
+            },
+            {
+              "id": "Pattern.flags",
+              "name": "Pattern.flags",
+              "category": "Pattern",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": ["re-Pattern-flags"],
+              "status": "pass"
+            },
+            {
+              "id": "Pattern.fullmatch",
+              "name": "Pattern.fullmatch",
+              "category": "Pattern",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": ["re-Pattern-fullmatch"],
+              "status": "pass"
+            },
+            {
+              "id": "Pattern.groupindex",
+              "name": "Pattern.groupindex",
+              "category": "Pattern",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": ["re-Pattern-groupindex"],
+              "status": "pass"
+            },
+            {
+              "id": "Pattern.groups",
+              "name": "Pattern.groups",
+              "category": "Pattern",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": ["re-Pattern-groups"],
+              "status": "pass"
+            },
+            {
+              "id": "Pattern.match",
+              "name": "Pattern.match",
+              "category": "Pattern",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": ["re-Pattern-match"],
+              "status": "pass"
+            },
+            {
+              "id": "Pattern.pattern",
+              "name": "Pattern.pattern",
+              "category": "Pattern",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": ["re-Pattern-pattern"],
+              "status": "pass"
+            },
+            {
+              "id": "Pattern.scanner",
+              "name": "Pattern.scanner",
+              "category": "Pattern",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": ["re-Pattern-scanner"],
+              "status": "pass"
+            },
+            {
+              "id": "Pattern.search",
+              "name": "Pattern.search",
+              "category": "Pattern",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": ["re-Pattern-search"],
+              "status": "pass"
+            },
+            {
+              "id": "Pattern.split",
+              "name": "Pattern.split",
+              "category": "Pattern",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": ["re-Pattern-split"],
+              "status": "pass"
+            },
+            {
+              "id": "Pattern.sub",
+              "name": "Pattern.sub",
+              "category": "Pattern",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": ["re-Pattern-sub"],
+              "status": "pass"
+            },
+            {
+              "id": "Pattern.subn",
+              "name": "Pattern.subn",
+              "category": "Pattern",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": ["re-Pattern-subn"],
+              "status": "pass"
+            },
+            {
+              "id": "PatternError.add_note",
+              "name": "PatternError.add_note",
+              "category": "PatternError",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PatternError.args",
+              "name": "PatternError.args",
+              "category": "PatternError",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PatternError.with_traceback",
+              "name": "PatternError.with_traceback",
+              "category": "PatternError",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RegexFlag.ASCII",
+              "name": "RegexFlag.ASCII",
+              "category": "RegexFlag",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RegexFlag.DEBUG",
+              "name": "RegexFlag.DEBUG",
+              "category": "RegexFlag",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RegexFlag.DOTALL",
+              "name": "RegexFlag.DOTALL",
+              "category": "RegexFlag",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RegexFlag.IGNORECASE",
+              "name": "RegexFlag.IGNORECASE",
+              "category": "RegexFlag",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RegexFlag.LOCALE",
+              "name": "RegexFlag.LOCALE",
+              "category": "RegexFlag",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RegexFlag.MULTILINE",
+              "name": "RegexFlag.MULTILINE",
+              "category": "RegexFlag",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RegexFlag.UNICODE",
+              "name": "RegexFlag.UNICODE",
+              "category": "RegexFlag",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RegexFlag.VERBOSE",
+              "name": "RegexFlag.VERBOSE",
+              "category": "RegexFlag",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RegexFlag.as_integer_ratio",
+              "name": "RegexFlag.as_integer_ratio",
+              "category": "RegexFlag",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RegexFlag.bit_count",
+              "name": "RegexFlag.bit_count",
+              "category": "RegexFlag",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RegexFlag.bit_length",
+              "name": "RegexFlag.bit_length",
+              "category": "RegexFlag",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RegexFlag.conjugate",
+              "name": "RegexFlag.conjugate",
+              "category": "RegexFlag",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RegexFlag.denominator",
+              "name": "RegexFlag.denominator",
+              "category": "RegexFlag",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RegexFlag.from_bytes",
+              "name": "RegexFlag.from_bytes",
+              "category": "RegexFlag",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RegexFlag.imag",
+              "name": "RegexFlag.imag",
+              "category": "RegexFlag",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RegexFlag.is_integer",
+              "name": "RegexFlag.is_integer",
+              "category": "RegexFlag",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RegexFlag.numerator",
+              "name": "RegexFlag.numerator",
+              "category": "RegexFlag",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RegexFlag.real",
+              "name": "RegexFlag.real",
+              "category": "RegexFlag",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "RegexFlag.to_bytes",
+              "name": "RegexFlag.to_bytes",
+              "category": "RegexFlag",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "error.add_note",
+              "name": "error.add_note",
+              "category": "error",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "error.args",
+              "name": "error.args",
+              "category": "error",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "error.with_traceback",
+              "name": "error.with_traceback",
+              "category": "error",
+              "url": "https://docs.python.org/3.13/library/re.html",
+              "cases": [],
+              "status": "untested"
             }
           ]
         },
@@ -12682,8 +12953,8 @@ int main(void) {
             "title": "with one registered case",
             "indices": [
               0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
-              21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38,
-              39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57
+              21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 35, 36, 37, 38, 39,
+              40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57
             ]
           }
         }

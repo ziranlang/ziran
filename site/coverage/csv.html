@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="../assets/coverage.css?v=044f5893b8d1" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
-    <script defer src="../assets/coverage.js?v=d981348f7a7e"></script>
+    <script defer src="../assets/coverage.js?v=ae29956e4f31"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -144,7 +144,7 @@
       <section id="csv" aria-labelledby="csv-title">
         <div class="suite-overview">
           <div>
-            <h1 id="csv-title">RFC 4180 selected constraints</h1>
+            <h1 id="csv-title">RFC 4180 rules and checks</h1>
             <p>
               <strong>Stale run · source inputs changed</strong> · 2026-12-16 ·
               <code>3dac826ecbeb</code><br />Compiler hash unavailable · Runner hash
@@ -155,8 +155,8 @@
               <a href="/coverage/method">How to read the evidence</a>
             </p>
             <p>
-              <strong>27 / 27 inventory features exercised.</strong> 27 / 27 cases
-              passed, 0 failed.
+              <strong>27 / 49 inventory features passed.</strong> 0 failing · 22
+              untested.
             </p>
             <nav class="report-links" aria-label="CSV evidence">
               <a href="#csv-features">Search inventory</a>
@@ -175,6 +175,7 @@
                 coverage; header semantics, MIME parameters and charset handling are
                 unmeasured.
               </p>
+              <p>27 / 27 cases passed, 0 failed.</p>
               <p>TypeScript frontend / frozen C ZX interpreter</p>
               <p class="digest">
                 Frozen compiler SHA-256
@@ -230,7 +231,7 @@
               aria-labelledby="csv-diagram-title"
             >
               <title id="csv-diagram-title">
-                Inventory · 27 passed, 0 failing, 0 untested
+                Inventory · 27 passed, 0 failing, 22 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -238,7 +239,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="276.46015 276.46015"
+                stroke-dasharray="152.33519 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -247,10 +248,10 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-276.46015"
+                stroke-dashoffset="-152.33519"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">55.1%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Inventory">
@@ -264,7 +265,7 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >0</strong
+                  ><a href="/coverage/csv?state=untested#csv-features">22</a></strong
                 >
               </li>
             </ul>
@@ -314,6 +315,55 @@
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
+              <tr>
+                <th scope="row">Grammar</th>
+                <td data-label="Total">
+                  <a href="/coverage/csv?state=all&amp;category=Grammar#csv-features"
+                    >13</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/csv?state=untested&amp;category=Grammar#csv-features"
+                    >13</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Record rules</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/csv?state=all&amp;category=Record+rules#csv-features"
+                    >7</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/csv?state=untested&amp;category=Record+rules#csv-features"
+                    >7</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Media type</th>
+                <td data-label="Total">
+                  <a href="/coverage/csv?state=all&amp;category=Media+type#csv-features"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/csv?state=untested&amp;category=Media+type#csv-features"
+                    >2</a
+                  >
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -348,7 +398,7 @@
           </ul>
         </details>
         <details id="csv-features" class="feature-explorer" data-suite="csv">
-          <summary>Explore all 27 CSV inventory features</summary>
+          <summary>Explore all 49 CSV inventory features</summary>
           <div class="toolbar">
             <label
               >Find a feature<input
@@ -361,13 +411,16 @@
                 <option value="all">All categories</option>
                 <option>Import</option>
                 <option>Export</option>
+                <option>Grammar</option>
+                <option>Record rules</option>
+                <option>Media type</option>
               </select></label
             >
             <label
               >Evidence state<select id="csv-state">
                 <option value="all">All states</option>
-                <option value="pass">Passing cases</option>
-                <option value="fail">Failing cases</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failing</option>
                 <option value="untested">Untested</option>
               </select></label
             >
@@ -580,7 +633,9 @@
               "name": "API conventions",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "count": 4,
-              "reason": "Empty input as zero records, zero-field array rejection and roundtrip identity are API choices; no RFC 4180 credit."
+              "reason": "Empty input as zero records, zero-field array rejection and roundtrip identity are API choices; no RFC 4180 credit.",
+              "id": "dialect/0",
+              "category": "Outside standard"
             }
           ],
           "features": [
@@ -589,216 +644,392 @@
               "name": "CRLF record boundaries · §2 rule 1",
               "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["records"]
+              "cases": ["records"],
+              "status": "pass"
             },
             {
               "id": "final-record",
               "name": "Optional final CRLF · §2 rule 2",
               "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["final-record"]
+              "cases": ["final-record"],
+              "status": "pass"
             },
             {
               "id": "spaces",
               "name": "Spaces are significant · §2 rule 4",
               "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["spaces"]
+              "cases": ["spaces"],
+              "status": "pass"
             },
             {
               "id": "empty-fields",
               "name": "Empty unquoted fields · ABNF non-escaped",
               "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["empty-fields"]
+              "cases": ["empty-fields"],
+              "status": "pass"
             },
             {
               "id": "quoted-comma",
               "name": "Quoted comma · §2 rule 6",
               "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["quoted-comma"]
+              "cases": ["quoted-comma"],
+              "status": "pass"
             },
             {
               "id": "quoted-crlf",
               "name": "Quoted CRLF · §2 rule 6",
               "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["quoted-crlf"]
+              "cases": ["quoted-crlf"],
+              "status": "pass"
             },
             {
               "id": "doubled-quote",
               "name": "Doubled quote · §2 rule 7",
               "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["doubled-quote"]
+              "cases": ["doubled-quote"],
+              "status": "pass"
             },
             {
               "id": "quoted-cr",
               "name": "Quoted CR · ABNF escaped",
               "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["quoted-cr"]
+              "cases": ["quoted-cr"],
+              "status": "pass"
             },
             {
               "id": "quoted-lf",
               "name": "Quoted LF · ABNF escaped",
               "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["quoted-lf"]
+              "cases": ["quoted-lf"],
+              "status": "pass"
             },
             {
               "id": "unclosed-quote",
               "name": "Reject missing closing quote · ABNF escaped",
               "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["unclosed-quote"]
+              "cases": ["unclosed-quote"],
+              "status": "pass"
             },
             {
               "id": "quote-in-bare-field",
               "name": "Reject quote in unquoted field · §2 rule 5",
               "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["quote-in-bare-field"]
+              "cases": ["quote-in-bare-field"],
+              "status": "pass"
             },
             {
               "id": "text-after-quote",
               "name": "Reject text after closing quote · ABNF field",
               "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["text-after-quote"]
+              "cases": ["text-after-quote"],
+              "status": "pass"
             },
             {
               "id": "bare-lf",
               "name": "Reject lone LF between records · §2 rule 1",
               "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["bare-lf"]
+              "cases": ["bare-lf"],
+              "status": "pass"
             },
             {
               "id": "bare-cr",
               "name": "Reject lone CR between records · §2 rule 1",
               "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["bare-cr"]
+              "cases": ["bare-cr"],
+              "status": "pass"
             },
             {
               "id": "unequal-fields",
               "name": "Validate record width · §2 rule 4",
               "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["unequal-fields"]
+              "cases": ["unequal-fields"],
+              "status": "pass"
             },
             {
               "id": "tab-textdata",
               "name": "Reject tab · ABNF TEXTDATA",
               "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["tab-textdata"]
+              "cases": ["tab-textdata"],
+              "status": "pass"
             },
             {
               "id": "non-ascii-abnf",
               "name": "Reject non-ASCII input · ABNF TEXTDATA",
               "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["non-ascii-abnf"]
+              "cases": ["non-ascii-abnf"],
+              "status": "pass"
             },
             {
               "id": "parse-empty-field",
               "name": "Quoted empty field · ABNF escaped",
               "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["parse-empty-field"]
+              "cases": ["parse-empty-field"],
+              "status": "pass"
             },
             {
               "id": "parse-empty-records",
               "name": "Two empty records · ABNF file",
               "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["parse-empty-records"]
+              "cases": ["parse-empty-records"],
+              "status": "pass"
             },
             {
               "id": "generate-crlf",
               "name": "CRLF between records · §2 rule 1",
               "category": "Export",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["generate-crlf"]
+              "cases": ["generate-crlf"],
+              "status": "pass"
             },
             {
               "id": "generate-escaping",
               "name": "Quote commas and escape quotes · §2 rules 6–7",
               "category": "Export",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["generate-escaping"]
+              "cases": ["generate-escaping"],
+              "status": "pass"
             },
             {
               "id": "generate-empty-field",
               "name": "Encode an empty field · ABNF escaped",
               "category": "Export",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["generate-empty-field"]
+              "cases": ["generate-empty-field"],
+              "status": "pass"
             },
             {
               "id": "generate-empty-records",
               "name": "Encode two empty records · ABNF file",
               "category": "Export",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["generate-empty-records"]
+              "cases": ["generate-empty-records"],
+              "status": "pass"
             },
             {
               "id": "generate-quoted-crlf",
               "name": "Quote a field containing CRLF · §2 rule 6",
               "category": "Export",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["generate-quoted-crlf"]
+              "cases": ["generate-quoted-crlf"],
+              "status": "pass"
             },
             {
               "id": "reject-ragged-output",
               "name": "Validate output width · §2 rule 4",
               "category": "Export",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["reject-ragged-output"]
+              "cases": ["reject-ragged-output"],
+              "status": "pass"
             },
             {
               "id": "reject-tab-output",
               "name": "Reject tab in output · ABNF TEXTDATA",
               "category": "Export",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["reject-tab-output"]
+              "cases": ["reject-tab-output"],
+              "status": "pass"
             },
             {
               "id": "reject-unicode-output",
               "name": "Reject non-ASCII output · ABNF TEXTDATA",
               "category": "Export",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["reject-unicode-output"]
+              "cases": ["reject-unicode-output"],
+              "status": "pass"
+            },
+            {
+              "id": "Grammar/file",
+              "name": "file",
+              "category": "Grammar",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Grammar/header",
+              "name": "header",
+              "category": "Grammar",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Grammar/record",
+              "name": "record",
+              "category": "Grammar",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Grammar/name",
+              "name": "name",
+              "category": "Grammar",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Grammar/field",
+              "name": "field",
+              "category": "Grammar",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Grammar/escaped",
+              "name": "escaped",
+              "category": "Grammar",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Grammar/non-escaped",
+              "name": "non-escaped",
+              "category": "Grammar",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Grammar/COMMA",
+              "name": "COMMA",
+              "category": "Grammar",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Grammar/CR",
+              "name": "CR",
+              "category": "Grammar",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Grammar/DQUOTE",
+              "name": "DQUOTE",
+              "category": "Grammar",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Grammar/LF",
+              "name": "LF",
+              "category": "Grammar",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Grammar/CRLF",
+              "name": "CRLF",
+              "category": "Grammar",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Grammar/TEXTDATA",
+              "name": "TEXTDATA",
+              "category": "Grammar",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Record rules/RFC 4180 §2.1",
+              "name": "RFC 4180 §2.1",
+              "category": "Record rules",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Record rules/RFC 4180 §2.2",
+              "name": "RFC 4180 §2.2",
+              "category": "Record rules",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Record rules/RFC 4180 §2.3",
+              "name": "RFC 4180 §2.3",
+              "category": "Record rules",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Record rules/RFC 4180 §2.4",
+              "name": "RFC 4180 §2.4",
+              "category": "Record rules",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Record rules/RFC 4180 §2.5",
+              "name": "RFC 4180 §2.5",
+              "category": "Record rules",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Record rules/RFC 4180 §2.6",
+              "name": "RFC 4180 §2.6",
+              "category": "Record rules",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Record rules/RFC 4180 §2.7",
+              "name": "RFC 4180 §2.7",
+              "category": "Record rules",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Media type/charset",
+              "name": "charset",
+              "category": "Media type",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Media type/header",
+              "name": "header",
+              "category": "Media type",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "cases": [],
+              "status": "untested"
             }
           ],
           "results": [
@@ -1062,13 +1293,37 @@
               "failing": 0,
               "untested": 0,
               "tested_percent": 100.0
+            },
+            "Grammar": {
+              "total": 13,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 13,
+              "tested_percent": 0.0
+            },
+            "Record rules": {
+              "total": 7,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 7,
+              "tested_percent": 0.0
+            },
+            "Media type": {
+              "total": 2,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 2,
+              "tested_percent": 0.0
             }
           },
           "summary": {
-            "features": 27,
+            "features": 49,
             "tested_features": 27,
-            "untested_features": 0,
-            "tested_feature_percent": 100.0,
+            "untested_features": 22,
+            "tested_feature_percent": 55.1,
             "cases": 27,
             "passed": 27,
             "failed": 0,

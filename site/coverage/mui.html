@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="../assets/coverage.css?v=044f5893b8d1" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
-    <script defer src="../assets/coverage.js?v=d981348f7a7e"></script>
+    <script defer src="../assets/coverage.js?v=ae29956e4f31"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -144,7 +144,7 @@
       <section id="mui" aria-labelledby="mui-title">
         <div class="suite-overview">
           <div>
-            <h1 id="mui-title">Material UI components</h1>
+            <h1 id="mui-title">Material UI API</h1>
             <p>
               <strong>Stale run · source inputs changed</strong> · 2026-12-13 ·
               <code>0cfc63befc30</code><br />Compiler hash unavailable · Runner hash
@@ -155,8 +155,8 @@
               <a href="/coverage/method">How to read the evidence</a>
             </p>
             <p>
-              <strong>129 / 129 inventory features exercised.</strong> 260 / 260 cases
-              passed, 0 failed.
+              <strong>129 / 473 inventory features passed.</strong> 0 failing · 344
+              untested.
             </p>
             <nav class="report-links" aria-label="MUI evidence">
               <a href="#mui-features">Search inventory</a>
@@ -178,7 +178,14 @@
                       class="pass-count"
                       href="/coverage/behavior?suite=accessibility&amp;state=pass#observations"
                       >16 passed</a
-                    ></span
+                    >
+                    ·
+                    <a
+                      class="fail-count"
+                      href="/coverage/behavior?suite=accessibility&amp;state=fail#observations"
+                      >0 failing</a
+                    >
+                    · 0 untested</span
                   >
                 </li>
                 <li>
@@ -188,7 +195,14 @@
                       class="pass-count"
                       href="/coverage/behavior?suite=reader&amp;state=pass#observations"
                       >6 passed</a
-                    ></span
+                    >
+                    ·
+                    <a
+                      class="fail-count"
+                      href="/coverage/behavior?suite=reader&amp;state=fail#observations"
+                      >0 failing</a
+                    >
+                    · 0 untested</span
                   >
                 </li>
                 <li>
@@ -198,7 +212,14 @@
                       class="pass-count"
                       href="/coverage/behavior?suite=workflows&amp;state=pass#observations"
                       >18 passed</a
-                    ></span
+                    >
+                    ·
+                    <a
+                      class="fail-count"
+                      href="/coverage/behavior?suite=workflows&amp;state=fail#observations"
+                      >0 failing</a
+                    >
+                    · 0 untested</span
                   >
                 </li>
               </ul>
@@ -206,12 +227,13 @@
             <details>
               <summary>Measurement details</summary>
               <p>
-                The inventory covers stable PascalCase default re-exports from the
-                pinned Material UI entry. Chromium compares the same TSX with upstream
-                Material UI and the ZX material module. Cases check selected
-                interactions, accessible roles, element structure and layout. A passing
-                case covers only its tested props and behavior.
+                The inventory covers all public exports from the pinned Material UI
+                entry. Chromium compares the same TSX with upstream Material UI and the
+                ZX material module. Cases check selected interactions, accessible roles,
+                element structure and layout. A passing case covers only its tested
+                props and behavior.
               </p>
+              <p>260 / 260 cases passed, 0 failed.</p>
 
               <p>Targets · compile, browser</p>
               <p>
@@ -253,7 +275,7 @@
               aria-labelledby="mui-diagram-title"
             >
               <title id="mui-diagram-title">
-                Inventory · 129 passed, 0 failing, 0 untested
+                Inventory · 129 passed, 0 failing, 344 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -261,7 +283,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="276.46015 276.46015"
+                stroke-dasharray="75.39822 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -270,10 +292,10 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-276.46015"
+                stroke-dashoffset="-75.39822"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">27.3%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Inventory">
@@ -287,7 +309,7 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >0</strong
+                  ><a href="/coverage/mui?state=untested#mui-features">344</a></strong
                 >
               </li>
             </ul>
@@ -322,6 +344,53 @@
                 </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Components and namespaces</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/mui?state=all&amp;category=Components+and+namespaces#mui-features"
+                    >22</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/mui?state=untested&amp;category=Components+and+namespaces#mui-features"
+                    >22</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">APIs</th>
+                <td data-label="Total">
+                  <a href="/coverage/mui?state=all&amp;category=APIs#mui-features"
+                    >307</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a href="/coverage/mui?state=untested&amp;category=APIs#mui-features"
+                    >307</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Hooks</th>
+                <td data-label="Total">
+                  <a href="/coverage/mui?state=all&amp;category=Hooks#mui-features"
+                    >15</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a href="/coverage/mui?state=untested&amp;category=Hooks#mui-features"
+                    >15</a
+                  >
+                </td>
               </tr>
             </tbody>
           </table>
@@ -362,7 +431,7 @@
           </ul>
         </details>
         <details id="mui-features" class="feature-explorer" data-suite="mui">
-          <summary>Explore all 129 MUI inventory features</summary>
+          <summary>Explore all 473 MUI inventory features</summary>
           <div class="toolbar">
             <label
               >Find a feature<input
@@ -374,13 +443,16 @@
               >Category<select id="mui-category">
                 <option value="all">All categories</option>
                 <option>Components</option>
+                <option>Components and namespaces</option>
+                <option>APIs</option>
+                <option>Hooks</option>
               </select></label
             >
             <label
               >Evidence state<select id="mui-state">
                 <option value="all">All states</option>
-                <option value="pass">Passing cases</option>
-                <option value="fail">Failing cases</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failing</option>
                 <option value="untested">Untested</option>
               </select></label
             >
@@ -440,16 +512,7 @@
             </li>
           </ul>
         </details>
-        <details>
-          <summary>Reference exclusions · 1</summary>
-          <ul>
-            <li>
-              <a href="https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs"
-                >Unstable_TrapFocus</a
-              >: Internal, unstable or version metadata export.
-            </li>
-          </ul>
-        </details>
+
         <p class="muted">
           Measured checkout base <code>0cfc63befc3086dfd907e89c7f10f5c76cbfc5f0</code>.
           Local source changes, where present, are identified by exact input hashes
@@ -4963,25 +5026,17 @@
               "license": "MIT"
             }
           ],
-          "excluded": [
-            {
-              "id": "Unstable_TrapFocus",
-              "name": "Unstable_TrapFocus",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "reason": "Internal, unstable or version metadata export."
-            }
-          ],
+          "excluded": [],
           "summary": {
-            "features": 129,
+            "features": 473,
             "tested_features": 129,
-            "untested_features": 0,
-            "tested_feature_percent": 100,
+            "untested_features": 344,
+            "tested_feature_percent": 27.27,
             "cases": 260,
             "passed": 260,
             "failed": 0,
             "case_pass_percent": 100,
-            "inventory_complete": true,
+            "inventory_complete": false,
             "backends": {
               "compile": {
                 "passed": 260,
@@ -5000,7 +5055,31 @@
               "passing": 129,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100
+              "tested_percent": 100.0
+            },
+            "Components and namespaces": {
+              "total": 22,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 22,
+              "tested_percent": 0.0
+            },
+            "APIs": {
+              "total": 307,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 307,
+              "tested_percent": 0.0
+            },
+            "Hooks": {
+              "total": 15,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 15,
+              "tested_percent": 0.0
             }
           },
           "results": [
@@ -7965,1061 +8044,3819 @@
               "name": "Accordion",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
               "cases": [
                 "accordion-expanded-region",
                 "accordion-keyboard-expanded-and-collapse"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "AccordionActions",
               "name": "AccordionActions",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
               "cases": [
                 "accordion-action-alignment",
                 "accordionactions-disable-spacing"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "AccordionDetails",
               "name": "AccordionDetails",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
               "cases": [
                 "accordion-detail-insets",
                 "accordion-detail-field-survives-toggle"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "AccordionSummary",
               "name": "AccordionSummary",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["accordion-toggle", "disabled-summary-not-tabbable"]
+              "cases": ["accordion-toggle", "disabled-summary-not-tabbable"],
+              "status": "pass"
             },
             {
               "id": "Alert",
               "name": "Alert",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["alert-close-callback", "alert-role-and-outline"]
+              "cases": ["alert-close-callback", "alert-role-and-outline"],
+              "status": "pass"
             },
             {
               "id": "AlertTitle",
               "name": "AlertTitle",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["alert-title-weight", "alert-title-linked-name"]
+              "cases": ["alert-title-weight", "alert-title-linked-name"],
+              "status": "pass"
             },
             {
               "id": "AppBar",
               "name": "AppBar",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["sticky-app-bar", "appbar-semantic-footer"]
+              "cases": ["sticky-app-bar", "appbar-semantic-footer"],
+              "status": "pass"
             },
             {
               "id": "Autocomplete",
               "name": "Autocomplete",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
               "cases": [
                 "autocomplete-suggestions",
                 "autocomplete-highlight-cancel-reopen-commit"
-              ]
+              ],
+              "status": "pass"
             },
             {
               "id": "Avatar",
               "name": "Avatar",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["avatar-unavailable-image-initial", "avatar-initials-and-size"]
+              "cases": ["avatar-unavailable-image-initial", "avatar-initials-and-size"],
+              "status": "pass"
             },
             {
               "id": "AvatarGroup",
               "name": "AvatarGroup",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["avatar-surplus", "avatar-total-larger-than-children"]
+              "cases": ["avatar-surplus", "avatar-total-larger-than-children"],
+              "status": "pass"
             },
             {
               "id": "Backdrop",
               "name": "Backdrop",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["backdrop-invisible-layer", "backdrop-click-dismiss"]
+              "cases": ["backdrop-invisible-layer", "backdrop-click-dismiss"],
+              "status": "pass"
             },
             {
               "id": "Badge",
               "name": "Badge",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["badge-limit", "badge-show-zero"]
+              "cases": ["badge-limit", "badge-show-zero"],
+              "status": "pass"
             },
             {
               "id": "BottomNavigation",
               "name": "BottomNavigation",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["bottom-navigation-change", "named-bottom-navigation-values"]
+              "cases": ["bottom-navigation-change", "named-bottom-navigation-values"],
+              "status": "pass"
             },
             {
               "id": "BottomNavigationAction",
               "name": "BottomNavigationAction",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["navigation-action-link", "disabled-navigation-no-tab-stop"]
+              "cases": ["navigation-action-link", "disabled-navigation-no-tab-stop"],
+              "status": "pass"
             },
             {
               "id": "Box",
               "name": "Box",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["box-semantic-section", "box-role-and-content"]
+              "cases": ["box-semantic-section", "box-role-and-content"],
+              "status": "pass"
             },
             {
               "id": "Breadcrumbs",
               "name": "Breadcrumbs",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["breadcrumb-separator", "collapsed-breadcrumbs-expand"]
+              "cases": ["breadcrumb-separator", "collapsed-breadcrumbs-expand"],
+              "status": "pass"
             },
             {
               "id": "Button",
               "name": "Button",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["button-click-and-disable", "button-submit-and-width"]
+              "cases": ["button-click-and-disable", "button-submit-and-width"],
+              "status": "pass"
             },
             {
               "id": "ButtonBase",
               "name": "ButtonBase",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["base-disabled", "buttonbase-keyboard-activation"]
+              "cases": ["base-disabled", "buttonbase-keyboard-activation"],
+              "status": "pass"
             },
             {
               "id": "ButtonGroup",
               "name": "ButtonGroup",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["vertical-button-group", "group-disables-children"]
+              "cases": ["vertical-button-group", "group-disables-children"],
+              "status": "pass"
+            },
+            {
+              "id": "ButtonGroupButtonContext",
+              "name": "ButtonGroupButtonContext",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components and namespaces",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ButtonGroupContext",
+              "name": "ButtonGroupContext",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components and namespaces",
+              "cases": [],
+              "status": "untested"
             },
             {
               "id": "Card",
               "name": "Card",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["card-semantic-article", "card-outlined-surface"]
+              "cases": ["card-semantic-article", "card-outlined-surface"],
+              "status": "pass"
             },
             {
               "id": "CardActionArea",
               "name": "CardActionArea",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["card-link", "cardactionarea-keyboard-activation"]
+              "cases": ["card-link", "cardactionarea-keyboard-activation"],
+              "status": "pass"
             },
             {
               "id": "CardActions",
               "name": "CardActions",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["card-action-spacing", "cardactions-disable-spacing"]
+              "cases": ["card-action-spacing", "cardactions-disable-spacing"],
+              "status": "pass"
             },
             {
               "id": "CardContent",
               "name": "CardContent",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["card-last-content-insets", "content-followed-by-actions"]
+              "cases": ["card-last-content-insets", "content-followed-by-actions"],
+              "status": "pass"
             },
             {
               "id": "CardHeader",
               "name": "CardHeader",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["card-title-and-subheader", "header-avatar-and-unwrapped-title"]
+              "cases": [
+                "card-title-and-subheader",
+                "header-avatar-and-unwrapped-title"
+              ],
+              "status": "pass"
             },
             {
               "id": "CardMedia",
               "name": "CardMedia",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["card-image-source", "media-background-image"]
+              "cases": ["card-image-source", "media-background-image"],
+              "status": "pass"
             },
             {
               "id": "Checkbox",
               "name": "Checkbox",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["checkbox-toggle", "checkbox-space-and-disabled-tab-order"]
+              "cases": ["checkbox-toggle", "checkbox-space-and-disabled-tab-order"],
+              "status": "pass"
             },
             {
               "id": "Chip",
               "name": "Chip",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["delete-key-callback", "chip-label"]
+              "cases": ["delete-key-callback", "chip-label"],
+              "status": "pass"
             },
             {
               "id": "CircularProgress",
               "name": "CircularProgress",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["circular-determinate", "circularprogress-indeterminate-name"]
+              "cases": ["circular-determinate", "circularprogress-indeterminate-name"],
+              "status": "pass"
             },
             {
               "id": "ClickAwayListener",
               "name": "ClickAwayListener",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["click-outside-only", "disabled-mouse-listener"]
+              "cases": ["click-outside-only", "disabled-mouse-listener"],
+              "status": "pass"
             },
             {
               "id": "Collapse",
               "name": "Collapse",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["collapsed-size", "collapse-mount-and-unmount"]
+              "cases": ["collapsed-size", "collapse-mount-and-unmount"],
+              "status": "pass"
             },
             {
               "id": "Container",
               "name": "Container",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["container-width-breakpoint", "container-semantic-section"]
+              "cases": ["container-width-breakpoint", "container-semantic-section"],
+              "status": "pass"
             },
             {
               "id": "CssBaseline",
               "name": "CssBaseline",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
               "cases": [
                 "document-default-spacing",
                 "baseline-descendant-inherits-box-sizing"
-              ]
+              ],
+              "status": "pass"
+            },
+            {
+              "id": "CssVarsProvider",
+              "name": "CssVarsProvider",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components and namespaces",
+              "cases": [],
+              "status": "untested"
             },
             {
               "id": "Dialog",
               "name": "Dialog",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["modal-dialog", "dialog-trap-escape-and-return-focus"]
+              "cases": ["modal-dialog", "dialog-trap-escape-and-return-focus"],
+              "status": "pass"
             },
             {
               "id": "DialogActions",
               "name": "DialogActions",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["dialog-action-alignment", "dialog-actions-without-spacing"]
+              "cases": ["dialog-action-alignment", "dialog-actions-without-spacing"],
+              "status": "pass"
             },
             {
               "id": "DialogContent",
               "name": "DialogContent",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["dialog-dividers", "dialog-content-scroll-without-dividers"]
+              "cases": ["dialog-dividers", "dialog-content-scroll-without-dividers"],
+              "status": "pass"
             },
             {
               "id": "DialogContentText",
               "name": "DialogContentText",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["dialog-paragraph", "dialogcontenttext-custom-element"]
+              "cases": ["dialog-paragraph", "dialogcontenttext-custom-element"],
+              "status": "pass"
             },
             {
               "id": "DialogTitle",
               "name": "DialogTitle",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["dialog-heading", "dialogtitle-custom-element"]
+              "cases": ["dialog-heading", "dialogtitle-custom-element"],
+              "status": "pass"
             },
             {
               "id": "Divider",
               "name": "Divider",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["vertical-separator-orientation", "divider-horizontal-rule"]
+              "cases": ["vertical-separator-orientation", "divider-horizontal-rule"],
+              "status": "pass"
             },
             {
               "id": "Drawer",
               "name": "Drawer",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["permanent-right-drawer", "temporary-drawer-escape-reason"]
+              "cases": ["permanent-right-drawer", "temporary-drawer-escape-reason"],
+              "status": "pass"
+            },
+            {
+              "id": "Experimental_CssVarsProvider",
+              "name": "Experimental_CssVarsProvider",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components and namespaces",
+              "cases": [],
+              "status": "untested"
             },
             {
               "id": "Fab",
               "name": "Fab",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["floating-action", "fab-keyboard-activation"]
+              "cases": ["floating-action", "fab-keyboard-activation"],
+              "status": "pass"
             },
             {
               "id": "Fade",
               "name": "Fade",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["fade-enter-exit", "fade-mount-and-unmount"]
+              "cases": ["fade-enter-exit", "fade-mount-and-unmount"],
+              "status": "pass"
             },
             {
               "id": "FilledInput",
               "name": "FilledInput",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["filledinput-input-props", "filledinput-read-only-form-value"]
+              "cases": ["filledinput-input-props", "filledinput-read-only-form-value"],
+              "status": "pass"
             },
             {
               "id": "FormControl",
               "name": "FormControl",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["form-context", "control-state-propagates-after-change"]
+              "cases": ["form-context", "control-state-propagates-after-change"],
+              "status": "pass"
             },
             {
               "id": "FormControlLabel",
               "name": "FormControlLabel",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["activate-by-label", "required-labelled-control"]
+              "cases": ["activate-by-label", "required-labelled-control"],
+              "status": "pass"
             },
             {
               "id": "FormGroup",
               "name": "FormGroup",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["form-row", "labelled-column-order"]
+              "cases": ["form-row", "labelled-column-order"],
+              "status": "pass"
             },
             {
               "id": "FormHelperText",
               "name": "FormHelperText",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["error-helper", "reserve-one-line-for-message"]
+              "cases": ["error-helper", "reserve-one-line-for-message"],
+              "status": "pass"
             },
             {
               "id": "FormLabel",
               "name": "FormLabel",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["required-asterisk", "formlabel-focus-by-label"]
+              "cases": ["required-asterisk", "formlabel-focus-by-label"],
+              "status": "pass"
             },
             {
-              "id": "Grid",
-              "name": "Grid",
+              "id": "FormLabelRoot",
+              "name": "FormLabelRoot",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["grid-column-span", "grid-semantic-section"]
-            },
-            {
-              "id": "Grow",
-              "name": "Grow",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["grow-enter-exit", "grow-mount-and-unmount"]
-            },
-            {
-              "id": "Icon",
-              "name": "Icon",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["decorative-font-icon", "inherit-icon-size"]
-            },
-            {
-              "id": "IconButton",
-              "name": "IconButton",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["disabled-icon-button", "iconbutton-keyboard-activation"]
-            },
-            {
-              "id": "ImageList",
-              "name": "ImageList",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["gallery-columns", "quilted-row-height"]
-            },
-            {
-              "id": "ImageListItem",
-              "name": "ImageListItem",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["gallery-item-span", "item-preserves-image-alt"]
-            },
-            {
-              "id": "ImageListItemBar",
-              "name": "ImageListItemBar",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["gallery-caption", "top-caption-action"]
-            },
-            {
-              "id": "Input",
-              "name": "Input",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["input-input-props", "input-read-only-form-value"]
-            },
-            {
-              "id": "InputAdornment",
-              "name": "InputAdornment",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["adornment-end", "start-adornment-enabled"]
-            },
-            {
-              "id": "InputBase",
-              "name": "InputBase",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["inputbase-input-props", "inputbase-read-only-form-value"]
-            },
-            {
-              "id": "InputLabel",
-              "name": "InputLabel",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["shrunken-input-label", "inputlabel-focus-by-label"]
-            },
-            {
-              "id": "LinearProgress",
-              "name": "LinearProgress",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["linear-determinate", "linearprogress-indeterminate-name"]
-            },
-            {
-              "id": "Link",
-              "name": "Link",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["link-underline", "link-keyboard-activation"]
-            },
-            {
-              "id": "List",
-              "name": "List",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["list-semantic-nav", "list-ordered-children"]
-            },
-            {
-              "id": "ListItem",
-              "name": "ListItem",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["listitem-semantic-div", "list-item-semantics"]
-            },
-            {
-              "id": "ListItemAvatar",
-              "name": "ListItemAvatar",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["avatar-column", "listitemavatar-align-start"]
-            },
-            {
-              "id": "ListItemButton",
-              "name": "ListItemButton",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["list-item-disabled", "listitembutton-keyboard-activation"]
-            },
-            {
-              "id": "ListItemIcon",
-              "name": "ListItemIcon",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["list-icon-alignment", "listitemicon-align-start"]
-            },
-            {
-              "id": "ListItemSecondaryAction",
-              "name": "ListItemSecondaryAction",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["list-trailing-action", "trailing-action-without-gutters"]
-            },
-            {
-              "id": "ListItemText",
-              "name": "ListItemText",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["primary-and-secondary", "unwrapped-rich-text"]
-            },
-            {
-              "id": "ListSubheader",
-              "name": "ListSubheader",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["list-sticky-heading", "listsubheader-semantic-h2"]
-            },
-            {
-              "id": "Menu",
-              "name": "Menu",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["menu-open-focus", "menu-tab-dismissal-reason"]
-            },
-            {
-              "id": "MenuItem",
-              "name": "MenuItem",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["menu-item-disabled", "menu-item-keyboard-activate"]
-            },
-            {
-              "id": "MenuList",
-              "name": "MenuList",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["menu-keyboard-navigation", "menu-home-end-wrap-and-typeahead"]
-            },
-            {
-              "id": "MobileStepper",
-              "name": "MobileStepper",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["mobile-step-wrap", "mobile-step-count"]
-            },
-            {
-              "id": "Modal",
-              "name": "Modal",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["modal-escape", "closed-modal-keeps-hidden-content"]
-            },
-            {
-              "id": "NativeSelect",
-              "name": "NativeSelect",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["native-select-value", "native-select-keyboard-disabled-option"]
-            },
-            {
-              "id": "NoSsr",
-              "name": "NoSsr",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["client-renders-after-defer", "client-content-updates"]
-            },
-            {
-              "id": "OutlinedInput",
-              "name": "OutlinedInput",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": [
-                "outlinedinput-input-props",
-                "outlinedinput-read-only-form-value"
-              ]
-            },
-            {
-              "id": "Pagination",
-              "name": "Pagination",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": [
-                "pagination-selected-page",
-                "pagination-first-and-last-boundaries"
-              ]
-            },
-            {
-              "id": "PaginationItem",
-              "name": "PaginationItem",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["page-item-label", "noninteractive-ellipsis"]
-            },
-            {
-              "id": "Paper",
-              "name": "Paper",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["paper-semantic-aside", "paper-elevation-zero"]
-            },
-            {
-              "id": "Popover",
-              "name": "Popover",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["popover-anchor-position", "popover-escape-reason"]
-            },
-            {
-              "id": "Popper",
-              "name": "Popper",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["popper-placement", "popper-closed-keep-mounted"]
-            },
-            {
-              "id": "Portal",
-              "name": "Portal",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["portal-to-body", "portal-disable-keeps-parent"]
-            },
-            {
-              "id": "Radio",
-              "name": "Radio",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["select-radio", "radio-native-name-exclusivity"]
-            },
-            {
-              "id": "RadioGroup",
-              "name": "RadioGroup",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["radio-exclusive-value", "radio-arrows-skip-disabled-and-wrap"]
-            },
-            {
-              "id": "Rating",
-              "name": "Rating",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["readonly-rating-label", "rating-select-and-clear"]
-            },
-            {
-              "id": "ScopedCssBaseline",
-              "name": "ScopedCssBaseline",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["scoped-box-sizing", "scoped-descendant-and-sibling"]
-            },
-            {
-              "id": "Select",
-              "name": "Select",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["selected-menu-label", "select-commit-menu-option"]
-            },
-            {
-              "id": "Skeleton",
-              "name": "Skeleton",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["circular-placeholder", "skeleton-hides-measuring-child"]
-            },
-            {
-              "id": "Slide",
-              "name": "Slide",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["slide-enter-exit", "slide-mount-and-unmount"]
-            },
-            {
-              "id": "Slider",
-              "name": "Slider",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["slider-key-step", "slider-home-end-boundaries"]
-            },
-            {
-              "id": "Snackbar",
-              "name": "Snackbar",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["snackbar-anchor", "snackbar-escape-reason"]
-            },
-            {
-              "id": "SnackbarContent",
-              "name": "SnackbarContent",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["snackbar-message-action", "undo-updates-message"]
-            },
-            {
-              "id": "SpeedDial",
-              "name": "SpeedDial",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["speed-dial-expand", "speed-dial-escape"]
-            },
-            {
-              "id": "SpeedDialAction",
-              "name": "SpeedDialAction",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["speed-dial-action-name", "disabled-speed-dial-action"]
-            },
-            {
-              "id": "SpeedDialIcon",
-              "name": "SpeedDialIcon",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["speed-dial-custom-icons", "speed-dial-default-icon"]
-            },
-            {
-              "id": "Stack",
-              "name": "Stack",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["stack-semantic-nav", "stack-row-and-spacing"]
-            },
-            {
-              "id": "Step",
-              "name": "Step",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["step-completed", "explicit-incomplete-step"]
-            },
-            {
-              "id": "StepButton",
-              "name": "StepButton",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["disabled-step-button", "non-linear-step-navigation"]
-            },
-            {
-              "id": "StepConnector",
-              "name": "StepConnector",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["vertical-connector", "horizontal-connector-line"]
-            },
-            {
-              "id": "StepContent",
-              "name": "StepContent",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["collapse-inactive-step", "expanded-inactive-content"]
-            },
-            {
-              "id": "StepIcon",
-              "name": "StepIcon",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["step-number", "error-replaces-step-number"]
-            },
-            {
-              "id": "StepLabel",
-              "name": "StepLabel",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["optional-step-note", "explicit-custom-step-icon"]
-            },
-            {
-              "id": "Stepper",
-              "name": "Stepper",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["stepper-orientation", "connector-suppressed"]
-            },
-            {
-              "id": "SvgIcon",
-              "name": "SvgIcon",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["svg-accessible-title", "decorative-icon-no-title"]
-            },
-            {
-              "id": "SwipeableDrawer",
-              "name": "SwipeableDrawer",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["swipeable-escape-close", "closed-drawer-keeps-hidden-panel"]
-            },
-            {
-              "id": "Switch",
-              "name": "Switch",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["switch-toggle", "switch-keyboard-controlled"]
-            },
-            {
-              "id": "Tab",
-              "name": "Tab",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["selected-tab", "disabled-tab-selection"]
-            },
-            {
-              "id": "Table",
-              "name": "Table",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["labelled-grid", "sticky-header-table"]
-            },
-            {
-              "id": "TableBody",
-              "name": "TableBody",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["tablebody-cell-context", "tablebody-custom-rowgroup"]
-            },
-            {
-              "id": "TableCell",
-              "name": "TableCell",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["column-sort-and-align", "row-header-and-column-span"]
-            },
-            {
-              "id": "TableContainer",
-              "name": "TableContainer",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["table-scroll", "scroll-wide-table"]
-            },
-            {
-              "id": "TableFooter",
-              "name": "TableFooter",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["tablefooter-cell-context", "tablefooter-custom-rowgroup"]
-            },
-            {
-              "id": "TableHead",
-              "name": "TableHead",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["tablehead-cell-context", "tablehead-custom-rowgroup"]
-            },
-            {
-              "id": "TablePagination",
-              "name": "TablePagination",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["table-page-range", "unknown-total-next-page"]
-            },
-            {
-              "id": "TablePaginationActions",
-              "name": "TablePaginationActions",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["page-buttons-at-start", "navigate-last-partial-page"]
-            },
-            {
-              "id": "TableRow",
-              "name": "TableRow",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["row-structure", "row-click-selection"]
-            },
-            {
-              "id": "TableSortLabel",
-              "name": "TableSortLabel",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["active-sort-indicator", "inactive-sort-indicator-hidden"]
-            },
-            {
-              "id": "Tabs",
-              "name": "Tabs",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["tabs-switch-value", "tabs-manual-keyboard-activation"]
-            },
-            {
-              "id": "TabScrollButton",
-              "name": "TabScrollButton",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["horizontal-scroll-control", "vertical-scroll-control"]
-            },
-            {
-              "id": "TextField",
-              "name": "TextField",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": [
-                "required-email-invalid-then-enter",
-                "custom-error-description-and-recovery",
-                "text-field-controlled-value",
-                "text-field-change-event"
-              ]
-            },
-            {
-              "id": "TextareaAutosize",
-              "name": "TextareaAutosize",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["textarea-grow", "textarea-shrink-after-clear"]
-            },
-            {
-              "id": "ToggleButton",
-              "name": "ToggleButton",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["toggle-pressed", "toggle-controlled-keyboard"]
-            },
-            {
-              "id": "ToggleButtonGroup",
-              "name": "ToggleButtonGroup",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["exclusive-toggle", "multiple-toggle-independent"]
-            },
-            {
-              "id": "Toolbar",
-              "name": "Toolbar",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["dense-toolbar", "toolbar-semantic-nav"]
-            },
-            {
-              "id": "Tooltip",
-              "name": "Tooltip",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["tooltip-open-label", "tooltip-as-description"]
-            },
-            {
-              "id": "Typography",
-              "name": "Typography",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["typography-semantic-label", "typography-semantic-tag"]
-            },
-            {
-              "id": "Zoom",
-              "name": "Zoom",
-              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-              "category": "Components",
-              "status": "pass",
-              "cases": ["zoom-enter-exit", "zoom-mount-and-unmount"]
+              "category": "Components and namespaces",
+              "cases": [],
+              "status": "untested"
             },
             {
               "id": "GlobalStyles",
               "name": "GlobalStyles",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
-              "cases": ["apply-global-rule", "remove-global-style-on-unmount"]
+              "cases": ["apply-global-rule", "remove-global-style-on-unmount"],
+              "status": "pass"
+            },
+            {
+              "id": "Grid",
+              "name": "Grid",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["grid-column-span", "grid-semantic-section"],
+              "status": "pass"
+            },
+            {
+              "id": "Grow",
+              "name": "Grow",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["grow-enter-exit", "grow-mount-and-unmount"],
+              "status": "pass"
+            },
+            {
+              "id": "Icon",
+              "name": "Icon",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["decorative-font-icon", "inherit-icon-size"],
+              "status": "pass"
+            },
+            {
+              "id": "IconButton",
+              "name": "IconButton",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["disabled-icon-button", "iconbutton-keyboard-activation"],
+              "status": "pass"
+            },
+            {
+              "id": "ImageList",
+              "name": "ImageList",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["gallery-columns", "quilted-row-height"],
+              "status": "pass"
+            },
+            {
+              "id": "ImageListItem",
+              "name": "ImageListItem",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["gallery-item-span", "item-preserves-image-alt"],
+              "status": "pass"
+            },
+            {
+              "id": "ImageListItemBar",
+              "name": "ImageListItemBar",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["gallery-caption", "top-caption-action"],
+              "status": "pass"
             },
             {
               "id": "InitColorSchemeScript",
               "name": "InitColorSchemeScript",
               "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
               "category": "Components",
-              "status": "pass",
               "cases": [
                 "skip-server-script-on-client",
                 "client-preserves-existing-scheme"
-              ]
+              ],
+              "status": "pass"
+            },
+            {
+              "id": "Input",
+              "name": "Input",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["input-input-props", "input-read-only-form-value"],
+              "status": "pass"
+            },
+            {
+              "id": "InputAdornment",
+              "name": "InputAdornment",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["adornment-end", "start-adornment-enabled"],
+              "status": "pass"
+            },
+            {
+              "id": "InputBase",
+              "name": "InputBase",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["inputbase-input-props", "inputbase-read-only-form-value"],
+              "status": "pass"
+            },
+            {
+              "id": "InputLabel",
+              "name": "InputLabel",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["shrunken-input-label", "inputlabel-focus-by-label"],
+              "status": "pass"
+            },
+            {
+              "id": "LinearProgress",
+              "name": "LinearProgress",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["linear-determinate", "linearprogress-indeterminate-name"],
+              "status": "pass"
+            },
+            {
+              "id": "Link",
+              "name": "Link",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["link-underline", "link-keyboard-activation"],
+              "status": "pass"
+            },
+            {
+              "id": "List",
+              "name": "List",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["list-semantic-nav", "list-ordered-children"],
+              "status": "pass"
+            },
+            {
+              "id": "ListItem",
+              "name": "ListItem",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["listitem-semantic-div", "list-item-semantics"],
+              "status": "pass"
+            },
+            {
+              "id": "ListItemAvatar",
+              "name": "ListItemAvatar",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["avatar-column", "listitemavatar-align-start"],
+              "status": "pass"
+            },
+            {
+              "id": "ListItemButton",
+              "name": "ListItemButton",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["list-item-disabled", "listitembutton-keyboard-activation"],
+              "status": "pass"
+            },
+            {
+              "id": "ListItemIcon",
+              "name": "ListItemIcon",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["list-icon-alignment", "listitemicon-align-start"],
+              "status": "pass"
+            },
+            {
+              "id": "ListItemSecondaryAction",
+              "name": "ListItemSecondaryAction",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["list-trailing-action", "trailing-action-without-gutters"],
+              "status": "pass"
+            },
+            {
+              "id": "ListItemText",
+              "name": "ListItemText",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["primary-and-secondary", "unwrapped-rich-text"],
+              "status": "pass"
+            },
+            {
+              "id": "ListSubheader",
+              "name": "ListSubheader",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["list-sticky-heading", "listsubheader-semantic-h2"],
+              "status": "pass"
+            },
+            {
+              "id": "Menu",
+              "name": "Menu",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["menu-open-focus", "menu-tab-dismissal-reason"],
+              "status": "pass"
+            },
+            {
+              "id": "MenuItem",
+              "name": "MenuItem",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["menu-item-disabled", "menu-item-keyboard-activate"],
+              "status": "pass"
+            },
+            {
+              "id": "MenuList",
+              "name": "MenuList",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["menu-keyboard-navigation", "menu-home-end-wrap-and-typeahead"],
+              "status": "pass"
+            },
+            {
+              "id": "MobileStepper",
+              "name": "MobileStepper",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["mobile-step-wrap", "mobile-step-count"],
+              "status": "pass"
+            },
+            {
+              "id": "Modal",
+              "name": "Modal",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["modal-escape", "closed-modal-keeps-hidden-content"],
+              "status": "pass"
+            },
+            {
+              "id": "ModalManager",
+              "name": "ModalManager",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components and namespaces",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "NativeSelect",
+              "name": "NativeSelect",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": [
+                "native-select-value",
+                "native-select-keyboard-disabled-option"
+              ],
+              "status": "pass"
+            },
+            {
+              "id": "NoSsr",
+              "name": "NoSsr",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["client-renders-after-defer", "client-content-updates"],
+              "status": "pass"
+            },
+            {
+              "id": "OutlinedInput",
+              "name": "OutlinedInput",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": [
+                "outlinedinput-input-props",
+                "outlinedinput-read-only-form-value"
+              ],
+              "status": "pass"
+            },
+            {
+              "id": "Pagination",
+              "name": "Pagination",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": [
+                "pagination-selected-page",
+                "pagination-first-and-last-boundaries"
+              ],
+              "status": "pass"
+            },
+            {
+              "id": "PaginationItem",
+              "name": "PaginationItem",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["page-item-label", "noninteractive-ellipsis"],
+              "status": "pass"
+            },
+            {
+              "id": "Paper",
+              "name": "Paper",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["paper-semantic-aside", "paper-elevation-zero"],
+              "status": "pass"
+            },
+            {
+              "id": "Popover",
+              "name": "Popover",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["popover-anchor-position", "popover-escape-reason"],
+              "status": "pass"
+            },
+            {
+              "id": "PopoverPaper",
+              "name": "PopoverPaper",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components and namespaces",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "PopoverRoot",
+              "name": "PopoverRoot",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components and namespaces",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Popper",
+              "name": "Popper",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["popper-placement", "popper-closed-keep-mounted"],
+              "status": "pass"
+            },
+            {
+              "id": "Portal",
+              "name": "Portal",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["portal-to-body", "portal-disable-keeps-parent"],
+              "status": "pass"
+            },
+            {
+              "id": "Radio",
+              "name": "Radio",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["select-radio", "radio-native-name-exclusivity"],
+              "status": "pass"
+            },
+            {
+              "id": "RadioGroup",
+              "name": "RadioGroup",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["radio-exclusive-value", "radio-arrows-skip-disabled-and-wrap"],
+              "status": "pass"
+            },
+            {
+              "id": "Rating",
+              "name": "Rating",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["readonly-rating-label", "rating-select-and-clear"],
+              "status": "pass"
+            },
+            {
+              "id": "ScopedCssBaseline",
+              "name": "ScopedCssBaseline",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["scoped-box-sizing", "scoped-descendant-and-sibling"],
+              "status": "pass"
+            },
+            {
+              "id": "Select",
+              "name": "Select",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["selected-menu-label", "select-commit-menu-option"],
+              "status": "pass"
+            },
+            {
+              "id": "SelectFocusSourceProvider",
+              "name": "SelectFocusSourceProvider",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components and namespaces",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Skeleton",
+              "name": "Skeleton",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["circular-placeholder", "skeleton-hides-measuring-child"],
+              "status": "pass"
+            },
+            {
+              "id": "Slide",
+              "name": "Slide",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["slide-enter-exit", "slide-mount-and-unmount"],
+              "status": "pass"
+            },
+            {
+              "id": "Slider",
+              "name": "Slider",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["slider-key-step", "slider-home-end-boundaries"],
+              "status": "pass"
+            },
+            {
+              "id": "SliderMark",
+              "name": "SliderMark",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components and namespaces",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SliderMarkLabel",
+              "name": "SliderMarkLabel",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components and namespaces",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SliderRail",
+              "name": "SliderRail",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components and namespaces",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SliderRoot",
+              "name": "SliderRoot",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components and namespaces",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SliderThumb",
+              "name": "SliderThumb",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components and namespaces",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SliderTrack",
+              "name": "SliderTrack",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components and namespaces",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SliderValueLabel",
+              "name": "SliderValueLabel",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components and namespaces",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Snackbar",
+              "name": "Snackbar",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["snackbar-anchor", "snackbar-escape-reason"],
+              "status": "pass"
+            },
+            {
+              "id": "SnackbarContent",
+              "name": "SnackbarContent",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["snackbar-message-action", "undo-updates-message"],
+              "status": "pass"
+            },
+            {
+              "id": "SpeedDial",
+              "name": "SpeedDial",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["speed-dial-expand", "speed-dial-escape"],
+              "status": "pass"
+            },
+            {
+              "id": "SpeedDialAction",
+              "name": "SpeedDialAction",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["speed-dial-action-name", "disabled-speed-dial-action"],
+              "status": "pass"
+            },
+            {
+              "id": "SpeedDialIcon",
+              "name": "SpeedDialIcon",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["speed-dial-custom-icons", "speed-dial-default-icon"],
+              "status": "pass"
+            },
+            {
+              "id": "Stack",
+              "name": "Stack",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["stack-semantic-nav", "stack-row-and-spacing"],
+              "status": "pass"
+            },
+            {
+              "id": "Step",
+              "name": "Step",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["step-completed", "explicit-incomplete-step"],
+              "status": "pass"
+            },
+            {
+              "id": "StepButton",
+              "name": "StepButton",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["disabled-step-button", "non-linear-step-navigation"],
+              "status": "pass"
+            },
+            {
+              "id": "StepConnector",
+              "name": "StepConnector",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["vertical-connector", "horizontal-connector-line"],
+              "status": "pass"
+            },
+            {
+              "id": "StepContent",
+              "name": "StepContent",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["collapse-inactive-step", "expanded-inactive-content"],
+              "status": "pass"
+            },
+            {
+              "id": "StepContext",
+              "name": "StepContext",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components and namespaces",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "StepIcon",
+              "name": "StepIcon",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["step-number", "error-replaces-step-number"],
+              "status": "pass"
+            },
+            {
+              "id": "StepLabel",
+              "name": "StepLabel",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["optional-step-note", "explicit-custom-step-icon"],
+              "status": "pass"
+            },
+            {
+              "id": "Stepper",
+              "name": "Stepper",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["stepper-orientation", "connector-suppressed"],
+              "status": "pass"
+            },
+            {
+              "id": "StepperContext",
+              "name": "StepperContext",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components and namespaces",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "StyledEngineProvider",
+              "name": "StyledEngineProvider",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components and namespaces",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "SvgIcon",
+              "name": "SvgIcon",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["svg-accessible-title", "decorative-icon-no-title"],
+              "status": "pass"
+            },
+            {
+              "id": "SwipeableDrawer",
+              "name": "SwipeableDrawer",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["swipeable-escape-close", "closed-drawer-keeps-hidden-panel"],
+              "status": "pass"
+            },
+            {
+              "id": "Switch",
+              "name": "Switch",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["switch-toggle", "switch-keyboard-controlled"],
+              "status": "pass"
+            },
+            {
+              "id": "THEME_ID",
+              "name": "THEME_ID",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components and namespaces",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Tab",
+              "name": "Tab",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["selected-tab", "disabled-tab-selection"],
+              "status": "pass"
+            },
+            {
+              "id": "TabScrollButton",
+              "name": "TabScrollButton",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["horizontal-scroll-control", "vertical-scroll-control"],
+              "status": "pass"
+            },
+            {
+              "id": "Table",
+              "name": "Table",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["labelled-grid", "sticky-header-table"],
+              "status": "pass"
+            },
+            {
+              "id": "TableBody",
+              "name": "TableBody",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["tablebody-cell-context", "tablebody-custom-rowgroup"],
+              "status": "pass"
+            },
+            {
+              "id": "TableCell",
+              "name": "TableCell",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["column-sort-and-align", "row-header-and-column-span"],
+              "status": "pass"
+            },
+            {
+              "id": "TableContainer",
+              "name": "TableContainer",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["table-scroll", "scroll-wide-table"],
+              "status": "pass"
+            },
+            {
+              "id": "TableFooter",
+              "name": "TableFooter",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["tablefooter-cell-context", "tablefooter-custom-rowgroup"],
+              "status": "pass"
+            },
+            {
+              "id": "TableHead",
+              "name": "TableHead",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["tablehead-cell-context", "tablehead-custom-rowgroup"],
+              "status": "pass"
+            },
+            {
+              "id": "TablePagination",
+              "name": "TablePagination",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["table-page-range", "unknown-total-next-page"],
+              "status": "pass"
+            },
+            {
+              "id": "TablePaginationActions",
+              "name": "TablePaginationActions",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["page-buttons-at-start", "navigate-last-partial-page"],
+              "status": "pass"
+            },
+            {
+              "id": "TableRow",
+              "name": "TableRow",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["row-structure", "row-click-selection"],
+              "status": "pass"
+            },
+            {
+              "id": "TableSortLabel",
+              "name": "TableSortLabel",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["active-sort-indicator", "inactive-sort-indicator-hidden"],
+              "status": "pass"
+            },
+            {
+              "id": "Tabs",
+              "name": "Tabs",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["tabs-switch-value", "tabs-manual-keyboard-activation"],
+              "status": "pass"
+            },
+            {
+              "id": "TextField",
+              "name": "TextField",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": [
+                "required-email-invalid-then-enter",
+                "custom-error-description-and-recovery",
+                "text-field-controlled-value",
+                "text-field-change-event"
+              ],
+              "status": "pass"
+            },
+            {
+              "id": "TextareaAutosize",
+              "name": "TextareaAutosize",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["textarea-grow", "textarea-shrink-after-clear"],
+              "status": "pass"
+            },
+            {
+              "id": "ThemeProvider",
+              "name": "ThemeProvider",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components and namespaces",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ToggleButton",
+              "name": "ToggleButton",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["toggle-pressed", "toggle-controlled-keyboard"],
+              "status": "pass"
+            },
+            {
+              "id": "ToggleButtonGroup",
+              "name": "ToggleButtonGroup",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["exclusive-toggle", "multiple-toggle-independent"],
+              "status": "pass"
+            },
+            {
+              "id": "Toolbar",
+              "name": "Toolbar",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["dense-toolbar", "toolbar-semantic-nav"],
+              "status": "pass"
+            },
+            {
+              "id": "Tooltip",
+              "name": "Tooltip",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["tooltip-open-label", "tooltip-as-description"],
+              "status": "pass"
+            },
+            {
+              "id": "Typography",
+              "name": "Typography",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["typography-semantic-label", "typography-semantic-tag"],
+              "status": "pass"
+            },
+            {
+              "id": "Unstable_TrapFocus",
+              "name": "Unstable_TrapFocus",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components and namespaces",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "Zoom",
+              "name": "Zoom",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Components",
+              "cases": ["zoom-enter-exit", "zoom-mount-and-unmount"],
+              "status": "pass"
+            },
+            {
+              "id": "accordionActionsClasses",
+              "name": "accordionActionsClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "accordionClasses",
+              "name": "accordionClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "accordionDetailsClasses",
+              "name": "accordionDetailsClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "accordionSummaryClasses",
+              "name": "accordionSummaryClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "adaptV4Theme",
+              "name": "adaptV4Theme",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "alertClasses",
+              "name": "alertClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "alertTitleClasses",
+              "name": "alertTitleClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "alpha",
+              "name": "alpha",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "appBarClasses",
+              "name": "appBarClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "areEqualValues",
+              "name": "areEqualValues",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "autocompleteClasses",
+              "name": "autocompleteClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "avatarClasses",
+              "name": "avatarClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "avatarGroupClasses",
+              "name": "avatarGroupClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "backdropClasses",
+              "name": "backdropClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "badgeClasses",
+              "name": "badgeClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "bottomNavigationActionClasses",
+              "name": "bottomNavigationActionClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "bottomNavigationClasses",
+              "name": "bottomNavigationClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "boxClasses",
+              "name": "boxClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "breadcrumbsClasses",
+              "name": "breadcrumbsClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "buttonBaseClasses",
+              "name": "buttonBaseClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "buttonClasses",
+              "name": "buttonClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "buttonGroupClasses",
+              "name": "buttonGroupClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "capitalize",
+              "name": "capitalize",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "cardActionAreaClasses",
+              "name": "cardActionAreaClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "cardActionsClasses",
+              "name": "cardActionsClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "cardClasses",
+              "name": "cardClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "cardContentClasses",
+              "name": "cardContentClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "cardHeaderClasses",
+              "name": "cardHeaderClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "cardMediaClasses",
+              "name": "cardMediaClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "checkboxClasses",
+              "name": "checkboxClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "chipClasses",
+              "name": "chipClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "circularProgressClasses",
+              "name": "circularProgressClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "collapseClasses",
+              "name": "collapseClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "colors",
+              "name": "colors",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "containerClasses",
+              "name": "containerClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "createChainedFunction",
+              "name": "createChainedFunction",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "createColorScheme",
+              "name": "createColorScheme",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "createFilterOptions",
+              "name": "createFilterOptions",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "createStyles",
+              "name": "createStyles",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "createSvgIcon",
+              "name": "createSvgIcon",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "createTheme",
+              "name": "createTheme",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "createTransitions",
+              "name": "createTransitions",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "css",
+              "name": "css",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "darkScrollbar",
+              "name": "darkScrollbar",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "darken",
+              "name": "darken",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "debounce",
+              "name": "debounce",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "decomposeColor",
+              "name": "decomposeColor",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "deprecatedPropType",
+              "name": "deprecatedPropType",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "dialogActionsClasses",
+              "name": "dialogActionsClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "dialogClasses",
+              "name": "dialogClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "dialogContentClasses",
+              "name": "dialogContentClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "dialogContentTextClasses",
+              "name": "dialogContentTextClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "dialogTitleClasses",
+              "name": "dialogTitleClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "dividerClasses",
+              "name": "dividerClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "drawerClasses",
+              "name": "drawerClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "duration",
+              "name": "duration",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "easing",
+              "name": "easing",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "emphasize",
+              "name": "emphasize",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "enhanceHighContrast",
+              "name": "enhanceHighContrast",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "experimental_extendTheme",
+              "name": "experimental_extendTheme",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "experimental_sx",
+              "name": "experimental_sx",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "extendTheme",
+              "name": "extendTheme",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "fabClasses",
+              "name": "fabClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "filledInputClasses",
+              "name": "filledInputClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "formControlClasses",
+              "name": "formControlClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "formControlLabelClasses",
+              "name": "formControlLabelClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "formGroupClasses",
+              "name": "formGroupClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "formHelperTextClasses",
+              "name": "formHelperTextClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "formLabelClasses",
+              "name": "formLabelClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "generateUtilityClass",
+              "name": "generateUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "generateUtilityClasses",
+              "name": "generateUtilityClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getAccordionActionsUtilityClass",
+              "name": "getAccordionActionsUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getAccordionDetailsUtilityClass",
+              "name": "getAccordionDetailsUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getAccordionSummaryUtilityClass",
+              "name": "getAccordionSummaryUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getAccordionUtilityClass",
+              "name": "getAccordionUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getActiveElement",
+              "name": "getActiveElement",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getAlertTitleUtilityClass",
+              "name": "getAlertTitleUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getAlertUtilityClass",
+              "name": "getAlertUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getAppBarUtilityClass",
+              "name": "getAppBarUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getAutocompleteUtilityClass",
+              "name": "getAutocompleteUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getAvatarGroupUtilityClass",
+              "name": "getAvatarGroupUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getAvatarUtilityClass",
+              "name": "getAvatarUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getBackdropUtilityClass",
+              "name": "getBackdropUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getBadgeUtilityClass",
+              "name": "getBadgeUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getBottomNavigationActionUtilityClass",
+              "name": "getBottomNavigationActionUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getBottomNavigationUtilityClass",
+              "name": "getBottomNavigationUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getBreadcrumbsUtilityClass",
+              "name": "getBreadcrumbsUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getButtonBaseUtilityClass",
+              "name": "getButtonBaseUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getButtonGroupUtilityClass",
+              "name": "getButtonGroupUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getButtonUtilityClass",
+              "name": "getButtonUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getCardActionAreaUtilityClass",
+              "name": "getCardActionAreaUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getCardActionsUtilityClass",
+              "name": "getCardActionsUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getCardContentUtilityClass",
+              "name": "getCardContentUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getCardHeaderUtilityClass",
+              "name": "getCardHeaderUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getCardMediaUtilityClass",
+              "name": "getCardMediaUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getCardUtilityClass",
+              "name": "getCardUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getCheckboxUtilityClass",
+              "name": "getCheckboxUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getChipUtilityClass",
+              "name": "getChipUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getCircularProgressUtilityClass",
+              "name": "getCircularProgressUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getCollapseUtilityClass",
+              "name": "getCollapseUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getContainerUtilityClass",
+              "name": "getContainerUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getContrastRatio",
+              "name": "getContrastRatio",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getDialogActionsUtilityClass",
+              "name": "getDialogActionsUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getDialogContentTextUtilityClass",
+              "name": "getDialogContentTextUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getDialogContentUtilityClass",
+              "name": "getDialogContentUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getDialogTitleUtilityClass",
+              "name": "getDialogTitleUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getDialogUtilityClass",
+              "name": "getDialogUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getDividerUtilityClass",
+              "name": "getDividerUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getDrawerUtilityClass",
+              "name": "getDrawerUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getFabUtilityClass",
+              "name": "getFabUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getFilledInputUtilityClass",
+              "name": "getFilledInputUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getFormControlLabelUtilityClasses",
+              "name": "getFormControlLabelUtilityClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getFormControlUtilityClasses",
+              "name": "getFormControlUtilityClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getFormGroupUtilityClass",
+              "name": "getFormGroupUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getFormHelperTextUtilityClasses",
+              "name": "getFormHelperTextUtilityClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getFormLabelUtilityClasses",
+              "name": "getFormLabelUtilityClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getGridUtilityClass",
+              "name": "getGridUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getIconButtonUtilityClass",
+              "name": "getIconButtonUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getIconUtilityClass",
+              "name": "getIconUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getImageListItemBarUtilityClass",
+              "name": "getImageListItemBarUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getImageListItemUtilityClass",
+              "name": "getImageListItemUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getImageListUtilityClass",
+              "name": "getImageListUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getInitColorSchemeScript",
+              "name": "getInitColorSchemeScript",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getInputAdornmentUtilityClass",
+              "name": "getInputAdornmentUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getInputBaseUtilityClass",
+              "name": "getInputBaseUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getInputLabelUtilityClasses",
+              "name": "getInputLabelUtilityClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getInputUtilityClass",
+              "name": "getInputUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getLinearProgressUtilityClass",
+              "name": "getLinearProgressUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getLinkUtilityClass",
+              "name": "getLinkUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getListItemAvatarUtilityClass",
+              "name": "getListItemAvatarUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getListItemButtonUtilityClass",
+              "name": "getListItemButtonUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getListItemIconUtilityClass",
+              "name": "getListItemIconUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getListItemSecondaryActionClassesUtilityClass",
+              "name": "getListItemSecondaryActionClassesUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getListItemTextUtilityClass",
+              "name": "getListItemTextUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getListItemUtilityClass",
+              "name": "getListItemUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getListSubheaderUtilityClass",
+              "name": "getListSubheaderUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getListUtilityClass",
+              "name": "getListUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getLuminance",
+              "name": "getLuminance",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getMenuItemUtilityClass",
+              "name": "getMenuItemUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getMenuUtilityClass",
+              "name": "getMenuUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getMobileStepperUtilityClass",
+              "name": "getMobileStepperUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getModalUtilityClass",
+              "name": "getModalUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getNativeSelectUtilityClasses",
+              "name": "getNativeSelectUtilityClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getOffsetLeft",
+              "name": "getOffsetLeft",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getOffsetTop",
+              "name": "getOffsetTop",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getOpenInteractionType",
+              "name": "getOpenInteractionType",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getOutlinedInputUtilityClass",
+              "name": "getOutlinedInputUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getOverlayAlpha",
+              "name": "getOverlayAlpha",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getPaginationItemUtilityClass",
+              "name": "getPaginationItemUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getPaginationUtilityClass",
+              "name": "getPaginationUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getPaperUtilityClass",
+              "name": "getPaperUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getPopoverUtilityClass",
+              "name": "getPopoverUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getPopperUtilityClass",
+              "name": "getPopperUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getRadioGroupUtilityClass",
+              "name": "getRadioGroupUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getRadioUtilityClass",
+              "name": "getRadioUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getRatingUtilityClass",
+              "name": "getRatingUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getScopedCssBaselineUtilityClass",
+              "name": "getScopedCssBaselineUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getSelectUtilityClasses",
+              "name": "getSelectUtilityClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getSkeletonUtilityClass",
+              "name": "getSkeletonUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getSliderUtilityClass",
+              "name": "getSliderUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getSnackbarContentUtilityClass",
+              "name": "getSnackbarContentUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getSnackbarUtilityClass",
+              "name": "getSnackbarUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getSpeedDialActionUtilityClass",
+              "name": "getSpeedDialActionUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getSpeedDialIconUtilityClass",
+              "name": "getSpeedDialIconUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getSpeedDialUtilityClass",
+              "name": "getSpeedDialUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getStackUtilityClass",
+              "name": "getStackUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getStepButtonUtilityClass",
+              "name": "getStepButtonUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getStepConnectorUtilityClass",
+              "name": "getStepConnectorUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getStepContentUtilityClass",
+              "name": "getStepContentUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getStepIconUtilityClass",
+              "name": "getStepIconUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getStepLabelUtilityClass",
+              "name": "getStepLabelUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getStepUtilityClass",
+              "name": "getStepUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getStepperUtilityClass",
+              "name": "getStepperUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getSvgIconUtilityClass",
+              "name": "getSvgIconUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getSwitchUtilityClass",
+              "name": "getSwitchUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getTabScrollButtonUtilityClass",
+              "name": "getTabScrollButtonUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getTabUtilityClass",
+              "name": "getTabUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getTableBodyUtilityClass",
+              "name": "getTableBodyUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getTableCellUtilityClass",
+              "name": "getTableCellUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getTableContainerUtilityClass",
+              "name": "getTableContainerUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getTableFooterUtilityClass",
+              "name": "getTableFooterUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getTableHeadUtilityClass",
+              "name": "getTableHeadUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getTablePaginationActionsUtilityClass",
+              "name": "getTablePaginationActionsUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getTablePaginationUtilityClass",
+              "name": "getTablePaginationUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getTableRowUtilityClass",
+              "name": "getTableRowUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getTableSortLabelUtilityClass",
+              "name": "getTableSortLabelUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getTableUtilityClass",
+              "name": "getTableUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getTabsUtilityClass",
+              "name": "getTabsUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getTextFieldUtilityClass",
+              "name": "getTextFieldUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getToggleButtonGroupUtilityClass",
+              "name": "getToggleButtonGroupUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getToggleButtonUtilityClass",
+              "name": "getToggleButtonUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getToolbarUtilityClass",
+              "name": "getToolbarUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getTooltipUtilityClass",
+              "name": "getTooltipUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getTouchRippleUtilityClass",
+              "name": "getTouchRippleUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "getTypographyUtilityClass",
+              "name": "getTypographyUtilityClass",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "gridClasses",
+              "name": "gridClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "hexToRgb",
+              "name": "hexToRgb",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "hslToRgb",
+              "name": "hslToRgb",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "iconButtonClasses",
+              "name": "iconButtonClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "iconClasses",
+              "name": "iconClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "imageListClasses",
+              "name": "imageListClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "imageListItemBarClasses",
+              "name": "imageListItemBarClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "imageListItemClasses",
+              "name": "imageListItemClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "inputAdornmentClasses",
+              "name": "inputAdornmentClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "inputBaseClasses",
+              "name": "inputBaseClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "inputClasses",
+              "name": "inputClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "inputLabelClasses",
+              "name": "inputLabelClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "isEmpty",
+              "name": "isEmpty",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "isMuiElement",
+              "name": "isMuiElement",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "keyframes",
+              "name": "keyframes",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "lighten",
+              "name": "lighten",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "linearProgressClasses",
+              "name": "linearProgressClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "linkClasses",
+              "name": "linkClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "listClasses",
+              "name": "listClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "listItemAvatarClasses",
+              "name": "listItemAvatarClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "listItemButtonClasses",
+              "name": "listItemButtonClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "listItemClasses",
+              "name": "listItemClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "listItemIconClasses",
+              "name": "listItemIconClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "listItemSecondaryActionClasses",
+              "name": "listItemSecondaryActionClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "listItemTextClasses",
+              "name": "listItemTextClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "listSubheaderClasses",
+              "name": "listSubheaderClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "major",
+              "name": "major",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "makeStyles",
+              "name": "makeStyles",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "menuClasses",
+              "name": "menuClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "menuItemClasses",
+              "name": "menuItemClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "mergeSlotProps",
+              "name": "mergeSlotProps",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "minor",
+              "name": "minor",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "mobileStepperClasses",
+              "name": "mobileStepperClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "modalClasses",
+              "name": "modalClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "nativeSelectClasses",
+              "name": "nativeSelectClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "outlinedInputClasses",
+              "name": "outlinedInputClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ownerDocument",
+              "name": "ownerDocument",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ownerWindow",
+              "name": "ownerWindow",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "paginationClasses",
+              "name": "paginationClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "paginationItemClasses",
+              "name": "paginationItemClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "paperClasses",
+              "name": "paperClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "patch",
+              "name": "patch",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "popoverClasses",
+              "name": "popoverClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "popperClasses",
+              "name": "popperClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "prerelease",
+              "name": "prerelease",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "private_applyChildrenFocusVisible",
+              "name": "private_applyChildrenFocusVisible",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "private_createMixins",
+              "name": "private_createMixins",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "private_createTypography",
+              "name": "private_createTypography",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "private_excludeVariablesFromRoot",
+              "name": "private_excludeVariablesFromRoot",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "radioClasses",
+              "name": "radioClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "radioGroupClasses",
+              "name": "radioGroupClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "ratingClasses",
+              "name": "ratingClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "recomposeColor",
+              "name": "recomposeColor",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "requirePropFactory",
+              "name": "requirePropFactory",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "responsiveFontSizes",
+              "name": "responsiveFontSizes",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "rgbToHex",
+              "name": "rgbToHex",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "scopedCssBaselineClasses",
+              "name": "scopedCssBaselineClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "selectClasses",
+              "name": "selectClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "setRef",
+              "name": "setRef",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "shouldSkipGeneratingVar",
+              "name": "shouldSkipGeneratingVar",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "skeletonClasses",
+              "name": "skeletonClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "sliderClasses",
+              "name": "sliderClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "snackbarClasses",
+              "name": "snackbarClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "snackbarContentClasses",
+              "name": "snackbarContentClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "speedDialActionClasses",
+              "name": "speedDialActionClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "speedDialClasses",
+              "name": "speedDialClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "speedDialIconClasses",
+              "name": "speedDialIconClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "stackClasses",
+              "name": "stackClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "stepButtonClasses",
+              "name": "stepButtonClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "stepClasses",
+              "name": "stepClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "stepConnectorClasses",
+              "name": "stepConnectorClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "stepContentClasses",
+              "name": "stepContentClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "stepIconClasses",
+              "name": "stepIconClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "stepLabelClasses",
+              "name": "stepLabelClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "stepperClasses",
+              "name": "stepperClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "styled",
+              "name": "styled",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "svgIconClasses",
+              "name": "svgIconClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "switchClasses",
+              "name": "switchClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "tabClasses",
+              "name": "tabClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "tabScrollButtonClasses",
+              "name": "tabScrollButtonClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "tableBodyClasses",
+              "name": "tableBodyClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "tableCellClasses",
+              "name": "tableCellClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "tableClasses",
+              "name": "tableClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "tableContainerClasses",
+              "name": "tableContainerClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "tableFooterClasses",
+              "name": "tableFooterClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "tableHeadClasses",
+              "name": "tableHeadClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "tablePaginationActionsClasses",
+              "name": "tablePaginationActionsClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "tablePaginationClasses",
+              "name": "tablePaginationClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "tableRowClasses",
+              "name": "tableRowClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "tableSortLabelClasses",
+              "name": "tableSortLabelClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "tabsClasses",
+              "name": "tabsClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "textFieldClasses",
+              "name": "textFieldClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "toggleButtonClasses",
+              "name": "toggleButtonClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "toggleButtonGroupClasses",
+              "name": "toggleButtonGroupClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "toolbarClasses",
+              "name": "toolbarClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "tooltipClasses",
+              "name": "tooltipClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "touchRippleClasses",
+              "name": "touchRippleClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "typographyClasses",
+              "name": "typographyClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "unstable_ClassNameGenerator",
+              "name": "unstable_ClassNameGenerator",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "unstable_composeClasses",
+              "name": "unstable_composeClasses",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "unstable_createBreakpoints",
+              "name": "unstable_createBreakpoints",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "unstable_createMuiStrictModeTheme",
+              "name": "unstable_createMuiStrictModeTheme",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "unstable_enhanceDensity",
+              "name": "unstable_enhanceDensity",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "unstable_getUnit",
+              "name": "unstable_getUnit",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "unstable_memoTheme",
+              "name": "unstable_memoTheme",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "unstable_toUnitless",
+              "name": "unstable_toUnitless",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "unstable_useEnhancedEffect",
+              "name": "unstable_useEnhancedEffect",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "unstable_useId",
+              "name": "unstable_useId",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "unsupportedProp",
+              "name": "unsupportedProp",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "useAutocomplete",
+              "name": "useAutocomplete",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Hooks",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "useColorScheme",
+              "name": "useColorScheme",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Hooks",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "useControlled",
+              "name": "useControlled",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Hooks",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "useEventCallback",
+              "name": "useEventCallback",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Hooks",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "useForkRef",
+              "name": "useForkRef",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Hooks",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "useFormControl",
+              "name": "useFormControl",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Hooks",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "useMediaQuery",
+              "name": "useMediaQuery",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Hooks",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "usePagination",
+              "name": "usePagination",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Hooks",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "useRadioGroup",
+              "name": "useRadioGroup",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Hooks",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "useScrollTrigger",
+              "name": "useScrollTrigger",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Hooks",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "useSelectFocusSource",
+              "name": "useSelectFocusSource",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Hooks",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "useStepContext",
+              "name": "useStepContext",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Hooks",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "useStepperContext",
+              "name": "useStepperContext",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Hooks",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "useTheme",
+              "name": "useTheme",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Hooks",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "useThemeProps",
+              "name": "useThemeProps",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "Hooks",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "version",
+              "name": "version",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "withStyles",
+              "name": "withStyles",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
+            },
+            {
+              "id": "withTheme",
+              "name": "withTheme",
+              "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+              "category": "APIs",
+              "cases": [],
+              "status": "untested"
             }
           ]
         },
@@ -12271,9 +15108,9 @@
           "recovered": {
             "title": "with recovered cases",
             "indices": [
-              3, 4, 7, 8, 15, 18, 23, 26, 28, 37, 43, 45, 49, 51, 62, 63, 64, 65, 66,
-              70, 72, 76, 77, 80, 84, 85, 93, 94, 97, 100, 101, 103, 104, 107, 108, 110,
-              111, 112, 114, 115, 117, 118, 120, 121, 124
+              3, 4, 7, 8, 15, 18, 25, 28, 30, 40, 47, 49, 55, 57, 69, 70, 71, 72, 73,
+              77, 79, 84, 85, 90, 94, 95, 111, 112, 115, 119, 120, 124, 125, 129, 130,
+              131, 133, 134, 135, 137, 138, 140, 142, 144, 147
             ]
           }
         }

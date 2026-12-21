@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Verify the optional Lua source-to-ZX01 compiler package through the native
+  interpreter, native build and production web Wasm host. Keep the compiler
+  outside the runner and leave static images independent of source files.
+
 - Emit ordinary ZX01 f64 arithmetic for proven numeric Lua expressions and
   effect-free numeric loops, retaining explicit module calls for dynamic values.
 

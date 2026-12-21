@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Emit ordinary ZX01 f64 arithmetic for proven numeric Lua expressions and
+  effect-free numeric loops, retaining explicit module calls for dynamic values.
+
 - Keep only the latest automatic core and runtime policy checks per branch.
   Manual checks and package publishing retain their own queues.
 

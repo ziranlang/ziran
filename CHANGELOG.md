@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Retain five-process Clock Linux startup and native frame samples for the
+  saved image used by its development Android APK.
+
 - Keep earlier headless build and linking attempts when refreshing their raw
   evidence.
 

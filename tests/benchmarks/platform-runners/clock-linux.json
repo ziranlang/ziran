@@ -1,0 +1,159 @@
+{
+  "image_sha256": "3046f2fe0d000e49cdced2136c2c56914a22ccd65c8edf31be6db207715ed0b2",
+  "runner_sha256": "b472d310ba847ce13c2c23bfc22b3136f910c0bf9dbb42de601091baac9a82eb",
+  "host": "omega",
+  "platform": "Linux-7.2.12+deb13-amd64-x86_64-with-glibc2.41",
+  "arch": "x86_64",
+  "launch_config": {
+    "root": ".",
+    "image": "clock.zx",
+    "libraries": [
+      {
+        "external": "clock"
+      },
+      {
+        "path": "providers/62b85b59860afaea311d2624eb2ea5e276bd59968aedb6612b843b48756056aa.so",
+        "name": "react",
+        "entry": "zx_react_prepare",
+        "stringService": false,
+        "ui": false
+      },
+      {
+        "path": "providers/54785443ac09c97ccab29d5facf502670c326ca68aeda5e4a3ffeff5a0da8a3c.so",
+        "name": "storage",
+        "entry": "zx_storage_prepare",
+        "stringService": false,
+        "ui": false
+      },
+      {
+        "path": "providers/f1551c429ef74514ba3cd28d2a1eaa81a6fc1d4ff43e03040d977f8a7bfc7d8a.so",
+        "name": "storage",
+        "entry": "zx_storage_register",
+        "stringService": false,
+        "ui": false
+      }
+    ],
+    "aot": "program.so"
+  },
+  "measured": "2026-12-21T11:42:40-0300",
+  "diagnostic_profile": false,
+  "startup_metric": "process launch to first completed native GPU render/present call",
+  "frame_metric": "GPU render-thread wall time through present submission; excludes app/layout, queue wait and scanout",
+  "samples": [
+    {
+      "launch_monotonic_ns": 432498589294297,
+      "window": {
+        "title": "Clock",
+        "width": 412,
+        "height": 760
+      },
+      "returncode": 0,
+      "process_output_raw": "x11: text input method unavailable; typing without IME\nZX_FRAME\t432499366378572\t432499609810751\t1\nZX_FRAME\t432499961599091\t432500022482942\t1\nZX_FRAME\t432500978982830\t432500993871354\t1\nZX_FRAME\t432501995114031\t432502005675477\t1\nZX_FRAME\t432503011872344\t432503028122912\t1\n",
+      "startup_ms": 1020.516454,
+      "render_present_wall_ms": [
+        243.432179,
+        60.883851,
+        14.888524,
+        10.561446,
+        16.250568
+      ]
+    },
+    {
+      "launch_monotonic_ns": 432503817159692,
+      "window": {
+        "title": "Clock",
+        "width": 412,
+        "height": 760
+      },
+      "returncode": 0,
+      "process_output_raw": "x11: text input method unavailable; typing without IME\nZX_FRAME\t432504188937176\t432504382554260\t1\nZX_FRAME\t432504382592430\t432504421622315\t1\nZX_FRAME\t432504961350033\t432504968383333\t1\nZX_FRAME\t432505977228125\t432505984820638\t1\nZX_FRAME\t432506997750295\t432507000859329\t1\nZX_FRAME\t432508010605031\t432508013620954\t1\n",
+      "startup_ms": 565.394568,
+      "render_present_wall_ms": [
+        193.617084,
+        39.029885,
+        7.0333,
+        7.592513,
+        3.109034,
+        3.015923
+      ]
+    },
+    {
+      "launch_monotonic_ns": 432508972902229,
+      "window": {
+        "title": "Clock",
+        "width": 412,
+        "height": 760
+      },
+      "returncode": 0,
+      "process_output_raw": "x11: text input method unavailable; typing without IME\nZX_FRAME\t432509173823303\t432509348077273\t1\nZX_FRAME\t432509929172431\t432509968160556\t1\nZX_FRAME\t432510945082954\t432510948168506\t1\nZX_FRAME\t432511961526356\t432511965139602\t1\nZX_FRAME\t432512979446683\t432512986685084\t1\n",
+      "startup_ms": 375.175044,
+      "render_present_wall_ms": [
+        174.25397,
+        38.988125,
+        3.085552,
+        3.613246,
+        7.238401
+      ]
+    },
+    {
+      "launch_monotonic_ns": 432514122060516,
+      "window": {
+        "title": "Clock",
+        "width": 412,
+        "height": 760
+      },
+      "returncode": 0,
+      "process_output_raw": "x11: text input method unavailable; typing without IME\nZX_FRAME\t432514289319045\t432514462453419\t1\nZX_FRAME\t432515045816460\t432515108342594\t1\nZX_FRAME\t432516061235150\t432516067098616\t1\nZX_FRAME\t432517082171322\t432517086339350\t1\nZX_FRAME\t432518096489055\t432518110224402\t1\nZX_FRAME\t432519111587417\t432519116039646\t1\n",
+      "startup_ms": 340.392903,
+      "render_present_wall_ms": [
+        173.134374,
+        62.526134,
+        5.863466,
+        4.168028,
+        13.735347,
+        4.452229
+      ]
+    },
+    {
+      "launch_monotonic_ns": 432519245808385,
+      "window": {
+        "title": "Clock",
+        "width": 412,
+        "height": 760
+      },
+      "returncode": 0,
+      "process_output_raw": "x11: text input method unavailable; typing without IME\nZX_FRAME\t432519451287333\t432519610132755\t1\nZX_FRAME\t432519923092748\t432519962629885\t1\nZX_FRAME\t432520940373477\t432520949871197\t1\nZX_FRAME\t432521958420406\t432521965331646\t1\nZX_FRAME\t432522975913143\t432522981773188\t1\nZX_FRAME\t432523990394314\t432523994265450\t1\n",
+      "startup_ms": 364.32437,
+      "render_present_wall_ms": [
+        158.845422,
+        39.537137,
+        9.49772,
+        6.91124,
+        5.860045,
+        3.871136
+      ]
+    }
+  ],
+  "passed": true,
+  "providers": [
+    {
+      "external": "clock"
+    },
+    {
+      "name": "react",
+      "path": "providers/62b85b59860afaea311d2624eb2ea5e276bd59968aedb6612b843b48756056aa.so",
+      "sha256": "2e837dabaceeb57d012f08aafe0a59d1ce9b2f3fe134d05c717f912a52bc2716"
+    },
+    {
+      "name": "storage",
+      "path": "providers/54785443ac09c97ccab29d5facf502670c326ca68aeda5e4a3ffeff5a0da8a3c.so",
+      "sha256": "93b7cb8d02f22b22cc31a7b2696d0d4a8a51a6c650f0b9d5906b5df3db2fbcdf"
+    },
+    {
+      "name": "storage",
+      "path": "providers/f1551c429ef74514ba3cd28d2a1eaa81a6fc1d4ff43e03040d977f8a7bfc7d8a.so",
+      "sha256": "b00a5474e3866f5987ee9b85c2e52ecdd06603a43a1890ec0377700bc8b346b5"
+    }
+  ],
+  "aot_sha256": "49e162b028b19fdb0e024615cb68fc0c21353c8ac472964add6f69207aed1369"
+}

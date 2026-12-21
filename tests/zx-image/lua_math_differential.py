@@ -21,6 +21,8 @@ import subprocess
 import sys
 import tempfile
 
+from lua_programs import Program, build_all, outputs
+
 ROOT = Path(__file__).resolve().parents[2]
 REFERENCE = Path(__file__).with_name("lua_math_reference.txt")
 
@@ -207,17 +209,11 @@ LUA51 = {
 # reported when they differ and never counted as passes. Lua 5.1 and LuaJIT
 # name a failing library function from the call site ('round' for a local
 # alias) and report a bad method receiver as "calling 'abs' on bad self"; the
-# adapter still reports the library name. String-to-number conversion exists
-# twice (runtime zx_lua_tonumber and the adapter's lua_string_number); neither
-# reads hex fractions or binary exponents, both saturate wide hex at 2^64 and
-# accept a sign or blank after 0x. A known case that matches LuaJIT fails the
-# run so its entry is removed.
+# adapter still reports the library name. A known case that matches LuaJIT
+# fails the run so its entry is removed.
 KNOWN = {
     "err-floor-alias": "call-site function name",
     "err-method-receiver": "method receiver message",
-    "hex-float": "hex fraction and binary exponent",
-    "hex-wide": "wide hex saturates at 2^64",
-    "hex-inner-sign": "sign or blank after 0x",
 }
 
 TS_EXPECTED = """2 7 2
@@ -265,15 +261,6 @@ def tools():
     return compiler, runner
 
 
-def run_all(work, env, compiler, runner, entry, name):
-    image, native = work / f"{name}.zx", work / name
-    subprocess.run([compiler, "build", entry, "-o", image], env=env, check=True, timeout=120)
-    subprocess.run([compiler, "build", image, "--target", "native", "-o", native],
-                   env=env, check=True, timeout=300)
-    return {label: subprocess.check_output(command, text=True, env=env, timeout=60)
-            for label, command in (("interpreter", [runner, image]), ("native", [native]))}
-
-
 def compare(reference, actual, label):
     """Return (LuaJIT passes, Lua 5.1 passes, failures, known differences)."""
     want, got = reference.splitlines(), actual.splitlines()
@@ -313,19 +300,20 @@ def main():
         compiler, runner = tools()
         env = dict(os.environ, TMPDIR=directory, ZIRAN_ROOT=str(ROOT))
         (work / "math.lua").write_text(LUA)
+        (work / "mathlib.lua").write_text(LUA_MODULE)
+        (work / "main.ts").write_text(TS)
         reference = REFERENCE.read_text()
         failures, summary, evidence = 0, [], {}
-        for label, actual in run_all(work, env, compiler, runner, work / "math.lua",
-                                     "lua-math").items():
+        math_program = Program("lua-math", work / "math.lua", work)
+        receivers = Program("receivers", work / "main.ts", work)
+        build_all(compiler, env, [math_program, receivers], quiet=False)
+        for label, actual in outputs(math_program, runner, env).items():
             luajit, lua51, wrong, known = compare(reference, actual, label)
             failures += wrong
             summary.append(f"{label} {luajit} LuaJIT + {lua51} Lua 5.1")
             for name, w, g in known:
                 evidence.setdefault(name, (w, g))
-        (work / "mathlib.lua").write_text(LUA_MODULE)
-        (work / "main.ts").write_text(TS)
-        for label, actual in run_all(work, env, compiler, runner, work / "main.ts",
-                                     "receivers").items():
+        for label, actual in outputs(receivers, runner, env).items():
             if actual != TS_EXPECTED:
                 print(f"receivers {label}: expected {TS_EXPECTED!r}, got {actual!r}", file=sys.stderr)
                 failures += 1

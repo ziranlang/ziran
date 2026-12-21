@@ -46,6 +46,9 @@ _Noreturn void lua_type_error(size_t index, const char *function, const char *ex
                               ZxValue got);
 ZxValue *lua_env_cell(ZxValue fn);
 ZxFrame *lua_caller_frame(ZxRuntime *);
+/* The frame pcall or xpcall is calling from, while it calls a function
+   directly; NULL otherwise. */
+ZxFrame *zx_direct_call_frame(void);
 ZxValue lua_check_byte_string(ZxRuntime *, const ZxValue *args, size_t count,
                               size_t index, const char *function);
 char *lua_check_bytes(ZxRuntime *, const ZxValue *args, size_t count, size_t index,
@@ -69,9 +72,6 @@ void lua_open_base(ZxRuntime *, ZxValue globals, int guest);
 void lua_open_package(ZxRuntime *, ZxValue globals, int guest);
 void lua_open_string(ZxRuntime *, ZxValue globals);
 void lua_open_table(ZxRuntime *, ZxValue globals);
-void lua_open_os(ZxRuntime *, ZxValue globals);
-void lua_open_io(ZxRuntime *, ZxValue globals);
-void lua_open_os_guest(ZxRuntime *, ZxValue globals);
 void lua_open_coroutine(ZxRuntime *, ZxValue globals);
 void lua_open_debug(ZxRuntime *, ZxValue globals, int guest);
 ZxValue lua_debug_current_thread(ZxRuntime *);

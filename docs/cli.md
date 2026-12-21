@@ -41,6 +41,14 @@ writes a `.zx.d.ts` interface.
 Native builds need Clang with opaque pointer support (`ZIRAN_CLANG`).
 Inspect the IR with `./ziran emit-native build/greetings.zx -o build/greetings.ll`.
 
+On POSIX hosts, native builds share compiled C runtime and provider objects in
+the SDK's managed cache. Each build preprocesses its current sources and headers;
+only matching preprocessed content, compiler tools and flags reuse an object.
+Program code still compiles at `-O2`, and each executable links separately.
+Set `ZIRAN_BUILD_JOBS=2` to limit C compilation to two jobs. An explicit
+`make -jN` also limits the build helpers. `ZIRAN_BUILD_TIMINGS=1` reports the
+number of compiled/reused C units and compilation/link times.
+
 ## Runners
 
 | Build                  | Output in `build/`            | Host                                                 |

@@ -285,6 +285,27 @@ static ZxValue lua_unpack(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
    Lua position, as in Lua. */
 static ZxFrame *native_call_frame;
 
+ZxFrame *zx_direct_call_frame(void) {
+  return native_call_frame;
+}
+
+/* A native, or a library closure compiled without Lua source positions:
+   either is a C function to Lua's error levels. A resident image decodes a
+   body, and its debug info, on the first call, so decode it first. */
+static int direct_c_function(ZxRuntime *r, ZxValue fn) {
+  if (fn.type != ZX_FUNCTION) {
+    return 0;
+  }
+  if (fn.heap->builtin != ZX_HEAP_CLOSURE) {
+    return 1;
+  }
+  if (fn.heap->function >= r->program.function_count) {
+    return 0;
+  }
+  zx_lazy_function(r, fn.heap->function);
+  return !r->program.functions[fn.heap->function].debug_info;
+}
+
 ZxFrame *lua_caller_frame(ZxRuntime *r) {
   if (r->frame == native_call_frame) {
     return NULL;
@@ -330,8 +351,7 @@ static ZxValue lua_pcall(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t
   }
   ZxValue result;
   ZxFrame *previous = native_call_frame;
-  native_call_frame =
-      args[0].type == ZX_FUNCTION && args[0].heap->builtin != -1 ? r->frame : NULL;
+  native_call_frame = direct_c_function(r, args[0]) ? r->frame : NULL;
   int ok = zx_protected_call(r, args[0], args + 1, n - 1, &result);
   native_call_frame = previous;
   return lua_status_result(r, ok, result);
@@ -346,8 +366,7 @@ static ZxValue lua_xpcall(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
   ZxRoots roots = {r->roots, (ZxValue *)&args[1], 1};
   r->roots = &roots;
   ZxFrame *previous = native_call_frame;
-  int native = args[0].type == ZX_FUNCTION && args[0].heap->builtin != ZX_HEAP_CLOSURE;
-  native_call_frame = native ? r->frame : NULL;
+  native_call_frame = direct_c_function(r, args[0]) ? r->frame : NULL;
   int ok = zx_protected_call_handler(r, args[0], args + 2, n - 2, args[1], &result);
   native_call_frame = previous;
   r->roots = roots.parent;
@@ -508,8 +527,6 @@ void lua_open_base(ZxRuntime *r, ZxValue globals, int guest) {
   lua_open_package(r, globals, guest);
 }
 
-/* A guest runs without the host's files, environment or process: its os
-   table keeps only the clock and calendar functions. */
 static ZxValue error_text(ZxRuntime *r, ZxValue error) {
   if (error.type == ZX_OBJECT && ZX_ERROR_CONSTRUCTOR(error.heap->builtin)) {
     error = zx_text(r, error);
@@ -543,24 +560,14 @@ static ZxValue open_globals(ZxRuntime *r, const ZxValue *args, size_t n, int gue
   lua_open_base(r, globals, guest);
   lua_open_string(r, globals);
   lua_open_table(r, globals);
-  if (guest) {
-    lua_open_os_guest(r, globals);
-  } else {
-    lua_open_os(r, globals);
-    lua_open_io(r, globals);
-  }
   lua_open_coroutine(r, globals);
   lua_open_debug(r, globals, guest);
   ZxValue loaded = zx_table_get_text(r, registry, "_LOADED");
-  static const char *const libraries[] = {"string", "table",   "os", "coroutine",
+  static const char *const libraries[] = {"string", "table",   "coroutine",
                                           "debug",  "package", NULL};
   for (int i = 0; libraries[i]; i++) {
     zx_table_set(r, loaded, lua_text(r, libraries[i]),
                  zx_table_get(globals, lua_text(r, libraries[i])));
-  }
-  if (!guest) {
-    zx_table_set(r, loaded, lua_text(r, "io"),
-                 zx_table_get(globals, lua_text(r, "io")));
   }
   zx_table_set(r, loaded, lua_text(r, "_G"), globals);
   r->roots = roots.parent;

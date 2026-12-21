@@ -18,6 +18,8 @@ import subprocess
 import sys
 import tempfile
 
+from lua_programs import Program, build_all, outputs
+
 ROOT = Path(__file__).resolve().parents[2]
 REFERENCE = Path(__file__).with_name("lua_bit_reference.txt")
 FAMILY = "modules/lua/bit.c"
@@ -189,17 +191,6 @@ def linked(compiler, image, env):
     return FAMILY in graph
 
 
-def run_all(work, env, compiler, runner, entry, name):
-    image, native = work / f"{name}.zx", work / name
-    subprocess.run([compiler, "build", entry, "-o", image], env=env, check=True, timeout=120,
-                   stdout=subprocess.DEVNULL)
-    subprocess.run([compiler, "build", image, "--target", "native", "-o", native],
-                   env=env, check=True, timeout=300, stdout=subprocess.DEVNULL)
-    outputs = {label: subprocess.check_output(command, text=True, env=env, timeout=60)
-               for label, command in (("interpreter", [runner, image]), ("native", [native]))}
-    return image, outputs
-
-
 def compare(expected, actual, label):
     want, got = expected.splitlines(), actual.splitlines()
     wrong = [(w, g) for w, g in zip(want, got) if w != g]
@@ -221,22 +212,25 @@ def main():
         (work / "bit.lua").write_text(LUA)
         expected = REFERENCE.read_text()
         failures = 0
-        image, outputs = run_all(work, env, compiler, runner, work / "bit.lua", "lua-bit")
-        if not linked(compiler, image, env):
-            print(f"lua-bit: {FAMILY} is not linked", file=sys.stderr)
-            failures += 1
-        for label, actual in outputs.items():
-            failures += compare(expected, actual, label)
+        programs = [Program("lua-bit", work / "bit.lua", work)]
         for name, (files, want, links) in LINKS.items():
             case = work / name
             case.mkdir()
             for filename, text in files.items():
                 (case / filename).write_text(text)
-            image, outputs = run_all(case, env, compiler, runner, case / "main.lua", name)
-            if linked(compiler, image, env) != links:
+            programs.append(Program(name, case / "main.lua", case))
+        build_all(compiler, env, programs)
+        main_program = programs[0]
+        if not linked(compiler, main_program.image, env):
+            print(f"lua-bit: {FAMILY} is not linked", file=sys.stderr)
+            failures += 1
+        for label, actual in outputs(main_program, runner, env).items():
+            failures += compare(expected, actual, label)
+        for program, (name, (files, want, links)) in zip(programs[1:], LINKS.items()):
+            if linked(compiler, program.image, env) != links:
                 print(f"{name}: {FAMILY} linked={not links}, expected {links}", file=sys.stderr)
                 failures += 1
-            for label, actual in outputs.items():
+            for label, actual in outputs(program, runner, env).items():
                 failures += compare(want, actual, f"{name} {label}")
         if failures:
             raise SystemExit(f"FAIL: {failures} Lua bit differences from LuaJIT or linkage")

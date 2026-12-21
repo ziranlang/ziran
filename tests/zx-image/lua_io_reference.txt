@@ -1,0 +1,83 @@
+read-all -> 2 string:first\10second line\10\10last without newline string:
+read-lines -> 6 4 string:first string:second line string: string:last without newline nil:nil
+read-keep-newline -> 2 string:first\10 string:second line\10
+read-bare-formats -> 2 string:first string:second line\10\10last without newline
+read-counts -> 5 string:fir string: string:st\10second line\10\10last without newline nil:nil nil:nil
+read-numbers -> 10 12 -35 16 0.5 7 string:nil:a string:nil:b string:nil:c inf nan
+read-bytes -> 8 7 97 0 98 255 99 13 10
+read-default-line -> 1 string:first
+lines-method -> 3 4 string:last without newline string:file
+lines-function -> 1 string:5,11,0,20
+lines-iterator-closes -> 3 nil:nil boolean:false string:attempt to use a closed file
+seek -> 7 39 0 6 string:second 12 35 string:line
+seek-errors -> 1 nil:nil
+write-values -> 2 boolean:true string:a1 2.5 -0 1e+100 9.007199254741e+15\10
+append-and-update -> 1 string:Xbcdef
+setvbuf-flush -> 4 boolean:true boolean:true boolean:true boolean:true
+tmpfile -> 4 string:file string:temporary boolean:true string:closed file
+popen-read -> 3 string:popen string:two\10 boolean:true
+popen-write -> 1 string:into the pipe
+types -> 5 string:file string:closed file string:file nil:nil nil:nil
+tostring -> 2 boolean:true string:file (closed)
+default-files -> 5 boolean:true string:closed file string:via default 42 boolean:false string:standard file is closed
+standard-close -> 2 nil:nil string:cannot close standard file
+default-close -> 2 nil:nil string:cannot close standard file
+gc-closes -> 1 string:closed file
+open-missing -> 3 nil:nil string:missing/none.txt: No such file or directory 2
+open-bad-mode -> 3 nil:nil string:lines.txt: Invalid argument 22
+err-closed !! attempt to use a closed file
+err-closed-write !! attempt to use a closed file
+err-format !! bad argument #1 to 'read' (invalid format)
+err-format-type !! bad argument #1 to 'read' (invalid option)
+err-seek-option !! bad argument #1 to 'seek' (invalid option 'middle')
+err-setvbuf-option !! bad argument #1 to 'setvbuf' (invalid option 'some')
+err-write-type !! bad argument #1 to 'write' (string expected, got table)
+err-lines-missing !! bad argument #1 to 'lines' (missing.txt: No such file or directory)
+err-input-missing !! bad argument #1 to 'input' (missing.txt: No such file or directory)
+err-open-type !! bad argument #1 to 'open' (string expected, got table)
+err-self !! bad argument #1 to 'write' (FILE* expected, got number)
+err-type-none !! bad argument #1 to 'type' (value expected)
+read-count-nan !! not enough memory
+read-count-inf !! not enough memory
+read-count--inf !! not enough memory
+read-count--1 !! not enough memory
+read-count-0 -> 2 string: string:0123456789
+read-count-0.5 -> 2 string: string:0123456789
+read-count--0.5 -> 2 string: string:0123456789
+read-count-2.7 -> 2 string:01 string:23456789
+read-count-2^31 !! not enough memory
+read-count-2^53 !! not enough memory
+read-count-2^63 !! not enough memory
+read-count-2^64 !! not enough memory
+read-count--2^63 !! not enough memory
+io-read-count-nan !! not enough memory
+setvbuf-full-0 -> 1 boolean:true
+setvbuf-line-0 -> 1 boolean:true
+setvbuf-no-0 -> 1 boolean:true
+setvbuf-full-2^53 -> 1 boolean:true
+setvbuf-line-2^53 -> 1 boolean:true
+setvbuf-no-2^53 -> 1 boolean:true
+setvbuf-full-2^64 -> 1 boolean:true
+setvbuf-line-2^64 -> 1 boolean:true
+setvbuf-no-2^64 -> 1 boolean:true
+setvbuf-full-nan -> 1 boolean:true
+setvbuf-line-nan -> 1 boolean:true
+setvbuf-no-nan -> 1 boolean:true
+setvbuf-full--1 -> 1 boolean:true
+setvbuf-line--1 -> 1 boolean:true
+setvbuf-no--1 -> 1 boolean:true
+setvbuf-full-inf -> 1 boolean:true
+setvbuf-line-inf -> 1 boolean:true
+setvbuf-no-inf -> 1 boolean:true
+setvbuf-missing-method !! bad argument #1 to 'setvbuf' (string expected, got no value)
+setvbuf-missing-field !! bad argument #2 to 'setvbuf' (string expected, got no value)
+setvbuf-nil-field !! bad argument #2 to 'setvbuf' (string expected, got nil)
+seek-set-nan -> 3 nil:nil string:Invalid argument 22
+seek-set-inf -> 3 nil:nil string:Invalid argument 22
+seek-set-2^63 -> 3 nil:nil string:Invalid argument 22
+seek-set--1 -> 3 nil:nil string:Invalid argument 22
+seek-set-2.7 -> 1 2
+read-eof -> 6 nil:nil string: nil:nil nil:nil nil:nil 0
+lines-eof -> 1 0
+read-eof-multi -> 4 1 string:0123456789 nil:nil nil:nil
+library-shape -> 3 string:close=function,flush=function,input=function,lines=function,open=function,output=function,popen=function,read=function,stderr=file,stdin=file,stdout=file,tmpfile=function,type=function,write=function string:__gc=function,__index=table,__tostring=function,close=function,flush=function,lines=function,read=function,seek=function,setvbuf=function,write=function boolean:true

@@ -25,7 +25,11 @@ def run(*args, **kwargs):
 
 
 def checksum(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    digest = hashlib.sha256()
+    with path.open("rb") as file:
+        for block in iter(lambda: file.read(65536), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def lock_file(stack, path):
@@ -113,10 +117,7 @@ class Archive:
 
 def compile_archives(archives, workers):
     # Respect an explicit make -jN even though these jobs run inside Python.
-    for flag in shlex.split(os.environ.get("MAKEFLAGS", "")):
-        match = re.fullmatch(r"(?:-j|--jobs=)([1-9][0-9]*)", flag)
-        if match:
-            workers = min(workers, int(match[1]))
+    workers = worker_limit(workers)
     # Long translation units first. All providers share this one worker limit.
     jobs = [(archive, file) for archive in archives for file in dict.fromkeys(archive.dirty)]
     jobs.sort(key=lambda item: os.stat(item[1]).st_size, reverse=True)
@@ -132,6 +133,140 @@ def compile_archives(archives, workers):
             for task in pending.values():
                 task.cancel()
             raise
+
+
+def worker_limit(default):
+    workers = min(default, len(os.sched_getaffinity(0)))
+    setting = os.environ.get("ZIRAN_BUILD_JOBS")
+    if setting is not None:
+        if not re.fullmatch(r"[1-9][0-9]*", setting):
+            raise ValueError("ZIRAN_BUILD_JOBS must be a positive integer")
+        workers = min(workers, int(setting))
+    for flag in shlex.split(os.environ.get("MAKEFLAGS", "")):
+        match = re.fullmatch(r"(?:-j|--jobs=)([1-9][0-9]*)", flag)
+        if match:
+            workers = min(workers, int(match[1]))
+    return workers
+
+
+def native(cache, plan):
+    """Compile current C inputs once; retain the driver's link order and flags.
+
+    Preprocess every input on every build. The key therefore covers actual
+    header resolution, generated macros, time macros and system headers, not
+    just the dependencies found by a previous compilation.
+    """
+    started = time.monotonic()
+    argv, generated = plan
+    cache.mkdir(parents=True, exist_ok=True)
+    with ExitStack() as stack:
+        tmp = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=cache)))
+        env = dict(os.environ, TMPDIR=str(tmp.resolve()))
+        # Give the driver's generated prelude a content-addressed filename.
+        # Random operation paths must not invalidate every runtime object.
+        if generated and generated in argv:
+            header = Path(generated)
+            contents = header.read_bytes()
+            stable = cache / (hashlib.sha256(contents).hexdigest() + ".h")
+            with ExitStack() as header_lock:
+                lock_file(header_lock, stable.with_suffix(".lock"))
+                if not stable.exists() or stable.read_bytes() != contents:
+                    staged = tmp / "services.h"
+                    staged.write_bytes(contents)
+                    os.replace(staged, stable)
+            argv = [str(stable) if arg == generated else arg for arg in argv]
+        flags, sources = [], []
+        paired = {"-I", "-iquote", "-isystem", "-idirafter", "-include", "-imacros",
+                  "-isysroot", "--sysroot", "-D", "-U", "-B", "-Xpreprocessor"}
+        index = 1
+        while index < len(argv):
+            arg = argv[index]
+            if arg in paired:
+                flags.extend(argv[index:index + 2])
+                index += 2
+                continue
+            if arg in {"-o", "-L", "-l", "-Xlinker"}:
+                index += 2
+                continue
+            if arg.startswith(("-Wl,", "-l", "-L")) or arg in {
+                    "-static", "-shared", "-rdynamic", "-pie", "-s", "-mwindows"}:
+                index += 1
+                continue
+            if not arg.startswith("-"):
+                if arg.endswith(".c"):
+                    sources.append((index, arg))
+            else:
+                flags.append(arg)
+            index += 1
+        # The second pass reads already preprocessed C. Passing preprocessor
+        # options again is unnecessary and Clang diagnoses them under -Werror.
+        codegen = []
+        options = iter(flags)
+        for arg in options:
+            if arg in paired - {"-B", "-isysroot", "--sysroot"}:
+                next(options)
+            elif not arg.startswith(("-I", "-D", "-U", "-Wp,", "-include", "-imacros")):
+                codegen.append(arg)
+        # Hash the driver and its code generator/assembler, not only their
+        # version strings. In-place toolchain updates invalidate old objects.
+        tools = []
+        for name in [argv[0], *[
+                run([argv[0], "-print-prog-name=" + name], check=True,
+                    stdout=subprocess.PIPE, env=env).stdout.decode().strip()
+                for name in ("cc1", "as")]]:
+            resolved = shutil.which(name)
+            if resolved:
+                path = Path(resolved).resolve()
+                tools.append([str(path), checksum(path)])
+        configuration = json.dumps([
+            "native-object-1", argv[0], flags, tools, str(Path.cwd()),
+            {key: os.environ.get(key) for key in (
+                "PATH", "GCC_EXEC_PREFIX", "COMPILER_PATH", "LD_LIBRARY_PATH",
+                "LD_PRELOAD", "SOURCE_DATE_EPOCH", "GCC_COMPARE_DEBUG")}
+        ], sort_keys=True).encode()
+
+        def compile_one(item):
+            position, source = item
+            preprocessed = tmp / (str(position) + ".i")
+            # Preserve fall-through annotations used by warning/error policies.
+            run([argv[0], *flags, "-E", "-CC", source, "-o", preprocessed],
+                check=True, env=env)
+            digest = hashlib.sha256(configuration)
+            with preprocessed.open("rb") as file:
+                for block in iter(lambda: file.read(65536), b""):
+                    digest.update(block)
+            obj = cache / (digest.hexdigest() + ".o")
+            receipt = obj.with_suffix(".sha256")
+            with ExitStack() as unit_lock:
+                lock_file(unit_lock, obj.with_suffix(".lock"))
+                valid = (obj.exists() and receipt.exists()
+                         and receipt.read_text() == checksum(obj))
+                if not valid:
+                    staged = preprocessed.with_suffix(".o")
+                    run([argv[0], *codegen, "-c", "-x", "cpp-output", preprocessed,
+                         "-o", staged], check=True, env=env)
+                    stamp = preprocessed.with_suffix(".sha256")
+                    stamp.write_text(checksum(staged))
+                    os.replace(staged, obj)
+                    os.replace(stamp, receipt)
+            return position, str(obj), valid
+
+        workers = worker_limit(4)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+            # Largest translation units start first; restore link order by
+            # replacing each source at its original argument position.
+            ordered = sorted(sources, key=lambda item: Path(item[1]).stat().st_size,
+                             reverse=True)
+            compiled = list(pool.map(compile_one, ordered))
+        for position, obj, _ in compiled:
+            argv[position] = obj
+        prepared = time.monotonic()
+        run(argv, check=True, env=env)
+        if os.environ.get("ZIRAN_BUILD_TIMINGS") == "1":
+            print(f"native-build: units={len(sources)} "
+                  f"reused={sum(hit for _, _, hit in compiled)} jobs={workers} "
+                  f"compile={prepared - started:.3f}s "
+                  f"link={time.monotonic() - prepared:.3f}s", file=sys.stderr)
 
 
 def link(group, output, flags):
@@ -253,6 +388,8 @@ def main():
         prepare_native_host(Path(sys.argv[2]), sys.argv[3])
     elif sys.argv[1] == "--providers":
         providers(Path(sys.argv[2]), json.loads(Path(sys.argv[3]).read_text()))
+    elif sys.argv[1] == "--native":
+        native(Path(sys.argv[2]), json.loads(Path(sys.argv[3]).read_text()))
     else:
         split = sys.argv.index("--")
         sources = sys.argv[split + 1:]

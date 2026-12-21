@@ -56,8 +56,40 @@ static void decimal_test(void) {
   puts("PASS exact decimal conversion: 25752 strtod differential vectors incl long-prefix midpoint/sticky rounding");
 }
 
+/* Hex digits with a binary exponent against the C library's hex strtod. */
+static void scaled_check(const char *digits, size_t n, int exponent) {
+  char text[1500];
+  snprintf(text, sizeof text, "0x%.*sp%d", (int)n, digits, exponent);
+  double expected = strtod(text, NULL), actual = ziran_radix_scaled(digits, n, 4, exponent);
+  if (memcmp(&expected, &actual, sizeof actual)) {
+    fprintf(stderr, "radix mismatch %s: %a != %a\n", text, actual, expected);
+    exit(1);
+  }
+}
+static void scaled_test(void) {
+  const char *edges[] = {"0", "1", "8", "f", "10000000000000", "1fffffffffffff", "20000000000001",
+                         "1000000000000080", "1000000000000180", "17ffffffffffff8", "ffffffffffffffffff",
+                         "100000000000000000000000001", "fffffffffffff8", "0000001"};
+  unsigned count = 0;
+  for (size_t i = 0; i < sizeof edges / sizeof *edges; i++) {
+    for (int e = -1180; e < 1090; e++, count++) scaled_check(edges[i], strlen(edges[i]), e);
+  }
+  char digits[301];
+  const char *hex = "0123456789abcdef";
+  for (int trial = 0; trial < 20000; trial++, count++) {
+    size_t n = 1 + next() % 300;
+    for (size_t j = 0; j < n; j++) digits[j] = hex[next() % 16];
+    digits[n] = 0;
+    scaled_check(digits, n, (int)(next() % 2300) - 1150 - 4 * (int)n);
+  }
+  assert(isnan(ziran_radix_scaled("1g", 2, 4, 0)));
+  assert(isnan(ziran_radix_scaled("", 0, 4, 0)));
+  printf("PASS exact radix scaling: %u hex strtod differential vectors incl subnormal ties and overflow\n", count);
+}
+
 int main(void) {
   decimal_test();
+  scaled_test();
   ZiranSum sum, saved;
   volatile double values[] = {1e100, 1, -1e100};
   ziran_sum_init(&sum);

@@ -1,5 +1,9 @@
 # Tabular data and spreadsheet profiles
 
+## Inventory refresh
+
+Run `python3 tests/coverage/standards/refresh_formats.py` to reproduce the seven inventories. An optional argument gives the directory of original publications verified by `verify_office.py`. The script checks the digests of the sources it uses. Markdown includes published examples and specification headings. CSV and TSV include grammar productions and media type parameters. Spreadsheet inventories count named schema declarations separately from import and export fixtures. The shared ODF document and manifest grammars and the Strict, Transitional and package schemas include declarations outside the fixture workbooks. Unobserved entries remain Untested. These inventories do not establish every prose requirement or formula behavior.
+
 ## Delimited text
 
 TSV references the upstream [IANA text/tab-separated-values registration](https://www.iana.org/assignments/media-types/text/tab-separated-values).
@@ -18,7 +22,7 @@ on every line. Both require a header, at least one data record and equal widths 
 two nonempty fields. Quotes remain literal characters. The existing generic `parse` and `format` delimiter
 APIs retain their quoted dialect. The original six dialect fixtures remain in
 `formats/tsv-dialect.json`; they receive no standard conformance credit. The nine
-selected IANA checks retain their original expected values and denominator.
+selected IANA checks retain their original expected values.
 
 CSV references [RFC 4180 section 2](https://www.rfc-editor.org/rfc/rfc4180.html#section-2),
 an Informational RFC. The selected strict validation profile measures ASCII
@@ -34,7 +38,7 @@ parameters, other charsets and a complete requirement inventory remain open.
 ## Spreadsheet files
 
 The inventories in [office.py](office.py) map each property to a schema line
-or specification clause. Each direction has its own denominator. Both use the
+or specification clause. Each direction has its own fixture category. Both use the
 same two-sheet example with a sparse row, escaped text, a number, a formula,
 a Boolean, two decimal places, a bold heading, a merged range and a hidden row.
 

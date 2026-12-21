@@ -1,0 +1,328 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "csv",
+  "sources": [
+    {
+      "name": "RFC 4180, section 2 and ABNF",
+      "version": "October 2005",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.txt",
+      "sha256": "5d9ec035aa40c0108362cb767c9e2d08c30f7225cb2a4715f484cb13c29b5f21",
+      "license": "Internet Society, RFC 4180 copyright statement",
+      "definitions": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "name": "Selected fixture inventory (canonical JSON digest)",
+      "version": "RFC 4180 §2",
+      "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/formats.py",
+      "definitions": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+      "sha256": "dc01fd283a9c0ff5c1668432b0f1665e22461b725391172fd93aa35152042c69",
+      "license": "See referenced specification and repository licenses"
+    }
+  ],
+  "features": [
+    {
+      "id": "records",
+      "name": "CRLF record boundaries · §2 rule 1",
+      "category": "Import",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "final-record",
+      "name": "Optional final CRLF · §2 rule 2",
+      "category": "Import",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "spaces",
+      "name": "Spaces are significant · §2 rule 4",
+      "category": "Import",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "empty-fields",
+      "name": "Empty unquoted fields · ABNF non-escaped",
+      "category": "Import",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "quoted-comma",
+      "name": "Quoted comma · §2 rule 6",
+      "category": "Import",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "quoted-crlf",
+      "name": "Quoted CRLF · §2 rule 6",
+      "category": "Import",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "doubled-quote",
+      "name": "Doubled quote · §2 rule 7",
+      "category": "Import",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "quoted-cr",
+      "name": "Quoted CR · ABNF escaped",
+      "category": "Import",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "quoted-lf",
+      "name": "Quoted LF · ABNF escaped",
+      "category": "Import",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "unclosed-quote",
+      "name": "Reject missing closing quote · ABNF escaped",
+      "category": "Import",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "quote-in-bare-field",
+      "name": "Reject quote in unquoted field · §2 rule 5",
+      "category": "Import",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "text-after-quote",
+      "name": "Reject text after closing quote · ABNF field",
+      "category": "Import",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "bare-lf",
+      "name": "Reject lone LF between records · §2 rule 1",
+      "category": "Import",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "bare-cr",
+      "name": "Reject lone CR between records · §2 rule 1",
+      "category": "Import",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "unequal-fields",
+      "name": "Validate record width · §2 rule 4",
+      "category": "Import",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "tab-textdata",
+      "name": "Reject tab · ABNF TEXTDATA",
+      "category": "Import",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "non-ascii-abnf",
+      "name": "Reject non-ASCII input · ABNF TEXTDATA",
+      "category": "Import",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "parse-empty-field",
+      "name": "Quoted empty field · ABNF escaped",
+      "category": "Import",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "parse-empty-records",
+      "name": "Two empty records · ABNF file",
+      "category": "Import",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "generate-crlf",
+      "name": "CRLF between records · §2 rule 1",
+      "category": "Export",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "generate-escaping",
+      "name": "Quote commas and escape quotes · §2 rules 6–7",
+      "category": "Export",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "generate-empty-field",
+      "name": "Encode an empty field · ABNF escaped",
+      "category": "Export",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "generate-empty-records",
+      "name": "Encode two empty records · ABNF file",
+      "category": "Export",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "generate-quoted-crlf",
+      "name": "Quote a field containing CRLF · §2 rule 6",
+      "category": "Export",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "reject-ragged-output",
+      "name": "Validate output width · §2 rule 4",
+      "category": "Export",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "reject-tab-output",
+      "name": "Reject tab in output · ABNF TEXTDATA",
+      "category": "Export",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "reject-unicode-output",
+      "name": "Reject non-ASCII output · ABNF TEXTDATA",
+      "category": "Export",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "Grammar/file",
+      "name": "file",
+      "category": "Grammar",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "Grammar/header",
+      "name": "header",
+      "category": "Grammar",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "Grammar/record",
+      "name": "record",
+      "category": "Grammar",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "Grammar/name",
+      "name": "name",
+      "category": "Grammar",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "Grammar/field",
+      "name": "field",
+      "category": "Grammar",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "Grammar/escaped",
+      "name": "escaped",
+      "category": "Grammar",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "Grammar/non-escaped",
+      "name": "non-escaped",
+      "category": "Grammar",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "Grammar/COMMA",
+      "name": "COMMA",
+      "category": "Grammar",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "Grammar/CR",
+      "name": "CR",
+      "category": "Grammar",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "Grammar/DQUOTE",
+      "name": "DQUOTE",
+      "category": "Grammar",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "Grammar/LF",
+      "name": "LF",
+      "category": "Grammar",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "Grammar/CRLF",
+      "name": "CRLF",
+      "category": "Grammar",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "Grammar/TEXTDATA",
+      "name": "TEXTDATA",
+      "category": "Grammar",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "Record rules/RFC 4180 §2.1",
+      "name": "RFC 4180 §2.1",
+      "category": "Record rules",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "Record rules/RFC 4180 §2.2",
+      "name": "RFC 4180 §2.2",
+      "category": "Record rules",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "Record rules/RFC 4180 §2.3",
+      "name": "RFC 4180 §2.3",
+      "category": "Record rules",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "Record rules/RFC 4180 §2.4",
+      "name": "RFC 4180 §2.4",
+      "category": "Record rules",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "Record rules/RFC 4180 §2.5",
+      "name": "RFC 4180 §2.5",
+      "category": "Record rules",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "Record rules/RFC 4180 §2.6",
+      "name": "RFC 4180 §2.6",
+      "category": "Record rules",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "Record rules/RFC 4180 §2.7",
+      "name": "RFC 4180 §2.7",
+      "category": "Record rules",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "Media type/charset",
+      "name": "charset",
+      "category": "Media type",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    },
+    {
+      "id": "Media type/header",
+      "name": "header",
+      "category": "Media type",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+    }
+  ],
+  "excluded": [
+    {
+      "name": "API conventions",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+      "count": 4,
+      "reason": "Empty input as zero records, zero-field array rejection and roundtrip identity are API choices; no RFC 4180 credit.",
+      "id": "dialect/0",
+      "category": "Outside standard"
+    }
+  ]
+}

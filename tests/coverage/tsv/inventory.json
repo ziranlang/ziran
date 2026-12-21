@@ -1,0 +1,129 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "tsv",
+  "sources": [
+    {
+      "name": "IANA text/tab-separated-values registration and BNF",
+      "version": "IANA TSV registration",
+      "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
+      "sha256": "a7f4e7c51afe2c3cec71f3e327577368bf1a0835c46e5ae92b2834263641b5ff",
+      "license": "IANA media type registration, published by the University of Minnesota Internet Gopher Team"
+    },
+    {
+      "name": "Selected fixture inventory (canonical JSON digest)",
+      "version": "IANA TSV registration",
+      "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/formats.py",
+      "definitions": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
+      "sha256": "bb973311bd2730909a25ca6f0b7dfa29252d7461dea4755f2278e5a65622c100",
+      "license": "See referenced specification and repository licenses"
+    }
+  ],
+  "features": [
+    {
+      "id": "header-and-records",
+      "name": "Name line followed by records · BNF tsv",
+      "category": "Import",
+      "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values"
+    },
+    {
+      "id": "spaces-in-fields",
+      "name": "Spaces in names and values · BNF name and field",
+      "category": "Import",
+      "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values"
+    },
+    {
+      "id": "literal-quotes",
+      "name": "Literal quotes · BNF field",
+      "category": "Import",
+      "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values"
+    },
+    {
+      "id": "doubled-quotes-are-literal",
+      "name": "Two literal quotes · BNF field",
+      "category": "Import",
+      "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values"
+    },
+    {
+      "id": "quoted-tab-is-not-escape",
+      "name": "Tab inside quotes separates fields · BNF record",
+      "category": "Import",
+      "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values"
+    },
+    {
+      "id": "unequal-field-count",
+      "name": "Validate constant tab count · record width",
+      "category": "Import",
+      "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values"
+    },
+    {
+      "id": "empty-field-outside-bnf",
+      "name": "Reject empty fields · BNF field",
+      "category": "Import",
+      "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values"
+    },
+    {
+      "id": "generate-record-lines",
+      "name": "Terminate every line · BNF nameline and record",
+      "category": "Export",
+      "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values"
+    },
+    {
+      "id": "generate-literal-quotes",
+      "name": "Write quotes literally · BNF field",
+      "category": "Export",
+      "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values"
+    },
+    {
+      "id": "Grammar/field",
+      "name": "field",
+      "category": "Grammar",
+      "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values"
+    },
+    {
+      "id": "Grammar/name",
+      "name": "name",
+      "category": "Grammar",
+      "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values"
+    },
+    {
+      "id": "Grammar/nameline",
+      "name": "nameline",
+      "category": "Grammar",
+      "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values"
+    },
+    {
+      "id": "Grammar/record",
+      "name": "record",
+      "category": "Grammar",
+      "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values"
+    },
+    {
+      "id": "Grammar/tsv",
+      "name": "tsv",
+      "category": "Grammar",
+      "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values"
+    },
+    {
+      "id": "Media type/Character Set",
+      "name": "Character Set",
+      "category": "Media type",
+      "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values"
+    },
+    {
+      "id": "Media type/Encoding Type",
+      "name": "Encoding Type",
+      "category": "Media type",
+      "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values"
+    }
+  ],
+  "excluded": [
+    {
+      "name": "Quoted tab-delimited dialect",
+      "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
+      "count": 6,
+      "reason": "Preserved in formats/tsv-dialect.json; not IANA TSV conformance.",
+      "id": "dialect/0",
+      "category": "Outside standard"
+    }
+  ]
+}

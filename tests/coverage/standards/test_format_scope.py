@@ -16,7 +16,7 @@ import spreadsheet
 class FormatScope(unittest.TestCase):
     def test_group_boundary(self):
         groups = formats.site.GROUPS
-        self.assertEqual(groups['formats'][1][-5:], ('csv', 'tsv', *office.SPREADSHEETS))
+        self.assertEqual(groups['formats'][1], ('json', 'xml', 'csv', 'tsv', 'struct', *office.SPREADSHEETS))
         for name in office.OFFICE:
             self.assertIn(name, formats.site.REPORTS)
             self.assertEqual(sum(name in members for _, members in groups.values()), 1)
@@ -55,13 +55,14 @@ class FormatScope(unittest.TestCase):
         for name in office.SPREADSHEETS:
             snapshot = formats.site.read_snapshot(name)
             suite = snapshot[name]
+            formats.site.validation.expand_inventory(suite)
             measured = snapshot['measurements'][name]
             self.assertFalse(suite['summary']['requirement_inventory_complete'])
             self.assertEqual(set(suite['summary']['backends']), {spreadsheet.BACKEND})
             self.assertEqual(suite['categories']['Import']['tested'], len(office.IMPORT))
             self.assertIn('libspreadsheet', measured['artifacts'])
             self.assertEqual(suite['sources'][0], office.SOURCES[office.OFFICE[name][0]])
-            self.assertEqual({row['id']: row['url'] for row in suite['features']},
+            self.assertEqual({row['id']: row['url'] for row in suite['features'] if row['category'] in ('Import', 'Export')},
                              {row['id']: row['url'] for row in office.inventory(name)})
             if name == 'xlsx':
                 self.assertNotIn('output', measured['artifacts'])
@@ -92,8 +93,9 @@ class FormatScope(unittest.TestCase):
                 rows = formats.fixtures(name)
                 suite, _ = formats.report(name, rows, [])
                 self.assertEqual(len({row['id'] for row in rows}), size)
-                self.assertEqual(list(suite['categories']), ['Import', 'Export'])
-                self.assertEqual(suite['summary']['untested_features'], size)
+                self.assertEqual(list(suite['categories'])[:2], ['Import', 'Export'])
+                self.assertGreater(suite['summary']['untested_features'], size)
+                self.assertEqual(suite['summary']['untested_features'], len(suite['features']))
                 self.assertFalse(suite['summary']['requirement_inventory_complete'])
                 self.assertEqual(formats.site.inventory_reference(name, suite)[1], office.reference(name))
                 self.assertEqual(suite['sources'][:-1], [office.SOURCES[key] for key in office.OFFICE[name]])
@@ -101,6 +103,9 @@ class FormatScope(unittest.TestCase):
                     self.assertEqual(office.input_digest(name), json.loads(spreadsheet.PIN.read_text())[name])
                     self.assertEqual(suite['categories']['Import']['total'], 11)
                     for row in suite['features']:
+                        if row['category'] not in ('Import', 'Export'):
+                            self.assertEqual(row['status'], 'untested')
+                            continue
                         section, link = office.clause(name, row['id'].split('-', 1)[1])
                         self.assertIn(section, row['name'])
                         self.assertEqual(row['url'], link)

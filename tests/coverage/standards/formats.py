@@ -195,7 +195,7 @@ def execute(name, rows, scratch, tools, markdown_backends=False):
     return results
 
 
-def report(name, rows, results):
+def report(name, rows, results, *, expand=True):
     reference = office.reference(name) if name in office.OFFICE else {
         'commonmark': 'https://spec.commonmark.org/0.31.2/', 'gfm': GFM}[name]
     states = {r['feature']: r['status'] for r in results}
@@ -217,6 +217,8 @@ def report(name, rows, results):
                           failed=sum(r.get('backends', {}).get(key) == 'fail' for r in results))
                 for key in dict.fromkeys(key for r in results for key in r.get('backends', {}))}
     paths = [Path(__file__)]
+    if expand:
+        paths += [HERE.parent.parent / name / 'inventory.json', HERE.parent / 'refresh_formats.py']
     if name in office.OFFICE:
         paths += [office.PINS, Path(office.__file__)]
     if name in office.SPREADSHEETS:
@@ -298,6 +300,8 @@ def report(name, rows, results):
                                       url=GFM, sha256=pins['files'][0]['sha256'], license='CC-BY-SA-4.0')]
     measured = dict(commit=site.git('rev-parse', 'HEAD'), inputs=inputs,
                     generated_at=datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'))
+    if expand:
+        site.validation.expand_inventory(suite)
     return suite, measured
 
 

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Record cache state and build-specific CPU and memory measurements for native
+  builds. Retain generator checks and the historical Diary image rejection
+  separately from matched application build timings.
+
 - Benchmark dependent table lookups and updates against LuaJIT. Check the
   same results on interpreted and native ZX, including deletion, growth and
   metatable hooks.

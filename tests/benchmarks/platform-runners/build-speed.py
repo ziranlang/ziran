@@ -7,8 +7,8 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import resource
 import selectors
+import stat
 import subprocess
 import sys
 import time
@@ -65,6 +65,42 @@ def artifact_state(path):
                 ctime_ns=stat.st_ctime_ns, inode=stat.st_ino, device=stat.st_dev)
 
 
+def cache_identities(paths):
+    snapshots = []
+
+    def walk_error(error):
+        raise error
+
+    for path in paths:
+        snapshot = dict(path=str(path.resolve()), exists=path.exists())
+        if not snapshot['exists']:
+            snapshots.append(snapshot)
+            continue
+        if not path.is_dir():
+            raise ValueError('cache path must be a directory: ' + str(path))
+        digest = hashlib.sha256()
+        files = size = allocated = newest = 0
+        suffixes = {}
+        for directory, children, names in os.walk(path, onerror=walk_error):
+            children.sort()
+            for name in sorted(names):
+                entry = Path(directory) / name
+                metadata = entry.lstat()
+                if not stat.S_ISREG(metadata.st_mode):
+                    continue
+                files += 1
+                size += metadata.st_size
+                allocated += metadata.st_blocks * 512
+                newest = max(newest, metadata.st_mtime_ns)
+                suffixes[entry.suffix] = suffixes.get(entry.suffix, 0) + 1
+                digest.update(os.fsencode(entry.relative_to(path)) + b'\0')
+        snapshot.update(files=files, bytes=size, allocated_bytes=allocated,
+                        files_by_suffix=suffixes, names_sha256=digest.hexdigest(),
+                        newest_mtime_ns=newest)
+        snapshots.append(snapshot)
+    return snapshots
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--label', required=True)
@@ -72,6 +108,7 @@ def main():
     parser.add_argument('--source', type=Path, action='append', default=[])
     parser.add_argument('--input', type=Path, action='append', default=[])
     parser.add_argument('--artifact', type=Path, action='append', default=[])
+    parser.add_argument('--cache', type=Path, action='append', default=[])
     parser.add_argument('command', nargs=argparse.REMAINDER)
     args = parser.parse_args()
     command = args.command[1:] if args.command[:1] == ['--'] else args.command
@@ -95,10 +132,10 @@ def main():
         identities = source_identities(args.source)
         inputs = input_identities(args.input)
         before_artifacts = [artifact_state(path) for path in args.artifact]
+        before_caches = cache_identities(args.cache)
         started = time.monotonic()
-        usage = resource.getrusage(resource.RUSAGE_CHILDREN)
         record('start', utc=datetime.now(timezone.utc).isoformat(), command=command, sources=identities, inputs=inputs,
-               artifacts_before=before_artifacts,
+               artifacts_before=before_artifacts, caches_before=before_caches,
                cwd=os.getcwd(), affinity=sorted(os.sched_getaffinity(0)),
                cgroup=str(group) if group is not None else None,
                environment={name: value for name, value in os.environ.items()
@@ -132,9 +169,12 @@ def main():
                         record('output', text=chunk.decode('utf-8', errors='replace'))
                         sys.stdout.buffer.write(chunk)
                         sys.stdout.buffer.flush()
-            status = child.wait()
+            # wait4 attributes CPU time and the largest process RSS to this
+            # build, excluding git/input inspection performed before it.
+            _, wait_status, usage = os.wait4(child.pid, 0)
+            status = os.waitstatus_to_exitcode(wait_status)
+            child.returncode = status
         build_seconds = time.monotonic() - started
-        finished = resource.getrusage(resource.RUSAGE_CHILDREN)
         artifacts = []
         for artifact, before_artifact in zip(args.artifact, before_artifacts):
             digest = hashlib.sha256()
@@ -155,9 +195,10 @@ def main():
                managed_memory_peak_bytes=peak_managed,
                sources_after=after, sources_stable=identities == after,
                inputs_after=after_inputs, inputs_stable=inputs == after_inputs, measurement_valid=valid,
-               peak_processes=peak_processes, user_seconds=finished.ru_utime - usage.ru_utime,
-               system_seconds=finished.ru_stime - usage.ru_stime,
-               largest_child_rss_kib=finished.ru_maxrss, artifacts=artifacts)
+               caches_after=cache_identities(args.cache),
+               peak_processes=peak_processes, user_seconds=usage.ru_utime,
+               system_seconds=usage.ru_stime,
+               largest_child_rss_kib=usage.ru_maxrss, artifacts=artifacts)
     return status if status else int(not valid)
 
 

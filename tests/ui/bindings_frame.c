@@ -9,6 +9,16 @@
 #include <sys/resource.h>
 
 static int count_allocations;
+static unsigned steady_styles;
+void __real_css_compute(const CssNode *, Style *);
+
+void __wrap_css_compute(const CssNode *element, Style *style) {
+  if (element->id && !strcmp(element->id, "steady")) {
+    steady_styles++;
+  }
+  __real_css_compute(element, style);
+}
+
 static size_t allocation_requests, requested_bytes;
 void *__real_malloc(size_t);
 void *__real_calloc(size_t, size_t);
@@ -139,6 +149,8 @@ int main(int argc, char **argv) {
   zx_ui.bundle = calloc(1, sizeof *zx_ui.bundle);
   assert(zx_ui.bundle);
   zx_ui_tree_refresh();
+  assert(steady_styles > 0);
+  steady_styles = 0;
   size_t event_count = zx_ui.events.heap->length;
   int node_count = zx_ui.bundle->nnode, style_count = zx_ui.bundle->nstyle;
   zx_ui.focused_input = strdup("entry");
@@ -193,6 +205,9 @@ int main(int argc, char **argv) {
     }
   }
   count_allocations = 0;
+  printf("%s: %u style computations outside the changing branches\n",
+         recording ? "reference" : "retained", steady_styles);
+  assert(recording ? steady_styles >= 240 : steady_styles == 0);
   struct rusage usage;
   assert(getrusage(RUSAGE_SELF, &usage) == 0);
   printf("native %s: %.2f wrapped allocation requests/frame, %.2f requested "
@@ -206,6 +221,13 @@ int main(int argc, char **argv) {
          ZX_FRAME_LAYOUT);
   assert(root_calls == idle_roots && !strcmp(old_clock, node("clock")->text));
   free(old_clock);
+  /* Stylesheet changes must invalidate a branch outside the active binding. */
+  css_add_text("#steady { color: #a13627 }");
+  steady_styles = 0;
+  assert(zx_frames_call(&zx_ui.frames, zx_ui.bundle, &r, zx_ui.events, 900) ==
+         ZX_FRAME_LAYOUT);
+  assert(steady_styles == 1);
+  assert(zx_ui.bundle->style[node("steady")->style_id].color == 0xa13627);
   unsigned before = root_calls;
   assert(zx_frames_call(&zx_ui.frames, zx_ui.bundle, &r, zx_ui.events, 500) ==
          ZX_FRAME_REBUILD);

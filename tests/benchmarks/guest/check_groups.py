@@ -25,6 +25,9 @@ def main():
                                 capture_output=True, text=True, timeout=120)
         (out / (name + '.stdout')).write_text(result.stdout)
         (out / (name + '.stderr')).write_text(result.stderr)
+        if result.returncode:
+            print(result.stdout, end='', flush=True)
+            print(result.stderr, end='', file=sys.stderr, flush=True)
         result.check_returncode()
         assert result.stdout.strip() == 'two nonzero roots, shared typed leaf, five portable controls, seven replacement calls, late guards, cancellation/retirement passed'
         assert 'compile failed' not in result.stderr and 'cannot start' not in result.stderr

@@ -18,12 +18,12 @@ launches the native renderer in a private Xvfb display, and asserts 33 real
   remain fixed, without rebuilding the tree.
 
 Sources are the existing `docs/ziran-architecture.svg` (540×280),
-`examples/social.png` (1200×630) and packed
+`examples/counter/social.png` (1200×630) and packed
 `tests/markdown-document-view/images/mark.png` (48×48). `social.webp` is a lossless
-WebP encoding of `examples/social.png`, generated with:
+WebP encoding of `examples/counter/social.png`, generated with:
 
 ```sh
-convert examples/social.png -define webp:lossless=true tests/native-image-intrinsics/social.webp
+convert examples/counter/social.png -define webp:lossless=true tests/native-image-intrinsics/social.webp
 ```
 
 Raster sources stay binary in Git. The harness creates authenticated record

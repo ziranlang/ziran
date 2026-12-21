@@ -3,7 +3,7 @@
 ## Serve a project locally
 
     ./ziran server public
-    ./ziran server examples/counter.tsx --port 4180
+    ./ziran server examples/counter/main.tsx --port 4180
     ./ziran server build/site.zx
 
 Open `http://127.0.0.1:4173/` for the default port. Omit the path to use the

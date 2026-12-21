@@ -158,11 +158,11 @@ def main():
     # A frontend-neutral UI consumer only needs encoding and verification;
     # no desktop or renderer is opened by this headless linker check.
     image = ROOT / "build/lua-reachability-hello.zx"
-    run(COMPILER, "build", ROOT / "examples/hello.tsx", "-o", image)
+    run(COMPILER, "build", ROOT / "examples/hello-window/main.tsx", "-o", image)
     run(ROOT / "spec/zx-spec/build/zx01-check", image)
     graph = json.loads(run(COMPILER, "inspect", image, "--graph"))["graph"]
     assert not any(fn["name"] == "math_open" for fn in graph["functions"])
-    print(f"PASS hello.tsx: {image.stat().st_size} bytes, "
+    print(f"PASS hello-window: {image.stat().st_size} bytes, "
           f"{len(gzip.compress(image.read_bytes(), mtime=0))} gzip bytes, "
           f"{len(graph['functions'])} functions; independent ZX01 verifier", flush=True)
     print("PASS Lua reachability and observable bootstrap behavior")

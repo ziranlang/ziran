@@ -4,7 +4,7 @@ Declare the entry point, identity and dependencies in `ziran.toml`.
 Build one image for [native](architecture.md#native-compilation), web and Android.
 
 ```sh
-./ziran build examples/counter.tsx -o build/counter.zx
+./ziran build examples/counter/main.tsx -o build/counter.zx
 ./ziran build build/counter.zx --target native -o build/counter
 ./ziran build build/counter.zx --target web -o build/counter-web
 ./android/build.sh build build/counter.zx

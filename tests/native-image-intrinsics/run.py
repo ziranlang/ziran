@@ -59,7 +59,7 @@ def consumer(directory):
     sources = []
     for name, source, mime in (
         ('svg', ROOT / 'docs/ziran-architecture.svg', 'image/svg+xml'),
-        ('png', ROOT / 'examples/social.png', 'image/png'),
+        ('png', ROOT / 'examples/counter/social.png', 'image/png'),
         ('webp', FIXTURE / 'social.webp', 'image/webp'),
     ):
         data = source.read_bytes()

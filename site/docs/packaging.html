@@ -111,7 +111,7 @@
             <code>ziran.toml</code>. Build one image for
             <a href="architecture.html#native-compilation">native</a>, web and Android.
           </p>
-          <pre><code class="language-sh">./ziran build examples/counter.tsx -o build/counter.zx
+          <pre><code class="language-sh">./ziran build examples/counter/main.tsx -o build/counter.zx
 ./ziran build build/counter.zx --target native -o build/counter
 ./ziran build build/counter.zx --target web -o build/counter-web
 ./android/build.sh build build/counter.zx

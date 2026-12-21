@@ -104,6 +104,21 @@ def main():
             source.write_text('int main(void) { return 17; }\n')
             with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
                 list(pool.map(lambda _: build(17, timed=False), range(2)))
+            # Entry-only service preludes must not invalidate immutable SDK
+            # objects when an app changes its selected service registrations.
+            helper = work / 'helper.c'
+            helper.write_text('int answer(void) { return 5; }\n')
+            source.write_text('int answer(void); int main(void) { return answer() + EXTRA; }\n')
+            prelude = work / 'services.h'
+            output = work / 'scoped-program'
+            args = ['cc', '-O2', '-include', str(prelude), str(source), str(helper), '-o', str(output)]
+            for extra, expected in [('2', 'reused=0'), ('2', 'reused=2'), ('4', 'reused=1')]:
+                prelude.write_text('#define EXTRA ' + extra + '\n')
+                stream = io.StringIO()
+                with redirect_stderr(stream):
+                    cache_helper.native(cache, [args, str(prelude), [str(source)]])
+                assert expected in stream.getvalue(), stream.getvalue()
+                assert subprocess.run([output]).returncode == 5 + int(extra)
             source.write_text('invalid C source\n')
             try:
                 build(0, broken=True)

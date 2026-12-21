@@ -87,14 +87,15 @@ static char **build_environment(const ZiranProcess *process) {
   return env;
 }
 
-/* PATH from the child environment, or the conventional fallback. */
+/* PATH from the child environment, or NULL when it has none: a bare program
+   name is then not found. There is no built-in default search path. */
 static const char *environment_path(char *const *env) {
   for (size_t i = 0; env && env[i]; i++) {
     if (!strncmp(env[i], "PATH=", 5)) {
       return env[i] + 5;
     }
   }
-  return "/bin:/usr/bin";
+  return NULL;
 }
 
 /* execve with PATH search over the child environment. Unlike execvp this
@@ -108,6 +109,10 @@ static void child_exec(const ZiranProcess *process, char *const *env) {
     return;
   }
   const char *search = environment_path((char *const *)env);
+  if (!search) {
+    errno = ENOENT;
+    return;
+  }
   int denied = 0;
   const char *start = search;
   for (;;) {

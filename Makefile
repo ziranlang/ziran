@@ -1,4 +1,11 @@
 BUILD_DIR ?= build
+# One build folder per project: build/ here. Temporary scratch outside the
+# project is allowed (delete it afterwards); a second build tree inside it is not.
+ifneq ($(abspath $(BUILD_DIR)),$(abspath build))
+ifneq ($(filter $(abspath $(CURDIR))/%,$(abspath $(BUILD_DIR))),)
+$(error One build folder per project: use build/, not $(BUILD_DIR))
+endif
+endif
 CACHE_HOME := $(if $(filter /%,$(XDG_CACHE_HOME)),$(XDG_CACHE_HOME),$(HOME)/.cache)
 PROJECT_KEY = $(shell printf '%s' '$(CURDIR)' | sha256sum | cut -d' ' -f1)
 PROJECT_CACHE = $(CACHE_HOME)/ziran/projects/$(PROJECT_KEY)

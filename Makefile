@@ -59,9 +59,10 @@ ZX_CORE := src/zx/value.c src/zx/native.c src/zx/protect.c src/zx/frontend.c src
 ZX_CORE += src/zx/async.c src/zx/fiber.c src/zx/context.c
 # RegExp links the 16-bit PCRE2 library on every target.
 ZX_CORE += src/pcre2.c
+ZX_JSON_HOST := modules/json/host.c
 ZX_POSIX_HOST := src/platform/posix/host.c
 ZX_HEADERS := src/numeric_text.h src/zx/array_methods.h src/zx/numeric_views.h src/zx/typed_array.h src/zx/typed_encoding.h src/zx/context.h src/zx/runtime.h src/zx/heap.h src/zx/image.h src/zx/series.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def src/zx/sha256.h
-ZX_HEADERS += modules/crypto/sha256.h
+ZX_HEADERS += modules/crypto/sha256.h modules/json/host.h
 ZX_HEADERS += src/zx/mapping.h src/platform/image.h src/platform/image_file.h
 ZX_HEADERS += src/platform/posix/linux.h src/platform/posix/linux_syscalls.h src/platform/posix/tk.h src/platform/window.h src/zx/host_bindings.h
 ZX_HEADERS += src/zx/string_methods.h src/zx/string_case.h modules/text/case.h modules/text/unicode_lower.h modules/text/unicode_upper.h
@@ -86,7 +87,7 @@ HOST_COMMON := src/platform/files.c src/platform/streams.c
 HOST_POSIX := src/platform/posix/environment.c src/platform/posix/files.c src/platform/posix/process.c
 HOST_WINDOWS := src/platform/windows/environment.c src/platform/windows/files.c src/platform/windows/process.c src/platform/windows/host.c
 HOST_HEADERS := src/platform/environment.h src/platform/files.h src/platform/streams.h src/platform/process.h
-COMPILER_SRCS += $(HOST_COMMON) $(HOST_POSIX)
+COMPILER_SRCS += $(HOST_COMMON) $(HOST_POSIX) $(ZX_JSON_HOST)
 COMPILER_GLOBS := src/compiler/*/*.h src/compiler/*/*/*.h src/compiler/frontends/c99/include/*.h
 COMPILER_FIXED_HEADERS := $(COMPILER_LIST) src/compiler/codegen/encode.h src/platform/compat.h $(HTML_DOCUMENT_HEADERS) src/compiler/frontends/typescript/library.inc src/elements.h src/zx/run_config.h
 COMPILER_HEADERS := $(wildcard $(COMPILER_GLOBS)) $(COMPILER_FIXED_HEADERS)
@@ -149,7 +150,7 @@ ziran-compiler-inputs:
 	@printf 'ziran-compile: %s\n' $(filter-out $(FRONTEND_DEPENDENCY_FILES),$(MAKEFILE_LIST)) tools/compiler-cache.py
 	@$(CC) $(COMPILER_FLAGS) -MM -MT ziran-compile $(COMPILER_SRCS) $(ZX_CORE)
 
-ZX_LAUNCH := src/zx/main.c src/zx/launch.c src/zx/execute.c $(ZX_CORE)
+ZX_LAUNCH := src/zx/main.c src/zx/launch.c src/zx/execute.c $(ZX_CORE) $(ZX_JSON_HOST)
 ZX_RUN_SRCS := $(ZX_LAUNCH) src/zx/runner.c src/ui/html/dom.c $(HTML_DOCUMENT_SRCS) modules/host/services.c modules/host/c_service.c
 RUNNER_GLOBS := src/ui/html/dom*.h src/ui/css/*.h
 RUNNER_FIXED_HEADERS := src/zx/cpu_profile.h src/zx/execution_profile.h $(HTML_DOCUMENT_HEADERS) src/platform/posix/image.h src/zx/launch.h src/zx/run_config.h src/zx/runner.h modules/host/services.h modules/host/c_service.h
@@ -197,7 +198,7 @@ ZX_VIEW_CORE += $(ZX_DOM_CSS) src/platform/posix/zx_data.c $(ZX_POSIX_HOST)
 
 .PHONY: android-runtime-sources
 android-runtime-sources:
-	@printf '%s\n' '$(ZX_CORE) src/zx/execute.c $(ZX_VIEW_CORE) $(if $(ANDROID_HTML),$(HTML_DOCUMENT_SRCS))'
+	@printf '%s\n' '$(ZX_CORE) $(ZX_JSON_HOST) src/zx/execute.c $(ZX_VIEW_CORE) $(if $(ANDROID_HTML),$(HTML_DOCUMENT_SRCS))'
 
 ZX_UI_HOST := $(ZX_VIEW_CORE) src/platform/posix/data.c src/platform/x11/runner.c src/platform/x11/text.c src/platform/x11/text_field.c
 ZX_UI_HOST += src/platform/x11/platform.c src/platform/x11/clipboard.c src/platform/x11/images.c
@@ -252,9 +253,9 @@ $(BUILD_DIR)/zx-http.so: SERVICE_PACKAGES = libcurl
 $(BUILD_DIR)/zx-terminal.so: SERVICE_PACKAGES = pangocairo fontconfig gdk-pixbuf-2.0
 $(BUILD_DIR)/zx-terminal.so: $(wildcard modules/terminal/vendor/libvterm/include/*.h)
 $(BUILD_DIR)/zx-theme.so: SERVICE_PACKAGES = gtk+-3.0
-$(ZX_SERVICES) $(BUILD_DIR)/zx-http.so: $(BUILD_DIR)/zx-%.so: src/zx/provider_abi.c modules/%/service.json tools/runner/sources.py $(ZX_RUN_HEADERS) $(ZX_HEADERS) Makefile
+$(ZX_SERVICES) $(BUILD_DIR)/zx-http.so: $(BUILD_DIR)/zx-%.so: src/zx/provider_abi.c $(ZX_JSON_HOST) modules/%/service.json tools/runner/sources.py $(ZX_RUN_HEADERS) $(ZX_HEADERS) Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(CC) -std=gnu11 -Os -s -fPIC -shared -Isrc -Imodules/host -o $@ src/zx/provider_abi.c $$(python3 tools/runner/sources.py native modules/$*/service.json) $(if $(SERVICE_PACKAGES),$(shell pkg-config --cflags --libs $(SERVICE_PACKAGES))) -lm -ldl
+	$(CC) -std=gnu11 -Os -s -fPIC -shared -Isrc -Imodules/host -o $@ src/zx/provider_abi.c $(ZX_JSON_HOST) $$(python3 tools/runner/sources.py native modules/$*/service.json) $(if $(SERVICE_PACKAGES),$(shell pkg-config --cflags --libs $(SERVICE_PACKAGES))) -lm -ldl
 $(foreach name,$(ZX_SERVICE_NAMES) http,$(eval $(BUILD_DIR)/zx-$(name).so: $(wildcard modules/$(name)/*.c modules/$(name)/*.h)))
 
 $(BUILD_DIR)/zx-modules.so: src/zx/provider_abi.c $(ZX_PACK_INPUTS) Makefile
@@ -309,7 +310,7 @@ $(BUILD_DIR)/ziran-compile.exe: $(COMPILER_WINDOWS_SRCS) $(COMPILER_HEADERS) $(Z
 
 $(BUILD_DIR)/ziran-run.exe: $(ZX_PACK_INPUTS) $(ZX_LAUNCH) src/zx/runner.c src/zx/runner.h modules/host/c_service.c src/zx/launch.h $(ZX_HEADERS) $(HOST_COMMON) $(HOST_WINDOWS) $(HOST_HEADERS) $(WINDOWS_UI_HOST) src/platform/posix/data.c src/data.h $(WINDOWS_UI_HEADERS) src/platform/windows/entry.h src/platform/windows/providers.h src/zx/run_config.h $(BUILD_DIR)/.angle-cross.stamp Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_UI -Imodules/host -I$(WINDOWS_ANGLE_SYSROOT)/include -L$(WINDOWS_ANGLE_SYSROOT)/lib -Wl,--export-all-symbols,--out-implib,$(BUILD_DIR)/libziran-run.a -o $@ $(ZX_LAUNCH) src/zx/runner.c modules/host/c_service.c $(HOST_COMMON) $(HOST_WINDOWS) $(WINDOWS_UI_HOST) src/platform/posix/data.c tools/runner/register.c $$(python3 tools/runner/sources.py windows $(addsuffix /native.json,$(ZX_PACK_MODULES))) -lbcrypt -ladvapi32 -lEGL -lGLESv2 -lshell32 -limm32 -lsqlite3 -ld2d1 -lwindowscodecs -lole32 -lm
+	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_UI -Imodules/host -I$(WINDOWS_ANGLE_SYSROOT)/include -L$(WINDOWS_ANGLE_SYSROOT)/lib -Wl,--export-all-symbols,--out-implib,$(BUILD_DIR)/libziran-run.a -o $@ $(ZX_LAUNCH) src/zx/runner.c modules/host/c_service.c $(HOST_COMMON) $(HOST_WINDOWS) $(WINDOWS_UI_HOST) src/platform/posix/data.c tools/runner/register.c $(filter-out $(ZX_JSON_HOST),$(shell python3 tools/runner/sources.py windows $(addsuffix /native.json,$(ZX_PACK_MODULES)))) -lbcrypt -ladvapi32 -lEGL -lGLESv2 -lshell32 -limm32 -lsqlite3 -ld2d1 -lwindowscodecs -lole32 -lm
 
 # Small, statically selected host for headless machines without a plugin loader.
 $(BUILD_DIR)/zx-core: src/platform/posix/image.h $(ZX_LAUNCH) $(ZX_POSIX_HOST) src/zx/launch.h $(ZX_HEADERS) Makefile

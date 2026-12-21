@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Verify local signal events through native-built UI slots, including pointer
+  activation, keyboard activation and dialog dismissal. Distinguish a mounted
+  component from a root expression that constructs fresh component state.
+
 - Preserve generic Map constructor and get types, contextual nested Maps and
   narrowing after imported never-returning calls in the TypeScript checker.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify neutral execution and self-contained Lua compatibility images."""
+"""Verify that Lua source builds into self-contained ZX01 and Linux executables."""
 import argparse
 import json
 import os
@@ -18,6 +18,21 @@ def run(*args, ok=True, root=ROOT):
     if ok and result.returncode:
         raise AssertionError(result.stdout + result.stderr)
     return result
+
+
+def check_standalone(binary, *args, empty, expected):
+    # Do not inherit PATH, LUA_PATH, loader overrides, or a usable SDK root.
+    # The compiler can use the checkout. Neither execution path should need it.
+    dynamic = run('readelf', '--dynamic', binary).stdout
+    assert not re.search(r'\bNEEDED\b.*\[liblua', dynamic, re.I), dynamic
+    imports = run('nm', '-D', '--undefined-only', binary).stdout
+    assert not re.search(r'\b(?:lua|luaL|luaJIT)_\w+', imports), imports
+    result = subprocess.run([binary, *args], cwd=empty, text=True,
+                            env={'HOME': str(empty), 'PATH': str(empty),
+                                 'ZIRAN_ROOT': str(empty)},
+                            capture_output=True, timeout=30)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout == expected, (binary, result.stdout, result.stderr)
 
 
 def main():
@@ -53,12 +68,13 @@ def main():
         assert all(not m['nativeBindings'] for m in modules), modules
         lua_text = lua.read_text()
         lua.unlink()
-        expected = 'lua-module\t42\tZX'
-        assert run(runner, image).stdout.strip() == expected
-        run(compiler, 'build', image, '--target', 'native', '-o', executable)
-        assert run(executable).stdout.strip() == expected
         missing = folder / 'missing-sdk'
         missing.mkdir()
+        expected = 'lua-module\t42\tZX\n'
+        check_standalone(runner, image, empty=missing, expected=expected)
+        run(compiler, 'build', image, '--target', 'native', '-o', executable)
+        image.unlink()
+        check_standalone(executable, empty=missing, expected=expected)
         lua.write_text(lua_text)
         result = run(compiler, 'encode', lua, '-o', image, ok=False, root=missing)
         assert result.returncode and 'CompatibilityModuleUnavailable: Lua support lives in ziran/lua' in result.stderr, result.stderr
@@ -67,7 +83,8 @@ def main():
         run(compiler, 'encode', source, '-o', image)
         result = run(runner, image, ok=False)
         assert result.returncode and 'CompatibilityModuleUnavailable: Lua support lives in ziran/lua' in result.stderr, result.stderr
-    print('PASS: non-Lua arithmetic, self-contained Lua interpreter/native image, missing-module and legacy-native rejection, Lua-free archive')
+    print('PASS: C arithmetic, standalone ZX01 and native execution without Lua, '
+          'missing-module and legacy-native rejection, Lua-free archive')
 
 
 if __name__ == '__main__':

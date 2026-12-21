@@ -8,9 +8,9 @@
 - Keep only the latest automatic core and runtime policy checks per branch.
   Manual checks and package publishing retain their own queues.
 
-- Run Lua through explicit compatibility-module data and neutral frontend calls.
-  Check self-contained interpreter and native images without source files, and
-  keep coverage builds independent of the shared compiler output.
+- Compile Lua into standalone ZX01 and native programs. Verify both in CI with
+  no Lua library, SDK or source on the execution path. Keep coverage builds
+  independent of the shared compiler output.
 
 - Leave the frontends' generated dependency files out of the reported compiler
   inputs, so package publishing accepts the toolchain again.

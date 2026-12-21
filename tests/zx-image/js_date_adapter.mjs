@@ -3,10 +3,50 @@ import {
   clipDateTime,
   makeUTCDate,
   parseISODateUTC,
-  formatISODate
+  formatISODate,
+  createDateUTC
 } from "../../modules/javascript/date.c";
 
+const utc = createDateUTC(Symbol.toPrimitive);
+
 export function main() {
+  print(utc.name);
+  print(utc.length);
+  print(Object.hasOwn(utc, "prototype"));
+  try {
+    new utc();
+    print("constructed");
+  } catch (error) {
+    print(error.name);
+  }
+  for (const args of [
+    [],
+    [2000],
+    [2000, undefined],
+    [0],
+    [99.9],
+    [NaN, Symbol()],
+    [2000, 0, 1, 0, 0, 0, 0, Symbol()],
+    [2000, 0, 1, 0, 0, 0, 1n]
+  ]) {
+    try {
+      print(Reflect.apply(utc, null, args));
+    } catch (error) {
+      print(error.name);
+    }
+  }
+  let calls = "";
+  const field = (value, tag) => ({
+    [Symbol.toPrimitive](hint) {
+      calls += tag + hint + ";";
+      return value;
+    }
+  });
+  print(utc(field(2000, "year:"), field(1, "month:"), field(29, "day:")));
+  print(calls);
+  calls = "";
+  print(utc(field(NaN, "year:"), field(1, "month:"), field(29, "day:")));
+  print(calls);
   for (const time of [
     NaN,
     Infinity,

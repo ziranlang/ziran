@@ -118,7 +118,9 @@ public class AutofillTest {
         Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
         View host = new View(activity);
         ZxAutofill bridge = new ZxAutofill(host, (id, value) -> {});
-        bridge.update(snapshot("0", "pass", "alice"), 2);
+        String[] revealed = snapshot("0", "pass", "alice");
+        revealed[14] = "text"; // Revealing a password keeps its secret semantics.
+        bridge.update(revealed, 2);
         java.lang.reflect.Constructor<AssistStructure.ViewNode> nodeConstructor =
             AssistStructure.ViewNode.class.getDeclaredConstructor();
         nodeConstructor.setAccessible(true);

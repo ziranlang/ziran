@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep display compiler flags scoped to view providers so headless data builds
+  do not query Xft, Pango or Cairo. Add a headless build and link evidence gate.
+
 - Cache only Android editor overlay geometry and skip empty surface updates.
   Check inline player End/Cancel routing while composing, moving and resizing.
 

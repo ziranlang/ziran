@@ -109,6 +109,9 @@ LUA_FRONTEND_FLAGS := $(COMPILER_FLAGS)
 TYPESCRIPT_FRONTEND_FLAGS := $(COMPILER_FLAGS)
 FRONTEND_MAKEFILES := $(FRONTEND_PACKAGES:%=src/compiler/frontends/%/frontend.mk)
 include $(FRONTEND_MAKEFILES)
+# Generated in the project cache and included by the frontend makefiles. Their
+# sources and headers reach the input list through COMPILER_SRCS instead.
+FRONTEND_DEPENDENCY_FILES := $(JAVA_FRONTEND_DEPENDENCIES) $(C99_FRONTEND_DEPENDENCIES) $(LUA_FRONTEND_DEPENDENCIES) $(PYTHON_FRONTEND_DEPENDENCIES) $(TYPESCRIPT_FRONTEND_DEPENDENCIES)
 FRONTEND_ARCHIVES := $(JAVA_FRONTEND_ARCHIVE) $(C99_FRONTEND_ARCHIVE) $(LUA_FRONTEND_ARCHIVE) $(PYTHON_FRONTEND_ARCHIVE) $(TYPESCRIPT_FRONTEND_ARCHIVE)
 FRONTEND_HOST_SRCS := src/compiler/frontends/java/parser.c $(C99_FRONTEND_SOURCES) $(LUA_FRONTEND_SOURCES) $(PYTHON_FRONTEND_SOURCES) $(TYPESCRIPT_FRONTEND_SOURCES)
 CLI_COMPILER_SRCS := $(filter-out $(FRONTEND_HOST_SRCS),$(COMPILER_SRCS))
@@ -143,7 +146,7 @@ ziran-compiler-mode:
 # same sources and flags so the publisher can check untracked dependencies.
 .PHONY: ziran-compiler-inputs
 ziran-compiler-inputs:
-	@printf 'ziran-compile: %s\n' $(MAKEFILE_LIST) tools/compiler-cache.py
+	@printf 'ziran-compile: %s\n' $(filter-out $(FRONTEND_DEPENDENCY_FILES),$(MAKEFILE_LIST)) tools/compiler-cache.py
 	@$(CC) $(COMPILER_FLAGS) -MM -MT ziran-compile $(COMPILER_SRCS) $(ZX_CORE)
 
 ZX_LAUNCH := src/zx/main.c src/zx/launch.c src/zx/execute.c $(ZX_CORE)

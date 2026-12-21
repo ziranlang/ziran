@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 263,
+  "library_entries": 264,
   "spec_groups": [
     "adapters",
     "capture_state",
@@ -36,26 +36,26 @@
     "runtime_ui",
     "services"
   ],
-  "example_entries": 247,
+  "example_entries": 248,
   "unexercised_entries": 16,
   "matrix": {
     "python": {
-      "passed": 247
+      "passed": 248
     },
     "ts": {
-      "passed": 247
+      "passed": 248
     },
     "js": {
-      "passed": 247
+      "passed": 248
     },
     "lua": {
-      "passed": 247
+      "passed": 248
     },
     "c99": {
-      "passed": 247
+      "passed": 248
     },
     "java": {
-      "passed": 247
+      "passed": 248
     }
   },
   "modules": [
@@ -23373,6 +23373,192 @@
         "nested.entries[0].name",
         "fixture(\"image-inputs.ts\", \"parse\", m.request('{\"op\":\"up\"}')).depth",
         "fixture(\"image-inputs.ts\", \"parse\", m.request('{\"op\":\"close\"}')).state"
+      ]
+    },
+    {
+      "module": "javascript/console",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_console/main.c",
+      "source_sha256": "315056a26d2b7c60846e116f1fcd283ef3d570088332738ada6de3cba09a5213",
+      "runner_entry": "examples/module-libraries/entries/javascript_console/main.c",
+      "module_sha256": "f21855b63577b16ad352484ba19b1432aacab2e166a8bf583167a7da46f712e5",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_console/main.c": "315056a26d2b7c60846e116f1fcd283ef3d570088332738ada6de3cba09a5213",
+        "examples/module-libraries/entries/javascript_console/binding.c": "11408a24a8f0733aadf65bdec86c6d2ed553dc953ec5326fc1affd1089b5e5c0",
+        "examples/module-libraries/entries/javascript_console/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/javascript-console.ts": "ce1c7a824e7c6e458ddd8eedd78017a842ca86d611efff4d4d936ad46a9b83bd"
+      },
+      "compiler_sha256": "406ed23fcbcef87e621f9a75ed8954b679111566c45c8ff87ff75a0ab59672f8",
+      "runner_sha256": "597181a49e197ab81b7c27999fd722c7ee3dd80da62253f1fdab93ac130d5cc9",
+      "prepared_fixture": {},
+      "seconds": 0.22,
+      "diagnostic": "",
+      "verified_at": "2026-12-21T21:44:37.532700+00:00",
+      "package": "ziran/javascript",
+      "entry": "console",
+      "module_source": "modules/javascript/console.c",
+      "assertions": 2,
+      "operations": [
+        "m.getConsole() == fixture(\"javascript-console.ts\", \"consoleNamespace\")",
+        "m.formatConsole(fixture(\"javascript-console.ts\", \"consoleInput\"))"
+      ]
+    },
+    {
+      "module": "javascript/console",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_console/Main.java",
+      "source_sha256": "247fb868043569fe89fe6011e183a920256a1273f4853610acf2b8f33df5d870",
+      "runner_entry": "examples/module-libraries/entries/javascript_console/Main.java",
+      "module_sha256": "f21855b63577b16ad352484ba19b1432aacab2e166a8bf583167a7da46f712e5",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_console/Main.java": "247fb868043569fe89fe6011e183a920256a1273f4853610acf2b8f33df5d870",
+        "examples/module-libraries/entries/javascript_console/binding.c": "11408a24a8f0733aadf65bdec86c6d2ed553dc953ec5326fc1affd1089b5e5c0",
+        "examples/module-libraries/entries/javascript_console/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/javascript-console.ts": "ce1c7a824e7c6e458ddd8eedd78017a842ca86d611efff4d4d936ad46a9b83bd"
+      },
+      "compiler_sha256": "406ed23fcbcef87e621f9a75ed8954b679111566c45c8ff87ff75a0ab59672f8",
+      "runner_sha256": "597181a49e197ab81b7c27999fd722c7ee3dd80da62253f1fdab93ac130d5cc9",
+      "prepared_fixture": {},
+      "seconds": 0.22,
+      "diagnostic": "",
+      "verified_at": "2026-12-21T21:44:37.533127+00:00",
+      "package": "ziran/javascript",
+      "entry": "console",
+      "module_source": "modules/javascript/console.c",
+      "assertions": 2,
+      "operations": [
+        "m.getConsole() == fixture(\"javascript-console.ts\", \"consoleNamespace\")",
+        "m.formatConsole(fixture(\"javascript-console.ts\", \"consoleInput\"))"
+      ]
+    },
+    {
+      "module": "javascript/console",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_console/main.js",
+      "source_sha256": "77116bff6ecb8b45ef2ffda49cf70e46c6254b00e2dc6398f9816c0b8b4a94df",
+      "runner_entry": "examples/module-libraries/entries/javascript_console/main.js",
+      "module_sha256": "f21855b63577b16ad352484ba19b1432aacab2e166a8bf583167a7da46f712e5",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_console/main.js": "77116bff6ecb8b45ef2ffda49cf70e46c6254b00e2dc6398f9816c0b8b4a94df",
+        "examples/module-libraries/entries/javascript_console/binding.c": "11408a24a8f0733aadf65bdec86c6d2ed553dc953ec5326fc1affd1089b5e5c0",
+        "examples/module-libraries/entries/javascript_console/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/javascript-console.ts": "ce1c7a824e7c6e458ddd8eedd78017a842ca86d611efff4d4d936ad46a9b83bd"
+      },
+      "compiler_sha256": "406ed23fcbcef87e621f9a75ed8954b679111566c45c8ff87ff75a0ab59672f8",
+      "runner_sha256": "597181a49e197ab81b7c27999fd722c7ee3dd80da62253f1fdab93ac130d5cc9",
+      "prepared_fixture": {},
+      "seconds": 0.171,
+      "diagnostic": "",
+      "verified_at": "2026-12-21T21:44:37.533281+00:00",
+      "package": "ziran/javascript",
+      "entry": "console",
+      "module_source": "modules/javascript/console.c",
+      "assertions": 2,
+      "operations": [
+        "m.getConsole() == fixture(\"javascript-console.ts\", \"consoleNamespace\")",
+        "m.formatConsole(fixture(\"javascript-console.ts\", \"consoleInput\"))"
+      ]
+    },
+    {
+      "module": "javascript/console",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_console/main.lua",
+      "source_sha256": "fc8088af32ee14cecf95c6a15aa6ce77a76ad8e7afcb63a98be2426236ba9351",
+      "runner_entry": "examples/module-libraries/entries/javascript_console/main.lua",
+      "module_sha256": "f21855b63577b16ad352484ba19b1432aacab2e166a8bf583167a7da46f712e5",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_console/main.lua": "fc8088af32ee14cecf95c6a15aa6ce77a76ad8e7afcb63a98be2426236ba9351",
+        "examples/module-libraries/entries/javascript_console/binding.c": "11408a24a8f0733aadf65bdec86c6d2ed553dc953ec5326fc1affd1089b5e5c0",
+        "examples/module-libraries/entries/javascript_console/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/javascript-console.ts": "ce1c7a824e7c6e458ddd8eedd78017a842ca86d611efff4d4d936ad46a9b83bd"
+      },
+      "compiler_sha256": "406ed23fcbcef87e621f9a75ed8954b679111566c45c8ff87ff75a0ab59672f8",
+      "runner_sha256": "597181a49e197ab81b7c27999fd722c7ee3dd80da62253f1fdab93ac130d5cc9",
+      "prepared_fixture": {},
+      "seconds": 0.675,
+      "diagnostic": "",
+      "verified_at": "2026-12-21T21:44:37.533424+00:00",
+      "package": "ziran/javascript",
+      "entry": "console",
+      "module_source": "modules/javascript/console.c",
+      "assertions": 2,
+      "operations": [
+        "m.getConsole() == fixture(\"javascript-console.ts\", \"consoleNamespace\")",
+        "m.formatConsole(fixture(\"javascript-console.ts\", \"consoleInput\"))"
+      ]
+    },
+    {
+      "module": "javascript/console",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_console/main.py",
+      "source_sha256": "979db116eb7c8c58df022e93d80a4ece85f9170fe9c9a299d2c1727f661c5980",
+      "runner_entry": "examples/module-libraries/entries/javascript_console/main.py",
+      "module_sha256": "f21855b63577b16ad352484ba19b1432aacab2e166a8bf583167a7da46f712e5",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_console/main.py": "979db116eb7c8c58df022e93d80a4ece85f9170fe9c9a299d2c1727f661c5980",
+        "examples/module-libraries/entries/javascript_console/binding.c": "11408a24a8f0733aadf65bdec86c6d2ed553dc953ec5326fc1affd1089b5e5c0",
+        "examples/module-libraries/entries/javascript_console/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/javascript-console.ts": "ce1c7a824e7c6e458ddd8eedd78017a842ca86d611efff4d4d936ad46a9b83bd"
+      },
+      "compiler_sha256": "406ed23fcbcef87e621f9a75ed8954b679111566c45c8ff87ff75a0ab59672f8",
+      "runner_sha256": "597181a49e197ab81b7c27999fd722c7ee3dd80da62253f1fdab93ac130d5cc9",
+      "prepared_fixture": {},
+      "seconds": 0.477,
+      "diagnostic": "",
+      "verified_at": "2026-12-21T21:44:37.533544+00:00",
+      "package": "ziran/javascript",
+      "entry": "console",
+      "module_source": "modules/javascript/console.c",
+      "assertions": 2,
+      "operations": [
+        "m.getConsole() == fixture(\"javascript-console.ts\", \"consoleNamespace\")",
+        "m.formatConsole(fixture(\"javascript-console.ts\", \"consoleInput\"))"
+      ]
+    },
+    {
+      "module": "javascript/console",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_console/main.ts",
+      "source_sha256": "c3b3a5dafb4ac209483b15947ff875d353ec60e56798e911eb5ce9c9873d57a5",
+      "runner_entry": "examples/module-libraries/entries/javascript_console/main.ts",
+      "module_sha256": "f21855b63577b16ad352484ba19b1432aacab2e166a8bf583167a7da46f712e5",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_console/main.ts": "c3b3a5dafb4ac209483b15947ff875d353ec60e56798e911eb5ce9c9873d57a5",
+        "examples/module-libraries/entries/javascript_console/binding.c": "11408a24a8f0733aadf65bdec86c6d2ed553dc953ec5326fc1affd1089b5e5c0",
+        "examples/module-libraries/entries/javascript_console/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/javascript-console.ts": "ce1c7a824e7c6e458ddd8eedd78017a842ca86d611efff4d4d936ad46a9b83bd"
+      },
+      "compiler_sha256": "406ed23fcbcef87e621f9a75ed8954b679111566c45c8ff87ff75a0ab59672f8",
+      "runner_sha256": "597181a49e197ab81b7c27999fd722c7ee3dd80da62253f1fdab93ac130d5cc9",
+      "prepared_fixture": {},
+      "seconds": 0.222,
+      "diagnostic": "",
+      "verified_at": "2026-12-21T21:44:37.533662+00:00",
+      "package": "ziran/javascript",
+      "entry": "console",
+      "module_source": "modules/javascript/console.c",
+      "assertions": 2,
+      "operations": [
+        "m.getConsole() == fixture(\"javascript-console.ts\", \"consoleNamespace\")",
+        "m.formatConsole(fixture(\"javascript-console.ts\", \"consoleInput\"))"
       ]
     },
     {
@@ -59304,20 +59490,9 @@
       ]
     }
   ],
-  "updated_at": "2026-12-21T21:05:08.480503+00:00",
+  "updated_at": "2026-12-21T21:44:37.543411+00:00",
   "refreshed_modules": [
-    "crypto/stream",
-    "desktop/desktop",
-    "mesh/backup",
-    "mesh/backup-online",
-    "mesh/backup-operation",
-    "mesh/entity",
-    "mesh/local",
-    "mesh/passphrase",
-    "mesh/record",
-    "mesh/revocation",
-    "mesh/seed",
-    "pdf/pdf"
+    "javascript/console"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

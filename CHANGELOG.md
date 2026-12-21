@@ -15,6 +15,12 @@
 - Accept only current ZX01 captures in the Shovey and GUI benchmarks. Compare
   toolchains through an explicit baseline SDK with recorded Git history.
 
+- Count all pinned Test262 files, language APIs and library members in coverage
+  rings. Unobserved entries and type-only runtime checks remain Untested.
+
+- Use the global `console` in JavaScript and TypeScript Hello World. Compare
+  `log`, `info`, `debug`, `warn` and `error` output against Node.js 22.23.5.
+
 - Add a remote headless-runner proof with recursive ELF dependency receipts,
   same-image output comparison and automatic cleanup. Reject hosts with display
   or input libraries before transferring runtime artifacts.

@@ -47,7 +47,7 @@ import "./preview.css";
 
 def collect(staging):
     inventory = json.loads((ROOT / 'tests/coverage/mui/inventory.json').read_text())
-    features = {item['id'] for item in inventory['features']}
+    features = {item['id'] for item in inventory['features'] if item['category'] == 'Components'}
     demos = {}
     used = set()
     imports = []

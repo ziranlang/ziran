@@ -68,7 +68,7 @@ export default (
 
 def build():
     inventory = json.loads((ROOT / 'tests/coverage/cui/inventory.json').read_text())
-    functions = {item['id']: item for item in inventory['features']}
+    functions = {item['id']: item for item in inventory['features'] if not item['id'].startswith('upstream/')}
     module = ROOT / 'modules/cui'
     bindings = (module / 'cui.d.ts').read_text()
     exported = set(re.findall(r'^export declare function (\w+)\(', bindings, re.M))

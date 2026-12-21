@@ -51,6 +51,16 @@ def verify_file(path, digest):
         raise SystemExit(f'Input changed since the measured run: {path}')
 
 
+def stage_game(scratch, work, expected):
+    # The scored copy already contains resolved links. Preserve their exact
+    # bytes and check the entire game before adding the phase instrumentation.
+    tree = work / 'shovey'
+    shutil.copytree(scratch / 'shovey', tree, ignore=shutil.ignore_patterns('build'))
+    if run.game_inputs(tree) != expected:
+        raise SystemExit('Game files changed since the measured run')
+    return tree
+
+
 def prepare(scratch, work, report):
     """Keep both original packages intact. Reuse their compiler and provider binaries."""
     compiler = scratch / 'ziran-compile'
@@ -77,12 +87,7 @@ def prepare(scratch, work, report):
     expected['program.so'] = zx['aot']['player_sha256']
     if files != expected:
         raise SystemExit('Runtime files changed since the measured run')
-    tree = work / 'shovey'
-    shutil.copytree(scratch / 'shovey', tree, ignore=shutil.ignore_patterns('build'))
-    game = {path.relative_to(tree).as_posix(): run.sha256(path)
-            for path in tree.rglob('*') if path.is_file()}
-    if game != inputs['game']:
-        raise SystemExit('Game files changed since the measured run')
+    tree = stage_game(scratch, work, inputs['game'])
     replay = tree / REPLAY
     replay.write_text(instrument(replay.read_text()))
     build = tree / 'build'

@@ -9,10 +9,12 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from unittest.mock import patch
 
 import capture
+import phases
 import run
 import verify
 
@@ -133,6 +135,62 @@ class EvidenceChecks(unittest.TestCase):
         rebuilt['files']['x'] = 'changed'
         with self.assertRaisesRegex(ValueError, 'inputs changed'):
             capture.unchanged(snapshot, rebuilt, allow_build=True)
+
+
+class ScratchLinks(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name)
+        app = root / 'workspace/waozi/shovey'
+        app.mkdir(parents=True)
+        self.enterContext(patch.object(run, 'APP', app))
+        (app / 'main.lua').write_text('return {}\n')
+        self.config = app / 'ziran.local.toml'
+        self.scratch = root / 'other/score'
+
+    def test_scored_and_phase_links_use_original_packages(self):
+        relative = '../../ziran/modules/lua'
+        lua = run.APP.parents[1] / 'ziran/modules/lua'
+        lua.mkdir(parents=True)
+        other = lua.parent / 'quoted "package"'
+        other.mkdir()
+        original = (f'[links]\n"ziran/lua" = "{relative}"\n'
+                    f'"test/absolute" = {json.dumps(str(other))}\n')
+        self.config.write_text(original)
+        scored = run.stage_scratch(self.scratch)
+        inputs = run.game_inputs(scored)
+        phase = phases.stage_game(self.scratch, self.scratch / 'phases', inputs)
+        self.assertEqual(self.config.read_text(), original)
+        for tree in (scored, phase):
+            config = tree / self.config.name
+            links = tomllib.loads(config.read_text())['links']
+            self.assertEqual(links, {'ziran/lua': str(lua), 'test/absolute': str(other)})
+            self.assertEqual(run.sha256(config), inputs[self.config.name])
+        self.assertNotIn(str(run.APP.parents[1]), json.dumps(inputs))
+        (scored / self.config.name).write_text(original)
+        with self.assertRaisesRegex(SystemExit, 'Game files changed'):
+            phases.stage_game(self.scratch, self.scratch / 'changed', inputs)
+
+    def test_missing_original_link_cannot_use_scratch_neighbor(self):
+        self.config.write_text('[links]\n"ziran/lua" = "../lua"\n')
+        (self.scratch / 'lua').mkdir(parents=True)
+        with self.assertRaises(FileNotFoundError):
+            run.stage_scratch(self.scratch)
+
+    def test_no_link_file_is_created_for_unlinked_project(self):
+        scored = run.stage_scratch(self.scratch)
+        self.assertNotIn(self.config.name, run.game_inputs(scored))
+
+    def test_profile_keeps_private_package_paths_out_of_report(self):
+        modules = [str(run.APP / 'private/lua.c'), '../../private/app.c',
+                   'game/puzzle/rules.lua', 'package://ziran/love/love.c']
+        info = {'modules': [{'id': name} for name in modules],
+                'functionTable': [{'module': i, 'name': 'read'} for i in range(len(modules))]}
+        counts = {str(i): (0, 10 - i) for i in range(len(modules))}
+        with patch.object(subprocess, 'check_output', return_value=json.dumps(info)):
+            rows = run.top_functions('game.zx', counts, 'compiler')
+        self.assertEqual([row['module'] for row in rows], ['lua.c', 'app.c', *modules[2:]])
 
 
 if __name__ == '__main__':

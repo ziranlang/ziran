@@ -35,6 +35,10 @@ def snapshot():
                       for name in (*packages, 'ziran/lua') if name.startswith('ziran/')})
     lua = root / 'modules/lua/lua.c'
     files[str(lua)] = run.sha256(lua)
+    # The ignored local link map selects the packages copied into the capture.
+    links = app / 'ziran.local.toml'
+    if links.is_file():
+        files[str(links)] = run.sha256(links)
     for repo in [root, app, *modules]:
         if not (repo / '.git').exists():
             continue

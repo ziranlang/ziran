@@ -33,6 +33,7 @@ import sys
 import tempfile
 import threading
 import time
+import tomllib
 import zipfile
 
 HERE = Path(__file__).resolve().parent
@@ -130,6 +131,32 @@ def luajit_headers():
                                         if Path(p).is_file()}}
 
 
+def relocate_links(tree):
+    """Resolve the copied project's links once, before either scratch build."""
+    config = tree / "ziran.local.toml"
+    if not config.exists():
+        return
+    links = tomllib.loads(config.read_text(encoding="utf-8")).get("links", {})
+    if not links:
+        return
+    # The compiler resolves relative links against the project root. Both the
+    # scored copy and its nested phase copy must point at the original packages.
+    lines = ["[links]"]
+    for name, target in links.items():
+        directory = (APP / target).resolve(strict=True)
+        if not directory.is_dir():
+            raise NotADirectoryError(directory)
+        lines.append(f"{json.dumps(name)} = {json.dumps(str(directory), ensure_ascii=False)}")
+    config.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def game_inputs(tree):
+    """Record relative names and hashes only, including the private link file."""
+    return {path.relative_to(tree).as_posix(): sha256(path)
+            for path in sorted(tree.rglob("*"))
+            if path.is_file() and "build" not in path.relative_to(tree).parts}
+
+
 def stage_scratch(scratch):
     """Copy the current app tree and wrap its real entry with bench hooks."""
     tree = scratch / "shovey"
@@ -144,7 +171,7 @@ def stage_scratch(scratch):
         return skipped & set(names)
 
     shutil.copytree(APP, scratch / "shovey", ignore=ignore)
-    tree = scratch / "shovey"
+    relocate_links(tree)
     shutil.copytree(BENCH, tree / "bench")
     original = (tree / "main.lua").read_text()
     (tree / "main.lua").write_text(
@@ -629,7 +656,11 @@ def top_functions(image, counts, compiler):
         if not index.isdecimal() or int(index) >= len(functions):
             raise SystemExit(f"Unknown profile function ID {index}")
         fn = functions[int(index)]
-        ranked.append({"id": int(index), "module": info["modules"][fn["module"]]["id"],
+        module = info["modules"][fn["module"]]["id"]
+        # External source IDs may include private checkout directories.
+        if module.startswith(("/", "../")):
+            module = Path(module).name
+        ranked.append({"id": int(index), "module": module,
                        "name": fn["name"], "entries": interpreted + compiled})
     return sorted(ranked, key=lambda row: (-row["entries"], row["id"]))[:10]
 
@@ -854,9 +885,7 @@ def benchmark(options, version, aot, scratch_root, headers=None):
     build_providers(tree, compiler)
     love_package = build_love_package(tree)
     inputs = {
-        "game": {path.relative_to(tree).as_posix(): sha256(path)
-                 for path in sorted(tree.rglob("*"))
-                 if path.is_file() and "build" not in path.relative_to(tree).parts},
+        "game": game_inputs(tree),
         "harness": {path.relative_to(HERE.parent).as_posix(): sha256(path)
                     for path in sorted(HERE.rglob("*"))
                     if path.is_file() and "__pycache__" not in path.parts},

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep Shovey’s local packages fixed across the scored and instrumented
+  benchmark runs. Omit private checkout paths from the function profile.
+
 - Delete the runtime's JSON parser and writer. Native hosts, the DOM fetch and
   module readers and the app protocol use the json module's host codec, and
   C99 programs lower JSON calls to the module.

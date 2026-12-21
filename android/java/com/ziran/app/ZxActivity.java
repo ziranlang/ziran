@@ -2188,26 +2188,32 @@ public class ZxActivity extends ResultActivity {
         private final Path overlays = new Path();
         private final Region overlayHits = new Region();
         private float overlayScaleX, overlayScaleY;
-        private String[] overlayLayout;
+        private String[] overlayLayout = new String[0];
 
         // EditText and the GPU surface are siblings. Cut higher scene surfaces
         // out of the editor in window coordinates, before its own transform.
         // Use the same rounded paths for touch routing, including the corners.
         void setOverlays(String[] input) {
+            int count = Math.max(0, input.length - EDITOR_FIELDS);
+            // Most frames have no upper surface. Skip viewport work and paths.
+            if (count == 0 && overlayLayout.length == 0)
+                return;
             int width = view.getWidth(), height = view.getHeight();
             float sx =
                 width > 0 ? (float) width / SceneViewport.extent(width, scale) : scale;
             float sy = height > 0 ? (float) height / SceneViewport.extent(height, scale)
                                   : scale;
-            if (overlayLayout != null && input.length == overlayLayout.length
-                && overlayScaleX == sx && overlayScaleY == sy) {
-                int i = EDITOR_FIELDS;
-                while (i < input.length && input[i].equals(overlayLayout[i]))
+            if (count == overlayLayout.length && overlayScaleX == sx
+                && overlayScaleY == sy) {
+                int i = 0;
+                while (i < count && input[EDITOR_FIELDS + i].equals(overlayLayout[i]))
                     i++;
-                if (i == input.length)
+                if (i == count)
                     return;
             }
-            overlayLayout = input;
+            // Do not retain the large text/IME snapshot with the geometry.
+            overlayLayout =
+                java.util.Arrays.copyOfRange(input, EDITOR_FIELDS, input.length);
             overlayScaleX = sx;
             overlayScaleY = sy;
             overlays.rewind();

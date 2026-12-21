@@ -124,13 +124,17 @@ public class LongEditorTest {
 
     private void tap(int x, int y) {
         for (int action : new int[] {MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
-            MotionEvent e = MotionEvent.obtain(100, 120, action, x, y, 0);
-            e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
-            try {
-                assertTrue(host.box.dispatchTouchEvent(e));
-            } finally {
-                e.recycle();
-            }
+            touch(action, x, y);
+        }
+    }
+
+    private void touch(int action, int x, int y) {
+        MotionEvent e = MotionEvent.obtain(100, 120, action, x, y, 0);
+        e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+        try {
+            assertTrue(host.box.dispatchTouchEvent(e));
+        } finally {
+            e.recycle();
         }
     }
 
@@ -189,6 +193,113 @@ public class LongEditorTest {
         ime.commitText("X", 1);
         assertEquals(draft.substring(0, MID + 1) + "X" + draft.substring(MID + 4),
             editor.getText().toString());
+    }
+
+    @Test
+    public void overlayCacheRetainsOnlyGeometryAndSkipsEmptyFrames() {
+        Object layer = getField(host, "editorLayer");
+        String[] empty = getField(layer, "overlayLayout");
+        assertEquals(0, empty.length);
+        overlayFrame(overlays(PASTE, ""), revision());
+        assertSame(empty, getField(layer, "overlayLayout"));
+        overlayFrame(overlays(PASTE, "", PANEL), revision());
+        String[] geometry = getField(layer, "overlayLayout");
+        assertArrayEquals(new String[] {PANEL}, geometry);
+        assertTrue(ime.commitText("new draft", 1));
+        overlayFrame(overlays(editor.getText().toString(), "", PANEL), revision());
+        assertSame(geometry, getField(layer, "overlayLayout"));
+        overlayFrame(overlays(PASTE, ""), revision());
+        String[] cleared = getField(layer, "overlayLayout");
+        assertEquals(0, cleared.length);
+        overlayFrame(overlays(PASTE, ""), revision());
+        assertSame(cleared, getField(layer, "overlayLayout"));
+    }
+
+    @Test
+    public void inlineEndConfirmationReceivesTouchesWhileTypingMovingAndResizing() {
+        sceneReceiver();
+        View scene = host.box.getChildAt(0);
+        int[] ends = {0}, cancels = {0};
+        // Breeze replaces the runner with an inline alertdialog inside the
+        // persistent popover. The JNI scene receiver owns both its buttons.
+        Rect end = new Rect(), cancel = new Rect();
+        scene.setOnTouchListener((v, event) -> {
+            delivered++;
+            if (event.getActionMasked() == MotionEvent.ACTION_UP) {
+                int x = (int) event.getX(), y = (int) event.getY();
+                if (end.contains(x, y))
+                    ends[0]++;
+                if (cancel.contains(x, y))
+                    cancels[0]++;
+            }
+            return true;
+        });
+        assertTrue(ime.setSelection(MID, MID));
+        int stale = revision();
+        assertTrue(ime.setComposingText("newest diary", 1));
+        String draft = editor.getText().toString();
+        int caret = editor.getSelectionEnd();
+        // Initial confirmation, dragged confirmation, resized confirmation.
+        for (Rect panel : new Rect[] {new Rect(40, 40, 160, 140),
+                 new Rect(210, 40, 330, 140), new Rect(180, 20, 350, 170)}) {
+            String geometry = panel.left + "," + panel.top + "," + panel.width() + ","
+                + panel.height() + ",0,0,0,0,0,0,0,0,1,0,0,0,1,0";
+            end.set(panel.left + 10, panel.bottom - 35, panel.right - 10,
+                panel.bottom - 10);
+            cancel.set(
+                panel.left + 10, panel.top + 10, panel.right - 10, panel.top + 35);
+            overlayFrame(overlays(PASTE, "", geometry), stale);
+            assertEquals(Color.GREEN, pixel(end.centerX(), end.centerY()));
+            assertEquals(Color.GREEN, pixel(cancel.centerX(), cancel.centerY()));
+            int before = ends[0];
+            tap(end.centerX(), end.centerY());
+            assertEquals(before + 1, ends[0]);
+            before = cancels[0];
+            tap(cancel.centerX(), cancel.centerY());
+            assertEquals(before + 1, cancels[0]);
+            assertEquals(draft, editor.getText().toString());
+            assertEquals(caret, editor.getSelectionEnd());
+            assertEquals(
+                MID, BaseInputConnection.getComposingSpanStart(editor.getText()));
+        }
+        // The old location and dismissed confirmation return to EditText.
+        assertEquals(Color.RED, pixel(100, 100));
+        int before = delivered;
+        tap(100, 100);
+        assertEquals(before, delivered);
+        overlayFrame(overlays(draft, ""), revision());
+        assertEquals(Color.RED, pixel(end.centerX(), end.centerY()));
+        tap(end.centerX(), end.centerY());
+        assertEquals(before, delivered);
+        assertEquals(3, ends[0]);
+        assertEquals(3, cancels[0]);
+    }
+
+    @Test
+    public void playerDragRetainsTouchOwnershipAcrossMovedAndResizedCutouts() {
+        sceneReceiver();
+        overlayFrame(overlays(PASTE, "", PANEL), revision());
+        assertTrue(ime.setSelection(MID, MID));
+        assertTrue(ime.setComposingText("draft", 1));
+        String draft = editor.getText().toString();
+        int caret = editor.getSelectionEnd();
+        touch(MotionEvent.ACTION_DOWN, 100, 90);
+        assertEquals(1, delivered);
+        String moved = PANEL.replace("1,0,0,0,1,0", "1,0,170,0,1,0");
+        overlayFrame(overlays(draft, "", moved), revision());
+        // Composing glyphs/selection can cover the editor's red background.
+        assertNotEquals(Color.GREEN, pixel(100, 90));
+        assertEquals(Color.GREEN, pixel(270, 90));
+        touch(MotionEvent.ACTION_MOVE, 270, 90);
+        overlayFrame(
+            overlays(draft, "", moved.replace("120,100", "150,120")), revision());
+        assertEquals(Color.GREEN, pixel(340, 90));
+        // Still deliver UP to the original scene target, even outside the
+        // latest cutout. EditText must not adopt the middle of a scene drag.
+        touch(MotionEvent.ACTION_UP, 100, 90);
+        assertEquals(3, delivered);
+        assertEquals(draft, editor.getText().toString());
+        assertEquals(caret, editor.getSelectionEnd());
     }
 
     // Control runtime delivery independently from the framework input connection.

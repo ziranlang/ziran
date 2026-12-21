@@ -54,7 +54,7 @@ int main(void) {
   android_input_end(&timing);
   uint64_t first = android_input_capture(&timing);
   assert(first == 1);
-  android_input_submit(first);
+  android_input_submit(first, android_input_now());
   uint64_t start = android_input_now();
   uint64_t end = android_input_now();
   android_input_swap(first, start, end, 1);
@@ -62,13 +62,13 @@ int main(void) {
    * stay distinct; dropping the second cannot erase the first success. */
   uint64_t second = android_input_capture(&timing);
   assert(second == 2);
-  android_input_submit(second);
-  android_input_drop(second);
+  android_input_submit(second, android_input_now());
+  android_input_drop(second, android_input_now());
   uint64_t before = tick;
   android_input_publish(&timing); /* Unrelated update clears event ownership. */
   assert(android_input_capture(&timing) == 0);
-  android_input_submit(0);
-  android_input_drop(0);
+  android_input_submit(0, 0);
+  android_input_drop(0, 0);
   assert(before == tick);
   return 0;
 }
@@ -84,8 +84,8 @@ int main(void) {
   android_input_publish(effect());
   android_input_end(effect());
   int frame = android_input_capture(effect());
-  android_input_submit(effect());
-  android_input_drop(effect());
+  android_input_submit(effect(), effect());
+  android_input_drop(effect(), effect());
   android_input_swap(effect(), effect(), effect(), effect());
   /* Mention effect's address without calling it so -Werror also proves no
    * timing macro evaluated an argument in this ordinary build. */

@@ -45,6 +45,15 @@ Sections use constant names, allocate no per-frame Java objects and close in
 `Trace.isEnabled()` first. Earlier supported Android versions use the platform's
 trace enablement handling.
 
+For input-to-swap correlation, use a development APK built with
+`ZIRAN_ANDROID_INPUT_TIMING=1` and the
+[input timing collector](../tests/benchmarks/platform-runners/input-latency.md).
+The independent `ZX_INPUT` records carry gesture-up uptime, dispatch boundaries,
+publication/capture identity, queue supersession and EGL swap boundaries.
+The collector joins IDs, bounds clock conversion and retains incomplete inputs.
+This does not measure scanout, Android editor touches or IME delivery. Normal
+builds compile out the Java timing branch and native correlation work.
+
 For an actual device investigation, resolve the device and foreground package
 through the managed device inventory first. Record package version, installed
 APK/source identity, Android version, process ID and the active exercise. A

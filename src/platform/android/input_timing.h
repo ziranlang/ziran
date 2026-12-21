@@ -68,19 +68,17 @@ static inline uint64_t android_input_capture(AndroidInputTiming *timing) {
   return frame;
 }
 
-static inline void android_input_submit(uint64_t frame) {
+static inline void android_input_submit(uint64_t frame, uint64_t stamp) {
   if (frame) {
-    uint64_t now = android_input_now();
     __android_log_print(ANDROID_LOG_INFO, "ZX_INPUT",
-                        "ZX_INPUT\t1\tsubmit\t%" PRIu64 "\t%" PRIu64, frame, now);
+                        "ZX_INPUT\t1\tsubmit\t%" PRIu64 "\t%" PRIu64, frame, stamp);
   }
 }
 
-static inline void android_input_drop(uint64_t frame) {
+static inline void android_input_drop(uint64_t frame, uint64_t stamp) {
   if (frame) {
-    uint64_t now = android_input_now();
     __android_log_print(ANDROID_LOG_INFO, "ZX_INPUT",
-                        "ZX_INPUT\t1\tdrop\t%" PRIu64 "\t%" PRIu64, frame, now);
+                        "ZX_INPUT\t1\tdrop\t%" PRIu64 "\t%" PRIu64, frame, stamp);
   }
 }
 

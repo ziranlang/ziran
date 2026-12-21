@@ -20,6 +20,11 @@ cp android/gplay/*.gradle "$project/"
 cp -R android/res/. "$project/src/main/res/"
 if [ -n "$res" ]; then cp -R "$res"/. "$project/src/main/res/"; fi
 cp -R android/java/. "$project/src/main/java/"
+if [ "${ZIRAN_ANDROID_INPUT_TIMING:-0}" = 1 ]; then
+    sed 's/ENABLED = false/ENABLED = true/' \
+        android/java/com/ziran/app/InputTiming.java \
+        >"$project/src/main/java/com/ziran/app/InputTiming.java"
+fi
 node --input-type=module - "$build/services.java" "$project/src/main/java" <<'JS'
 import fs from 'node:fs';
 import path from 'node:path';

@@ -1,9 +1,17 @@
 # Android input timing
 
-Implementation status: the native timing helper and offline collector have
-focused desktop coverage. Activity, scene publication and GPU queue integration
-await the shared Android source-read hold. No device latency has been measured
-with this path. The existing `ZX_FRAME` format remains independent.
+Build a development APK with `ZIRAN_ANDROID_INPUT_TIMING=1` to enable the
+Activity, checked-runtime publication and GPU queue diagnostic. The helper,
+collector and production integration have focused desktop coverage. No device
+latency has been measured with this path. The existing `ZX_FRAME` format remains
+independent and may be enabled separately.
+
+This path samples `SceneView` gesture-up delivery, including the native tap
+used by Breeze's End button. It does not sample touches intercepted by Android
+text editors or key/IME delivery. Identify the exercised control and gesture
+in each report. The receive bridge is taken before posting to the runtime;
+event-to-receive includes Android delivery and UI-thread processing before
+that point, rather than being a pure Android scheduler interval.
 
 The diagnostic measures input event uptime through the successful EGL swap
 return for the resulting captured scene. Swap return is a submission boundary;
@@ -46,11 +54,18 @@ scene is captured. The existing single runtime owner guarantees capture and
 submission occur after the dispatch return stamp. Cross-thread log output
 order is irrelevant; the collector joins embedded IDs and stamps.
 
-The native helper's default `ZIRAN_ANDROID_INPUT_TIMING=0` removes its types,
-clocks, log calls and argument evaluation. The opt-in producer integration
-must also compile out Java clock reads, token allocations and native timing
-calls, plus GPU correlation fields and queue work. The helper check alone is
-not evidence that those integration requirements have been met.
+The default `ZIRAN_ANDROID_INPUT_TIMING=0` removes the native helper's types,
+clocks, log calls and argument evaluation, and GPU correlation fields/work.
+The Activity branch uses a compile-time Java constant, removing clock reads,
+wrapper allocations and native timing calls. The APK build generates a
+constant-enabled `InputTiming.java` only when explicitly requested. Both
+direct/fdroid and gplay source staging use the same constant switch.
+
+The submission stamp is taken on entering the GPU handoff, before its lifecycle
+and queue locks. The drop stamp is taken while replacing the pending entry;
+submit/drop logs are emitted after releasing those locks. Swap stamps bracket
+the EGL call, and logging follows the measured interval. These diagnostics
+still perturb instrumented executions; keep them separate from normal builds.
 
 ## Clocks and bounds
 
@@ -116,6 +131,7 @@ and exit unsuccessfully. Synthetic tests are not measurements of phone speed.
 
 ```sh
 python3 tests/android/input-timing.py
+python3 tests/android/input-timing-production.py
 ```
 
 The test compiles the actual native helper with timing enabled and disabled,
@@ -124,3 +140,15 @@ for repeated captures and queue supersession, and checks the disabled binary
 has no timing clock/log references or evaluated timing arguments. Independent
 parser cases exercise cross-thread output order, missing stages, failed swaps,
 clock sampling preemption, duplicate/malformed records and record limits.
+
+The production check uses real JNI begin/end and `platform_apply` bodies and
+the real GPU submit/draw bodies on the shared executor. A condition gate
+replaces physical presentation and verifies that two successful scene IDs and
+one superseded ID reach the collector correctly. Error-checking queue locks
+verify the logger is called after their release. It compiles actual Android
+provider C to optimized LLVM IR for ARMv7 and ARM64 at API 21, comparing disabled
+IR with the pre-instrumentation implementation (only assertion source-line
+constants are normalized). It compiles the full Java Activity in both modes
+and checks bytecode for absent/present timing calls. A wrapper test verifies
+that dispatch remains deferred, end runs on exceptions and the original
+exception is preserved. No shared compiler or APK build is involved.

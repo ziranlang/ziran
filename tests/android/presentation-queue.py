@@ -24,6 +24,7 @@ def function(source, signature):
 
 HARNESS = r"""
 #include "runtime/threading.h"
+#include "platform/android/input_timing.h"
 #include <assert.h>
 #include <pthread.h>
 #include <stdio.h>

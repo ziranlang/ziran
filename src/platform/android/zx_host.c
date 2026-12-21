@@ -73,6 +73,9 @@ void android_scene3d_capture_reset(void) __attribute__((weak));
 static jmethodID shadow;
 static ZxRuntime machine;
 static pthread_t runtime_owner;
+#if ZIRAN_ANDROID_INPUT_TIMING
+static AndroidInputTiming input_timing;
+#endif
 
 static void assert_runtime_owner(void) {
   assert(pthread_equal(pthread_self(), runtime_owner));
@@ -331,6 +334,7 @@ int platform_open(const App *app) {
 int platform_apply(const App *app) {
   scene = app;
   scene_generation++;
+  android_input_publish(&input_timing);
   return 0;
 }
 
@@ -1025,6 +1029,26 @@ Java_com_ziran_app_ZxActivity_runtimeFrameDeadline(JNIEnv *env, jobject self) {
   jni = env;
   return wake_pending ? 0 : zx_ui_frame_deadline_delay();
 }
+
+#if ZIRAN_ANDROID_INPUT_TIMING
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeInputTimingBegin(
+    JNIEnv *env, jobject self, jlong id, jlong event_ms, jlong received_ms,
+    jlong before, jlong after) {
+  assert_runtime_owner();
+  (void)env;
+  (void)self;
+  android_input_begin(&input_timing, (uint64_t)id, (uint64_t)event_ms,
+                      (uint64_t)received_ms, (uint64_t)before, (uint64_t)after);
+}
+
+JNIEXPORT void JNICALL
+Java_com_ziran_app_ZxActivity_runtimeInputTimingEnd(JNIEnv *env, jobject self) {
+  assert_runtime_owner();
+  (void)env;
+  (void)self;
+  android_input_end(&input_timing);
+}
+#endif
 
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeTap(JNIEnv *env,
                                                                 jobject self, jint x,
@@ -3148,7 +3172,11 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeGpuCapture(JNIEnv *en
     }
     return -1;
   }
+#if ZIRAN_ANDROID_INPUT_TIMING
+  android_gpu_submit(frame, android_input_capture(&input_timing));
+#else
   android_gpu_submit(frame);
+#endif
   prepare_pages(env, 0);
   if (page_preloads.count && !(*env)->ExceptionCheck(env)) {
     prepare_page_preloads(env);

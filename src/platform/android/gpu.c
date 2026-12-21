@@ -17,6 +17,9 @@ static struct {
   pthread_mutex_t life, lock;
   ZxExecutor *executor;
   GpuScene *pending, *current;
+#if ZIRAN_ANDROID_INPUT_TIMING
+  uint64_t pending_input, current_input;
+#endif
   int queued;
   ANativeWindow *window;
   EGLDisplay display;
@@ -201,11 +204,21 @@ static int present(int force) {
     return 1;
   }
   int rect[4];
+#if ZIRAN_ANDROID_INPUT_TIMING
+  uint64_t input_swap_start = gpu.current_input ? android_input_now() : 0;
+#endif
   EGLBoolean shown =
       gpu.swap_damage && gpu_renderer_damage(gpu.renderer, rect)
           ? gpu.swap_damage(gpu.display, gpu.surface,
                             (const EGLint[]){rect[0], rect[1], rect[2], rect[3]}, 1)
           : eglSwapBuffers(gpu.display, gpu.surface);
+#if ZIRAN_ANDROID_INPUT_TIMING
+  uint64_t input_swap_end = gpu.current_input ? android_input_now() : 0;
+#endif
+#if ZIRAN_ANDROID_INPUT_TIMING
+  android_input_swap(gpu.current_input, input_swap_start, input_swap_end,
+                     shown ? 1 : -1);
+#endif
   if (shown) {
     pthread_mutex_lock(&gpu.lock);
     gpu.presented_width = width;
@@ -231,6 +244,10 @@ static void draw(void *unused) {
   (void)unused;
   pthread_mutex_lock(&gpu.lock);
   GpuScene *next = gpu.pending;
+#if ZIRAN_ANDROID_INPUT_TIMING
+  uint64_t next_input = gpu.pending_input;
+  gpu.pending_input = 0;
+#endif
   gpu.pending = NULL;
   gpu.queued = 0;
   pthread_mutex_unlock(&gpu.lock);
@@ -240,6 +257,9 @@ static void draw(void *unused) {
   }
   GpuScene *old = gpu.current;
   gpu.current = next;
+#if ZIRAN_ANDROID_INPUT_TIMING
+  gpu.current_input = next_input;
+#endif
   if (!present(0) && gpu.renderer) {
     gpu_renderer_forget(gpu.renderer);
   }
@@ -263,6 +283,9 @@ static void close_all(void *unused) {
   destroy_context(0);
   gpu_scene_destroy(gpu.current);
   gpu.current = NULL;
+#if ZIRAN_ANDROID_INPUT_TIMING
+  gpu.current_input = 0;
+#endif
 }
 
 static ZxExecutor *executor(void) {
@@ -290,11 +313,24 @@ void android_gpu_surface(JNIEnv *env, jobject surface) {
   pthread_mutex_unlock(&gpu.life);
 }
 
-void android_gpu_submit(GpuScene *scene) {
+void android_gpu_submit(GpuScene *scene
+#if ZIRAN_ANDROID_INPUT_TIMING
+                        ,
+                        uint64_t input_frame
+#endif
+) {
+#if ZIRAN_ANDROID_INPUT_TIMING
+  uint64_t submitted = input_frame ? android_input_now() : 0;
+#endif
   pthread_mutex_lock(&gpu.life);
   ZxExecutor *render = executor();
   pthread_mutex_lock(&gpu.lock);
   GpuScene *old = gpu.pending;
+#if ZIRAN_ANDROID_INPUT_TIMING
+  uint64_t old_input = gpu.pending_input;
+  uint64_t dropped = old_input ? android_input_now() : 0;
+  gpu.pending_input = input_frame;
+#endif
   gpu.pending = scene;
   int queued = gpu.queued;
   gpu.queued = 1;
@@ -304,6 +340,8 @@ void android_gpu_submit(GpuScene *scene) {
     fail("render executor rejected a frame");
   }
   pthread_mutex_unlock(&gpu.life);
+  android_input_submit(input_frame, submitted);
+  android_input_drop(old_input, dropped);
 }
 
 int android_gpu_presented(int width, int height) {
@@ -325,6 +363,12 @@ void android_gpu_stop(void) {
   }
   gpu_scene_destroy(gpu.pending);
   gpu.pending = NULL;
+#if ZIRAN_ANDROID_INPUT_TIMING
+  uint64_t old_input = gpu.pending_input;
+  uint64_t dropped = old_input ? android_input_now() : 0;
+  gpu.pending_input = 0;
+#endif
   gpu.queued = 0;
   pthread_mutex_unlock(&gpu.life);
+  android_input_drop(old_input, dropped);
 }

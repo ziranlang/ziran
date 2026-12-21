@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Preserve the resolved type of a promise through ZX01 exports, imports and
+  generated declarations. Check the same descriptors in the SDK, standalone
+  reader and browser, and regenerate the matching reference and print editions.
+- Reduce work on Lua table reads while preserving indexing and error behavior.
+
 - Keep Lua 5.1 function names in argument errors for tail calls and
   parenthesized calls. Report failed table calls at the correct field.
   Negate proven Boolean expressions directly in ZX01.

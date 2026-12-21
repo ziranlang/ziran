@@ -1,108 +1,155 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+const script = fileURLToPath(import.meta.url);
+// The limit for each tool call, as when the batch ran them one at a time.
+const timeout = 600000;
+
+type Optimization = "-O0" | "-O2";
 
 // Give each image a private copy of the compiled host and its global bindings.
 // Every invocation still starts a separate process and calls exactly one entry.
+// The build runs in a child process, so this call stays synchronous while up
+// to buildJobs() images compile at once.
 export function nativeBatch(
   images: string[],
   directory: string,
-  optimization: "-O0" | "-O2" = "-O2"
+  optimization: Optimization = "-O2"
 ) {
-  function command(executable: string, args: string[]) {
-    const result = spawnSync(executable, args, {
+  // The check below then proves that this build linked the executable.
+  const binary = path.join(directory, "lua-native");
+  fs.rmSync(binary, { force: true });
+  const result = spawnSync(
+    process.execPath,
+    ["--disable-warning=ExperimentalWarning", script, directory, optimization],
+    {
       cwd: root,
+      input: JSON.stringify(images),
       encoding: "utf8",
-      timeout: 600000,
-      maxBuffer: 16 * 1024 * 1024
-    });
-    if (result.error || result.status !== 0) {
-      throw (
-        result.error ??
-        Error(result.stderr || `native batch build exited ${result.status}`)
-      );
+      maxBuffer: 64 * 1024 * 1024
     }
-    return result.stdout;
-  }
-  const descriptor = JSON.parse(
-    fs.readFileSync(path.join(root, "src/zx/lua/native.json"), "utf8")
   );
+  if (result.error || result.status !== 0) {
+    throw (
+      result.error ??
+      Error(result.stderr || `native batch build exited ${result.status}`)
+    );
+  }
+  if (!fs.existsSync(binary)) {
+    throw Error("native batch build produced no executable");
+  }
+  if (process.env.ZIRAN_BUILD_TIMINGS === "1") {
+    process.stderr.write(result.stderr);
+  }
+  return binary;
+}
+
+// The native object cache's limit (worker_limit in tools/compiler-cache.py):
+// at most four, and never more than the usable CPUs, ZIRAN_BUILD_JOBS or an
+// explicit make -jN.
+export function buildJobs(environment: NodeJS.ProcessEnv = process.env) {
+  let jobs = Math.min(4, os.availableParallelism());
+  const setting = environment.ZIRAN_BUILD_JOBS;
+  if (setting !== undefined) {
+    if (!/^[1-9][0-9]*$/.test(setting)) {
+      throw Error("ZIRAN_BUILD_JOBS must be a positive integer");
+    }
+    jobs = Math.min(jobs, Number(setting));
+  }
+  for (const flag of (environment.MAKEFLAGS ?? "").split(/\s+/)) {
+    const match = /^(?:-j|--jobs=)([1-9][0-9]*)$/.exec(flag);
+    if (match) {
+      jobs = Math.min(jobs, Number(match[1]));
+    }
+  }
+  return jobs;
+}
+
+function run(executable: string, args: string[]) {
+  return new Promise<string>((resolve, reject) => {
+    const child = spawn(executable, args, {
+      cwd: root,
+      timeout,
+      stdio: ["ignore", "ignore", "pipe"]
+    });
+    const errors: Buffer[] = [];
+    child.stderr.on("data", (chunk: Buffer) => errors.push(chunk));
+    child.on("error", reject);
+    child.on("close", (status, signal) => {
+      const stderr = Buffer.concat(errors).toString("utf8");
+      if (status === 0) {
+        resolve(stderr);
+      } else {
+        reject(
+          Error(
+            stderr ||
+              (signal
+                ? `native batch build stopped ${executable} with ${signal}`
+                : `native batch build exited ${status}`)
+          )
+        );
+      }
+    });
+  });
+}
+
+// Start tasks in index order, at most `jobs` at once. After a failure no new
+// task starts. Every earlier task has started by then, so once the running
+// ones finish, the first failure in index order is the one a sequential build
+// would have reported.
+async function inOrder(
+  count: number,
+  jobs: number,
+  task: (index: number) => Promise<void>
+) {
+  const failures = new Map<number, unknown>();
+  let next = 0;
+  async function worker() {
+    while (next < count && !failures.size) {
+      const index = next++;
+      try {
+        await task(index);
+      } catch (error) {
+        failures.set(index, error);
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(jobs, count) }, worker));
+  if (failures.size) {
+    throw failures.get(Math.min(...failures.keys()));
+  }
+}
+
+function registration(file: string, name: string) {
+  const descriptor = JSON.parse(fs.readFileSync(path.join(root, file), "utf8"));
   if (!/^[A-Za-z_]\w*$/.test(descriptor.register)) {
-    throw Error("invalid Lua native registration function");
+    throw Error(`invalid ${name} native registration function`);
   }
+  return descriptor;
+}
+
+// The project's native object cache, named like the driver's
+// package_project_cache(): <cache home>/ziran/projects/<checkout hash>.
+function objectCache() {
+  const configured = process.env.XDG_CACHE_HOME;
+  const home =
+    configured && path.isAbsolute(configured)
+      ? configured
+      : path.join(os.homedir(), ".cache");
+  const project = createHash("sha256").update(fs.realpathSync(root)).digest("hex");
+  return path.join(home, "ziran/projects", project, "compiler/native");
+}
+
+async function build(images: string[], directory: string, optimization: Optimization) {
+  const started = performance.now();
+  const descriptor = registration("src/zx/lua/native.json", "Lua");
   // The io and os families reach the C library through the host natives.
-  const host = JSON.parse(
-    fs.readFileSync(path.join(root, "modules/host/native.json"), "utf8")
-  );
-  if (!/^[A-Za-z_]\w*$/.test(host.register)) {
-    throw Error("invalid host native registration function");
-  }
-  const cc = process.env.CC ?? "cc";
-  const flags = [
-    "-std=gnu11",
-    optimization,
-    "-Wall",
-    "-Wextra",
-    "-DZIRAN_NATIVE",
-    "-Isrc"
-  ];
-  const main = path.join(directory, "native-main.c");
-  fs.writeFileSync(
-    main,
-    '#include "zx/runtime.h"\n' +
-      `void ${descriptor.register}(ZxRuntime *, void *);\n` +
-      `void ${host.register}(ZxRuntime *, void *);\n` +
-      "static void coverage_prepare(ZxRuntime *r, void *platform) {\n" +
-      `  ${descriptor.register}(r, platform);\n  ${host.register}(r, platform);\n}\n` +
-      "#define ZIRAN_PREPARE_SERVICES coverage_prepare\n" +
-      '#include "zx/compiled_main.c"\n'
-  );
-  const hostObject = path.join(directory, "native-host.o");
-  command(cc, [
-    ...flags,
-    "-r",
-    "-nostdlib",
-    "src/zx/compiled.c",
-    main,
-    "-o",
-    hostObject
-  ]);
-  const ir = path.join(directory, "native.ll");
-  const program = path.join(directory, "native-program.o");
-  const combined = path.join(directory, "native-combined.o");
-  const objects: string[] = [];
-  for (const [index, image] of images.entries()) {
-    command(path.join(root, "build/ziran-compile"), ["emit-native", image, "-o", ir]);
-    command("clang", ["-c", "-O2", "-Wno-override-module", ir, "-o", program]);
-    // Resolve host-to-image references before localizing all definitions except
-    // the entry. Undefined references still resolve against the common runtime.
-    command(cc, ["-r", "-nostdlib", program, hostObject, "-o", combined]);
-    const entry = `coverage_entry_${index}`;
-    const object = path.join(directory, `native-${index}.o`);
-    command("objcopy", [
-      "--redefine-sym",
-      `main=${entry}`,
-      "--keep-global-symbol",
-      entry,
-      combined,
-      object
-    ]);
-    objects.push(object);
-  }
-  const dispatch = path.join(directory, "native-dispatch.c");
-  fs.writeFileSync(
-    dispatch,
-    "#include <stdlib.h>\n#include <string.h>\n" +
-      images.map((_, i) => `int coverage_entry_${i}(void);`).join("\n") +
-      "\nint main(int argc, char **argv) {\n  if (argc != 2) return 2;\n" +
-      images
-        .map((_, i) => `  if (!strcmp(argv[1], "${i}")) return coverage_entry_${i}();`)
-        .join("\n") +
-      "\n  return 2;\n}\n"
-  );
+  const host = registration("modules/host/native.json", "host");
   // The checked-in Makefile supplies the same core used by the production host.
   const makefile = fs.readFileSync(path.join(root, "Makefile"), "utf8");
   const core = [
@@ -113,22 +160,162 @@ export function nativeBatch(
   }
   const provider = descriptor.native;
   const luaSources: string[] = [...provider.sources, ...provider.load.sources];
+  const cc = process.env.CC ?? "cc";
+  const flags = [
+    "-std=gnu11",
+    optimization,
+    "-Wall",
+    "-Wextra",
+    "-DZIRAN_NATIVE",
+    "-Isrc"
+  ];
+  const main = path.join(directory, "native-main.c");
+  const hostObject = path.join(directory, "native-host.o");
+  const dispatch = path.join(directory, "native-dispatch.c");
+  const dispatchObject = path.join(directory, "native-dispatch.o");
+  const plan = path.join(directory, "native-link.json");
+  const objects = images.map((_, index) => path.join(directory, `native-${index}.o`));
   const binary = path.join(directory, "lua-native");
-  command(cc, [
-    ...flags,
-    dispatch,
-    ...objects,
-    ...core,
-    "src/zx/execute.c",
-    ...luaSources.map((source) => path.resolve(root, "src/zx/lua", source)),
-    "-Imodules/host",
-    ...host.sources.map((source: string) => path.resolve(root, "modules/host", source)),
-    "-lm",
-    "-o",
-    binary
-  ]);
-  for (const file of [dispatch, main, hostObject, ir, program, combined, ...objects]) {
-    fs.rmSync(file, { force: true });
+  try {
+    fs.writeFileSync(
+      main,
+      '#include "zx/runtime.h"\n' +
+        `void ${descriptor.register}(ZxRuntime *, void *);\n` +
+        `void ${host.register}(ZxRuntime *, void *);\n` +
+        "static void coverage_prepare(ZxRuntime *r, void *platform) {\n" +
+        `  ${descriptor.register}(r, platform);\n  ${host.register}(r, platform);\n}\n` +
+        "#define ZIRAN_PREPARE_SERVICES coverage_prepare\n" +
+        '#include "zx/compiled_main.c"\n'
+    );
+    await run(cc, [
+      ...flags,
+      "-r",
+      "-nostdlib",
+      "src/zx/compiled.c",
+      main,
+      "-o",
+      hostObject
+    ]);
+    const hosted = performance.now();
+    const jobs = buildJobs();
+    await inOrder(images.length, jobs, async (index) => {
+      const ir = path.join(directory, `native-${index}.ll`);
+      const program = path.join(directory, `native-${index}-program.o`);
+      const combined = path.join(directory, `native-${index}-combined.o`);
+      const entry = `coverage_entry_${index}`;
+      try {
+        await run(path.join(root, "build/ziran-compile"), [
+          "emit-native",
+          images[index],
+          "-o",
+          ir
+        ]);
+        await run("clang", ["-c", "-O2", "-Wno-override-module", ir, "-o", program]);
+        // Resolve host-to-image references before localizing all definitions
+        // except the entry. Undefined references still resolve against the
+        // common runtime.
+        await run(cc, ["-r", "-nostdlib", program, hostObject, "-o", combined]);
+        await run("objcopy", [
+          "--redefine-sym",
+          `main=${entry}`,
+          "--keep-global-symbol",
+          entry,
+          combined,
+          objects[index]
+        ]);
+      } finally {
+        for (const file of [ir, program, combined]) {
+          fs.rmSync(file, { force: true });
+        }
+      }
+    });
+    const compiled = performance.now();
+    fs.writeFileSync(
+      dispatch,
+      "#include <stdlib.h>\n#include <string.h>\n" +
+        images.map((_, i) => `int coverage_entry_${i}(void);`).join("\n") +
+        "\nint main(int argc, char **argv) {\n  if (argc != 2) return 2;\n" +
+        images
+          .map(
+            (_, i) => `  if (!strcmp(argv[1], "${i}")) return coverage_entry_${i}();`
+          )
+          .join("\n") +
+        "\n  return 2;\n}\n"
+    );
+    await run(cc, [...flags, "-c", dispatch, "-o", dispatchObject]);
+    // The runtime and provider units go through the production native object
+    // cache. Their keys cover the preprocessed text, compiler and flags, so a
+    // changed source or header recompiles; the executable is linked anew.
+    fs.writeFileSync(
+      plan,
+      JSON.stringify([
+        [
+          cc,
+          ...flags,
+          dispatchObject,
+          ...objects,
+          ...core,
+          "src/zx/execute.c",
+          ...luaSources.map((source) => path.resolve(root, "src/zx/lua", source)),
+          "-Imodules/host",
+          ...host.sources.map((source: string) =>
+            path.resolve(root, "modules/host", source)
+          ),
+          "-lm",
+          "-o",
+          binary
+        ],
+        null
+      ])
+    );
+    const linked = await run("python3", [
+      path.join(root, "tools/compiler-cache.py"),
+      "--native",
+      objectCache(),
+      plan
+    ]);
+    if (process.env.ZIRAN_BUILD_TIMINGS === "1") {
+      const seconds = (from: number, to: number) => ((to - from) / 1000).toFixed(3);
+      process.stderr.write(
+        `lua-native-batch: images=${images.length} jobs=${jobs} ` +
+          `host=${seconds(started, hosted)}s programs=${seconds(hosted, compiled)}s ` +
+          `link=${seconds(compiled, performance.now())}s\n` +
+          linked
+            .split("\n")
+            .filter((line) => line.startsWith("native-build:"))
+            .map((line) => line + "\n")
+            .join("")
+      );
+    }
+  } finally {
+    for (const file of [main, hostObject, dispatch, dispatchObject, plan, ...objects]) {
+      fs.rmSync(file, { force: true });
+    }
   }
-  return binary;
+}
+
+function invokedDirectly() {
+  try {
+    return fs.realpathSync(process.argv[1]) === fs.realpathSync(script);
+  } catch {
+    return false;
+  }
+}
+
+// `node native.ts DIRECTORY OPTIMIZATION` reads the image list from stdin.
+if (invokedDirectly()) {
+  const [directory, optimization] = process.argv.slice(2);
+  if (optimization !== "-O0" && optimization !== "-O2") {
+    throw Error("usage: native.ts DIRECTORY -O0|-O2 < images.json");
+  }
+  // Node starts children with only their standard streams, so an inherited
+  // cache lease descriptor never reaches the tools. The native object cache
+  // then takes its own lease, as it does for a production native build.
+  delete process.env.ZIRAN_CACHE_LEASE_FD;
+  build(JSON.parse(fs.readFileSync(0, "utf8")), directory, optimization).catch(
+    (error: unknown) => {
+      process.stderr.write(error instanceof Error ? error.message : String(error));
+      process.exitCode = 1;
+    }
+  );
 }

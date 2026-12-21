@@ -1,6 +1,6 @@
 {
-  "image_sha256": "0aebd32a7de43d7bb47dc8572fd12d25466d04701490d94cf6b174ab5f8b2919",
-  "runner_sha256": "47e39f7571cac5fbae9d997189d884104b7f01ade3f73d0ee418ccc2f4e97f79",
+  "image_sha256": "fa847e4722adc80e4a1bd8d9363c2fffa560ab9db17a8f7c3d637f21c95c5f15",
+  "runner_sha256": "a54a821f69034c695d61e96996f627aa23f32913d694403d943469ae80d4e5da",
   "host": "omega",
   "platform": "Linux-7.2.12+deb13-amd64-x86_64-with-glibc2.41",
   "arch": "x86_64",
@@ -9,140 +9,140 @@
     "image": "printing.zx",
     "libraries": [
       {
-        "path": "providers/b23e53d4616f7f02df53aee09b7b31a2180a0c5aa0372b720fa8649ee4889ed3.so",
+        "path": "providers/09f7178b0024d61ea18ed8cdb5915db99fba77103064539ce2f948eecb101904.so",
         "name": "clipboard",
         "entry": "zx_timed_clipboard_prepare",
         "stringService": false,
         "ui": false
       },
       {
-        "path": "providers/08e1d5d87649b7aa0c89a6a48435926365306fa2cbc317a29219fd75877e1382.so",
+        "path": "providers/705b4dd011ed93b00136abdef5f0ef15d0d0d9c65338552b09374605e83d3063.so",
         "name": "storage",
         "entry": "zx_storage_prepare",
         "stringService": false,
         "ui": false
       },
       {
-        "path": "providers/efde02c711ff5e532137b720a115f0c62cb702cb85e3bd203d76690d0ed33261.so",
+        "path": "providers/3f5d811056c7f4535281938fdd98405f74fa63d40089587096697b178cdd5cc9.so",
         "name": "http",
         "entry": "zx_http_prepare",
         "stringService": false,
         "ui": false
       },
       {
-        "path": "providers/c4d1cea2083c3eafdde8d220ea50ad392231ad256e77af9d3b6c76a140332be3.so",
+        "path": "providers/9f2fa0d5daef6b4dc354ad6d900debe4f382598fe1720744b5e75bd1b89908e5.so",
         "name": "react",
         "entry": "zx_react_prepare",
         "stringService": false,
         "ui": false
       },
       {
-        "path": "providers/44e3127a44734df50385ee7a14891061f8a2af818bcf858a6fdc8b03e06aec8d.so",
+        "path": "providers/3fe2af46301077911881303768ca8d462954aaa06eff37d669d49840fe31387e.so",
         "name": "scroll",
         "entry": "zx_scroll_prepare",
         "stringService": false,
         "ui": false
       },
       {
-        "path": "providers/7c2bb25c84dd9cba129e6c0474d1efb13202f15f3bc711795ea7a6d54e7647c3.so",
+        "path": "providers/fb014ef3a295eea7333ce24edd50a18b5f96499bc7dfea2dfd57d6c63f3170c0.so",
         "name": "theme",
         "entry": "zx_theme_prepare",
         "stringService": false,
         "ui": false
       },
       {
-        "path": "providers/139594afbe8d9977134f65b345c7a143a805aa652e27a03534f75482a0943b3d.so",
+        "path": "providers/dbc55285023d2c6023333128a3f5f1d47dfe5a2b0d5cc7f75be08af2e066ecd0.so",
         "name": "files",
         "entry": "zx_files_prepare",
         "stringService": false,
         "ui": false
       },
       {
-        "path": "providers/18447866c314dd077591f050836ad9ec0e0f0b27c168de4c3c0c267bcd108bfe.so",
+        "path": "providers/2556b0a8c6eaf06c7eeb986f621b61087a18cce5317301bc531e65bb0659a362.so",
         "name": "pdf",
         "entry": "zx_pdf_prepare",
         "stringService": false,
         "ui": false
       },
       {
-        "path": "providers/b3f356ed85741bd8e48ab8c42d10c7a58fa9dd32cd0a573b4fd3dcc0456a4903.so",
+        "path": "providers/65eca631f3351363c46e72ea99d138a4e294228df623e9ae12e8827d48dedbea.so",
         "name": "print",
         "entry": "zx_print_prepare",
         "stringService": false,
         "ui": false
       },
       {
-        "path": "providers/3e3032a8981ab047d1d75abe21f4c235a5411627dd0ba49d23275acf8271252c.so",
+        "path": "providers/9dcab043015ed030aa221ad3622c578475513168c2c7a7938ee875dda6d7eb27.so",
         "name": "camera",
         "entry": "zx_camera_prepare",
         "stringService": false,
         "ui": false
       },
       {
-        "path": "providers/a22600da61e35ef45f9a12ed7990b9ec942841c539a4823bc13adca269a783af.so",
+        "path": "providers/428df75e5552fb41e1a4abeec586554ea3fd9ea36a48e88689957020976f56ae.so",
         "name": "ocr",
         "entry": "zx_ocr_core_prepare",
         "stringService": false,
         "ui": false
       },
       {
-        "path": "providers/7b754ff1679179d224a6d88143e831b0278a625d46e7e99ca0556dfb2f6fb717.so",
+        "path": "providers/320624527f3e0b4de05f66865b454f120d1d0aee903c4eb37fa7e451809279b1.so",
         "name": "crypto",
         "entry": "zx_crypto_register",
         "stringService": false,
         "ui": false
       },
       {
-        "path": "providers/82e83dce0b3329c3190e879915ad62275e0a0b5ea3e1eeed27518517c17ea371.so",
+        "path": "providers/dc204e280d93998b722dc8b01e1546b96ec97be94ef05403e3f8cb3dfc3fd8d5.so",
         "name": "json",
         "entry": "zx_json_register",
         "stringService": false,
         "ui": false
       },
       {
-        "path": "providers/ec6bfdd083bf2f4238f7749393bd605810309890d5e900ff976d9cea8e10df23.so",
+        "path": "providers/20bbaa3c558ce285ae8e0c80e65c7b6a516f1c8532b6a0da61779a5f5104eda2.so",
         "name": "mesh",
         "entry": "zx_mesh_register",
         "stringService": false,
         "ui": false
       },
       {
-        "path": "providers/41878d5c4211b56c4e961422dde32cdcebe930d265af237e095dca25a9c33c28.so",
+        "path": "providers/b9e4f5309e8464bf6553dda71421821b1faa0d39ac704f6e5a7062f99f4b877f.so",
         "name": "entity",
         "entry": "zx_entity_register",
         "stringService": false,
         "ui": false
       },
       {
-        "path": "providers/b72c1b0b2df669324f6e87207375ed620bdbd85c99f8e308e479b169a482a7c3.so",
+        "path": "providers/d695a8f27108685ef6db597cb2045ea01b388f5fe036cf94d644f2964e3bbd1e.so",
         "name": "argon2id",
         "entry": "zx_argon2id_register",
         "stringService": false,
         "ui": false
       },
       {
-        "path": "providers/3ff0baf55d2906933e12f37a0e719101b5d84a02f46e237fc648c8c5f0ca70eb.so",
+        "path": "providers/f71cea469d96d7b4d3ce7aaf16676b1bcf1dd19763e50771e3c8e1e0d49fdf31.so",
         "name": "storage",
         "entry": "zx_storage_register",
         "stringService": false,
         "ui": false
       },
       {
-        "path": "providers/69f1ebe1eee54377eb637bb82678075fb35a12f59f76091050b331f3b16be39c.so",
+        "path": "providers/2edb696d0c154a7d3048e998acb2a43b61fec8520922afac4cb6235c329188d4.so",
         "name": "mldsa44",
         "entry": "zx_mldsa44_register",
         "stringService": false,
         "ui": false
       },
       {
-        "path": "providers/3efa287f8c3cdaeb01b10586813609a1c0e4b85937f215dc10534960bbfc388a.so",
+        "path": "providers/8e8a1e3f0a2737a1bb4fb9017750ba4b5628a308de97995c4158c72d2676864b.so",
         "name": "host",
         "entry": "zx_host_register",
         "stringService": false,
         "ui": false
       },
       {
-        "path": "providers/6f4563112ffb8e254e98024c71a97cf58c3a633d8a5baa686d96c9050650e3da.so",
+        "path": "providers/e4b09f63363e2557db0ea503d4fe5c2366e291b48972b75342a2e4e820292193.so",
         "name": "files",
         "entry": "zx_files_register",
         "stringService": false,
@@ -151,184 +151,520 @@
     ],
     "aot": "program.so"
   },
-  "measured": "2026-12-21T10:34:27-0300",
+  "measured": "2026-12-21T11:32:45-0300",
   "diagnostic_profile": false,
   "startup_metric": "process launch to first completed native GPU render/present call",
   "frame_metric": "GPU render-thread wall time through present submission; excludes app/layout, queue wait and scanout",
   "samples": [
     {
-      "launch_monotonic_ns": 428405386170107,
+      "launch_monotonic_ns": 431903595657964,
       "window": {
         "title": "Printer",
         "width": 1240,
         "height": 840
       },
       "returncode": 0,
-      "process_output_raw": "x11: text input method unavailable; typing without IME\nZX_FRAME\t428405868511861\t428406282461004\t1\n",
-      "startup_ms": 896.290897,
+      "process_output_raw": "x11: text input method unavailable; typing without IME\nZX_FRAME\t431904454826568\t431904880648968\t1\n",
+      "startup_ms": 1284.991004,
       "render_present_wall_ms": [
-        413.949143
+        425.8224
       ]
     },
     {
-      "launch_monotonic_ns": 428410597587638,
+      "launch_monotonic_ns": 431908841964866,
       "window": {
         "title": "Printer",
         "width": 1240,
         "height": 840
       },
       "returncode": 0,
-      "process_output_raw": "x11: text input method unavailable; typing without IME\nZX_FRAME\t428411037813902\t428411448124495\t1\n",
-      "startup_ms": 850.536857,
+      "process_output_raw": "x11: text input method unavailable; typing without IME\nZX_FRAME\t431909306827085\t431909724729612\t1\n",
+      "startup_ms": 882.764746,
       "render_present_wall_ms": [
-        410.310593
+        417.902527
       ]
     },
     {
-      "launch_monotonic_ns": 428415746607415,
+      "launch_monotonic_ns": 431914001094852,
       "window": {
         "title": "Printer",
         "width": 1240,
         "height": 840
       },
       "returncode": 0,
-      "process_output_raw": "x11: text input method unavailable; typing without IME\nZX_FRAME\t428416119860943\t428416526814104\t1\n",
-      "startup_ms": 780.206689,
+      "process_output_raw": "x11: text input method unavailable; typing without IME\nZX_FRAME\t431914494821090\t431914912548695\t1\n",
+      "startup_ms": 911.453843,
       "render_present_wall_ms": [
-        406.953161
+        417.727605
       ]
     },
     {
-      "launch_monotonic_ns": 428420903328422,
+      "launch_monotonic_ns": 431919159868055,
       "window": {
         "title": "Printer",
         "width": 1240,
         "height": 840
       },
       "returncode": 0,
-      "process_output_raw": "x11: text input method unavailable; typing without IME\nZX_FRAME\t428421293398071\t428421721274047\t1\n",
-      "startup_ms": 817.945625,
+      "process_output_raw": "x11: text input method unavailable; typing without IME\nZX_FRAME\t431919640788585\t431920066285953\t1\n",
+      "startup_ms": 906.417898,
       "render_present_wall_ms": [
-        427.875976
+        425.497368
       ]
     },
     {
-      "launch_monotonic_ns": 428426107748733,
+      "launch_monotonic_ns": 431924311103766,
       "window": {
         "title": "Printer",
         "width": 1240,
         "height": 840
       },
       "returncode": 0,
-      "process_output_raw": "x11: text input method unavailable; typing without IME\nZX_FRAME\t428426590733119\t428427017365110\t1\n",
-      "startup_ms": 909.616377,
+      "process_output_raw": "x11: text input method unavailable; typing without IME\nZX_FRAME\t431924737806949\t431925193382880\t1\n",
+      "startup_ms": 882.279114,
       "render_present_wall_ms": [
-        426.631991
+        455.575931
       ]
     }
   ],
   "passed": true,
+  "prior_attempts": [
+    {
+      "image_sha256": "0aebd32a7de43d7bb47dc8572fd12d25466d04701490d94cf6b174ab5f8b2919",
+      "runner_sha256": "47e39f7571cac5fbae9d997189d884104b7f01ade3f73d0ee418ccc2f4e97f79",
+      "host": "omega",
+      "platform": "Linux-7.2.12+deb13-amd64-x86_64-with-glibc2.41",
+      "arch": "x86_64",
+      "launch_config": {
+        "root": ".",
+        "image": "printing.zx",
+        "libraries": [
+          {
+            "path": "providers/b23e53d4616f7f02df53aee09b7b31a2180a0c5aa0372b720fa8649ee4889ed3.so",
+            "name": "clipboard",
+            "entry": "zx_timed_clipboard_prepare",
+            "stringService": false,
+            "ui": false
+          },
+          {
+            "path": "providers/08e1d5d87649b7aa0c89a6a48435926365306fa2cbc317a29219fd75877e1382.so",
+            "name": "storage",
+            "entry": "zx_storage_prepare",
+            "stringService": false,
+            "ui": false
+          },
+          {
+            "path": "providers/efde02c711ff5e532137b720a115f0c62cb702cb85e3bd203d76690d0ed33261.so",
+            "name": "http",
+            "entry": "zx_http_prepare",
+            "stringService": false,
+            "ui": false
+          },
+          {
+            "path": "providers/c4d1cea2083c3eafdde8d220ea50ad392231ad256e77af9d3b6c76a140332be3.so",
+            "name": "react",
+            "entry": "zx_react_prepare",
+            "stringService": false,
+            "ui": false
+          },
+          {
+            "path": "providers/44e3127a44734df50385ee7a14891061f8a2af818bcf858a6fdc8b03e06aec8d.so",
+            "name": "scroll",
+            "entry": "zx_scroll_prepare",
+            "stringService": false,
+            "ui": false
+          },
+          {
+            "path": "providers/7c2bb25c84dd9cba129e6c0474d1efb13202f15f3bc711795ea7a6d54e7647c3.so",
+            "name": "theme",
+            "entry": "zx_theme_prepare",
+            "stringService": false,
+            "ui": false
+          },
+          {
+            "path": "providers/139594afbe8d9977134f65b345c7a143a805aa652e27a03534f75482a0943b3d.so",
+            "name": "files",
+            "entry": "zx_files_prepare",
+            "stringService": false,
+            "ui": false
+          },
+          {
+            "path": "providers/18447866c314dd077591f050836ad9ec0e0f0b27c168de4c3c0c267bcd108bfe.so",
+            "name": "pdf",
+            "entry": "zx_pdf_prepare",
+            "stringService": false,
+            "ui": false
+          },
+          {
+            "path": "providers/b3f356ed85741bd8e48ab8c42d10c7a58fa9dd32cd0a573b4fd3dcc0456a4903.so",
+            "name": "print",
+            "entry": "zx_print_prepare",
+            "stringService": false,
+            "ui": false
+          },
+          {
+            "path": "providers/3e3032a8981ab047d1d75abe21f4c235a5411627dd0ba49d23275acf8271252c.so",
+            "name": "camera",
+            "entry": "zx_camera_prepare",
+            "stringService": false,
+            "ui": false
+          },
+          {
+            "path": "providers/a22600da61e35ef45f9a12ed7990b9ec942841c539a4823bc13adca269a783af.so",
+            "name": "ocr",
+            "entry": "zx_ocr_core_prepare",
+            "stringService": false,
+            "ui": false
+          },
+          {
+            "path": "providers/7b754ff1679179d224a6d88143e831b0278a625d46e7e99ca0556dfb2f6fb717.so",
+            "name": "crypto",
+            "entry": "zx_crypto_register",
+            "stringService": false,
+            "ui": false
+          },
+          {
+            "path": "providers/82e83dce0b3329c3190e879915ad62275e0a0b5ea3e1eeed27518517c17ea371.so",
+            "name": "json",
+            "entry": "zx_json_register",
+            "stringService": false,
+            "ui": false
+          },
+          {
+            "path": "providers/ec6bfdd083bf2f4238f7749393bd605810309890d5e900ff976d9cea8e10df23.so",
+            "name": "mesh",
+            "entry": "zx_mesh_register",
+            "stringService": false,
+            "ui": false
+          },
+          {
+            "path": "providers/41878d5c4211b56c4e961422dde32cdcebe930d265af237e095dca25a9c33c28.so",
+            "name": "entity",
+            "entry": "zx_entity_register",
+            "stringService": false,
+            "ui": false
+          },
+          {
+            "path": "providers/b72c1b0b2df669324f6e87207375ed620bdbd85c99f8e308e479b169a482a7c3.so",
+            "name": "argon2id",
+            "entry": "zx_argon2id_register",
+            "stringService": false,
+            "ui": false
+          },
+          {
+            "path": "providers/3ff0baf55d2906933e12f37a0e719101b5d84a02f46e237fc648c8c5f0ca70eb.so",
+            "name": "storage",
+            "entry": "zx_storage_register",
+            "stringService": false,
+            "ui": false
+          },
+          {
+            "path": "providers/69f1ebe1eee54377eb637bb82678075fb35a12f59f76091050b331f3b16be39c.so",
+            "name": "mldsa44",
+            "entry": "zx_mldsa44_register",
+            "stringService": false,
+            "ui": false
+          },
+          {
+            "path": "providers/3efa287f8c3cdaeb01b10586813609a1c0e4b85937f215dc10534960bbfc388a.so",
+            "name": "host",
+            "entry": "zx_host_register",
+            "stringService": false,
+            "ui": false
+          },
+          {
+            "path": "providers/6f4563112ffb8e254e98024c71a97cf58c3a633d8a5baa686d96c9050650e3da.so",
+            "name": "files",
+            "entry": "zx_files_register",
+            "stringService": false,
+            "ui": false
+          }
+        ],
+        "aot": "program.so"
+      },
+      "measured": "2026-12-21T10:34:27-0300",
+      "diagnostic_profile": false,
+      "startup_metric": "process launch to first completed native GPU render/present call",
+      "frame_metric": "GPU render-thread wall time through present submission; excludes app/layout, queue wait and scanout",
+      "samples": [
+        {
+          "launch_monotonic_ns": 428405386170107,
+          "window": {
+            "title": "Printer",
+            "width": 1240,
+            "height": 840
+          },
+          "returncode": 0,
+          "process_output_raw": "x11: text input method unavailable; typing without IME\nZX_FRAME\t428405868511861\t428406282461004\t1\n",
+          "startup_ms": 896.290897,
+          "render_present_wall_ms": [
+            413.949143
+          ]
+        },
+        {
+          "launch_monotonic_ns": 428410597587638,
+          "window": {
+            "title": "Printer",
+            "width": 1240,
+            "height": 840
+          },
+          "returncode": 0,
+          "process_output_raw": "x11: text input method unavailable; typing without IME\nZX_FRAME\t428411037813902\t428411448124495\t1\n",
+          "startup_ms": 850.536857,
+          "render_present_wall_ms": [
+            410.310593
+          ]
+        },
+        {
+          "launch_monotonic_ns": 428415746607415,
+          "window": {
+            "title": "Printer",
+            "width": 1240,
+            "height": 840
+          },
+          "returncode": 0,
+          "process_output_raw": "x11: text input method unavailable; typing without IME\nZX_FRAME\t428416119860943\t428416526814104\t1\n",
+          "startup_ms": 780.206689,
+          "render_present_wall_ms": [
+            406.953161
+          ]
+        },
+        {
+          "launch_monotonic_ns": 428420903328422,
+          "window": {
+            "title": "Printer",
+            "width": 1240,
+            "height": 840
+          },
+          "returncode": 0,
+          "process_output_raw": "x11: text input method unavailable; typing without IME\nZX_FRAME\t428421293398071\t428421721274047\t1\n",
+          "startup_ms": 817.945625,
+          "render_present_wall_ms": [
+            427.875976
+          ]
+        },
+        {
+          "launch_monotonic_ns": 428426107748733,
+          "window": {
+            "title": "Printer",
+            "width": 1240,
+            "height": 840
+          },
+          "returncode": 0,
+          "process_output_raw": "x11: text input method unavailable; typing without IME\nZX_FRAME\t428426590733119\t428427017365110\t1\n",
+          "startup_ms": 909.616377,
+          "render_present_wall_ms": [
+            426.631991
+          ]
+        }
+      ],
+      "passed": true,
+      "providers": [
+        {
+          "name": "clipboard",
+          "path": "providers/b23e53d4616f7f02df53aee09b7b31a2180a0c5aa0372b720fa8649ee4889ed3.so",
+          "sha256": "8ef6568fbd2be7872e90e5c55766c22a6c5a3db0b22b06429acb18b54804b677"
+        },
+        {
+          "name": "storage",
+          "path": "providers/08e1d5d87649b7aa0c89a6a48435926365306fa2cbc317a29219fd75877e1382.so",
+          "sha256": "6d527422e840cafce45e1ca111d9f654450371c4cc7a3eb38c4644aa3b11d745"
+        },
+        {
+          "name": "http",
+          "path": "providers/efde02c711ff5e532137b720a115f0c62cb702cb85e3bd203d76690d0ed33261.so",
+          "sha256": "117ccc2363413bb86d9b2f6f36cb194f6f50bed678c645af19dbec301841dbbc"
+        },
+        {
+          "name": "react",
+          "path": "providers/c4d1cea2083c3eafdde8d220ea50ad392231ad256e77af9d3b6c76a140332be3.so",
+          "sha256": "e3cae49447d6d1927b629fa83d6fd2ccbd91db5748d85e93930b3873c124b677"
+        },
+        {
+          "name": "scroll",
+          "path": "providers/44e3127a44734df50385ee7a14891061f8a2af818bcf858a6fdc8b03e06aec8d.so",
+          "sha256": "f94b66746efbb1987f79d80e396174a1b2140af22d149aaecc57c4ece38995ed"
+        },
+        {
+          "name": "theme",
+          "path": "providers/7c2bb25c84dd9cba129e6c0474d1efb13202f15f3bc711795ea7a6d54e7647c3.so",
+          "sha256": "efc1285f362c1132d504382d217c5c733e0dbede030d5fdad3fda1b34a3402f1"
+        },
+        {
+          "name": "files",
+          "path": "providers/139594afbe8d9977134f65b345c7a143a805aa652e27a03534f75482a0943b3d.so",
+          "sha256": "355fbf14251c4b962d7f8e8f80ae2c8c107343f271f84bad653d3bd91b07d154"
+        },
+        {
+          "name": "pdf",
+          "path": "providers/18447866c314dd077591f050836ad9ec0e0f0b27c168de4c3c0c267bcd108bfe.so",
+          "sha256": "3883a4dbc4ff433eb8cd039a9c076cd276a2c44f7e83cd2c0766c7ed392db1a3"
+        },
+        {
+          "name": "print",
+          "path": "providers/b3f356ed85741bd8e48ab8c42d10c7a58fa9dd32cd0a573b4fd3dcc0456a4903.so",
+          "sha256": "4a718a51a9008137b7155a7e56ed167941b098249335fdfb7951c370db1301e6"
+        },
+        {
+          "name": "camera",
+          "path": "providers/3e3032a8981ab047d1d75abe21f4c235a5411627dd0ba49d23275acf8271252c.so",
+          "sha256": "f2fca006d499879ec822840727cad2cd9416eaa2455508eebb91c46f884119e7"
+        },
+        {
+          "name": "ocr",
+          "path": "providers/a22600da61e35ef45f9a12ed7990b9ec942841c539a4823bc13adca269a783af.so",
+          "sha256": "0aa847eab953080c58c4eeb4a3d8b05ec78a3449338eae74f384d468630dcf1b"
+        },
+        {
+          "name": "crypto",
+          "path": "providers/7b754ff1679179d224a6d88143e831b0278a625d46e7e99ca0556dfb2f6fb717.so",
+          "sha256": "73790a7ff131adfc68e6c65fdceb6d38cf172eceed940ff541b29e75b95f80e1"
+        },
+        {
+          "name": "json",
+          "path": "providers/82e83dce0b3329c3190e879915ad62275e0a0b5ea3e1eeed27518517c17ea371.so",
+          "sha256": "3e7b3621b75b9de07a9dcfa781af7194a2ec1fe7b808e6252548288cb19e79be"
+        },
+        {
+          "name": "mesh",
+          "path": "providers/ec6bfdd083bf2f4238f7749393bd605810309890d5e900ff976d9cea8e10df23.so",
+          "sha256": "ee0eb65d09b5871812f2be2771b5e04bc35a2618b297e669a4074433bcc6decc"
+        },
+        {
+          "name": "entity",
+          "path": "providers/41878d5c4211b56c4e961422dde32cdcebe930d265af237e095dca25a9c33c28.so",
+          "sha256": "cc74d9eabea833366a5e721ae61dd7bb1e71e030ec27645f01e61c59e1ab608c"
+        },
+        {
+          "name": "argon2id",
+          "path": "providers/b72c1b0b2df669324f6e87207375ed620bdbd85c99f8e308e479b169a482a7c3.so",
+          "sha256": "886c197a481ef3b20ef287cce87cb4a911847fe7e807c79f45c8c8115800d214"
+        },
+        {
+          "name": "storage",
+          "path": "providers/3ff0baf55d2906933e12f37a0e719101b5d84a02f46e237fc648c8c5f0ca70eb.so",
+          "sha256": "682ec060802167eb70d56827a2c4144f7ef375b9ab362d8134e694b9b838b0b7"
+        },
+        {
+          "name": "mldsa44",
+          "path": "providers/69f1ebe1eee54377eb637bb82678075fb35a12f59f76091050b331f3b16be39c.so",
+          "sha256": "315cad77061101e1a3decbf639ee4d7ae96f20613048baa859505433b8c6f051"
+        },
+        {
+          "name": "host",
+          "path": "providers/3efa287f8c3cdaeb01b10586813609a1c0e4b85937f215dc10534960bbfc388a.so",
+          "sha256": "5636167f4a7520376f38849a8a1c0c78c36123f0661d59be3e4a6c36993bfe20"
+        },
+        {
+          "name": "files",
+          "path": "providers/6f4563112ffb8e254e98024c71a97cf58c3a633d8a5baa686d96c9050650e3da.so",
+          "sha256": "1b88d1f19a99b66a2e097cadc3d5e91cc5a6736e3caf1baca2e53a6631c56ec8"
+        }
+      ],
+      "aot_sha256": "60d7bec38b76066cead2050feb95c25416f538f1e90de9697bdae083756de244"
+    }
+  ],
   "providers": [
     {
       "name": "clipboard",
-      "path": "providers/b23e53d4616f7f02df53aee09b7b31a2180a0c5aa0372b720fa8649ee4889ed3.so",
-      "sha256": "8ef6568fbd2be7872e90e5c55766c22a6c5a3db0b22b06429acb18b54804b677"
+      "path": "providers/09f7178b0024d61ea18ed8cdb5915db99fba77103064539ce2f948eecb101904.so",
+      "sha256": "e8b51bfc78f75731b7299e7466110aff217ae27f7b56f0aeb2644400907207b1"
     },
     {
       "name": "storage",
-      "path": "providers/08e1d5d87649b7aa0c89a6a48435926365306fa2cbc317a29219fd75877e1382.so",
-      "sha256": "6d527422e840cafce45e1ca111d9f654450371c4cc7a3eb38c4644aa3b11d745"
+      "path": "providers/705b4dd011ed93b00136abdef5f0ef15d0d0d9c65338552b09374605e83d3063.so",
+      "sha256": "a10232450ef9c150dcc646c0e273e90e726e759119b8104aa239863e956baa7d"
     },
     {
       "name": "http",
-      "path": "providers/efde02c711ff5e532137b720a115f0c62cb702cb85e3bd203d76690d0ed33261.so",
-      "sha256": "117ccc2363413bb86d9b2f6f36cb194f6f50bed678c645af19dbec301841dbbc"
+      "path": "providers/3f5d811056c7f4535281938fdd98405f74fa63d40089587096697b178cdd5cc9.so",
+      "sha256": "8208ec4b4c70dc2630e83a14d8c7341785da35e702e01f54e1740e1dcf2d6078"
     },
     {
       "name": "react",
-      "path": "providers/c4d1cea2083c3eafdde8d220ea50ad392231ad256e77af9d3b6c76a140332be3.so",
-      "sha256": "e3cae49447d6d1927b629fa83d6fd2ccbd91db5748d85e93930b3873c124b677"
+      "path": "providers/9f2fa0d5daef6b4dc354ad6d900debe4f382598fe1720744b5e75bd1b89908e5.so",
+      "sha256": "58e03b3f5bbaea07fef29a497cdc98f3b53a49823ca4774c93d01b51641e5878"
     },
     {
       "name": "scroll",
-      "path": "providers/44e3127a44734df50385ee7a14891061f8a2af818bcf858a6fdc8b03e06aec8d.so",
-      "sha256": "f94b66746efbb1987f79d80e396174a1b2140af22d149aaecc57c4ece38995ed"
+      "path": "providers/3fe2af46301077911881303768ca8d462954aaa06eff37d669d49840fe31387e.so",
+      "sha256": "62265b09a7e33fc1a3b9744530a41eb47bb60bdd40a7eeeab0166cf8f62f3b2a"
     },
     {
       "name": "theme",
-      "path": "providers/7c2bb25c84dd9cba129e6c0474d1efb13202f15f3bc711795ea7a6d54e7647c3.so",
-      "sha256": "efc1285f362c1132d504382d217c5c733e0dbede030d5fdad3fda1b34a3402f1"
+      "path": "providers/fb014ef3a295eea7333ce24edd50a18b5f96499bc7dfea2dfd57d6c63f3170c0.so",
+      "sha256": "774224254790096a46a8daeda302d7a6c745ec0e5841c48c53f52b2d20f6aeac"
     },
     {
       "name": "files",
-      "path": "providers/139594afbe8d9977134f65b345c7a143a805aa652e27a03534f75482a0943b3d.so",
-      "sha256": "355fbf14251c4b962d7f8e8f80ae2c8c107343f271f84bad653d3bd91b07d154"
+      "path": "providers/dbc55285023d2c6023333128a3f5f1d47dfe5a2b0d5cc7f75be08af2e066ecd0.so",
+      "sha256": "7955cb724eb108b9cfbed874ba1eb7c7c6177a13799982e748bf3c91f8792a7b"
     },
     {
       "name": "pdf",
-      "path": "providers/18447866c314dd077591f050836ad9ec0e0f0b27c168de4c3c0c267bcd108bfe.so",
-      "sha256": "3883a4dbc4ff433eb8cd039a9c076cd276a2c44f7e83cd2c0766c7ed392db1a3"
+      "path": "providers/2556b0a8c6eaf06c7eeb986f621b61087a18cce5317301bc531e65bb0659a362.so",
+      "sha256": "e564622dfedbaa2a890519a4e1547fc728b5bbe30cf3e83d0bd69b13c9d79199"
     },
     {
       "name": "print",
-      "path": "providers/b3f356ed85741bd8e48ab8c42d10c7a58fa9dd32cd0a573b4fd3dcc0456a4903.so",
-      "sha256": "4a718a51a9008137b7155a7e56ed167941b098249335fdfb7951c370db1301e6"
+      "path": "providers/65eca631f3351363c46e72ea99d138a4e294228df623e9ae12e8827d48dedbea.so",
+      "sha256": "ce0ff0e6118705c3392a3db8a3ff3aa0f2be16f0ed47faba6741be46f4259997"
     },
     {
       "name": "camera",
-      "path": "providers/3e3032a8981ab047d1d75abe21f4c235a5411627dd0ba49d23275acf8271252c.so",
-      "sha256": "f2fca006d499879ec822840727cad2cd9416eaa2455508eebb91c46f884119e7"
+      "path": "providers/9dcab043015ed030aa221ad3622c578475513168c2c7a7938ee875dda6d7eb27.so",
+      "sha256": "79f257659f7fbbb21a8e75de103669cf238badaaecf8ff5a782d20a4b7c12343"
     },
     {
       "name": "ocr",
-      "path": "providers/a22600da61e35ef45f9a12ed7990b9ec942841c539a4823bc13adca269a783af.so",
-      "sha256": "0aa847eab953080c58c4eeb4a3d8b05ec78a3449338eae74f384d468630dcf1b"
+      "path": "providers/428df75e5552fb41e1a4abeec586554ea3fd9ea36a48e88689957020976f56ae.so",
+      "sha256": "0af4ce18525ca679c0b6c1f3c775dae31a7f8c49b3352df896417e23b27f41a1"
     },
     {
       "name": "crypto",
-      "path": "providers/7b754ff1679179d224a6d88143e831b0278a625d46e7e99ca0556dfb2f6fb717.so",
-      "sha256": "73790a7ff131adfc68e6c65fdceb6d38cf172eceed940ff541b29e75b95f80e1"
+      "path": "providers/320624527f3e0b4de05f66865b454f120d1d0aee903c4eb37fa7e451809279b1.so",
+      "sha256": "ff1af1a1dd832dcd475a123cbfd279fa2d494f44f2fba850f32c3b6d1387654d"
     },
     {
       "name": "json",
-      "path": "providers/82e83dce0b3329c3190e879915ad62275e0a0b5ea3e1eeed27518517c17ea371.so",
-      "sha256": "3e7b3621b75b9de07a9dcfa781af7194a2ec1fe7b808e6252548288cb19e79be"
+      "path": "providers/dc204e280d93998b722dc8b01e1546b96ec97be94ef05403e3f8cb3dfc3fd8d5.so",
+      "sha256": "e3d292c8f443c5758cb2bd4bd6cb2fc911cfd84d6a4823264aace14b720b808e"
     },
     {
       "name": "mesh",
-      "path": "providers/ec6bfdd083bf2f4238f7749393bd605810309890d5e900ff976d9cea8e10df23.so",
-      "sha256": "ee0eb65d09b5871812f2be2771b5e04bc35a2618b297e669a4074433bcc6decc"
+      "path": "providers/20bbaa3c558ce285ae8e0c80e65c7b6a516f1c8532b6a0da61779a5f5104eda2.so",
+      "sha256": "bc020399818776b0718df30a9466a7ba0e1fe819fe649810f73a1095abe3b223"
     },
     {
       "name": "entity",
-      "path": "providers/41878d5c4211b56c4e961422dde32cdcebe930d265af237e095dca25a9c33c28.so",
-      "sha256": "cc74d9eabea833366a5e721ae61dd7bb1e71e030ec27645f01e61c59e1ab608c"
+      "path": "providers/b9e4f5309e8464bf6553dda71421821b1faa0d39ac704f6e5a7062f99f4b877f.so",
+      "sha256": "e96fc60ba1f134a42b6844dc0834968d1e49c7f3f5ddfb48c8de3d525a179af8"
     },
     {
       "name": "argon2id",
-      "path": "providers/b72c1b0b2df669324f6e87207375ed620bdbd85c99f8e308e479b169a482a7c3.so",
-      "sha256": "886c197a481ef3b20ef287cce87cb4a911847fe7e807c79f45c8c8115800d214"
+      "path": "providers/d695a8f27108685ef6db597cb2045ea01b388f5fe036cf94d644f2964e3bbd1e.so",
+      "sha256": "5c96a7d377ae672d159333f1db58c2b2293b7f9cb7619a5b5f5de3d33a89dddd"
     },
     {
       "name": "storage",
-      "path": "providers/3ff0baf55d2906933e12f37a0e719101b5d84a02f46e237fc648c8c5f0ca70eb.so",
-      "sha256": "682ec060802167eb70d56827a2c4144f7ef375b9ab362d8134e694b9b838b0b7"
+      "path": "providers/f71cea469d96d7b4d3ce7aaf16676b1bcf1dd19763e50771e3c8e1e0d49fdf31.so",
+      "sha256": "4be8e24dc956fe32da7a146e6798edce586091825236b08f6161db4463f84fba"
     },
     {
       "name": "mldsa44",
-      "path": "providers/69f1ebe1eee54377eb637bb82678075fb35a12f59f76091050b331f3b16be39c.so",
-      "sha256": "315cad77061101e1a3decbf639ee4d7ae96f20613048baa859505433b8c6f051"
+      "path": "providers/2edb696d0c154a7d3048e998acb2a43b61fec8520922afac4cb6235c329188d4.so",
+      "sha256": "933c854d088a92195e5d2ad6778d634af245bb11e96e9f4c4d0e901760f0b817"
     },
     {
       "name": "host",
-      "path": "providers/3efa287f8c3cdaeb01b10586813609a1c0e4b85937f215dc10534960bbfc388a.so",
-      "sha256": "5636167f4a7520376f38849a8a1c0c78c36123f0661d59be3e4a6c36993bfe20"
+      "path": "providers/8e8a1e3f0a2737a1bb4fb9017750ba4b5628a308de97995c4158c72d2676864b.so",
+      "sha256": "ce4a4e663a32212619d869879419b4572818597e07aadc6ca4f6613cb07d00d8"
     },
     {
       "name": "files",
-      "path": "providers/6f4563112ffb8e254e98024c71a97cf58c3a633d8a5baa686d96c9050650e3da.so",
-      "sha256": "1b88d1f19a99b66a2e097cadc3d5e91cc5a6736e3caf1baca2e53a6631c56ec8"
+      "path": "providers/e4b09f63363e2557db0ea503d4fe5c2366e291b48972b75342a2e4e820292193.so",
+      "sha256": "bb8ff8eefc21bd2304724e2b05840c8da82c4a6804c8a54e332643fe0f1a5984"
     }
   ],
-  "aot_sha256": "60d7bec38b76066cead2050feb95c25416f538f1e90de9697bdae083756de244"
+  "aot_sha256": "36c08b4e877e4941bbe53b899006a168803f6e1cdfe9c0f96d32599981a36924"
 }

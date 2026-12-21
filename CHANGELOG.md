@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Require the headless build check to use the normal build/ directory and
+  preserve historical receipts when retiring private build outputs.
+
 - Carry sub-pixel Android scroll motion between touch deliveries, so slow drags
   no longer lose the fraction rounded away in each one.
 

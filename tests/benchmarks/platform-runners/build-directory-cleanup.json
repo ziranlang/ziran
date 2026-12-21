@@ -1,0 +1,29 @@
+{
+  "assignment": "s169-platform-one-build-folder-20261221",
+  "body_sha256": "f151ea477fa547545f7b4f3c9dd30c6799b14ec8f50afbe459e3a39f4bfa7636",
+  "checked_at": "2026-12-21T21:30:34.540100+00:00",
+  "normal_build": "/mnt/storage/Projects/ziran/build",
+  "historical_directory": "/mnt/storage/Projects/ziran/build/platform-runners",
+  "historical_directory_present": false,
+  "removed_this_turn": false,
+  "prior_removal_source": "coordinator /home/wao/plans/ziran/zx01/zx01-boundaries.md 21:28 UTC entry",
+  "needed_receipts_to_move": [],
+  "live_process_references": [],
+  "retained_self_contained_historical_receipts": [
+    "tests/benchmarks/platform-runners/headless.json",
+    "tests/benchmarks/platform-runners/runtime-neutral.json",
+    "tests/benchmarks/platform-runners/build-speed-reference.json"
+  ],
+  "retained_receipt_path_semantics": "historical command/artifact names plus captured output and hashes; no live dependency on removed files",
+  "headless_private_build_rejection": {
+    "returncode": 2,
+    "stderr": "usage: run.py [-h] [--build-dir BUILD_DIR] --output OUTPUT\n              [--require-display-free-host]\nrun.py: error: Use this checkout's normal build/ directory\n"
+  },
+  "build_started": false,
+  "passed": true,
+  "process_checks": [
+    "cwd",
+    "exe",
+    "maps"
+  ]
+}

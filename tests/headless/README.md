@@ -3,7 +3,7 @@
 Run through `desktop_run` in the canonical checkout:
 
 ```sh
-python3 tests/headless/run.py --build-dir build/platform-runners \
+python3 tests/headless/run.py --build-dir build \
   --output tests/benchmarks/platform-runners/headless.json
 ```
 

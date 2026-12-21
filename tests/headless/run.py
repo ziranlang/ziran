@@ -36,13 +36,13 @@ def command(arguments):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--build-dir", type=Path, required=True)
+    parser.add_argument("--build-dir", type=Path, default=ROOT / "build")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--require-display-free-host", action="store_true")
     args = parser.parse_args()
     build = args.build_dir.resolve()
-    if not build.is_relative_to(ROOT / "build"):
-        parser.error("Use a private BUILD_DIR inside this checkout's build/")
+    if build != ROOT / "build":
+        parser.error("Use this checkout's normal build/ directory")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     revision = command(["git", "rev-parse", "HEAD"])["output"].strip()
     present = {name: found for name in

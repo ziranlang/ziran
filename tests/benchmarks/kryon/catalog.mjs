@@ -16,23 +16,94 @@ try {
     }
     await route.fulfill({ path: resolve("../kryon/modules/build", name) });
   });
+  const failures = [];
+  let responses = 0;
+  const pending = new Set();
+  let lastResponse = "none";
+  let lastResponseAt = 0;
+  const progress = new Map();
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.startsWith("/api/")) {
+      pending.add(request);
+    }
+  });
+  page.on("requestfinished", (request) => pending.delete(request));
+  page.on("console", (message) => {
+    if (
+      message.type() === "error" &&
+      !message.text().startsWith("Failed to load resource:")
+    ) {
+      failures.push(message.text().slice(0, 240));
+    }
+  });
+  page.on("pageerror", (error) => failures.push(error.message));
+  page.on("response", (response) => {
+    const url = new URL(response.url());
+    if (url.pathname.startsWith("/api/")) {
+      responses++;
+      lastResponseAt = performance.now();
+      const kind = url.pathname.endsWith("/status")
+        ? "CI"
+        : url.pathname.endsWith("/zx-package.json")
+          ? "manifest"
+          : url.pathname.includes("/zx-index/")
+            ? "registry"
+            : url.pathname.endsWith("/repos")
+              ? "repositories"
+              : "details";
+      progress.set(kind, (progress.get(kind) ?? 0) + 1);
+      lastResponse = `${url.pathname} HTTP ${response.status()}`;
+      // The catalog probes unpublished registry generations and manifests.
+      if (!response.ok() && response.status() !== 404) {
+        failures.push(`${url.pathname} returned HTTP ${response.status()}`);
+      }
+    }
+  });
+  page.on("requestfailed", (request) => {
+    pending.delete(request);
+    failures.push(`${new URL(request.url()).pathname} ${request.failure()?.errorText}`);
+  });
   const start = performance.now();
   await page.goto(origin);
   await page.waitForSelector("#search");
   const ui = Math.round(performance.now() - start);
-  await page.waitForFunction(
-    () =>
-      document.querySelectorAll(".module-link").length > 0 &&
-      !document.querySelector("button[disabled]") &&
-      !document.querySelector(".notice").textContent.includes("Reading public"),
-    null,
-    { timeout: 300000 }
-  );
+  // Navigation and detail controls can be disabled independently of refresh.
+  // Stop on terminal errors too, even if no modules could be loaded.
+  const ready = await page
+    .waitForFunction(
+      () => {
+        const status = document.querySelector(".notice")?.textContent?.trim() ?? "";
+        const refresh = document.querySelector("header button");
+        return (
+          status.startsWith("Live Gitea data") ||
+          (refresh &&
+            !refresh.disabled &&
+            !/^(Connecting|Opening|Reading)/.test(status))
+        );
+      },
+      null,
+      { timeout: 300000 }
+    )
+    .catch((error) => {
+      if (error.name !== "TimeoutError") {
+        throw error;
+      }
+      return null;
+    });
   const count = await page.locator(".module-link").count();
-  const notice = await page.locator(".notice").innerText();
-  console.log(`Modules • UI ${ui} ms • ${count} entries • ${notice}`);
-  if (!notice.includes("Live Gitea data")) {
-    throw new Error("Catalog did not load in full");
+  const notice = (await page.locator(".notice").innerText()).trim();
+  console.log(
+    `Modules • UI ${ui} ms • ${count} entries • ${notice} • ${responses} API responses`
+  );
+  if (!ready || !count || !notice.startsWith("Live Gitea data") || failures.length) {
+    const requests = [...pending].map((request) => new URL(request.url()).pathname);
+    const idle = lastResponseAt ? Math.round(performance.now() - lastResponseAt) : null;
+    throw new Error(
+      `Catalog ${ready ? "failed" : "timed out"}. Last response ${lastResponse}. ` +
+        `Time since last response (ms) ${idle}. Counts ${JSON.stringify(Object.fromEntries(progress))}. ` +
+        `Pending ${requests.join(", ") || "none"}. ${failures.slice(0, 5).join(". ")}`
+    );
   }
   const elapsed = [];
   for (let trial = 0; trial < 3; trial++) {

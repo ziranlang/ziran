@@ -56,11 +56,46 @@ jobs:
     env:
       PACKAGE_GROUP: ${{ github.event.inputs.package_group || 'cohort' }}
     steps:
+      # Publication needs the full core history. A persistent bare mirror in
+      # the runner's cache fetches only new objects; a damaged mirror, or one
+      # that still lacks this commit, stops the job with a named error.
       - name: Check out the core with full provenance history
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          token: ${{ secrets.TAO_PACKAGE_TOKEN }}
+        env:
+          CHECKOUT_TOKEN: ${{ secrets.TAO_PACKAGE_TOKEN }}
+        run: |
+          set -eu
+          : "${CHECKOUT_TOKEN:?checkout: the package token is not set}"
+          server=${GITHUB_SERVER_URL%/}
+          url=$server/$GITHUB_REPOSITORY.git
+          cache=${XDG_CACHE_HOME:-$HOME/.cache}/ziran-ci
+          mirror=$cache/$(printf '%s' "$GITHUB_REPOSITORY" | tr / _).git
+          header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$CHECKOUT_TOKEN" | base64 | tr -d '\n')"
+          if [ -n "$(ls -A .)" ]; then
+            echo "checkout: the workspace $PWD is not empty" >&2
+            exit 1
+          fi
+          mkdir -p "$cache"
+          (
+            flock 9
+            if [ ! -e "$mirror" ]; then
+              git init --bare -q "$mirror"
+            fi
+            # The credential goes through the environment, never argv.
+            if ! GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraheader GIT_CONFIG_VALUE_0="$header" \
+              git -C "$mirror" fetch -q --prune --prune-tags --tags "$url" '+refs/heads/*:refs/heads/*'; then
+              echo "checkout: fetching $url into the mirror $mirror failed" >&2
+              exit 1
+            fi
+            if ! git -C "$mirror" cat-file -e "$GITHUB_SHA^{commit}" 2>/dev/null; then
+              echo "checkout: the mirror $mirror has no commit $GITHUB_SHA after fetching $url" >&2
+              exit 1
+            fi
+          ) 9>"$mirror.lock"
+          # A local clone hard-links the mirror's immutable packs.
+          git clone -q --no-checkout "$mirror" .
+          git remote set-url origin "$url"
+          git config --local "http.$server/.extraheader" "$header"
+          git checkout -q --detach "$GITHUB_SHA"
 
       - name: Check out the recorded SDK module cohort
         run: |
@@ -158,3 +193,11 @@ jobs:
         if: always() && env.PACKAGE_GROUP == 'cohort'
         run: |
           python3 tools/packages/cohort.py provenance --markdown >> $GITHUB_STEP_SUMMARY
+
+      - name: Remove the checkout credential
+        if: always()
+        run: |
+          key="http.${GITHUB_SERVER_URL%/}/.extraheader"
+          if git config --local --get-all "$key" >/dev/null; then
+            git config --local --unset-all "$key"
+          fi

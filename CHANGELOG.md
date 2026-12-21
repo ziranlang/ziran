@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Check out the package publisher's full core history from a persistent bare
+  mirror in the runner cache, fetching only new objects. A damaged mirror or a
+  missing commit stops the job with a named error. Run the core and
+  runtime-policy checks on the Alpha runner.
+
 - Build Android AOT applications from bounded module LLVM units and immutable
   native objects with full optimization and both ABIs. Remove the generated-app
   `-O0`/no-LTO escape. Matched Diary app-only edits fall from 348–374 seconds to

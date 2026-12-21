@@ -29,7 +29,7 @@ concurrency:
 
 jobs:
   policy:
-    runs-on: build-native
+    runs-on: alpha-native-ziran
     steps:
       - uses: actions/checkout@v4
       - name: Load runtime and numeric dependencies

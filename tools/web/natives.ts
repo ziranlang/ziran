@@ -310,11 +310,18 @@ export function buildNatives(
       ...(asyncTasks ? ["async", "fiber", "context"] : []),
       // value.c inlines the RegExp engine on every target; the web module
       // must link the bundled 16-bit PCRE2 just like the native builds.
-      path.join(root, "src/pcre2.c")
+      path.join(root, "src/pcre2.c"),
+      path.join(root, "modules/json/host.c")
     ]
       .map((name) => (name.endsWith(".c") ? name : path.join(root, `src/zx/${name}.c`)))
       .filter(
-        (file) => !natives.sources.some((source) => path.resolve(source) === file)
+        (file) =>
+          !natives.sources.some(
+            (source) =>
+              path.resolve(source) === file ||
+              (file === path.join(root, "modules/json/host.c") &&
+                path.resolve(source).endsWith("/json/host.c"))
+          )
       );
     // Keep on-demand Play builds fast. SDK preparation can spend more time
     // optimizing the host because every matching project shares the result.

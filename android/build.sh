@@ -231,6 +231,11 @@ if grep -q '/ReactPlatform.java$' "$BUILD/services.java"; then
     ANDROID_HTML=1
 fi
 RUNTIME_SOURCES=$(make -s --no-print-directory android-runtime-sources ANDROID_HTML="$ANDROID_HTML")
+# An explicitly selected JSON provider supplies the same host codec. Keep the
+# selected package's source and link exactly one copy into the Android host.
+if grep -q '/json/host.c$' "$BUILD/services.sources"; then
+    RUNTIME_SOURCES=$(printf '%s\n' "$RUNTIME_SOURCES" | sed 's@modules/json/host.c@@g')
+fi
 SOURCES="src/platform/android/zx_host.c src/platform/android/svg.c src/platform/android/gpu.c src/platform/gpu/scene.c src/platform/gpu/renderer.c src/platform/gpu/three_snapshot.c src/runtime/threading.c $RUNTIME_SOURCES"
 LDFLAGS="${LDFLAGS:-} -lEGL -lGLESv3"
 ACTIVITY=com.ziran.app.ZxActivity

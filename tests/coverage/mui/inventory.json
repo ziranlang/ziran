@@ -126,6 +126,18 @@
       "category": "Components"
     },
     {
+      "id": "ButtonGroupButtonContext",
+      "name": "ButtonGroupButtonContext",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components and namespaces"
+    },
+    {
+      "id": "ButtonGroupContext",
+      "name": "ButtonGroupContext",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components and namespaces"
+    },
+    {
       "id": "Card",
       "name": "Card",
       "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
@@ -204,6 +216,12 @@
       "category": "Components"
     },
     {
+      "id": "CssVarsProvider",
+      "name": "CssVarsProvider",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components and namespaces"
+    },
+    {
       "id": "Dialog",
       "name": "Dialog",
       "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
@@ -244,6 +262,12 @@
       "name": "Drawer",
       "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
       "category": "Components"
+    },
+    {
+      "id": "Experimental_CssVarsProvider",
+      "name": "Experimental_CssVarsProvider",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components and namespaces"
     },
     {
       "id": "Fab",
@@ -294,6 +318,18 @@
       "category": "Components"
     },
     {
+      "id": "FormLabelRoot",
+      "name": "FormLabelRoot",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components and namespaces"
+    },
+    {
+      "id": "GlobalStyles",
+      "name": "GlobalStyles",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components"
+    },
+    {
       "id": "Grid",
       "name": "Grid",
       "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
@@ -332,6 +368,12 @@
     {
       "id": "ImageListItemBar",
       "name": "ImageListItemBar",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components"
+    },
+    {
+      "id": "InitColorSchemeScript",
+      "name": "InitColorSchemeScript",
       "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
       "category": "Components"
     },
@@ -450,6 +492,12 @@
       "category": "Components"
     },
     {
+      "id": "ModalManager",
+      "name": "ModalManager",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components and namespaces"
+    },
+    {
       "id": "NativeSelect",
       "name": "NativeSelect",
       "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
@@ -490,6 +538,18 @@
       "name": "Popover",
       "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
       "category": "Components"
+    },
+    {
+      "id": "PopoverPaper",
+      "name": "PopoverPaper",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components and namespaces"
+    },
+    {
+      "id": "PopoverRoot",
+      "name": "PopoverRoot",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components and namespaces"
     },
     {
       "id": "Popper",
@@ -534,6 +594,12 @@
       "category": "Components"
     },
     {
+      "id": "SelectFocusSourceProvider",
+      "name": "SelectFocusSourceProvider",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components and namespaces"
+    },
+    {
       "id": "Skeleton",
       "name": "Skeleton",
       "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
@@ -550,6 +616,48 @@
       "name": "Slider",
       "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
       "category": "Components"
+    },
+    {
+      "id": "SliderMark",
+      "name": "SliderMark",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components and namespaces"
+    },
+    {
+      "id": "SliderMarkLabel",
+      "name": "SliderMarkLabel",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components and namespaces"
+    },
+    {
+      "id": "SliderRail",
+      "name": "SliderRail",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components and namespaces"
+    },
+    {
+      "id": "SliderRoot",
+      "name": "SliderRoot",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components and namespaces"
+    },
+    {
+      "id": "SliderThumb",
+      "name": "SliderThumb",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components and namespaces"
+    },
+    {
+      "id": "SliderTrack",
+      "name": "SliderTrack",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components and namespaces"
+    },
+    {
+      "id": "SliderValueLabel",
+      "name": "SliderValueLabel",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components and namespaces"
     },
     {
       "id": "Snackbar",
@@ -612,6 +720,12 @@
       "category": "Components"
     },
     {
+      "id": "StepContext",
+      "name": "StepContext",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components and namespaces"
+    },
+    {
       "id": "StepIcon",
       "name": "StepIcon",
       "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
@@ -628,6 +742,18 @@
       "name": "Stepper",
       "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
       "category": "Components"
+    },
+    {
+      "id": "StepperContext",
+      "name": "StepperContext",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components and namespaces"
+    },
+    {
+      "id": "StyledEngineProvider",
+      "name": "StyledEngineProvider",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components and namespaces"
     },
     {
       "id": "SvgIcon",
@@ -648,8 +774,20 @@
       "category": "Components"
     },
     {
+      "id": "THEME_ID",
+      "name": "THEME_ID",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components and namespaces"
+    },
+    {
       "id": "Tab",
       "name": "Tab",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components"
+    },
+    {
+      "id": "TabScrollButton",
+      "name": "TabScrollButton",
       "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
       "category": "Components"
     },
@@ -720,12 +858,6 @@
       "category": "Components"
     },
     {
-      "id": "TabScrollButton",
-      "name": "TabScrollButton",
-      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-      "category": "Components"
-    },
-    {
       "id": "TextField",
       "name": "TextField",
       "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
@@ -736,6 +868,12 @@
       "name": "TextareaAutosize",
       "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
       "category": "Components"
+    },
+    {
+      "id": "ThemeProvider",
+      "name": "ThemeProvider",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components and namespaces"
     },
     {
       "id": "ToggleButton",
@@ -768,31 +906,1949 @@
       "category": "Components"
     },
     {
+      "id": "Unstable_TrapFocus",
+      "name": "Unstable_TrapFocus",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Components and namespaces"
+    },
+    {
       "id": "Zoom",
       "name": "Zoom",
       "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
       "category": "Components"
     },
     {
-      "id": "GlobalStyles",
-      "name": "GlobalStyles",
+      "id": "accordionActionsClasses",
+      "name": "accordionActionsClasses",
       "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-      "category": "Components"
+      "category": "APIs"
     },
     {
-      "id": "InitColorSchemeScript",
-      "name": "InitColorSchemeScript",
+      "id": "accordionClasses",
+      "name": "accordionClasses",
       "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-      "category": "Components"
+      "category": "APIs"
+    },
+    {
+      "id": "accordionDetailsClasses",
+      "name": "accordionDetailsClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "accordionSummaryClasses",
+      "name": "accordionSummaryClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "adaptV4Theme",
+      "name": "adaptV4Theme",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "alertClasses",
+      "name": "alertClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "alertTitleClasses",
+      "name": "alertTitleClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "alpha",
+      "name": "alpha",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "appBarClasses",
+      "name": "appBarClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "areEqualValues",
+      "name": "areEqualValues",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "autocompleteClasses",
+      "name": "autocompleteClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "avatarClasses",
+      "name": "avatarClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "avatarGroupClasses",
+      "name": "avatarGroupClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "backdropClasses",
+      "name": "backdropClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "badgeClasses",
+      "name": "badgeClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "bottomNavigationActionClasses",
+      "name": "bottomNavigationActionClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "bottomNavigationClasses",
+      "name": "bottomNavigationClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "boxClasses",
+      "name": "boxClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "breadcrumbsClasses",
+      "name": "breadcrumbsClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "buttonBaseClasses",
+      "name": "buttonBaseClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "buttonClasses",
+      "name": "buttonClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "buttonGroupClasses",
+      "name": "buttonGroupClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "capitalize",
+      "name": "capitalize",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "cardActionAreaClasses",
+      "name": "cardActionAreaClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "cardActionsClasses",
+      "name": "cardActionsClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "cardClasses",
+      "name": "cardClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "cardContentClasses",
+      "name": "cardContentClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "cardHeaderClasses",
+      "name": "cardHeaderClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "cardMediaClasses",
+      "name": "cardMediaClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "checkboxClasses",
+      "name": "checkboxClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "chipClasses",
+      "name": "chipClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "circularProgressClasses",
+      "name": "circularProgressClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "collapseClasses",
+      "name": "collapseClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "colors",
+      "name": "colors",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "containerClasses",
+      "name": "containerClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "createChainedFunction",
+      "name": "createChainedFunction",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "createColorScheme",
+      "name": "createColorScheme",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "createFilterOptions",
+      "name": "createFilterOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "createStyles",
+      "name": "createStyles",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "createSvgIcon",
+      "name": "createSvgIcon",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "createTheme",
+      "name": "createTheme",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "createTransitions",
+      "name": "createTransitions",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "css",
+      "name": "css",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "darkScrollbar",
+      "name": "darkScrollbar",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "darken",
+      "name": "darken",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "debounce",
+      "name": "debounce",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "decomposeColor",
+      "name": "decomposeColor",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "deprecatedPropType",
+      "name": "deprecatedPropType",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "dialogActionsClasses",
+      "name": "dialogActionsClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "dialogClasses",
+      "name": "dialogClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "dialogContentClasses",
+      "name": "dialogContentClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "dialogContentTextClasses",
+      "name": "dialogContentTextClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "dialogTitleClasses",
+      "name": "dialogTitleClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "dividerClasses",
+      "name": "dividerClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "drawerClasses",
+      "name": "drawerClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "duration",
+      "name": "duration",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "easing",
+      "name": "easing",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "emphasize",
+      "name": "emphasize",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "enhanceHighContrast",
+      "name": "enhanceHighContrast",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "experimental_extendTheme",
+      "name": "experimental_extendTheme",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "experimental_sx",
+      "name": "experimental_sx",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "extendTheme",
+      "name": "extendTheme",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "fabClasses",
+      "name": "fabClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "filledInputClasses",
+      "name": "filledInputClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "formControlClasses",
+      "name": "formControlClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "formControlLabelClasses",
+      "name": "formControlLabelClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "formGroupClasses",
+      "name": "formGroupClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "formHelperTextClasses",
+      "name": "formHelperTextClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "formLabelClasses",
+      "name": "formLabelClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "generateUtilityClass",
+      "name": "generateUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "generateUtilityClasses",
+      "name": "generateUtilityClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getAccordionActionsUtilityClass",
+      "name": "getAccordionActionsUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getAccordionDetailsUtilityClass",
+      "name": "getAccordionDetailsUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getAccordionSummaryUtilityClass",
+      "name": "getAccordionSummaryUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getAccordionUtilityClass",
+      "name": "getAccordionUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getActiveElement",
+      "name": "getActiveElement",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getAlertTitleUtilityClass",
+      "name": "getAlertTitleUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getAlertUtilityClass",
+      "name": "getAlertUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getAppBarUtilityClass",
+      "name": "getAppBarUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getAutocompleteUtilityClass",
+      "name": "getAutocompleteUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getAvatarGroupUtilityClass",
+      "name": "getAvatarGroupUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getAvatarUtilityClass",
+      "name": "getAvatarUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getBackdropUtilityClass",
+      "name": "getBackdropUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getBadgeUtilityClass",
+      "name": "getBadgeUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getBottomNavigationActionUtilityClass",
+      "name": "getBottomNavigationActionUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getBottomNavigationUtilityClass",
+      "name": "getBottomNavigationUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getBreadcrumbsUtilityClass",
+      "name": "getBreadcrumbsUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getButtonBaseUtilityClass",
+      "name": "getButtonBaseUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getButtonGroupUtilityClass",
+      "name": "getButtonGroupUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getButtonUtilityClass",
+      "name": "getButtonUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getCardActionAreaUtilityClass",
+      "name": "getCardActionAreaUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getCardActionsUtilityClass",
+      "name": "getCardActionsUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getCardContentUtilityClass",
+      "name": "getCardContentUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getCardHeaderUtilityClass",
+      "name": "getCardHeaderUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getCardMediaUtilityClass",
+      "name": "getCardMediaUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getCardUtilityClass",
+      "name": "getCardUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getCheckboxUtilityClass",
+      "name": "getCheckboxUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getChipUtilityClass",
+      "name": "getChipUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getCircularProgressUtilityClass",
+      "name": "getCircularProgressUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getCollapseUtilityClass",
+      "name": "getCollapseUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getContainerUtilityClass",
+      "name": "getContainerUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getContrastRatio",
+      "name": "getContrastRatio",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getDialogActionsUtilityClass",
+      "name": "getDialogActionsUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getDialogContentTextUtilityClass",
+      "name": "getDialogContentTextUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getDialogContentUtilityClass",
+      "name": "getDialogContentUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getDialogTitleUtilityClass",
+      "name": "getDialogTitleUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getDialogUtilityClass",
+      "name": "getDialogUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getDividerUtilityClass",
+      "name": "getDividerUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getDrawerUtilityClass",
+      "name": "getDrawerUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getFabUtilityClass",
+      "name": "getFabUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getFilledInputUtilityClass",
+      "name": "getFilledInputUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getFormControlLabelUtilityClasses",
+      "name": "getFormControlLabelUtilityClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getFormControlUtilityClasses",
+      "name": "getFormControlUtilityClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getFormGroupUtilityClass",
+      "name": "getFormGroupUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getFormHelperTextUtilityClasses",
+      "name": "getFormHelperTextUtilityClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getFormLabelUtilityClasses",
+      "name": "getFormLabelUtilityClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getGridUtilityClass",
+      "name": "getGridUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getIconButtonUtilityClass",
+      "name": "getIconButtonUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getIconUtilityClass",
+      "name": "getIconUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getImageListItemBarUtilityClass",
+      "name": "getImageListItemBarUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getImageListItemUtilityClass",
+      "name": "getImageListItemUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getImageListUtilityClass",
+      "name": "getImageListUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getInitColorSchemeScript",
+      "name": "getInitColorSchemeScript",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getInputAdornmentUtilityClass",
+      "name": "getInputAdornmentUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getInputBaseUtilityClass",
+      "name": "getInputBaseUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getInputLabelUtilityClasses",
+      "name": "getInputLabelUtilityClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getInputUtilityClass",
+      "name": "getInputUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getLinearProgressUtilityClass",
+      "name": "getLinearProgressUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getLinkUtilityClass",
+      "name": "getLinkUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getListItemAvatarUtilityClass",
+      "name": "getListItemAvatarUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getListItemButtonUtilityClass",
+      "name": "getListItemButtonUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getListItemIconUtilityClass",
+      "name": "getListItemIconUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getListItemSecondaryActionClassesUtilityClass",
+      "name": "getListItemSecondaryActionClassesUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getListItemTextUtilityClass",
+      "name": "getListItemTextUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getListItemUtilityClass",
+      "name": "getListItemUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getListSubheaderUtilityClass",
+      "name": "getListSubheaderUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getListUtilityClass",
+      "name": "getListUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getLuminance",
+      "name": "getLuminance",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getMenuItemUtilityClass",
+      "name": "getMenuItemUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getMenuUtilityClass",
+      "name": "getMenuUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getMobileStepperUtilityClass",
+      "name": "getMobileStepperUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getModalUtilityClass",
+      "name": "getModalUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getNativeSelectUtilityClasses",
+      "name": "getNativeSelectUtilityClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getOffsetLeft",
+      "name": "getOffsetLeft",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getOffsetTop",
+      "name": "getOffsetTop",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getOpenInteractionType",
+      "name": "getOpenInteractionType",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getOutlinedInputUtilityClass",
+      "name": "getOutlinedInputUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getOverlayAlpha",
+      "name": "getOverlayAlpha",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getPaginationItemUtilityClass",
+      "name": "getPaginationItemUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getPaginationUtilityClass",
+      "name": "getPaginationUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getPaperUtilityClass",
+      "name": "getPaperUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getPopoverUtilityClass",
+      "name": "getPopoverUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getPopperUtilityClass",
+      "name": "getPopperUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getRadioGroupUtilityClass",
+      "name": "getRadioGroupUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getRadioUtilityClass",
+      "name": "getRadioUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getRatingUtilityClass",
+      "name": "getRatingUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getScopedCssBaselineUtilityClass",
+      "name": "getScopedCssBaselineUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getSelectUtilityClasses",
+      "name": "getSelectUtilityClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getSkeletonUtilityClass",
+      "name": "getSkeletonUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getSliderUtilityClass",
+      "name": "getSliderUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getSnackbarContentUtilityClass",
+      "name": "getSnackbarContentUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getSnackbarUtilityClass",
+      "name": "getSnackbarUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getSpeedDialActionUtilityClass",
+      "name": "getSpeedDialActionUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getSpeedDialIconUtilityClass",
+      "name": "getSpeedDialIconUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getSpeedDialUtilityClass",
+      "name": "getSpeedDialUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getStackUtilityClass",
+      "name": "getStackUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getStepButtonUtilityClass",
+      "name": "getStepButtonUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getStepConnectorUtilityClass",
+      "name": "getStepConnectorUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getStepContentUtilityClass",
+      "name": "getStepContentUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getStepIconUtilityClass",
+      "name": "getStepIconUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getStepLabelUtilityClass",
+      "name": "getStepLabelUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getStepUtilityClass",
+      "name": "getStepUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getStepperUtilityClass",
+      "name": "getStepperUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getSvgIconUtilityClass",
+      "name": "getSvgIconUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getSwitchUtilityClass",
+      "name": "getSwitchUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getTabScrollButtonUtilityClass",
+      "name": "getTabScrollButtonUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getTabUtilityClass",
+      "name": "getTabUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getTableBodyUtilityClass",
+      "name": "getTableBodyUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getTableCellUtilityClass",
+      "name": "getTableCellUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getTableContainerUtilityClass",
+      "name": "getTableContainerUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getTableFooterUtilityClass",
+      "name": "getTableFooterUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getTableHeadUtilityClass",
+      "name": "getTableHeadUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getTablePaginationActionsUtilityClass",
+      "name": "getTablePaginationActionsUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getTablePaginationUtilityClass",
+      "name": "getTablePaginationUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getTableRowUtilityClass",
+      "name": "getTableRowUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getTableSortLabelUtilityClass",
+      "name": "getTableSortLabelUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getTableUtilityClass",
+      "name": "getTableUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getTabsUtilityClass",
+      "name": "getTabsUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getTextFieldUtilityClass",
+      "name": "getTextFieldUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getToggleButtonGroupUtilityClass",
+      "name": "getToggleButtonGroupUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getToggleButtonUtilityClass",
+      "name": "getToggleButtonUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getToolbarUtilityClass",
+      "name": "getToolbarUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getTooltipUtilityClass",
+      "name": "getTooltipUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getTouchRippleUtilityClass",
+      "name": "getTouchRippleUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "getTypographyUtilityClass",
+      "name": "getTypographyUtilityClass",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "gridClasses",
+      "name": "gridClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "hexToRgb",
+      "name": "hexToRgb",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "hslToRgb",
+      "name": "hslToRgb",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "iconButtonClasses",
+      "name": "iconButtonClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "iconClasses",
+      "name": "iconClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "imageListClasses",
+      "name": "imageListClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "imageListItemBarClasses",
+      "name": "imageListItemBarClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "imageListItemClasses",
+      "name": "imageListItemClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "inputAdornmentClasses",
+      "name": "inputAdornmentClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "inputBaseClasses",
+      "name": "inputBaseClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "inputClasses",
+      "name": "inputClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "inputLabelClasses",
+      "name": "inputLabelClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "isEmpty",
+      "name": "isEmpty",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "isMuiElement",
+      "name": "isMuiElement",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "keyframes",
+      "name": "keyframes",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "lighten",
+      "name": "lighten",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "linearProgressClasses",
+      "name": "linearProgressClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "linkClasses",
+      "name": "linkClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "listClasses",
+      "name": "listClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "listItemAvatarClasses",
+      "name": "listItemAvatarClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "listItemButtonClasses",
+      "name": "listItemButtonClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "listItemClasses",
+      "name": "listItemClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "listItemIconClasses",
+      "name": "listItemIconClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "listItemSecondaryActionClasses",
+      "name": "listItemSecondaryActionClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "listItemTextClasses",
+      "name": "listItemTextClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "listSubheaderClasses",
+      "name": "listSubheaderClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "major",
+      "name": "major",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "makeStyles",
+      "name": "makeStyles",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "menuClasses",
+      "name": "menuClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "menuItemClasses",
+      "name": "menuItemClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "mergeSlotProps",
+      "name": "mergeSlotProps",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "minor",
+      "name": "minor",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "mobileStepperClasses",
+      "name": "mobileStepperClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "modalClasses",
+      "name": "modalClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "nativeSelectClasses",
+      "name": "nativeSelectClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "outlinedInputClasses",
+      "name": "outlinedInputClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "ownerDocument",
+      "name": "ownerDocument",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "ownerWindow",
+      "name": "ownerWindow",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "paginationClasses",
+      "name": "paginationClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "paginationItemClasses",
+      "name": "paginationItemClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "paperClasses",
+      "name": "paperClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "patch",
+      "name": "patch",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "popoverClasses",
+      "name": "popoverClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "popperClasses",
+      "name": "popperClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "prerelease",
+      "name": "prerelease",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "private_applyChildrenFocusVisible",
+      "name": "private_applyChildrenFocusVisible",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "private_createMixins",
+      "name": "private_createMixins",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "private_createTypography",
+      "name": "private_createTypography",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "private_excludeVariablesFromRoot",
+      "name": "private_excludeVariablesFromRoot",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "radioClasses",
+      "name": "radioClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "radioGroupClasses",
+      "name": "radioGroupClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "ratingClasses",
+      "name": "ratingClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "recomposeColor",
+      "name": "recomposeColor",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "requirePropFactory",
+      "name": "requirePropFactory",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "responsiveFontSizes",
+      "name": "responsiveFontSizes",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "rgbToHex",
+      "name": "rgbToHex",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "scopedCssBaselineClasses",
+      "name": "scopedCssBaselineClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "selectClasses",
+      "name": "selectClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "setRef",
+      "name": "setRef",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "shouldSkipGeneratingVar",
+      "name": "shouldSkipGeneratingVar",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "skeletonClasses",
+      "name": "skeletonClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "sliderClasses",
+      "name": "sliderClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "snackbarClasses",
+      "name": "snackbarClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "snackbarContentClasses",
+      "name": "snackbarContentClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "speedDialActionClasses",
+      "name": "speedDialActionClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "speedDialClasses",
+      "name": "speedDialClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "speedDialIconClasses",
+      "name": "speedDialIconClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "stackClasses",
+      "name": "stackClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "stepButtonClasses",
+      "name": "stepButtonClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "stepClasses",
+      "name": "stepClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "stepConnectorClasses",
+      "name": "stepConnectorClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "stepContentClasses",
+      "name": "stepContentClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "stepIconClasses",
+      "name": "stepIconClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "stepLabelClasses",
+      "name": "stepLabelClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "stepperClasses",
+      "name": "stepperClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "styled",
+      "name": "styled",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "svgIconClasses",
+      "name": "svgIconClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "switchClasses",
+      "name": "switchClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "tabClasses",
+      "name": "tabClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "tabScrollButtonClasses",
+      "name": "tabScrollButtonClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "tableBodyClasses",
+      "name": "tableBodyClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "tableCellClasses",
+      "name": "tableCellClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "tableClasses",
+      "name": "tableClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "tableContainerClasses",
+      "name": "tableContainerClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "tableFooterClasses",
+      "name": "tableFooterClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "tableHeadClasses",
+      "name": "tableHeadClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "tablePaginationActionsClasses",
+      "name": "tablePaginationActionsClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "tablePaginationClasses",
+      "name": "tablePaginationClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "tableRowClasses",
+      "name": "tableRowClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "tableSortLabelClasses",
+      "name": "tableSortLabelClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "tabsClasses",
+      "name": "tabsClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "textFieldClasses",
+      "name": "textFieldClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "toggleButtonClasses",
+      "name": "toggleButtonClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "toggleButtonGroupClasses",
+      "name": "toggleButtonGroupClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "toolbarClasses",
+      "name": "toolbarClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "tooltipClasses",
+      "name": "tooltipClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "touchRippleClasses",
+      "name": "touchRippleClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "typographyClasses",
+      "name": "typographyClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "unstable_ClassNameGenerator",
+      "name": "unstable_ClassNameGenerator",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "unstable_composeClasses",
+      "name": "unstable_composeClasses",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "unstable_createBreakpoints",
+      "name": "unstable_createBreakpoints",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "unstable_createMuiStrictModeTheme",
+      "name": "unstable_createMuiStrictModeTheme",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "unstable_enhanceDensity",
+      "name": "unstable_enhanceDensity",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "unstable_getUnit",
+      "name": "unstable_getUnit",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "unstable_memoTheme",
+      "name": "unstable_memoTheme",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "unstable_toUnitless",
+      "name": "unstable_toUnitless",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "unstable_useEnhancedEffect",
+      "name": "unstable_useEnhancedEffect",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "unstable_useId",
+      "name": "unstable_useId",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "unsupportedProp",
+      "name": "unsupportedProp",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "useAutocomplete",
+      "name": "useAutocomplete",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Hooks"
+    },
+    {
+      "id": "useColorScheme",
+      "name": "useColorScheme",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Hooks"
+    },
+    {
+      "id": "useControlled",
+      "name": "useControlled",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Hooks"
+    },
+    {
+      "id": "useEventCallback",
+      "name": "useEventCallback",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Hooks"
+    },
+    {
+      "id": "useForkRef",
+      "name": "useForkRef",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Hooks"
+    },
+    {
+      "id": "useFormControl",
+      "name": "useFormControl",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Hooks"
+    },
+    {
+      "id": "useMediaQuery",
+      "name": "useMediaQuery",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Hooks"
+    },
+    {
+      "id": "usePagination",
+      "name": "usePagination",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Hooks"
+    },
+    {
+      "id": "useRadioGroup",
+      "name": "useRadioGroup",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Hooks"
+    },
+    {
+      "id": "useScrollTrigger",
+      "name": "useScrollTrigger",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Hooks"
+    },
+    {
+      "id": "useSelectFocusSource",
+      "name": "useSelectFocusSource",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Hooks"
+    },
+    {
+      "id": "useStepContext",
+      "name": "useStepContext",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Hooks"
+    },
+    {
+      "id": "useStepperContext",
+      "name": "useStepperContext",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Hooks"
+    },
+    {
+      "id": "useTheme",
+      "name": "useTheme",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Hooks"
+    },
+    {
+      "id": "useThemeProps",
+      "name": "useThemeProps",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "Hooks"
+    },
+    {
+      "id": "version",
+      "name": "version",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "withStyles",
+      "name": "withStyles",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
+    },
+    {
+      "id": "withTheme",
+      "name": "withTheme",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
+      "category": "APIs"
     }
   ],
-  "excluded": [
-    {
-      "id": "Unstable_TrapFocus",
-      "name": "Unstable_TrapFocus",
-      "url": "https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs",
-      "category": "Components",
-      "reason": "Internal, unstable or version metadata export."
-    }
-  ]
+  "excluded": []
 }

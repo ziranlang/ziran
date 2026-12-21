@@ -307,21 +307,333 @@
       "url": "https://requests.readthedocs.io/en/latest/api/"
     },
     {
-      "id": "Request.deregister_hook",
-      "name": "Request.deregister_hook",
-      "category": "Request",
+      "id": "ConnectTimeout.add_note",
+      "name": "ConnectTimeout.add_note",
+      "category": "ConnectTimeout",
       "url": "https://requests.readthedocs.io/en/latest/api/"
     },
     {
-      "id": "Request.prepare",
-      "name": "Request.prepare",
-      "category": "Request",
+      "id": "ConnectTimeout.args",
+      "name": "ConnectTimeout.args",
+      "category": "ConnectTimeout",
       "url": "https://requests.readthedocs.io/en/latest/api/"
     },
     {
-      "id": "Request.register_hook",
-      "name": "Request.register_hook",
-      "category": "Request",
+      "id": "ConnectTimeout.characters_written",
+      "name": "ConnectTimeout.characters_written",
+      "category": "ConnectTimeout",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "ConnectTimeout.errno",
+      "name": "ConnectTimeout.errno",
+      "category": "ConnectTimeout",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "ConnectTimeout.filename",
+      "name": "ConnectTimeout.filename",
+      "category": "ConnectTimeout",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "ConnectTimeout.filename2",
+      "name": "ConnectTimeout.filename2",
+      "category": "ConnectTimeout",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "ConnectTimeout.strerror",
+      "name": "ConnectTimeout.strerror",
+      "category": "ConnectTimeout",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "ConnectTimeout.with_traceback",
+      "name": "ConnectTimeout.with_traceback",
+      "category": "ConnectTimeout",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "ConnectionError.add_note",
+      "name": "ConnectionError.add_note",
+      "category": "ConnectionError",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "ConnectionError.args",
+      "name": "ConnectionError.args",
+      "category": "ConnectionError",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "ConnectionError.characters_written",
+      "name": "ConnectionError.characters_written",
+      "category": "ConnectionError",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "ConnectionError.errno",
+      "name": "ConnectionError.errno",
+      "category": "ConnectionError",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "ConnectionError.filename",
+      "name": "ConnectionError.filename",
+      "category": "ConnectionError",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "ConnectionError.filename2",
+      "name": "ConnectionError.filename2",
+      "category": "ConnectionError",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "ConnectionError.strerror",
+      "name": "ConnectionError.strerror",
+      "category": "ConnectionError",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "ConnectionError.with_traceback",
+      "name": "ConnectionError.with_traceback",
+      "category": "ConnectionError",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "DependencyWarning.add_note",
+      "name": "DependencyWarning.add_note",
+      "category": "DependencyWarning",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "DependencyWarning.args",
+      "name": "DependencyWarning.args",
+      "category": "DependencyWarning",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "DependencyWarning.with_traceback",
+      "name": "DependencyWarning.with_traceback",
+      "category": "DependencyWarning",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "FileModeWarning.add_note",
+      "name": "FileModeWarning.add_note",
+      "category": "FileModeWarning",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "FileModeWarning.args",
+      "name": "FileModeWarning.args",
+      "category": "FileModeWarning",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "FileModeWarning.with_traceback",
+      "name": "FileModeWarning.with_traceback",
+      "category": "FileModeWarning",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "HTTPError.add_note",
+      "name": "HTTPError.add_note",
+      "category": "HTTPError",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "HTTPError.args",
+      "name": "HTTPError.args",
+      "category": "HTTPError",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "HTTPError.characters_written",
+      "name": "HTTPError.characters_written",
+      "category": "HTTPError",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "HTTPError.errno",
+      "name": "HTTPError.errno",
+      "category": "HTTPError",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "HTTPError.filename",
+      "name": "HTTPError.filename",
+      "category": "HTTPError",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "HTTPError.filename2",
+      "name": "HTTPError.filename2",
+      "category": "HTTPError",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "HTTPError.strerror",
+      "name": "HTTPError.strerror",
+      "category": "HTTPError",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "HTTPError.with_traceback",
+      "name": "HTTPError.with_traceback",
+      "category": "HTTPError",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "JSONDecodeError.add_note",
+      "name": "JSONDecodeError.add_note",
+      "category": "JSONDecodeError",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "JSONDecodeError.args",
+      "name": "JSONDecodeError.args",
+      "category": "JSONDecodeError",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "JSONDecodeError.characters_written",
+      "name": "JSONDecodeError.characters_written",
+      "category": "JSONDecodeError",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "JSONDecodeError.errno",
+      "name": "JSONDecodeError.errno",
+      "category": "JSONDecodeError",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "JSONDecodeError.filename",
+      "name": "JSONDecodeError.filename",
+      "category": "JSONDecodeError",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "JSONDecodeError.filename2",
+      "name": "JSONDecodeError.filename2",
+      "category": "JSONDecodeError",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "JSONDecodeError.strerror",
+      "name": "JSONDecodeError.strerror",
+      "category": "JSONDecodeError",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "JSONDecodeError.with_traceback",
+      "name": "JSONDecodeError.with_traceback",
+      "category": "JSONDecodeError",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "NullHandler.acquire",
+      "name": "NullHandler.acquire",
+      "category": "NullHandler",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "NullHandler.addFilter",
+      "name": "NullHandler.addFilter",
+      "category": "NullHandler",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "NullHandler.close",
+      "name": "NullHandler.close",
+      "category": "NullHandler",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "NullHandler.createLock",
+      "name": "NullHandler.createLock",
+      "category": "NullHandler",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "NullHandler.emit",
+      "name": "NullHandler.emit",
+      "category": "NullHandler",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "NullHandler.filter",
+      "name": "NullHandler.filter",
+      "category": "NullHandler",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "NullHandler.flush",
+      "name": "NullHandler.flush",
+      "category": "NullHandler",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "NullHandler.format",
+      "name": "NullHandler.format",
+      "category": "NullHandler",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "NullHandler.get_name",
+      "name": "NullHandler.get_name",
+      "category": "NullHandler",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "NullHandler.handle",
+      "name": "NullHandler.handle",
+      "category": "NullHandler",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "NullHandler.handleError",
+      "name": "NullHandler.handleError",
+      "category": "NullHandler",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "NullHandler.name",
+      "name": "NullHandler.name",
+      "category": "NullHandler",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "NullHandler.release",
+      "name": "NullHandler.release",
+      "category": "NullHandler",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "NullHandler.removeFilter",
+      "name": "NullHandler.removeFilter",
+      "category": "NullHandler",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "NullHandler.setFormatter",
+      "name": "NullHandler.setFormatter",
+      "category": "NullHandler",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "NullHandler.setLevel",
+      "name": "NullHandler.setLevel",
+      "category": "NullHandler",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "NullHandler.set_name",
+      "name": "NullHandler.set_name",
+      "category": "NullHandler",
       "url": "https://requests.readthedocs.io/en/latest/api/"
     },
     {
@@ -400,6 +712,138 @@
       "id": "PreparedRequest.register_hook",
       "name": "PreparedRequest.register_hook",
       "category": "PreparedRequest",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "ReadTimeout.add_note",
+      "name": "ReadTimeout.add_note",
+      "category": "ReadTimeout",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "ReadTimeout.args",
+      "name": "ReadTimeout.args",
+      "category": "ReadTimeout",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "ReadTimeout.characters_written",
+      "name": "ReadTimeout.characters_written",
+      "category": "ReadTimeout",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "ReadTimeout.errno",
+      "name": "ReadTimeout.errno",
+      "category": "ReadTimeout",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "ReadTimeout.filename",
+      "name": "ReadTimeout.filename",
+      "category": "ReadTimeout",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "ReadTimeout.filename2",
+      "name": "ReadTimeout.filename2",
+      "category": "ReadTimeout",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "ReadTimeout.strerror",
+      "name": "ReadTimeout.strerror",
+      "category": "ReadTimeout",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "ReadTimeout.with_traceback",
+      "name": "ReadTimeout.with_traceback",
+      "category": "ReadTimeout",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "Request.deregister_hook",
+      "name": "Request.deregister_hook",
+      "category": "Request",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "Request.prepare",
+      "name": "Request.prepare",
+      "category": "Request",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "Request.register_hook",
+      "name": "Request.register_hook",
+      "category": "Request",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "RequestException.add_note",
+      "name": "RequestException.add_note",
+      "category": "RequestException",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "RequestException.args",
+      "name": "RequestException.args",
+      "category": "RequestException",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "RequestException.characters_written",
+      "name": "RequestException.characters_written",
+      "category": "RequestException",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "RequestException.errno",
+      "name": "RequestException.errno",
+      "category": "RequestException",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "RequestException.filename",
+      "name": "RequestException.filename",
+      "category": "RequestException",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "RequestException.filename2",
+      "name": "RequestException.filename2",
+      "category": "RequestException",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "RequestException.strerror",
+      "name": "RequestException.strerror",
+      "category": "RequestException",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "RequestException.with_traceback",
+      "name": "RequestException.with_traceback",
+      "category": "RequestException",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "RequestsDependencyWarning.add_note",
+      "name": "RequestsDependencyWarning.add_note",
+      "category": "RequestsDependencyWarning",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "RequestsDependencyWarning.args",
+      "name": "RequestsDependencyWarning.args",
+      "category": "RequestsDependencyWarning",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "RequestsDependencyWarning.with_traceback",
+      "name": "RequestsDependencyWarning.with_traceback",
+      "category": "RequestsDependencyWarning",
       "url": "https://requests.readthedocs.io/en/latest/api/"
     },
     {
@@ -601,6 +1045,150 @@
       "url": "https://requests.readthedocs.io/en/latest/api/"
     },
     {
+      "id": "Timeout.add_note",
+      "name": "Timeout.add_note",
+      "category": "Timeout",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "Timeout.args",
+      "name": "Timeout.args",
+      "category": "Timeout",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "Timeout.characters_written",
+      "name": "Timeout.characters_written",
+      "category": "Timeout",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "Timeout.errno",
+      "name": "Timeout.errno",
+      "category": "Timeout",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "Timeout.filename",
+      "name": "Timeout.filename",
+      "category": "Timeout",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "Timeout.filename2",
+      "name": "Timeout.filename2",
+      "category": "Timeout",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "Timeout.strerror",
+      "name": "Timeout.strerror",
+      "category": "Timeout",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "Timeout.with_traceback",
+      "name": "Timeout.with_traceback",
+      "category": "Timeout",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "TooManyRedirects.add_note",
+      "name": "TooManyRedirects.add_note",
+      "category": "TooManyRedirects",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "TooManyRedirects.args",
+      "name": "TooManyRedirects.args",
+      "category": "TooManyRedirects",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "TooManyRedirects.characters_written",
+      "name": "TooManyRedirects.characters_written",
+      "category": "TooManyRedirects",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "TooManyRedirects.errno",
+      "name": "TooManyRedirects.errno",
+      "category": "TooManyRedirects",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "TooManyRedirects.filename",
+      "name": "TooManyRedirects.filename",
+      "category": "TooManyRedirects",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "TooManyRedirects.filename2",
+      "name": "TooManyRedirects.filename2",
+      "category": "TooManyRedirects",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "TooManyRedirects.strerror",
+      "name": "TooManyRedirects.strerror",
+      "category": "TooManyRedirects",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "TooManyRedirects.with_traceback",
+      "name": "TooManyRedirects.with_traceback",
+      "category": "TooManyRedirects",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "URLRequired.add_note",
+      "name": "URLRequired.add_note",
+      "category": "URLRequired",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "URLRequired.args",
+      "name": "URLRequired.args",
+      "category": "URLRequired",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "URLRequired.characters_written",
+      "name": "URLRequired.characters_written",
+      "category": "URLRequired",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "URLRequired.errno",
+      "name": "URLRequired.errno",
+      "category": "URLRequired",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "URLRequired.filename",
+      "name": "URLRequired.filename",
+      "category": "URLRequired",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "URLRequired.filename2",
+      "name": "URLRequired.filename2",
+      "category": "URLRequired",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "URLRequired.strerror",
+      "name": "URLRequired.strerror",
+      "category": "URLRequired",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "URLRequired.with_traceback",
+      "name": "URLRequired.with_traceback",
+      "category": "URLRequired",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
       "id": "urllib.parse.DefragResult",
       "name": "urllib.parse.DefragResult",
       "category": "urllib.parse",
@@ -724,6 +1312,402 @@
       "id": "urllib.parse.urlunsplit",
       "name": "urllib.parse.urlunsplit",
       "category": "urllib.parse",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.DefragResult.count",
+      "name": "urllib.parse.DefragResult.count",
+      "category": "urllib.parse.DefragResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.DefragResult.encode",
+      "name": "urllib.parse.DefragResult.encode",
+      "category": "urllib.parse.DefragResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.DefragResult.fragment",
+      "name": "urllib.parse.DefragResult.fragment",
+      "category": "urllib.parse.DefragResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.DefragResult.geturl",
+      "name": "urllib.parse.DefragResult.geturl",
+      "category": "urllib.parse.DefragResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.DefragResult.index",
+      "name": "urllib.parse.DefragResult.index",
+      "category": "urllib.parse.DefragResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.DefragResult.url",
+      "name": "urllib.parse.DefragResult.url",
+      "category": "urllib.parse.DefragResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.DefragResultBytes.count",
+      "name": "urllib.parse.DefragResultBytes.count",
+      "category": "urllib.parse.DefragResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.DefragResultBytes.decode",
+      "name": "urllib.parse.DefragResultBytes.decode",
+      "category": "urllib.parse.DefragResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.DefragResultBytes.fragment",
+      "name": "urllib.parse.DefragResultBytes.fragment",
+      "category": "urllib.parse.DefragResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.DefragResultBytes.geturl",
+      "name": "urllib.parse.DefragResultBytes.geturl",
+      "category": "urllib.parse.DefragResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.DefragResultBytes.index",
+      "name": "urllib.parse.DefragResultBytes.index",
+      "category": "urllib.parse.DefragResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.DefragResultBytes.url",
+      "name": "urllib.parse.DefragResultBytes.url",
+      "category": "urllib.parse.DefragResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResult.count",
+      "name": "urllib.parse.ParseResult.count",
+      "category": "urllib.parse.ParseResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResult.encode",
+      "name": "urllib.parse.ParseResult.encode",
+      "category": "urllib.parse.ParseResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResult.fragment",
+      "name": "urllib.parse.ParseResult.fragment",
+      "category": "urllib.parse.ParseResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResult.geturl",
+      "name": "urllib.parse.ParseResult.geturl",
+      "category": "urllib.parse.ParseResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResult.hostname",
+      "name": "urllib.parse.ParseResult.hostname",
+      "category": "urllib.parse.ParseResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResult.index",
+      "name": "urllib.parse.ParseResult.index",
+      "category": "urllib.parse.ParseResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResult.netloc",
+      "name": "urllib.parse.ParseResult.netloc",
+      "category": "urllib.parse.ParseResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResult.params",
+      "name": "urllib.parse.ParseResult.params",
+      "category": "urllib.parse.ParseResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResult.password",
+      "name": "urllib.parse.ParseResult.password",
+      "category": "urllib.parse.ParseResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResult.path",
+      "name": "urllib.parse.ParseResult.path",
+      "category": "urllib.parse.ParseResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResult.port",
+      "name": "urllib.parse.ParseResult.port",
+      "category": "urllib.parse.ParseResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResult.query",
+      "name": "urllib.parse.ParseResult.query",
+      "category": "urllib.parse.ParseResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResult.scheme",
+      "name": "urllib.parse.ParseResult.scheme",
+      "category": "urllib.parse.ParseResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResult.username",
+      "name": "urllib.parse.ParseResult.username",
+      "category": "urllib.parse.ParseResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResultBytes.count",
+      "name": "urllib.parse.ParseResultBytes.count",
+      "category": "urllib.parse.ParseResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResultBytes.decode",
+      "name": "urllib.parse.ParseResultBytes.decode",
+      "category": "urllib.parse.ParseResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResultBytes.fragment",
+      "name": "urllib.parse.ParseResultBytes.fragment",
+      "category": "urllib.parse.ParseResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResultBytes.geturl",
+      "name": "urllib.parse.ParseResultBytes.geturl",
+      "category": "urllib.parse.ParseResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResultBytes.hostname",
+      "name": "urllib.parse.ParseResultBytes.hostname",
+      "category": "urllib.parse.ParseResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResultBytes.index",
+      "name": "urllib.parse.ParseResultBytes.index",
+      "category": "urllib.parse.ParseResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResultBytes.netloc",
+      "name": "urllib.parse.ParseResultBytes.netloc",
+      "category": "urllib.parse.ParseResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResultBytes.params",
+      "name": "urllib.parse.ParseResultBytes.params",
+      "category": "urllib.parse.ParseResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResultBytes.password",
+      "name": "urllib.parse.ParseResultBytes.password",
+      "category": "urllib.parse.ParseResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResultBytes.path",
+      "name": "urllib.parse.ParseResultBytes.path",
+      "category": "urllib.parse.ParseResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResultBytes.port",
+      "name": "urllib.parse.ParseResultBytes.port",
+      "category": "urllib.parse.ParseResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResultBytes.query",
+      "name": "urllib.parse.ParseResultBytes.query",
+      "category": "urllib.parse.ParseResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResultBytes.scheme",
+      "name": "urllib.parse.ParseResultBytes.scheme",
+      "category": "urllib.parse.ParseResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.ParseResultBytes.username",
+      "name": "urllib.parse.ParseResultBytes.username",
+      "category": "urllib.parse.ParseResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResult.count",
+      "name": "urllib.parse.SplitResult.count",
+      "category": "urllib.parse.SplitResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResult.encode",
+      "name": "urllib.parse.SplitResult.encode",
+      "category": "urllib.parse.SplitResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResult.fragment",
+      "name": "urllib.parse.SplitResult.fragment",
+      "category": "urllib.parse.SplitResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResult.geturl",
+      "name": "urllib.parse.SplitResult.geturl",
+      "category": "urllib.parse.SplitResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResult.hostname",
+      "name": "urllib.parse.SplitResult.hostname",
+      "category": "urllib.parse.SplitResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResult.index",
+      "name": "urllib.parse.SplitResult.index",
+      "category": "urllib.parse.SplitResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResult.netloc",
+      "name": "urllib.parse.SplitResult.netloc",
+      "category": "urllib.parse.SplitResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResult.password",
+      "name": "urllib.parse.SplitResult.password",
+      "category": "urllib.parse.SplitResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResult.path",
+      "name": "urllib.parse.SplitResult.path",
+      "category": "urllib.parse.SplitResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResult.port",
+      "name": "urllib.parse.SplitResult.port",
+      "category": "urllib.parse.SplitResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResult.query",
+      "name": "urllib.parse.SplitResult.query",
+      "category": "urllib.parse.SplitResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResult.scheme",
+      "name": "urllib.parse.SplitResult.scheme",
+      "category": "urllib.parse.SplitResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResult.username",
+      "name": "urllib.parse.SplitResult.username",
+      "category": "urllib.parse.SplitResult",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResultBytes.count",
+      "name": "urllib.parse.SplitResultBytes.count",
+      "category": "urllib.parse.SplitResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResultBytes.decode",
+      "name": "urllib.parse.SplitResultBytes.decode",
+      "category": "urllib.parse.SplitResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResultBytes.fragment",
+      "name": "urllib.parse.SplitResultBytes.fragment",
+      "category": "urllib.parse.SplitResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResultBytes.geturl",
+      "name": "urllib.parse.SplitResultBytes.geturl",
+      "category": "urllib.parse.SplitResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResultBytes.hostname",
+      "name": "urllib.parse.SplitResultBytes.hostname",
+      "category": "urllib.parse.SplitResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResultBytes.index",
+      "name": "urllib.parse.SplitResultBytes.index",
+      "category": "urllib.parse.SplitResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResultBytes.netloc",
+      "name": "urllib.parse.SplitResultBytes.netloc",
+      "category": "urllib.parse.SplitResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResultBytes.password",
+      "name": "urllib.parse.SplitResultBytes.password",
+      "category": "urllib.parse.SplitResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResultBytes.path",
+      "name": "urllib.parse.SplitResultBytes.path",
+      "category": "urllib.parse.SplitResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResultBytes.port",
+      "name": "urllib.parse.SplitResultBytes.port",
+      "category": "urllib.parse.SplitResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResultBytes.query",
+      "name": "urllib.parse.SplitResultBytes.query",
+      "category": "urllib.parse.SplitResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResultBytes.scheme",
+      "name": "urllib.parse.SplitResultBytes.scheme",
+      "category": "urllib.parse.SplitResultBytes",
+      "url": "https://requests.readthedocs.io/en/latest/api/"
+    },
+    {
+      "id": "urllib.parse.SplitResultBytes.username",
+      "name": "urllib.parse.SplitResultBytes.username",
+      "category": "urllib.parse.SplitResultBytes",
       "url": "https://requests.readthedocs.io/en/latest/api/"
     }
   ],

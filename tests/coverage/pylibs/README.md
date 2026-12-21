@@ -1,7 +1,7 @@
 # Python-compatible C99 library coverage
 
 These suites inventory public module exports and the public members of the
-classes explicitly listed in `refresh.py`. Related modules have qualified
+classes exported by each pinned module and additional classes in `refresh.py`. Related modules have qualified
 names in the same inventory. Underscore names are outside this public-name
 scope. The inventories retain every selected name, including unsupported ones;
 they do not claim to enumerate every submodule, overload or private API.

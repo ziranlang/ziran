@@ -35,13 +35,14 @@
   <h2>Reading the charts</h2>
   <p>
     Each ring shows the percentage passed. Green means passed, red means failing and
-    gray means untested. The TypeScript card counts diagnostic matches. React Native and
+    gray means untested. TypeScript counts syntax, API entries and conformance files.
+    A successful type check alone leaves runtime APIs untested. React Native and
     React DOM check public names against C99 exports. A matching name alone says nothing
     about runtime behavior.
   </p>
   <p>
-    The <a href="/coverage/javascript">JavaScript report</a> counts eligible Test262
-    files. Open a case to compare the SameValue assertion counts from ZX, native and
+    The <a href="/coverage/javascript">JavaScript report</a> counts all Test262
+    files plus ESNext and DOM APIs. Files outside the adapter stay untested. Open a case to compare the SameValue assertion counts from ZX, native and
     portable web. The inventory counts a file as passing only when all three agree with
     the reference. Files without a usable reference remain unresolved even if all three
     backends completed the assertions. Unsampled files remain untested. The
@@ -50,7 +51,7 @@
   </p>
   <p>
     The <a href="/coverage/python">Python report</a> counts Python 3.13 grammar
-    alternatives, builtins, standard library module names, Tkinter and ttk exports, and
+    alternatives, builtins, standard library module names and members, Tkinter and ttk exports, and
     selected packages. Each row requires matching output for every listed example on the
     ZX interpreter and native executable. Non-GUI examples must also match on the
     portable interpreter. Unexercised names remain untested. Passing an example covers
@@ -58,7 +59,7 @@
   </p>
   <p>
     The <a href="/coverage/java">Java report</a> counts the most specific sections of
-    chapters 3–18 in the Java SE 21 Language Specification. Each program must compile to
+    chapters 3–18 in the Java SE 21 Language Specification and exported JDK declarations. Each program must compile to
     ZX and match the reference JDK output on all three execution paths. The
     <a href="/coverage/libgdx">libGDX report</a> counts public declarations in the core
     JAR. Each comparison uses both Java and TypeScript clients on ZX. The game replay is
@@ -77,7 +78,7 @@
   </p>
   <p>
     The <a href="/coverage/three">Three.js suite</a> counts each named export in r180
-    once, including constants. The reference runs in Node and, for graphics, offline
+    once, plus static members, prototype members and constructor fields. The reference runs in Node and, for graphics, offline
     Chromium. The shared C module must match in the ZX interpreter and a compiled native
     program. C, Lua and JavaScript also submit a scene through the same compiled module.
     The cases cover selected operations, including environment map samples. They do not
@@ -85,7 +86,7 @@
   </p>
   <p>
     The <a href="/coverage/raylib">raylib</a> and <a href="/coverage/raygui">raygui</a>
-    reports count public C functions. We run a C99 program against the pinned upstream
+    reports count public C functions, types, fields and constants. We run a C99 program against the pinned upstream
     release in a private X11 display, then compile it to ZX and compare results on the
     interpreter, portable JavaScript and native executable. The drawing cases compare
     software rendering with offscreen reference images. The reports describe the

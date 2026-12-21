@@ -24,10 +24,52 @@
       "category": "Components and namespaces"
     },
     {
+      "id": "Children.count",
+      "name": "Children.count",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Members"
+    },
+    {
+      "id": "Children.forEach",
+      "name": "Children.forEach",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Members"
+    },
+    {
+      "id": "Children.map",
+      "name": "Children.map",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Members"
+    },
+    {
+      "id": "Children.only",
+      "name": "Children.only",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Members"
+    },
+    {
+      "id": "Children.toArray",
+      "name": "Children.toArray",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Members"
+    },
+    {
       "id": "Component",
       "name": "Component",
       "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
       "category": "Components and namespaces"
+    },
+    {
+      "id": "Component.forceUpdate",
+      "name": "Component.forceUpdate",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Members"
+    },
+    {
+      "id": "Component.setState",
+      "name": "Component.setState",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Members"
     },
     {
       "id": "Fragment",
@@ -46,6 +88,24 @@
       "name": "PureComponent",
       "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
       "category": "Components and namespaces"
+    },
+    {
+      "id": "PureComponent.forceUpdate",
+      "name": "PureComponent.forceUpdate",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Members"
+    },
+    {
+      "id": "PureComponent.isPureReactComponent",
+      "name": "PureComponent.isPureReactComponent",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Members"
+    },
+    {
+      "id": "PureComponent.setState",
+      "name": "PureComponent.setState",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Members"
     },
     {
       "id": "StrictMode",
@@ -138,10 +198,16 @@
       "category": "APIs"
     },
     {
+      "id": "unstable_useCacheRefresh",
+      "name": "unstable_useCacheRefresh",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "APIs"
+    },
+    {
       "id": "use",
       "name": "use",
       "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
-      "category": "Hooks"
+      "category": "APIs"
     },
     {
       "id": "useActionState",
@@ -250,36 +316,13 @@
       "name": "useTransition",
       "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
       "category": "Hooks"
-    }
-  ],
-  "excluded": [
-    {
-      "id": "__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE",
-      "name": "__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE",
-      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
-      "category": "APIs",
-      "reason": "Internal, unstable or version metadata export."
-    },
-    {
-      "id": "__COMPILER_RUNTIME",
-      "name": "__COMPILER_RUNTIME",
-      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
-      "category": "APIs",
-      "reason": "Internal, unstable or version metadata export."
-    },
-    {
-      "id": "unstable_useCacheRefresh",
-      "name": "unstable_useCacheRefresh",
-      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
-      "category": "APIs",
-      "reason": "Internal, unstable or version metadata export."
     },
     {
       "id": "version",
       "name": "version",
       "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
-      "category": "APIs",
-      "reason": "Internal, unstable or version metadata export."
+      "category": "APIs"
     }
-  ]
+  ],
+  "excluded": []
 }

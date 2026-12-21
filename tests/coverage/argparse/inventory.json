@@ -120,6 +120,72 @@
       "url": "https://docs.python.org/3.13/library/argparse.html"
     },
     {
+      "id": "Action.format_usage",
+      "name": "Action.format_usage",
+      "category": "Action",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentDefaultsHelpFormatter.add_argument",
+      "name": "ArgumentDefaultsHelpFormatter.add_argument",
+      "category": "ArgumentDefaultsHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentDefaultsHelpFormatter.add_arguments",
+      "name": "ArgumentDefaultsHelpFormatter.add_arguments",
+      "category": "ArgumentDefaultsHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentDefaultsHelpFormatter.add_text",
+      "name": "ArgumentDefaultsHelpFormatter.add_text",
+      "category": "ArgumentDefaultsHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentDefaultsHelpFormatter.add_usage",
+      "name": "ArgumentDefaultsHelpFormatter.add_usage",
+      "category": "ArgumentDefaultsHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentDefaultsHelpFormatter.end_section",
+      "name": "ArgumentDefaultsHelpFormatter.end_section",
+      "category": "ArgumentDefaultsHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentDefaultsHelpFormatter.format_help",
+      "name": "ArgumentDefaultsHelpFormatter.format_help",
+      "category": "ArgumentDefaultsHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentDefaultsHelpFormatter.start_section",
+      "name": "ArgumentDefaultsHelpFormatter.start_section",
+      "category": "ArgumentDefaultsHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentError.add_note",
+      "name": "ArgumentError.add_note",
+      "category": "ArgumentError",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentError.args",
+      "name": "ArgumentError.args",
+      "category": "ArgumentError",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentError.with_traceback",
+      "name": "ArgumentError.with_traceback",
+      "category": "ArgumentError",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
       "id": "ArgumentParser.add_argument",
       "name": "ArgumentParser.add_argument",
       "category": "ArgumentParser",
@@ -225,6 +291,198 @@
       "id": "ArgumentParser.set_defaults",
       "name": "ArgumentParser.set_defaults",
       "category": "ArgumentParser",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentTypeError.add_note",
+      "name": "ArgumentTypeError.add_note",
+      "category": "ArgumentTypeError",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentTypeError.args",
+      "name": "ArgumentTypeError.args",
+      "category": "ArgumentTypeError",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentTypeError.with_traceback",
+      "name": "ArgumentTypeError.with_traceback",
+      "category": "ArgumentTypeError",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "BooleanOptionalAction.format_usage",
+      "name": "BooleanOptionalAction.format_usage",
+      "category": "BooleanOptionalAction",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "HelpFormatter.add_argument",
+      "name": "HelpFormatter.add_argument",
+      "category": "HelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "HelpFormatter.add_arguments",
+      "name": "HelpFormatter.add_arguments",
+      "category": "HelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "HelpFormatter.add_text",
+      "name": "HelpFormatter.add_text",
+      "category": "HelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "HelpFormatter.add_usage",
+      "name": "HelpFormatter.add_usage",
+      "category": "HelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "HelpFormatter.end_section",
+      "name": "HelpFormatter.end_section",
+      "category": "HelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "HelpFormatter.format_help",
+      "name": "HelpFormatter.format_help",
+      "category": "HelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "HelpFormatter.start_section",
+      "name": "HelpFormatter.start_section",
+      "category": "HelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "MetavarTypeHelpFormatter.add_argument",
+      "name": "MetavarTypeHelpFormatter.add_argument",
+      "category": "MetavarTypeHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "MetavarTypeHelpFormatter.add_arguments",
+      "name": "MetavarTypeHelpFormatter.add_arguments",
+      "category": "MetavarTypeHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "MetavarTypeHelpFormatter.add_text",
+      "name": "MetavarTypeHelpFormatter.add_text",
+      "category": "MetavarTypeHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "MetavarTypeHelpFormatter.add_usage",
+      "name": "MetavarTypeHelpFormatter.add_usage",
+      "category": "MetavarTypeHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "MetavarTypeHelpFormatter.end_section",
+      "name": "MetavarTypeHelpFormatter.end_section",
+      "category": "MetavarTypeHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "MetavarTypeHelpFormatter.format_help",
+      "name": "MetavarTypeHelpFormatter.format_help",
+      "category": "MetavarTypeHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "MetavarTypeHelpFormatter.start_section",
+      "name": "MetavarTypeHelpFormatter.start_section",
+      "category": "MetavarTypeHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "RawDescriptionHelpFormatter.add_argument",
+      "name": "RawDescriptionHelpFormatter.add_argument",
+      "category": "RawDescriptionHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "RawDescriptionHelpFormatter.add_arguments",
+      "name": "RawDescriptionHelpFormatter.add_arguments",
+      "category": "RawDescriptionHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "RawDescriptionHelpFormatter.add_text",
+      "name": "RawDescriptionHelpFormatter.add_text",
+      "category": "RawDescriptionHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "RawDescriptionHelpFormatter.add_usage",
+      "name": "RawDescriptionHelpFormatter.add_usage",
+      "category": "RawDescriptionHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "RawDescriptionHelpFormatter.end_section",
+      "name": "RawDescriptionHelpFormatter.end_section",
+      "category": "RawDescriptionHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "RawDescriptionHelpFormatter.format_help",
+      "name": "RawDescriptionHelpFormatter.format_help",
+      "category": "RawDescriptionHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "RawDescriptionHelpFormatter.start_section",
+      "name": "RawDescriptionHelpFormatter.start_section",
+      "category": "RawDescriptionHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "RawTextHelpFormatter.add_argument",
+      "name": "RawTextHelpFormatter.add_argument",
+      "category": "RawTextHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "RawTextHelpFormatter.add_arguments",
+      "name": "RawTextHelpFormatter.add_arguments",
+      "category": "RawTextHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "RawTextHelpFormatter.add_text",
+      "name": "RawTextHelpFormatter.add_text",
+      "category": "RawTextHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "RawTextHelpFormatter.add_usage",
+      "name": "RawTextHelpFormatter.add_usage",
+      "category": "RawTextHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "RawTextHelpFormatter.end_section",
+      "name": "RawTextHelpFormatter.end_section",
+      "category": "RawTextHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "RawTextHelpFormatter.format_help",
+      "name": "RawTextHelpFormatter.format_help",
+      "category": "RawTextHelpFormatter",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "RawTextHelpFormatter.start_section",
+      "name": "RawTextHelpFormatter.start_section",
+      "category": "RawTextHelpFormatter",
       "url": "https://docs.python.org/3.13/library/argparse.html"
     }
   ],

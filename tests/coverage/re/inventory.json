@@ -198,84 +198,6 @@
       "url": "https://docs.python.org/3.13/library/re.html"
     },
     {
-      "id": "Pattern.findall",
-      "name": "Pattern.findall",
-      "category": "Pattern",
-      "url": "https://docs.python.org/3.13/library/re.html"
-    },
-    {
-      "id": "Pattern.finditer",
-      "name": "Pattern.finditer",
-      "category": "Pattern",
-      "url": "https://docs.python.org/3.13/library/re.html"
-    },
-    {
-      "id": "Pattern.flags",
-      "name": "Pattern.flags",
-      "category": "Pattern",
-      "url": "https://docs.python.org/3.13/library/re.html"
-    },
-    {
-      "id": "Pattern.fullmatch",
-      "name": "Pattern.fullmatch",
-      "category": "Pattern",
-      "url": "https://docs.python.org/3.13/library/re.html"
-    },
-    {
-      "id": "Pattern.groupindex",
-      "name": "Pattern.groupindex",
-      "category": "Pattern",
-      "url": "https://docs.python.org/3.13/library/re.html"
-    },
-    {
-      "id": "Pattern.groups",
-      "name": "Pattern.groups",
-      "category": "Pattern",
-      "url": "https://docs.python.org/3.13/library/re.html"
-    },
-    {
-      "id": "Pattern.match",
-      "name": "Pattern.match",
-      "category": "Pattern",
-      "url": "https://docs.python.org/3.13/library/re.html"
-    },
-    {
-      "id": "Pattern.pattern",
-      "name": "Pattern.pattern",
-      "category": "Pattern",
-      "url": "https://docs.python.org/3.13/library/re.html"
-    },
-    {
-      "id": "Pattern.scanner",
-      "name": "Pattern.scanner",
-      "category": "Pattern",
-      "url": "https://docs.python.org/3.13/library/re.html"
-    },
-    {
-      "id": "Pattern.search",
-      "name": "Pattern.search",
-      "category": "Pattern",
-      "url": "https://docs.python.org/3.13/library/re.html"
-    },
-    {
-      "id": "Pattern.split",
-      "name": "Pattern.split",
-      "category": "Pattern",
-      "url": "https://docs.python.org/3.13/library/re.html"
-    },
-    {
-      "id": "Pattern.sub",
-      "name": "Pattern.sub",
-      "category": "Pattern",
-      "url": "https://docs.python.org/3.13/library/re.html"
-    },
-    {
-      "id": "Pattern.subn",
-      "name": "Pattern.subn",
-      "category": "Pattern",
-      "url": "https://docs.python.org/3.13/library/re.html"
-    },
-    {
       "id": "Match.end",
       "name": "Match.end",
       "category": "Match",
@@ -357,6 +279,234 @@
       "id": "Match.string",
       "name": "Match.string",
       "category": "Match",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.findall",
+      "name": "Pattern.findall",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.finditer",
+      "name": "Pattern.finditer",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.flags",
+      "name": "Pattern.flags",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.fullmatch",
+      "name": "Pattern.fullmatch",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.groupindex",
+      "name": "Pattern.groupindex",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.groups",
+      "name": "Pattern.groups",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.match",
+      "name": "Pattern.match",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.pattern",
+      "name": "Pattern.pattern",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.scanner",
+      "name": "Pattern.scanner",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.search",
+      "name": "Pattern.search",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.split",
+      "name": "Pattern.split",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.sub",
+      "name": "Pattern.sub",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.subn",
+      "name": "Pattern.subn",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "PatternError.add_note",
+      "name": "PatternError.add_note",
+      "category": "PatternError",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "PatternError.args",
+      "name": "PatternError.args",
+      "category": "PatternError",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "PatternError.with_traceback",
+      "name": "PatternError.with_traceback",
+      "category": "PatternError",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "RegexFlag.ASCII",
+      "name": "RegexFlag.ASCII",
+      "category": "RegexFlag",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "RegexFlag.DEBUG",
+      "name": "RegexFlag.DEBUG",
+      "category": "RegexFlag",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "RegexFlag.DOTALL",
+      "name": "RegexFlag.DOTALL",
+      "category": "RegexFlag",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "RegexFlag.IGNORECASE",
+      "name": "RegexFlag.IGNORECASE",
+      "category": "RegexFlag",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "RegexFlag.LOCALE",
+      "name": "RegexFlag.LOCALE",
+      "category": "RegexFlag",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "RegexFlag.MULTILINE",
+      "name": "RegexFlag.MULTILINE",
+      "category": "RegexFlag",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "RegexFlag.UNICODE",
+      "name": "RegexFlag.UNICODE",
+      "category": "RegexFlag",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "RegexFlag.VERBOSE",
+      "name": "RegexFlag.VERBOSE",
+      "category": "RegexFlag",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "RegexFlag.as_integer_ratio",
+      "name": "RegexFlag.as_integer_ratio",
+      "category": "RegexFlag",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "RegexFlag.bit_count",
+      "name": "RegexFlag.bit_count",
+      "category": "RegexFlag",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "RegexFlag.bit_length",
+      "name": "RegexFlag.bit_length",
+      "category": "RegexFlag",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "RegexFlag.conjugate",
+      "name": "RegexFlag.conjugate",
+      "category": "RegexFlag",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "RegexFlag.denominator",
+      "name": "RegexFlag.denominator",
+      "category": "RegexFlag",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "RegexFlag.from_bytes",
+      "name": "RegexFlag.from_bytes",
+      "category": "RegexFlag",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "RegexFlag.imag",
+      "name": "RegexFlag.imag",
+      "category": "RegexFlag",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "RegexFlag.is_integer",
+      "name": "RegexFlag.is_integer",
+      "category": "RegexFlag",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "RegexFlag.numerator",
+      "name": "RegexFlag.numerator",
+      "category": "RegexFlag",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "RegexFlag.real",
+      "name": "RegexFlag.real",
+      "category": "RegexFlag",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "RegexFlag.to_bytes",
+      "name": "RegexFlag.to_bytes",
+      "category": "RegexFlag",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "error.add_note",
+      "name": "error.add_note",
+      "category": "error",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "error.args",
+      "name": "error.args",
+      "category": "error",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "error.with_traceback",
+      "name": "error.with_traceback",
+      "category": "error",
       "url": "https://docs.python.org/3.13/library/re.html"
     }
   ],

@@ -151,15 +151,17 @@ def collect_features(suite_name: str, spec: dict) -> list[dict]:
             if name.startswith("_"):
                 continue
             add(f"{prefix}{name}", cat)
+        classes = {n for n in exports if not n.startswith("_") and inspect.isclass(getattr(mod, n, None))}
         if idx == 0:
-            for cls_name in spec["classes"]:
-                cls = getattr(mod, cls_name, None)
-                if cls is None:
+            classes.update(spec["classes"])
+        for cls_name in sorted(classes):
+            cls = getattr(mod, cls_name, None)
+            if cls is None:
+                continue
+            for member in sorted(dir(cls)):
+                if member.startswith("_"):
                     continue
-                for member in sorted(dir(cls)):
-                    if member.startswith("_"):
-                        continue
-                    add(f"{cls_name}.{member}", cls_name)
+                add(f"{prefix}{cls_name}.{member}", prefix + cls_name)
 
     return list(features.values())
 

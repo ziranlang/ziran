@@ -3731,6 +3731,3390 @@
       "category": "audio",
       "name": "DetachAudioMixedProcessor",
       "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1758"
+    },
+    {
+      "id": "header/bool",
+      "category": "Types",
+      "name": "bool",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/false",
+      "category": "Enum values",
+      "name": "false",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/true",
+      "category": "Enum values",
+      "name": "true",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Vector2",
+      "category": "Types",
+      "name": "Vector2",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Vector2.x",
+      "category": "Fields",
+      "name": "Vector2.x",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Vector2.y",
+      "category": "Fields",
+      "name": "Vector2.y",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Vector3",
+      "category": "Types",
+      "name": "Vector3",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Vector3.x",
+      "category": "Fields",
+      "name": "Vector3.x",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Vector3.y",
+      "category": "Fields",
+      "name": "Vector3.y",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Vector3.z",
+      "category": "Fields",
+      "name": "Vector3.z",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Vector4",
+      "category": "Types",
+      "name": "Vector4",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Vector4.x",
+      "category": "Fields",
+      "name": "Vector4.x",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Vector4.y",
+      "category": "Fields",
+      "name": "Vector4.y",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Vector4.z",
+      "category": "Fields",
+      "name": "Vector4.z",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Vector4.w",
+      "category": "Fields",
+      "name": "Vector4.w",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Matrix",
+      "category": "Types",
+      "name": "Matrix",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Matrix.m0",
+      "category": "Fields",
+      "name": "Matrix.m0",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Matrix.m4",
+      "category": "Fields",
+      "name": "Matrix.m4",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Matrix.m8",
+      "category": "Fields",
+      "name": "Matrix.m8",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Matrix.m12",
+      "category": "Fields",
+      "name": "Matrix.m12",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Matrix.m1",
+      "category": "Fields",
+      "name": "Matrix.m1",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Matrix.m5",
+      "category": "Fields",
+      "name": "Matrix.m5",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Matrix.m9",
+      "category": "Fields",
+      "name": "Matrix.m9",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Matrix.m13",
+      "category": "Fields",
+      "name": "Matrix.m13",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Matrix.m2",
+      "category": "Fields",
+      "name": "Matrix.m2",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Matrix.m6",
+      "category": "Fields",
+      "name": "Matrix.m6",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Matrix.m10",
+      "category": "Fields",
+      "name": "Matrix.m10",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Matrix.m14",
+      "category": "Fields",
+      "name": "Matrix.m14",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Matrix.m3",
+      "category": "Fields",
+      "name": "Matrix.m3",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Matrix.m7",
+      "category": "Fields",
+      "name": "Matrix.m7",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Matrix.m11",
+      "category": "Fields",
+      "name": "Matrix.m11",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Matrix.m15",
+      "category": "Fields",
+      "name": "Matrix.m15",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Color",
+      "category": "Types",
+      "name": "Color",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Color.r",
+      "category": "Fields",
+      "name": "Color.r",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Color.g",
+      "category": "Fields",
+      "name": "Color.g",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Color.b",
+      "category": "Fields",
+      "name": "Color.b",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Color.a",
+      "category": "Fields",
+      "name": "Color.a",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Rectangle",
+      "category": "Types",
+      "name": "Rectangle",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Rectangle.x",
+      "category": "Fields",
+      "name": "Rectangle.x",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Rectangle.y",
+      "category": "Fields",
+      "name": "Rectangle.y",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Rectangle.width",
+      "category": "Fields",
+      "name": "Rectangle.width",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Rectangle.height",
+      "category": "Fields",
+      "name": "Rectangle.height",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Image",
+      "category": "Types",
+      "name": "Image",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Image.data",
+      "category": "Fields",
+      "name": "Image.data",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Image.width",
+      "category": "Fields",
+      "name": "Image.width",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Image.height",
+      "category": "Fields",
+      "name": "Image.height",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Image.mipmaps",
+      "category": "Fields",
+      "name": "Image.mipmaps",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Image.format",
+      "category": "Fields",
+      "name": "Image.format",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Texture",
+      "category": "Types",
+      "name": "Texture",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Texture.id",
+      "category": "Fields",
+      "name": "Texture.id",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Texture.width",
+      "category": "Fields",
+      "name": "Texture.width",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Texture.height",
+      "category": "Fields",
+      "name": "Texture.height",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Texture.mipmaps",
+      "category": "Fields",
+      "name": "Texture.mipmaps",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Texture.format",
+      "category": "Fields",
+      "name": "Texture.format",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/RenderTexture",
+      "category": "Types",
+      "name": "RenderTexture",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/RenderTexture.id",
+      "category": "Fields",
+      "name": "RenderTexture.id",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/RenderTexture.texture",
+      "category": "Fields",
+      "name": "RenderTexture.texture",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/RenderTexture.depth",
+      "category": "Fields",
+      "name": "RenderTexture.depth",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/NPatchInfo",
+      "category": "Types",
+      "name": "NPatchInfo",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/NPatchInfo.source",
+      "category": "Fields",
+      "name": "NPatchInfo.source",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/NPatchInfo.left",
+      "category": "Fields",
+      "name": "NPatchInfo.left",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/NPatchInfo.top",
+      "category": "Fields",
+      "name": "NPatchInfo.top",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/NPatchInfo.right",
+      "category": "Fields",
+      "name": "NPatchInfo.right",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/NPatchInfo.bottom",
+      "category": "Fields",
+      "name": "NPatchInfo.bottom",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/NPatchInfo.layout",
+      "category": "Fields",
+      "name": "NPatchInfo.layout",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GlyphInfo",
+      "category": "Types",
+      "name": "GlyphInfo",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GlyphInfo.value",
+      "category": "Fields",
+      "name": "GlyphInfo.value",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GlyphInfo.offsetX",
+      "category": "Fields",
+      "name": "GlyphInfo.offsetX",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GlyphInfo.offsetY",
+      "category": "Fields",
+      "name": "GlyphInfo.offsetY",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GlyphInfo.advanceX",
+      "category": "Fields",
+      "name": "GlyphInfo.advanceX",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GlyphInfo.image",
+      "category": "Fields",
+      "name": "GlyphInfo.image",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Font",
+      "category": "Types",
+      "name": "Font",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Font.baseSize",
+      "category": "Fields",
+      "name": "Font.baseSize",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Font.glyphCount",
+      "category": "Fields",
+      "name": "Font.glyphCount",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Font.glyphPadding",
+      "category": "Fields",
+      "name": "Font.glyphPadding",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Font.texture",
+      "category": "Fields",
+      "name": "Font.texture",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Font.recs",
+      "category": "Fields",
+      "name": "Font.recs",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Font.glyphs",
+      "category": "Fields",
+      "name": "Font.glyphs",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Camera3D",
+      "category": "Types",
+      "name": "Camera3D",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Camera3D.position",
+      "category": "Fields",
+      "name": "Camera3D.position",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Camera3D.target",
+      "category": "Fields",
+      "name": "Camera3D.target",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Camera3D.up",
+      "category": "Fields",
+      "name": "Camera3D.up",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Camera3D.fovy",
+      "category": "Fields",
+      "name": "Camera3D.fovy",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Camera3D.projection",
+      "category": "Fields",
+      "name": "Camera3D.projection",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Camera2D",
+      "category": "Types",
+      "name": "Camera2D",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Camera2D.offset",
+      "category": "Fields",
+      "name": "Camera2D.offset",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Camera2D.target",
+      "category": "Fields",
+      "name": "Camera2D.target",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Camera2D.rotation",
+      "category": "Fields",
+      "name": "Camera2D.rotation",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Camera2D.zoom",
+      "category": "Fields",
+      "name": "Camera2D.zoom",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Mesh",
+      "category": "Types",
+      "name": "Mesh",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Mesh.vertexCount",
+      "category": "Fields",
+      "name": "Mesh.vertexCount",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Mesh.triangleCount",
+      "category": "Fields",
+      "name": "Mesh.triangleCount",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Mesh.vertices",
+      "category": "Fields",
+      "name": "Mesh.vertices",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Mesh.texcoords",
+      "category": "Fields",
+      "name": "Mesh.texcoords",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Mesh.texcoords2",
+      "category": "Fields",
+      "name": "Mesh.texcoords2",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Mesh.normals",
+      "category": "Fields",
+      "name": "Mesh.normals",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Mesh.tangents",
+      "category": "Fields",
+      "name": "Mesh.tangents",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Mesh.colors",
+      "category": "Fields",
+      "name": "Mesh.colors",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Mesh.indices",
+      "category": "Fields",
+      "name": "Mesh.indices",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Mesh.boneCount",
+      "category": "Fields",
+      "name": "Mesh.boneCount",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Mesh.boneIndices",
+      "category": "Fields",
+      "name": "Mesh.boneIndices",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Mesh.boneWeights",
+      "category": "Fields",
+      "name": "Mesh.boneWeights",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Mesh.animVertices",
+      "category": "Fields",
+      "name": "Mesh.animVertices",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Mesh.animNormals",
+      "category": "Fields",
+      "name": "Mesh.animNormals",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Mesh.vaoId",
+      "category": "Fields",
+      "name": "Mesh.vaoId",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Mesh.vboId",
+      "category": "Fields",
+      "name": "Mesh.vboId",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Shader",
+      "category": "Types",
+      "name": "Shader",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Shader.id",
+      "category": "Fields",
+      "name": "Shader.id",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Shader.locs",
+      "category": "Fields",
+      "name": "Shader.locs",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MaterialMap",
+      "category": "Types",
+      "name": "MaterialMap",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MaterialMap.texture",
+      "category": "Fields",
+      "name": "MaterialMap.texture",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MaterialMap.color",
+      "category": "Fields",
+      "name": "MaterialMap.color",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MaterialMap.value",
+      "category": "Fields",
+      "name": "MaterialMap.value",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Material",
+      "category": "Types",
+      "name": "Material",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Material.shader",
+      "category": "Fields",
+      "name": "Material.shader",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Material.maps",
+      "category": "Fields",
+      "name": "Material.maps",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Material.params",
+      "category": "Fields",
+      "name": "Material.params",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Transform",
+      "category": "Types",
+      "name": "Transform",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Transform.translation",
+      "category": "Fields",
+      "name": "Transform.translation",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Transform.rotation",
+      "category": "Fields",
+      "name": "Transform.rotation",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Transform.scale",
+      "category": "Fields",
+      "name": "Transform.scale",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/BoneInfo",
+      "category": "Types",
+      "name": "BoneInfo",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/BoneInfo.name",
+      "category": "Fields",
+      "name": "BoneInfo.name",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/BoneInfo.parent",
+      "category": "Fields",
+      "name": "BoneInfo.parent",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/ModelSkeleton",
+      "category": "Types",
+      "name": "ModelSkeleton",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/ModelSkeleton.boneCount",
+      "category": "Fields",
+      "name": "ModelSkeleton.boneCount",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/ModelSkeleton.bones",
+      "category": "Fields",
+      "name": "ModelSkeleton.bones",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/ModelSkeleton.bindPose",
+      "category": "Fields",
+      "name": "ModelSkeleton.bindPose",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Model",
+      "category": "Types",
+      "name": "Model",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Model.transform",
+      "category": "Fields",
+      "name": "Model.transform",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Model.meshCount",
+      "category": "Fields",
+      "name": "Model.meshCount",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Model.materialCount",
+      "category": "Fields",
+      "name": "Model.materialCount",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Model.meshes",
+      "category": "Fields",
+      "name": "Model.meshes",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Model.materials",
+      "category": "Fields",
+      "name": "Model.materials",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Model.meshMaterial",
+      "category": "Fields",
+      "name": "Model.meshMaterial",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Model.skeleton",
+      "category": "Fields",
+      "name": "Model.skeleton",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Model.currentPose",
+      "category": "Fields",
+      "name": "Model.currentPose",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Model.boneMatrices",
+      "category": "Fields",
+      "name": "Model.boneMatrices",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/ModelAnimation",
+      "category": "Types",
+      "name": "ModelAnimation",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/ModelAnimation.name",
+      "category": "Fields",
+      "name": "ModelAnimation.name",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/ModelAnimation.boneCount",
+      "category": "Fields",
+      "name": "ModelAnimation.boneCount",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/ModelAnimation.keyframeCount",
+      "category": "Fields",
+      "name": "ModelAnimation.keyframeCount",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/ModelAnimation.keyframePoses",
+      "category": "Fields",
+      "name": "ModelAnimation.keyframePoses",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Ray",
+      "category": "Types",
+      "name": "Ray",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Ray.position",
+      "category": "Fields",
+      "name": "Ray.position",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Ray.direction",
+      "category": "Fields",
+      "name": "Ray.direction",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/RayCollision",
+      "category": "Types",
+      "name": "RayCollision",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/RayCollision.hit",
+      "category": "Fields",
+      "name": "RayCollision.hit",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/RayCollision.distance",
+      "category": "Fields",
+      "name": "RayCollision.distance",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/RayCollision.point",
+      "category": "Fields",
+      "name": "RayCollision.point",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/RayCollision.normal",
+      "category": "Fields",
+      "name": "RayCollision.normal",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/BoundingBox",
+      "category": "Types",
+      "name": "BoundingBox",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/BoundingBox.min",
+      "category": "Fields",
+      "name": "BoundingBox.min",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/BoundingBox.max",
+      "category": "Fields",
+      "name": "BoundingBox.max",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Wave",
+      "category": "Types",
+      "name": "Wave",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Wave.frameCount",
+      "category": "Fields",
+      "name": "Wave.frameCount",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Wave.sampleRate",
+      "category": "Fields",
+      "name": "Wave.sampleRate",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Wave.sampleSize",
+      "category": "Fields",
+      "name": "Wave.sampleSize",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Wave.channels",
+      "category": "Fields",
+      "name": "Wave.channels",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Wave.data",
+      "category": "Fields",
+      "name": "Wave.data",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/AudioStream",
+      "category": "Types",
+      "name": "AudioStream",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/AudioStream.buffer",
+      "category": "Fields",
+      "name": "AudioStream.buffer",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/AudioStream.processor",
+      "category": "Fields",
+      "name": "AudioStream.processor",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/AudioStream.sampleRate",
+      "category": "Fields",
+      "name": "AudioStream.sampleRate",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/AudioStream.sampleSize",
+      "category": "Fields",
+      "name": "AudioStream.sampleSize",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/AudioStream.channels",
+      "category": "Fields",
+      "name": "AudioStream.channels",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Sound",
+      "category": "Types",
+      "name": "Sound",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Sound.stream",
+      "category": "Fields",
+      "name": "Sound.stream",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Sound.frameCount",
+      "category": "Fields",
+      "name": "Sound.frameCount",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Music",
+      "category": "Types",
+      "name": "Music",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Music.stream",
+      "category": "Fields",
+      "name": "Music.stream",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Music.frameCount",
+      "category": "Fields",
+      "name": "Music.frameCount",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Music.looping",
+      "category": "Fields",
+      "name": "Music.looping",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Music.ctxType",
+      "category": "Fields",
+      "name": "Music.ctxType",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Music.ctxData",
+      "category": "Fields",
+      "name": "Music.ctxData",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/VrDeviceInfo",
+      "category": "Types",
+      "name": "VrDeviceInfo",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/VrDeviceInfo.hResolution",
+      "category": "Fields",
+      "name": "VrDeviceInfo.hResolution",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/VrDeviceInfo.vResolution",
+      "category": "Fields",
+      "name": "VrDeviceInfo.vResolution",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/VrDeviceInfo.hScreenSize",
+      "category": "Fields",
+      "name": "VrDeviceInfo.hScreenSize",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/VrDeviceInfo.vScreenSize",
+      "category": "Fields",
+      "name": "VrDeviceInfo.vScreenSize",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/VrDeviceInfo.eyeToScreenDistance",
+      "category": "Fields",
+      "name": "VrDeviceInfo.eyeToScreenDistance",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/VrDeviceInfo.lensSeparationDistance",
+      "category": "Fields",
+      "name": "VrDeviceInfo.lensSeparationDistance",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/VrDeviceInfo.interpupillaryDistance",
+      "category": "Fields",
+      "name": "VrDeviceInfo.interpupillaryDistance",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/VrDeviceInfo.lensDistortionValues",
+      "category": "Fields",
+      "name": "VrDeviceInfo.lensDistortionValues",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/VrDeviceInfo.chromaAbCorrection",
+      "category": "Fields",
+      "name": "VrDeviceInfo.chromaAbCorrection",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/VrStereoConfig",
+      "category": "Types",
+      "name": "VrStereoConfig",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/VrStereoConfig.projection",
+      "category": "Fields",
+      "name": "VrStereoConfig.projection",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/VrStereoConfig.viewOffset",
+      "category": "Fields",
+      "name": "VrStereoConfig.viewOffset",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/VrStereoConfig.leftLensCenter",
+      "category": "Fields",
+      "name": "VrStereoConfig.leftLensCenter",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/VrStereoConfig.rightLensCenter",
+      "category": "Fields",
+      "name": "VrStereoConfig.rightLensCenter",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/VrStereoConfig.leftScreenCenter",
+      "category": "Fields",
+      "name": "VrStereoConfig.leftScreenCenter",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/VrStereoConfig.rightScreenCenter",
+      "category": "Fields",
+      "name": "VrStereoConfig.rightScreenCenter",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/VrStereoConfig.scale",
+      "category": "Fields",
+      "name": "VrStereoConfig.scale",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/VrStereoConfig.scaleIn",
+      "category": "Fields",
+      "name": "VrStereoConfig.scaleIn",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/FilePathList",
+      "category": "Types",
+      "name": "FilePathList",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/FilePathList.count",
+      "category": "Fields",
+      "name": "FilePathList.count",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/FilePathList.paths",
+      "category": "Fields",
+      "name": "FilePathList.paths",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/AutomationEvent",
+      "category": "Types",
+      "name": "AutomationEvent",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/AutomationEvent.frame",
+      "category": "Fields",
+      "name": "AutomationEvent.frame",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/AutomationEvent.type",
+      "category": "Fields",
+      "name": "AutomationEvent.type",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/AutomationEvent.params",
+      "category": "Fields",
+      "name": "AutomationEvent.params",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/AutomationEventList",
+      "category": "Types",
+      "name": "AutomationEventList",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/AutomationEventList.capacity",
+      "category": "Fields",
+      "name": "AutomationEventList.capacity",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/AutomationEventList.count",
+      "category": "Fields",
+      "name": "AutomationEventList.count",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/AutomationEventList.events",
+      "category": "Fields",
+      "name": "AutomationEventList.events",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/ConfigFlags",
+      "category": "Types",
+      "name": "ConfigFlags",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/FLAG_VSYNC_HINT",
+      "category": "Enum values",
+      "name": "FLAG_VSYNC_HINT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/FLAG_FULLSCREEN_MODE",
+      "category": "Enum values",
+      "name": "FLAG_FULLSCREEN_MODE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/FLAG_WINDOW_RESIZABLE",
+      "category": "Enum values",
+      "name": "FLAG_WINDOW_RESIZABLE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/FLAG_WINDOW_UNDECORATED",
+      "category": "Enum values",
+      "name": "FLAG_WINDOW_UNDECORATED",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/FLAG_WINDOW_HIDDEN",
+      "category": "Enum values",
+      "name": "FLAG_WINDOW_HIDDEN",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/FLAG_WINDOW_MINIMIZED",
+      "category": "Enum values",
+      "name": "FLAG_WINDOW_MINIMIZED",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/FLAG_WINDOW_MAXIMIZED",
+      "category": "Enum values",
+      "name": "FLAG_WINDOW_MAXIMIZED",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/FLAG_WINDOW_UNFOCUSED",
+      "category": "Enum values",
+      "name": "FLAG_WINDOW_UNFOCUSED",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/FLAG_WINDOW_TOPMOST",
+      "category": "Enum values",
+      "name": "FLAG_WINDOW_TOPMOST",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/FLAG_WINDOW_ALWAYS_RUN",
+      "category": "Enum values",
+      "name": "FLAG_WINDOW_ALWAYS_RUN",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/FLAG_WINDOW_TRANSPARENT",
+      "category": "Enum values",
+      "name": "FLAG_WINDOW_TRANSPARENT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/FLAG_WINDOW_HIGHDPI",
+      "category": "Enum values",
+      "name": "FLAG_WINDOW_HIGHDPI",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/FLAG_WINDOW_MOUSE_PASSTHROUGH",
+      "category": "Enum values",
+      "name": "FLAG_WINDOW_MOUSE_PASSTHROUGH",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/FLAG_BORDERLESS_WINDOWED_MODE",
+      "category": "Enum values",
+      "name": "FLAG_BORDERLESS_WINDOWED_MODE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/FLAG_MSAA_4X_HINT",
+      "category": "Enum values",
+      "name": "FLAG_MSAA_4X_HINT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/FLAG_INTERLACED_HINT",
+      "category": "Enum values",
+      "name": "FLAG_INTERLACED_HINT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/TraceLogLevel",
+      "category": "Types",
+      "name": "TraceLogLevel",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/LOG_ALL",
+      "category": "Enum values",
+      "name": "LOG_ALL",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/LOG_TRACE",
+      "category": "Enum values",
+      "name": "LOG_TRACE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/LOG_DEBUG",
+      "category": "Enum values",
+      "name": "LOG_DEBUG",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/LOG_INFO",
+      "category": "Enum values",
+      "name": "LOG_INFO",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/LOG_WARNING",
+      "category": "Enum values",
+      "name": "LOG_WARNING",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/LOG_ERROR",
+      "category": "Enum values",
+      "name": "LOG_ERROR",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/LOG_FATAL",
+      "category": "Enum values",
+      "name": "LOG_FATAL",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/LOG_NONE",
+      "category": "Enum values",
+      "name": "LOG_NONE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KeyboardKey",
+      "category": "Types",
+      "name": "KeyboardKey",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_NULL",
+      "category": "Enum values",
+      "name": "KEY_NULL",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_APOSTROPHE",
+      "category": "Enum values",
+      "name": "KEY_APOSTROPHE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_COMMA",
+      "category": "Enum values",
+      "name": "KEY_COMMA",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_MINUS",
+      "category": "Enum values",
+      "name": "KEY_MINUS",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_PERIOD",
+      "category": "Enum values",
+      "name": "KEY_PERIOD",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_SLASH",
+      "category": "Enum values",
+      "name": "KEY_SLASH",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_ZERO",
+      "category": "Enum values",
+      "name": "KEY_ZERO",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_ONE",
+      "category": "Enum values",
+      "name": "KEY_ONE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_TWO",
+      "category": "Enum values",
+      "name": "KEY_TWO",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_THREE",
+      "category": "Enum values",
+      "name": "KEY_THREE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_FOUR",
+      "category": "Enum values",
+      "name": "KEY_FOUR",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_FIVE",
+      "category": "Enum values",
+      "name": "KEY_FIVE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_SIX",
+      "category": "Enum values",
+      "name": "KEY_SIX",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_SEVEN",
+      "category": "Enum values",
+      "name": "KEY_SEVEN",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_EIGHT",
+      "category": "Enum values",
+      "name": "KEY_EIGHT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_NINE",
+      "category": "Enum values",
+      "name": "KEY_NINE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_SEMICOLON",
+      "category": "Enum values",
+      "name": "KEY_SEMICOLON",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_EQUAL",
+      "category": "Enum values",
+      "name": "KEY_EQUAL",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_A",
+      "category": "Enum values",
+      "name": "KEY_A",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_B",
+      "category": "Enum values",
+      "name": "KEY_B",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_C",
+      "category": "Enum values",
+      "name": "KEY_C",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_D",
+      "category": "Enum values",
+      "name": "KEY_D",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_E",
+      "category": "Enum values",
+      "name": "KEY_E",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_F",
+      "category": "Enum values",
+      "name": "KEY_F",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_G",
+      "category": "Enum values",
+      "name": "KEY_G",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_H",
+      "category": "Enum values",
+      "name": "KEY_H",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_I",
+      "category": "Enum values",
+      "name": "KEY_I",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_J",
+      "category": "Enum values",
+      "name": "KEY_J",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_K",
+      "category": "Enum values",
+      "name": "KEY_K",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_L",
+      "category": "Enum values",
+      "name": "KEY_L",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_M",
+      "category": "Enum values",
+      "name": "KEY_M",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_N",
+      "category": "Enum values",
+      "name": "KEY_N",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_O",
+      "category": "Enum values",
+      "name": "KEY_O",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_P",
+      "category": "Enum values",
+      "name": "KEY_P",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_Q",
+      "category": "Enum values",
+      "name": "KEY_Q",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_R",
+      "category": "Enum values",
+      "name": "KEY_R",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_S",
+      "category": "Enum values",
+      "name": "KEY_S",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_T",
+      "category": "Enum values",
+      "name": "KEY_T",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_U",
+      "category": "Enum values",
+      "name": "KEY_U",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_V",
+      "category": "Enum values",
+      "name": "KEY_V",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_W",
+      "category": "Enum values",
+      "name": "KEY_W",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_X",
+      "category": "Enum values",
+      "name": "KEY_X",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_Y",
+      "category": "Enum values",
+      "name": "KEY_Y",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_Z",
+      "category": "Enum values",
+      "name": "KEY_Z",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_LEFT_BRACKET",
+      "category": "Enum values",
+      "name": "KEY_LEFT_BRACKET",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_BACKSLASH",
+      "category": "Enum values",
+      "name": "KEY_BACKSLASH",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_RIGHT_BRACKET",
+      "category": "Enum values",
+      "name": "KEY_RIGHT_BRACKET",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_GRAVE",
+      "category": "Enum values",
+      "name": "KEY_GRAVE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_SPACE",
+      "category": "Enum values",
+      "name": "KEY_SPACE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_ESCAPE",
+      "category": "Enum values",
+      "name": "KEY_ESCAPE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_ENTER",
+      "category": "Enum values",
+      "name": "KEY_ENTER",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_TAB",
+      "category": "Enum values",
+      "name": "KEY_TAB",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_BACKSPACE",
+      "category": "Enum values",
+      "name": "KEY_BACKSPACE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_INSERT",
+      "category": "Enum values",
+      "name": "KEY_INSERT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_DELETE",
+      "category": "Enum values",
+      "name": "KEY_DELETE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_RIGHT",
+      "category": "Enum values",
+      "name": "KEY_RIGHT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_LEFT",
+      "category": "Enum values",
+      "name": "KEY_LEFT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_DOWN",
+      "category": "Enum values",
+      "name": "KEY_DOWN",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_UP",
+      "category": "Enum values",
+      "name": "KEY_UP",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_PAGE_UP",
+      "category": "Enum values",
+      "name": "KEY_PAGE_UP",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_PAGE_DOWN",
+      "category": "Enum values",
+      "name": "KEY_PAGE_DOWN",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_HOME",
+      "category": "Enum values",
+      "name": "KEY_HOME",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_END",
+      "category": "Enum values",
+      "name": "KEY_END",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_CAPS_LOCK",
+      "category": "Enum values",
+      "name": "KEY_CAPS_LOCK",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_SCROLL_LOCK",
+      "category": "Enum values",
+      "name": "KEY_SCROLL_LOCK",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_NUM_LOCK",
+      "category": "Enum values",
+      "name": "KEY_NUM_LOCK",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_PRINT_SCREEN",
+      "category": "Enum values",
+      "name": "KEY_PRINT_SCREEN",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_PAUSE",
+      "category": "Enum values",
+      "name": "KEY_PAUSE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_F1",
+      "category": "Enum values",
+      "name": "KEY_F1",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_F2",
+      "category": "Enum values",
+      "name": "KEY_F2",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_F3",
+      "category": "Enum values",
+      "name": "KEY_F3",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_F4",
+      "category": "Enum values",
+      "name": "KEY_F4",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_F5",
+      "category": "Enum values",
+      "name": "KEY_F5",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_F6",
+      "category": "Enum values",
+      "name": "KEY_F6",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_F7",
+      "category": "Enum values",
+      "name": "KEY_F7",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_F8",
+      "category": "Enum values",
+      "name": "KEY_F8",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_F9",
+      "category": "Enum values",
+      "name": "KEY_F9",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_F10",
+      "category": "Enum values",
+      "name": "KEY_F10",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_F11",
+      "category": "Enum values",
+      "name": "KEY_F11",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_F12",
+      "category": "Enum values",
+      "name": "KEY_F12",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_LEFT_SHIFT",
+      "category": "Enum values",
+      "name": "KEY_LEFT_SHIFT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_LEFT_CONTROL",
+      "category": "Enum values",
+      "name": "KEY_LEFT_CONTROL",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_LEFT_ALT",
+      "category": "Enum values",
+      "name": "KEY_LEFT_ALT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_LEFT_SUPER",
+      "category": "Enum values",
+      "name": "KEY_LEFT_SUPER",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_RIGHT_SHIFT",
+      "category": "Enum values",
+      "name": "KEY_RIGHT_SHIFT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_RIGHT_CONTROL",
+      "category": "Enum values",
+      "name": "KEY_RIGHT_CONTROL",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_RIGHT_ALT",
+      "category": "Enum values",
+      "name": "KEY_RIGHT_ALT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_RIGHT_SUPER",
+      "category": "Enum values",
+      "name": "KEY_RIGHT_SUPER",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_KB_MENU",
+      "category": "Enum values",
+      "name": "KEY_KB_MENU",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_KP_0",
+      "category": "Enum values",
+      "name": "KEY_KP_0",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_KP_1",
+      "category": "Enum values",
+      "name": "KEY_KP_1",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_KP_2",
+      "category": "Enum values",
+      "name": "KEY_KP_2",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_KP_3",
+      "category": "Enum values",
+      "name": "KEY_KP_3",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_KP_4",
+      "category": "Enum values",
+      "name": "KEY_KP_4",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_KP_5",
+      "category": "Enum values",
+      "name": "KEY_KP_5",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_KP_6",
+      "category": "Enum values",
+      "name": "KEY_KP_6",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_KP_7",
+      "category": "Enum values",
+      "name": "KEY_KP_7",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_KP_8",
+      "category": "Enum values",
+      "name": "KEY_KP_8",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_KP_9",
+      "category": "Enum values",
+      "name": "KEY_KP_9",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_KP_DECIMAL",
+      "category": "Enum values",
+      "name": "KEY_KP_DECIMAL",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_KP_DIVIDE",
+      "category": "Enum values",
+      "name": "KEY_KP_DIVIDE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_KP_MULTIPLY",
+      "category": "Enum values",
+      "name": "KEY_KP_MULTIPLY",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_KP_SUBTRACT",
+      "category": "Enum values",
+      "name": "KEY_KP_SUBTRACT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_KP_ADD",
+      "category": "Enum values",
+      "name": "KEY_KP_ADD",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_KP_ENTER",
+      "category": "Enum values",
+      "name": "KEY_KP_ENTER",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_KP_EQUAL",
+      "category": "Enum values",
+      "name": "KEY_KP_EQUAL",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_BACK",
+      "category": "Enum values",
+      "name": "KEY_BACK",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_MENU",
+      "category": "Enum values",
+      "name": "KEY_MENU",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_VOLUME_UP",
+      "category": "Enum values",
+      "name": "KEY_VOLUME_UP",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/KEY_VOLUME_DOWN",
+      "category": "Enum values",
+      "name": "KEY_VOLUME_DOWN",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MouseButton",
+      "category": "Types",
+      "name": "MouseButton",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MOUSE_BUTTON_LEFT",
+      "category": "Enum values",
+      "name": "MOUSE_BUTTON_LEFT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MOUSE_BUTTON_RIGHT",
+      "category": "Enum values",
+      "name": "MOUSE_BUTTON_RIGHT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MOUSE_BUTTON_MIDDLE",
+      "category": "Enum values",
+      "name": "MOUSE_BUTTON_MIDDLE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MOUSE_BUTTON_SIDE",
+      "category": "Enum values",
+      "name": "MOUSE_BUTTON_SIDE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MOUSE_BUTTON_EXTRA",
+      "category": "Enum values",
+      "name": "MOUSE_BUTTON_EXTRA",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MOUSE_BUTTON_FORWARD",
+      "category": "Enum values",
+      "name": "MOUSE_BUTTON_FORWARD",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MOUSE_BUTTON_BACK",
+      "category": "Enum values",
+      "name": "MOUSE_BUTTON_BACK",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MouseCursor",
+      "category": "Types",
+      "name": "MouseCursor",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MOUSE_CURSOR_DEFAULT",
+      "category": "Enum values",
+      "name": "MOUSE_CURSOR_DEFAULT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MOUSE_CURSOR_ARROW",
+      "category": "Enum values",
+      "name": "MOUSE_CURSOR_ARROW",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MOUSE_CURSOR_IBEAM",
+      "category": "Enum values",
+      "name": "MOUSE_CURSOR_IBEAM",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MOUSE_CURSOR_CROSSHAIR",
+      "category": "Enum values",
+      "name": "MOUSE_CURSOR_CROSSHAIR",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MOUSE_CURSOR_POINTING_HAND",
+      "category": "Enum values",
+      "name": "MOUSE_CURSOR_POINTING_HAND",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MOUSE_CURSOR_RESIZE_EW",
+      "category": "Enum values",
+      "name": "MOUSE_CURSOR_RESIZE_EW",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MOUSE_CURSOR_RESIZE_NS",
+      "category": "Enum values",
+      "name": "MOUSE_CURSOR_RESIZE_NS",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MOUSE_CURSOR_RESIZE_NWSE",
+      "category": "Enum values",
+      "name": "MOUSE_CURSOR_RESIZE_NWSE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MOUSE_CURSOR_RESIZE_NESW",
+      "category": "Enum values",
+      "name": "MOUSE_CURSOR_RESIZE_NESW",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MOUSE_CURSOR_RESIZE_ALL",
+      "category": "Enum values",
+      "name": "MOUSE_CURSOR_RESIZE_ALL",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MOUSE_CURSOR_NOT_ALLOWED",
+      "category": "Enum values",
+      "name": "MOUSE_CURSOR_NOT_ALLOWED",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GamepadButton",
+      "category": "Types",
+      "name": "GamepadButton",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GAMEPAD_BUTTON_UNKNOWN",
+      "category": "Enum values",
+      "name": "GAMEPAD_BUTTON_UNKNOWN",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GAMEPAD_BUTTON_LEFT_FACE_UP",
+      "category": "Enum values",
+      "name": "GAMEPAD_BUTTON_LEFT_FACE_UP",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GAMEPAD_BUTTON_LEFT_FACE_RIGHT",
+      "category": "Enum values",
+      "name": "GAMEPAD_BUTTON_LEFT_FACE_RIGHT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GAMEPAD_BUTTON_LEFT_FACE_DOWN",
+      "category": "Enum values",
+      "name": "GAMEPAD_BUTTON_LEFT_FACE_DOWN",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GAMEPAD_BUTTON_LEFT_FACE_LEFT",
+      "category": "Enum values",
+      "name": "GAMEPAD_BUTTON_LEFT_FACE_LEFT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GAMEPAD_BUTTON_RIGHT_FACE_UP",
+      "category": "Enum values",
+      "name": "GAMEPAD_BUTTON_RIGHT_FACE_UP",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GAMEPAD_BUTTON_RIGHT_FACE_RIGHT",
+      "category": "Enum values",
+      "name": "GAMEPAD_BUTTON_RIGHT_FACE_RIGHT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GAMEPAD_BUTTON_RIGHT_FACE_DOWN",
+      "category": "Enum values",
+      "name": "GAMEPAD_BUTTON_RIGHT_FACE_DOWN",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GAMEPAD_BUTTON_RIGHT_FACE_LEFT",
+      "category": "Enum values",
+      "name": "GAMEPAD_BUTTON_RIGHT_FACE_LEFT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GAMEPAD_BUTTON_LEFT_TRIGGER_1",
+      "category": "Enum values",
+      "name": "GAMEPAD_BUTTON_LEFT_TRIGGER_1",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GAMEPAD_BUTTON_LEFT_TRIGGER_2",
+      "category": "Enum values",
+      "name": "GAMEPAD_BUTTON_LEFT_TRIGGER_2",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GAMEPAD_BUTTON_RIGHT_TRIGGER_1",
+      "category": "Enum values",
+      "name": "GAMEPAD_BUTTON_RIGHT_TRIGGER_1",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GAMEPAD_BUTTON_RIGHT_TRIGGER_2",
+      "category": "Enum values",
+      "name": "GAMEPAD_BUTTON_RIGHT_TRIGGER_2",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GAMEPAD_BUTTON_MIDDLE_LEFT",
+      "category": "Enum values",
+      "name": "GAMEPAD_BUTTON_MIDDLE_LEFT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GAMEPAD_BUTTON_MIDDLE",
+      "category": "Enum values",
+      "name": "GAMEPAD_BUTTON_MIDDLE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GAMEPAD_BUTTON_MIDDLE_RIGHT",
+      "category": "Enum values",
+      "name": "GAMEPAD_BUTTON_MIDDLE_RIGHT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GAMEPAD_BUTTON_LEFT_THUMB",
+      "category": "Enum values",
+      "name": "GAMEPAD_BUTTON_LEFT_THUMB",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GAMEPAD_BUTTON_RIGHT_THUMB",
+      "category": "Enum values",
+      "name": "GAMEPAD_BUTTON_RIGHT_THUMB",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GamepadAxis",
+      "category": "Types",
+      "name": "GamepadAxis",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GAMEPAD_AXIS_LEFT_X",
+      "category": "Enum values",
+      "name": "GAMEPAD_AXIS_LEFT_X",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GAMEPAD_AXIS_LEFT_Y",
+      "category": "Enum values",
+      "name": "GAMEPAD_AXIS_LEFT_Y",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GAMEPAD_AXIS_RIGHT_X",
+      "category": "Enum values",
+      "name": "GAMEPAD_AXIS_RIGHT_X",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GAMEPAD_AXIS_RIGHT_Y",
+      "category": "Enum values",
+      "name": "GAMEPAD_AXIS_RIGHT_Y",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GAMEPAD_AXIS_LEFT_TRIGGER",
+      "category": "Enum values",
+      "name": "GAMEPAD_AXIS_LEFT_TRIGGER",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GAMEPAD_AXIS_RIGHT_TRIGGER",
+      "category": "Enum values",
+      "name": "GAMEPAD_AXIS_RIGHT_TRIGGER",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MaterialMapIndex",
+      "category": "Types",
+      "name": "MaterialMapIndex",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MATERIAL_MAP_ALBEDO",
+      "category": "Enum values",
+      "name": "MATERIAL_MAP_ALBEDO",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MATERIAL_MAP_METALNESS",
+      "category": "Enum values",
+      "name": "MATERIAL_MAP_METALNESS",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MATERIAL_MAP_NORMAL",
+      "category": "Enum values",
+      "name": "MATERIAL_MAP_NORMAL",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MATERIAL_MAP_ROUGHNESS",
+      "category": "Enum values",
+      "name": "MATERIAL_MAP_ROUGHNESS",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MATERIAL_MAP_OCCLUSION",
+      "category": "Enum values",
+      "name": "MATERIAL_MAP_OCCLUSION",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MATERIAL_MAP_EMISSION",
+      "category": "Enum values",
+      "name": "MATERIAL_MAP_EMISSION",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MATERIAL_MAP_HEIGHT",
+      "category": "Enum values",
+      "name": "MATERIAL_MAP_HEIGHT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MATERIAL_MAP_CUBEMAP",
+      "category": "Enum values",
+      "name": "MATERIAL_MAP_CUBEMAP",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MATERIAL_MAP_IRRADIANCE",
+      "category": "Enum values",
+      "name": "MATERIAL_MAP_IRRADIANCE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MATERIAL_MAP_PREFILTER",
+      "category": "Enum values",
+      "name": "MATERIAL_MAP_PREFILTER",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MATERIAL_MAP_BRDF",
+      "category": "Enum values",
+      "name": "MATERIAL_MAP_BRDF",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/ShaderLocationIndex",
+      "category": "Types",
+      "name": "ShaderLocationIndex",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_VERTEX_POSITION",
+      "category": "Enum values",
+      "name": "SHADER_LOC_VERTEX_POSITION",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_VERTEX_TEXCOORD01",
+      "category": "Enum values",
+      "name": "SHADER_LOC_VERTEX_TEXCOORD01",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_VERTEX_TEXCOORD02",
+      "category": "Enum values",
+      "name": "SHADER_LOC_VERTEX_TEXCOORD02",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_VERTEX_NORMAL",
+      "category": "Enum values",
+      "name": "SHADER_LOC_VERTEX_NORMAL",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_VERTEX_TANGENT",
+      "category": "Enum values",
+      "name": "SHADER_LOC_VERTEX_TANGENT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_VERTEX_COLOR",
+      "category": "Enum values",
+      "name": "SHADER_LOC_VERTEX_COLOR",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_MATRIX_MVP",
+      "category": "Enum values",
+      "name": "SHADER_LOC_MATRIX_MVP",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_MATRIX_VIEW",
+      "category": "Enum values",
+      "name": "SHADER_LOC_MATRIX_VIEW",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_MATRIX_PROJECTION",
+      "category": "Enum values",
+      "name": "SHADER_LOC_MATRIX_PROJECTION",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_MATRIX_MODEL",
+      "category": "Enum values",
+      "name": "SHADER_LOC_MATRIX_MODEL",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_MATRIX_NORMAL",
+      "category": "Enum values",
+      "name": "SHADER_LOC_MATRIX_NORMAL",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_VECTOR_VIEW",
+      "category": "Enum values",
+      "name": "SHADER_LOC_VECTOR_VIEW",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_COLOR_DIFFUSE",
+      "category": "Enum values",
+      "name": "SHADER_LOC_COLOR_DIFFUSE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_COLOR_SPECULAR",
+      "category": "Enum values",
+      "name": "SHADER_LOC_COLOR_SPECULAR",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_COLOR_AMBIENT",
+      "category": "Enum values",
+      "name": "SHADER_LOC_COLOR_AMBIENT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_MAP_ALBEDO",
+      "category": "Enum values",
+      "name": "SHADER_LOC_MAP_ALBEDO",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_MAP_METALNESS",
+      "category": "Enum values",
+      "name": "SHADER_LOC_MAP_METALNESS",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_MAP_NORMAL",
+      "category": "Enum values",
+      "name": "SHADER_LOC_MAP_NORMAL",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_MAP_ROUGHNESS",
+      "category": "Enum values",
+      "name": "SHADER_LOC_MAP_ROUGHNESS",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_MAP_OCCLUSION",
+      "category": "Enum values",
+      "name": "SHADER_LOC_MAP_OCCLUSION",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_MAP_EMISSION",
+      "category": "Enum values",
+      "name": "SHADER_LOC_MAP_EMISSION",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_MAP_HEIGHT",
+      "category": "Enum values",
+      "name": "SHADER_LOC_MAP_HEIGHT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_MAP_CUBEMAP",
+      "category": "Enum values",
+      "name": "SHADER_LOC_MAP_CUBEMAP",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_MAP_IRRADIANCE",
+      "category": "Enum values",
+      "name": "SHADER_LOC_MAP_IRRADIANCE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_MAP_PREFILTER",
+      "category": "Enum values",
+      "name": "SHADER_LOC_MAP_PREFILTER",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_MAP_BRDF",
+      "category": "Enum values",
+      "name": "SHADER_LOC_MAP_BRDF",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_VERTEX_BONEIDS",
+      "category": "Enum values",
+      "name": "SHADER_LOC_VERTEX_BONEIDS",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_VERTEX_BONEWEIGHTS",
+      "category": "Enum values",
+      "name": "SHADER_LOC_VERTEX_BONEWEIGHTS",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_MATRIX_BONETRANSFORMS",
+      "category": "Enum values",
+      "name": "SHADER_LOC_MATRIX_BONETRANSFORMS",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_VERTEX_INSTANCETRANSFORM",
+      "category": "Enum values",
+      "name": "SHADER_LOC_VERTEX_INSTANCETRANSFORM",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/ShaderUniformDataType",
+      "category": "Types",
+      "name": "ShaderUniformDataType",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_UNIFORM_FLOAT",
+      "category": "Enum values",
+      "name": "SHADER_UNIFORM_FLOAT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_UNIFORM_VEC2",
+      "category": "Enum values",
+      "name": "SHADER_UNIFORM_VEC2",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_UNIFORM_VEC3",
+      "category": "Enum values",
+      "name": "SHADER_UNIFORM_VEC3",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_UNIFORM_VEC4",
+      "category": "Enum values",
+      "name": "SHADER_UNIFORM_VEC4",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_UNIFORM_INT",
+      "category": "Enum values",
+      "name": "SHADER_UNIFORM_INT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_UNIFORM_IVEC2",
+      "category": "Enum values",
+      "name": "SHADER_UNIFORM_IVEC2",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_UNIFORM_IVEC3",
+      "category": "Enum values",
+      "name": "SHADER_UNIFORM_IVEC3",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_UNIFORM_IVEC4",
+      "category": "Enum values",
+      "name": "SHADER_UNIFORM_IVEC4",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_UNIFORM_UINT",
+      "category": "Enum values",
+      "name": "SHADER_UNIFORM_UINT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_UNIFORM_UIVEC2",
+      "category": "Enum values",
+      "name": "SHADER_UNIFORM_UIVEC2",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_UNIFORM_UIVEC3",
+      "category": "Enum values",
+      "name": "SHADER_UNIFORM_UIVEC3",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_UNIFORM_UIVEC4",
+      "category": "Enum values",
+      "name": "SHADER_UNIFORM_UIVEC4",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_UNIFORM_SAMPLER2D",
+      "category": "Enum values",
+      "name": "SHADER_UNIFORM_SAMPLER2D",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/ShaderAttributeDataType",
+      "category": "Types",
+      "name": "ShaderAttributeDataType",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_ATTRIB_FLOAT",
+      "category": "Enum values",
+      "name": "SHADER_ATTRIB_FLOAT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_ATTRIB_VEC2",
+      "category": "Enum values",
+      "name": "SHADER_ATTRIB_VEC2",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_ATTRIB_VEC3",
+      "category": "Enum values",
+      "name": "SHADER_ATTRIB_VEC3",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_ATTRIB_VEC4",
+      "category": "Enum values",
+      "name": "SHADER_ATTRIB_VEC4",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PixelFormat",
+      "category": "Types",
+      "name": "PixelFormat",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PIXELFORMAT_UNCOMPRESSED_GRAYSCALE",
+      "category": "Enum values",
+      "name": "PIXELFORMAT_UNCOMPRESSED_GRAYSCALE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PIXELFORMAT_UNCOMPRESSED_GRAY_ALPHA",
+      "category": "Enum values",
+      "name": "PIXELFORMAT_UNCOMPRESSED_GRAY_ALPHA",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PIXELFORMAT_UNCOMPRESSED_R5G6B5",
+      "category": "Enum values",
+      "name": "PIXELFORMAT_UNCOMPRESSED_R5G6B5",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PIXELFORMAT_UNCOMPRESSED_R8G8B8",
+      "category": "Enum values",
+      "name": "PIXELFORMAT_UNCOMPRESSED_R8G8B8",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PIXELFORMAT_UNCOMPRESSED_R5G5B5A1",
+      "category": "Enum values",
+      "name": "PIXELFORMAT_UNCOMPRESSED_R5G5B5A1",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PIXELFORMAT_UNCOMPRESSED_R4G4B4A4",
+      "category": "Enum values",
+      "name": "PIXELFORMAT_UNCOMPRESSED_R4G4B4A4",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PIXELFORMAT_UNCOMPRESSED_R8G8B8A8",
+      "category": "Enum values",
+      "name": "PIXELFORMAT_UNCOMPRESSED_R8G8B8A8",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PIXELFORMAT_UNCOMPRESSED_R32",
+      "category": "Enum values",
+      "name": "PIXELFORMAT_UNCOMPRESSED_R32",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PIXELFORMAT_UNCOMPRESSED_R32G32B32",
+      "category": "Enum values",
+      "name": "PIXELFORMAT_UNCOMPRESSED_R32G32B32",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PIXELFORMAT_UNCOMPRESSED_R32G32B32A32",
+      "category": "Enum values",
+      "name": "PIXELFORMAT_UNCOMPRESSED_R32G32B32A32",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PIXELFORMAT_UNCOMPRESSED_R16",
+      "category": "Enum values",
+      "name": "PIXELFORMAT_UNCOMPRESSED_R16",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PIXELFORMAT_UNCOMPRESSED_R16G16B16",
+      "category": "Enum values",
+      "name": "PIXELFORMAT_UNCOMPRESSED_R16G16B16",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PIXELFORMAT_UNCOMPRESSED_R16G16B16A16",
+      "category": "Enum values",
+      "name": "PIXELFORMAT_UNCOMPRESSED_R16G16B16A16",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PIXELFORMAT_COMPRESSED_DXT1_RGB",
+      "category": "Enum values",
+      "name": "PIXELFORMAT_COMPRESSED_DXT1_RGB",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PIXELFORMAT_COMPRESSED_DXT1_RGBA",
+      "category": "Enum values",
+      "name": "PIXELFORMAT_COMPRESSED_DXT1_RGBA",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PIXELFORMAT_COMPRESSED_DXT3_RGBA",
+      "category": "Enum values",
+      "name": "PIXELFORMAT_COMPRESSED_DXT3_RGBA",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PIXELFORMAT_COMPRESSED_DXT5_RGBA",
+      "category": "Enum values",
+      "name": "PIXELFORMAT_COMPRESSED_DXT5_RGBA",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PIXELFORMAT_COMPRESSED_ETC1_RGB",
+      "category": "Enum values",
+      "name": "PIXELFORMAT_COMPRESSED_ETC1_RGB",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PIXELFORMAT_COMPRESSED_ETC2_RGB",
+      "category": "Enum values",
+      "name": "PIXELFORMAT_COMPRESSED_ETC2_RGB",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PIXELFORMAT_COMPRESSED_ETC2_EAC_RGBA",
+      "category": "Enum values",
+      "name": "PIXELFORMAT_COMPRESSED_ETC2_EAC_RGBA",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PIXELFORMAT_COMPRESSED_PVRT_RGB",
+      "category": "Enum values",
+      "name": "PIXELFORMAT_COMPRESSED_PVRT_RGB",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PIXELFORMAT_COMPRESSED_PVRT_RGBA",
+      "category": "Enum values",
+      "name": "PIXELFORMAT_COMPRESSED_PVRT_RGBA",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PIXELFORMAT_COMPRESSED_ASTC_4x4_RGBA",
+      "category": "Enum values",
+      "name": "PIXELFORMAT_COMPRESSED_ASTC_4x4_RGBA",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PIXELFORMAT_COMPRESSED_ASTC_8x8_RGBA",
+      "category": "Enum values",
+      "name": "PIXELFORMAT_COMPRESSED_ASTC_8x8_RGBA",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/TextureFilter",
+      "category": "Types",
+      "name": "TextureFilter",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/TEXTURE_FILTER_POINT",
+      "category": "Enum values",
+      "name": "TEXTURE_FILTER_POINT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/TEXTURE_FILTER_BILINEAR",
+      "category": "Enum values",
+      "name": "TEXTURE_FILTER_BILINEAR",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/TEXTURE_FILTER_TRILINEAR",
+      "category": "Enum values",
+      "name": "TEXTURE_FILTER_TRILINEAR",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/TEXTURE_FILTER_ANISOTROPIC_4X",
+      "category": "Enum values",
+      "name": "TEXTURE_FILTER_ANISOTROPIC_4X",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/TEXTURE_FILTER_ANISOTROPIC_8X",
+      "category": "Enum values",
+      "name": "TEXTURE_FILTER_ANISOTROPIC_8X",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/TEXTURE_FILTER_ANISOTROPIC_16X",
+      "category": "Enum values",
+      "name": "TEXTURE_FILTER_ANISOTROPIC_16X",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/TextureWrap",
+      "category": "Types",
+      "name": "TextureWrap",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/TEXTURE_WRAP_REPEAT",
+      "category": "Enum values",
+      "name": "TEXTURE_WRAP_REPEAT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/TEXTURE_WRAP_CLAMP",
+      "category": "Enum values",
+      "name": "TEXTURE_WRAP_CLAMP",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/TEXTURE_WRAP_MIRROR_REPEAT",
+      "category": "Enum values",
+      "name": "TEXTURE_WRAP_MIRROR_REPEAT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/TEXTURE_WRAP_MIRROR_CLAMP",
+      "category": "Enum values",
+      "name": "TEXTURE_WRAP_MIRROR_CLAMP",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/CubemapLayout",
+      "category": "Types",
+      "name": "CubemapLayout",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/CUBEMAP_LAYOUT_AUTO_DETECT",
+      "category": "Enum values",
+      "name": "CUBEMAP_LAYOUT_AUTO_DETECT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/CUBEMAP_LAYOUT_LINE_VERTICAL",
+      "category": "Enum values",
+      "name": "CUBEMAP_LAYOUT_LINE_VERTICAL",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/CUBEMAP_LAYOUT_LINE_HORIZONTAL",
+      "category": "Enum values",
+      "name": "CUBEMAP_LAYOUT_LINE_HORIZONTAL",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/CUBEMAP_LAYOUT_CROSS_THREE_BY_FOUR",
+      "category": "Enum values",
+      "name": "CUBEMAP_LAYOUT_CROSS_THREE_BY_FOUR",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/CUBEMAP_LAYOUT_CROSS_FOUR_BY_THREE",
+      "category": "Enum values",
+      "name": "CUBEMAP_LAYOUT_CROSS_FOUR_BY_THREE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/FontType",
+      "category": "Types",
+      "name": "FontType",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/FONT_DEFAULT",
+      "category": "Enum values",
+      "name": "FONT_DEFAULT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/FONT_BITMAP",
+      "category": "Enum values",
+      "name": "FONT_BITMAP",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/FONT_SDF",
+      "category": "Enum values",
+      "name": "FONT_SDF",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/BlendMode",
+      "category": "Types",
+      "name": "BlendMode",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/BLEND_ALPHA",
+      "category": "Enum values",
+      "name": "BLEND_ALPHA",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/BLEND_ADDITIVE",
+      "category": "Enum values",
+      "name": "BLEND_ADDITIVE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/BLEND_MULTIPLIED",
+      "category": "Enum values",
+      "name": "BLEND_MULTIPLIED",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/BLEND_ADD_COLORS",
+      "category": "Enum values",
+      "name": "BLEND_ADD_COLORS",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/BLEND_SUBTRACT_COLORS",
+      "category": "Enum values",
+      "name": "BLEND_SUBTRACT_COLORS",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/BLEND_ALPHA_PREMULTIPLY",
+      "category": "Enum values",
+      "name": "BLEND_ALPHA_PREMULTIPLY",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/BLEND_CUSTOM",
+      "category": "Enum values",
+      "name": "BLEND_CUSTOM",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/BLEND_CUSTOM_SEPARATE",
+      "category": "Enum values",
+      "name": "BLEND_CUSTOM_SEPARATE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/Gesture",
+      "category": "Types",
+      "name": "Gesture",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GESTURE_NONE",
+      "category": "Enum values",
+      "name": "GESTURE_NONE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GESTURE_TAP",
+      "category": "Enum values",
+      "name": "GESTURE_TAP",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GESTURE_DOUBLETAP",
+      "category": "Enum values",
+      "name": "GESTURE_DOUBLETAP",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GESTURE_HOLD",
+      "category": "Enum values",
+      "name": "GESTURE_HOLD",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GESTURE_DRAG",
+      "category": "Enum values",
+      "name": "GESTURE_DRAG",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GESTURE_SWIPE_RIGHT",
+      "category": "Enum values",
+      "name": "GESTURE_SWIPE_RIGHT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GESTURE_SWIPE_LEFT",
+      "category": "Enum values",
+      "name": "GESTURE_SWIPE_LEFT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GESTURE_SWIPE_UP",
+      "category": "Enum values",
+      "name": "GESTURE_SWIPE_UP",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GESTURE_SWIPE_DOWN",
+      "category": "Enum values",
+      "name": "GESTURE_SWIPE_DOWN",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GESTURE_PINCH_IN",
+      "category": "Enum values",
+      "name": "GESTURE_PINCH_IN",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GESTURE_PINCH_OUT",
+      "category": "Enum values",
+      "name": "GESTURE_PINCH_OUT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/CameraMode",
+      "category": "Types",
+      "name": "CameraMode",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/CAMERA_CUSTOM",
+      "category": "Enum values",
+      "name": "CAMERA_CUSTOM",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/CAMERA_FREE",
+      "category": "Enum values",
+      "name": "CAMERA_FREE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/CAMERA_ORBITAL",
+      "category": "Enum values",
+      "name": "CAMERA_ORBITAL",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/CAMERA_FIRST_PERSON",
+      "category": "Enum values",
+      "name": "CAMERA_FIRST_PERSON",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/CAMERA_THIRD_PERSON",
+      "category": "Enum values",
+      "name": "CAMERA_THIRD_PERSON",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/CameraProjection",
+      "category": "Types",
+      "name": "CameraProjection",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/CAMERA_PERSPECTIVE",
+      "category": "Enum values",
+      "name": "CAMERA_PERSPECTIVE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/CAMERA_ORTHOGRAPHIC",
+      "category": "Enum values",
+      "name": "CAMERA_ORTHOGRAPHIC",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/NPatchLayout",
+      "category": "Types",
+      "name": "NPatchLayout",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/NPATCH_NINE_PATCH",
+      "category": "Enum values",
+      "name": "NPATCH_NINE_PATCH",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/NPATCH_THREE_PATCH_VERTICAL",
+      "category": "Enum values",
+      "name": "NPATCH_THREE_PATCH_VERTICAL",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/NPATCH_THREE_PATCH_HORIZONTAL",
+      "category": "Enum values",
+      "name": "NPATCH_THREE_PATCH_HORIZONTAL",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/LIGHTGRAY",
+      "category": "Macros",
+      "name": "LIGHTGRAY",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GRAY",
+      "category": "Macros",
+      "name": "GRAY",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/DARKGRAY",
+      "category": "Macros",
+      "name": "DARKGRAY",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/YELLOW",
+      "category": "Macros",
+      "name": "YELLOW",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GOLD",
+      "category": "Macros",
+      "name": "GOLD",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/ORANGE",
+      "category": "Macros",
+      "name": "ORANGE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PINK",
+      "category": "Macros",
+      "name": "PINK",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/RED",
+      "category": "Macros",
+      "name": "RED",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MAROON",
+      "category": "Macros",
+      "name": "MAROON",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/GREEN",
+      "category": "Macros",
+      "name": "GREEN",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/LIME",
+      "category": "Macros",
+      "name": "LIME",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/DARKGREEN",
+      "category": "Macros",
+      "name": "DARKGREEN",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SKYBLUE",
+      "category": "Macros",
+      "name": "SKYBLUE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/BLUE",
+      "category": "Macros",
+      "name": "BLUE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/DARKBLUE",
+      "category": "Macros",
+      "name": "DARKBLUE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/PURPLE",
+      "category": "Macros",
+      "name": "PURPLE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/VIOLET",
+      "category": "Macros",
+      "name": "VIOLET",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/DARKPURPLE",
+      "category": "Macros",
+      "name": "DARKPURPLE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/BEIGE",
+      "category": "Macros",
+      "name": "BEIGE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/BROWN",
+      "category": "Macros",
+      "name": "BROWN",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/DARKBROWN",
+      "category": "Macros",
+      "name": "DARKBROWN",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/WHITE",
+      "category": "Macros",
+      "name": "WHITE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/BLACK",
+      "category": "Macros",
+      "name": "BLACK",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/BLANK",
+      "category": "Macros",
+      "name": "BLANK",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MAGENTA",
+      "category": "Macros",
+      "name": "MAGENTA",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/RAYWHITE",
+      "category": "Macros",
+      "name": "RAYWHITE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MOUSE_LEFT_BUTTON",
+      "category": "Macros",
+      "name": "MOUSE_LEFT_BUTTON",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MOUSE_RIGHT_BUTTON",
+      "category": "Macros",
+      "name": "MOUSE_RIGHT_BUTTON",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MOUSE_MIDDLE_BUTTON",
+      "category": "Macros",
+      "name": "MOUSE_MIDDLE_BUTTON",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MATERIAL_MAP_DIFFUSE",
+      "category": "Macros",
+      "name": "MATERIAL_MAP_DIFFUSE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/MATERIAL_MAP_SPECULAR",
+      "category": "Macros",
+      "name": "MATERIAL_MAP_SPECULAR",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_MAP_DIFFUSE",
+      "category": "Macros",
+      "name": "SHADER_LOC_MAP_DIFFUSE",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+    },
+    {
+      "id": "header/SHADER_LOC_MAP_SPECULAR",
+      "category": "Macros",
+      "name": "SHADER_LOC_MAP_SPECULAR",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
     }
   ],
   "excluded": []

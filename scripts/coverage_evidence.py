@@ -110,7 +110,8 @@ def groups(name, suite, measured):
         no_assertion = {r['feature'] for r in suite['results'] if str(r.get('expected')) == '0'}
         select('unresolved', 'without a reference result', lambda f: f['id'] in unresolved)
         select('zero', 'with zero reference assertions', lambda f: f['id'] in no_assertion)
-        select('unsampled', 'unsampled files', lambda f: f['status'] == 'untested' and f['id'] not in unresolved)
+        select('unsampled', 'unsampled files', lambda f: f['id'].startswith('test/') and f['category'] != 'Outside adapter'
+               and f['status'] == 'untested' and f['id'] not in unresolved)
     else:
         select('single', 'with one registered case', lambda f: len(f['cases']) == 1)
     if 'comparison' in measured:

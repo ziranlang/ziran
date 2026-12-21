@@ -75,7 +75,7 @@
     "coverage:java": "node tests/coverage/run.ts java",
     "coverage:c": "node tests/coverage/run.ts c",
     "coverage:publish": "node tests/coverage/run.ts publish",
-    "coverage:refresh": "python3 tests/coverage/refresh.py && node tests/coverage/typescript/refresh.ts && node tests/coverage/lua/refresh.ts && python3 tests/coverage/c/refresh.py && python3 tests/coverage/java/refresh.py && python3 tests/coverage/python/refresh.py && node tests/coverage/components/refresh.ts && node tests/coverage/three/inventory.ts && node tests/coverage/marked/inventory.ts && node tests/coverage/xterm/inventory.ts && python3 tests/coverage/javascript/refresh.py",
+    "coverage:refresh": "python3 tests/coverage/refresh.py && node tests/coverage/typescript/refresh.ts && node tests/coverage/lua/refresh.ts && python3 tests/coverage/c/refresh.py && python3 tests/coverage/java/refresh.py && python3 -I -S tests/coverage/python/refresh.py && python3 tests/coverage/pylibs/refresh.py && python3 tests/coverage/cui/refresh.py && node tests/coverage/components/refresh.ts && node tests/coverage/three/inventory.ts && node tests/coverage/marked/inventory.ts && node tests/coverage/xterm/inventory.ts && python3 tests/coverage/javascript/refresh.py",
     "check:entity": "python3 tools/check-installed-types.py ../waozi/entity/tsconfig.json && ./ziran check ../waozi/entity/entity.tsx",
     "check:habits": "python3 tools/check-installed-types.py ../waozi/habits/tsconfig.json && ./ziran check ../waozi/habits/app.tsx",
     "check:lumi": "tsc -p ../waozi/lumi/tsconfig.json && ./ziran check ../waozi/lumi/lumi.tsx",

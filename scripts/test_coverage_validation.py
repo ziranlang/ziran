@@ -10,6 +10,65 @@ import site_coverage as site
 
 
 class CoverageEvidenceTest(unittest.TestCase):
+    def test_full_inventory_rings(self):
+        shared = None
+        for name in ('javascript', 'typescript'):
+            snapshot = site.read_snapshot(name)
+            suite = snapshot[name]
+            evidence.expand_inventory(suite)
+            evidence.validate_scores(suite)
+            rows = suite['features']
+            api = {f['id'] for f in rows if f['id'].startswith('library/')}
+            if shared is not None:
+                self.assertEqual(shared, api)
+            shared = api
+            self.assertEqual(len(api), 13268)
+            self.assertEqual(len([f for f in rows if f['category'] == 'Console']), 21)
+            self.assertTrue({'library/console', 'library/console.log', 'library/console.warn',
+                             'library/console.timeEnd', 'library/Math.abs'} <= api)
+            for row in rows:
+                if not row['cases']:
+                    self.assertEqual(row['status'], 'untested')
+            counts = site.catalog_counts(name, suite)
+            self.assertEqual(sum(counts), len(rows))
+            self.assertLess(counts[0], len(rows))
+            for card in (site.catalog_suite_card(name, suite), site.card(name, suite, detail=True)):
+                self.assertIn(f'{counts[0]:,} passed, {counts[1]:,} failing, {counts[2]:,} untested', card)
+                self.assertNotIn('>100%<', card)
+            if name == 'javascript':
+                self.assertEqual(evidence.corpus_counts(suite), (6633, 47660))
+                self.assertEqual(len(rows), 54293 + len(api))
+            else:
+                self.assertEqual(suite['categories']['Conformance files']['total'], 5908)
+
+    def test_all_saved_surfaces(self):
+        for path in sorted((site.ROOT / 'tests/coverage').glob('*/inventory.json')):
+            name = path.parent.name
+            with self.subTest(name=name):
+                data = site.read_snapshot(name)
+                suite = data[name]
+                evidence.expand_inventory(suite)
+                inventory = json.loads(path.read_text())
+                self.assertEqual({f['id'] for f in suite['features']},
+                                 {f['id'] for f in inventory['features']})
+                self.assertEqual(sum(site.catalog_counts(name, suite)), len(inventory['features']))
+                self.assertFalse(any(f['status'] == 'pass' and not f['cases'] for f in suite['features']))
+
+    def test_unbacked_library_pass(self):
+        suite = site.read_snapshot('three')['three']
+        evidence.expand_inventory(suite)
+        feature = next(f for f in suite['features'] if not f['cases'])
+        feature['status'] = 'pass'
+        with self.assertRaisesRegex(ValueError, 'inconsistent feature'):
+            evidence.expand_inventory(suite)
+
+    def test_incomplete_cannot_round_to_complete(self):
+        self.assertNotIn('>100%<', site.coverage_ring('partial', 'Partial', (99999, 0, 1)))
+
+    def test_declaration_only(self):
+        case = dict(status='pass', backends={'reference': 'pass', 'ziran': 'pass'})
+        self.assertEqual(evidence.feature_status('typescript', 'library/console.log', [case]), 'untested')
+
     def test_rejection_credit(self):
         suite = site.read_snapshot('typescript')['typescript']
         observations = [r['backends']['ziran'] for r in suite['results'] if 'ziran' in r['backends']]
@@ -19,6 +78,7 @@ class CoverageEvidenceTest(unittest.TestCase):
 
     def test_inconsistent_observations(self):
         suite = site.read_snapshot('lua')['lua']
+        evidence.expand_inventory(suite)
         evidence.validate_scores(suite)
         row = next(r for r in suite['results'] if r['status'] == 'pass')
         row['backends']['portable'] = 'unresolved'
@@ -28,6 +88,7 @@ class CoverageEvidenceTest(unittest.TestCase):
 
     def test_corpus_exclusions(self):
         suite = site.read_snapshot('javascript')['javascript']
+        evidence.expand_inventory(suite)
         evidence.corpus_counts(suite)
         suite['sampling']['excluded_files'] += 1
         with self.assertRaisesRegex(ValueError, 'exclusion counts'):

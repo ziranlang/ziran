@@ -80,93 +80,81 @@
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "deque.append",
-      "name": "deque.append",
-      "category": "deque",
+      "id": "ChainMap.clear",
+      "name": "ChainMap.clear",
+      "category": "ChainMap",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "deque.appendleft",
-      "name": "deque.appendleft",
-      "category": "deque",
+      "id": "ChainMap.copy",
+      "name": "ChainMap.copy",
+      "category": "ChainMap",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "deque.clear",
-      "name": "deque.clear",
-      "category": "deque",
+      "id": "ChainMap.fromkeys",
+      "name": "ChainMap.fromkeys",
+      "category": "ChainMap",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "deque.copy",
-      "name": "deque.copy",
-      "category": "deque",
+      "id": "ChainMap.get",
+      "name": "ChainMap.get",
+      "category": "ChainMap",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "deque.count",
-      "name": "deque.count",
-      "category": "deque",
+      "id": "ChainMap.items",
+      "name": "ChainMap.items",
+      "category": "ChainMap",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "deque.extend",
-      "name": "deque.extend",
-      "category": "deque",
+      "id": "ChainMap.keys",
+      "name": "ChainMap.keys",
+      "category": "ChainMap",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "deque.extendleft",
-      "name": "deque.extendleft",
-      "category": "deque",
+      "id": "ChainMap.new_child",
+      "name": "ChainMap.new_child",
+      "category": "ChainMap",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "deque.index",
-      "name": "deque.index",
-      "category": "deque",
+      "id": "ChainMap.parents",
+      "name": "ChainMap.parents",
+      "category": "ChainMap",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "deque.insert",
-      "name": "deque.insert",
-      "category": "deque",
+      "id": "ChainMap.pop",
+      "name": "ChainMap.pop",
+      "category": "ChainMap",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "deque.maxlen",
-      "name": "deque.maxlen",
-      "category": "deque",
+      "id": "ChainMap.popitem",
+      "name": "ChainMap.popitem",
+      "category": "ChainMap",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "deque.pop",
-      "name": "deque.pop",
-      "category": "deque",
+      "id": "ChainMap.setdefault",
+      "name": "ChainMap.setdefault",
+      "category": "ChainMap",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "deque.popleft",
-      "name": "deque.popleft",
-      "category": "deque",
+      "id": "ChainMap.update",
+      "name": "ChainMap.update",
+      "category": "ChainMap",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "deque.remove",
-      "name": "deque.remove",
-      "category": "deque",
-      "url": "https://docs.python.org/3.13/library/collections.html"
-    },
-    {
-      "id": "deque.reverse",
-      "name": "deque.reverse",
-      "category": "deque",
-      "url": "https://docs.python.org/3.13/library/collections.html"
-    },
-    {
-      "id": "deque.rotate",
-      "name": "deque.rotate",
-      "category": "deque",
+      "id": "ChainMap.values",
+      "name": "ChainMap.values",
+      "category": "ChainMap",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
@@ -260,6 +248,492 @@
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
+      "id": "OrderedDict.clear",
+      "name": "OrderedDict.clear",
+      "category": "OrderedDict",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "OrderedDict.copy",
+      "name": "OrderedDict.copy",
+      "category": "OrderedDict",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "OrderedDict.fromkeys",
+      "name": "OrderedDict.fromkeys",
+      "category": "OrderedDict",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "OrderedDict.get",
+      "name": "OrderedDict.get",
+      "category": "OrderedDict",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "OrderedDict.items",
+      "name": "OrderedDict.items",
+      "category": "OrderedDict",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "OrderedDict.keys",
+      "name": "OrderedDict.keys",
+      "category": "OrderedDict",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "OrderedDict.move_to_end",
+      "name": "OrderedDict.move_to_end",
+      "category": "OrderedDict",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "OrderedDict.pop",
+      "name": "OrderedDict.pop",
+      "category": "OrderedDict",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "OrderedDict.popitem",
+      "name": "OrderedDict.popitem",
+      "category": "OrderedDict",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "OrderedDict.setdefault",
+      "name": "OrderedDict.setdefault",
+      "category": "OrderedDict",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "OrderedDict.update",
+      "name": "OrderedDict.update",
+      "category": "OrderedDict",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "OrderedDict.values",
+      "name": "OrderedDict.values",
+      "category": "OrderedDict",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserDict.clear",
+      "name": "UserDict.clear",
+      "category": "UserDict",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserDict.copy",
+      "name": "UserDict.copy",
+      "category": "UserDict",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserDict.fromkeys",
+      "name": "UserDict.fromkeys",
+      "category": "UserDict",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserDict.get",
+      "name": "UserDict.get",
+      "category": "UserDict",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserDict.items",
+      "name": "UserDict.items",
+      "category": "UserDict",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserDict.keys",
+      "name": "UserDict.keys",
+      "category": "UserDict",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserDict.pop",
+      "name": "UserDict.pop",
+      "category": "UserDict",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserDict.popitem",
+      "name": "UserDict.popitem",
+      "category": "UserDict",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserDict.setdefault",
+      "name": "UserDict.setdefault",
+      "category": "UserDict",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserDict.update",
+      "name": "UserDict.update",
+      "category": "UserDict",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserDict.values",
+      "name": "UserDict.values",
+      "category": "UserDict",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserList.append",
+      "name": "UserList.append",
+      "category": "UserList",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserList.clear",
+      "name": "UserList.clear",
+      "category": "UserList",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserList.copy",
+      "name": "UserList.copy",
+      "category": "UserList",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserList.count",
+      "name": "UserList.count",
+      "category": "UserList",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserList.extend",
+      "name": "UserList.extend",
+      "category": "UserList",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserList.index",
+      "name": "UserList.index",
+      "category": "UserList",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserList.insert",
+      "name": "UserList.insert",
+      "category": "UserList",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserList.pop",
+      "name": "UserList.pop",
+      "category": "UserList",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserList.remove",
+      "name": "UserList.remove",
+      "category": "UserList",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserList.reverse",
+      "name": "UserList.reverse",
+      "category": "UserList",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserList.sort",
+      "name": "UserList.sort",
+      "category": "UserList",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.capitalize",
+      "name": "UserString.capitalize",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.casefold",
+      "name": "UserString.casefold",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.center",
+      "name": "UserString.center",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.count",
+      "name": "UserString.count",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.encode",
+      "name": "UserString.encode",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.endswith",
+      "name": "UserString.endswith",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.expandtabs",
+      "name": "UserString.expandtabs",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.find",
+      "name": "UserString.find",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.format",
+      "name": "UserString.format",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.format_map",
+      "name": "UserString.format_map",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.index",
+      "name": "UserString.index",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.isalnum",
+      "name": "UserString.isalnum",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.isalpha",
+      "name": "UserString.isalpha",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.isascii",
+      "name": "UserString.isascii",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.isdecimal",
+      "name": "UserString.isdecimal",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.isdigit",
+      "name": "UserString.isdigit",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.isidentifier",
+      "name": "UserString.isidentifier",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.islower",
+      "name": "UserString.islower",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.isnumeric",
+      "name": "UserString.isnumeric",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.isprintable",
+      "name": "UserString.isprintable",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.isspace",
+      "name": "UserString.isspace",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.istitle",
+      "name": "UserString.istitle",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.isupper",
+      "name": "UserString.isupper",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.join",
+      "name": "UserString.join",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.ljust",
+      "name": "UserString.ljust",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.lower",
+      "name": "UserString.lower",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.lstrip",
+      "name": "UserString.lstrip",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.maketrans",
+      "name": "UserString.maketrans",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.partition",
+      "name": "UserString.partition",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.removeprefix",
+      "name": "UserString.removeprefix",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.removesuffix",
+      "name": "UserString.removesuffix",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.replace",
+      "name": "UserString.replace",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.rfind",
+      "name": "UserString.rfind",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.rindex",
+      "name": "UserString.rindex",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.rjust",
+      "name": "UserString.rjust",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.rpartition",
+      "name": "UserString.rpartition",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.rsplit",
+      "name": "UserString.rsplit",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.rstrip",
+      "name": "UserString.rstrip",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.split",
+      "name": "UserString.split",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.splitlines",
+      "name": "UserString.splitlines",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.startswith",
+      "name": "UserString.startswith",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.strip",
+      "name": "UserString.strip",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.swapcase",
+      "name": "UserString.swapcase",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.title",
+      "name": "UserString.title",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.translate",
+      "name": "UserString.translate",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.upper",
+      "name": "UserString.upper",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "UserString.zfill",
+      "name": "UserString.zfill",
+      "category": "UserString",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
       "id": "defaultdict.clear",
       "name": "defaultdict.clear",
       "category": "defaultdict",
@@ -332,75 +806,93 @@
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "OrderedDict.clear",
-      "name": "OrderedDict.clear",
-      "category": "OrderedDict",
+      "id": "deque.append",
+      "name": "deque.append",
+      "category": "deque",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "OrderedDict.copy",
-      "name": "OrderedDict.copy",
-      "category": "OrderedDict",
+      "id": "deque.appendleft",
+      "name": "deque.appendleft",
+      "category": "deque",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "OrderedDict.fromkeys",
-      "name": "OrderedDict.fromkeys",
-      "category": "OrderedDict",
+      "id": "deque.clear",
+      "name": "deque.clear",
+      "category": "deque",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "OrderedDict.get",
-      "name": "OrderedDict.get",
-      "category": "OrderedDict",
+      "id": "deque.copy",
+      "name": "deque.copy",
+      "category": "deque",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "OrderedDict.items",
-      "name": "OrderedDict.items",
-      "category": "OrderedDict",
+      "id": "deque.count",
+      "name": "deque.count",
+      "category": "deque",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "OrderedDict.keys",
-      "name": "OrderedDict.keys",
-      "category": "OrderedDict",
+      "id": "deque.extend",
+      "name": "deque.extend",
+      "category": "deque",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "OrderedDict.move_to_end",
-      "name": "OrderedDict.move_to_end",
-      "category": "OrderedDict",
+      "id": "deque.extendleft",
+      "name": "deque.extendleft",
+      "category": "deque",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "OrderedDict.pop",
-      "name": "OrderedDict.pop",
-      "category": "OrderedDict",
+      "id": "deque.index",
+      "name": "deque.index",
+      "category": "deque",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "OrderedDict.popitem",
-      "name": "OrderedDict.popitem",
-      "category": "OrderedDict",
+      "id": "deque.insert",
+      "name": "deque.insert",
+      "category": "deque",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "OrderedDict.setdefault",
-      "name": "OrderedDict.setdefault",
-      "category": "OrderedDict",
+      "id": "deque.maxlen",
+      "name": "deque.maxlen",
+      "category": "deque",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "OrderedDict.update",
-      "name": "OrderedDict.update",
-      "category": "OrderedDict",
+      "id": "deque.pop",
+      "name": "deque.pop",
+      "category": "deque",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {
-      "id": "OrderedDict.values",
-      "name": "OrderedDict.values",
-      "category": "OrderedDict",
+      "id": "deque.popleft",
+      "name": "deque.popleft",
+      "category": "deque",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "deque.remove",
+      "name": "deque.remove",
+      "category": "deque",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "deque.reverse",
+      "name": "deque.reverse",
+      "category": "deque",
+      "url": "https://docs.python.org/3.13/library/collections.html"
+    },
+    {
+      "id": "deque.rotate",
+      "name": "deque.rotate",
+      "category": "deque",
       "url": "https://docs.python.org/3.13/library/collections.html"
     },
     {

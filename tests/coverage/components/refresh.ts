@@ -3,6 +3,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 
+process.env.NODE_ENV = "production";
 const require = createRequire(import.meta.url);
 const root = path.resolve(import.meta.dirname, "../../..");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
@@ -17,31 +18,35 @@ for (const suite of ["react", "mui"]) {
   }
   const source = fs.readFileSync(path.join(root, "node_modules", name, file), "utf8");
   const url = `https://cdn.jsdelivr.net/npm/${name}@${version}/${file}`;
-  const pattern = react
-    ? /^exports\.(\w+) =/gm
-    : /^export \{ default as ([A-Z]\w*) \} from /gm;
-  const features = [],
-    excluded = [];
-  for (const [, id] of source.matchAll(pattern)) {
-    const entry = {
-      id,
-      name: id,
-      url,
-      category: react
-        ? /^use(?:[A-Z]|$)/.test(id)
+  const upstream = react ? require("react") : await import("@mui/material");
+  const components = new Set(
+    [...source.matchAll(/^export \{ default as ([A-Z]\w*) \} from /gm)].map(
+      (match) => match[1]
+    )
+  );
+  const features = [];
+  for (const id of Object.keys(upstream).sort()) {
+    if (id.startsWith("__")) {
+      continue;
+    }
+    const category =
+      components.has(id) && !id.startsWith("Unstable_")
+        ? "Components"
+        : /^use[A-Z]/.test(id)
           ? "Hooks"
           : /^[A-Z]/.test(id)
             ? "Components and namespaces"
-            : "APIs"
-        : "Components"
-    };
-    if (/^(?:__|unstable_|Unstable_)/.test(id) || id === "version") {
-      excluded.push({
-        ...entry,
-        reason: "Internal, unstable or version metadata export."
-      });
-    } else {
-      features.push(entry);
+            : "APIs";
+    features.push({ id, name: id, url, category });
+    if (react && ["Children", "Component", "PureComponent"].includes(id)) {
+      const target = upstream[id].prototype ?? upstream[id];
+      for (const key of Object.keys(target).sort()) {
+        if (key === "constructor" || key.startsWith("isReact")) {
+          continue;
+        }
+        const name = `${id}.${key}`;
+        features.push({ id: name, name, url, category: "Members" });
+      }
     }
   }
   if (!features.length || new Set(features.map((x) => x.id)).size !== features.length) {
@@ -60,7 +65,7 @@ for (const suite of ["react", "mui"]) {
       }
     ],
     features,
-    excluded
+    excluded: []
   };
   fs.writeFileSync(
     path.join(import.meta.dirname, "..", suite, "inventory.json"),

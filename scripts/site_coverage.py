@@ -35,25 +35,25 @@ SITE = ROOT / "site"
 SUITES = {
     "json": ("JSON", "RFC 8259 grammar", "Every named RFC 8259 ABNF rule remains in the inventory. Cases compare accepted and rejected texts and generated values with Node JSON.parse and JSON.stringify. TypeScript, JavaScript, Lua, Python, Java and C call the same portable C99 parser API on the ZX interpreter, portable JavaScript runtime and compiled native runner. Lua uses its production native provider and C/Wasm web bridge. These grammar cases do not establish every prose requirement or each language's standard-library JSON API."),
     "xml": ("XML", "XML 1.0 grammar", "The inventory covers all 85 XML 1.0 Fifth Edition grammar productions, including six historical character rules. TypeScript, JavaScript, Lua, Python, Java and C use the native DOM host. Document cases compare rejection, root name, namespace, text and selected attributes with Chromium DOMParser. Expat supplies the reference for DTD syntax and entity replacement. In-memory external subsets and parsed entities compare acceptance and rejection only. The suite does not load external URLs or measure DTD validity, schemas or other runtimes."),
-    "c": ("C99", "C99 language","C99 TC3 section inventory: every leaf section of clauses 5 (environment), 6 (language) and 7 (library). Programs run first with the system C99 compiler. Ziran then checks diagnostics or runs the same program on the ZX interpreter, native executable and portable JavaScript interpreter. Unsupported libraries remain in the inventory. Section coverage does not establish full C99 conformance."),
-    "javascript": ("JavaScript", "JavaScript · Test262", "The inventory contains every file eligible for the pinned Test262 strict SameValue adapter, not every ECMAScript feature. Each selected file runs on a pinned reference engine and then as .mjs through Ziran's JavaScript language support on the ZX interpreter, generated native executable and portable JavaScript interpreter. All three must match the assertion count the reference completed. V8 in the pinned Node judges every file first. Where V8 lacks a proposal or fails the file's own assertions, the pinned JavaScriptCore and then the pinned engine262 establish the count. Compiler rejections are failures. A file no reference engine completes is unresolved and receives no exercised or passing credit. The adapter excludes special flags, includes, negative tests and unsupported harness forms before sampling. Those exclusions are counted below. These strict function-body cases do not establish full script, module or ECMAScript conformance."),
-    "typescript": ("TypeScript", "TypeScript language","The pinned TypeScript checker validates syntax and library usage. Type checks compare valid and invalid programs. Executable cases also compare ZX, native and portable output with the reference."),
-    "python": ("Python", "Python 3.13 compatibility", "This inventory combines 92 abstract grammar alternatives, public builtins, top-level standard library names, Tkinter and ttk exports, and four selected packages. Each entry has equal weight. An untested entry earns no passing credit. A passing row means its listed examples matched CPython output. It makes no claim about untested methods or inputs. Tk examples use a private Linux display and run on the ZX interpreter and native executable. Other examples also require the portable JavaScript interpreter. The compiler uses CPython to parse the source. Saved images run independently."),
-    "java": ("Java", "Java language","The inventory counts the most specific sections of chapters 3–18 of the Java SE 21 Language Specification. Each example runs on a reference JDK. Ziran compiles the same source to ZX and compares output on the ZX interpreter, portable JavaScript interpreter and native executable. A passing example covers only the behavior it exercises. The Java class library and libGDX API are outside this score."),
-    "lua": ("Lua", "Lua language","Cases compare the official Lua 5.1.5 interpreter with the C ZX interpreter, generated native executable and browser C/Wasm runtime. A case passes only when all measured backends agree."),
+    "c": ("C99", "C99 language","C99 TC3 section inventory: every leaf section of clauses 5 (environment), 6 (language) and 7 (library), plus Annex B functions, macros, types and constants. Programs run first with the system C99 compiler. Ziran then checks diagnostics or runs the same program on the ZX interpreter, native executable and portable JavaScript interpreter. Unsupported libraries remain in the inventory. Section coverage does not establish full C99 conformance."),
+    "javascript": ("JavaScript", "Test262 and global APIs", "Every pinned Test262 file counts, including files outside the strict SameValue adapter. ESNext and DOM declarations count separately and require their own cases. Each selected file runs on a pinned reference engine and then as .mjs through Ziran's JavaScript language support on the ZX interpreter, generated native executable and portable JavaScript interpreter. All three must match the assertion count the reference completed. V8 in the pinned Node judges every file first. Where V8 lacks a proposal or fails the file's own assertions, the pinned JavaScriptCore and then the pinned engine262 establish the count. Compiler rejections are failures. A file no reference engine completes is unresolved and receives no exercised or passing credit. The adapter excludes special flags, includes, negative tests and unsupported harness forms before sampling. Those exclusions are counted below. These strict function-body cases do not establish full script, module or ECMAScript conformance."),
+    "typescript": ("TypeScript", "TypeScript language","The inventory counts syntax, ESNext and DOM declarations, and every pinned conformance file. Type-only successes leave runtime APIs untested. Diagnostic samples are separate. The pinned TypeScript checker validates syntax and library usage. Type checks compare valid and invalid programs. Executable cases also compare ZX, native and portable output with the reference."),
+    "python": ("Python", "Python 3.13 compatibility", "This inventory combines 92 abstract grammar alternatives, public builtins and their members, standard library modules and members, Tkinter and ttk exports, and four selected packages. Each entry has equal weight. An untested entry earns no passing credit. A passing row means its listed examples matched CPython output. It makes no claim about untested methods or inputs. Tk examples use a private Linux display and run on the ZX interpreter and native executable. Other examples also require the portable JavaScript interpreter. The compiler uses CPython to parse the source. Saved images run independently."),
+    "java": ("Java", "Java language","The inventory counts the most specific sections of chapters 3–18 of the Java SE 21 Language Specification. Each example runs on a reference JDK. Ziran compiles the same source to ZX and compares output on the ZX interpreter, portable JavaScript interpreter and native executable. A passing example covers only the behavior it exercises. Exported JDK types and their public and protected declarations count separately. libGDX has its own inventory."),
+    "lua": ("Lua", "Lua language","The inventory includes Lua 5.1 and the pinned LuaJIT library tables. Cases compare the official Lua 5.1.5 interpreter with the C ZX interpreter, generated native executable and browser C/Wasm runtime. A case passes only when all measured backends agree."),
     "libgdx": ("libGDX", "libGDX core API", "The inventory counts declared public classes, nested types, constructors, fields and method signatures in libGDX core. Each case compares Java and TypeScript compiled through the ZX interpreter, native, portable and Chromium paths against upstream Java. Passing cases exercise the listed inputs only. The API score excludes rendering, platform backends, Java language conformance and extensions."),
-    "raygui": ("raygui", "raygui C API", "The inventory counts every public RAYGUIAPI function in raygui 5.0. A C99 program compares style, state, controls and offscreen rendering against the official header and raylib 6.2. The same program compiles to one ZX image and runs on the interpreter, portable JavaScript, packaged Chromium and native executable. Browser controls compare state and rendered pixels against the pinned reference. Each passing case covers its listed inputs."),
+    "raygui": ("raygui", "raygui C API", "The inventory counts raygui 5.0 functions, types, fields and constants. A C99 program compares style, state, controls and offscreen rendering against the official header and raylib 6.2. The same program compiles to one ZX image and runs on the interpreter, portable JavaScript, packaged Chromium and native executable. Browser controls compare state and rendered pixels against the pinned reference. Each passing case covers its listed inputs."),
     "direct2d": ("Direct2D", "Direct2D and DirectWrite C API", "The inventory counts exported functions and methods declared by the Direct2D 1.0 and DirectWrite 1.0 C interfaces in the pinned MinGW-w64 headers. Inherited methods count once, under their declaring interface. One C99 program runs against the system Direct2D on Windows, whose observations are recorded and pinned by hash, and against the portable Ziran module. Each result must agree on the ZX interpreter, portable JavaScript interpreter and native executable. Geometry areas and lengths are rounded to whole units and other floating-point values to thousandths. Drawings into WIC bitmaps compare nonempty pixel bounds, coverage, centroid and mean color. These cases do not verify windows, text layout or glyph rendering. Each passing case covers only its listed inputs."),
-    "raylib": ("raylib", "raylib C API", "The inventory counts every RLAPI function in raylib 6.2. C99 programs run against the official Linux x86-64 release and the portable Ziran module. Graphics cases must agree on the ZX interpreter, portable JavaScript interpreter, packaged Chromium and native executable. Separate audio cases use the real Audio service on ZX and native, and a packaged application in private Chromium with trusted keyboard activation and the real AudioContext. Audio cases also compare final-mix callback order and removal of duplicate processors. Vector components are rounded to thousandths. Image cases compare dimensions, format and pixel checksums. Rotation compares channel totals within a rounding tolerance. Offscreen drawings compare nonempty pixel bounds, coverage, centroid and mean color with a private X11 reference. Input cases use automation events on a private 1280 × 1024 X11 display and compare keyboard labels, cursor transitions and presented pixels with packaged Chromium and Linux windows. Managed-window cases use a private 480 × 320 Xfwm display and packaged Chromium to compare maximize, minimize, restore, fullscreen and borderless behavior, including the browser fullscreen element and drawing buffer. OpenURL compares real loopback requests from isolated native Chromium launches and packaged web tabs, including the absence of a tab opener. Window cases also compare controller mappings, monitor names and UTF-8 clipboard text with independent readback. These cases do not verify physical speaker output or GPU acceleration. Each passing case covers only its listed inputs."),
-    "love": ("LÖVE", "LÖVE API", "Pinned LÖVE 11.5 API functions, callbacks, declared object methods and enum values across all modules. Compiled Lua exercises the C implementation on native Linux with private Xvfb and in headless Chromium with the browser C/Wasm and WebGL providers. Cases pass only when both backends pass. Unsupported APIs stay in the denominator. API coverage is separate from Lua language coverage; passing cases do not establish full LÖVE compatibility."),
+    "raylib": ("raylib", "raylib C API", "The inventory counts raylib 6.2 functions, types, fields and constants. C99 programs run against the official Linux x86-64 release and the portable Ziran module. Graphics cases must agree on the ZX interpreter, portable JavaScript interpreter, packaged Chromium and native executable. Separate audio cases use the real Audio service on ZX and native, and a packaged application in private Chromium with trusted keyboard activation and the real AudioContext. Audio cases also compare final-mix callback order and removal of duplicate processors. Vector components are rounded to thousandths. Image cases compare dimensions, format and pixel checksums. Rotation compares channel totals within a rounding tolerance. Offscreen drawings compare nonempty pixel bounds, coverage, centroid and mean color with a private X11 reference. Input cases use automation events on a private 1280 × 1024 X11 display and compare keyboard labels, cursor transitions and presented pixels with packaged Chromium and Linux windows. Managed-window cases use a private 480 × 320 Xfwm display and packaged Chromium to compare maximize, minimize, restore, fullscreen and borderless behavior, including the browser fullscreen element and drawing buffer. OpenURL compares real loopback requests from isolated native Chromium launches and packaged web tabs, including the absence of a tab opener. Window cases also compare controller mappings, monitor names and UTF-8 clipboard text with independent readback. These cases do not verify physical speaker output or GPU acceleration. Each passing case covers only its listed inputs."),
+    "love": ("LÖVE", "LÖVE API", "Pinned LÖVE 11.5 API modules, types, functions, callbacks, declared object methods and enum values across all modules. Compiled Lua exercises the C implementation on native Linux with private Xvfb and in headless Chromium with the browser C/Wasm and WebGL providers. Cases pass only when both backends pass. Unsupported APIs stay in the denominator. API coverage is separate from Lua language coverage; passing cases do not establish full LÖVE compatibility."),
     "xterm": ("xterm.js", "xterm.js terminal API", "The inventory combines the public declarations of the pinned browser and headless packages with the VT sequences registered by xterm.js. The same C terminal engine handles C, TypeScript and Lua calls. Probes compare buffer cells, control sequences, events, options and interaction results with the upstream terminal in Node or Chromium. Reading an option back measures its value. These tests do not establish visual equivalence or compatibility with every add-on."),
     "marked": ("Marked", "Marked Markdown API", "The inventory covers the pinned Marked module’s exports, public parser, lexer, renderer and extension methods, function properties, grammar and default options. C, TypeScript and Lua call one C implementation. The ZX interpreter and compiled native program must both match upstream Marked on each observation. CommonMark examples supply Markdown inputs for the comparison. The expected HTML comes from Marked."),
-    "three": ("Three.js", "Three.js API", "Every named export of the pinned Three.js r180 module is in the inventory, including constants. Cases compare specific constructors, transforms, geometry and material settings with the upstream implementation. Ziran runs the C-backed API in the ZX interpreter and a compiled native executable. Passing a case describes just that operation. Pixel equivalence, add-ons and full class behavior are outside this measurement."),
+    "three": ("Three.js", "Three.js API", "Every named export of the pinned Three.js r180 module is in the inventory, including constants, static members, prototype members and public instance fields. Cases compare specific constructors, transforms, geometry and material settings with the upstream implementation. Ziran runs the C-backed API in the ZX interpreter and a compiled native executable. Passing a case describes just that operation. Pixel equivalence, add-ons and full class behavior are outside this measurement."),
     "html": ("HTML", "HTML engine", "Cases exercise the native HTML parser, form rules, input models and web APIs. A missing browser global fails its program before dependent calls run. Ten informational sections use document parsing only, with case IDs starting with reference-fragment-. These results do not establish browser conformance."),
     "css": ("CSS", "CSS engine", "Native computed declarations, logical box mappings, selectors, conditions, tokenization, numeric values, animation timing, gradient sampling, border painting and bounded grid track sizing/placement. Paired @supports queries test valid and invalid declarations and selectors. Media queries check recognition independently of device settings. Query results do not establish rendering support."),
-    "react": ("React", "React API", "The inventory covers stable public exports of the pinned React production entry. The same TSX component runs with React DOM and as a compiled ZX view in Chromium. The cases exercise state updates, keyed children, reducers, refs, memoization and element helpers. ZX provides its own root binding and component wrapper. A failed import counts as a compiler failure."),
-    "mui": ("MUI", "Material UI components", "The inventory covers stable PascalCase default re-exports from the pinned Material UI entry. Chromium compares the same TSX with upstream Material UI and the ZX material module. Cases check selected interactions, accessible roles, element structure and layout. A passing case covers only its tested props and behavior."),
-    "cui": ("CUI", "Ziran CUI binding", "The inventory includes every public function in the pinned ziran/cui binding. Headless Chromium runs a compiled ZX view with the CUI software renderer and the browser C/Wasm host. Cases exercise layout, live pixels, named controls, editing, keyboard and pointer actions, ranges, charts and modal focus. This measurement covers the Ziran API in Chromium. It excludes unbound upstream functions and other platforms."),
+    "react": ("React", "React API", "The inventory covers public exports and component members of the pinned React production entry. The same TSX component runs with React DOM and as a compiled ZX view in Chromium. The cases exercise state updates, keyed children, reducers, refs, memoization and element helpers. ZX provides its own root binding and component wrapper. A failed import counts as a compiler failure."),
+    "mui": ("MUI", "Material UI API", "The inventory covers all public exports from the pinned Material UI entry. Chromium compares the same TSX with upstream Material UI and the ZX material module. Cases check selected interactions, accessible roles, element structure and layout. A passing case covers only its tested props and behavior."),
+    "cui": ("CUI", "CUI headers and bindings", "The inventory includes the pinned ziran/cui binding and upstream CUI functions, macros, types, fields and constants. Headless Chromium runs a compiled ZX view with the CUI software renderer and the browser C/Wasm host. Cases exercise layout, live pixels, named controls, editing, keyboard and pointer actions, ranges, charts and modal focus. This measurement covers the Ziran API in Chromium. Unbound upstream functions remain untested."),
     "re": ("re", "re (C99)", "Pinned CPython 3.13 re public exports, Pattern and Match methods backed by a single 100% portable C99 engine under modules/python-re/re.c. Cases compare Python, TypeScript, Lua and C callers on ZX and native executables against CPython."),
     "pathlib": ("pathlib", "pathlib & os.path (C99)", "Pinned CPython 3.13 pathlib and posixpath/os.path public exports, Path and PurePosixPath operations backed by portable C99 modules (pathlib.c and os_path.c). Cases compare Python, TypeScript, Lua and C callers against CPython."),
     "collections": ("collections", "collections, heapq & bisect (C99)", "Pinned CPython 3.13 collections (Counter, deque, defaultdict, OrderedDict, namedtuple), heapq and bisect APIs implemented in portable C99 (collections.c, heapq.c, bisect.c). Cases compare Python, TypeScript, Lua and C callers against CPython."),
@@ -88,7 +88,7 @@ PY_LIB_SUITES = {
 for name in PY_LIB_SUITES - {"tkinter"}:
     label, scope, _ = SUITES[name]
     SUITES[name] = (label, scope,
-        "The pinned inventory counts public exports of the listed reference modules and public members of the classes selected in refresh.py. Untested names remain in the denominator. All six languages use the C99 modules. Each case compares its normalized output with the reference Python implementation. Only Python also measures a native executable here. Numeric comparisons use the case tolerance, defaulting to 1e-6. A passing row describes its listed inputs, not every method, overload, submodule or binary interface.")
+        "The pinned inventory counts public exports of the listed reference modules and public members of exported classes and additional classes listed in refresh.py. Untested names remain in the denominator. All six languages use the C99 modules. Each case compares its normalized output with the reference Python implementation. Only Python also measures a native executable here. Numeric comparisons use the case tolerance, defaulting to 1e-6. A passing row describes its listed inputs, not every method, overload, submodule or binary interface.")
 
 def python_library_examples(name):
     directory = Path("examples/python-libs/entries") / name
@@ -282,8 +282,10 @@ def render(refresh_all=True, *, seed_history=False):
         suite, measured = data[name], data['measurements'][name]
         if seed_history and 'comparison' not in measured:
             evidence_ui.previous_run(name, suite, measured, git)
+        saved_count = len(suite['features'])
+        validation.expand_inventory(suite)
         catalog[name] = catalog_suite_card(name, suite)
-        if refresh_all:
+        if refresh_all or len(suite['features']) != saved_count:
             write_suite(name, suite, measured)
     for key, label, report in site_compatibility.export_reports():
         catalog[key] = catalog_export_card(key, label, report)
@@ -411,6 +413,8 @@ def capture(name):
              "tests/coverage/inventory.schema.json", "tests/coverage/README.md",
              "scripts/site_coverage.py", "modules/crypto/sha256.h"}
     directories = [f"tests/coverage/{name}"]
+    if name in {'javascript', 'typescript'} and (ROOT / 'tests/coverage/console.ts').exists():
+        paths.add('tests/coverage/console.ts')
     if name in SPREADSHEET_FORMATS:
         directories += ["tests/coverage/standards", "modules/gnumeric"]
         paths.update({"modules/formula/decimal.h", "tools/native-env", "tools/compiler-cache.py"})
@@ -636,8 +640,8 @@ def javascript_assertions(suite):
             checks += count
             zero += count == 0
             unresolved += result["status"] == "unresolved"
-    total = len(suite["results"])
-    text = f'{passed:,} / {total:,} files completed on all three Ziran backends ({100 * passed / total:.2f}%)'
+    total = suite['sampling']['selected']
+    text = f'{passed:,} / {total:,} selected files completed on all three Ziran backends'
     notes = [f'ZX, native and portable web each completed {checks:,} SameValue assertions across {passed - zero:,} files.']
     if zero:
         notes.append(f'In {zero:,} additional {"file" if zero == 1 else "files"}, the reference and all three backends finished without reaching an assertion.')
@@ -795,28 +799,10 @@ def scorecard(name, label, counts, *, reference, url=None, scope='', link=None, 
       {actions}{popover}</article>'''
 
 
-def profile_card(name, label, profile, url, scope='', *, heading=2):
-    data = evidence_ui.profiles()[profile]
-    counts = Counter(row['status'] for row in data['results'])
-    pin = data['reference']
-    handbook = 'https://www.typescriptlang.org/docs/handbook/intro.html'
-    return scorecard(name, label, (counts['pass'], counts['fail'], counts['unresolved']),
-                     reference=card_reference(SUITES[name][0], pin['version'], handbook, display='Handbook'),
-                     url=url, scope=scope, heading=heading,
-                     link=lambda state, text: site_behavior.link(profile, text, 'unresolved' if state == 'untested' else state))
-
-
 def card(name, suite, *, detail=False, heading=2):
     label = SUITES[name][0]
-    if name == 'typescript':
-        if detail:
-            return profile_card(name, 'Diagnostics', 'diagnostics', None)
-        return profile_card(name, label, 'diagnostics', '/coverage/typescript', 'Diagnostics', heading=heading)
-    statuses = Counter(feature['status'] for feature in suite['features'])
-    counts = (statuses['pass'], statuses['fail'], suite['summary']['untested_features'])
-    if sum(counts) != suite['summary']['features']:
-        raise ValueError(f'Incomplete inventory for {name}')
-    scope = {'c': 'TC3 · Clauses 5–7', 'python': 'Syntax & APIs', 'javascript': 'Test262 files'}
+    counts = catalog_counts(name, suite)
+    scope = {'c': 'TC3 · Clauses 5–7', 'python': 'Syntax & APIs', 'javascript': 'Test262 and APIs'}
     if name in SPREADSHEET_FORMATS:
         scope[name] = 'Selected import checks' if name == 'xlsx' else 'Selected import and export checks'
     return scorecard(name, 'Inventory' if detail else label, counts,
@@ -1290,14 +1276,9 @@ def catalog_suite_card(name, suite):
     url, version = suite_reference_target(name, suite)
     tag_anchor = reference_tag_anchor(name, url, f'{label} {version}')
     counts = catalog_counts(name, suite)
-    scope = 'Saved diagnostics' if name == 'typescript' else SUITES[name][1]
-    if name == 'javascript':
-        eligible, excluded = validation.corpus_counts(suite)
-        scope = f'Test262 · {eligible:,} of {eligible + excluded:,} eligible'
+    scope = SUITES[name][1]
 
     def result_link(state, text):
-        if name == 'typescript':
-            return site_behavior.link('diagnostics', text, 'unresolved' if state == 'untested' else state)
         return evidence_ui.link(name, text, state=state)
 
     blob = ' '.join((name, label, GROUPS[category][0], REFERENCE_TAGS[name], scope))
@@ -1308,11 +1289,8 @@ def catalog_suite_card(name, suite):
 
 
 def catalog_counts(name, suite):
-    if name == 'typescript':
-        statuses = Counter(row['status'] for row in evidence_ui.profiles()['diagnostics']['results'])
-        return (statuses['pass'], statuses['fail'], statuses['unresolved'])
     statuses = Counter(feature['status'] for feature in suite['features'])
-    counts = (statuses['pass'], statuses['fail'], suite['summary']['untested_features'])
+    counts = (statuses['pass'], statuses['fail'], statuses['untested'])
     if sum(counts) != suite['summary']['features']:
         raise ValueError(f'Incomplete inventory for {name}')
     return counts
@@ -1419,13 +1397,13 @@ def explorer(name, suite, measured, *, label=None, units=None):
             if counts.get(field):
                 outcomes += f'<option value="{escape(key)}:{state}">{escape(key)} · {field}</option>'
     label = label or SUITES[name][0]
-    units = units or ("eligible Test262 files" if name == "javascript" else "inventory features")
+    units = units or ("Test262 files and API entries" if name == "javascript" else "inventory features")
     if name == "cui":
-        units = "binding functions"
+        units = "bindings and upstream functions"
     if name == "three":
-        units = "named exports"
+        units = "exports and members"
     if name in {"raylib", "raygui"}:
-        units = "public functions"
+        units = "public declarations"
     if name in {"json", "xml"}:
         units = "grammar productions"
     if name in SPREADSHEET_FORMATS:
@@ -1439,7 +1417,7 @@ def explorer(name, suite, measured, *, label=None, units=None):
     if name == "python":
         units = "inventory entries"
     if name == "java":
-        units = "JLS sections"
+        units = "JLS sections and JDK declarations"
     options = "".join(f"<option>{escape(c)}</option>" for c in suite["categories"])
     return f'''<details id="{name}-features" class="feature-explorer" data-suite="{name}">
       <summary>Explore all {suite['summary']['features']:,} {label} {units}</summary>
@@ -1735,18 +1713,19 @@ def section(name, suite, measured):
         excluded = [{**item, "url": item["url"].replace("/blob/", "/tree/")} for item in excluded]
     exclusion_rows = "".join(f'<li><a href="{escape(x["url"])}">{escape(x["name"])}</a>: {escape(x["reason"])}</li>' for x in excluded)
     excluded_count = sum(x.get("count", 1) for x in excluded)
-    exclusions = f'<details><summary>Reference exclusions · {excluded_count:,}</summary><ul>{exclusion_rows}</ul></details>' if excluded else ""
+    exclusion_label = 'Outside the adapter, counted as untested' if name == 'javascript' else 'Reference exclusions'
+    exclusions = f'<details><summary>{exclusion_label} · {excluded_count:,}</summary><ul>{exclusion_rows}</ul></details>' if excluded else ""
     inputs = f'<details id="{name}-inputs"><summary>{label} inputs and source hashes</summary><ul class="evidence">{"".join(evidence)}</ul></details>' if evidence else ""
     sampling = ""
     if name == "javascript":
         sample = suite["sampling"]
         engines = Counter(result.get("reference") for result in suite["results"]
-                          if result["status"] != "unresolved")
+                          if result["feature"].startswith("test/") and result["status"] != "unresolved")
         sampling = (f'<p>Seed {sample["seed"]} · {sample["selected"]:,} selected / '
                     f'{sample["eligible"]:,} eligible files · {sample["eligible"] - sample["selected"]:,} unsampled · '
-                    f'{sample["excluded_files"]:,} excluded / {sample["eligible"] + sample["excluded_files"]:,} total Test262 JavaScript files. '
+                    f'{sample["excluded_files"]:,} outside the adapter / {sample["eligible"] + sample["excluded_files"]:,} total Test262 JavaScript files. '
                     f'{s.get("unresolved", 0)} selected cases have no usable reference and remain untested in the comparison inventory. '
-                    'The inventory percentage measures how many eligible test files ran against a usable reference. '
+                    'Files outside the adapter remain untested. '
                     f'V8 established the expected count of {engines[None] + engines["core-js"]:,} files, '
                     f'{engines["core-js"]:,} of them with core-js polyfills for declared proposals. '
                     f'JavaScriptCore established {engines["jsc"]:,} and engine262 {engines["engine262"]:,}.</p>')
@@ -1762,13 +1741,13 @@ def section(name, suite, measured):
                      ''.join(f'<li>{escape(key)}<code class="digest">SHA-256 {value}</code></li>' for key, value in freeze["artifacts"].items()) +
                      f'</ul><p class="digest">Capture SHA-256 {freeze["capture_sha256"]}</p></details>')
     unresolved = f'; {s["unresolved"]} unresolved' if s.get("unresolved") else ""
-    units = "eligible Test262 files" if name == "javascript" else "inventory features"
+    units = "Test262 files and API entries" if name == "javascript" else "inventory features"
     if name == "cui":
-        units = "binding functions"
+        units = "bindings and upstream functions"
     if name == "three":
-        units = "named exports"
+        units = "exports and members"
     if name in {"raylib", "raygui"}:
-        units = "public functions"
+        units = "public declarations"
     if name in {"json", "xml"}:
         units = "grammar productions"
     if name in SPREADSHEET_FORMATS:
@@ -1782,7 +1761,7 @@ def section(name, suite, measured):
     if name == "python":
         units = "inventory entries"
     if name == "java":
-        units = "JLS sections"
+        units = "JLS sections and JDK declarations"
     gallery = ''
     if name == "python":
         programs = len({r['id'].split('.py-')[0] for r in suite['results']})
@@ -1808,6 +1787,7 @@ def section(name, suite, measured):
     if name == "tkinter":
         gallery += '<a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/tkinter/behavior.py">View the Tkinter program →</a>'
     examples_drilldown = python_library_examples(name) if name in PY_LIB_SUITES else ""
+    passed, failed, untested = catalog_counts(name, suite)
     timestamp = measured["generated_at"]
     format_execution = ''
     format_scope = ''
@@ -1827,7 +1807,7 @@ def section(name, suite, measured):
         <div>
           <h1 id="{name}-title">{title}</h1>
           {validation.provenance(suite, measured)}
-          <p><strong>{s['tested_features']:,} / {s['features']:,} {units} exercised.</strong> {s['passed']:,} / {s['cases']:,} cases passed, {s['failed']:,} failed{unresolved}.</p>
+          <p><strong>{passed:,} / {s['features']:,} {units} passed.</strong> {failed:,} failing · {untested:,} untested.</p>
           {format_scope}<nav class="report-links" aria-label="{label} evidence">
             <a href="#{name}-features">Search inventory</a>
             <a href="#{name}-failures">Inventory failures ({s['failed']:,})</a>
@@ -1837,6 +1817,7 @@ def section(name, suite, measured):
           {evidence_ui.related_checks(name)}
           <details><summary>Measurement details</summary>
             <p>{description}</p>
+            <p>{s['passed']:,} / {s['cases']:,} cases passed, {s['failed']:,} failed{unresolved}.</p>
             {format_execution}
             {javascript_assertions(suite)}{reference_comparison(suite)}
             {evidence_ui.depth(name, suite, measured)}{evidence_ui.overview(name, suite, measured)}

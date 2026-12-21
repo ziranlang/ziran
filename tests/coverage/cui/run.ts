@@ -330,7 +330,10 @@ export async function cui(
   );
   assert.deepEqual(
     [...bindings.matchAll(/zxv_export\(\s*"(\w+)"/g)].map((match) => match[1]).sort(),
-    reference.features.map((feature) => feature.id).sort()
+    reference.features
+      .map((feature) => feature.id)
+      .filter((id) => !id.startsWith("upstream/"))
+      .sort()
   );
   const dir = fs.mkdtempSync(path.join(scratch, "cui-"));
   execFileSync(

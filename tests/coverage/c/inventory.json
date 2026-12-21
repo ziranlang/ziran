@@ -7,7 +7,7 @@
       "version": "C99 TC3 / N1256",
       "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf",
       "sha256": "6b08dff0fab150aa86fc36cdef2bede7a73881f291ee096a16b7ab84cf7f91a1",
-      "license": "ISO/IEC draft; section identifiers and titles only"
+      "license": "ISO/IEC draft; section identifiers, titles and declaration names"
     }
   ],
   "features": [
@@ -2860,6 +2860,5832 @@
       "category": "library",
       "name": "7.26.13 Wide character classification and mapping utilities",
       "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=414"
+    },
+    {
+      "id": "api/assert.h/NDEBUG",
+      "name": "NDEBUG",
+      "category": "assert.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/assert.h/assert",
+      "name": "assert",
+      "category": "assert.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/complex",
+      "name": "complex",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/imaginary",
+      "name": "imaginary",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/I",
+      "name": "I",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/_Complex_I",
+      "name": "_Complex_I",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/_Imaginary_I",
+      "name": "_Imaginary_I",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/CX_LIMITED_RANGE",
+      "name": "CX_LIMITED_RANGE",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/cacos",
+      "name": "cacos",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/cacosf",
+      "name": "cacosf",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/cacosl",
+      "name": "cacosl",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/casin",
+      "name": "casin",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/casinf",
+      "name": "casinf",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/casinl",
+      "name": "casinl",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/catan",
+      "name": "catan",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/catanf",
+      "name": "catanf",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/catanl",
+      "name": "catanl",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/ccos",
+      "name": "ccos",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/ccosf",
+      "name": "ccosf",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/ccosl",
+      "name": "ccosl",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/csin",
+      "name": "csin",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/csinf",
+      "name": "csinf",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/csinl",
+      "name": "csinl",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/ctan",
+      "name": "ctan",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/ctanf",
+      "name": "ctanf",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/ctanl",
+      "name": "ctanl",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/cacosh",
+      "name": "cacosh",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/cacoshf",
+      "name": "cacoshf",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/cacoshl",
+      "name": "cacoshl",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/casinh",
+      "name": "casinh",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/casinhf",
+      "name": "casinhf",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/casinhl",
+      "name": "casinhl",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/catanh",
+      "name": "catanh",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/catanhf",
+      "name": "catanhf",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/catanhl",
+      "name": "catanhl",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=431"
+    },
+    {
+      "id": "api/complex.h/ccosh",
+      "name": "ccosh",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/ccoshf",
+      "name": "ccoshf",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/ccoshl",
+      "name": "ccoshl",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/csinh",
+      "name": "csinh",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/csinhf",
+      "name": "csinhf",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/csinhl",
+      "name": "csinhl",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/ctanh",
+      "name": "ctanh",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/ctanhf",
+      "name": "ctanhf",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/ctanhl",
+      "name": "ctanhl",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/cexp",
+      "name": "cexp",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/cexpf",
+      "name": "cexpf",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/cexpl",
+      "name": "cexpl",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/clog",
+      "name": "clog",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/clogf",
+      "name": "clogf",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/clogl",
+      "name": "clogl",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/cabs",
+      "name": "cabs",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/cabsf",
+      "name": "cabsf",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/cabsl",
+      "name": "cabsl",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/cpow",
+      "name": "cpow",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/cpowf",
+      "name": "cpowf",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/cpowl",
+      "name": "cpowl",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/csqrt",
+      "name": "csqrt",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/csqrtf",
+      "name": "csqrtf",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/csqrtl",
+      "name": "csqrtl",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/carg",
+      "name": "carg",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/cargf",
+      "name": "cargf",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/cargl",
+      "name": "cargl",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/cimag",
+      "name": "cimag",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/cimagf",
+      "name": "cimagf",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/cimagl",
+      "name": "cimagl",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/conj",
+      "name": "conj",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/conjf",
+      "name": "conjf",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/conjl",
+      "name": "conjl",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/cproj",
+      "name": "cproj",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/cprojf",
+      "name": "cprojf",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/cprojl",
+      "name": "cprojl",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/creal",
+      "name": "creal",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/crealf",
+      "name": "crealf",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/complex.h/creall",
+      "name": "creall",
+      "category": "complex.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=432"
+    },
+    {
+      "id": "api/ctype.h/isalnum",
+      "name": "isalnum",
+      "category": "ctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/ctype.h/isalpha",
+      "name": "isalpha",
+      "category": "ctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/ctype.h/isblank",
+      "name": "isblank",
+      "category": "ctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/ctype.h/iscntrl",
+      "name": "iscntrl",
+      "category": "ctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/ctype.h/isdigit",
+      "name": "isdigit",
+      "category": "ctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/ctype.h/isgraph",
+      "name": "isgraph",
+      "category": "ctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/ctype.h/islower",
+      "name": "islower",
+      "category": "ctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/ctype.h/isprint",
+      "name": "isprint",
+      "category": "ctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/ctype.h/ispunct",
+      "name": "ispunct",
+      "category": "ctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/ctype.h/isspace",
+      "name": "isspace",
+      "category": "ctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/ctype.h/isupper",
+      "name": "isupper",
+      "category": "ctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/ctype.h/isxdigit",
+      "name": "isxdigit",
+      "category": "ctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/ctype.h/tolower",
+      "name": "tolower",
+      "category": "ctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/ctype.h/toupper",
+      "name": "toupper",
+      "category": "ctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/errno.h/EDOM",
+      "name": "EDOM",
+      "category": "errno.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/errno.h/EILSEQ",
+      "name": "EILSEQ",
+      "category": "errno.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/errno.h/ERANGE",
+      "name": "ERANGE",
+      "category": "errno.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/errno.h/errno",
+      "name": "errno",
+      "category": "errno.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/fenv_t",
+      "name": "fenv_t",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/FE_OVERFLOW",
+      "name": "FE_OVERFLOW",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/FE_TOWARDZERO",
+      "name": "FE_TOWARDZERO",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/fexcept_t",
+      "name": "fexcept_t",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/FE_UNDERFLOW",
+      "name": "FE_UNDERFLOW",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/FE_UPWARD",
+      "name": "FE_UPWARD",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/FE_DIVBYZERO",
+      "name": "FE_DIVBYZERO",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/FE_ALL_EXCEPT",
+      "name": "FE_ALL_EXCEPT",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/FE_DFL_ENV",
+      "name": "FE_DFL_ENV",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/FE_INEXACT",
+      "name": "FE_INEXACT",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/FE_DOWNWARD",
+      "name": "FE_DOWNWARD",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/FE_INVALID",
+      "name": "FE_INVALID",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/FE_TONEAREST",
+      "name": "FE_TONEAREST",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/FENV_ACCESS",
+      "name": "FENV_ACCESS",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/feclearexcept",
+      "name": "feclearexcept",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/fegetexceptflag",
+      "name": "fegetexceptflag",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/feraiseexcept",
+      "name": "feraiseexcept",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/fesetexceptflag",
+      "name": "fesetexceptflag",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/fetestexcept",
+      "name": "fetestexcept",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/fegetround",
+      "name": "fegetround",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/fesetround",
+      "name": "fesetround",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/fegetenv",
+      "name": "fegetenv",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/feholdexcept",
+      "name": "feholdexcept",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/fesetenv",
+      "name": "fesetenv",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/fenv.h/feupdateenv",
+      "name": "feupdateenv",
+      "category": "fenv.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=433"
+    },
+    {
+      "id": "api/float.h/FLT_ROUNDS",
+      "name": "FLT_ROUNDS",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/DBL_MIN_EXP",
+      "name": "DBL_MIN_EXP",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/FLT_MAX",
+      "name": "FLT_MAX",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/FLT_EVAL_METHOD",
+      "name": "FLT_EVAL_METHOD",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/LDBL_MIN_EXP",
+      "name": "LDBL_MIN_EXP",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/DBL_MAX",
+      "name": "DBL_MAX",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/FLT_RADIX",
+      "name": "FLT_RADIX",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/FLT_MIN_10_EXP",
+      "name": "FLT_MIN_10_EXP",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/LDBL_MAX",
+      "name": "LDBL_MAX",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/FLT_MANT_DIG",
+      "name": "FLT_MANT_DIG",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/DBL_MIN_10_EXP",
+      "name": "DBL_MIN_10_EXP",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/FLT_EPSILON",
+      "name": "FLT_EPSILON",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/DBL_MANT_DIG",
+      "name": "DBL_MANT_DIG",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/LDBL_MIN_10_EXP",
+      "name": "LDBL_MIN_10_EXP",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/DBL_EPSILON",
+      "name": "DBL_EPSILON",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/LDBL_MANT_DIG",
+      "name": "LDBL_MANT_DIG",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/FLT_MAX_EXP",
+      "name": "FLT_MAX_EXP",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/LDBL_EPSILON",
+      "name": "LDBL_EPSILON",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/DECIMAL_DIG",
+      "name": "DECIMAL_DIG",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/DBL_MAX_EXP",
+      "name": "DBL_MAX_EXP",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/FLT_MIN",
+      "name": "FLT_MIN",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/FLT_DIG",
+      "name": "FLT_DIG",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/LDBL_MAX_EXP",
+      "name": "LDBL_MAX_EXP",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/DBL_MIN",
+      "name": "DBL_MIN",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/DBL_DIG",
+      "name": "DBL_DIG",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/FLT_MAX_10_EXP",
+      "name": "FLT_MAX_10_EXP",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/LDBL_MIN",
+      "name": "LDBL_MIN",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/LDBL_DIG",
+      "name": "LDBL_DIG",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/DBL_MAX_10_EXP",
+      "name": "DBL_MAX_10_EXP",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/FLT_MIN_EXP",
+      "name": "FLT_MIN_EXP",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/float.h/LDBL_MAX_10_EXP",
+      "name": "LDBL_MAX_10_EXP",
+      "category": "float.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/imaxdiv_t",
+      "name": "imaxdiv_t",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRId8",
+      "name": "PRId8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRId16",
+      "name": "PRId16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRId32",
+      "name": "PRId32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRId64",
+      "name": "PRId64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIdLEAST8",
+      "name": "PRIdLEAST8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIdLEAST16",
+      "name": "PRIdLEAST16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIdLEAST32",
+      "name": "PRIdLEAST32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIdLEAST64",
+      "name": "PRIdLEAST64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIdFAST8",
+      "name": "PRIdFAST8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIdFAST16",
+      "name": "PRIdFAST16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIdFAST32",
+      "name": "PRIdFAST32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIdFAST64",
+      "name": "PRIdFAST64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIdMAX",
+      "name": "PRIdMAX",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIdPTR",
+      "name": "PRIdPTR",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIi8",
+      "name": "PRIi8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIi16",
+      "name": "PRIi16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIi32",
+      "name": "PRIi32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIi64",
+      "name": "PRIi64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIiLEAST8",
+      "name": "PRIiLEAST8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIiLEAST16",
+      "name": "PRIiLEAST16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIiLEAST32",
+      "name": "PRIiLEAST32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIiLEAST64",
+      "name": "PRIiLEAST64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIiFAST8",
+      "name": "PRIiFAST8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIiFAST16",
+      "name": "PRIiFAST16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIiFAST32",
+      "name": "PRIiFAST32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIiFAST64",
+      "name": "PRIiFAST64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIiMAX",
+      "name": "PRIiMAX",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIiPTR",
+      "name": "PRIiPTR",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIo8",
+      "name": "PRIo8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIo16",
+      "name": "PRIo16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIo32",
+      "name": "PRIo32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIo64",
+      "name": "PRIo64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIoLEAST8",
+      "name": "PRIoLEAST8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIoLEAST16",
+      "name": "PRIoLEAST16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIoLEAST32",
+      "name": "PRIoLEAST32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIoLEAST64",
+      "name": "PRIoLEAST64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIoFAST8",
+      "name": "PRIoFAST8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIoFAST16",
+      "name": "PRIoFAST16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIoFAST32",
+      "name": "PRIoFAST32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIoFAST64",
+      "name": "PRIoFAST64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIoMAX",
+      "name": "PRIoMAX",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIoPTR",
+      "name": "PRIoPTR",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIu8",
+      "name": "PRIu8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIu16",
+      "name": "PRIu16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIu32",
+      "name": "PRIu32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIu64",
+      "name": "PRIu64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIuLEAST8",
+      "name": "PRIuLEAST8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIuLEAST16",
+      "name": "PRIuLEAST16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIuLEAST32",
+      "name": "PRIuLEAST32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIuLEAST64",
+      "name": "PRIuLEAST64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIuFAST8",
+      "name": "PRIuFAST8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIuFAST16",
+      "name": "PRIuFAST16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIuFAST32",
+      "name": "PRIuFAST32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIuFAST64",
+      "name": "PRIuFAST64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIuMAX",
+      "name": "PRIuMAX",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIuPTR",
+      "name": "PRIuPTR",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIx8",
+      "name": "PRIx8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIx16",
+      "name": "PRIx16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIx32",
+      "name": "PRIx32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIx64",
+      "name": "PRIx64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIxLEAST8",
+      "name": "PRIxLEAST8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIxLEAST16",
+      "name": "PRIxLEAST16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIxLEAST32",
+      "name": "PRIxLEAST32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIxLEAST64",
+      "name": "PRIxLEAST64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIxFAST8",
+      "name": "PRIxFAST8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIxFAST16",
+      "name": "PRIxFAST16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIxFAST32",
+      "name": "PRIxFAST32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIxFAST64",
+      "name": "PRIxFAST64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIxMAX",
+      "name": "PRIxMAX",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIxPTR",
+      "name": "PRIxPTR",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIX8",
+      "name": "PRIX8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIX16",
+      "name": "PRIX16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIX32",
+      "name": "PRIX32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIX64",
+      "name": "PRIX64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIXLEAST8",
+      "name": "PRIXLEAST8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIXLEAST16",
+      "name": "PRIXLEAST16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIXLEAST32",
+      "name": "PRIXLEAST32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIXLEAST64",
+      "name": "PRIXLEAST64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIXFAST8",
+      "name": "PRIXFAST8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIXFAST16",
+      "name": "PRIXFAST16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIXFAST32",
+      "name": "PRIXFAST32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIXFAST64",
+      "name": "PRIXFAST64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIXMAX",
+      "name": "PRIXMAX",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/PRIXPTR",
+      "name": "PRIXPTR",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNd8",
+      "name": "SCNd8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNd16",
+      "name": "SCNd16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNd32",
+      "name": "SCNd32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNd64",
+      "name": "SCNd64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNdLEAST8",
+      "name": "SCNdLEAST8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNdLEAST16",
+      "name": "SCNdLEAST16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNdLEAST32",
+      "name": "SCNdLEAST32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNdLEAST64",
+      "name": "SCNdLEAST64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNdFAST8",
+      "name": "SCNdFAST8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNdFAST16",
+      "name": "SCNdFAST16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNdFAST32",
+      "name": "SCNdFAST32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNdFAST64",
+      "name": "SCNdFAST64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNdMAX",
+      "name": "SCNdMAX",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNdPTR",
+      "name": "SCNdPTR",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNi8",
+      "name": "SCNi8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNi16",
+      "name": "SCNi16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNi32",
+      "name": "SCNi32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNi64",
+      "name": "SCNi64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNiLEAST8",
+      "name": "SCNiLEAST8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNiLEAST16",
+      "name": "SCNiLEAST16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNiLEAST32",
+      "name": "SCNiLEAST32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNiLEAST64",
+      "name": "SCNiLEAST64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNiFAST8",
+      "name": "SCNiFAST8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNiFAST16",
+      "name": "SCNiFAST16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNiFAST32",
+      "name": "SCNiFAST32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNiFAST64",
+      "name": "SCNiFAST64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNiMAX",
+      "name": "SCNiMAX",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNiPTR",
+      "name": "SCNiPTR",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNo8",
+      "name": "SCNo8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNo16",
+      "name": "SCNo16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNo32",
+      "name": "SCNo32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNo64",
+      "name": "SCNo64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNoLEAST8",
+      "name": "SCNoLEAST8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNoLEAST16",
+      "name": "SCNoLEAST16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNoLEAST32",
+      "name": "SCNoLEAST32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNoLEAST64",
+      "name": "SCNoLEAST64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNoFAST8",
+      "name": "SCNoFAST8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNoFAST16",
+      "name": "SCNoFAST16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNoFAST32",
+      "name": "SCNoFAST32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNoFAST64",
+      "name": "SCNoFAST64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNoMAX",
+      "name": "SCNoMAX",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNoPTR",
+      "name": "SCNoPTR",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNu8",
+      "name": "SCNu8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNu16",
+      "name": "SCNu16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNu32",
+      "name": "SCNu32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNu64",
+      "name": "SCNu64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNuLEAST8",
+      "name": "SCNuLEAST8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNuLEAST16",
+      "name": "SCNuLEAST16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNuLEAST32",
+      "name": "SCNuLEAST32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNuLEAST64",
+      "name": "SCNuLEAST64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNuFAST8",
+      "name": "SCNuFAST8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNuFAST16",
+      "name": "SCNuFAST16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNuFAST32",
+      "name": "SCNuFAST32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNuFAST64",
+      "name": "SCNuFAST64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNuMAX",
+      "name": "SCNuMAX",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNuPTR",
+      "name": "SCNuPTR",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNx8",
+      "name": "SCNx8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNx16",
+      "name": "SCNx16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNx32",
+      "name": "SCNx32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNx64",
+      "name": "SCNx64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNxLEAST8",
+      "name": "SCNxLEAST8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNxLEAST16",
+      "name": "SCNxLEAST16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNxLEAST32",
+      "name": "SCNxLEAST32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNxLEAST64",
+      "name": "SCNxLEAST64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNxFAST8",
+      "name": "SCNxFAST8",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNxFAST16",
+      "name": "SCNxFAST16",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNxFAST32",
+      "name": "SCNxFAST32",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNxFAST64",
+      "name": "SCNxFAST64",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNxMAX",
+      "name": "SCNxMAX",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/SCNxPTR",
+      "name": "SCNxPTR",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/imaxabs",
+      "name": "imaxabs",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/imaxdiv",
+      "name": "imaxdiv",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/strtoimax",
+      "name": "strtoimax",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/strtoumax",
+      "name": "strtoumax",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/wcstoimax",
+      "name": "wcstoimax",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/inttypes.h/wcstoumax",
+      "name": "wcstoumax",
+      "category": "inttypes.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=434"
+    },
+    {
+      "id": "api/iso646.h/and",
+      "name": "and",
+      "category": "iso646.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/iso646.h/bitor",
+      "name": "bitor",
+      "category": "iso646.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/iso646.h/not_eq",
+      "name": "not_eq",
+      "category": "iso646.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/iso646.h/xor",
+      "name": "xor",
+      "category": "iso646.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/iso646.h/and_eq",
+      "name": "and_eq",
+      "category": "iso646.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/iso646.h/compl",
+      "name": "compl",
+      "category": "iso646.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/iso646.h/or",
+      "name": "or",
+      "category": "iso646.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/iso646.h/xor_eq",
+      "name": "xor_eq",
+      "category": "iso646.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/iso646.h/bitand",
+      "name": "bitand",
+      "category": "iso646.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/iso646.h/not",
+      "name": "not",
+      "category": "iso646.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/iso646.h/or_eq",
+      "name": "or_eq",
+      "category": "iso646.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/limits.h/CHAR_BIT",
+      "name": "CHAR_BIT",
+      "category": "limits.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/limits.h/CHAR_MAX",
+      "name": "CHAR_MAX",
+      "category": "limits.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/limits.h/INT_MIN",
+      "name": "INT_MIN",
+      "category": "limits.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/limits.h/ULONG_MAX",
+      "name": "ULONG_MAX",
+      "category": "limits.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/limits.h/SCHAR_MIN",
+      "name": "SCHAR_MIN",
+      "category": "limits.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/limits.h/MB_LEN_MAX",
+      "name": "MB_LEN_MAX",
+      "category": "limits.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/limits.h/INT_MAX",
+      "name": "INT_MAX",
+      "category": "limits.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/limits.h/LLONG_MIN",
+      "name": "LLONG_MIN",
+      "category": "limits.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/limits.h/SCHAR_MAX",
+      "name": "SCHAR_MAX",
+      "category": "limits.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/limits.h/SHRT_MIN",
+      "name": "SHRT_MIN",
+      "category": "limits.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/limits.h/UINT_MAX",
+      "name": "UINT_MAX",
+      "category": "limits.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/limits.h/LLONG_MAX",
+      "name": "LLONG_MAX",
+      "category": "limits.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/limits.h/UCHAR_MAX",
+      "name": "UCHAR_MAX",
+      "category": "limits.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/limits.h/SHRT_MAX",
+      "name": "SHRT_MAX",
+      "category": "limits.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/limits.h/LONG_MIN",
+      "name": "LONG_MIN",
+      "category": "limits.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/limits.h/ULLONG_MAX",
+      "name": "ULLONG_MAX",
+      "category": "limits.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/limits.h/CHAR_MIN",
+      "name": "CHAR_MIN",
+      "category": "limits.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/limits.h/USHRT_MAX",
+      "name": "USHRT_MAX",
+      "category": "limits.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/limits.h/LONG_MAX",
+      "name": "LONG_MAX",
+      "category": "limits.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/locale.h/lconv",
+      "name": "lconv",
+      "category": "locale.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/locale.h/LC_ALL",
+      "name": "LC_ALL",
+      "category": "locale.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/locale.h/LC_CTYPE",
+      "name": "LC_CTYPE",
+      "category": "locale.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/locale.h/LC_NUMERIC",
+      "name": "LC_NUMERIC",
+      "category": "locale.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/locale.h/NULL",
+      "name": "NULL",
+      "category": "locale.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/locale.h/LC_COLLATE",
+      "name": "LC_COLLATE",
+      "category": "locale.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/locale.h/LC_MONETARY",
+      "name": "LC_MONETARY",
+      "category": "locale.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/locale.h/LC_TIME",
+      "name": "LC_TIME",
+      "category": "locale.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/locale.h/setlocale",
+      "name": "setlocale",
+      "category": "locale.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/locale.h/localeconv",
+      "name": "localeconv",
+      "category": "locale.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/float_t",
+      "name": "float_t",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/FP_INFINITE",
+      "name": "FP_INFINITE",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/FP_FAST_FMAL",
+      "name": "FP_FAST_FMAL",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/double_t",
+      "name": "double_t",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/FP_NAN",
+      "name": "FP_NAN",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/FP_ILOGB0",
+      "name": "FP_ILOGB0",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/HUGE_VAL",
+      "name": "HUGE_VAL",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/FP_NORMAL",
+      "name": "FP_NORMAL",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/FP_ILOGBNAN",
+      "name": "FP_ILOGBNAN",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/HUGE_VALF",
+      "name": "HUGE_VALF",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/FP_SUBNORMAL",
+      "name": "FP_SUBNORMAL",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/MATH_ERRNO",
+      "name": "MATH_ERRNO",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/HUGE_VALL",
+      "name": "HUGE_VALL",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/FP_ZERO",
+      "name": "FP_ZERO",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/MATH_ERREXCEPT",
+      "name": "MATH_ERREXCEPT",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/INFINITY",
+      "name": "INFINITY",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/FP_FAST_FMA",
+      "name": "FP_FAST_FMA",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/math_errhandling",
+      "name": "math_errhandling",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/NAN",
+      "name": "NAN",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/FP_FAST_FMAF",
+      "name": "FP_FAST_FMAF",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/FP_CONTRACT",
+      "name": "FP_CONTRACT",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/fpclassify",
+      "name": "fpclassify",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/isfinite",
+      "name": "isfinite",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/isinf",
+      "name": "isinf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/isnan",
+      "name": "isnan",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/isnormal",
+      "name": "isnormal",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/signbit",
+      "name": "signbit",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/acos",
+      "name": "acos",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/acosf",
+      "name": "acosf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/acosl",
+      "name": "acosl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/asin",
+      "name": "asin",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/asinf",
+      "name": "asinf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/asinl",
+      "name": "asinl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/atan",
+      "name": "atan",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=435"
+    },
+    {
+      "id": "api/math.h/atanf",
+      "name": "atanf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/atanl",
+      "name": "atanl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/atan2",
+      "name": "atan2",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/atan2f",
+      "name": "atan2f",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/atan2l",
+      "name": "atan2l",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/cos",
+      "name": "cos",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/cosf",
+      "name": "cosf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/cosl",
+      "name": "cosl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/sin",
+      "name": "sin",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/sinf",
+      "name": "sinf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/sinl",
+      "name": "sinl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/tan",
+      "name": "tan",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/tanf",
+      "name": "tanf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/tanl",
+      "name": "tanl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/acosh",
+      "name": "acosh",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/acoshf",
+      "name": "acoshf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/acoshl",
+      "name": "acoshl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/asinh",
+      "name": "asinh",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/asinhf",
+      "name": "asinhf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/asinhl",
+      "name": "asinhl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/atanh",
+      "name": "atanh",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/atanhf",
+      "name": "atanhf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/atanhl",
+      "name": "atanhl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/cosh",
+      "name": "cosh",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/coshf",
+      "name": "coshf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/coshl",
+      "name": "coshl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/sinh",
+      "name": "sinh",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/sinhf",
+      "name": "sinhf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/sinhl",
+      "name": "sinhl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/tanh",
+      "name": "tanh",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/tanhf",
+      "name": "tanhf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/tanhl",
+      "name": "tanhl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/exp",
+      "name": "exp",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/expf",
+      "name": "expf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/expl",
+      "name": "expl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/exp2",
+      "name": "exp2",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/exp2f",
+      "name": "exp2f",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/exp2l",
+      "name": "exp2l",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/expm1",
+      "name": "expm1",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/expm1f",
+      "name": "expm1f",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/expm1l",
+      "name": "expm1l",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=436"
+    },
+    {
+      "id": "api/math.h/frexp",
+      "name": "frexp",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/frexpf",
+      "name": "frexpf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/frexpl",
+      "name": "frexpl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/ilogb",
+      "name": "ilogb",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/ilogbf",
+      "name": "ilogbf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/ilogbl",
+      "name": "ilogbl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/ldexp",
+      "name": "ldexp",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/ldexpf",
+      "name": "ldexpf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/ldexpl",
+      "name": "ldexpl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/log",
+      "name": "log",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/logf",
+      "name": "logf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/logl",
+      "name": "logl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/log10",
+      "name": "log10",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/log10f",
+      "name": "log10f",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/log10l",
+      "name": "log10l",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/log1p",
+      "name": "log1p",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/log1pf",
+      "name": "log1pf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/log1pl",
+      "name": "log1pl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/log2",
+      "name": "log2",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/log2f",
+      "name": "log2f",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/log2l",
+      "name": "log2l",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/logb",
+      "name": "logb",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/logbf",
+      "name": "logbf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/logbl",
+      "name": "logbl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/modf",
+      "name": "modf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/modff",
+      "name": "modff",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/modfl",
+      "name": "modfl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/scalbn",
+      "name": "scalbn",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/scalbnf",
+      "name": "scalbnf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/scalbnl",
+      "name": "scalbnl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/scalbln",
+      "name": "scalbln",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/scalblnf",
+      "name": "scalblnf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/scalblnl",
+      "name": "scalblnl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/cbrt",
+      "name": "cbrt",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/cbrtf",
+      "name": "cbrtf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/cbrtl",
+      "name": "cbrtl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/fabs",
+      "name": "fabs",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/fabsf",
+      "name": "fabsf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/fabsl",
+      "name": "fabsl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/hypot",
+      "name": "hypot",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/hypotf",
+      "name": "hypotf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=437"
+    },
+    {
+      "id": "api/math.h/hypotl",
+      "name": "hypotl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/pow",
+      "name": "pow",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/powf",
+      "name": "powf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/powl",
+      "name": "powl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/sqrt",
+      "name": "sqrt",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/sqrtf",
+      "name": "sqrtf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/sqrtl",
+      "name": "sqrtl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/erf",
+      "name": "erf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/erff",
+      "name": "erff",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/erfl",
+      "name": "erfl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/erfc",
+      "name": "erfc",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/erfcf",
+      "name": "erfcf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/erfcl",
+      "name": "erfcl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/lgamma",
+      "name": "lgamma",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/lgammaf",
+      "name": "lgammaf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/lgammal",
+      "name": "lgammal",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/tgamma",
+      "name": "tgamma",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/tgammaf",
+      "name": "tgammaf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/tgammal",
+      "name": "tgammal",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/ceil",
+      "name": "ceil",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/ceilf",
+      "name": "ceilf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/ceill",
+      "name": "ceill",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/floor",
+      "name": "floor",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/floorf",
+      "name": "floorf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/floorl",
+      "name": "floorl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/nearbyint",
+      "name": "nearbyint",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/nearbyintf",
+      "name": "nearbyintf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/nearbyintl",
+      "name": "nearbyintl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/rint",
+      "name": "rint",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/rintf",
+      "name": "rintf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/rintl",
+      "name": "rintl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/lrint",
+      "name": "lrint",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/lrintf",
+      "name": "lrintf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/lrintl",
+      "name": "lrintl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/llrint",
+      "name": "llrint",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/llrintf",
+      "name": "llrintf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/llrintl",
+      "name": "llrintl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/round",
+      "name": "round",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/roundf",
+      "name": "roundf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/roundl",
+      "name": "roundl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/lround",
+      "name": "lround",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=438"
+    },
+    {
+      "id": "api/math.h/lroundf",
+      "name": "lroundf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/lroundl",
+      "name": "lroundl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/llround",
+      "name": "llround",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/llroundf",
+      "name": "llroundf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/llroundl",
+      "name": "llroundl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/trunc",
+      "name": "trunc",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/truncf",
+      "name": "truncf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/truncl",
+      "name": "truncl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/fmod",
+      "name": "fmod",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/fmodf",
+      "name": "fmodf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/fmodl",
+      "name": "fmodl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/remainder",
+      "name": "remainder",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/remainderf",
+      "name": "remainderf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/remainderl",
+      "name": "remainderl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/remquo",
+      "name": "remquo",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/remquof",
+      "name": "remquof",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/remquol",
+      "name": "remquol",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/copysign",
+      "name": "copysign",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/copysignf",
+      "name": "copysignf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/copysignl",
+      "name": "copysignl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/nan",
+      "name": "nan",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/nanf",
+      "name": "nanf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/nanl",
+      "name": "nanl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/nextafter",
+      "name": "nextafter",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/nextafterf",
+      "name": "nextafterf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/nextafterl",
+      "name": "nextafterl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/nexttoward",
+      "name": "nexttoward",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/nexttowardf",
+      "name": "nexttowardf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/nexttowardl",
+      "name": "nexttowardl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/fdim",
+      "name": "fdim",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/fdimf",
+      "name": "fdimf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/fdiml",
+      "name": "fdiml",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/fmax",
+      "name": "fmax",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/fmaxf",
+      "name": "fmaxf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/fmaxl",
+      "name": "fmaxl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/fmin",
+      "name": "fmin",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/fminf",
+      "name": "fminf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/fminl",
+      "name": "fminl",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/fma",
+      "name": "fma",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/fmaf",
+      "name": "fmaf",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=439"
+    },
+    {
+      "id": "api/math.h/fmal",
+      "name": "fmal",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/math.h/isgreater",
+      "name": "isgreater",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/math.h/isgreaterequal",
+      "name": "isgreaterequal",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/math.h/isless",
+      "name": "isless",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/math.h/islessequal",
+      "name": "islessequal",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/math.h/islessgreater",
+      "name": "islessgreater",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/math.h/isunordered",
+      "name": "isunordered",
+      "category": "math.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/setjmp.h/jmp_buf",
+      "name": "jmp_buf",
+      "category": "setjmp.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/setjmp.h/setjmp",
+      "name": "setjmp",
+      "category": "setjmp.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/setjmp.h/longjmp",
+      "name": "longjmp",
+      "category": "setjmp.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/signal.h/sig_atomic_t",
+      "name": "sig_atomic_t",
+      "category": "signal.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/signal.h/SIG_IGN",
+      "name": "SIG_IGN",
+      "category": "signal.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/signal.h/SIGILL",
+      "name": "SIGILL",
+      "category": "signal.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/signal.h/SIGTERM",
+      "name": "SIGTERM",
+      "category": "signal.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/signal.h/SIG_DFL",
+      "name": "SIG_DFL",
+      "category": "signal.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/signal.h/SIGABRT",
+      "name": "SIGABRT",
+      "category": "signal.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/signal.h/SIGINT",
+      "name": "SIGINT",
+      "category": "signal.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/signal.h/SIG_ERR",
+      "name": "SIG_ERR",
+      "category": "signal.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/signal.h/SIGFPE",
+      "name": "SIGFPE",
+      "category": "signal.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/signal.h/SIGSEGV",
+      "name": "SIGSEGV",
+      "category": "signal.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/signal.h/signal",
+      "name": "signal",
+      "category": "signal.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/signal.h/raise",
+      "name": "raise",
+      "category": "signal.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/stdarg.h/va_list",
+      "name": "va_list",
+      "category": "stdarg.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/stdarg.h/va_arg",
+      "name": "va_arg",
+      "category": "stdarg.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/stdarg.h/va_copy",
+      "name": "va_copy",
+      "category": "stdarg.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/stdarg.h/va_end",
+      "name": "va_end",
+      "category": "stdarg.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/stdarg.h/va_start",
+      "name": "va_start",
+      "category": "stdarg.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/stdbool.h/bool",
+      "name": "bool",
+      "category": "stdbool.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/stdbool.h/true",
+      "name": "true",
+      "category": "stdbool.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/stdbool.h/false",
+      "name": "false",
+      "category": "stdbool.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/stdbool.h/__bool_true_false_are_defined",
+      "name": "__bool_true_false_are_defined",
+      "category": "stdbool.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=440"
+    },
+    {
+      "id": "api/stddef.h/ptrdiff_t",
+      "name": "ptrdiff_t",
+      "category": "stddef.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stddef.h/size_t",
+      "name": "size_t",
+      "category": "stddef.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stddef.h/wchar_t",
+      "name": "wchar_t",
+      "category": "stddef.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stddef.h/NULL",
+      "name": "NULL",
+      "category": "stddef.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stddef.h/offsetof",
+      "name": "offsetof",
+      "category": "stddef.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/int8_t",
+      "name": "int8_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/int16_t",
+      "name": "int16_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/int32_t",
+      "name": "int32_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/int64_t",
+      "name": "int64_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT_LEAST8_MIN",
+      "name": "INT_LEAST8_MIN",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT_LEAST16_MIN",
+      "name": "INT_LEAST16_MIN",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT_LEAST32_MIN",
+      "name": "INT_LEAST32_MIN",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT_LEAST64_MIN",
+      "name": "INT_LEAST64_MIN",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/PTRDIFF_MAX",
+      "name": "PTRDIFF_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/uint8_t",
+      "name": "uint8_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/uint16_t",
+      "name": "uint16_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/uint32_t",
+      "name": "uint32_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/uint64_t",
+      "name": "uint64_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT_LEAST8_MAX",
+      "name": "INT_LEAST8_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT_LEAST16_MAX",
+      "name": "INT_LEAST16_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT_LEAST32_MAX",
+      "name": "INT_LEAST32_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT_LEAST64_MAX",
+      "name": "INT_LEAST64_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/SIG_ATOMIC_MIN",
+      "name": "SIG_ATOMIC_MIN",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/int_least8_t",
+      "name": "int_least8_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/int_least16_t",
+      "name": "int_least16_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/int_least32_t",
+      "name": "int_least32_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/int_least64_t",
+      "name": "int_least64_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/UINT_LEAST8_MAX",
+      "name": "UINT_LEAST8_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/UINT_LEAST16_MAX",
+      "name": "UINT_LEAST16_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/UINT_LEAST32_MAX",
+      "name": "UINT_LEAST32_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/UINT_LEAST64_MAX",
+      "name": "UINT_LEAST64_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/SIG_ATOMIC_MAX",
+      "name": "SIG_ATOMIC_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/uint_least8_t",
+      "name": "uint_least8_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/uint_least16_t",
+      "name": "uint_least16_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/uint_least32_t",
+      "name": "uint_least32_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/uint_least64_t",
+      "name": "uint_least64_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT_FAST8_MIN",
+      "name": "INT_FAST8_MIN",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT_FAST16_MIN",
+      "name": "INT_FAST16_MIN",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT_FAST32_MIN",
+      "name": "INT_FAST32_MIN",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT_FAST64_MIN",
+      "name": "INT_FAST64_MIN",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/SIZE_MAX",
+      "name": "SIZE_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/int_fast8_t",
+      "name": "int_fast8_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/int_fast16_t",
+      "name": "int_fast16_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/int_fast32_t",
+      "name": "int_fast32_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/int_fast64_t",
+      "name": "int_fast64_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT_FAST8_MAX",
+      "name": "INT_FAST8_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT_FAST16_MAX",
+      "name": "INT_FAST16_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT_FAST32_MAX",
+      "name": "INT_FAST32_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT_FAST64_MAX",
+      "name": "INT_FAST64_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/WCHAR_MIN",
+      "name": "WCHAR_MIN",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/uint_fast8_t",
+      "name": "uint_fast8_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/uint_fast16_t",
+      "name": "uint_fast16_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/uint_fast32_t",
+      "name": "uint_fast32_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/uint_fast64_t",
+      "name": "uint_fast64_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/UINT_FAST8_MAX",
+      "name": "UINT_FAST8_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/UINT_FAST16_MAX",
+      "name": "UINT_FAST16_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/UINT_FAST32_MAX",
+      "name": "UINT_FAST32_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/UINT_FAST64_MAX",
+      "name": "UINT_FAST64_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/WCHAR_MAX",
+      "name": "WCHAR_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/intptr_t",
+      "name": "intptr_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INTPTR_MIN",
+      "name": "INTPTR_MIN",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/WINT_MIN",
+      "name": "WINT_MIN",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/uintptr_t",
+      "name": "uintptr_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INTPTR_MAX",
+      "name": "INTPTR_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/WINT_MAX",
+      "name": "WINT_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/intmax_t",
+      "name": "intmax_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/UINTPTR_MAX",
+      "name": "UINTPTR_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT8_C",
+      "name": "INT8_C",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT16_C",
+      "name": "INT16_C",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT32_C",
+      "name": "INT32_C",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT64_C",
+      "name": "INT64_C",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/uintmax_t",
+      "name": "uintmax_t",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INTMAX_MIN",
+      "name": "INTMAX_MIN",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/UINT8_C",
+      "name": "UINT8_C",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/UINT16_C",
+      "name": "UINT16_C",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/UINT32_C",
+      "name": "UINT32_C",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/UINT64_C",
+      "name": "UINT64_C",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT8_MIN",
+      "name": "INT8_MIN",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT16_MIN",
+      "name": "INT16_MIN",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT32_MIN",
+      "name": "INT32_MIN",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT64_MIN",
+      "name": "INT64_MIN",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INTMAX_MAX",
+      "name": "INTMAX_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INTMAX_C",
+      "name": "INTMAX_C",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT8_MAX",
+      "name": "INT8_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT16_MAX",
+      "name": "INT16_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT32_MAX",
+      "name": "INT32_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/INT64_MAX",
+      "name": "INT64_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/UINTMAX_MAX",
+      "name": "UINTMAX_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/UINTMAX_C",
+      "name": "UINTMAX_C",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/UINT8_MAX",
+      "name": "UINT8_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/UINT16_MAX",
+      "name": "UINT16_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/UINT32_MAX",
+      "name": "UINT32_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/UINT64_MAX",
+      "name": "UINT64_MAX",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdint.h/PTRDIFF_MIN",
+      "name": "PTRDIFF_MIN",
+      "category": "stdint.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/size_t",
+      "name": "size_t",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/_IOLBF",
+      "name": "_IOLBF",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/FILENAME_MAX",
+      "name": "FILENAME_MAX",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/TMP_MAX",
+      "name": "TMP_MAX",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/FILE",
+      "name": "FILE",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/_IONBF",
+      "name": "_IONBF",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/L_tmpnam",
+      "name": "L_tmpnam",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/stderr",
+      "name": "stderr",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/fpos_t",
+      "name": "fpos_t",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/BUFSIZ",
+      "name": "BUFSIZ",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/SEEK_CUR",
+      "name": "SEEK_CUR",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/stdin",
+      "name": "stdin",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/NULL",
+      "name": "NULL",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/EOF",
+      "name": "EOF",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/SEEK_END",
+      "name": "SEEK_END",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/stdout",
+      "name": "stdout",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/_IOFBF",
+      "name": "_IOFBF",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/FOPEN_MAX",
+      "name": "FOPEN_MAX",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/SEEK_SET",
+      "name": "SEEK_SET",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/remove",
+      "name": "remove",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/rename",
+      "name": "rename",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/tmpfile",
+      "name": "tmpfile",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/tmpnam",
+      "name": "tmpnam",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/fclose",
+      "name": "fclose",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/fflush",
+      "name": "fflush",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/fopen",
+      "name": "fopen",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/freopen",
+      "name": "freopen",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/setbuf",
+      "name": "setbuf",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=441"
+    },
+    {
+      "id": "api/stdio.h/setvbuf",
+      "name": "setvbuf",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/fprintf",
+      "name": "fprintf",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/fscanf",
+      "name": "fscanf",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/printf",
+      "name": "printf",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/scanf",
+      "name": "scanf",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/snprintf",
+      "name": "snprintf",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/sprintf",
+      "name": "sprintf",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/sscanf",
+      "name": "sscanf",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/vfprintf",
+      "name": "vfprintf",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/vfscanf",
+      "name": "vfscanf",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/vprintf",
+      "name": "vprintf",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/vscanf",
+      "name": "vscanf",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/vsnprintf",
+      "name": "vsnprintf",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/vsprintf",
+      "name": "vsprintf",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/vsscanf",
+      "name": "vsscanf",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/fgetc",
+      "name": "fgetc",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/fgets",
+      "name": "fgets",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/fputc",
+      "name": "fputc",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/fputs",
+      "name": "fputs",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/getc",
+      "name": "getc",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/getchar",
+      "name": "getchar",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/gets",
+      "name": "gets",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/putc",
+      "name": "putc",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/putchar",
+      "name": "putchar",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/puts",
+      "name": "puts",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/ungetc",
+      "name": "ungetc",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=442"
+    },
+    {
+      "id": "api/stdio.h/fread",
+      "name": "fread",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdio.h/fwrite",
+      "name": "fwrite",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdio.h/fgetpos",
+      "name": "fgetpos",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdio.h/fseek",
+      "name": "fseek",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdio.h/fsetpos",
+      "name": "fsetpos",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdio.h/ftell",
+      "name": "ftell",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdio.h/rewind",
+      "name": "rewind",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdio.h/clearerr",
+      "name": "clearerr",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdio.h/feof",
+      "name": "feof",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdio.h/ferror",
+      "name": "ferror",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdio.h/perror",
+      "name": "perror",
+      "category": "stdio.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdlib.h/size_t",
+      "name": "size_t",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdlib.h/ldiv_t",
+      "name": "ldiv_t",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdlib.h/EXIT_FAILURE",
+      "name": "EXIT_FAILURE",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdlib.h/MB_CUR_MAX",
+      "name": "MB_CUR_MAX",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdlib.h/wchar_t",
+      "name": "wchar_t",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdlib.h/lldiv_t",
+      "name": "lldiv_t",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdlib.h/EXIT_SUCCESS",
+      "name": "EXIT_SUCCESS",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdlib.h/div_t",
+      "name": "div_t",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdlib.h/NULL",
+      "name": "NULL",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdlib.h/RAND_MAX",
+      "name": "RAND_MAX",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdlib.h/atof",
+      "name": "atof",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdlib.h/atoi",
+      "name": "atoi",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdlib.h/atol",
+      "name": "atol",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdlib.h/atoll",
+      "name": "atoll",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdlib.h/strtod",
+      "name": "strtod",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdlib.h/strtof",
+      "name": "strtof",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdlib.h/strtold",
+      "name": "strtold",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdlib.h/strtol",
+      "name": "strtol",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdlib.h/strtoll",
+      "name": "strtoll",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdlib.h/strtoul",
+      "name": "strtoul",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=443"
+    },
+    {
+      "id": "api/stdlib.h/strtoull",
+      "name": "strtoull",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/rand",
+      "name": "rand",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/srand",
+      "name": "srand",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/calloc",
+      "name": "calloc",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/free",
+      "name": "free",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/malloc",
+      "name": "malloc",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/realloc",
+      "name": "realloc",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/abort",
+      "name": "abort",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/atexit",
+      "name": "atexit",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/exit",
+      "name": "exit",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/_Exit",
+      "name": "_Exit",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/getenv",
+      "name": "getenv",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/system",
+      "name": "system",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/bsearch",
+      "name": "bsearch",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/qsort",
+      "name": "qsort",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/abs",
+      "name": "abs",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/labs",
+      "name": "labs",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/llabs",
+      "name": "llabs",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/div",
+      "name": "div",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/ldiv",
+      "name": "ldiv",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/lldiv",
+      "name": "lldiv",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/mblen",
+      "name": "mblen",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/mbtowc",
+      "name": "mbtowc",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/wctomb",
+      "name": "wctomb",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/mbstowcs",
+      "name": "mbstowcs",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/stdlib.h/wcstombs",
+      "name": "wcstombs",
+      "category": "stdlib.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=444"
+    },
+    {
+      "id": "api/string.h/size_t",
+      "name": "size_t",
+      "category": "string.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=445"
+    },
+    {
+      "id": "api/string.h/NULL",
+      "name": "NULL",
+      "category": "string.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=445"
+    },
+    {
+      "id": "api/string.h/memcpy",
+      "name": "memcpy",
+      "category": "string.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=445"
+    },
+    {
+      "id": "api/string.h/memmove",
+      "name": "memmove",
+      "category": "string.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=445"
+    },
+    {
+      "id": "api/string.h/strcpy",
+      "name": "strcpy",
+      "category": "string.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=445"
+    },
+    {
+      "id": "api/string.h/strncpy",
+      "name": "strncpy",
+      "category": "string.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=445"
+    },
+    {
+      "id": "api/string.h/strcat",
+      "name": "strcat",
+      "category": "string.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=445"
+    },
+    {
+      "id": "api/string.h/strncat",
+      "name": "strncat",
+      "category": "string.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=445"
+    },
+    {
+      "id": "api/string.h/memcmp",
+      "name": "memcmp",
+      "category": "string.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=445"
+    },
+    {
+      "id": "api/string.h/strcmp",
+      "name": "strcmp",
+      "category": "string.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=445"
+    },
+    {
+      "id": "api/string.h/strcoll",
+      "name": "strcoll",
+      "category": "string.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=445"
+    },
+    {
+      "id": "api/string.h/strncmp",
+      "name": "strncmp",
+      "category": "string.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=445"
+    },
+    {
+      "id": "api/string.h/strxfrm",
+      "name": "strxfrm",
+      "category": "string.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=445"
+    },
+    {
+      "id": "api/string.h/memchr",
+      "name": "memchr",
+      "category": "string.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=445"
+    },
+    {
+      "id": "api/string.h/strchr",
+      "name": "strchr",
+      "category": "string.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=445"
+    },
+    {
+      "id": "api/string.h/strcspn",
+      "name": "strcspn",
+      "category": "string.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=445"
+    },
+    {
+      "id": "api/string.h/strpbrk",
+      "name": "strpbrk",
+      "category": "string.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=445"
+    },
+    {
+      "id": "api/string.h/strrchr",
+      "name": "strrchr",
+      "category": "string.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=445"
+    },
+    {
+      "id": "api/string.h/strspn",
+      "name": "strspn",
+      "category": "string.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=445"
+    },
+    {
+      "id": "api/string.h/strstr",
+      "name": "strstr",
+      "category": "string.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=445"
+    },
+    {
+      "id": "api/string.h/strtok",
+      "name": "strtok",
+      "category": "string.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=445"
+    },
+    {
+      "id": "api/string.h/memset",
+      "name": "memset",
+      "category": "string.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=445"
+    },
+    {
+      "id": "api/string.h/strerror",
+      "name": "strerror",
+      "category": "string.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=445"
+    },
+    {
+      "id": "api/string.h/strlen",
+      "name": "strlen",
+      "category": "string.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=445"
+    },
+    {
+      "id": "api/tgmath.h/acos",
+      "name": "acos",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/sqrt",
+      "name": "sqrt",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/fmod",
+      "name": "fmod",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/nextafter",
+      "name": "nextafter",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/asin",
+      "name": "asin",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/fabs",
+      "name": "fabs",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/frexp",
+      "name": "frexp",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/nexttoward",
+      "name": "nexttoward",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/atan",
+      "name": "atan",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/atan2",
+      "name": "atan2",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/hypot",
+      "name": "hypot",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/remainder",
+      "name": "remainder",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/acosh",
+      "name": "acosh",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/cbrt",
+      "name": "cbrt",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/ilogb",
+      "name": "ilogb",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/remquo",
+      "name": "remquo",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/asinh",
+      "name": "asinh",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/ceil",
+      "name": "ceil",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/ldexp",
+      "name": "ldexp",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/rint",
+      "name": "rint",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/atanh",
+      "name": "atanh",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/copysign",
+      "name": "copysign",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/lgamma",
+      "name": "lgamma",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/round",
+      "name": "round",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/cos",
+      "name": "cos",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/erf",
+      "name": "erf",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/llrint",
+      "name": "llrint",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/scalbn",
+      "name": "scalbn",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/sin",
+      "name": "sin",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/erfc",
+      "name": "erfc",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/llround",
+      "name": "llround",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/scalbln",
+      "name": "scalbln",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/tan",
+      "name": "tan",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/exp2",
+      "name": "exp2",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/log10",
+      "name": "log10",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/tgamma",
+      "name": "tgamma",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/cosh",
+      "name": "cosh",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/expm1",
+      "name": "expm1",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/log1p",
+      "name": "log1p",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/trunc",
+      "name": "trunc",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/sinh",
+      "name": "sinh",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/fdim",
+      "name": "fdim",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/log2",
+      "name": "log2",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/carg",
+      "name": "carg",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/tanh",
+      "name": "tanh",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/floor",
+      "name": "floor",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/logb",
+      "name": "logb",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/cimag",
+      "name": "cimag",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/exp",
+      "name": "exp",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/fma",
+      "name": "fma",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/lrint",
+      "name": "lrint",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/conj",
+      "name": "conj",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/log",
+      "name": "log",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/fmax",
+      "name": "fmax",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/lround",
+      "name": "lround",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/cproj",
+      "name": "cproj",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/pow",
+      "name": "pow",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/fmin",
+      "name": "fmin",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/nearbyint",
+      "name": "nearbyint",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/tgmath.h/creal",
+      "name": "creal",
+      "category": "tgmath.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/time.h/NULL",
+      "name": "NULL",
+      "category": "time.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/time.h/size_t",
+      "name": "size_t",
+      "category": "time.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/time.h/time_t",
+      "name": "time_t",
+      "category": "time.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/time.h/CLOCKS_PER_SEC",
+      "name": "CLOCKS_PER_SEC",
+      "category": "time.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/time.h/clock_t",
+      "name": "clock_t",
+      "category": "time.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/time.h/tm",
+      "name": "tm",
+      "category": "time.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/time.h/clock",
+      "name": "clock",
+      "category": "time.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/time.h/difftime",
+      "name": "difftime",
+      "category": "time.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/time.h/mktime",
+      "name": "mktime",
+      "category": "time.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/time.h/time",
+      "name": "time",
+      "category": "time.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/time.h/asctime",
+      "name": "asctime",
+      "category": "time.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/time.h/ctime",
+      "name": "ctime",
+      "category": "time.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/time.h/gmtime",
+      "name": "gmtime",
+      "category": "time.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/time.h/localtime",
+      "name": "localtime",
+      "category": "time.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/time.h/strftime",
+      "name": "strftime",
+      "category": "time.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=446"
+    },
+    {
+      "id": "api/wchar.h/wchar_t",
+      "name": "wchar_t",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/wint_t",
+      "name": "wint_t",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/WCHAR_MAX",
+      "name": "WCHAR_MAX",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/size_t",
+      "name": "size_t",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/tm",
+      "name": "tm",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/WCHAR_MIN",
+      "name": "WCHAR_MIN",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/mbstate_t",
+      "name": "mbstate_t",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/NULL",
+      "name": "NULL",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/WEOF",
+      "name": "WEOF",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/fwprintf",
+      "name": "fwprintf",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/fwscanf",
+      "name": "fwscanf",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/swprintf",
+      "name": "swprintf",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/swscanf",
+      "name": "swscanf",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/vfwprintf",
+      "name": "vfwprintf",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/vfwscanf",
+      "name": "vfwscanf",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/vswprintf",
+      "name": "vswprintf",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/vswscanf",
+      "name": "vswscanf",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/vwprintf",
+      "name": "vwprintf",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/vwscanf",
+      "name": "vwscanf",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/wprintf",
+      "name": "wprintf",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/wscanf",
+      "name": "wscanf",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/fgetwc",
+      "name": "fgetwc",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/fgetws",
+      "name": "fgetws",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/fputwc",
+      "name": "fputwc",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/fputws",
+      "name": "fputws",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/fwide",
+      "name": "fwide",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/getwc",
+      "name": "getwc",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/getwchar",
+      "name": "getwchar",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/putwc",
+      "name": "putwc",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/putwchar",
+      "name": "putwchar",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/ungetwc",
+      "name": "ungetwc",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=447"
+    },
+    {
+      "id": "api/wchar.h/wcstod",
+      "name": "wcstod",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=448"
+    },
+    {
+      "id": "api/wchar.h/wcstof",
+      "name": "wcstof",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=448"
+    },
+    {
+      "id": "api/wchar.h/wcstold",
+      "name": "wcstold",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=448"
+    },
+    {
+      "id": "api/wchar.h/wcstol",
+      "name": "wcstol",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=448"
+    },
+    {
+      "id": "api/wchar.h/wcstoll",
+      "name": "wcstoll",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=448"
+    },
+    {
+      "id": "api/wchar.h/wcstoul",
+      "name": "wcstoul",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=448"
+    },
+    {
+      "id": "api/wchar.h/wcstoull",
+      "name": "wcstoull",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=448"
+    },
+    {
+      "id": "api/wchar.h/wcscpy",
+      "name": "wcscpy",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=448"
+    },
+    {
+      "id": "api/wchar.h/wcsncpy",
+      "name": "wcsncpy",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=448"
+    },
+    {
+      "id": "api/wchar.h/wmemcpy",
+      "name": "wmemcpy",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=448"
+    },
+    {
+      "id": "api/wchar.h/wmemmove",
+      "name": "wmemmove",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=448"
+    },
+    {
+      "id": "api/wchar.h/wcscat",
+      "name": "wcscat",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=448"
+    },
+    {
+      "id": "api/wchar.h/wcsncat",
+      "name": "wcsncat",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=448"
+    },
+    {
+      "id": "api/wchar.h/wcscmp",
+      "name": "wcscmp",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=448"
+    },
+    {
+      "id": "api/wchar.h/wcscoll",
+      "name": "wcscoll",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=448"
+    },
+    {
+      "id": "api/wchar.h/wcsncmp",
+      "name": "wcsncmp",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=448"
+    },
+    {
+      "id": "api/wchar.h/wcsxfrm",
+      "name": "wcsxfrm",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=448"
+    },
+    {
+      "id": "api/wchar.h/wmemcmp",
+      "name": "wmemcmp",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=448"
+    },
+    {
+      "id": "api/wchar.h/wcschr",
+      "name": "wcschr",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=448"
+    },
+    {
+      "id": "api/wchar.h/wcscspn",
+      "name": "wcscspn",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=448"
+    },
+    {
+      "id": "api/wchar.h/wcspbrk",
+      "name": "wcspbrk",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=448"
+    },
+    {
+      "id": "api/wchar.h/wcsrchr",
+      "name": "wcsrchr",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=448"
+    },
+    {
+      "id": "api/wchar.h/wcsspn",
+      "name": "wcsspn",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=448"
+    },
+    {
+      "id": "api/wchar.h/wcsstr",
+      "name": "wcsstr",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=448"
+    },
+    {
+      "id": "api/wchar.h/wcstok",
+      "name": "wcstok",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wchar.h/wmemchr",
+      "name": "wmemchr",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wchar.h/wcslen",
+      "name": "wcslen",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wchar.h/wmemset",
+      "name": "wmemset",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wchar.h/wcsftime",
+      "name": "wcsftime",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wchar.h/btowc",
+      "name": "btowc",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wchar.h/wctob",
+      "name": "wctob",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wchar.h/mbsinit",
+      "name": "mbsinit",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wchar.h/mbrlen",
+      "name": "mbrlen",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wchar.h/mbrtowc",
+      "name": "mbrtowc",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wchar.h/wcrtomb",
+      "name": "wcrtomb",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wchar.h/mbsrtowcs",
+      "name": "mbsrtowcs",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wchar.h/wcsrtombs",
+      "name": "wcsrtombs",
+      "category": "wchar.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wctype.h/wint_t",
+      "name": "wint_t",
+      "category": "wctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wctype.h/wctrans_t",
+      "name": "wctrans_t",
+      "category": "wctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wctype.h/wctype_t",
+      "name": "wctype_t",
+      "category": "wctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wctype.h/WEOF",
+      "name": "WEOF",
+      "category": "wctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wctype.h/iswalnum",
+      "name": "iswalnum",
+      "category": "wctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wctype.h/iswalpha",
+      "name": "iswalpha",
+      "category": "wctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wctype.h/iswblank",
+      "name": "iswblank",
+      "category": "wctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wctype.h/iswcntrl",
+      "name": "iswcntrl",
+      "category": "wctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wctype.h/iswdigit",
+      "name": "iswdigit",
+      "category": "wctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wctype.h/iswgraph",
+      "name": "iswgraph",
+      "category": "wctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wctype.h/iswlower",
+      "name": "iswlower",
+      "category": "wctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wctype.h/iswprint",
+      "name": "iswprint",
+      "category": "wctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wctype.h/iswpunct",
+      "name": "iswpunct",
+      "category": "wctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wctype.h/iswspace",
+      "name": "iswspace",
+      "category": "wctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wctype.h/iswupper",
+      "name": "iswupper",
+      "category": "wctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wctype.h/iswxdigit",
+      "name": "iswxdigit",
+      "category": "wctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wctype.h/iswctype",
+      "name": "iswctype",
+      "category": "wctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=449"
+    },
+    {
+      "id": "api/wctype.h/wctype",
+      "name": "wctype",
+      "category": "wctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=450"
+    },
+    {
+      "id": "api/wctype.h/towlower",
+      "name": "towlower",
+      "category": "wctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=450"
+    },
+    {
+      "id": "api/wctype.h/towupper",
+      "name": "towupper",
+      "category": "wctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=450"
+    },
+    {
+      "id": "api/wctype.h/towctrans",
+      "name": "towctrans",
+      "category": "wctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=450"
+    },
+    {
+      "id": "api/wctype.h/wctrans",
+      "name": "wctrans",
+      "category": "wctype.h",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=450"
     }
   ],
   "excluded": []

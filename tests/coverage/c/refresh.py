@@ -49,6 +49,41 @@ def main():
         })
     if len(features) < 400 or "section/7.24.6.3.2" not in {f["id"] for f in features}:
         raise ValueError("Incomplete C99 reference extraction")
+    # Annex B lists each precision variant and function-like macro separately.
+    # A passing clause example must never imply that every variant ran.
+    summary = re.search(r"^\s*Annex B\s*$([\s\S]*?)^\s*Annex C\s*$", text[end:], re.M)
+    page = text[:end + summary.start(1)].count("\f") + 1
+    header = None
+    declarations = {}
+    for line in summary[1].splitlines(keepends=True):
+        page += line.count("\f")
+        if match := re.match(r"^\s*B\.\d+ .*<([a-z0-9]+\.h)>", line):
+            header = match[1]
+            continue
+        if not header:
+            continue
+        # Include signal's function pointer return, offsetof, and type-generic
+        # macros, which are printed as a table of names without signatures.
+        names = re.findall(r"\b(\w+)\(", line)
+        # The annex also lists object macros, typedefs, streams, struct tags
+        # and alternative spellings in columns above the function prototypes.
+        table = line.strip().replace('_ _bool', '__bool').replace('struct ', '')
+        if header == 'stdint.h':
+            table = table.replace('(value)', '')
+        if re.fullmatch(r'[a-zA-Z_][a-zA-Z0-9_ ]*', table):
+            names = table.split()
+        if table.startswith('#pragma STDC '):
+            names = [table.split()[2]]
+        if header in ('stdint.h', 'inttypes.h'):
+            names = [variant for name in names for variant in (
+                [re.sub(r'(?<!MI)N(?=_|$)', width, name) for width in ('8', '16', '32', '64')]
+                if re.search(r'(?<!MI)N(?=_|$)', name) else [name])]
+        for name in names:
+            key = f"api/{header}/{name}"
+            declarations[key] = dict(id=key, name=name, category=header, url=f"{URL}#page={page}")
+    if not {'api/math.h/sinf', 'api/stdio.h/printf', 'api/string.h/memcpy', 'api/limits.h/INT_MAX', 'api/stdint.h/uint32_t'} <= declarations.keys():
+        raise ValueError('Incomplete Annex B declarations')
+    features.extend(declarations.values())
     inventory = {
         "$schema": "../inventory.schema.json",
         "suite": "c",
@@ -57,14 +92,14 @@ def main():
             "version": "C99 TC3 / N1256",
             "url": URL,
             "sha256": hashlib.sha256(document).hexdigest(),
-            "license": "ISO/IEC draft; section identifiers and titles only",
+            "license": "ISO/IEC draft; section identifiers, titles and declaration names",
         }],
         "features": features,
         "excluded": [],
     }
     target = Path(__file__).with_name("inventory.json")
     target.write_text(json.dumps(inventory, indent=2, ensure_ascii=False) + "\n")
-    print(f"C99: {len(features)} leaf sections from clauses 5, 6 and 7")
+    print(f"C99: {len(features)} sections and library declarations")
 
 
 if __name__ == "__main__":

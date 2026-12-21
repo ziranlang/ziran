@@ -299,7 +299,7 @@ async function featureExplorer(explorer) {
   const pageSize = 100;
   const total = byId(`${name}-count`);
   let pager;
-  if ((name === "javascript" || name === "android") && features.length > pageSize) {
+  if (features.length > pageSize) {
     const previous = document.createElement("button");
     const next = document.createElement("button");
     previous.type = next.type = "button";
@@ -374,13 +374,16 @@ async function featureExplorer(explorer) {
       row.dataset.feature = feature.id;
       const definition = row.insertCell();
       const link = document.createElement("a");
-      link.href = name === "cui" ? galleryPage(name, feature.id) : feature.url;
+      link.href =
+        name === "cui" && !feature.id.startsWith("upstream/")
+          ? galleryPage(name, feature.id)
+          : feature.url;
       link.textContent = feature.name;
       definition.append(link);
       const id = document.createElement("small");
       id.textContent = feature.id;
       definition.append(id);
-      if (gallery && name !== "cui") {
+      if (gallery && name !== "cui" && feature.cases.length) {
         const preview = document.createElement("a");
         preview.href = galleryPage(name, feature.id);
         preview.textContent = "Try live example";
@@ -409,7 +412,7 @@ async function featureExplorer(explorer) {
 
     const table = byId(`${name}-table`);
     table.tBodies[0].replaceChildren(fragment);
-    total.textContent = `${filterCases ? matches.size.toLocaleString("en-US") + " cases · " : ""}${count} / ${features.length} ${name === "javascript" ? "eligible Test262 files" : "features"}`;
+    total.textContent = `${filterCases ? matches.size.toLocaleString("en-US") + " cases · " : ""}${count} / ${features.length} ${name === "javascript" ? "Test262 files and API entries" : "features"}`;
     if (pager) {
       pager.start = start;
       pager.previous.hidden = pager.next.hidden = count <= pageSize;

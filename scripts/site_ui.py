@@ -154,7 +154,7 @@ def gallery_code(name):
     else:
         demo = 'Wave'
         inventory = json.loads((ROOT / 'tests/coverage/cui/inventory.json').read_text())
-        source = site_cui.examples({item['id'] for item in inventory['features']})[demo][0]
+        source = site_cui.examples({item['id'] for item in inventory['features'] if not item['id'].startswith('upstream/')})[demo][0]
         library = 'cui'
     variants = language_examples(library, {demo: source})[demo]
     return [('TypeScript', 'main.tsx', source), ('JavaScript', 'main.jsx', variants['js']),

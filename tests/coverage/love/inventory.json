@@ -20,6 +20,12 @@
   ],
   "features": [
     {
+      "id": "AlignMode",
+      "category": "graphics enum types",
+      "name": "AlignMode",
+      "url": "https://love2d.org/wiki/AlignMode"
+    },
+    {
       "id": "AlignMode/center",
       "category": "graphics enums",
       "name": "AlignMode/center",
@@ -44,6 +50,12 @@
       "url": "https://love2d.org/wiki/AlignMode"
     },
     {
+      "id": "ArcType",
+      "category": "graphics enum types",
+      "name": "ArcType",
+      "url": "https://love2d.org/wiki/ArcType"
+    },
+    {
       "id": "ArcType/closed",
       "category": "graphics enums",
       "name": "ArcType/closed",
@@ -60,6 +72,12 @@
       "category": "graphics enums",
       "name": "ArcType/pie",
       "url": "https://love2d.org/wiki/ArcType"
+    },
+    {
+      "id": "AreaSpreadDistribution",
+      "category": "graphics enum types",
+      "name": "AreaSpreadDistribution",
+      "url": "https://love2d.org/wiki/AreaSpreadDistribution"
     },
     {
       "id": "AreaSpreadDistribution/borderellipse",
@@ -96,6 +114,12 @@
       "category": "graphics enums",
       "name": "AreaSpreadDistribution/uniform",
       "url": "https://love2d.org/wiki/AreaSpreadDistribution"
+    },
+    {
+      "id": "BezierCurve",
+      "category": "math types",
+      "name": "BezierCurve",
+      "url": "https://love2d.org/wiki/BezierCurve"
     },
     {
       "id": "BezierCurve:evaluate",
@@ -182,6 +206,12 @@
       "url": "https://love2d.org/wiki/BezierCurve:translate"
     },
     {
+      "id": "BlendAlphaMode",
+      "category": "graphics enum types",
+      "name": "BlendAlphaMode",
+      "url": "https://love2d.org/wiki/BlendAlphaMode"
+    },
+    {
       "id": "BlendAlphaMode/alphamultiply",
       "category": "graphics enums",
       "name": "BlendAlphaMode/alphamultiply",
@@ -192,6 +222,12 @@
       "category": "graphics enums",
       "name": "BlendAlphaMode/premultiplied",
       "url": "https://love2d.org/wiki/BlendAlphaMode"
+    },
+    {
+      "id": "BlendMode",
+      "category": "graphics enum types",
+      "name": "BlendMode",
+      "url": "https://love2d.org/wiki/BlendMode"
     },
     {
       "id": "BlendMode/add",
@@ -264,6 +300,12 @@
       "category": "graphics enums",
       "name": "BlendMode/subtractive",
       "url": "https://love2d.org/wiki/BlendMode"
+    },
+    {
+      "id": "Body",
+      "category": "physics types",
+      "name": "Body",
+      "url": "https://love2d.org/wiki/Body"
     },
     {
       "id": "Body:applyAngularImpulse",
@@ -638,6 +680,12 @@
       "url": "https://love2d.org/wiki/Body:setY"
     },
     {
+      "id": "BodyType",
+      "category": "physics enum types",
+      "name": "BodyType",
+      "url": "https://love2d.org/wiki/BodyType"
+    },
+    {
       "id": "BodyType/dynamic",
       "category": "physics enums",
       "name": "BodyType/dynamic",
@@ -656,6 +704,12 @@
       "url": "https://love2d.org/wiki/BodyType"
     },
     {
+      "id": "BufferMode",
+      "category": "filesystem enum types",
+      "name": "BufferMode",
+      "url": "https://love2d.org/wiki/BufferMode"
+    },
+    {
       "id": "BufferMode/full",
       "category": "filesystem enums",
       "name": "BufferMode/full",
@@ -672,6 +726,18 @@
       "category": "filesystem enums",
       "name": "BufferMode/none",
       "url": "https://love2d.org/wiki/BufferMode"
+    },
+    {
+      "id": "ByteData",
+      "category": "data types",
+      "name": "ByteData",
+      "url": "https://love2d.org/wiki/ByteData"
+    },
+    {
+      "id": "Canvas",
+      "category": "graphics types",
+      "name": "Canvas",
+      "url": "https://love2d.org/wiki/Canvas"
     },
     {
       "id": "Canvas:generateMipmaps",
@@ -702,6 +768,12 @@
       "category": "graphics methods",
       "name": "Canvas:renderTo",
       "url": "https://love2d.org/wiki/Canvas:renderTo"
+    },
+    {
+      "id": "ChainShape",
+      "category": "physics types",
+      "name": "ChainShape",
+      "url": "https://love2d.org/wiki/ChainShape"
     },
     {
       "id": "ChainShape:getChildEdge",
@@ -750,6 +822,12 @@
       "category": "physics methods",
       "name": "ChainShape:setPreviousVertex",
       "url": "https://love2d.org/wiki/ChainShape:setPreviousVertex"
+    },
+    {
+      "id": "Channel",
+      "category": "thread types",
+      "name": "Channel",
+      "url": "https://love2d.org/wiki/Channel"
     },
     {
       "id": "Channel:clear",
@@ -806,6 +884,12 @@
       "url": "https://love2d.org/wiki/Channel:supply"
     },
     {
+      "id": "CircleShape",
+      "category": "physics types",
+      "name": "CircleShape",
+      "url": "https://love2d.org/wiki/CircleShape"
+    },
+    {
       "id": "CircleShape:getPoint",
       "category": "physics methods",
       "name": "CircleShape:getPoint",
@@ -828,6 +912,12 @@
       "category": "physics methods",
       "name": "CircleShape:setRadius",
       "url": "https://love2d.org/wiki/CircleShape:setRadius"
+    },
+    {
+      "id": "CompareMode",
+      "category": "graphics enum types",
+      "name": "CompareMode",
+      "url": "https://love2d.org/wiki/CompareMode"
     },
     {
       "id": "CompareMode/always",
@@ -878,10 +968,22 @@
       "url": "https://love2d.org/wiki/CompareMode"
     },
     {
+      "id": "CompressedData",
+      "category": "data types",
+      "name": "CompressedData",
+      "url": "https://love2d.org/wiki/CompressedData"
+    },
+    {
       "id": "CompressedData:getFormat",
       "category": "data methods",
       "name": "CompressedData:getFormat",
       "url": "https://love2d.org/wiki/CompressedData:getFormat"
+    },
+    {
+      "id": "CompressedDataFormat",
+      "category": "data enum types",
+      "name": "CompressedDataFormat",
+      "url": "https://love2d.org/wiki/CompressedDataFormat"
     },
     {
       "id": "CompressedDataFormat/deflate",
@@ -906,6 +1008,12 @@
       "category": "data enums",
       "name": "CompressedDataFormat/zlib",
       "url": "https://love2d.org/wiki/CompressedDataFormat"
+    },
+    {
+      "id": "CompressedImageData",
+      "category": "image types",
+      "name": "CompressedImageData",
+      "url": "https://love2d.org/wiki/CompressedImageData"
     },
     {
       "id": "CompressedImageData:getDimensions",
@@ -936,6 +1044,12 @@
       "category": "image methods",
       "name": "CompressedImageData:getWidth",
       "url": "https://love2d.org/wiki/CompressedImageData:getWidth"
+    },
+    {
+      "id": "CompressedImageFormat",
+      "category": "image enum types",
+      "name": "CompressedImageFormat",
+      "url": "https://love2d.org/wiki/CompressedImageFormat"
     },
     {
       "id": "CompressedImageFormat/ASTC10x10",
@@ -1154,6 +1268,12 @@
       "url": "https://love2d.org/wiki/CompressedImageFormat"
     },
     {
+      "id": "Contact",
+      "category": "physics types",
+      "name": "Contact",
+      "url": "https://love2d.org/wiki/Contact"
+    },
+    {
       "id": "Contact:getChildren",
       "category": "physics methods",
       "name": "Contact:getChildren",
@@ -1232,6 +1352,12 @@
       "url": "https://love2d.org/wiki/Contact:setRestitution"
     },
     {
+      "id": "ContainerType",
+      "category": "data enum types",
+      "name": "ContainerType",
+      "url": "https://love2d.org/wiki/ContainerType"
+    },
+    {
       "id": "ContainerType/data",
       "category": "data enums",
       "name": "ContainerType/data",
@@ -1242,6 +1368,12 @@
       "category": "data enums",
       "name": "ContainerType/string",
       "url": "https://love2d.org/wiki/ContainerType"
+    },
+    {
+      "id": "CullMode",
+      "category": "graphics enum types",
+      "name": "CullMode",
+      "url": "https://love2d.org/wiki/CullMode"
     },
     {
       "id": "CullMode/back",
@@ -1262,10 +1394,22 @@
       "url": "https://love2d.org/wiki/CullMode"
     },
     {
+      "id": "Cursor",
+      "category": "mouse types",
+      "name": "Cursor",
+      "url": "https://love2d.org/wiki/Cursor"
+    },
+    {
       "id": "Cursor:getType",
       "category": "mouse methods",
       "name": "Cursor:getType",
       "url": "https://love2d.org/wiki/Cursor:getType"
+    },
+    {
+      "id": "CursorType",
+      "category": "mouse enum types",
+      "name": "CursorType",
+      "url": "https://love2d.org/wiki/CursorType"
     },
     {
       "id": "CursorType/arrow",
@@ -1346,6 +1490,12 @@
       "url": "https://love2d.org/wiki/CursorType"
     },
     {
+      "id": "Data",
+      "category": "core types",
+      "name": "Data",
+      "url": "https://love2d.org/wiki/Data"
+    },
+    {
       "id": "Data:clone",
       "category": "core methods",
       "name": "Data:clone",
@@ -1374,6 +1524,12 @@
       "category": "core methods",
       "name": "Data:getString",
       "url": "https://love2d.org/wiki/Data:getString"
+    },
+    {
+      "id": "Decoder",
+      "category": "sound types",
+      "name": "Decoder",
+      "url": "https://love2d.org/wiki/Decoder"
     },
     {
       "id": "Decoder:clone",
@@ -1418,6 +1574,12 @@
       "url": "https://love2d.org/wiki/Decoder:seek"
     },
     {
+      "id": "DisplayOrientation",
+      "category": "window enum types",
+      "name": "DisplayOrientation",
+      "url": "https://love2d.org/wiki/DisplayOrientation"
+    },
+    {
       "id": "DisplayOrientation/landscape",
       "category": "window enums",
       "name": "DisplayOrientation/landscape",
@@ -1446,6 +1608,12 @@
       "category": "window enums",
       "name": "DisplayOrientation/unknown",
       "url": "https://love2d.org/wiki/DisplayOrientation"
+    },
+    {
+      "id": "DistanceJoint",
+      "category": "physics types",
+      "name": "DistanceJoint",
+      "url": "https://love2d.org/wiki/DistanceJoint"
     },
     {
       "id": "DistanceJoint:getDampingRatio",
@@ -1482,6 +1650,12 @@
       "category": "physics methods",
       "name": "DistanceJoint:setLength",
       "url": "https://love2d.org/wiki/DistanceJoint:setLength"
+    },
+    {
+      "id": "DistanceModel",
+      "category": "audio enum types",
+      "name": "DistanceModel",
+      "url": "https://love2d.org/wiki/DistanceModel"
     },
     {
       "id": "DistanceModel/exponent",
@@ -1526,6 +1700,12 @@
       "url": "https://love2d.org/wiki/DistanceModel"
     },
     {
+      "id": "DrawMode",
+      "category": "graphics enum types",
+      "name": "DrawMode",
+      "url": "https://love2d.org/wiki/DrawMode"
+    },
+    {
       "id": "DrawMode/fill",
       "category": "graphics enums",
       "name": "DrawMode/fill",
@@ -1536,6 +1716,24 @@
       "category": "graphics enums",
       "name": "DrawMode/line",
       "url": "https://love2d.org/wiki/DrawMode"
+    },
+    {
+      "id": "Drawable",
+      "category": "graphics types",
+      "name": "Drawable",
+      "url": "https://love2d.org/wiki/Drawable"
+    },
+    {
+      "id": "DroppedFile",
+      "category": "filesystem types",
+      "name": "DroppedFile",
+      "url": "https://love2d.org/wiki/DroppedFile"
+    },
+    {
+      "id": "EdgeShape",
+      "category": "physics types",
+      "name": "EdgeShape",
+      "url": "https://love2d.org/wiki/EdgeShape"
     },
     {
       "id": "EdgeShape:getNextVertex",
@@ -1566,6 +1764,12 @@
       "category": "physics methods",
       "name": "EdgeShape:setPreviousVertex",
       "url": "https://love2d.org/wiki/EdgeShape:setPreviousVertex"
+    },
+    {
+      "id": "EffectType",
+      "category": "audio enum types",
+      "name": "EffectType",
+      "url": "https://love2d.org/wiki/EffectType"
     },
     {
       "id": "EffectType/chorus",
@@ -1616,6 +1820,12 @@
       "url": "https://love2d.org/wiki/EffectType"
     },
     {
+      "id": "EffectWaveform",
+      "category": "audio enum types",
+      "name": "EffectWaveform",
+      "url": "https://love2d.org/wiki/EffectWaveform"
+    },
+    {
       "id": "EffectWaveform/sawtooth",
       "category": "audio enums",
       "name": "EffectWaveform/sawtooth",
@@ -1640,6 +1850,12 @@
       "url": "https://love2d.org/wiki/EffectWaveform"
     },
     {
+      "id": "EncodeFormat",
+      "category": "data enum types",
+      "name": "EncodeFormat",
+      "url": "https://love2d.org/wiki/EncodeFormat"
+    },
+    {
       "id": "EncodeFormat/base64",
       "category": "data enums",
       "name": "EncodeFormat/base64",
@@ -1650,6 +1866,12 @@
       "category": "data enums",
       "name": "EncodeFormat/hex",
       "url": "https://love2d.org/wiki/EncodeFormat"
+    },
+    {
+      "id": "Event",
+      "category": "event enum types",
+      "name": "Event",
+      "url": "https://love2d.org/wiki/Event"
     },
     {
       "id": "Event/directorydropped",
@@ -1874,6 +2096,12 @@
       "url": "https://love2d.org/wiki/Event"
     },
     {
+      "id": "File",
+      "category": "filesystem types",
+      "name": "File",
+      "url": "https://love2d.org/wiki/File"
+    },
+    {
       "id": "File:close",
       "category": "filesystem methods",
       "name": "File:close",
@@ -1964,6 +2192,12 @@
       "url": "https://love2d.org/wiki/File:write"
     },
     {
+      "id": "FileData",
+      "category": "filesystem types",
+      "name": "FileData",
+      "url": "https://love2d.org/wiki/FileData"
+    },
+    {
       "id": "FileData:getExtension",
       "category": "filesystem methods",
       "name": "FileData:getExtension",
@@ -1976,6 +2210,12 @@
       "url": "https://love2d.org/wiki/FileData:getFilename"
     },
     {
+      "id": "FileDecoder",
+      "category": "filesystem enum types",
+      "name": "FileDecoder",
+      "url": "https://love2d.org/wiki/FileDecoder"
+    },
+    {
       "id": "FileDecoder/base64",
       "category": "filesystem enums",
       "name": "FileDecoder/base64",
@@ -1986,6 +2226,12 @@
       "category": "filesystem enums",
       "name": "FileDecoder/file",
       "url": "https://love2d.org/wiki/FileDecoder"
+    },
+    {
+      "id": "FileMode",
+      "category": "filesystem enum types",
+      "name": "FileMode",
+      "url": "https://love2d.org/wiki/FileMode"
     },
     {
       "id": "FileMode/a",
@@ -2012,6 +2258,12 @@
       "url": "https://love2d.org/wiki/FileMode"
     },
     {
+      "id": "FileType",
+      "category": "filesystem enum types",
+      "name": "FileType",
+      "url": "https://love2d.org/wiki/FileType"
+    },
+    {
       "id": "FileType/directory",
       "category": "filesystem enums",
       "name": "FileType/directory",
@@ -2036,6 +2288,12 @@
       "url": "https://love2d.org/wiki/FileType"
     },
     {
+      "id": "FilterMode",
+      "category": "graphics enum types",
+      "name": "FilterMode",
+      "url": "https://love2d.org/wiki/FilterMode"
+    },
+    {
       "id": "FilterMode/linear",
       "category": "graphics enums",
       "name": "FilterMode/linear",
@@ -2046,6 +2304,12 @@
       "category": "graphics enums",
       "name": "FilterMode/nearest",
       "url": "https://love2d.org/wiki/FilterMode"
+    },
+    {
+      "id": "FilterType",
+      "category": "audio enum types",
+      "name": "FilterType",
+      "url": "https://love2d.org/wiki/FilterType"
     },
     {
       "id": "FilterType/bandpass",
@@ -2064,6 +2328,12 @@
       "category": "audio enums",
       "name": "FilterType/lowpass",
       "url": "https://love2d.org/wiki/FilterType"
+    },
+    {
+      "id": "Fixture",
+      "category": "physics types",
+      "name": "Fixture",
+      "url": "https://love2d.org/wiki/Fixture"
     },
     {
       "id": "Fixture:destroy",
@@ -2222,6 +2492,12 @@
       "url": "https://love2d.org/wiki/Fixture:testPoint"
     },
     {
+      "id": "Font",
+      "category": "graphics types",
+      "name": "Font",
+      "url": "https://love2d.org/wiki/Font"
+    },
+    {
       "id": "Font:getAscent",
       "category": "graphics methods",
       "name": "Font:getAscent",
@@ -2306,6 +2582,12 @@
       "url": "https://love2d.org/wiki/Font:setLineHeight"
     },
     {
+      "id": "FrictionJoint",
+      "category": "physics types",
+      "name": "FrictionJoint",
+      "url": "https://love2d.org/wiki/FrictionJoint"
+    },
+    {
       "id": "FrictionJoint:getMaxForce",
       "category": "physics methods",
       "name": "FrictionJoint:getMaxForce",
@@ -2330,6 +2612,12 @@
       "url": "https://love2d.org/wiki/FrictionJoint:setMaxTorque"
     },
     {
+      "id": "FullscreenType",
+      "category": "window enum types",
+      "name": "FullscreenType",
+      "url": "https://love2d.org/wiki/FullscreenType"
+    },
+    {
       "id": "FullscreenType/desktop",
       "category": "window enums",
       "name": "FullscreenType/desktop",
@@ -2346,6 +2634,12 @@
       "category": "window enums",
       "name": "FullscreenType/normal",
       "url": "https://love2d.org/wiki/FullscreenType"
+    },
+    {
+      "id": "GamepadAxis",
+      "category": "joystick enum types",
+      "name": "GamepadAxis",
+      "url": "https://love2d.org/wiki/GamepadAxis"
     },
     {
       "id": "GamepadAxis/leftx",
@@ -2382,6 +2676,12 @@
       "category": "joystick enums",
       "name": "GamepadAxis/triggerright",
       "url": "https://love2d.org/wiki/GamepadAxis"
+    },
+    {
+      "id": "GamepadButton",
+      "category": "joystick enum types",
+      "name": "GamepadButton",
+      "url": "https://love2d.org/wiki/GamepadButton"
     },
     {
       "id": "GamepadButton/a",
@@ -2474,6 +2774,12 @@
       "url": "https://love2d.org/wiki/GamepadButton"
     },
     {
+      "id": "GearJoint",
+      "category": "physics types",
+      "name": "GearJoint",
+      "url": "https://love2d.org/wiki/GearJoint"
+    },
+    {
       "id": "GearJoint:getJoints",
       "category": "physics methods",
       "name": "GearJoint:getJoints",
@@ -2490,6 +2796,12 @@
       "category": "physics methods",
       "name": "GearJoint:setRatio",
       "url": "https://love2d.org/wiki/GearJoint:setRatio"
+    },
+    {
+      "id": "GlyphData",
+      "category": "font types",
+      "name": "GlyphData",
+      "url": "https://love2d.org/wiki/GlyphData"
     },
     {
       "id": "GlyphData:getAdvance",
@@ -2546,6 +2858,12 @@
       "url": "https://love2d.org/wiki/GlyphData:getWidth"
     },
     {
+      "id": "GraphicsFeature",
+      "category": "graphics enum types",
+      "name": "GraphicsFeature",
+      "url": "https://love2d.org/wiki/GraphicsFeature"
+    },
+    {
       "id": "GraphicsFeature/clampzero",
       "category": "graphics enums",
       "name": "GraphicsFeature/clampzero",
@@ -2592,6 +2910,12 @@
       "category": "graphics enums",
       "name": "GraphicsFeature/shaderderivatives",
       "url": "https://love2d.org/wiki/GraphicsFeature"
+    },
+    {
+      "id": "GraphicsLimit",
+      "category": "graphics enum types",
+      "name": "GraphicsLimit",
+      "url": "https://love2d.org/wiki/GraphicsLimit"
     },
     {
       "id": "GraphicsLimit/anisotropy",
@@ -2642,6 +2966,12 @@
       "url": "https://love2d.org/wiki/GraphicsLimit"
     },
     {
+      "id": "HashFunction",
+      "category": "data enum types",
+      "name": "HashFunction",
+      "url": "https://love2d.org/wiki/HashFunction"
+    },
+    {
       "id": "HashFunction/md5",
       "category": "data enums",
       "name": "HashFunction/md5",
@@ -2678,6 +3008,12 @@
       "url": "https://love2d.org/wiki/HashFunction"
     },
     {
+      "id": "HintingMode",
+      "category": "font enum types",
+      "name": "HintingMode",
+      "url": "https://love2d.org/wiki/HintingMode"
+    },
+    {
       "id": "HintingMode/light",
       "category": "font enums",
       "name": "HintingMode/light",
@@ -2702,6 +3038,12 @@
       "url": "https://love2d.org/wiki/HintingMode"
     },
     {
+      "id": "Image",
+      "category": "graphics types",
+      "name": "Image",
+      "url": "https://love2d.org/wiki/Image"
+    },
+    {
       "id": "Image:isCompressed",
       "category": "graphics methods",
       "name": "Image:isCompressed",
@@ -2718,6 +3060,12 @@
       "category": "graphics methods",
       "name": "Image:replacePixels",
       "url": "https://love2d.org/wiki/Image:replacePixels"
+    },
+    {
+      "id": "ImageData",
+      "category": "image types",
+      "name": "ImageData",
+      "url": "https://love2d.org/wiki/ImageData"
     },
     {
       "id": "ImageData:encode",
@@ -2774,6 +3122,12 @@
       "url": "https://love2d.org/wiki/ImageData:setPixel"
     },
     {
+      "id": "ImageFormat",
+      "category": "image enum types",
+      "name": "ImageFormat",
+      "url": "https://love2d.org/wiki/ImageFormat"
+    },
+    {
       "id": "ImageFormat/bmp",
       "category": "image enums",
       "name": "ImageFormat/bmp",
@@ -2798,6 +3152,12 @@
       "url": "https://love2d.org/wiki/ImageFormat"
     },
     {
+      "id": "IndexDataType",
+      "category": "graphics enum types",
+      "name": "IndexDataType",
+      "url": "https://love2d.org/wiki/IndexDataType"
+    },
+    {
       "id": "IndexDataType/uint16",
       "category": "graphics enums",
       "name": "IndexDataType/uint16",
@@ -2808,6 +3168,12 @@
       "category": "graphics enums",
       "name": "IndexDataType/uint32",
       "url": "https://love2d.org/wiki/IndexDataType"
+    },
+    {
+      "id": "Joint",
+      "category": "physics types",
+      "name": "Joint",
+      "url": "https://love2d.org/wiki/Joint"
     },
     {
       "id": "Joint:destroy",
@@ -2870,6 +3236,12 @@
       "url": "https://love2d.org/wiki/Joint:setUserData"
     },
     {
+      "id": "JointType",
+      "category": "physics enum types",
+      "name": "JointType",
+      "url": "https://love2d.org/wiki/JointType"
+    },
+    {
       "id": "JointType/distance",
       "category": "physics enums",
       "name": "JointType/distance",
@@ -2922,6 +3294,12 @@
       "category": "physics enums",
       "name": "JointType/weld",
       "url": "https://love2d.org/wiki/JointType"
+    },
+    {
+      "id": "Joystick",
+      "category": "joystick types",
+      "name": "Joystick",
+      "url": "https://love2d.org/wiki/Joystick"
     },
     {
       "id": "Joystick:getAxes",
@@ -3044,6 +3422,12 @@
       "url": "https://love2d.org/wiki/Joystick:setVibration"
     },
     {
+      "id": "JoystickHat",
+      "category": "joystick enum types",
+      "name": "JoystickHat",
+      "url": "https://love2d.org/wiki/JoystickHat"
+    },
+    {
       "id": "JoystickHat/c",
       "category": "joystick enums",
       "name": "JoystickHat/c",
@@ -3098,6 +3482,12 @@
       "url": "https://love2d.org/wiki/JoystickHat"
     },
     {
+      "id": "JoystickInputType",
+      "category": "joystick enum types",
+      "name": "JoystickInputType",
+      "url": "https://love2d.org/wiki/JoystickInputType"
+    },
+    {
       "id": "JoystickInputType/axis",
       "category": "joystick enums",
       "name": "JoystickInputType/axis",
@@ -3114,6 +3504,12 @@
       "category": "joystick enums",
       "name": "JoystickInputType/hat",
       "url": "https://love2d.org/wiki/JoystickInputType"
+    },
+    {
+      "id": "KeyConstant",
+      "category": "keyboard enum types",
+      "name": "KeyConstant",
+      "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
       "id": "KeyConstant/!",
@@ -4262,6 +4658,12 @@
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
+      "id": "LineJoin",
+      "category": "graphics enum types",
+      "name": "LineJoin",
+      "url": "https://love2d.org/wiki/LineJoin"
+    },
+    {
       "id": "LineJoin/bevel",
       "category": "graphics enums",
       "name": "LineJoin/bevel",
@@ -4280,6 +4682,12 @@
       "url": "https://love2d.org/wiki/LineJoin"
     },
     {
+      "id": "LineStyle",
+      "category": "graphics enum types",
+      "name": "LineStyle",
+      "url": "https://love2d.org/wiki/LineStyle"
+    },
+    {
       "id": "LineStyle/rough",
       "category": "graphics enums",
       "name": "LineStyle/rough",
@@ -4292,6 +4700,12 @@
       "url": "https://love2d.org/wiki/LineStyle"
     },
     {
+      "id": "MatrixLayout",
+      "category": "math enum types",
+      "name": "MatrixLayout",
+      "url": "https://love2d.org/wiki/MatrixLayout"
+    },
+    {
       "id": "MatrixLayout/column",
       "category": "math enums",
       "name": "MatrixLayout/column",
@@ -4302,6 +4716,12 @@
       "category": "math enums",
       "name": "MatrixLayout/row",
       "url": "https://love2d.org/wiki/MatrixLayout"
+    },
+    {
+      "id": "Mesh",
+      "category": "graphics types",
+      "name": "Mesh",
+      "url": "https://love2d.org/wiki/Mesh"
     },
     {
       "id": "Mesh:attachAttribute",
@@ -4424,6 +4844,12 @@
       "url": "https://love2d.org/wiki/Mesh:setVertices"
     },
     {
+      "id": "MeshDrawMode",
+      "category": "graphics enum types",
+      "name": "MeshDrawMode",
+      "url": "https://love2d.org/wiki/MeshDrawMode"
+    },
+    {
       "id": "MeshDrawMode/fan",
       "category": "graphics enums",
       "name": "MeshDrawMode/fan",
@@ -4448,6 +4874,12 @@
       "url": "https://love2d.org/wiki/MeshDrawMode"
     },
     {
+      "id": "MessageBoxType",
+      "category": "window enum types",
+      "name": "MessageBoxType",
+      "url": "https://love2d.org/wiki/MessageBoxType"
+    },
+    {
       "id": "MessageBoxType/error",
       "category": "window enums",
       "name": "MessageBoxType/error",
@@ -4466,6 +4898,12 @@
       "url": "https://love2d.org/wiki/MessageBoxType"
     },
     {
+      "id": "MipmapMode",
+      "category": "graphics enum types",
+      "name": "MipmapMode",
+      "url": "https://love2d.org/wiki/MipmapMode"
+    },
+    {
       "id": "MipmapMode/auto",
       "category": "graphics enums",
       "name": "MipmapMode/auto",
@@ -4482,6 +4920,12 @@
       "category": "graphics enums",
       "name": "MipmapMode/none",
       "url": "https://love2d.org/wiki/MipmapMode"
+    },
+    {
+      "id": "MotorJoint",
+      "category": "physics types",
+      "name": "MotorJoint",
+      "url": "https://love2d.org/wiki/MotorJoint"
     },
     {
       "id": "MotorJoint:getAngularOffset",
@@ -4506,6 +4950,12 @@
       "category": "physics methods",
       "name": "MotorJoint:setLinearOffset",
       "url": "https://love2d.org/wiki/MotorJoint:setLinearOffset"
+    },
+    {
+      "id": "MouseJoint",
+      "category": "physics types",
+      "name": "MouseJoint",
+      "url": "https://love2d.org/wiki/MouseJoint"
     },
     {
       "id": "MouseJoint:getDampingRatio",
@@ -4556,6 +5006,12 @@
       "url": "https://love2d.org/wiki/MouseJoint:setTarget"
     },
     {
+      "id": "Object",
+      "category": "core types",
+      "name": "Object",
+      "url": "https://love2d.org/wiki/Object"
+    },
+    {
       "id": "Object:release",
       "category": "core methods",
       "name": "Object:release",
@@ -4574,6 +5030,12 @@
       "url": "https://love2d.org/wiki/Object:typeOf"
     },
     {
+      "id": "ParticleInsertMode",
+      "category": "graphics enum types",
+      "name": "ParticleInsertMode",
+      "url": "https://love2d.org/wiki/ParticleInsertMode"
+    },
+    {
       "id": "ParticleInsertMode/bottom",
       "category": "graphics enums",
       "name": "ParticleInsertMode/bottom",
@@ -4590,6 +5052,12 @@
       "category": "graphics enums",
       "name": "ParticleInsertMode/top",
       "url": "https://love2d.org/wiki/ParticleInsertMode"
+    },
+    {
+      "id": "ParticleSystem",
+      "category": "graphics types",
+      "name": "ParticleSystem",
+      "url": "https://love2d.org/wiki/ParticleSystem"
     },
     {
       "id": "ParticleSystem:clone",
@@ -4950,6 +5418,12 @@
       "category": "graphics methods",
       "name": "ParticleSystem:update",
       "url": "https://love2d.org/wiki/ParticleSystem:update"
+    },
+    {
+      "id": "PixelFormat",
+      "category": "image enum types",
+      "name": "PixelFormat",
+      "url": "https://love2d.org/wiki/PixelFormat"
     },
     {
       "id": "PixelFormat/ASTC10x10",
@@ -5336,10 +5810,22 @@
       "url": "https://love2d.org/wiki/PixelFormat"
     },
     {
+      "id": "PolygonShape",
+      "category": "physics types",
+      "name": "PolygonShape",
+      "url": "https://love2d.org/wiki/PolygonShape"
+    },
+    {
       "id": "PolygonShape:getPoints",
       "category": "physics methods",
       "name": "PolygonShape:getPoints",
       "url": "https://love2d.org/wiki/PolygonShape:getPoints"
+    },
+    {
+      "id": "PowerState",
+      "category": "system enum types",
+      "name": "PowerState",
+      "url": "https://love2d.org/wiki/PowerState"
     },
     {
       "id": "PowerState/battery",
@@ -5370,6 +5856,12 @@
       "category": "system enums",
       "name": "PowerState/unknown",
       "url": "https://love2d.org/wiki/PowerState"
+    },
+    {
+      "id": "PrismaticJoint",
+      "category": "physics types",
+      "name": "PrismaticJoint",
+      "url": "https://love2d.org/wiki/PrismaticJoint"
     },
     {
       "id": "PrismaticJoint:areLimitsEnabled",
@@ -5486,6 +5978,12 @@
       "url": "https://love2d.org/wiki/PrismaticJoint:setUpperLimit"
     },
     {
+      "id": "PulleyJoint",
+      "category": "physics types",
+      "name": "PulleyJoint",
+      "url": "https://love2d.org/wiki/PulleyJoint"
+    },
+    {
       "id": "PulleyJoint:getConstant",
       "category": "physics methods",
       "name": "PulleyJoint:getConstant",
@@ -5540,6 +6038,12 @@
       "url": "https://love2d.org/wiki/PulleyJoint:setRatio"
     },
     {
+      "id": "Quad",
+      "category": "graphics types",
+      "name": "Quad",
+      "url": "https://love2d.org/wiki/Quad"
+    },
+    {
       "id": "Quad:getTextureDimensions",
       "category": "graphics methods",
       "name": "Quad:getTextureDimensions",
@@ -5556,6 +6060,12 @@
       "category": "graphics methods",
       "name": "Quad:setViewport",
       "url": "https://love2d.org/wiki/Quad:setViewport"
+    },
+    {
+      "id": "RandomGenerator",
+      "category": "math types",
+      "name": "RandomGenerator",
+      "url": "https://love2d.org/wiki/RandomGenerator"
     },
     {
       "id": "RandomGenerator:getSeed",
@@ -5592,6 +6102,12 @@
       "category": "math methods",
       "name": "RandomGenerator:setState",
       "url": "https://love2d.org/wiki/RandomGenerator:setState"
+    },
+    {
+      "id": "Rasterizer",
+      "category": "font types",
+      "name": "Rasterizer",
+      "url": "https://love2d.org/wiki/Rasterizer"
     },
     {
       "id": "Rasterizer:getAdvance",
@@ -5640,6 +6156,12 @@
       "category": "font methods",
       "name": "Rasterizer:hasGlyphs",
       "url": "https://love2d.org/wiki/Rasterizer:hasGlyphs"
+    },
+    {
+      "id": "RecordingDevice",
+      "category": "audio types",
+      "name": "RecordingDevice",
+      "url": "https://love2d.org/wiki/RecordingDevice"
     },
     {
       "id": "RecordingDevice:getBitDepth",
@@ -5694,6 +6216,12 @@
       "category": "audio methods",
       "name": "RecordingDevice:stop",
       "url": "https://love2d.org/wiki/RecordingDevice:stop"
+    },
+    {
+      "id": "RevoluteJoint",
+      "category": "physics types",
+      "name": "RevoluteJoint",
+      "url": "https://love2d.org/wiki/RevoluteJoint"
     },
     {
       "id": "RevoluteJoint:areLimitsEnabled",
@@ -5810,6 +6338,12 @@
       "url": "https://love2d.org/wiki/RevoluteJoint:setUpperLimit"
     },
     {
+      "id": "RopeJoint",
+      "category": "physics types",
+      "name": "RopeJoint",
+      "url": "https://love2d.org/wiki/RopeJoint"
+    },
+    {
       "id": "RopeJoint:getMaxLength",
       "category": "physics methods",
       "name": "RopeJoint:getMaxLength",
@@ -5820,6 +6354,12 @@
       "category": "physics methods",
       "name": "RopeJoint:setMaxLength",
       "url": "https://love2d.org/wiki/RopeJoint:setMaxLength"
+    },
+    {
+      "id": "Scancode",
+      "category": "keyboard enum types",
+      "name": "Scancode",
+      "url": "https://love2d.org/wiki/Scancode"
     },
     {
       "id": "Scancode/'",
@@ -7268,6 +7808,12 @@
       "url": "https://love2d.org/wiki/Scancode"
     },
     {
+      "id": "Shader",
+      "category": "graphics types",
+      "name": "Shader",
+      "url": "https://love2d.org/wiki/Shader"
+    },
+    {
       "id": "Shader:getWarnings",
       "category": "graphics methods",
       "name": "Shader:getWarnings",
@@ -7290,6 +7836,12 @@
       "category": "graphics methods",
       "name": "Shader:sendColor",
       "url": "https://love2d.org/wiki/Shader:sendColor"
+    },
+    {
+      "id": "Shape",
+      "category": "physics types",
+      "name": "Shape",
+      "url": "https://love2d.org/wiki/Shape"
     },
     {
       "id": "Shape:computeAABB",
@@ -7334,6 +7886,12 @@
       "url": "https://love2d.org/wiki/Shape:testPoint"
     },
     {
+      "id": "ShapeType",
+      "category": "physics enum types",
+      "name": "ShapeType",
+      "url": "https://love2d.org/wiki/ShapeType"
+    },
+    {
       "id": "ShapeType/chain",
       "category": "physics enums",
       "name": "ShapeType/chain",
@@ -7356,6 +7914,12 @@
       "category": "physics enums",
       "name": "ShapeType/polygon",
       "url": "https://love2d.org/wiki/ShapeType"
+    },
+    {
+      "id": "SoundData",
+      "category": "sound types",
+      "name": "SoundData",
+      "url": "https://love2d.org/wiki/SoundData"
     },
     {
       "id": "SoundData:getBitDepth",
@@ -7398,6 +7962,12 @@
       "category": "sound methods",
       "name": "SoundData:setSample",
       "url": "https://love2d.org/wiki/SoundData:setSample"
+    },
+    {
+      "id": "Source",
+      "category": "audio types",
+      "name": "Source",
+      "url": "https://love2d.org/wiki/Source"
     },
     {
       "id": "Source:clone",
@@ -7646,6 +8216,12 @@
       "url": "https://love2d.org/wiki/Source:tell"
     },
     {
+      "id": "SourceType",
+      "category": "audio enum types",
+      "name": "SourceType",
+      "url": "https://love2d.org/wiki/SourceType"
+    },
+    {
       "id": "SourceType/queue",
       "category": "audio enums",
       "name": "SourceType/queue",
@@ -7662,6 +8238,12 @@
       "category": "audio enums",
       "name": "SourceType/stream",
       "url": "https://love2d.org/wiki/SourceType"
+    },
+    {
+      "id": "SpriteBatch",
+      "category": "graphics types",
+      "name": "SpriteBatch",
+      "url": "https://love2d.org/wiki/SpriteBatch"
     },
     {
       "id": "SpriteBatch:add",
@@ -7748,6 +8330,12 @@
       "url": "https://love2d.org/wiki/SpriteBatch:setTexture"
     },
     {
+      "id": "SpriteBatchUsage",
+      "category": "graphics enum types",
+      "name": "SpriteBatchUsage",
+      "url": "https://love2d.org/wiki/SpriteBatchUsage"
+    },
+    {
       "id": "SpriteBatchUsage/dynamic",
       "category": "graphics enums",
       "name": "SpriteBatchUsage/dynamic",
@@ -7766,6 +8354,12 @@
       "url": "https://love2d.org/wiki/SpriteBatchUsage"
     },
     {
+      "id": "StackType",
+      "category": "graphics enum types",
+      "name": "StackType",
+      "url": "https://love2d.org/wiki/StackType"
+    },
+    {
       "id": "StackType/all",
       "category": "graphics enums",
       "name": "StackType/all",
@@ -7776,6 +8370,12 @@
       "category": "graphics enums",
       "name": "StackType/transform",
       "url": "https://love2d.org/wiki/StackType"
+    },
+    {
+      "id": "StencilAction",
+      "category": "graphics enum types",
+      "name": "StencilAction",
+      "url": "https://love2d.org/wiki/StencilAction"
     },
     {
       "id": "StencilAction/decrement",
@@ -7812,6 +8412,12 @@
       "category": "graphics enums",
       "name": "StencilAction/replace",
       "url": "https://love2d.org/wiki/StencilAction"
+    },
+    {
+      "id": "Text",
+      "category": "graphics types",
+      "name": "Text",
+      "url": "https://love2d.org/wiki/Text"
     },
     {
       "id": "Text:add",
@@ -7872,6 +8478,12 @@
       "category": "graphics methods",
       "name": "Text:setf",
       "url": "https://love2d.org/wiki/Text:setf"
+    },
+    {
+      "id": "Texture",
+      "category": "graphics types",
+      "name": "Texture",
+      "url": "https://love2d.org/wiki/Texture"
     },
     {
       "id": "Texture:getDPIScale",
@@ -8000,6 +8612,12 @@
       "url": "https://love2d.org/wiki/Texture:setWrap"
     },
     {
+      "id": "TextureType",
+      "category": "graphics enum types",
+      "name": "TextureType",
+      "url": "https://love2d.org/wiki/TextureType"
+    },
+    {
       "id": "TextureType/2d",
       "category": "graphics enums",
       "name": "TextureType/2d",
@@ -8022,6 +8640,12 @@
       "category": "graphics enums",
       "name": "TextureType/volume",
       "url": "https://love2d.org/wiki/TextureType"
+    },
+    {
+      "id": "Thread",
+      "category": "thread types",
+      "name": "Thread",
+      "url": "https://love2d.org/wiki/Thread"
     },
     {
       "id": "Thread:getError",
@@ -8048,6 +8672,12 @@
       "url": "https://love2d.org/wiki/Thread:wait"
     },
     {
+      "id": "TimeUnit",
+      "category": "audio enum types",
+      "name": "TimeUnit",
+      "url": "https://love2d.org/wiki/TimeUnit"
+    },
+    {
       "id": "TimeUnit/samples",
       "category": "audio enums",
       "name": "TimeUnit/samples",
@@ -8058,6 +8688,12 @@
       "category": "audio enums",
       "name": "TimeUnit/seconds",
       "url": "https://love2d.org/wiki/TimeUnit"
+    },
+    {
+      "id": "Transform",
+      "category": "math types",
+      "name": "Transform",
+      "url": "https://love2d.org/wiki/Transform"
     },
     {
       "id": "Transform:apply",
@@ -8144,6 +8780,12 @@
       "url": "https://love2d.org/wiki/Transform:translate"
     },
     {
+      "id": "VertexAttributeStep",
+      "category": "graphics enum types",
+      "name": "VertexAttributeStep",
+      "url": "https://love2d.org/wiki/VertexAttributeStep"
+    },
+    {
       "id": "VertexAttributeStep/perinstance",
       "category": "graphics enums",
       "name": "VertexAttributeStep/perinstance",
@@ -8156,6 +8798,12 @@
       "url": "https://love2d.org/wiki/VertexAttributeStep"
     },
     {
+      "id": "VertexWinding",
+      "category": "graphics enum types",
+      "name": "VertexWinding",
+      "url": "https://love2d.org/wiki/VertexWinding"
+    },
+    {
       "id": "VertexWinding/ccw",
       "category": "graphics enums",
       "name": "VertexWinding/ccw",
@@ -8166,6 +8814,12 @@
       "category": "graphics enums",
       "name": "VertexWinding/cw",
       "url": "https://love2d.org/wiki/VertexWinding"
+    },
+    {
+      "id": "Video",
+      "category": "graphics types",
+      "name": "Video",
+      "url": "https://love2d.org/wiki/Video"
     },
     {
       "id": "Video:getDimensions",
@@ -8252,6 +8906,12 @@
       "url": "https://love2d.org/wiki/Video:tell"
     },
     {
+      "id": "VideoStream",
+      "category": "video types",
+      "name": "VideoStream",
+      "url": "https://love2d.org/wiki/VideoStream"
+    },
+    {
       "id": "VideoStream:getFilename",
       "category": "video methods",
       "name": "VideoStream:getFilename",
@@ -8294,6 +8954,12 @@
       "url": "https://love2d.org/wiki/VideoStream:tell"
     },
     {
+      "id": "WeldJoint",
+      "category": "physics types",
+      "name": "WeldJoint",
+      "url": "https://love2d.org/wiki/WeldJoint"
+    },
+    {
       "id": "WeldJoint:getDampingRatio",
       "category": "physics methods",
       "name": "WeldJoint:getDampingRatio",
@@ -8322,6 +8988,12 @@
       "category": "physics methods",
       "name": "WeldJoint:setFrequency",
       "url": "https://love2d.org/wiki/WeldJoint:setFrequency"
+    },
+    {
+      "id": "WheelJoint",
+      "category": "physics types",
+      "name": "WheelJoint",
+      "url": "https://love2d.org/wiki/WheelJoint"
     },
     {
       "id": "WheelJoint:getAxis",
@@ -8406,6 +9078,12 @@
       "category": "physics methods",
       "name": "WheelJoint:setSpringFrequency",
       "url": "https://love2d.org/wiki/WheelJoint:setSpringFrequency"
+    },
+    {
+      "id": "World",
+      "category": "physics types",
+      "name": "World",
+      "url": "https://love2d.org/wiki/World"
     },
     {
       "id": "World:destroy",
@@ -8534,6 +9212,12 @@
       "url": "https://love2d.org/wiki/World:update"
     },
     {
+      "id": "WrapMode",
+      "category": "graphics enum types",
+      "name": "WrapMode",
+      "url": "https://love2d.org/wiki/WrapMode"
+    },
+    {
       "id": "WrapMode/clamp",
       "category": "graphics enums",
       "name": "WrapMode/clamp",
@@ -8556,6 +9240,12 @@
       "category": "graphics enums",
       "name": "WrapMode/repeat",
       "url": "https://love2d.org/wiki/WrapMode"
+    },
+    {
+      "id": "love.audio",
+      "category": "modules",
+      "name": "love.audio",
+      "url": "https://love2d.org/wiki/love.audio"
     },
     {
       "id": "love.audio.getActiveEffects",
@@ -8720,6 +9410,12 @@
       "url": "https://love2d.org/wiki/love.conf"
     },
     {
+      "id": "love.data",
+      "category": "modules",
+      "name": "love.data",
+      "url": "https://love2d.org/wiki/love.data"
+    },
+    {
       "id": "love.data.compress",
       "category": "data functions",
       "name": "love.data.compress",
@@ -8804,6 +9500,12 @@
       "url": "https://love2d.org/wiki/love.errorhandler"
     },
     {
+      "id": "love.event",
+      "category": "modules",
+      "name": "love.event",
+      "url": "https://love2d.org/wiki/love.event"
+    },
+    {
       "id": "love.event.clear",
       "category": "event functions",
       "name": "love.event.clear",
@@ -8844,6 +9546,12 @@
       "category": "callbacks",
       "name": "love.filedropped",
       "url": "https://love2d.org/wiki/love.filedropped"
+    },
+    {
+      "id": "love.filesystem",
+      "category": "modules",
+      "name": "love.filesystem",
+      "url": "https://love2d.org/wiki/love.filesystem"
     },
     {
       "id": "love.filesystem.append",
@@ -9038,6 +9746,12 @@
       "url": "https://love2d.org/wiki/love.focus"
     },
     {
+      "id": "love.font",
+      "category": "modules",
+      "name": "love.font",
+      "url": "https://love2d.org/wiki/love.font"
+    },
+    {
       "id": "love.font.newBMFontRasterizer",
       "category": "font functions",
       "name": "love.font.newBMFontRasterizer",
@@ -9090,6 +9804,12 @@
       "category": "core functions",
       "name": "love.getVersion",
       "url": "https://love2d.org/wiki/love.getVersion"
+    },
+    {
+      "id": "love.graphics",
+      "category": "modules",
+      "name": "love.graphics",
+      "url": "https://love2d.org/wiki/love.graphics"
     },
     {
       "id": "love.graphics.applyTransform",
@@ -9698,6 +10418,12 @@
       "url": "https://love2d.org/wiki/love.hasDeprecationOutput"
     },
     {
+      "id": "love.image",
+      "category": "modules",
+      "name": "love.image",
+      "url": "https://love2d.org/wiki/love.image"
+    },
+    {
       "id": "love.image.isCompressed",
       "category": "image functions",
       "name": "love.image.isCompressed",
@@ -9720,6 +10446,12 @@
       "category": "core functions",
       "name": "love.isVersionCompatible",
       "url": "https://love2d.org/wiki/love.isVersionCompatible"
+    },
+    {
+      "id": "love.joystick",
+      "category": "modules",
+      "name": "love.joystick",
+      "url": "https://love2d.org/wiki/love.joystick"
     },
     {
       "id": "love.joystick.getGamepadMappingString",
@@ -9792,6 +10524,12 @@
       "category": "callbacks",
       "name": "love.joystickremoved",
       "url": "https://love2d.org/wiki/love.joystickremoved"
+    },
+    {
+      "id": "love.keyboard",
+      "category": "modules",
+      "name": "love.keyboard",
+      "url": "https://love2d.org/wiki/love.keyboard"
     },
     {
       "id": "love.keyboard.getKeyFromScancode",
@@ -9870,6 +10608,12 @@
       "category": "callbacks",
       "name": "love.lowmemory",
       "url": "https://love2d.org/wiki/love.lowmemory"
+    },
+    {
+      "id": "love.math",
+      "category": "modules",
+      "name": "love.math",
+      "url": "https://love2d.org/wiki/love.math"
     },
     {
       "id": "love.math.colorFromBytes",
@@ -9966,6 +10710,12 @@
       "category": "math functions",
       "name": "love.math.triangulate",
       "url": "https://love2d.org/wiki/love.math.triangulate"
+    },
+    {
+      "id": "love.mouse",
+      "category": "modules",
+      "name": "love.mouse",
+      "url": "https://love2d.org/wiki/love.mouse"
     },
     {
       "id": "love.mouse.getCursor",
@@ -10098,6 +10848,12 @@
       "category": "callbacks",
       "name": "love.mousereleased",
       "url": "https://love2d.org/wiki/love.mousereleased"
+    },
+    {
+      "id": "love.physics",
+      "category": "modules",
+      "name": "love.physics",
+      "url": "https://love2d.org/wiki/love.physics"
     },
     {
       "id": "love.physics.getDistance",
@@ -10256,6 +11012,12 @@
       "url": "https://love2d.org/wiki/love.setDeprecationOutput"
     },
     {
+      "id": "love.sound",
+      "category": "modules",
+      "name": "love.sound",
+      "url": "https://love2d.org/wiki/love.sound"
+    },
+    {
       "id": "love.sound.newDecoder",
       "category": "sound functions",
       "name": "love.sound.newDecoder",
@@ -10266,6 +11028,12 @@
       "category": "sound functions",
       "name": "love.sound.newSoundData",
       "url": "https://love2d.org/wiki/love.sound.newSoundData"
+    },
+    {
+      "id": "love.system",
+      "category": "modules",
+      "name": "love.system",
+      "url": "https://love2d.org/wiki/love.system"
     },
     {
       "id": "love.system.getClipboardText",
@@ -10328,6 +11096,12 @@
       "url": "https://love2d.org/wiki/love.textinput"
     },
     {
+      "id": "love.thread",
+      "category": "modules",
+      "name": "love.thread",
+      "url": "https://love2d.org/wiki/love.thread"
+    },
+    {
       "id": "love.thread.getChannel",
       "category": "thread functions",
       "name": "love.thread.getChannel",
@@ -10350,6 +11124,12 @@
       "category": "callbacks",
       "name": "love.threaderror",
       "url": "https://love2d.org/wiki/love.threaderror"
+    },
+    {
+      "id": "love.timer",
+      "category": "modules",
+      "name": "love.timer",
+      "url": "https://love2d.org/wiki/love.timer"
     },
     {
       "id": "love.timer.getAverageDelta",
@@ -10386,6 +11166,12 @@
       "category": "timer functions",
       "name": "love.timer.step",
       "url": "https://love2d.org/wiki/love.timer.step"
+    },
+    {
+      "id": "love.touch",
+      "category": "modules",
+      "name": "love.touch",
+      "url": "https://love2d.org/wiki/love.touch"
     },
     {
       "id": "love.touch.getPosition",
@@ -10430,6 +11216,12 @@
       "url": "https://love2d.org/wiki/love.update"
     },
     {
+      "id": "love.video",
+      "category": "modules",
+      "name": "love.video",
+      "url": "https://love2d.org/wiki/love.video"
+    },
+    {
       "id": "love.video.newVideoStream",
       "category": "video functions",
       "name": "love.video.newVideoStream",
@@ -10446,6 +11238,12 @@
       "category": "callbacks",
       "name": "love.wheelmoved",
       "url": "https://love2d.org/wiki/love.wheelmoved"
+    },
+    {
+      "id": "love.window",
+      "category": "modules",
+      "name": "love.window",
+      "url": "https://love2d.org/wiki/love.window"
     },
     {
       "id": "love.window.close",

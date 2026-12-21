@@ -44,8 +44,12 @@ for node in nodes:
         found.add('builtin.' + node.id)
     if isinstance(node, (ast.Name, ast.Attribute)) and isinstance(node.ctx, ast.Load):
         parts = ast.unparse(node).split('.')
+        if hasattr(builtins, parts[0]):
+            found.add('builtin.' + '.'.join(parts))
         parts[0] = aliases.get(parts[0], '')
         name = '.'.join(parts)
+        if name.split('.')[0] in sys.stdlib_module_names:
+            found.add('stdlib.' + name)
         if name.startswith('tkinter.'):
             found.add(name.removeprefix('tkinter.') if name.startswith('tkinter.ttk.') else name)
 if not targets or set(targets) - found or len(targets) != len(set(targets)):

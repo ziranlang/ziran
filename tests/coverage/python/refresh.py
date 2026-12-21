@@ -1,10 +1,12 @@
 """Refresh with python3 -I -S to exclude user and site startup additions."""
 import builtins
 import hashlib
+import importlib
 import json
 from pathlib import Path
 import re
 import sys
+import site
 import tkinter
 from tkinter import ttk
 from urllib.request import urlopen
@@ -44,17 +46,54 @@ def names(prefix, category, items, url):
     for name in ordered:
         key = f'{prefix}.{name}'
         link = url
-        if prefix == 'builtin' and isinstance(getattr(builtins, name), type) and issubclass(getattr(builtins, name), BaseException):
+        if prefix == 'builtin' and '.' not in name and isinstance(getattr(builtins, name), type) and issubclass(getattr(builtins, name), BaseException):
             link = DOCS + 'exceptions.html#' + name
         elif prefix == 'stdlib':
             link = 'https://docs.python.org/3.13/py-modindex.html'
         features.append(dict(id=key, name=key, category=category, url=link))
 
 
-names('builtin', 'Builtins', (n for n in dir(builtins) if not n.startswith('_')), DOCS + 'functions.html')
+# Install CPython's documented site builtins without running third-party .pth files.
+site.setquit()
+site.setcopyright()
+site.sethelper()
+names('builtin', 'Builtins', (n for n in dir(builtins) if not n.startswith('_') or n in {'__import__', '__build_class__', '__debug__'}), DOCS + 'functions.html')
+names('builtin', 'Builtin members',
+      (f'{name}.{member}' for name, value in vars(builtins).items()
+       if not name.startswith('_') and isinstance(value, type)
+       for member in dir(value) if not member.startswith('_')), DOCS + 'stdtypes.html')
 names('stdlib', 'Standard library modules', sys.stdlib_module_names, DOCS + 'sys.html#sys.stdlib_module_names')
 names('tkinter', 'Tkinter exports', tkinter.__all__, DOCS + 'tkinter.html')
 names('ttk', 'Themed Tk exports', ttk.__all__, DOCS + 'tkinter.ttk.html')
+# Keep this list independent of adapter availability. Removing an implementation
+# must never remove its upstream names from the denominator.
+MODULES = """
+abc argparse array asyncio base64 binascii bisect calendar cmath codecs collections
+collections.abc colorsys configparser contextlib contextvars copy copyreg csv dataclasses
+datetime dbm dbm.dumb decimal difflib encodings enum errno filecmp fileinput fnmatch
+fractions functools genericpath getopt gettext glob graphlib gzip hashlib heapq hmac html io
+ipaddress itertools json keyword linecache math mimetypes ntpath nturl2path numbers operator
+os os.path pathlib pickle pickletools plistlib posixpath pprint pyexpat queue quopri random
+re reprlib sched secrets shelve shlex shutil stat statistics string struct sys tabnanny
+tarfile textwrap time tkinter tkinter.messagebox tkinter.ttk token tokenize tomllib types
+typing urllib urllib.parse uuid wave wsgiref wsgiref.headers wsgiref.util xml xml.etree
+xml.etree.ElementTree xml.parsers xml.parsers.expat xmlrpc xmlrpc.client zipapp zipfile zlib
+""".split()
+for module in MODULES:
+    reference = importlib.import_module(module)
+    exports = set(getattr(reference, '__all__', dir(reference)))
+    members = set()
+    for export in sorted(exports):
+        if export.startswith('_'):
+            continue
+        if module not in ('tkinter', 'tkinter.ttk'):
+            members.add(export)
+        obj = getattr(reference, export, None)
+        if isinstance(obj, type):
+            members.update(export + '.' + key for key in dir(obj) if not key.startswith('_'))
+    if members:
+        names('stdlib.' + module, module, members, 'https://docs.python.org/3.13/py-modindex.html')
+
 for name, url in [('numpy', 'https://numpy.org/doc/stable/'), ('requests', 'https://requests.readthedocs.io/'),
                   ('PIL', 'https://pillow.readthedocs.io/'), ('yaml', 'https://pyyaml.org/wiki/PyYAMLDocumentation')]:
     features.append(dict(id='package.' + name, name=name, category='Selected packages', url=url))

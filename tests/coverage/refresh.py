@@ -89,24 +89,11 @@ def refresh_css():
     metadata, archive, digest = package('@webref/css', '8.8.2')
     data = json.load(archive.extractfile('package/css.json'))
     features, excluded = [], []
-    # Superseded authoring features still listed for browser compatibility.
-    obsolete = {'clip': 'clip-path', 'page-break-before': 'break-before',
-                'page-break-after': 'break-after', 'page-break-inside': 'break-inside'}
     for category in ('properties', 'selectors', 'atrules', 'functions', 'types'):
         for item in data[category]:
             scope = ','.join(item.get('for', []))
             feature = {'id': category + '/' + item['name'] + (' for ' + scope if scope else ''),
                        'category': category, 'name': item['name'], 'url': item['href']}
-            reason = None
-            if item['name'].lstrip('@:<').startswith('-') or 'compat.spec.whatwg.org' in item['href']:
-                reason = 'Vendor or compatibility feature'
-            elif item.get('legacyAliasOf'):
-                reason = 'Legacy alias of ' + item['legacyAliasOf']
-            elif category == 'properties' and item['name'] in obsolete:
-                reason = 'Superseded by ' + obsolete[item['name']]
-            if reason:
-                excluded.append({**feature, 'reason': reason})
-                continue
             if 'syntax' in item:
                 feature['syntax'] = item['syntax']
             features.append(feature)
@@ -122,6 +109,36 @@ def refresh_css():
 # WHATWG commit snapshots contain the entire standard in one document.
 HTML_COMMIT = '1c556c5897b7448c6dd1b9adc20305547168499a'
 HTML_DIGEST = '1cbdd94af168d67e5156c2c4ca5e2634c8b8d558e9c73f054d7b92f14a989483'
+
+
+class HtmlApi(HTMLParser):
+    """Read Web IDL definition anchors directly from the frozen specification."""
+    def __init__(self, add):
+        super().__init__()
+        self.add = add
+        self.current = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag != 'dfn':
+            return
+        attrs = dict(attrs)
+        kind = attrs.get('data-dfn-type')
+        if kind in {'attribute', 'method', 'interface', 'constructor', 'const', 'dict-member',
+                    'dictionary', 'enum', 'enum-value', 'callback', 'typedef', 'event'} and attrs.get('id'):
+            self.current = (attrs, [])
+
+    def handle_data(self, data):
+        if self.current:
+            self.current[1].append(data)
+
+    def handle_endtag(self, tag):
+        if tag == 'dfn' and self.current:
+            attrs, text = self.current
+            self.current = None
+            name = ' '.join(''.join(text).split()) or attrs['id']
+            owner = attrs.get('data-dfn-for')
+            self.add('DOM ' + attrs['data-dfn-type'], (owner + '.' if owner else '') + name,
+                     '#' + attrs['id'])
 
 
 def refresh_html():
@@ -143,6 +160,7 @@ def refresh_html():
         feature = {'id': category + '/' + name, 'category': category, 'name': name,
                    'url': urljoin(url, target)}
         features[feature['id']] = feature
+    HtmlApi(add).feed(document)
     # The WHATWG index explicitly lists conforming elements and features only.
     for row in index.tables[0]['rows'][1:]:
         if not row:
@@ -172,7 +190,9 @@ def refresh_html():
     chapter = None
     for target, title in toc.links:
         anchor = target.removeprefix('#')
-        if anchor in ('obsolete', 'index'):
+        if anchor == 'obsolete':
+            chapter = 'obsolete.html'
+        if anchor == 'index':
             chapter = None
         if anchor in chapters:
             chapter = chapters[anchor]

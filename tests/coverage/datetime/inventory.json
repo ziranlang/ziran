@@ -186,102 +186,6 @@
       "url": "https://docs.python.org/3.13/library/datetime.html"
     },
     {
-      "id": "time.dst",
-      "name": "time.dst",
-      "category": "time",
-      "url": "https://docs.python.org/3.13/library/datetime.html"
-    },
-    {
-      "id": "time.fold",
-      "name": "time.fold",
-      "category": "time",
-      "url": "https://docs.python.org/3.13/library/datetime.html"
-    },
-    {
-      "id": "time.fromisoformat",
-      "name": "time.fromisoformat",
-      "category": "time",
-      "url": "https://docs.python.org/3.13/library/datetime.html"
-    },
-    {
-      "id": "time.hour",
-      "name": "time.hour",
-      "category": "time",
-      "url": "https://docs.python.org/3.13/library/datetime.html"
-    },
-    {
-      "id": "time.isoformat",
-      "name": "time.isoformat",
-      "category": "time",
-      "url": "https://docs.python.org/3.13/library/datetime.html"
-    },
-    {
-      "id": "time.max",
-      "name": "time.max",
-      "category": "time",
-      "url": "https://docs.python.org/3.13/library/datetime.html"
-    },
-    {
-      "id": "time.microsecond",
-      "name": "time.microsecond",
-      "category": "time",
-      "url": "https://docs.python.org/3.13/library/datetime.html"
-    },
-    {
-      "id": "time.min",
-      "name": "time.min",
-      "category": "time",
-      "url": "https://docs.python.org/3.13/library/datetime.html"
-    },
-    {
-      "id": "time.minute",
-      "name": "time.minute",
-      "category": "time",
-      "url": "https://docs.python.org/3.13/library/datetime.html"
-    },
-    {
-      "id": "time.replace",
-      "name": "time.replace",
-      "category": "time",
-      "url": "https://docs.python.org/3.13/library/datetime.html"
-    },
-    {
-      "id": "time.resolution",
-      "name": "time.resolution",
-      "category": "time",
-      "url": "https://docs.python.org/3.13/library/datetime.html"
-    },
-    {
-      "id": "time.second",
-      "name": "time.second",
-      "category": "time",
-      "url": "https://docs.python.org/3.13/library/datetime.html"
-    },
-    {
-      "id": "time.strftime",
-      "name": "time.strftime",
-      "category": "time",
-      "url": "https://docs.python.org/3.13/library/datetime.html"
-    },
-    {
-      "id": "time.tzinfo",
-      "name": "time.tzinfo",
-      "category": "time",
-      "url": "https://docs.python.org/3.13/library/datetime.html"
-    },
-    {
-      "id": "time.tzname",
-      "name": "time.tzname",
-      "category": "time",
-      "url": "https://docs.python.org/3.13/library/datetime.html"
-    },
-    {
-      "id": "time.utcoffset",
-      "name": "time.utcoffset",
-      "category": "time",
-      "url": "https://docs.python.org/3.13/library/datetime.html"
-    },
-    {
       "id": "datetime.astimezone",
       "name": "datetime.astimezone",
       "category": "datetime",
@@ -522,6 +426,102 @@
       "url": "https://docs.python.org/3.13/library/datetime.html"
     },
     {
+      "id": "time.dst",
+      "name": "time.dst",
+      "category": "time",
+      "url": "https://docs.python.org/3.13/library/datetime.html"
+    },
+    {
+      "id": "time.fold",
+      "name": "time.fold",
+      "category": "time",
+      "url": "https://docs.python.org/3.13/library/datetime.html"
+    },
+    {
+      "id": "time.fromisoformat",
+      "name": "time.fromisoformat",
+      "category": "time",
+      "url": "https://docs.python.org/3.13/library/datetime.html"
+    },
+    {
+      "id": "time.hour",
+      "name": "time.hour",
+      "category": "time",
+      "url": "https://docs.python.org/3.13/library/datetime.html"
+    },
+    {
+      "id": "time.isoformat",
+      "name": "time.isoformat",
+      "category": "time",
+      "url": "https://docs.python.org/3.13/library/datetime.html"
+    },
+    {
+      "id": "time.max",
+      "name": "time.max",
+      "category": "time",
+      "url": "https://docs.python.org/3.13/library/datetime.html"
+    },
+    {
+      "id": "time.microsecond",
+      "name": "time.microsecond",
+      "category": "time",
+      "url": "https://docs.python.org/3.13/library/datetime.html"
+    },
+    {
+      "id": "time.min",
+      "name": "time.min",
+      "category": "time",
+      "url": "https://docs.python.org/3.13/library/datetime.html"
+    },
+    {
+      "id": "time.minute",
+      "name": "time.minute",
+      "category": "time",
+      "url": "https://docs.python.org/3.13/library/datetime.html"
+    },
+    {
+      "id": "time.replace",
+      "name": "time.replace",
+      "category": "time",
+      "url": "https://docs.python.org/3.13/library/datetime.html"
+    },
+    {
+      "id": "time.resolution",
+      "name": "time.resolution",
+      "category": "time",
+      "url": "https://docs.python.org/3.13/library/datetime.html"
+    },
+    {
+      "id": "time.second",
+      "name": "time.second",
+      "category": "time",
+      "url": "https://docs.python.org/3.13/library/datetime.html"
+    },
+    {
+      "id": "time.strftime",
+      "name": "time.strftime",
+      "category": "time",
+      "url": "https://docs.python.org/3.13/library/datetime.html"
+    },
+    {
+      "id": "time.tzinfo",
+      "name": "time.tzinfo",
+      "category": "time",
+      "url": "https://docs.python.org/3.13/library/datetime.html"
+    },
+    {
+      "id": "time.tzname",
+      "name": "time.tzname",
+      "category": "time",
+      "url": "https://docs.python.org/3.13/library/datetime.html"
+    },
+    {
+      "id": "time.utcoffset",
+      "name": "time.utcoffset",
+      "category": "time",
+      "url": "https://docs.python.org/3.13/library/datetime.html"
+    },
+    {
       "id": "timedelta.days",
       "name": "timedelta.days",
       "category": "timedelta",
@@ -603,6 +603,30 @@
       "id": "timezone.utcoffset",
       "name": "timezone.utcoffset",
       "category": "timezone",
+      "url": "https://docs.python.org/3.13/library/datetime.html"
+    },
+    {
+      "id": "tzinfo.dst",
+      "name": "tzinfo.dst",
+      "category": "tzinfo",
+      "url": "https://docs.python.org/3.13/library/datetime.html"
+    },
+    {
+      "id": "tzinfo.fromutc",
+      "name": "tzinfo.fromutc",
+      "category": "tzinfo",
+      "url": "https://docs.python.org/3.13/library/datetime.html"
+    },
+    {
+      "id": "tzinfo.tzname",
+      "name": "tzinfo.tzname",
+      "category": "tzinfo",
+      "url": "https://docs.python.org/3.13/library/datetime.html"
+    },
+    {
+      "id": "tzinfo.utcoffset",
+      "name": "tzinfo.utcoffset",
+      "category": "tzinfo",
       "url": "https://docs.python.org/3.13/library/datetime.html"
     }
   ],

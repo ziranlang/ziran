@@ -451,6 +451,540 @@
       "url": "https://docs.python.org/3.13/library/pathlib.html"
     },
     {
+      "id": "PosixPath.absolute",
+      "name": "PosixPath.absolute",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.anchor",
+      "name": "PosixPath.anchor",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.as_posix",
+      "name": "PosixPath.as_posix",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.as_uri",
+      "name": "PosixPath.as_uri",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.chmod",
+      "name": "PosixPath.chmod",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.cwd",
+      "name": "PosixPath.cwd",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.drive",
+      "name": "PosixPath.drive",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.exists",
+      "name": "PosixPath.exists",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.expanduser",
+      "name": "PosixPath.expanduser",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.from_uri",
+      "name": "PosixPath.from_uri",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.full_match",
+      "name": "PosixPath.full_match",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.glob",
+      "name": "PosixPath.glob",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.group",
+      "name": "PosixPath.group",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.hardlink_to",
+      "name": "PosixPath.hardlink_to",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.home",
+      "name": "PosixPath.home",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.is_absolute",
+      "name": "PosixPath.is_absolute",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.is_block_device",
+      "name": "PosixPath.is_block_device",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.is_char_device",
+      "name": "PosixPath.is_char_device",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.is_dir",
+      "name": "PosixPath.is_dir",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.is_fifo",
+      "name": "PosixPath.is_fifo",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.is_file",
+      "name": "PosixPath.is_file",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.is_junction",
+      "name": "PosixPath.is_junction",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.is_mount",
+      "name": "PosixPath.is_mount",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.is_relative_to",
+      "name": "PosixPath.is_relative_to",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.is_reserved",
+      "name": "PosixPath.is_reserved",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.is_socket",
+      "name": "PosixPath.is_socket",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.is_symlink",
+      "name": "PosixPath.is_symlink",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.iterdir",
+      "name": "PosixPath.iterdir",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.joinpath",
+      "name": "PosixPath.joinpath",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.lchmod",
+      "name": "PosixPath.lchmod",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.lstat",
+      "name": "PosixPath.lstat",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.match",
+      "name": "PosixPath.match",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.mkdir",
+      "name": "PosixPath.mkdir",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.name",
+      "name": "PosixPath.name",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.open",
+      "name": "PosixPath.open",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.owner",
+      "name": "PosixPath.owner",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.parent",
+      "name": "PosixPath.parent",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.parents",
+      "name": "PosixPath.parents",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.parser",
+      "name": "PosixPath.parser",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.parts",
+      "name": "PosixPath.parts",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.read_bytes",
+      "name": "PosixPath.read_bytes",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.read_text",
+      "name": "PosixPath.read_text",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.readlink",
+      "name": "PosixPath.readlink",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.relative_to",
+      "name": "PosixPath.relative_to",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.rename",
+      "name": "PosixPath.rename",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.replace",
+      "name": "PosixPath.replace",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.resolve",
+      "name": "PosixPath.resolve",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.rglob",
+      "name": "PosixPath.rglob",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.rmdir",
+      "name": "PosixPath.rmdir",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.root",
+      "name": "PosixPath.root",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.samefile",
+      "name": "PosixPath.samefile",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.stat",
+      "name": "PosixPath.stat",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.stem",
+      "name": "PosixPath.stem",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.suffix",
+      "name": "PosixPath.suffix",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.suffixes",
+      "name": "PosixPath.suffixes",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.symlink_to",
+      "name": "PosixPath.symlink_to",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.touch",
+      "name": "PosixPath.touch",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.unlink",
+      "name": "PosixPath.unlink",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.walk",
+      "name": "PosixPath.walk",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.with_name",
+      "name": "PosixPath.with_name",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.with_segments",
+      "name": "PosixPath.with_segments",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.with_stem",
+      "name": "PosixPath.with_stem",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.with_suffix",
+      "name": "PosixPath.with_suffix",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.write_bytes",
+      "name": "PosixPath.write_bytes",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PosixPath.write_text",
+      "name": "PosixPath.write_text",
+      "category": "PosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PurePath.anchor",
+      "name": "PurePath.anchor",
+      "category": "PurePath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PurePath.as_posix",
+      "name": "PurePath.as_posix",
+      "category": "PurePath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PurePath.as_uri",
+      "name": "PurePath.as_uri",
+      "category": "PurePath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PurePath.drive",
+      "name": "PurePath.drive",
+      "category": "PurePath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PurePath.full_match",
+      "name": "PurePath.full_match",
+      "category": "PurePath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PurePath.is_absolute",
+      "name": "PurePath.is_absolute",
+      "category": "PurePath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PurePath.is_relative_to",
+      "name": "PurePath.is_relative_to",
+      "category": "PurePath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PurePath.is_reserved",
+      "name": "PurePath.is_reserved",
+      "category": "PurePath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PurePath.joinpath",
+      "name": "PurePath.joinpath",
+      "category": "PurePath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PurePath.match",
+      "name": "PurePath.match",
+      "category": "PurePath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PurePath.name",
+      "name": "PurePath.name",
+      "category": "PurePath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PurePath.parent",
+      "name": "PurePath.parent",
+      "category": "PurePath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PurePath.parents",
+      "name": "PurePath.parents",
+      "category": "PurePath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PurePath.parser",
+      "name": "PurePath.parser",
+      "category": "PurePath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PurePath.parts",
+      "name": "PurePath.parts",
+      "category": "PurePath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PurePath.relative_to",
+      "name": "PurePath.relative_to",
+      "category": "PurePath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PurePath.root",
+      "name": "PurePath.root",
+      "category": "PurePath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PurePath.stem",
+      "name": "PurePath.stem",
+      "category": "PurePath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PurePath.suffix",
+      "name": "PurePath.suffix",
+      "category": "PurePath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PurePath.suffixes",
+      "name": "PurePath.suffixes",
+      "category": "PurePath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PurePath.with_name",
+      "name": "PurePath.with_name",
+      "category": "PurePath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PurePath.with_segments",
+      "name": "PurePath.with_segments",
+      "category": "PurePath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PurePath.with_stem",
+      "name": "PurePath.with_stem",
+      "category": "PurePath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PurePath.with_suffix",
+      "name": "PurePath.with_suffix",
+      "category": "PurePath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
       "id": "PurePosixPath.anchor",
       "name": "PurePosixPath.anchor",
       "category": "PurePosixPath",
@@ -592,6 +1126,570 @@
       "id": "PurePosixPath.with_suffix",
       "name": "PurePosixPath.with_suffix",
       "category": "PurePosixPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.anchor",
+      "name": "PureWindowsPath.anchor",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.as_posix",
+      "name": "PureWindowsPath.as_posix",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.as_uri",
+      "name": "PureWindowsPath.as_uri",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.drive",
+      "name": "PureWindowsPath.drive",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.full_match",
+      "name": "PureWindowsPath.full_match",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.is_absolute",
+      "name": "PureWindowsPath.is_absolute",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.is_relative_to",
+      "name": "PureWindowsPath.is_relative_to",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.is_reserved",
+      "name": "PureWindowsPath.is_reserved",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.joinpath",
+      "name": "PureWindowsPath.joinpath",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.match",
+      "name": "PureWindowsPath.match",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.name",
+      "name": "PureWindowsPath.name",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.ntpath",
+      "name": "PureWindowsPath.ntpath",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.parent",
+      "name": "PureWindowsPath.parent",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.parents",
+      "name": "PureWindowsPath.parents",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.parser",
+      "name": "PureWindowsPath.parser",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.parts",
+      "name": "PureWindowsPath.parts",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.relative_to",
+      "name": "PureWindowsPath.relative_to",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.root",
+      "name": "PureWindowsPath.root",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.stem",
+      "name": "PureWindowsPath.stem",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.suffix",
+      "name": "PureWindowsPath.suffix",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.suffixes",
+      "name": "PureWindowsPath.suffixes",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.with_name",
+      "name": "PureWindowsPath.with_name",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.with_segments",
+      "name": "PureWindowsPath.with_segments",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.with_stem",
+      "name": "PureWindowsPath.with_stem",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "PureWindowsPath.with_suffix",
+      "name": "PureWindowsPath.with_suffix",
+      "category": "PureWindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "UnsupportedOperation.add_note",
+      "name": "UnsupportedOperation.add_note",
+      "category": "UnsupportedOperation",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "UnsupportedOperation.args",
+      "name": "UnsupportedOperation.args",
+      "category": "UnsupportedOperation",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "UnsupportedOperation.with_traceback",
+      "name": "UnsupportedOperation.with_traceback",
+      "category": "UnsupportedOperation",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.absolute",
+      "name": "WindowsPath.absolute",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.anchor",
+      "name": "WindowsPath.anchor",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.as_posix",
+      "name": "WindowsPath.as_posix",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.as_uri",
+      "name": "WindowsPath.as_uri",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.chmod",
+      "name": "WindowsPath.chmod",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.cwd",
+      "name": "WindowsPath.cwd",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.drive",
+      "name": "WindowsPath.drive",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.exists",
+      "name": "WindowsPath.exists",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.expanduser",
+      "name": "WindowsPath.expanduser",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.from_uri",
+      "name": "WindowsPath.from_uri",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.full_match",
+      "name": "WindowsPath.full_match",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.glob",
+      "name": "WindowsPath.glob",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.group",
+      "name": "WindowsPath.group",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.hardlink_to",
+      "name": "WindowsPath.hardlink_to",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.home",
+      "name": "WindowsPath.home",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.is_absolute",
+      "name": "WindowsPath.is_absolute",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.is_block_device",
+      "name": "WindowsPath.is_block_device",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.is_char_device",
+      "name": "WindowsPath.is_char_device",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.is_dir",
+      "name": "WindowsPath.is_dir",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.is_fifo",
+      "name": "WindowsPath.is_fifo",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.is_file",
+      "name": "WindowsPath.is_file",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.is_junction",
+      "name": "WindowsPath.is_junction",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.is_mount",
+      "name": "WindowsPath.is_mount",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.is_relative_to",
+      "name": "WindowsPath.is_relative_to",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.is_reserved",
+      "name": "WindowsPath.is_reserved",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.is_socket",
+      "name": "WindowsPath.is_socket",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.is_symlink",
+      "name": "WindowsPath.is_symlink",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.iterdir",
+      "name": "WindowsPath.iterdir",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.joinpath",
+      "name": "WindowsPath.joinpath",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.lchmod",
+      "name": "WindowsPath.lchmod",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.lstat",
+      "name": "WindowsPath.lstat",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.match",
+      "name": "WindowsPath.match",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.mkdir",
+      "name": "WindowsPath.mkdir",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.name",
+      "name": "WindowsPath.name",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.ntpath",
+      "name": "WindowsPath.ntpath",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.open",
+      "name": "WindowsPath.open",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.owner",
+      "name": "WindowsPath.owner",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.parent",
+      "name": "WindowsPath.parent",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.parents",
+      "name": "WindowsPath.parents",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.parser",
+      "name": "WindowsPath.parser",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.parts",
+      "name": "WindowsPath.parts",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.read_bytes",
+      "name": "WindowsPath.read_bytes",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.read_text",
+      "name": "WindowsPath.read_text",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.readlink",
+      "name": "WindowsPath.readlink",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.relative_to",
+      "name": "WindowsPath.relative_to",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.rename",
+      "name": "WindowsPath.rename",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.replace",
+      "name": "WindowsPath.replace",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.resolve",
+      "name": "WindowsPath.resolve",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.rglob",
+      "name": "WindowsPath.rglob",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.rmdir",
+      "name": "WindowsPath.rmdir",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.root",
+      "name": "WindowsPath.root",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.samefile",
+      "name": "WindowsPath.samefile",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.stat",
+      "name": "WindowsPath.stat",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.stem",
+      "name": "WindowsPath.stem",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.suffix",
+      "name": "WindowsPath.suffix",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.suffixes",
+      "name": "WindowsPath.suffixes",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.symlink_to",
+      "name": "WindowsPath.symlink_to",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.touch",
+      "name": "WindowsPath.touch",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.unlink",
+      "name": "WindowsPath.unlink",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.walk",
+      "name": "WindowsPath.walk",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.with_name",
+      "name": "WindowsPath.with_name",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.with_segments",
+      "name": "WindowsPath.with_segments",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.with_stem",
+      "name": "WindowsPath.with_stem",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.with_suffix",
+      "name": "WindowsPath.with_suffix",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.write_bytes",
+      "name": "WindowsPath.write_bytes",
+      "category": "WindowsPath",
+      "url": "https://docs.python.org/3.13/library/pathlib.html"
+    },
+    {
+      "id": "WindowsPath.write_text",
+      "name": "WindowsPath.write_text",
+      "category": "WindowsPath",
       "url": "https://docs.python.org/3.13/library/pathlib.html"
     },
     {

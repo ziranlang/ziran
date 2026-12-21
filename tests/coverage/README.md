@@ -83,8 +83,9 @@ examples separately to check layout, platform styling and input on a phone.
 `npm run coverage:python` uses CPython 3.13, Tk 8.6, Xvfb, xauth, NumPy,
 Requests, Pillow and PyYAML. Regenerate the [inventory](python/inventory.json)
 with `python3 -I -S tests/coverage/python/refresh.py` under CPython 3.13.5.
-It includes the abstract grammar, public builtins without site additions,
-`sys.stdlib_module_names`, Tkinter and ttk `__all__` exports and four package
+It includes the abstract grammar, public builtins and their members including standard site helpers,
+`sys.stdlib_module_names`, the exports and class members of the pinned module
+list in `python/refresh.py`, Tkinter and ttk `__all__` exports and four package
 examples. Each name list is hashed in sorted order with one line per name.
 The runner validates declared targets against the AST and compares exact
 stdout with CPython. Tk programs use the Linux host in separate private Xvfb
@@ -104,7 +105,10 @@ python3 scripts/site_coverage.py update --report /tmp/python-report.json
 [Java SE 21 Language Specification](https://docs.oracle.com/javase/specs/jls/se21/html/index.html).
 Chapters 1, 2 and 19 cover introductory material, grammar notation and the
 collected grammar. Run `python3 tests/coverage/java/refresh.py` to regenerate the
-inventory from the pinned table of contents. The suite uses the saved inventory
+inventory from the pinned table of contents and OpenJDK 21.0.13.1+2-1-deb13u1-Debian.
+`PublicApi.java` lists unqualified exported packages, their visible types and
+public or protected fields, constructors and methods. It hashes sorted signatures
+and counts overloads separately without initializing the classes. The suite uses the saved inventory
 offline.
 
 The runner freezes the compiler, interpreters, native headers and runtime inputs
@@ -129,7 +133,7 @@ Linux x86-64 release. It needs a C compiler and the X11 development library for
 linking the upstream archive. The reference runs in a private `xvfb-run` display. Set
 `RAYLIB_ARCHIVE` to a local copy of the release tarball to run offline. The
 runner verifies the archive and header digests and checks all 619 public
-function declarations against the saved inventory. Each offscreen case must
+function declarations plus public types, fields and constants against the saved inventory. Each offscreen case must
 agree on ZX, portable JavaScript, packaged Chromium and the emitted native
 executable. The runner compares application images byte for byte before browser
 execution.
@@ -374,7 +378,7 @@ For graphics, the upstream package runs offline in headless Chromium. Put
 `chromium` on `PATH` or set `CHROMIUM` to its executable. All Ziran observations
 come from the shared C module. C, Lua and JavaScript clients also import the
 compiled `three.zx` to submit the same indexed triangle as the typed client.
-The denominator includes every named export, including constants. Each pass
+The denominator includes named exports, constants, static and prototype members, and public fields assigned by constructors. Each pass
 covers the specific observations in that case. The suite does not measure
 pixel fidelity, full class behavior or add-ons. Refresh the inventory with
 `node --experimental-transform-types tests/coverage/three/inventory.ts`.
@@ -397,18 +401,23 @@ unresolved, never a Ziran failure or pass. Such files stay untested in the
 inventory. A file may complete without reaching an assertion. It passes when
 the reference and all three backends complete with that same zero count.
 
-The denominator is **6,633 eligible Test262 files**, not ECMAScript features.
-The pinned archive contains 54,293 JavaScript files: 47,660 are excluded by the
-shared adapter's size, directory, metadata or harness rules. Exclusion counts,
-unsampled files, seed, limit, failures and unresolved references remain in the
-report. These are strict function-body tests; arbitrary scripts, full module
-semantics and excluded Test262 modes are outside this measurement. The profile
+The denominator includes **all 54,293 pinned Test262 files** and **13,268
+ESNext and DOM entries**. Of the files, 6,633 are eligible for strict SameValue
+execution. The remaining 47,660 retain searchable rows with no passing credit.
+File assertions never cover a global API implicitly. JavaScript and TypeScript
+share `library/` IDs, including `library/console` and its 20 declared methods.
+Each language requires its own runtime evidence for those IDs. A type-only
+success is visible in the evidence and leaves an API Untested. A failed case
+marks its row Failing. A row with unresolved cases and no failures stays Untested.
+
+The profile
 does not establish ECMAScript conformance. Reference polyfills for declared
 `Math.sumPrecise`, `iterator-includes` and `iterator-chunking` tests are labeled `reference: "core-js"`
 and never execute inside Ziran. Results whose count came from another engine
 are labeled `reference: "jsc"` or `reference: "engine262"`.
 
-`python3 tests/coverage/javascript/refresh.py` rebuilds the entire eligible
+Run `node tests/coverage/typescript/refresh.ts` first. Then
+`python3 tests/coverage/javascript/refresh.py` rebuilds the full
 inventory using the existing SHA-256-verified archive and source pins in
 `conformance/sources.json`. Upstream test source stays in the external cache;
 the inventory retains case IDs and links, not copied tests.
@@ -443,12 +452,12 @@ uploads reports to Gitea; it does not update the saved page by itself.
 ## CUI binding
 
 `npm run coverage:cui` checks the hash and public function list of the pinned
-`modules/cui/cui.ts` entry. It builds `cui/console.tsx` with the Ziran web
+`modules/cui/cui.c` entry. It builds `cui/console.tsx` with the Ziran web
 toolchain and Emscripten. Each case loads a fresh document in headless Chromium.
 Cases check the rendered pixels, layout, accessibility roles and names, control
 values and actions, focus, and text edits. A second surface displays the length
-of the text received by the application. The denominator is the Ziran API,
-excluding the type-only `Surface` interface and unbound upstream C functions.
+of the text received by the application. The denominator includes the Ziran API and upstream C functions, macros, types, fields and constants.
+Refresh the pinned headers with `python3 tests/coverage/cui/refresh.py`.
 When changing the binding, update `cui/inventory.json` with its commit, digest
 and export links, and add behavior cases for new functions.
 
@@ -465,10 +474,10 @@ Compile failures and mismatches appear in the report. Browser counts include
 only cases that compiled. Native UI behavior and full visual parity are outside
 these measurements.
 
-`node tests/coverage/components/refresh.ts` extracts the stable production
+`node tests/coverage/components/refresh.ts` extracts the public production
 exports of [React 19.3.1](https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js)
-and the PascalCase default re-exports of the [Material UI 9.6.0 entry](https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs).
-The inventories record excluded internal, unstable and version exports.
+and the exports of the [Material UI 9.6.0 entry](https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs).
+The inventories include unstable public names, version metadata and React component and Children members.
 Each suite verifies its installed entry's hash and package version. The lockfile
 pins the renderer, styling dependencies and bundler. Ziran apps use the C99
 implementations in `modules/react` and `modules/mui/material`.
@@ -480,20 +489,21 @@ implementations in `modules/react` and `modules/mui/material`.
   `html/chapters.json` preserves the multipage names in existing case IDs.
   The conforming index supplies elements, attributes and event handlers; the
   contents index keeps parsing, forms, navigation, storage, workers and other
-  specification sections in the matrix. Obsolete authoring elements are excluded
-  by WHATWG's conforming index. The obsolete-features chapter is not a target.
+  specification sections in the matrix, including the obsolete-features chapter.
+  Definition anchors supply DOM interfaces, members, events and dictionaries.
 - CSS uses [W3C Webref 8.8.2](https://cdn.jsdelivr.net/npm/@webref/css@8.8.2/css.json).
   The consolidated format includes properties, selectors,
   functions, at-rules, descriptors and value types. It uses the latest definition
   in each specification series, including drafts. Prefixed compatibility
   features, explicit legacy aliases and superseded `clip` / `page-break-*`
-  properties are recorded with reasons under `excluded`, outside the target.
+  properties all count in the denominator.
 - TypeScript uses the [7.0.2 AST schema](https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/ast/kind_generated.go)
   and [ESNext declarations](https://github.com/microsoft/TypeScript/tree/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs),
   including their transitive base declarations. Base declarations remain part of
   modern JavaScript; their historical filenames do not select an old target.
   JSDoc/trivia and synthetic compiler markers are outside the source syntax
-  inventory; declarations marked deprecated are recorded separately.
+  inventory. Deprecated declarations, symbol keys, DOM declarations and the full
+  pinned TypeScript conformance file list count in the denominator.
   Fixtures use strict checking, ESNext, ESM and bundler resolution. No older
   target, CommonJS or deprecated compiler options are used by the oracle.
   The emitted reference programs run in the same version-checked Node as
@@ -510,15 +520,15 @@ implementations in `modules/react` and `modules/mui/material`.
   of chapter 2, every alternative of the complete grammar in chapter 8, every
   metamethod, and every standard library function, table and variable in
   chapter 5. The C API, the auxiliary library and the standalone interpreter's
-  options are recorded under `excluded`. LuaJIT extensions such as `goto` and
-  `bit` are outside this target.
+  options are recorded under `excluded`. The pinned LuaJIT 2.1.1737090214 shared library supplies the global
+  and standard library tables including `bit`, `jit` and `ffi`.
 
 - C: **C99 TC3**, Ziran's documented portable C target, from the
   [WG14 N1256 consolidated draft](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf).
   The inventory contains every leaf section in clauses 5 (environment),
   6 (language) and 7 (library), including unsupported libraries and future
-  directions. It is a section inventory, not every normative assertion or each
-  overload of a library function. Annexes are outside this section baseline.
+  directions. Annex B supplies separate function, type, constant and macro entries,
+  including precision variants and the type-generic math macros.
   Refreshing it also requires Poppler's `pdftotext`.
 
 Each `inventory.json` pins the version, primary source and SHA-256. The HTML digest

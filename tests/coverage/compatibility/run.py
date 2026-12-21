@@ -39,7 +39,9 @@ def exports(name):
             continue
         version = entry["version"]
         implemented = public_exports(package)
-        for symbol in entry["exports"]:
+        for symbol in [*entry["exports"], *entry["excluded"]]:
+            if symbol.startswith("__"):
+                continue
             bucket = exposed if symbol in implemented else missing
             bucket.append(f"{package}.{symbol}")
     return dict(

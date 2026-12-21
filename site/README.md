@@ -52,7 +52,7 @@ first paint. The site theme and exported Material UI theme are independent.
   The overview measures compatibility surfaces;
   the separate module inventory lists shared C99 implementations. Keep React,
   React Native and React DOM together. Show the pass rate and Passed, Failing and Untested counts. The
-  TypeScript card measures diagnostic matches. React Native and React DOM
+  TypeScript card counts syntax, declarations and conformance files. React Native and React DOM
   measure C99 exports. Select either card for the names. Related checks belong
   in the individual reports. Keep overlapping samples out of inventory totals.
 - The Python card opens the [Python 3.13 compatibility report](coverage/python.html).
@@ -106,7 +106,7 @@ first paint. The site theme and exported Material UI theme are independent.
   image through the ZX interpreter and native compiler. The report includes
   the validated source and artifact hashes used for that run.
 
-      npm run coverage:three -- --require-complete --output /tmp/ziran-three.json
+      npm run coverage:three -- --output /tmp/ziran-three.json
       python3 scripts/site_coverage.py update --report /tmp/ziran-three.json
       node_modules/.bin/prettier --write site/coverage.html site/coverage/three.html
 
@@ -131,11 +131,10 @@ first paint. The site theme and exported Material UI theme are independent.
   compares all three languages with xterm.js in Node and headless Chromium.
 
   For JavaScript, use `npm run coverage:javascript -- --limit 6633 --seed 262`
-  to measure the entire pinned inventory. This runs the
+  to measure every file eligible for the strict adapter. This runs the
   selected Test262 files on the C ZX interpreter, native executable and portable
-  interpreter. The denominator is eligible Test262 files, not ECMAScript
-  features; excluded files, unsampled cases and unresolved references remain
-  explicit. JavaScript reports embed source hashes validated around artifact
+  interpreter. All pinned Test262 files and global API entries count. Files outside
+  the adapter, unsampled cases and unresolved references stay untested. JavaScript reports embed source hashes validated around artifact
   freeze, plus unchanged tool/runtime/header hashes, so subsequent checkout
   edits do not invalidate that measured snapshot. See [the coverage workflow](../tests/coverage/README.md#javascript--test262).
   For React and Material UI, use `react` and `mui` with `coverage:react` and
@@ -161,7 +160,7 @@ first paint. The site theme and exported Material UI theme are independent.
   preview and source panel. `site/assets/mui-preview.css` supplies the shared
   preview styles. The downloadable stylesheet includes the selected theme.
 - `/cui` covers the public CUI functions in `tests/coverage/cui/inventory.json`.
-  `scripts/site_cui.py` checks the inventory against `modules/cui/cui.ts` and
+  `scripts/site_cui.py` checks the inventory against `modules/cui/cui.c` and
   the example assignments in `scripts/cui/functions.json`. Each exported function
   in `examples/cui-gallery/examples.tsx` supplies both a live view and the source
   you can copy or download. `/cui/playground` combines them in a sampling console.

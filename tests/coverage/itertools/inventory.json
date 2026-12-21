@@ -139,6 +139,12 @@
       "url": "https://docs.python.org/3.13/library/itertools.html"
     },
     {
+      "id": "chain.from_iterable",
+      "name": "chain.from_iterable",
+      "category": "chain",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
       "id": "functools.WRAPPER_ASSIGNMENTS",
       "name": "functools.WRAPPER_ASSIGNMENTS",
       "category": "functools",
@@ -220,6 +226,30 @@
       "id": "functools.wraps",
       "name": "functools.wraps",
       "category": "functools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "functools.partial.args",
+      "name": "functools.partial.args",
+      "category": "functools.partial",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "functools.partial.func",
+      "name": "functools.partial.func",
+      "category": "functools.partial",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "functools.partial.keywords",
+      "name": "functools.partial.keywords",
+      "category": "functools.partial",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "functools.singledispatchmethod.register",
+      "name": "functools.singledispatchmethod.register",
+      "category": "functools.singledispatchmethod",
       "url": "https://docs.python.org/3.13/library/itertools.html"
     }
   ],

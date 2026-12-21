@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -164,6 +165,16 @@ const features = [
 if (new Set(features.map((feature) => feature.id)).size !== features.length) {
   throw Error("Duplicate Lua inventory feature");
 }
+const jit = JSON.parse(
+  execFileSync("python3", [path.join(here, "luajit.py")], { encoding: "utf8" })
+);
+const known = new Set(features.map((f) => f.id));
+for (const name of jit.names) {
+  const id = `library/${name}`;
+  if (!known.has(id)) {
+    features.push({ id, name, category: "LuaJIT", url: jit.source.url });
+  }
+}
 const inventory = {
   $schema: "../inventory.schema.json",
   suite: "lua",
@@ -188,7 +199,8 @@ const inventory = {
       url: testsUrl,
       sha256: sha256(await fetchBytes(testsUrl)),
       license
-    }
+    },
+    jit.source
   ],
   features,
   excluded: libraries.excluded

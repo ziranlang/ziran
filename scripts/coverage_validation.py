@@ -42,12 +42,98 @@ def backend_table(suite, names, heading, label, count):
             f'<thead><tr><th scope="col">{heading}</th>{headers}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>')
 
 
+def feature_status(name, key, cases):
+    states = {row['status'] for row in cases}
+    if 'fail' in states:
+        return 'fail'
+    if states != {'pass'}:
+        return 'untested'
+    if name == 'typescript' and key.startswith('library/') and not any(
+            row.get('backends', {}).get('zx') == 'pass' for row in cases):
+        return 'untested'
+    return 'pass'
+
+
+def validate_inventory(suite, inventory):
+    name = suite['name']
+    features = suite['features']
+    ids = {f['id'] for f in features}
+    if (len(ids) != len(features) or ids != {f['id'] for f in inventory['features']}
+            or len(features) != len(inventory['features']) or suite['sources'] != inventory['sources']
+            or suite['summary']['features'] != len(features)):
+        raise ValueError(f'{name}: incomplete inventory')
+    observed = defaultdict(list)
+    for row in suite['results']:
+        if row['feature'] not in ids:
+            raise ValueError(f'{name}: unmapped observation')
+        observed[row['feature']].append(row)
+    for feature in features:
+        cases = observed[feature['id']]
+        if (feature['status'] != feature_status(name, feature['id'], cases)
+                or feature['cases'] != [r['id'] for r in cases]):
+            raise ValueError(f'{name}: inconsistent feature {feature["id"]}')
+
+
+def expand_inventory(suite):
+    """Carry saved observations forward only across additive, same-version changes."""
+    path = ROOT / 'tests/coverage' / suite['name'] / 'inventory.json'
+    if not path.is_file():
+        return
+    inventory = json.loads(path.read_text())
+    old = {f['id']: f for f in suite['features']}
+    current = inventory['features']
+    ids = {f['id'] for f in current}
+    if len(ids) != len(current) or len(old) != len(suite['features']):
+        raise ValueError(f"{suite['name']}: duplicate inventory IDs")
+    if inventory['sources'][0]['version'] != suite['sources'][0]['version']:
+        # Preserve the earlier run as evidence, but never award its observations
+        # to a different upstream version (even when names are identical).
+        suite['previous_inventory'] = {key: suite[key] for key in
+            ('sources', 'inventory_version', 'results', 'features', 'summary', 'categories', 'excluded')}
+        suite.update(inventory_version=inventory['sources'][0]['version'], results=[],
+                     summary=dict(cases=0, passed=0, failed=0, backends={}, case_pass_percent=0))
+        old = {}
+    if not old.keys() <= ids:
+        raise ValueError(f"{suite['name']}: removed inventory entries require a new measurement")
+    if len(old) == len(current):
+        validate_inventory(suite, inventory)
+        return
+    observed = defaultdict(list)
+    for result in suite['results']:
+        observed[result['feature']].append(result)
+    features = []
+    categories = defaultdict(Counter)
+    for row in current:
+        cases = observed[row['id']]
+        feature = dict(row, cases=[r['id'] for r in cases],
+                       status=feature_status(suite['name'], row['id'], cases))
+        features.append(feature)
+        categories[row['category']][feature['status']] += 1
+    suite.update(features=features, sources=inventory['sources'], excluded=inventory['excluded'])
+    suite['categories'] = {}
+    for key, counts in categories.items():
+        total = sum(counts.values())
+        tested = total - counts['untested']
+        suite['categories'][key] = dict(total=total, tested=tested, passing=counts['pass'],
+            failing=counts['fail'], untested=counts['untested'], tested_percent=round(100 * tested / total, 2))
+    total = len(features)
+    tested = sum(f['status'] != 'untested' for f in features)
+    if 'recognition' in suite:
+        recognized = suite['recognition']['recognized']
+        properties = suite['categories']['properties']['total']
+        suite['recognition'].update(total=properties, percent=round(100 * recognized / properties, 2))
+    suite['summary'].update(features=total, tested_features=tested, untested_features=total-tested,
+                            tested_feature_percent=round(100 * tested / total, 2), inventory_complete=all(f['status'] == 'pass' for f in features), backends=backends(suite))
+
+
 def corpus_counts(suite):
     sample = suite['sampling']
-    eligible = len(suite['features'])
+    files = [f for f in suite['features'] if f['id'].startswith('test/')]
+    eligible = sum(f['category'] != 'Outside adapter' for f in files)
     excluded = sum(item['count'] for item in suite['excluded'])
     if (sample['eligible'] != eligible or sample['excluded_files'] != excluded
-            or sample['selected'] != len(suite['results'])
+            or len(files) != eligible + excluded
+            or sample['selected'] != len({r['feature'] for r in suite['results'] if r['feature'].startswith('test/')})
             or sample['selected'] != min(sample['limit'], eligible)):
         raise ValueError('Inconsistent Test262 sample or exclusion counts')
     return eligible, excluded
@@ -75,6 +161,9 @@ def validate_scores(suite):
         states = set(targets.values())
         negative = name == 'typescript' and targets == {'reference': 'reject', 'ziran': 'reject'}
         required = {'zx', 'native', 'portable'}
+        if name in {'javascript', 'typescript'} and row['id'].startswith('console/') and (
+                row['feature'] == 'library/console' or row['feature'].startswith('library/console.')):
+            required = {'zx'}
         if name in {'java', 'python'}:
             required.add('compile')
         if name == 'python' and 'portable' not in targets:
@@ -91,9 +180,7 @@ def validate_scores(suite):
     categories = defaultdict(Counter)
     for feature in features:
         members = cases[feature['id']]
-        states = {row['status'] for row in members}
-        status = ('untested' if not states - {'unresolved'} else
-                  'pass' if states == {'pass'} else 'fail')
+        status = feature_status(name, feature['id'], members)
         if feature['status'] != status or feature['cases'] != [r['id'] for r in members]:
             raise ValueError(f'{name}: inconsistent feature {feature["id"]}')
         categories[feature['category']][status] += 1
@@ -129,9 +216,15 @@ def validate(report, suite, baseline, current):
         raise ValueError(f'{name}: missing frozen artifacts')
     if name in FRONTENDS:
         validate_scores(suite)
+    elif (ROOT / 'tests/coverage' / name / 'inventory.json').is_file():
+        inventory = json.loads((ROOT / 'tests/coverage' / name / 'inventory.json').read_text())
+        validate_inventory(suite, inventory)
+
 
 
 def provenance(suite, measured):
+    if suite.get('previous_inventory'):
+        return '<p>Inventory only. The saved run used an earlier upstream version and receives no credit.</p>'
     commit = measured['commit']
     inputs = measured.get('inputs', [])
 
@@ -164,8 +257,8 @@ def provenance(suite, measured):
         eligible, excluded = corpus_counts(suite)
         total = eligible + excluded
         scope = (f'<p><strong>Test262 · {total:,} JavaScript files</strong><br>'
-                 f'{excluded:,} of {total:,} excluded · {eligible:,} eligible for strict SameValue checks · '
-                 f'{suite["sampling"]["selected"]:,} selected. The chart covers eligible files only.</p>')
+                 f'{excluded:,} of {total:,} outside the adapter · {eligible:,} eligible for strict SameValue checks · '
+                 f'{suite["sampling"]["selected"]:,} selected. All files and API entries count.</p>')
     if suite['name'] == 'typescript':
         scope = '<p>The <a href="/coverage/behavior">diagnostic chart</a> uses a separate saved run.</p>'
     return (f'<p><strong>{status}</strong> · {escape(measured["generated_at"][:10])} · '
@@ -195,3 +288,6 @@ def validate_publication(report):
                 # The live Lua runner has no artifact freeze. Only its
                 # behavior scores can be checked against the clean publish tree.
                 validate_scores(suite)
+        else:
+            inventory = json.loads((ROOT / 'tests/coverage' / name / 'inventory.json').read_text())
+            validate_inventory(suite, inventory)

@@ -4,6 +4,7 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
+import subprocess
 from urllib.parse import urljoin
 from urllib.request import urlopen
 
@@ -47,6 +48,20 @@ class Contents(HTMLParser):
                                           category=self.chapters[chapter], url=urljoin(URL, href))
 
 
+def public_api(inventory):
+    data = subprocess.check_output(['java', '-Xmx384m', '--add-modules', 'ALL-SYSTEM',
+                                    str(Path(__file__).with_name('PublicApi.java'))])
+    url = 'https://docs.oracle.com/en/java/javase/21/docs/api/'
+    inventory['sources'].append(dict(name='OpenJDK exported API signatures',
+        version='21.0.13.1+2-1-deb13u1-Debian', url=url, sha256=hashlib.sha256(data).hexdigest(),
+        license='GPL-2.0 with Classpath Exception'))
+    for line in data.decode().splitlines():
+        module, owner, member = line.split('\t')
+        name = owner.replace('$', '.') + ('.' + member.replace('$', '.') if member else '')
+        inventory['features'].append(dict(id='jdk/' + name, name=name, category='JDK ' + module,
+            url=url + module + '/' + owner.replace('.', '/').replace('$', '.') + '.html'))
+
+
 def main():
     with urlopen(URL, timeout=45) as response:
         data = response.read()
@@ -66,8 +81,9 @@ def main():
                  'sources': [dict(name='The Java Language Specification', version='Java SE 21',
                                   url=URL, sha256=SHA, license='Oracle JLS section titles and identifiers')],
                  'features': leaves, 'excluded': excluded}
+    public_api(inventory)
     Path(__file__).with_name('inventory.json').write_text(json.dumps(inventory, indent=2, ensure_ascii=False) + '\n')
-    print(f'Java SE 21 · {len(leaves)} leaf sections across chapters 3–18')
+    print(f'Java SE 21 · {len(leaves)} sections and API entries')
 
 
 if __name__ == '__main__':

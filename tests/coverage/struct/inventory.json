@@ -109,6 +109,24 @@
       "url": "https://docs.python.org/3.13/library/struct.html"
     },
     {
+      "id": "error.add_note",
+      "name": "error.add_note",
+      "category": "error",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "error.args",
+      "name": "error.args",
+      "category": "error",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "error.with_traceback",
+      "name": "error.with_traceback",
+      "category": "error",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
       "id": "base64.a85decode",
       "name": "base64.a85decode",
       "category": "base64",

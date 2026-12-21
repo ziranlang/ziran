@@ -25,6 +25,33 @@ def verify(file, expected):
             raise ValueError(f'Unexpected SHA-256 for {file}')
 
 
+def header_members(header, url):
+    # Stop before embedded implementations. Include the constants clients use
+    # to configure a call as distinct entries from the callable itself.
+    text = header.read_text().split('#if defined(RAYGUI_IMPLEMENTATION)', 1)[0]
+    text = re.sub(r'/\*.*?\*/|//[^\n]*', '', text, flags=re.S)
+    members = {}
+
+    def add(category, name):
+        members[name] = dict(id='header/' + name, category=category, name=name, url=url)
+
+    for kind, body, owner in re.findall(r'typedef\s+(enum|struct)\s*\w*\s*\{([^{}]*)\}\s*(\w+)\s*;', text):
+        add('Types', owner)
+        if kind == 'enum':
+            for entry in body.split(','):
+                if match := re.match(r'\s*([A-Za-z_]\w*)', entry):
+                    add('Enum values', match[1])
+        else:
+            for field in body.split(';'):
+                for part in field.split(','):
+                    if match := re.search(r'(\w+)\s*(?:\[[^]]*\])?\s*$', part):
+                        add('Fields', owner + '.' + match[1])
+    for name in re.findall(r'^#define\s+([A-Z][A-Z_0-9]+)[ \t]+\S+', text, re.M):
+        if not name.startswith(('RAYGUI_', 'RL_', 'RAYLIB_')):
+            add('Macros', name)
+    return list(members.values())
+
+
 def inventory(header):
     features = []
     category = None
@@ -43,7 +70,7 @@ def inventory(header):
             dict(name='raylib Linux x86-64', version=VERSION, url=ARCHIVE,
                  sha256=ARCHIVE_SHA, license='Zlib'),
         ],
-        'features': features, 'excluded': []
+        'features': features + header_members(header, HEADER), 'excluded': []
     }
 
 
@@ -97,7 +124,7 @@ def main():
                 features.append(dict(id=name, category=group, name=name, url=f'{url}#L{line}'))
         if len(features) != 61 or len({row['id'] for row in features}) != len(features):
             raise ValueError('Incomplete or duplicate raygui inventory')
-        expected.update(suite='raygui', features=features)
+        expected.update(suite='raygui', features=features + header_members(gui, url))
         expected['sources'].insert(0, dict(name='raygui.h', version='5.0', url=url, sha256=digest, license='Zlib'))
     pinned = suite / 'inventory.json'
     if args.refresh:

@@ -13,6 +13,12 @@
   ],
   "features": [
     {
+      "id": "atrules/@-webkit-keyframes",
+      "category": "atrules",
+      "name": "@-webkit-keyframes",
+      "url": "https://compat.spec.whatwg.org/#at-ruledef--webkit-keyframes"
+    },
+    {
       "id": "atrules/@annotation for @font-feature-values",
       "category": "atrules",
       "name": "@annotation",
@@ -1136,6 +1142,12 @@
       "name": "types",
       "url": "https://drafts.csswg.org/css-view-transitions-2/#descdef-view-transition-types",
       "syntax": "none | <view-transition-type>+"
+    },
+    {
+      "id": "functions/-webkit-image-set()",
+      "category": "functions",
+      "name": "-webkit-image-set()",
+      "url": "https://drafts.csswg.org/css-images-4/#funcdef--webkit-image-set"
     },
     {
       "id": "functions/abs()",
@@ -2329,6 +2341,491 @@
       "syntax": "xywh( <length-percentage>{2} <length-percentage [0,∞]>{2} [ round <'border-radius'> ]? )"
     },
     {
+      "id": "properties/-webkit-align-content",
+      "category": "properties",
+      "name": "-webkit-align-content",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-align-content",
+      "syntax": "normal | <baseline-position> | <content-distribution> | <overflow-position>? <content-position>"
+    },
+    {
+      "id": "properties/-webkit-align-items",
+      "category": "properties",
+      "name": "-webkit-align-items",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-align-items",
+      "syntax": "normal | stretch | <baseline-position> | <overflow-position>? <self-position> | anchor-origin"
+    },
+    {
+      "id": "properties/-webkit-align-self",
+      "category": "properties",
+      "name": "-webkit-align-self",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-align-self",
+      "syntax": "auto | <overflow-position>? [ normal | <self-position> ]| stretch | <baseline-position> | anchor-origin | anchor-center"
+    },
+    {
+      "id": "properties/-webkit-animation",
+      "category": "properties",
+      "name": "-webkit-animation",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-animation",
+      "syntax": "<single-animation>#"
+    },
+    {
+      "id": "properties/-webkit-animation-delay",
+      "category": "properties",
+      "name": "-webkit-animation-delay",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-animation-delay",
+      "syntax": "<time>#"
+    },
+    {
+      "id": "properties/-webkit-animation-direction",
+      "category": "properties",
+      "name": "-webkit-animation-direction",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-animation-direction",
+      "syntax": "<single-animation-direction>#"
+    },
+    {
+      "id": "properties/-webkit-animation-duration",
+      "category": "properties",
+      "name": "-webkit-animation-duration",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-animation-duration",
+      "syntax": "<time [0s,∞]>#"
+    },
+    {
+      "id": "properties/-webkit-animation-fill-mode",
+      "category": "properties",
+      "name": "-webkit-animation-fill-mode",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-animation-fill-mode",
+      "syntax": "<single-animation-fill-mode>#"
+    },
+    {
+      "id": "properties/-webkit-animation-iteration-count",
+      "category": "properties",
+      "name": "-webkit-animation-iteration-count",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-animation-iteration-count",
+      "syntax": "<single-animation-iteration-count>#"
+    },
+    {
+      "id": "properties/-webkit-animation-name",
+      "category": "properties",
+      "name": "-webkit-animation-name",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-animation-name",
+      "syntax": "[ none | <keyframes-name> ]#"
+    },
+    {
+      "id": "properties/-webkit-animation-play-state",
+      "category": "properties",
+      "name": "-webkit-animation-play-state",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-animation-play-state",
+      "syntax": "<single-animation-play-state>#"
+    },
+    {
+      "id": "properties/-webkit-animation-timing-function",
+      "category": "properties",
+      "name": "-webkit-animation-timing-function",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-animation-timing-function",
+      "syntax": "<easing-function>#"
+    },
+    {
+      "id": "properties/-webkit-appearance",
+      "category": "properties",
+      "name": "-webkit-appearance",
+      "url": "https://drafts.csswg.org/css-ui-4/#propdef--webkit-appearance",
+      "syntax": "none | auto | base | base-select | <compat-auto> | <compat-special>"
+    },
+    {
+      "id": "properties/-webkit-backface-visibility",
+      "category": "properties",
+      "name": "-webkit-backface-visibility",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-backface-visibility",
+      "syntax": "visible | hidden"
+    },
+    {
+      "id": "properties/-webkit-background-clip",
+      "category": "properties",
+      "name": "-webkit-background-clip",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-background-clip",
+      "syntax": "<visual-box>#"
+    },
+    {
+      "id": "properties/-webkit-background-origin",
+      "category": "properties",
+      "name": "-webkit-background-origin",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-background-origin",
+      "syntax": "<visual-box>#"
+    },
+    {
+      "id": "properties/-webkit-background-size",
+      "category": "properties",
+      "name": "-webkit-background-size",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-background-size",
+      "syntax": "<bg-size>#"
+    },
+    {
+      "id": "properties/-webkit-border-bottom-left-radius",
+      "category": "properties",
+      "name": "-webkit-border-bottom-left-radius",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-border-bottom-left-radius",
+      "syntax": "<border-radius>"
+    },
+    {
+      "id": "properties/-webkit-border-bottom-right-radius",
+      "category": "properties",
+      "name": "-webkit-border-bottom-right-radius",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-border-bottom-right-radius",
+      "syntax": "<border-radius>"
+    },
+    {
+      "id": "properties/-webkit-border-radius",
+      "category": "properties",
+      "name": "-webkit-border-radius",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-border-radius",
+      "syntax": "<length-percentage [0,∞]>{1,4} [ / <length-percentage [0,∞]>{1,4} ]?"
+    },
+    {
+      "id": "properties/-webkit-border-top-left-radius",
+      "category": "properties",
+      "name": "-webkit-border-top-left-radius",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-border-top-left-radius",
+      "syntax": "<border-radius>"
+    },
+    {
+      "id": "properties/-webkit-border-top-right-radius",
+      "category": "properties",
+      "name": "-webkit-border-top-right-radius",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-border-top-right-radius",
+      "syntax": "<border-radius>"
+    },
+    {
+      "id": "properties/-webkit-box-align",
+      "category": "properties",
+      "name": "-webkit-box-align",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-box-align"
+    },
+    {
+      "id": "properties/-webkit-box-flex",
+      "category": "properties",
+      "name": "-webkit-box-flex",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-box-flex"
+    },
+    {
+      "id": "properties/-webkit-box-ordinal-group",
+      "category": "properties",
+      "name": "-webkit-box-ordinal-group",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-box-ordinal-group"
+    },
+    {
+      "id": "properties/-webkit-box-orient",
+      "category": "properties",
+      "name": "-webkit-box-orient",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-box-orient"
+    },
+    {
+      "id": "properties/-webkit-box-pack",
+      "category": "properties",
+      "name": "-webkit-box-pack",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-box-pack"
+    },
+    {
+      "id": "properties/-webkit-box-shadow",
+      "category": "properties",
+      "name": "-webkit-box-shadow",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-box-shadow",
+      "syntax": "<spread-shadow>#"
+    },
+    {
+      "id": "properties/-webkit-box-sizing",
+      "category": "properties",
+      "name": "-webkit-box-sizing",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-box-sizing",
+      "syntax": "content-box | border-box"
+    },
+    {
+      "id": "properties/-webkit-filter",
+      "category": "properties",
+      "name": "-webkit-filter",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-filter",
+      "syntax": "none | <filter-value-list>"
+    },
+    {
+      "id": "properties/-webkit-flex",
+      "category": "properties",
+      "name": "-webkit-flex",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-flex-propdef",
+      "syntax": "none | [ <'flex-grow'> <'flex-shrink'>? || <'flex-basis'> ]"
+    },
+    {
+      "id": "properties/-webkit-flex-basis",
+      "category": "properties",
+      "name": "-webkit-flex-basis",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-flex-basis",
+      "syntax": "content | <'width'>"
+    },
+    {
+      "id": "properties/-webkit-flex-direction",
+      "category": "properties",
+      "name": "-webkit-flex-direction",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-flex-direction",
+      "syntax": "row | row-reverse | column | column-reverse"
+    },
+    {
+      "id": "properties/-webkit-flex-flow",
+      "category": "properties",
+      "name": "-webkit-flex-flow",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-flex-flow",
+      "syntax": "<'flex-direction'> || <'flex-wrap'>"
+    },
+    {
+      "id": "properties/-webkit-flex-grow",
+      "category": "properties",
+      "name": "-webkit-flex-grow",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-flex-grow",
+      "syntax": "<number [0,∞]>"
+    },
+    {
+      "id": "properties/-webkit-flex-shrink",
+      "category": "properties",
+      "name": "-webkit-flex-shrink",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-flex-shrink",
+      "syntax": "<number [0,∞]>"
+    },
+    {
+      "id": "properties/-webkit-flex-wrap",
+      "category": "properties",
+      "name": "-webkit-flex-wrap",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-flex-wrap",
+      "syntax": "nowrap | [ wrap | wrap-reverse ] || balance"
+    },
+    {
+      "id": "properties/-webkit-justify-content",
+      "category": "properties",
+      "name": "-webkit-justify-content",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-justify-content",
+      "syntax": "normal | <content-distribution> | <overflow-position>? [ <content-position> | left | right ]"
+    },
+    {
+      "id": "properties/-webkit-line-clamp",
+      "category": "properties",
+      "name": "-webkit-line-clamp",
+      "url": "https://drafts.csswg.org/css-overflow-4/#propdef--webkit-line-clamp",
+      "syntax": "none | <integer [1,∞]>"
+    },
+    {
+      "id": "properties/-webkit-mask",
+      "category": "properties",
+      "name": "-webkit-mask",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask",
+      "syntax": "<mask-layer>#"
+    },
+    {
+      "id": "properties/-webkit-mask-box-image",
+      "category": "properties",
+      "name": "-webkit-mask-box-image",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-box-image",
+      "syntax": "<'mask-border-source'> || <'mask-border-slice'> [ / <'mask-border-width'>? [ / <'mask-border-outset'> ]? ]? || <'mask-border-repeat'> || <'mask-border-mode'>"
+    },
+    {
+      "id": "properties/-webkit-mask-box-image-outset",
+      "category": "properties",
+      "name": "-webkit-mask-box-image-outset",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-box-image-outset",
+      "syntax": "<'border-image-outset'>"
+    },
+    {
+      "id": "properties/-webkit-mask-box-image-repeat",
+      "category": "properties",
+      "name": "-webkit-mask-box-image-repeat",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-box-image-repeat",
+      "syntax": "<'border-image-repeat'>"
+    },
+    {
+      "id": "properties/-webkit-mask-box-image-slice",
+      "category": "properties",
+      "name": "-webkit-mask-box-image-slice",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-box-image-slice",
+      "syntax": "<'border-image-slice'>"
+    },
+    {
+      "id": "properties/-webkit-mask-box-image-source",
+      "category": "properties",
+      "name": "-webkit-mask-box-image-source",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-box-image-source",
+      "syntax": "<'border-image-source'>"
+    },
+    {
+      "id": "properties/-webkit-mask-box-image-width",
+      "category": "properties",
+      "name": "-webkit-mask-box-image-width",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-box-image-width",
+      "syntax": "<'border-image-width'>"
+    },
+    {
+      "id": "properties/-webkit-mask-clip",
+      "category": "properties",
+      "name": "-webkit-mask-clip",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-clip",
+      "syntax": "[ <coord-box> | no-clip ]#"
+    },
+    {
+      "id": "properties/-webkit-mask-composite",
+      "category": "properties",
+      "name": "-webkit-mask-composite",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-composite",
+      "syntax": "<compositing-operator>#"
+    },
+    {
+      "id": "properties/-webkit-mask-image",
+      "category": "properties",
+      "name": "-webkit-mask-image",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-image",
+      "syntax": "<mask-reference>#"
+    },
+    {
+      "id": "properties/-webkit-mask-origin",
+      "category": "properties",
+      "name": "-webkit-mask-origin",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-origin",
+      "syntax": "<coord-box>#"
+    },
+    {
+      "id": "properties/-webkit-mask-position",
+      "category": "properties",
+      "name": "-webkit-mask-position",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-position",
+      "syntax": "<position>#"
+    },
+    {
+      "id": "properties/-webkit-mask-repeat",
+      "category": "properties",
+      "name": "-webkit-mask-repeat",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-repeat",
+      "syntax": "<repeat-style>#"
+    },
+    {
+      "id": "properties/-webkit-mask-size",
+      "category": "properties",
+      "name": "-webkit-mask-size",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-size",
+      "syntax": "<bg-size>#"
+    },
+    {
+      "id": "properties/-webkit-order",
+      "category": "properties",
+      "name": "-webkit-order",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-order",
+      "syntax": "<integer>"
+    },
+    {
+      "id": "properties/-webkit-perspective",
+      "category": "properties",
+      "name": "-webkit-perspective",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-perspective",
+      "syntax": "none | <length [0,∞]>"
+    },
+    {
+      "id": "properties/-webkit-perspective-origin",
+      "category": "properties",
+      "name": "-webkit-perspective-origin",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-perspective-origin",
+      "syntax": "<position>"
+    },
+    {
+      "id": "properties/-webkit-text-fill-color",
+      "category": "properties",
+      "name": "-webkit-text-fill-color",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-text-fill-color",
+      "syntax": "<color>"
+    },
+    {
+      "id": "properties/-webkit-text-size-adjust",
+      "category": "properties",
+      "name": "-webkit-text-size-adjust",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-text-size-adjust",
+      "syntax": "auto | none | <percentage [0,∞]>"
+    },
+    {
+      "id": "properties/-webkit-text-stroke",
+      "category": "properties",
+      "name": "-webkit-text-stroke",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-text-stroke",
+      "syntax": "<line-width> || <color>"
+    },
+    {
+      "id": "properties/-webkit-text-stroke-color",
+      "category": "properties",
+      "name": "-webkit-text-stroke-color",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-text-stroke-color",
+      "syntax": "<color>"
+    },
+    {
+      "id": "properties/-webkit-text-stroke-width",
+      "category": "properties",
+      "name": "-webkit-text-stroke-width",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-text-stroke-width",
+      "syntax": "<line-width>"
+    },
+    {
+      "id": "properties/-webkit-transform",
+      "category": "properties",
+      "name": "-webkit-transform",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-transform",
+      "syntax": "none | <transform-list>"
+    },
+    {
+      "id": "properties/-webkit-transform-origin",
+      "category": "properties",
+      "name": "-webkit-transform-origin",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-transform-origin",
+      "syntax": "[ left | center | right | top | bottom | <length-percentage> ] | [ left | center | right | <length-percentage> ] [ top | center | bottom | <length-percentage> ] <length>? | [ [ center | left | right ] && [ center | top | bottom ] ] <length>?"
+    },
+    {
+      "id": "properties/-webkit-transform-style",
+      "category": "properties",
+      "name": "-webkit-transform-style",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-transform-style",
+      "syntax": "flat | preserve-3d"
+    },
+    {
+      "id": "properties/-webkit-transition",
+      "category": "properties",
+      "name": "-webkit-transition",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-transition",
+      "syntax": "<single-transition>#"
+    },
+    {
+      "id": "properties/-webkit-transition-delay",
+      "category": "properties",
+      "name": "-webkit-transition-delay",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-transition-delay",
+      "syntax": "<time>#"
+    },
+    {
+      "id": "properties/-webkit-transition-duration",
+      "category": "properties",
+      "name": "-webkit-transition-duration",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-transition-duration",
+      "syntax": "<time [0s,∞]>#"
+    },
+    {
+      "id": "properties/-webkit-transition-property",
+      "category": "properties",
+      "name": "-webkit-transition-property",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-transition-property",
+      "syntax": "none | <single-transition-property>#"
+    },
+    {
+      "id": "properties/-webkit-transition-timing-function",
+      "category": "properties",
+      "name": "-webkit-transition-timing-function",
+      "url": "https://compat.spec.whatwg.org/#propdef--webkit-transition-timing-function",
+      "syntax": "<easing-function>#"
+    },
+    {
+      "id": "properties/-webkit-user-select",
+      "category": "properties",
+      "name": "-webkit-user-select",
+      "url": "https://drafts.csswg.org/css-ui-4/#propdef--webkit-user-select",
+      "syntax": "auto | text | none | contain | all"
+    },
+    {
       "id": "properties/accent-color",
       "category": "properties",
       "name": "accent-color",
@@ -3470,6 +3967,13 @@
       "syntax": "inline-start | inline-end | block-start | block-end | left | right | top | bottom | both-inline | both-block | both | none"
     },
     {
+      "id": "properties/clip",
+      "category": "properties",
+      "name": "clip",
+      "url": "https://drafts.csswg.org/css-masking-1/#propdef-clip",
+      "syntax": "<rect()> | auto"
+    },
+    {
       "id": "properties/clip-path",
       "category": "properties",
       "name": "clip-path",
@@ -4429,6 +4933,13 @@
       "syntax": "none | [ ex-height | cap-height | ch-width | ic-width | ic-height ]? [ from-font | <number [0,∞]> ]"
     },
     {
+      "id": "properties/font-stretch",
+      "category": "properties",
+      "name": "font-stretch",
+      "url": "https://drafts.csswg.org/css-fonts-4/#propdef-font-stretch",
+      "syntax": "normal | <percentage [0,∞]> | ultra-condensed | extra-condensed | condensed | semi-condensed | semi-expanded | expanded | extra-expanded | ultra-expanded"
+    },
+    {
       "id": "properties/font-style",
       "category": "properties",
       "name": "font-style",
@@ -4646,11 +5157,25 @@
       "syntax": "<grid-line>"
     },
     {
+      "id": "properties/grid-column-gap",
+      "category": "properties",
+      "name": "grid-column-gap",
+      "url": "https://drafts.csswg.org/css-gaps-1/#propdef-grid-column-gap",
+      "syntax": "normal | <length-percentage [0,∞]> | <line-width>"
+    },
+    {
       "id": "properties/grid-column-start",
       "category": "properties",
       "name": "grid-column-start",
       "url": "https://drafts.csswg.org/css-grid-2/#propdef-grid-column-start",
       "syntax": "<grid-line>"
+    },
+    {
+      "id": "properties/grid-gap",
+      "category": "properties",
+      "name": "grid-gap",
+      "url": "https://drafts.csswg.org/css-gaps-1/#propdef-grid-gap",
+      "syntax": "<'row-gap'> <'column-gap'>?"
     },
     {
       "id": "properties/grid-row",
@@ -4665,6 +5190,13 @@
       "name": "grid-row-end",
       "url": "https://drafts.csswg.org/css-grid-2/#propdef-grid-row-end",
       "syntax": "<grid-line>"
+    },
+    {
+      "id": "properties/grid-row-gap",
+      "category": "properties",
+      "name": "grid-row-gap",
+      "url": "https://drafts.csswg.org/css-gaps-1/#propdef-grid-row-gap",
+      "syntax": "normal | <length-percentage [0,∞]> | <line-width>"
     },
     {
       "id": "properties/grid-row-start",
@@ -5855,6 +6387,27 @@
       "name": "page",
       "url": "https://drafts.csswg.org/css-page-3/#propdef-page",
       "syntax": "auto | <custom-ident>"
+    },
+    {
+      "id": "properties/page-break-after",
+      "category": "properties",
+      "name": "page-break-after",
+      "url": "https://drafts.csswg.org/css2/#propdef-page-break-after",
+      "syntax": "auto | always | avoid | left | right | inherit"
+    },
+    {
+      "id": "properties/page-break-before",
+      "category": "properties",
+      "name": "page-break-before",
+      "url": "https://drafts.csswg.org/css2/#propdef-page-break-before",
+      "syntax": "auto | always | avoid | left | right | inherit"
+    },
+    {
+      "id": "properties/page-break-inside",
+      "category": "properties",
+      "name": "page-break-inside",
+      "url": "https://drafts.csswg.org/css2/#propdef-page-break-inside",
+      "syntax": "avoid | auto | inherit"
     },
     {
       "id": "properties/paint-order",
@@ -7278,6 +7831,13 @@
       "syntax": "auto | <length-percentage> | <anchor()> | <anchor-size()>"
     },
     {
+      "id": "properties/touch-action",
+      "category": "properties",
+      "name": "touch-action",
+      "url": "https://compat.spec.whatwg.org/#propdef-touch-action",
+      "syntax": "auto | none | [ [ pan-x | pan-left | pan-right ] || [ pan-y | pan-up | pan-down ] || pinch-zoom ] | manipulation"
+    },
+    {
       "id": "properties/transform",
       "category": "properties",
       "name": "transform",
@@ -7579,6 +8139,13 @@
       "syntax": "normal | <length-percentage>"
     },
     {
+      "id": "properties/word-wrap",
+      "category": "properties",
+      "name": "word-wrap",
+      "url": "https://drafts.csswg.org/css-text-4/#propdef-word-wrap",
+      "syntax": "normal | break-word | anywhere"
+    },
+    {
       "id": "properties/wrap-after",
       "category": "properties",
       "name": "wrap-after",
@@ -7675,6 +8242,13 @@
       "name": "+",
       "url": "https://drafts.csswg.org/selectors-4/#selectordef-adjacent",
       "syntax": "'+'"
+    },
+    {
+      "id": "selectors/::-webkit-input-placeholder",
+      "category": "selectors",
+      "name": "::-webkit-input-placeholder",
+      "url": "https://compat.spec.whatwg.org/#selectordef--webkit-input-placeholder",
+      "syntax": "::-webkit-input-placeholder"
     },
     {
       "id": "selectors/::after",
@@ -12390,587 +12964,5 @@
       "url": "https://drafts.csswg.org/css-syntax-3/#tokendef-close-curly"
     }
   ],
-  "excluded": [
-    {
-      "id": "properties/-webkit-align-content",
-      "category": "properties",
-      "name": "-webkit-align-content",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-align-content",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-align-items",
-      "category": "properties",
-      "name": "-webkit-align-items",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-align-items",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-align-self",
-      "category": "properties",
-      "name": "-webkit-align-self",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-align-self",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-animation",
-      "category": "properties",
-      "name": "-webkit-animation",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-animation",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-animation-delay",
-      "category": "properties",
-      "name": "-webkit-animation-delay",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-animation-delay",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-animation-direction",
-      "category": "properties",
-      "name": "-webkit-animation-direction",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-animation-direction",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-animation-duration",
-      "category": "properties",
-      "name": "-webkit-animation-duration",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-animation-duration",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-animation-fill-mode",
-      "category": "properties",
-      "name": "-webkit-animation-fill-mode",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-animation-fill-mode",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-animation-iteration-count",
-      "category": "properties",
-      "name": "-webkit-animation-iteration-count",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-animation-iteration-count",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-animation-name",
-      "category": "properties",
-      "name": "-webkit-animation-name",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-animation-name",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-animation-play-state",
-      "category": "properties",
-      "name": "-webkit-animation-play-state",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-animation-play-state",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-animation-timing-function",
-      "category": "properties",
-      "name": "-webkit-animation-timing-function",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-animation-timing-function",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-appearance",
-      "category": "properties",
-      "name": "-webkit-appearance",
-      "url": "https://drafts.csswg.org/css-ui-4/#propdef--webkit-appearance",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-backface-visibility",
-      "category": "properties",
-      "name": "-webkit-backface-visibility",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-backface-visibility",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-background-clip",
-      "category": "properties",
-      "name": "-webkit-background-clip",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-background-clip",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-background-origin",
-      "category": "properties",
-      "name": "-webkit-background-origin",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-background-origin",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-background-size",
-      "category": "properties",
-      "name": "-webkit-background-size",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-background-size",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-border-bottom-left-radius",
-      "category": "properties",
-      "name": "-webkit-border-bottom-left-radius",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-border-bottom-left-radius",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-border-bottom-right-radius",
-      "category": "properties",
-      "name": "-webkit-border-bottom-right-radius",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-border-bottom-right-radius",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-border-radius",
-      "category": "properties",
-      "name": "-webkit-border-radius",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-border-radius",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-border-top-left-radius",
-      "category": "properties",
-      "name": "-webkit-border-top-left-radius",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-border-top-left-radius",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-border-top-right-radius",
-      "category": "properties",
-      "name": "-webkit-border-top-right-radius",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-border-top-right-radius",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-box-align",
-      "category": "properties",
-      "name": "-webkit-box-align",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-box-align",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-box-flex",
-      "category": "properties",
-      "name": "-webkit-box-flex",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-box-flex",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-box-ordinal-group",
-      "category": "properties",
-      "name": "-webkit-box-ordinal-group",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-box-ordinal-group",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-box-orient",
-      "category": "properties",
-      "name": "-webkit-box-orient",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-box-orient",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-box-pack",
-      "category": "properties",
-      "name": "-webkit-box-pack",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-box-pack",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-box-shadow",
-      "category": "properties",
-      "name": "-webkit-box-shadow",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-box-shadow",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-box-sizing",
-      "category": "properties",
-      "name": "-webkit-box-sizing",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-box-sizing",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-filter",
-      "category": "properties",
-      "name": "-webkit-filter",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-filter",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-flex",
-      "category": "properties",
-      "name": "-webkit-flex",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-flex-propdef",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-flex-basis",
-      "category": "properties",
-      "name": "-webkit-flex-basis",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-flex-basis",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-flex-direction",
-      "category": "properties",
-      "name": "-webkit-flex-direction",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-flex-direction",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-flex-flow",
-      "category": "properties",
-      "name": "-webkit-flex-flow",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-flex-flow",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-flex-grow",
-      "category": "properties",
-      "name": "-webkit-flex-grow",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-flex-grow",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-flex-shrink",
-      "category": "properties",
-      "name": "-webkit-flex-shrink",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-flex-shrink",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-flex-wrap",
-      "category": "properties",
-      "name": "-webkit-flex-wrap",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-flex-wrap",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-justify-content",
-      "category": "properties",
-      "name": "-webkit-justify-content",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-justify-content",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-line-clamp",
-      "category": "properties",
-      "name": "-webkit-line-clamp",
-      "url": "https://drafts.csswg.org/css-overflow-4/#propdef--webkit-line-clamp",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-mask",
-      "category": "properties",
-      "name": "-webkit-mask",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-mask-box-image",
-      "category": "properties",
-      "name": "-webkit-mask-box-image",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-box-image",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-mask-box-image-outset",
-      "category": "properties",
-      "name": "-webkit-mask-box-image-outset",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-box-image-outset",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-mask-box-image-repeat",
-      "category": "properties",
-      "name": "-webkit-mask-box-image-repeat",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-box-image-repeat",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-mask-box-image-slice",
-      "category": "properties",
-      "name": "-webkit-mask-box-image-slice",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-box-image-slice",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-mask-box-image-source",
-      "category": "properties",
-      "name": "-webkit-mask-box-image-source",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-box-image-source",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-mask-box-image-width",
-      "category": "properties",
-      "name": "-webkit-mask-box-image-width",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-box-image-width",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-mask-clip",
-      "category": "properties",
-      "name": "-webkit-mask-clip",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-clip",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-mask-composite",
-      "category": "properties",
-      "name": "-webkit-mask-composite",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-composite",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-mask-image",
-      "category": "properties",
-      "name": "-webkit-mask-image",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-image",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-mask-origin",
-      "category": "properties",
-      "name": "-webkit-mask-origin",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-origin",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-mask-position",
-      "category": "properties",
-      "name": "-webkit-mask-position",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-position",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-mask-repeat",
-      "category": "properties",
-      "name": "-webkit-mask-repeat",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-repeat",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-mask-size",
-      "category": "properties",
-      "name": "-webkit-mask-size",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-mask-size",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-order",
-      "category": "properties",
-      "name": "-webkit-order",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-order",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-perspective",
-      "category": "properties",
-      "name": "-webkit-perspective",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-perspective",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-perspective-origin",
-      "category": "properties",
-      "name": "-webkit-perspective-origin",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-perspective-origin",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-text-fill-color",
-      "category": "properties",
-      "name": "-webkit-text-fill-color",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-text-fill-color",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-text-size-adjust",
-      "category": "properties",
-      "name": "-webkit-text-size-adjust",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-text-size-adjust",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-text-stroke",
-      "category": "properties",
-      "name": "-webkit-text-stroke",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-text-stroke",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-text-stroke-color",
-      "category": "properties",
-      "name": "-webkit-text-stroke-color",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-text-stroke-color",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-text-stroke-width",
-      "category": "properties",
-      "name": "-webkit-text-stroke-width",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-text-stroke-width",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-transform",
-      "category": "properties",
-      "name": "-webkit-transform",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-transform",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-transform-origin",
-      "category": "properties",
-      "name": "-webkit-transform-origin",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-transform-origin",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-transform-style",
-      "category": "properties",
-      "name": "-webkit-transform-style",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-transform-style",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-transition",
-      "category": "properties",
-      "name": "-webkit-transition",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-transition",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-transition-delay",
-      "category": "properties",
-      "name": "-webkit-transition-delay",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-transition-delay",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-transition-duration",
-      "category": "properties",
-      "name": "-webkit-transition-duration",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-transition-duration",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-transition-property",
-      "category": "properties",
-      "name": "-webkit-transition-property",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-transition-property",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-transition-timing-function",
-      "category": "properties",
-      "name": "-webkit-transition-timing-function",
-      "url": "https://compat.spec.whatwg.org/#propdef--webkit-transition-timing-function",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/-webkit-user-select",
-      "category": "properties",
-      "name": "-webkit-user-select",
-      "url": "https://drafts.csswg.org/css-ui-4/#propdef--webkit-user-select",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/clip",
-      "category": "properties",
-      "name": "clip",
-      "url": "https://drafts.csswg.org/css-masking-1/#propdef-clip",
-      "reason": "Superseded by clip-path"
-    },
-    {
-      "id": "properties/font-stretch",
-      "category": "properties",
-      "name": "font-stretch",
-      "url": "https://drafts.csswg.org/css-fonts-4/#propdef-font-stretch",
-      "reason": "Legacy alias of font-width"
-    },
-    {
-      "id": "properties/grid-column-gap",
-      "category": "properties",
-      "name": "grid-column-gap",
-      "url": "https://drafts.csswg.org/css-gaps-1/#propdef-grid-column-gap",
-      "reason": "Legacy alias of column-gap"
-    },
-    {
-      "id": "properties/grid-gap",
-      "category": "properties",
-      "name": "grid-gap",
-      "url": "https://drafts.csswg.org/css-gaps-1/#propdef-grid-gap",
-      "reason": "Legacy alias of gap"
-    },
-    {
-      "id": "properties/grid-row-gap",
-      "category": "properties",
-      "name": "grid-row-gap",
-      "url": "https://drafts.csswg.org/css-gaps-1/#propdef-grid-row-gap",
-      "reason": "Legacy alias of row-gap"
-    },
-    {
-      "id": "properties/page-break-after",
-      "category": "properties",
-      "name": "page-break-after",
-      "url": "https://drafts.csswg.org/css2/#propdef-page-break-after",
-      "reason": "Superseded by break-after"
-    },
-    {
-      "id": "properties/page-break-before",
-      "category": "properties",
-      "name": "page-break-before",
-      "url": "https://drafts.csswg.org/css2/#propdef-page-break-before",
-      "reason": "Superseded by break-before"
-    },
-    {
-      "id": "properties/page-break-inside",
-      "category": "properties",
-      "name": "page-break-inside",
-      "url": "https://drafts.csswg.org/css2/#propdef-page-break-inside",
-      "reason": "Superseded by break-inside"
-    },
-    {
-      "id": "properties/touch-action",
-      "category": "properties",
-      "name": "touch-action",
-      "url": "https://compat.spec.whatwg.org/#propdef-touch-action",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "properties/word-wrap",
-      "category": "properties",
-      "name": "word-wrap",
-      "url": "https://drafts.csswg.org/css-text-4/#propdef-word-wrap",
-      "reason": "Legacy alias of overflow-wrap"
-    },
-    {
-      "id": "selectors/::-webkit-input-placeholder",
-      "category": "selectors",
-      "name": "::-webkit-input-placeholder",
-      "url": "https://compat.spec.whatwg.org/#selectordef--webkit-input-placeholder",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "atrules/@-webkit-keyframes",
-      "category": "atrules",
-      "name": "@-webkit-keyframes",
-      "url": "https://compat.spec.whatwg.org/#at-ruledef--webkit-keyframes",
-      "reason": "Vendor or compatibility feature"
-    },
-    {
-      "id": "functions/-webkit-image-set()",
-      "category": "functions",
-      "name": "-webkit-image-set()",
-      "url": "https://drafts.csswg.org/css-images-4/#funcdef--webkit-image-set",
-      "reason": "Vendor or compatibility feature"
-    }
-  ]
+  "excluded": []
 }

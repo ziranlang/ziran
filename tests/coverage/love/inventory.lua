@@ -9,11 +9,13 @@ local function entries(items, category, prefix, method)
 end
 local function types(items, category)
     for _, item in ipairs(items or {}) do
+        print(category .. " types\t" .. item.name .. "\t" .. item.name)
         entries(item.functions, category .. " methods", item.name .. ":")
     end
 end
 local function enums(items, category)
     for _, item in ipairs(items or {}) do
+        print(category .. " enum types\t" .. item.name .. "\t" .. item.name)
         for _, value in ipairs(item.constants or {}) do
             print(category .. " enums\t" .. item.name .. "/" .. value.name .. "\t" .. item.name)
         end
@@ -25,6 +27,7 @@ types(api.types, "core")
 enums(api.enums, "core")
 for _, module in ipairs(api.modules) do
     local name = module.name:gsub("^love%.", ""):lower()
+    print("modules\tlove." .. name .. "\tlove." .. name)
     entries(module.functions, name .. " functions", "love." .. name .. ".")
     types(module.types, name)
     enums(module.enums, name)

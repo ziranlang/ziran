@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Bootstrap reachability, sizes and behavior on saved and native ZX01 images.
+
+Use the already-built shared compiler; this test never rebuilds it. Temporary
+source inputs are removed on every exit; final images use the normal build/.
+"""
+
+import gzip
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+COMPILER = ROOT / "build/ziran-compile"
+RUNNER = ROOT / "build/zx-core"
+ENV = dict(os.environ, ZIRAN_ROOT=str(ROOT), ZIRAN_BUILD_JOBS="1")
+ENV.pop("ZIRAN_NATIVE_PROFILE", None)
+ENV.pop("ZIRAN_NATIVE_COUNTS", None)
+
+CASES = {
+    "constant": ("return 42", "", False, False),
+    "print": ("print(42)", "42\n", True, False),
+    "loop": ("local s=0; for i=1,100 do s=s+i end; return s", "", False, False),
+    "table-string": ('local t={name="native", 6, 7}; return t.name .. t[1]*t[2]', "", False, False),
+    "method": ('print(("native"):upper(), ("abc"):sub(2))', "NATIVE\tbc\n", True, False),
+    "closure": ('local n=40; local function f(x) n=n+x; return n end; print(f(2),f(3))', "42\t45\n", True, False),
+    "math": ('print(math.abs(-42))', "42\n", True, True),
+    "dynamic": ('local k="ma".."th"; print(_G[k].abs(-42), type(_G.string), type(_G.print))', "42\ttable\tfunction\n", True, True),
+    "environment": ('local g=getfenv(); print(g.math.abs(-42), g.string.upper("native"))', "42\tNATIVE\n", True, True),
+    "errors": ('local ok,e=pcall(function() return (nil).missing end); print(ok,type(e))', "false\tstring\n", True, False),
+    "shadow": ('local math={abs=function() return 17 end}; print(math.abs(-42))', "17\n", True, False),
+    "missing": ('print(type(_G["absent_global"]), type(_G.math.abs))', "nil\tfunction\n", True, True),
+    "deleted": ('local e=getfenv(); e.math=nil; local f=function() return math end; print(type(f()))', "nil\n", True, True),
+}
+
+C_LIBRARY = r'''
+#include <zx.h>
+static zx_value answer(zx_value x) { return zxv_number(42); }
+static zx_value unused(zx_value x) {
+  zxv_print(zxv_string("unreachable callback"));
+  return x;
+}
+static zx_value unused_bound(zx_value context, zx_value args) {
+  zxv_print(zxv_string("unreachable bound callback"));
+  return context;
+}
+static zx_value factory(void) {
+  zxv_print(zxv_number(1));
+  return zxv_callback(unused);
+}
+static void zx_module_init(void) {
+  zxv_export("effect", factory());
+  zxv_export("answer", zxv_callback(answer));
+  zxv_export("unused", zxv_bind(unused_bound, zxv_undefined()));
+  zxv_print(zxv_number(2));
+}
+'''
+
+
+def run(*command):
+    return subprocess.check_output([str(x) for x in command], cwd=ROOT, env=ENV, timeout=300)
+
+
+def check(name, source, expected, base=None, math=None):
+    image = ROOT / "build" / f"lua-reachability-{name}.zx"
+    native = image.with_suffix(".native")
+    run(COMPILER, "build", source, "-o", image)
+    run(ROOT / "spec/zx-spec/build/zx01-check", image)
+    graph = json.loads(run(COMPILER, "inspect", image, "--graph"))["graph"]
+    names = {fn["name"] for fn in graph["functions"]}
+    if name == "c-module":
+        assert "unused_bound" not in names and {"answer", "factory", "unused"} <= names, names
+    if base is not None:
+        assert ("base_globals_entry" in names) == base, (name, sorted(names))
+    if math is not None:
+        assert ("math_open" in names) == math, (name, sorted(names))
+    assert image.read_bytes()[:4] == b"ZX01"
+    actual = run(RUNNER, image).decode()
+    assert actual == expected, (name, repr(actual), repr(expected))
+    returned = {"constant": ("number", "42"), "loop": ("number", "5050"),
+                "table-string": ("string", "native42")}
+    if name in returned:
+        run(ROOT / "build/lua-reachability-values", image, *returned[name])
+        library = image.with_suffix(".so")
+        run(COMPILER, "build", image, "--target", "aot", "-o", library)
+        run(ROOT / "build/lua-reachability-values", image, *returned[name], library)
+    run(COMPILER, "build", image, "--target", "native", "-o", native)
+    assert run(native).decode() == expected, name
+    host = sum(op["op"] == "native" for fn in graph["functions"]
+               for block in fn["blocks"] for op in block["instructions"])
+    print(f"PASS {name}: {image.stat().st_size} bytes, {len(gzip.compress(image.read_bytes(), mtime=0))} gzip bytes, "
+          f"{len(graph['functions'])} functions, {host} NATIVE ops; saved/native", flush=True)
+    return image.stat().st_size
+
+
+def main():
+    run(os.environ.get("CC", "cc"), "-std=gnu11", "-O1", "-Isrc",
+        "tests/compiler/lua_reachability.c", "src/zx/context.c", "-Wl,--export-dynamic",
+        "-Wl,--whole-archive", "build/libzx.a", "-Wl,--no-whole-archive",
+        "-lm", "-ldl", "-o", ROOT / "build/lua-reachability-values")
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as directory:
+        work = Path(directory)
+        sizes = {}
+        for name, (text, expected, base, math) in CASES.items():
+            source = work / "main.lua"
+            source.write_text(text + "\n")
+            sizes[name] = check(name, source, expected, base, math)
+        assert sizes["constant"] < sizes["dynamic"] / 2, sizes
+        assert sizes["loop"] < sizes["dynamic"] / 2, sizes
+
+        # An imported module keeps its shared environment, return value and
+        # startup writes, even when its own body does not name math.
+        (work / "value.lua").write_text('marker=(marker or 0)+1; return {value=42}\n')
+        source.write_text('local t=require("./value.lua"); print(t.value,marker,_G.math.abs(-3))\n')
+        check("module", source, "42\t1\t3\n", True, True)
+        (work / "conf.lua").write_text('marker=42; math.abs=function() return 17 end\n')
+        source.write_text('print(marker,math.abs(-42))\n')
+        check("startup", source, "42\t17\n", True, True)
+        (work / "conf.lua").unlink()
+
+        # Values and captured state cross the Lua/TS module boundary.
+        (work / "value.lua").write_text('local n=40; return function(x) n=n+x; return n end\n')
+        bridge = work / "main.ts"
+        bridge.write_text('import f from "./value.lua"; import {print} from "ziran"; '
+                          'export function main() { print(f(2), f(3)); }\n')
+        check("returned-closure", bridge, "42 45\n")
+        (work / "library.c").write_text(C_LIBRARY)
+        bridge.write_text('import {answer} from "./library.c"; import {print} from "ziran"; '
+                          'export function main() { print(answer(null)); }\n')
+        check("c-module", bridge, "1\n2\n42\n")
+        # Existing source examples exercise the same linker through real
+        # module consumers rather than generated size-only programs.
+        check("lua-total", ROOT / "examples/lua-total/main.lua", "sum: 10\ncount: 2\n")
+        check("core-math", ROOT / "examples/core/math/main.lua", "60\n40\n20\n")
+    # A frontend-neutral UI consumer only needs encoding and verification;
+    # no desktop or renderer is opened by this headless linker check.
+    image = ROOT / "build/lua-reachability-hello.zx"
+    run(COMPILER, "build", ROOT / "examples/hello.tsx", "-o", image)
+    run(ROOT / "spec/zx-spec/build/zx01-check", image)
+    graph = json.loads(run(COMPILER, "inspect", image, "--graph"))["graph"]
+    assert not any(fn["name"] == "math_open" for fn in graph["functions"])
+    print(f"PASS hello.tsx: {image.stat().st_size} bytes, "
+          f"{len(gzip.compress(image.read_bytes(), mtime=0))} gzip bytes, "
+          f"{len(graph['functions'])} functions; independent ZX01 verifier", flush=True)
+    print("PASS Lua reachability and observable bootstrap behavior")
+
+
+if __name__ == "__main__":
+    main()

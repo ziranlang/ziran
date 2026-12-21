@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Verify Lua bootstrap and shared C99 export reachability on saved ZX01 and
+  native builds, including dynamic globals, startup effects, returned values
+  and closures. Record image, gzip and function counts across real consumers.
+
 - Verify native bodies for every linked function in the standalone Lua test.
   Check that both the program and its C99 library execute from the same image.
 

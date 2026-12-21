@@ -34,6 +34,14 @@ def frame_costs(text):
     return costs
 
 
+def native_frame_costs(text):
+    frames = re.findall(r"^ZX_FRAME\t(\d+)\t(\d+)\t(-?\d+)$", text, re.M)
+    if not frames or any(int(status) != 1 or not 0 < int(begin) < int(end)
+                         for begin, end, status in frames):
+        raise RuntimeError("Missing or failed native render timing")
+    return [(int(end) - int(begin)) / 1e6 for begin, end, _ in frames]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial", required=True, help="Endpoint resolved by devices")
@@ -74,7 +82,8 @@ def main():
     report = {"package": args.package, "requested_physical_serial": args.physical_serial,
               "measured": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
               "startup_metric": "am start -W TotalTime; warm filesystem, fresh process",
-              "frame_metric": "FrameCompleted minus IntendedVsync; includes scheduling and presentation, not pure CPU",
+              "native_frame_metric": "native render-thread wall time through EGL present submission; excludes app/layout, queue wait and scanout",
+              "ui_frame_metric": "UI-thread FrameCompleted minus IntendedVsync; does not measure the SurfaceView renderer",
               "samples": [], "command_failures": failures, "passed": False}
     if args.output.exists():
         previous = json.loads(args.output.read_text())
@@ -115,12 +124,18 @@ def main():
             if not match or "Status: ok" not in sample["am_start_raw"]:
                 raise RuntimeError("App launch did not produce successful startup timing")
             sample["startup_ms"] = int(match[1])
+            sample["pid"] = pid = adb("shell", "pidof", args.package)
+            if not pid.isdecimal():
+                raise RuntimeError("Expected one running application process")
             time.sleep(args.seconds)
+            sample["native_startup_raw"] = adb("logcat", "-d", "--pid=" + pid,
+                                                 "-v", "raw", "ZXStartup:I", "*:S")
+            sample["native_frames_raw"] = adb("logcat", "-d", "--pid=" + pid,
+                                                "-v", "raw", "ZX_FRAME:I", "*:S")
+            sample["render_present_wall_ms"] = native_frame_costs(sample["native_frames_raw"])
             sample["gfxinfo_raw"] = adb("shell", "dumpsys", "gfxinfo", args.package,
                                         "framestats")
-            sample["frame_cost_ms"] = frame_costs(sample["gfxinfo_raw"])
-            if not sample["frame_cost_ms"]:
-                raise RuntimeError("No valid rendered frame samples")
+            sample["ui_frame_cost_ms"] = frame_costs(sample["gfxinfo_raw"])
         report["passed"] = True
     except Exception as error:
         report["error"] = str(error)

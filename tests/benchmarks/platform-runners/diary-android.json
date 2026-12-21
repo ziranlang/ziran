@@ -1,0 +1,32 @@
+{
+  "package": "org.ziranlang.platform.diary",
+  "requested_physical_serial": "ZE2223BQZT",
+  "measured": "2026-12-21T12:04:34-0300",
+  "startup_metric": "am start -W TotalTime; warm filesystem, fresh process",
+  "native_frame_metric": "native render-thread wall time through EGL present submission; excludes app/layout, queue wait and scanout",
+  "ui_frame_metric": "UI-thread FrameCompleted minus IntendedVsync; does not measure the SurfaceView renderer",
+  "samples": [],
+  "command_failures": [
+    {
+      "command": [
+        "adb",
+        "-s",
+        "ZE2223BQZT",
+        "install",
+        "-r",
+        "-t",
+        "/mnt/storage/Projects/waozi/diary/build/diary.apk"
+      ],
+      "returncode": 1,
+      "output": "adb: failed to install /mnt/storage/Projects/waozi/diary/build/diary.apk: Failure [INSTALL_FAILED_CONFLICTING_PROVIDER: Package couldn't be installed in /data/app/org.ziranlang.platform.diary-1YG6KSqP36HGB7Dv6-HJiQ==: Can't install because provider name org.ziranlang.installedapp.diary (in package org.ziranlang.platform.diary) is already used by xyz.waozi.diary]\nPerforming Streamed Install\n"
+    }
+  ],
+  "passed": false,
+  "physical_serial": "ZE2223BQZT",
+  "image_sha256": "647c2df62eb2f89eddc625224cdf88042e896262dc3e42adc6b949e8798e7d8d",
+  "apk_sha256": "d2273d0fe4492a1ae921e3bb44a91ce50bdb6d4756a005c36c531990a0f7a8b9",
+  "model": "moto e6 play",
+  "abi": "armeabi-v7a",
+  "android": "9",
+  "error": "Command '['adb', '-s', 'ZE2223BQZT', 'install', '-r', '-t', '/mnt/storage/Projects/waozi/diary/build/diary.apk']' returned non-zero exit status 1."
+}

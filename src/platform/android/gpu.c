@@ -10,6 +10,22 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifndef ZIRAN_ANDROID_FRAME_TIMING
+#define ZIRAN_ANDROID_FRAME_TIMING 0
+#endif
+#if ZIRAN_ANDROID_FRAME_TIMING
+#include <inttypes.h>
+#include <time.h>
+
+static uint64_t frame_now(void) {
+  struct timespec time;
+  if (clock_gettime(CLOCK_MONOTONIC, &time)) {
+    return 0;
+  }
+  return (uint64_t)time.tv_sec * UINT64_C(1000000000) + (uint64_t)time.tv_nsec;
+}
+#endif
+
 int android_scene3d_gpu(void *, void *, unsigned, int, int) __attribute__((weak));
 void android_scene3d_gpu_close(void) __attribute__((weak));
 
@@ -185,6 +201,9 @@ static int present(int force) {
   if (!gpu.renderer || !gpu.current || gpu.surface == EGL_NO_SURFACE) {
     return 0;
   }
+#if ZIRAN_ANDROID_FRAME_TIMING
+  uint64_t started = frame_now();
+#endif
   EGLint width = 0, height = 0;
   if (!eglQuerySurface(gpu.display, gpu.surface, EGL_WIDTH, &width) ||
       !eglQuerySurface(gpu.display, gpu.surface, EGL_HEIGHT, &height)) {
@@ -214,6 +233,12 @@ static int present(int force) {
           : eglSwapBuffers(gpu.display, gpu.surface);
 #if ZIRAN_ANDROID_INPUT_TIMING
   uint64_t input_swap_end = gpu.current_input ? android_input_now() : 0;
+#endif
+#if ZIRAN_ANDROID_FRAME_TIMING
+  uint64_t completed = frame_now();
+  __android_log_print(ANDROID_LOG_INFO, "ZX_FRAME",
+                      "ZX_FRAME\t%" PRIu64 "\t%" PRIu64 "\t%d", started, completed,
+                      shown ? 1 : -1);
 #endif
 #if ZIRAN_ANDROID_INPUT_TIMING
   android_input_swap(gpu.current_input, input_swap_start, input_swap_end,

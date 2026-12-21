@@ -165,6 +165,17 @@ declare namespace JSX {
   interface ElementChildrenAttribute {
     children: {};
   }
+  type RetainedFrameUpdate =
+    | import("ziran").ImageHandle
+    | { bindings: true }
+    | { scene: true }
+    | { scrollY: number }
+    | { offsetX: number; offsetY: number; source?: import("ziran").ImageHandle };
+  type FrameUpdateKeys<Update> = Update extends unknown ? keyof Update : never;
+  /** Deadline-only results cannot hide malformed retained update fields. */
+  type FrameDeadline = { nextFrame: number } & {
+    [Key in FrameUpdateKeys<RetainedFrameUpdate>]?: never;
+  };
   interface RuntimeAttributes {
     children?: unknown;
     id?: string;
@@ -191,16 +202,11 @@ declare namespace JSX {
     /** Return false for no change, or a live img's next handle to repaint only its pixels. */
     /** Image offsets affect painting only. An optional live source updates in the same frame. */
     /** Refresh live props/children of this mounted subtree with {bindings:true}. */
+    /** nextFrame promises no work before that absolute monotonic millisecond time. */
     onFrame?: (
       time: number
     ) =>
-      | boolean
-      | void
-      | import("ziran").ImageHandle
-      | { bindings: true }
-      | { scene: true }
-      | { scrollY: number }
-      | { offsetX: number; offsetY: number; source?: import("ziran").ImageHandle };
+      boolean | void | FrameDeadline | (RetainedFrameUpdate & { nextFrame?: number });
     onCancel?: () => void;
     /** Handle form submission without browser navigation. */
     onSubmit?: () => void;

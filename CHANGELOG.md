@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Draw oversized CSS boxes in visible cached tiles while preserving full-box
+  borders, rounded corners, gradients and transformed coordinates.
+
 - Keep floating controls above Android text fields during typing and use the
   same rounded window boundaries for drawing and touch.
 - Batch repeated numeric table scans through verified calls and branches,

@@ -567,6 +567,104 @@ static void css_test(GpuRenderer *renderer) {
   free(a);
 }
 
+static void large_css_test(GpuRenderer *renderer) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 128;
+  rect(a, 16, -18070, 358, 18762, 0, 0x0000ff);
+  CssBorderPaint *paint = &a->rect[0].css_box;
+  paint->active = 1;
+  for (int i = 0; i < 4; i++) {
+    paint->width[i] = 4;
+    paint->color[i] = 0xffff0000;
+    paint->style[i] = CSS_BORDER_SOLID;
+    paint->shape[i] = 1;
+    paint->radius[i * 2] = paint->radius[i * 2 + 1] = 12;
+  }
+
+  const struct {
+    int w, h, x, y;
+    float scale;
+  } cases[] = {{96, 18762, 10, -18400, 1},
+               {96, 18762, 10, -18700, 1.25f},
+               {18762, 96, -18700, 10, 2},
+               {5000, 5000, -4900, -4900, 1}};
+
+  char error[128];
+  GpuScene *original = gpu_scene_capture(a, NULL, error, sizeof error);
+  assert(original && original->texture_count <= 2);
+  gpu_scene_destroy(original);
+  gpu_renderer_viewport(renderer, 0, 0);
+  for (unsigned n = 0; n < sizeof cases / sizeof cases[0]; n++) {
+    a->rect[0].w = cases[n].w;
+    a->rect[0].h = cases[n].h;
+    a->rect[0].x = cases[n].x;
+    a->rect[0].y = cases[n].y;
+    GpuCapture capture = {.scale = cases[n].scale};
+    GpuScene *s = gpu_scene_capture(a, &capture, error, sizeof error);
+    GpuScene *again = gpu_scene_capture(a, &capture, error, sizeof error);
+    assert(s && again && s->texture_count > 0 && s->texture_count <= 4);
+    assert(s->texture_count == again->texture_count);
+    for (size_t i = 0; i < s->texture_count; i++) {
+      assert(s->textures[i].image == again->textures[i].image);
+      assert(s->textures[i].width <= 514 && s->textures[i].height <= 514);
+    }
+    assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
+    if (n == 0) {
+      pixel(12, 30, 255, 0, 0);
+      pixel(50, 31, 0, 0, 255);
+      pixel(50, 32, 0, 0, 255); // Cross a source tile boundary.
+    } else if (n == 1) {
+      pixel(50, 50, 0, 0, 255);
+      pixel(50, 60, 255, 0, 0);
+      pixel(10, 61, 0, 0, 0); // Rounded bottom corner, not a tile corner.
+      pixel(50, 64, 0, 0, 0);
+    } else if (n == 2) {
+      pixel(50, 50, 0, 0, 255);
+      pixel(60, 50, 255, 0, 0);
+      pixel(64, 50, 0, 0, 0);
+    } else {
+      pixel(50, 50, 0, 0, 255);
+      pixel(98, 50, 255, 0, 0);
+      pixel(50, 98, 255, 0, 0);
+      pixel(101, 50, 0, 0, 0);
+    }
+    gpu_renderer_forget(renderer);
+    gpu_scene_destroy(s);
+    gpu_scene_destroy(again);
+  }
+  // Gradient samples must retain their full-box positions when scrolled.
+  CssGradient gradient = {.direction_y = 1, .count = 2};
+  gradient.stops[0].color = 0xffff0000;
+  gradient.stops[1].color = 0xff0000ff;
+  a->rect[0].x = 210;
+  a->rect[0].y = -10200;
+  a->rect[0].w = 96;
+  a->rect[0].h = 20000;
+  a->rect[0].background_gradient = &gradient;
+  paint->background.size[0] = paint->background.area[0] = 96;
+  paint->background.size[1] = paint->background.area[1] = 20000;
+  a->paint[1] = a->paint[0];
+  a->paint[0] = (AppPaint){
+      .kind = PaintTransformBegin, .index = 1, .transform = {1, 0, 0, 1, -200, 0}};
+  a->paint[2] = (AppPaint){.kind = PaintTransformEnd};
+  a->npaint = 3;
+  GpuScene *s = gpu_scene_capture(a, NULL, error, sizeof error);
+  assert(s && s->texture_count == 2);
+  assert(s->textures[0].image != s->textures[1].image);
+  assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
+  pixel(50, 39, 124, 0, 131);
+  pixel(50, 40, 124, 0, 131);
+  pixel(12, 30, 255, 0, 0);
+  gpu_renderer_forget(renderer);
+  gpu_scene_destroy(s);
+  a->rect[0].x = 400;
+  s = gpu_scene_capture(a, NULL, error, sizeof error);
+  assert(s && s->texture_count == 0 && s->vertex_count == 0);
+  gpu_scene_destroy(s);
+  free(a);
+}
+
 static App *scene_app(void) {
   App *a = calloc(1, sizeof *a);
   assert(a);
@@ -744,6 +842,7 @@ int main(void) {
   gpu_renderer_forget(renderer);
   image_test(renderer);
   css_test(renderer);
+  large_css_test(renderer);
   button_test(renderer);
   glyph_image_test(renderer);
   gpu_renderer_destroy(renderer);

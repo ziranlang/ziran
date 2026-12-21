@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the wire-only C99 consumer; no runtime archive is linked into it."""
+import ast
 import json
 import os
 from pathlib import Path
@@ -13,17 +14,18 @@ from capability_fixtures import check as check_capabilities
 from memory_operand_fixtures import check as check_memory_operands
 from signature_fixtures import check as check_signatures, image as reference_library
 from intrinsic_fixtures import check as check_intrinsics
+from metadata_fixtures import fixtures as metadata_fixtures
 
 ROOT = Path(__file__).resolve().parents[2]
 NONE = 0xffffffff
 
 # Reference library offsets named by docs/zx/image.md. Each reader reports
 # them independently; the callers compare before mutating these bytes.
-TEXT_PADDING = 26  # after the one UTF-16 unit of module name `m`
+TEXT_PADDING = 25  # after the one ASCII unit of module name `m`
 INITIALIZER = 60  # second word of the module record at byte 56
 FUNCTION = 80  # function byte length, excluding itself
-FUNCTION_SIZE = 36  # length word plus the 32 bytes it counts
-RETURN = 112  # `52 00`, then two block padding bytes
+FUNCTION_SIZE = 28  # length word plus the 24 bytes it counts
+RETURN = 106  # after the two-byte block prefix, with no block padding
 
 # A compact instruction header is one little-endian u16: opcode bits 0..6,
 # result type bits 7..11, width code bits 12..13, count code bits 14..15.
@@ -45,8 +47,8 @@ def reference_vector():
     vector = bytes.fromhex(re.search(r'```hex\n(.*?)```', spec, re.S)[1])
     assert vector == reference_library(), 'reference vector differs from independent producer'
     assert vector == (ROOT / 'spec/zx-spec/examples/library.zx').read_bytes()
-    assert struct.unpack_from('<4I', vector) == (0x3130585a, 1, len(vector), 1)
-    assert vector[RETURN:RETURN + 4] == bytes.fromhex('52000000')
+    assert struct.unpack_from('<4I', vector) == (0x3130585a, 1, len(vector), 7)
+    assert vector[RETURN:RETURN + 2] == bytes.fromhex('5200')
     return vector
 
 
@@ -57,8 +59,13 @@ def reference_mutations(reference):
         'revision': (4, words(99)),
         'size': (8, words(len(reference) + 4)),
         'features-0': (12, words(0)),
+        'features-1': (12, words(1)),
         'features-2': (12, words(2)),
         'features-3': (12, words(3)),
+        'features-4': (12, words(4)),
+        'features-5': (12, words(5)),
+        'features-6': (12, words(6)),
+        'features-8': (12, words(8)),
         'text-count-overflow': (16, words(NONE)),
         'text-size-overflow': (20, words(NONE)),
         'text-padding': (TEXT_PADDING, b'\x01'),
@@ -68,14 +75,13 @@ def reference_mutations(reference):
         'block-padding-2': (RETURN + 2, b'\x01'),
         'block-padding-3': (RETURN + 3, b'\x01'),
     }
-    for size in (0, 28, 31, 33, 36, 56, 0xfffffffc):
+    for size in (0, 20, 23, 25, 28, 32, 56, 0xfffffffc):
         cases[f'function-length-{size}'] = (FUNCTION, words(size))
     # Replace the whole instruction area while keeping both outer lengths. The
     # resource count after it must never supply missing count or operand bytes.
-    for name, raw in (('width-code-3', '52300000'), ('empty-width-2', '52100000'),
-                      ('empty-width-4', '52200000'), ('count-zero', '52c00000'),
-                      ('count-unterminated', '52c08080'),
-                      ('operand-truncated', '52600000')):
+    for name, raw in (('width-code-3', '5230'), ('empty-width-2', '5210'),
+                      ('empty-width-4', '5220'), ('count-truncated', '52c0'),
+                      ('operand-truncated', '5260')):
         cases[name] = (RETURN, bytes.fromhex(raw))
     for name, (offset, replacement) in cases.items():
         yield name, reference[:offset] + replacement + reference[offset + len(replacement):]
@@ -104,8 +110,24 @@ def inspect_graph(compiler, image, env=None):
         start, size = function['offset'], function['size']
         assert size % 4 == 0 and struct.unpack_from('<I', data, start)[0] == size - 4, function
         at = start + 24  # length, module, name, signature, captures, block count
+        def unsigned():
+            nonlocal at
+            value = 0
+            for shift in range(0, 35, 7):
+                byte = data[at]
+                at += 1
+                assert shift < 28 or byte <= 15
+                value |= (byte & 127) << shift
+                if byte < 128:
+                    assert not shift or byte
+                    return value
+            raise AssertionError('invalid block count')
+
         for block in function['blocks']:
-            at += 8 + 4 * len(block['parameters'])  # parameter and instruction counts
+            parameters = unsigned()
+            assert parameters == len(block['parameters'])
+            at += parameters  # one byte per existing type ID
+            assert unsigned() == len(block['instructions'])
             for item in block['instructions']:
                 assert item['offset'] == at and item['size'] >= 2, (at, item)
                 header = int.from_bytes(data[at:at + 2], 'little')
@@ -176,6 +198,27 @@ def main():
         memory_operand_cases = check_memory_operands(executable, work, production=compiler)
         signature_cases = check_signatures(executable, work, production=compiler)
         intrinsic_cases = check_intrinsics(executable, work, production=compiler)
+        metadata_cases = 0
+        metadata_records = []
+        for name, valid, data in metadata_fixtures():
+            saved = work / f'metadata-{metadata_cases}.zx'
+            saved.write_bytes(data)
+            for reader in ([executable, saved], [compiler, 'inspect', saved, '--graph']):
+                result = subprocess.run(reader, cwd=ROOT, env=env,
+                                        capture_output=True, text=True, timeout=30)
+                assert result.returncode == (0 if valid else 1), (name, reader, result.stderr)
+                assert 'Sanitizer' not in result.stderr, (name, result.stderr)
+            record = {'name': name, 'valid': valid, 'file': str(saved)}
+            if valid and name.startswith('text-'):
+                # The fixture's name retains the original Python string literal,
+                # independent of its wire encoder and all production readers.
+                record['text'] = ast.literal_eval(name[5:])
+            metadata_records.append(record)
+            metadata_cases += 1
+        metadata_manifest = work / 'metadata.json'
+        metadata_manifest.write_text(json.dumps(metadata_records))
+        print(run('node', '--experimental-transform-types',
+                  'tests/zx-image/metadata.ts', metadata_manifest, env=env).strip())
         reference = reference_vector()
         image = work / 'reference.zx'
         image.write_bytes(reference)
@@ -250,7 +293,7 @@ def main():
         for forbidden in ('image.h', 'ops01.h', 'opcodes.h', 'guard_ids.h',
                           'instructions.def', 'runtime.h'):
             assert 'src/zx/' + forbidden not in dependencies, dependencies
-    print(f'PASS independent C99 compact wire framing: documented vector, {descriptor_cases} descriptor fixtures, {ssa_cases} SSA fixtures, {capability_cases} capability fixtures, {memory_operand_cases} memory operand fixtures, {signature_cases} signature fixtures, {intrinsic_cases} intrinsic fixtures, {len(malformed)} malformed frames, {memory_cases} malformed memory shapes, saved C99/TS + core/TypeScript memory execution; ASan/UBSan; no runtime/compiler linkage')
+    print(f'PASS independent C99 compact wire framing: documented vector, {descriptor_cases} descriptor fixtures, {ssa_cases} SSA fixtures, {capability_cases} capability fixtures, {memory_operand_cases} memory operand fixtures, {signature_cases} signature fixtures, {intrinsic_cases} intrinsic fixtures, {metadata_cases} metadata fixtures, {len(malformed)} malformed frames, {memory_cases} malformed memory shapes, saved C99/TS + core/TypeScript memory execution; ASan/UBSan; no runtime/compiler linkage')
 
 
 if __name__ == '__main__':

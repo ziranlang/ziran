@@ -15,26 +15,29 @@ itself needs only a C compiler and `src/zx/wire.h`, `descriptors.h`, `ssa.h`,
 the compiler nor `libzx.a`, runtime context, provider or guest compatibility module.
 
 Every reader here consumes the one compact ZX01 encoding. The header's
-feature word is exactly `1`. Each function starts with a byte length that
+feature word is exactly `7`. Each function starts with a byte length that
 excludes itself, covers its block padding and is a multiple of four. Each
 instruction is a little-endian `u16` header (opcode, result type, operand
 width 1/2/4 and operand count) followed by its operands at that shared width.
 A count of three or more follows as a shortest unsigned LEB128. Only the two
 value operands of operations 12–26 are stored as `next - 1 - id` modulo 2³²,
 where `next` counts the IDs defined earlier in the function.
-Every block ends with zero to three zero bytes, so the next record is aligned
-to four bytes. All readers here decode instructions with the shared
+Each block starts with a shortest unsigned LEB128 parameter count, one byte
+per parameter type and a shortest unsigned LEB128 instruction count. Text
+records use canonical ASCII bytes or exact UTF-16 units as specified in the
+shared wire contract. Every block ends with zero to three zero bytes, so the
+next record is aligned to four bytes. All readers here decode instructions with the shared
 `zx01_decode_instruction`/`zx01_operands` helpers in `wire.h`. They restore
 logical IDs before any SSA, type or arity check.
 
 The driver reads the reference vector from the current specification. It
 requires that vector to equal the independent fixture producer and
 `spec/zx-spec/examples/library.zx`. It then checks that the independent
-scanner reports the documented return at byte 112 and text padding at byte 26.
+scanner reports the documented return at byte 106 and text padding at byte 25.
 The malformed images come from one table, `reference_mutations`. It covers
-magic, revision, size and the feature words `0`, `2` and `3`, plus text count
+magic, revision, size and the feature words `0` through `6` and `8`, plus text count
 and size overflow, nonzero text and block padding, an out-of-range
-initializer, and function lengths 0, 28, 31, 33, 36, 56 and `0xfffffffc`.
+initializer, and function lengths 0, 20, 23, 25, 28, 32, 56 and `0xfffffffc`.
 It also covers an unknown opcode or result type, width code 3, two- or
 four-byte widths without operands, a zero or unterminated LEB128 count,
 operands truncated before the function end, every truncation and a trailing
@@ -62,9 +65,14 @@ tile the function table. Each instruction's `offset` and `size` tile its
 block. Only zero padding follows the last instruction, up to the next
 four-byte boundary. Saved TS and C99 bodies also run on the TypeScript
 consumer; the C99 body also runs on the core runner. `web-contract.ts`
-requires the web header gate to accept only feature word `1` under both
+requires the web header gate to accept only feature word `7` under both
 revisions at a nonzero byte offset. It also requires the browser host cache
 to rebuild after a linked `wire.h` changes.
+
+The same 37 metadata fixtures also run through the independent scanner,
+production inspector and browser reader. They cover exact text units including lone surrogates,
+canonical width selection, padding, count encodings and the 127/128 and
+255/256 parameter and instruction boundaries.
 
 This is a first independently buildable conformance boundary, not the complete
 ZX verifier or an authorization to execute its output. General non-memory

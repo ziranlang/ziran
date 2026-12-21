@@ -13,9 +13,9 @@ const slice = storage.subarray(7);
 const header = new DataView(slice.buffer, slice.byteOffset, 16);
 for (const revision of [1, 2]) {
   header.setUint32(4, revision, true);
-  for (const features of [0, 1, 2, 3, 0xffffffff]) {
+  for (const features of [0, 1, 2, 3, 4, 5, 6, 7, 8, 0xffffffff]) {
     header.setUint32(12, features, true);
-    assert.equal(isCurrentZxImage(slice), features === 1);
+    assert.equal(isCurrentZxImage(slice), features === 7);
   }
 }
 assert.equal(isCurrentZxImage(slice.subarray(0, 15)), false);

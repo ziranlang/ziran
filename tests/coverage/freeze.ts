@@ -89,9 +89,10 @@ export function freezeCompiler(suite: "xml", root: string, dir: string, run: Run
     return JSON.parse(fs.readFileSync(file, "utf8"));
   }
   const before = capture();
-  run("make", ["-s", "-j1", "build/ziran-compile"]);
+  const build = path.resolve(root, process.env.BUILD_DIR ?? "build");
+  run("make", ["-s", "-j1", `BUILD_DIR=${build}`, path.join(build, "ziran-compile")]);
   const compiler = path.join(dir, "ziran-compile");
-  fs.copyFileSync(path.join(root, "build/ziran-compile"), compiler);
+  fs.copyFileSync(path.join(build, "ziran-compile"), compiler);
   if (!isDeepStrictEqual(before.inputs, capture().inputs)) {
     throw Error(
       `${suite} inputs changed while freezing the compiler. Rerun measurement.`
@@ -190,22 +191,24 @@ export function freeze(
   const make = providers.length
     ? ["sh", path.join(root, "tools/native-env"), "make"]
     : ["make"];
+  const build = path.resolve(root, process.env.BUILD_DIR ?? "build");
   run(make[0], [
     ...make.slice(1),
     "-s",
     "-j1",
-    "build/ziran-compile",
-    "build/ziran-run",
-    ...providers.map((file) => `build/${file}`)
+    `BUILD_DIR=${build}`,
+    path.join(build, "ziran-compile"),
+    path.join(build, "ziran-run"),
+    ...providers.map((file) => path.join(build, file))
   ]);
   for (const file of providers) {
-    fs.copyFileSync(path.join(root, "build", file), path.join(dir, file));
+    fs.copyFileSync(path.join(build, file), path.join(dir, file));
   }
   const compiler = path.join(dir, "ziran-compile");
   const runner = path.join(dir, "ziran-run");
   const worker = path.join(dir, "portable.mjs");
-  fs.copyFileSync(path.join(root, "build/ziran-compile"), compiler);
-  fs.copyFileSync(path.join(root, "build/ziran-run"), runner);
+  fs.copyFileSync(path.join(build, "ziran-compile"), compiler);
+  fs.copyFileSync(path.join(build, "ziran-run"), runner);
   freezeWorker(root, path.join(root, "tests/coverage/portable.ts"), worker);
   // Module headers keep their repo-relative includes (src headers reach them
   // through ../modules), so the frozen include tree copies both roots. The

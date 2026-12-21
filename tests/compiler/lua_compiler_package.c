@@ -11,7 +11,8 @@ static ZxValue compile(ZxRuntime *r, const char *source, const char *name) {
   return zx_call(r, zx_native(r, zx_utf8(r, "lua.compile")), args, 2);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+  assert(argc == 1 || argc == 2);
   ZxRuntime r = {0};
   ziran_lua_compiler_register(&r, NULL);
   for (unsigned attempt = 0; attempt < 3; attempt++) {
@@ -23,6 +24,12 @@ int main(void) {
     assert(bytes.type == ZX_STRING && bytes.heap->length > 12);
     const char *data = zx_byte_view(&r, bytes);
     assert(!memcmp(data, "ZX01", 4));
+    if (argc == 2 && !attempt) {
+      FILE *output = fopen(argv[1], "wb");
+      assert(output);
+      assert(fwrite(data, 1, bytes.heap->length, output) == bytes.heap->length);
+      assert(!fclose(output));
+    }
     ZxRuntime image = {0};
     zx_load(&image, (const unsigned char *)data, bytes.heap->length);
     assert(image.program.module_count == 2 && image.program.entry == 0);

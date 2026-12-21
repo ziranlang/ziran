@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Verify the optional Lua compiler provider in Android ARMv7 and ARM64
+  application builds. Resolve the web fixture export by name and use its
+  private verifier; emit verified sample chunks for image-linker gates.
+
 - Verify mixed TypeScript/Lua property access and callable exports through the
   Lua compatibility module, including first results, tail calls and byte text.
 

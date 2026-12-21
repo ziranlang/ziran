@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Link the C99, Lua, Python and TypeScript compiler frontends, like Java, as
+  archives rebuilt from the current compiler headers. Reject undeclared
+  dependencies between frontend packages.
+
 - Remove the built-in Lua runtime, standard-library natives, table semantics,
   debug hooks and Lua tracing. Compatibility support belongs in ziran/lua.
   Missing native bindings report CompatibilityModuleUnavailable.

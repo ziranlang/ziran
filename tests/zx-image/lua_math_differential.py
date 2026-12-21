@@ -173,6 +173,10 @@ end
 function M.count(...)
   return select("#", ...)
 end
+M.sequence = {"first", "é", false}
+function M.results() return "hé", 99 end
+function M.tail_result() return M.results() end
+function M.return_function() return M.results end
 return M
 '''
 
@@ -187,6 +191,14 @@ export function main() {
   print(lua.call_fields(Math));
   print(lua.call_method(Math));
   print(Math.max.call(lua, 4, 9), Math.abs.call(undefined, -3));
+  print(lua.sequence[0], lua.sequence[1], lua.sequence[2], lua.sequence.length);
+  print(0 in lua.sequence, 2 in lua.sequence, 3 in lua.sequence);
+  lua.sequence[1] = "updated";
+  lua.sequence.extra = false;
+  print(lua.sequence[1], lua.sequence.extra, "extra" in lua.sequence);
+  lua.sequence.length = 0;
+  print(lua.sequence.length, lua.results(), lua.tail_result());
+  print(lua.results === lua.results, lua.return_function() === lua.results);
 }
 '''
 
@@ -214,6 +226,11 @@ TS_EXPECTED = """2 7 2
 7
 NaN
 9 3
+first é false 3
+true true false
+updated false true
+0 hé hé
+true true
 """
 
 CONF = r'''

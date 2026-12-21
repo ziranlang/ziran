@@ -6,6 +6,7 @@ import json
 from datetime import datetime, timezone
 
 import coverage_validation as evidence
+import coverage_profiles
 import site_coverage as site
 
 
@@ -61,6 +62,31 @@ class CoverageEvidenceTest(unittest.TestCase):
         feature['status'] = 'pass'
         with self.assertRaisesRegex(ValueError, 'inconsistent feature'):
             evidence.expand_inventory(suite)
+
+    def test_profile_denominators(self):
+        profiles = site.evidence_ui.profiles()
+        for key, total in [('async', 54293), ('throws', 54293), ('parse', 54293),
+                           ('ts-corpus', 5908), ('diagnostics', 5908), ('properties', 842)]:
+            counts = coverage_profiles.counts(profiles[key])
+            self.assertEqual(counts['total'], total)
+            self.assertEqual(counts['untested'], total - counts['passed'] - counts['failing'])
+        samples = site.evidence_ui.samples()
+        for key, total in [('test262', 54293), ('typescript', 5908), ('css', 59582), ('html', 17758)]:
+            self.assertEqual(coverage_profiles.counts(samples[key][1])['total'], total)
+
+    def test_pinned_members(self):
+        for name, keys in {
+            'react': {'react-dom/client.createRoot', 'react-dom/server.renderToString',
+                      'react/jsx-runtime.jsx', 'useState', 'Children.map'},
+            'cui': {'upstream/cui_create', 'upstream/CUI_ICON_CHECK', 'upstream/cui_vec2.x'},
+            'three': {'Vector3.instance.x', 'Vector3.prototype.add'},
+            'java': {'jdk/java.io.PrintStream.println(java.lang.String)'},
+            'python': {'builtin.help', 'builtin.__import__', 'stdlib.math.cos'},
+            'lua': {'library/bit.bxor', 'library/ffi.cast'},
+            'c': {'api/stdio.h/printf', 'api/stdint.h/uint32_t', 'api/math.h/sinf'},
+        }.items():
+            inventory = json.loads((site.ROOT / 'tests/coverage' / name / 'inventory.json').read_text())
+            self.assertLessEqual(keys, {row['id'] for row in inventory['features']})
 
     def test_incomplete_cannot_round_to_complete(self):
         self.assertNotIn('>100%<', site.coverage_ring('partial', 'Partial', (99999, 0, 1)))

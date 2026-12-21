@@ -10,6 +10,7 @@ import re
 import sys
 from urllib.parse import urlencode
 
+import coverage_profiles
 from coverage_provenance import original_input, published_inputs
 
 SITE = Path(__file__).resolve().parents[1] / 'site'
@@ -156,22 +157,22 @@ def change_text(delta, make_link):
 def summary(suites):
     rows = []
     for name, suite in suites.items():
-        counts = Counter(r['status'] for r in suite['results'])
-        cells = []
-        for state, label in zip(STATES, ['Passed', 'Failed', 'Unresolved']):
-            n = counts[state]
-            value = link(name, f'{n:,}', state) if n else '0'
+        counts = coverage_profiles.counts(suite)
+        cells = [f'<td data-label="Total">{counts["total"]:,}</td>']
+        for state, label in [('pass', 'Passed'), ('fail', 'Failing'), ('untested', 'Untested')]:
+            n = counts[label.lower()]
+            value = link(name, f'{n:,}', state) if n and state != 'untested' else f'{n:,}'
             cells.append(f'<td data-label="{label}" class="{state}-count">{value}</td>')
         title = link(name, suite['title'])
-        title += f'<small>{escape(suite["scope"])}</small>'
+        title += f'<details><summary>Scope</summary>{escape(suite["scope"])}</details>'
         delta = change_text(suite.get('comparison'), lambda text, key: link(name, text, key))
         title += f'<small>{delta}</small>'
         title += f'<small>Saved checkout · <code>{suite["base"][:12]}</code></small>'
         rows.append(f'<tr><th scope="row">{title}</th>{"".join(cells)}'
                     f'<td data-label="Local run">{suite["measured"][:10]}</td></tr>')
     return f'''<div class="table-wrap"><table class="behavior-summary" aria-label="Behavior profiles">
-      <thead><tr><th scope="col">Profile</th><th scope="col">Passed</th><th scope="col">Failed</th>
-      <th scope="col">Unresolved</th><th scope="col">Local run</th></tr></thead>
+      <thead><tr><th scope="col">Profile</th><th scope="col">Total</th><th scope="col">Passed</th><th scope="col">Failing</th>
+      <th scope="col">Untested</th><th scope="col">Local run</th></tr></thead>
       <tbody>{''.join(rows)}</tbody></table></div>'''
 
 
@@ -188,7 +189,7 @@ def render(suites, write_page):
         <p>Saved profiles measure behavior on their recorded targets. Current frontend and
           portable module support is unverified. <a href="/coverage/method">Read the method</a></p>
         <details><summary>Measurement details</summary>
-          <p>A pass requires every recorded target to pass. Missing results are unresolved unless a target fails. Profiles may overlap.</p>
+          <p>A pass requires every recorded target to pass. Unresolved and unobserved entries count as untested. Each Test262 and TypeScript corpus profile counts every pinned file. CSS properties and HTML handlers use their full source lists. Local workflows and generated cases count their own fixtures. Profiles may overlap.</p>
         </details>
         {summary(suites)}
       </section>

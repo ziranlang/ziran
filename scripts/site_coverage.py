@@ -51,7 +51,7 @@ SUITES = {
     "three": ("Three.js", "Three.js API", "Every named export of the pinned Three.js r180 module is in the inventory, including constants, static members, prototype members and public instance fields. Cases compare specific constructors, transforms, geometry and material settings with the upstream implementation. Ziran runs the C-backed API in the ZX interpreter and a compiled native executable. Passing a case describes just that operation. Pixel equivalence, add-ons and full class behavior are outside this measurement."),
     "html": ("HTML", "HTML engine", "Cases exercise the native HTML parser, form rules, input models and web APIs. A missing browser global fails its program before dependent calls run. Ten informational sections use document parsing only, with case IDs starting with reference-fragment-. These results do not establish browser conformance."),
     "css": ("CSS", "CSS engine", "Native computed declarations, logical box mappings, selectors, conditions, tokenization, numeric values, animation timing, gradient sampling, border painting and bounded grid track sizing/placement. Paired @supports queries test valid and invalid declarations and selectors. Media queries check recognition independently of device settings. Query results do not establish rendering support."),
-    "react": ("React", "React API", "The inventory covers public exports and component members of the pinned React production entry. The same TSX component runs with React DOM and as a compiled ZX view in Chromium. The cases exercise state updates, keyed children, reducers, refs, memoization and element helpers. ZX provides its own root binding and component wrapper. A failed import counts as a compiler failure."),
+    "react": ("React", "React API", "The inventory covers React production exports and component members, JSX and compiler runtimes, and the React DOM main, client, server, static and test utility entries. The same TSX component runs with React DOM and as a compiled ZX view in Chromium. The cases exercise state updates, keyed children, reducers, refs, memoization and element helpers. ZX provides its own root binding and component wrapper. A failed import counts as a compiler failure."),
     "mui": ("MUI", "Material UI API", "The inventory covers all public exports from the pinned Material UI entry. Chromium compares the same TSX with upstream Material UI and the ZX material module. Cases check selected interactions, accessible roles, element structure and layout. A passing case covers only its tested props and behavior."),
     "cui": ("CUI", "CUI headers and bindings", "The inventory includes the pinned ziran/cui binding and upstream CUI functions, macros, types, fields and constants. Headless Chromium runs a compiled ZX view with the CUI software renderer and the browser C/Wasm host. Cases exercise layout, live pixels, named controls, editing, keyboard and pointer actions, ranges, charts and modal focus. This measurement covers the Ziran API in Chromium. Unbound upstream functions remain untested."),
     "re": ("re", "re (C99)", "Pinned CPython 3.13 re public exports, Pattern and Match methods backed by a single 100% portable C99 engine under modules/python-re/re.c. Cases compare Python, TypeScript, Lua and C callers on ZX and native executables against CPython."),
@@ -330,6 +330,12 @@ def render(refresh_all=True, *, seed_history=False):
                catalog_page(catalog), catalog_head=CATALOG_STYLES)
     if refresh_all:
         site_behavior.render(profiles, write_page)
+        import site_conformance
+        saved = (SITE / 'assets/conformance.json').read_bytes()
+        report = json.loads(saved)
+        content = site_conformance.render(report, site_conformance.validate(report), hashlib.sha256(saved).hexdigest()[:12])
+        write_page('conformance', 'Independent conformance tests',
+                   'Explore Ziran results for upstream tests, randomized programs and feature interactions.', content)
         write_page('method', 'Measurement details',
                    'How to read and reproduce Ziran coverage measurements and verify source hashes.',
                    Path(__file__).with_name('coverage_method.html').read_text())

@@ -8,6 +8,24 @@ the Ziran checkout:
 ./ziran run build/hello-world.zx
 ```
 
+For `greetings`, `sum`, `lua-total` and `wasm4`, choose `main.ts`, `main.js`,
+`main.lua`, `main.py`, `Main.java` or `main.c`. The TypeScript and JavaScript
+versions of `sum` use a signal. The other four update a local variable.
+
+The interface examples have `main.tsx`, `main.jsx`, `main.lua` and `main.c`
+entries. Larger examples share screen components across those entries. Lua
+marks the view with `--!view` and C exports `zx_view(void)`. Python and Java
+can supply application logic but cannot yet export a window directly.
+
+To compile from SDK sources in this checkout when a folder also contains a
+standalone package manifest, select the checkout with `--sdk-from .`.
+
+```sh
+mkdir -p examples/two-counters/build
+ZIRAN_ROOT="$PWD" build/ziran-compile encode examples/two-counters/main.c \
+  --sdk-from . -o examples/two-counters/build/c.zx
+```
+
 ## Start here
 
 | Folder | What it shows |
@@ -42,7 +60,7 @@ the Ziran checkout:
 
 | Folder | What it shows |
 | --- | --- |
-| [frameworks](frameworks) | LÖVE, Marked, React, Three and xterm from C, JavaScript, Lua and TypeScript. |
+| [frameworks](frameworks) | LÖVE, Marked, React, Three and xterm from C, JavaScript, Lua and TypeScript. LÖVE also has `love.py` and `LoveOrbit.java`. |
 | [core](core) | Every core module from all six languages. |
 | [module-libraries](module-libraries) | Shared SDK libraries from all six languages. |
 | [python-libs](python-libs) | Python-compatible libraries from all six languages. |

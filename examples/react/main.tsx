@@ -58,7 +58,7 @@ const Counter = component((props: { name: string }) => {
   );
 });
 
-function App() {
+export function App() {
   const [reverse, setReverse] = useState(false);
   const first = reverse ? "Tea" : "Coffee";
   const second = reverse ? "Coffee" : "Tea";

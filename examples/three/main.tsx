@@ -1,6 +1,6 @@
 import { signal } from "ziran";
-import { Canvas, DoubleSide } from "ziran/three/fiber";
-import icon from "../icon.png";
+import { Canvas, DoubleSide } from "../../modules/three/fiber";
+import icon from "../counter/icon.png";
 
 const time = signal<number>(0);
 const hovered = signal<boolean>(false);
@@ -56,11 +56,17 @@ function Scene() {
   );
 }
 
-export default (
-  <window title="Three" w={720} h={420} bg="#101010">
+export function Screen() {
+  return (
     <main>
       <Scene />
       <p>clicks: {clicks.value}</p>
     </main>
+  );
+}
+
+export default (
+  <window title="Three" w={720} h={420} bg="#101010">
+    <Screen />
   </window>
 );

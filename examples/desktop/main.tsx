@@ -61,7 +61,7 @@ function useDirectory(path: string, hidden: boolean) {
   return { rows, status, advance, refresh };
 }
 
-function App() {
+export function App() {
   const [hidden, setHidden] = useState(false);
   const folder = useDirectory("/", hidden);
   return (

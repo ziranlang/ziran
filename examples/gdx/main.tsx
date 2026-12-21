@@ -115,17 +115,13 @@ function toggle() {
   }
 }
 
-export default (
-  <window
-    title="Petal Catch"
-    w={400}
-    h={600}
-    bg="#102c29"
-    onCloseRequest={() => {
-      host.dispose();
-      return true;
-    }}
-  >
+export function closeGame() {
+  host.dispose();
+  return true;
+}
+
+export function Screen() {
+  return (
     <main className="garden" onFrame={frame}>
       <div
         className="field"
@@ -163,5 +159,11 @@ export default (
             : "Tap or drag to move the basket"}
       </p>
     </main>
+  );
+}
+
+export default (
+  <window title="Petal Catch" w={400} h={600} bg="#102c29" onCloseRequest={closeGame}>
+    <Screen />
   </window>
 );

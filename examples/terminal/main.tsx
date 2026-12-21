@@ -14,7 +14,7 @@ import "./screen.css";
 
 const appearance = systemTheme();
 
-function Shell() {
+export function Shell() {
   const [session, setSession] = useState<{
     pool: ReturnType<typeof create>;
     id: ReturnType<typeof open>;

@@ -7,8 +7,8 @@ const disabledClicks = signal(0);
 const submissions = signal(0);
 const formText = signal("");
 
-export default (
-  <window title="HTML controls" w={820} h={1000} bg="#f2f5f7">
+export function Screen() {
+  return (
     <main className="html-controls">
       <h1>HTML controls</h1>
       <p>Native controls built from the same source on desktop and web.</p>
@@ -96,5 +96,11 @@ export default (
         <p id="submission-result">Submissions: {submissions.value}</p>
       </section>
     </main>
+  );
+}
+
+export default (
+  <window title="HTML controls" w={820} h={1000} bg="#f2f5f7">
+    <Screen />
   </window>
 );

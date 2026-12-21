@@ -10,7 +10,7 @@ import {
   slider,
   text,
   view
-} from "ziran/cui/cui";
+} from "../../modules/cui/cui";
 
 const surface = create("sampling-console");
 let name = "";
@@ -57,8 +57,12 @@ function draw(): void {
   });
 }
 
+export function Screen() {
+  return <main style="width:100%;height:100vh">{view(surface, draw, () => dark)}</main>;
+}
+
 export default (
   <window title="CUI Sampling Console" w={640} h={480} style="margin:0">
-    <main style="width:100%;height:100vh">{view(surface, draw, () => dark)}</main>
+    <Screen />
   </window>
 );

@@ -1,5 +1,5 @@
 import { signal } from "ziran";
-import { createI18n } from "ziran/i18n/i18n";
+import { createI18n } from "../../modules/i18n/i18n";
 
 const t = createI18n([
   "greeting|Hello\nnext|Change language\n",

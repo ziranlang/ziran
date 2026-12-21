@@ -430,26 +430,12 @@ LUA51 = {
 # ptrdiff_t, which x86-64 converts to its minimum) or is simply huge; LuaJIT
 # fails those with "not enough memory" because it sizes its buffer first.
 # Ziran follows Lua 5.1 there.
-#
-# Note, not covered by these Linux runs: host.fseek takes an offset that fits
-# C's long. On Windows long is 32 bits, so an offset at or beyond 2^31 (or a
-# NaN or infinite one, which converts to -2^63) raises host.fseek's range
-# error there, where Win64 Lua 5.1 would wrap the offset to 32 bits.
 for name in ("nan", "inf", "-inf", "-1", "2^31", "2^53", "2^63", "2^64", "-2^63"):
     LUA51[f"read-count-{name}"] = f"read-count-{name} -> 2 string:0123456789 string:"
 
-# Known gaps, compared and reported but never counted as passes: an argument
-# error in a method call counts arguments after self ("#1" for f:read's first
-# format). That needs the call-site record of GAP 2. The same errors through
-# a field call (setvbuf-missing-field) count self and match.
-KNOWN = {
-    "err-format": "method argument numbering",
-    "err-format-type": "method argument numbering",
-    "err-seek-option": "method argument numbering",
-    "err-setvbuf-option": "method argument numbering",
-    "err-write-type": "method argument numbering",
-    "setvbuf-missing-method": "method argument numbering",
-}
+# Method calls count arguments after self. Field calls count self as argument
+# one. Both forms must match their recorded errors.
+KNOWN = {}
 
 CONF = r'''
 function love.conf(t)

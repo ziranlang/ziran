@@ -5,11 +5,15 @@
 set -eu
 cd "$(dirname "$0")/../.."
 repo=$PWD
+export ZIRAN_ROOT="$repo"
 
-work=$(mktemp -d /tmp/ziran-zxv.XXXXXX)
+work=$(mktemp -d -t ziran-zxv.XXXXXX)
 trap 'rm -rf "$work"' EXIT
 
-make -s build/ziran-compile build/ziran-run
+make -s build/ziran-compile build/ziran-run build/zx-core runner-portable
+make -s -C spec/zx-spec build/zx01-check
+python3 -B tests/compiler/accessor_signatures.py
+python3 -B tests/compiler/c99_reachability.py
 ./build/ziran-compile build tests/zxv/decode.c -o "$work/decode.zx"
 timeout 60 ./build/ziran-run "$work/decode.zx"
 

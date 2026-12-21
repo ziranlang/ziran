@@ -1,5 +1,6 @@
 """Exercise the actual native retention policy with isolated, small budgets."""
 import os
+import select
 from pathlib import Path
 import shutil
 import subprocess
@@ -13,16 +14,13 @@ class Retention(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.build = tempfile.TemporaryDirectory(prefix="ziran-retention-test-")
+        cls.addClassCleanup(cls.build.cleanup)
         cls.binary = Path(cls.build.name) / "retention"
         subprocess.run(["cc", "-std=c99", "-Wall", "-Wextra", "-Werror",
                         "tests/cache_retention.c", "-o", cls.binary], check=True)
         cls.wrapper = Path(cls.build.name) / "ziran-cache"
         subprocess.run(["cc", "-std=c99", "-Wall", "-Wextra", "-Werror",
                         "src/compiler/tools/cache-retain.c", "-o", cls.wrapper], check=True)
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.build.cleanup()
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="ziran-retention-data-")
@@ -47,6 +45,13 @@ class Retention(unittest.TestCase):
 
     def run_policy(self):
         return subprocess.run([self.binary], env=self.env, check=True)
+
+    def drain_policy(self):
+        for _ in range(100):
+            self.run_policy()
+            if not (self.root / ".retention-state").exists():
+                return
+        self.fail("automatic maintenance did not finish its saved cursor")
 
     def hold(self, mode="hold", executable=None):
         proc = subprocess.Popen([executable or self.binary, mode], env=self.env,
@@ -76,7 +81,7 @@ class Retention(unittest.TestCase):
         link.symlink_to(outside)
         hard = self.root / "objects" / ("d" * 64 + ".zo")
         os.link(outside, hard)
-        self.run_policy()
+        self.drain_policy()
         self.assertLessEqual(sum(p.stat().st_blocks * 512 for p in old if p.exists())
                              + recent.stat().st_blocks * 512, 16384)
         self.assertTrue(all(p.exists() for p in preserved))
@@ -97,6 +102,31 @@ class Retention(unittest.TestCase):
         self.run_policy()
         self.assertFalse(all(p.exists() for p in files))
 
+    def test_reader_can_enter_during_slow_count(self):
+        files = self.populate()
+        scanner = subprocess.Popen(
+            [self.binary, "pause-scan", self.root / "objects"],
+            env=self.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        self.addCleanup(self.stop, scanner)
+        self.assertTrue(select.select([scanner.stdout], [], [], 5)[0])
+        self.assertEqual(scanner.stdout.readline().strip(), "ready")
+        reader = subprocess.Popen([self.binary, "hold"], env=self.env,
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  text=True)
+        self.addCleanup(self.stop, reader)
+        try:
+            self.assertTrue(select.select([reader.stdout], [], [], 2)[0],
+                            "cache reader blocked behind read-only retention count")
+            self.assertEqual(reader.stdout.readline().strip(), "ready")
+        finally:
+            self.stop(scanner)
+        self.assertTrue(all(p.exists() for p in files),
+                        "maintenance deleted files while reader held its lease")
+        self.assertFalse((self.root / ".retention-scan").exists())
+        self.stop(reader)
+        self.run_policy()
+        self.assertFalse(all(p.exists() for p in files))
+
     def test_inherited_descendant_lease(self):
         holder = self.hold("descendant")
         holder.wait(timeout=10)
@@ -108,6 +138,147 @@ class Retention(unittest.TestCase):
         holder.stdout.read()
         self.run_policy()
         self.assertFalse(all(p.exists() for p in files))
+
+    def paused_deletion(self):
+        lease = self.root / ".retention.lock"
+        lease.touch(mode=0o600)
+        scanner = subprocess.Popen([self.binary, "pause-delete", lease],
+                                   env=self.env, stdin=subprocess.PIPE,
+                                   stdout=subprocess.PIPE, text=True)
+        self.addCleanup(self.stop, scanner)
+        self.assertTrue(select.select([scanner.stdout], [], [], 5)[0])
+        self.assertEqual(scanner.stdout.readline().strip(), "ready")
+        return scanner
+
+    def test_deletion_revalidates_recent_writes(self):
+        files = self.populate()
+        scanner = self.paused_deletion()
+        reader = self.hold()
+        for path in files:
+            path.write_bytes(b"updated")
+            os.utime(path, None)
+        self.stop(reader)
+        self.stop(scanner)
+        self.assertTrue(all(p.read_bytes() == b"updated" for p in files))
+
+    def test_deletion_revalidates_replaced_candidates(self):
+        files = self.populate()
+        scanner = self.paused_deletion()
+        reader = self.hold()
+        target = self.home / "owner-file"
+        target.write_text("preserve")
+        for path in files:
+            path.unlink()
+            path.symlink_to(target)
+        self.stop(reader)
+        self.stop(scanner)
+        self.assertTrue(all(p.is_symlink() for p in files))
+        self.assertEqual(target.read_text(), "preserve")
+
+    def test_automatic_cursor_survives_interruption(self):
+        for i in range(180):
+            self.data("projects/" + f"{i:064x}" + "/build/data")
+        self.env["ZIRAN_CACHE_RESERVE_GIB"] = "1048576"
+        subprocess.run([self.binary, "once"], env=self.env, check=True)
+        state = self.root / ".retention-state"
+        self.assertTrue(state.exists())
+        saved = state.read_bytes()
+        scanner = subprocess.Popen(
+            [self.binary, "pause-scan", self.root / "projects"],
+            env=self.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        self.addCleanup(self.stop, scanner)
+        self.assertTrue(select.select([scanner.stdout], [], [], 5)[0])
+        self.assertEqual(scanner.stdout.readline().strip(), "ready")
+        started = time.monotonic()
+        subprocess.run([self.binary, "once"], env=self.env, timeout=2, check=True)
+        self.assertLess(time.monotonic() - started, 2)
+        self.assertEqual(state.read_bytes(), saved)
+        scanner.kill()
+        scanner.wait(timeout=5)
+        self.assertEqual(state.read_bytes(), saved)
+        self.drain_policy()
+        self.assertFalse(state.exists())
+        self.assertTrue((self.root / ".retention-scan").exists())
+        self.assertFalse(list((self.root / "projects").glob("*/build/data")))
+
+    def test_corrupt_or_symlink_cursor_is_not_trusted(self):
+        for symlink in (False, True):
+            with self.subTest(symlink=symlink):
+                files = self.populate()
+                state = self.root / ".retention-state"
+                state.unlink(missing_ok=True)
+                target = self.home / "owner-state"
+                target.write_text("preserve")
+                if symlink:
+                    state.symlink_to(target)
+                else:
+                    state.write_bytes(b"interrupted checkpoint")
+                subprocess.run([self.binary, "maintain"], env=self.env,
+                               timeout=10, check=True)
+                self.assertFalse(all(p.exists() for p in files))
+                self.assertEqual(target.read_text(), "preserve")
+
+    def test_explicit_maintenance_drains_automatic_cursor(self):
+        for i in range(180):
+            self.data("projects/" + f"{i:064x}" + "/compiler/data")
+        subprocess.run([self.binary, "once"], env=self.env, check=True)
+        self.assertTrue((self.root / ".retention-state").exists())
+        subprocess.run([self.binary, "maintain"], env=self.env,
+                       timeout=10, check=True)
+        self.assertFalse((self.root / ".retention-state").exists())
+        self.assertTrue((self.root / ".retention-scan").exists())
+
+    def test_checkpoint_does_not_unlink_hardlinked_metadata(self):
+        self.populate()
+        target = self.home / "owner-state"
+        target.write_text("preserve")
+        state = self.root / ".retention-state"
+        os.link(target, state)
+        subprocess.run([self.binary, "maintain"], env=self.env,
+                       timeout=10, check=True)
+        self.assertTrue(state.exists())
+        self.assertEqual(state.stat().st_ino, target.stat().st_ino)
+        self.assertEqual(target.read_text(), "preserve")
+
+    def test_read_error_keeps_cursor_pending(self):
+        self.populate()
+        subprocess.run([self.binary, "fail-once", self.root / "objects"],
+                       env=self.env, check=True)
+        self.assertTrue((self.root / ".retention-state").exists())
+        self.assertFalse((self.root / ".retention-scan").exists())
+        self.drain_policy()
+        self.assertFalse((self.root / ".retention-state").exists())
+        self.assertTrue((self.root / ".retention-scan").exists())
+
+    def test_replaced_cursor_directory_does_not_escape_cache(self):
+        for i in range(600):
+            self.data("frontend/" + f"{i:064x}" + ".meta")
+        subprocess.run([self.binary, "once"], env=self.env, check=True)
+        self.assertTrue((self.root / ".retention-state").exists())
+        moved = self.home / "moved-frontend"
+        (self.root / "frontend").rename(moved)
+        (self.root / "frontend").symlink_to(moved, target_is_directory=True)
+        subprocess.run([self.binary, "maintain"], env=self.env,
+                       timeout=10, check=True)
+        self.assertEqual(len(list(moved.iterdir())), 600)
+        self.assertTrue((self.root / "frontend").is_symlink())
+        self.assertFalse((self.root / ".retention-state").exists())
+
+    def test_writer_touched_empty_directory_survives_pruning(self):
+        relative = "projects/" + "a" * 64 + "/build/staging"
+        files = [self.data(relative + "/" + str(i)) for i in range(8)]
+        directory = self.root / relative
+        os.utime(directory, (self.old, self.old))
+        self.env["ZIRAN_CACHE_RESERVE_GIB"] = "1048576"
+        scanner = self.paused_deletion()
+        reader = self.hold()
+        active = directory / "active"
+        active.mkdir()
+        active.rmdir()
+        self.stop(reader)
+        self.stop(scanner)
+        self.assertTrue(directory.is_dir())
+        self.assertFalse(any(p.exists() for p in files))
 
     def test_legacy_compiler_defers(self):
         files = self.populate()
@@ -202,6 +373,7 @@ class Retention(unittest.TestCase):
         self.assertTrue(path.exists())  # normal scans are throttled
         self.env["ZIRAN_CACHE_RESERVE_GIB"] = "1048576"
         self.run_policy()  # pressure bypasses the interval and low watermark
+        self.drain_policy()
         self.assertFalse(path.exists())
 
 

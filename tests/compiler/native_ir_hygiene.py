@@ -8,6 +8,7 @@ baked struct offset or stride: the linear-memory anchor may only reach
 runtime helpers, byte GEPs must take runtime indices, the typed module-slot
 path must stay exercised, and the same IR must lower for wasm32 and armv7.
 """
+import json
 import os
 import re
 import subprocess
@@ -19,12 +20,10 @@ ROOT = Path(__file__).resolve().parents[2]
 COMPILER = ROOT / "build" / "ziran-compile"
 CC = os.environ.get("CC", "clang-19")
 
-# The published versions this test resolves. The crash came from these
-# modules' compiled module C, and pins keep the test offline-stable like
-# every shipped app lock.
-HTTP_PIN = "071d760a832cd713ff45a1581346a37b1da827bb"
-BYTES_PIN = "042efe245f77772e3144b03caa6cc856249d5273"
-TEXT_PIN = "f7aa819419c212d5e235534a2f1b7d4563c72bff"
+# Exercise the same pinned HTTP module C as the app. Its manifest pins the
+# byte, text and host modules. Read committed sources so an old registry
+# image or a developer's uncommitted changes cannot affect the IR check.
+HTTP_PIN = "8539d50a7f2ead537a62d3ddc481ac3e965671f3"
 
 APP = """import { start, poll } from "ziran/http/text";
 
@@ -115,6 +114,10 @@ def main():
     with tempfile.TemporaryDirectory(prefix="ziran-ir-hygiene-") as temporary:
         project = Path(temporary)
         (project / "app.ts").write_text(APP)
+        sources = "".join(
+            f'"ziran/{name}" = {json.dumps(os.path.relpath(ROOT / "modules" / name, project))}\n'
+            for name in ("http", "bytes", "text", "host")
+        )
         (project / "ziran.toml").write_text(
             "[app]\n"
             'id = "ir-hygiene"\n'
@@ -123,13 +126,8 @@ def main():
             "sequence = 1\n\n"
             "[dependencies]\n"
             f'"ziran/http" = "{HTTP_PIN}"\n'
-            f'"ziran/bytes" = "{BYTES_PIN}"\n'
-            f'"ziran/text" = "{TEXT_PIN}"\n'
+            f"\n[sources]\n{sources}"
         )
-        links = ["ziran/http", "ziran/bytes", "ziran/text", "ziran/host"]
-        (project / "ziran.local.toml").write_text("[links]\n" + "".join(
-            f'"{name}" = "{ROOT / "modules" / name.removeprefix("ziran/")}"\n'
-            for name in links))
 
         compile = str(COMPILER)
         run([compile, "update"], project, "ziran update")

@@ -205,16 +205,9 @@ LUA51 = {
     "min-nan-order": "min-nan-order -> 2 1 nan",
 }
 
-# Known gaps, diagnostic evidence only: these cases are compared with LuaJIT,
-# reported when they differ and never counted as passes. Lua 5.1 and LuaJIT
-# name a failing library function from the call site ('round' for a local
-# alias) and report a bad method receiver as "calling 'abs' on bad self"; the
-# adapter still reports the library name. A known case that matches LuaJIT
-# fails the run so its entry is removed.
-KNOWN = {
-    "err-floor-alias": "call-site function name",
-    "err-method-receiver": "method receiver message",
-}
+# Aliases must use the call-site name in errors. A bad method receiver must
+# also match LuaJIT's diagnostic for self.
+KNOWN = {}
 
 TS_EXPECTED = """2 7 2
 -2

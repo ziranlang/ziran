@@ -335,6 +335,24 @@ class Retention(unittest.TestCase):
         self.assertTrue(package.exists())
         self.assertEqual((source / "important").read_text(), "keep")
 
+    def test_recent_empty_build_directories_survive_pressure(self):
+        # An Android build creates its assets folder, runs the compiler, and
+        # only then copies the image into it.
+        build = self.root / "projects" / ("e" * 64) / "build"
+        assets = build / "android-active" / "assets"
+        assets.mkdir(parents=True)
+        old = [self.data("projects/" + "e" * 64 + "/build/android-active/" + str(i))
+               for i in range(8)]
+        stale = build / "android-stale" / "assets"
+        stale.mkdir(parents=True)
+        for path in (stale, stale.parent):
+            os.utime(path, (self.old, self.old))
+        self.env["ZIRAN_CACHE_RESERVE_GIB"] = "1048576"
+        self.drain_policy()
+        self.assertTrue(assets.is_dir())
+        self.assertFalse(stale.parent.exists())
+        self.assertFalse(all(p.exists() for p in old))
+
     def test_frontend_payloads_are_counted(self):
         paths = [self.data("frontend/" + f"{i:064x}" + suffix)
                  for i, suffix in enumerate((".exe", ".zfc", ".zcc", ".meta", ".cmeta"))]

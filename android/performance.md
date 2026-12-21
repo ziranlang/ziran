@@ -1,20 +1,27 @@
 # Android frame diagnostics
 
-The Canvas host uses Choreographer for foreground frames and a separate timer
-for active background playback. Both execute the same portable ZX image.
-Frame updates and display-list recording run on the Android UI thread.
+The Android host runs the portable image on `ZxRuntimeThread`. Its Choreographer
+callback captures immutable scenes for the independent `zx-gpu` executor, which
+presents them to the SurfaceView. The UI thread delivers touch and IME work to
+the runtime owner. Structural editor keys use a synchronous call; the waiting
+UI thread drains explicit UI commands needed by the runtime. Active background
+playback uses a separate timer and the same portable image.
 
-When a touch handler publishes a scene, the host invalidates during input and
-posts that display timestamp's service/frame update after traversal so the input
-scene can be presented first, without dropping an animation update.
-This applies to pointer down, movement, release, cancellation and intermediate
-multi-touch contacts. A later input event that publishes no scene does not clear
-the pending presentation. Only one update can be pending, and it runs even if
-Android skips drawing. Detach and visibility changes cancel the posted update
-along with the Choreographer callback; services and animations keep their normal
-frame scheduling.
-This ordering guarantee does not remove synchronous GLES readback or establish
-a measured improvement in device latency.
+An input handler can publish a complete scene before the next display callback.
+`RuntimeFrames` submits that dirty scene before advancing native frame callbacks,
+async work, reconciliation or quiet-frame collection. A frame change after that
+submission gets another capture, preserving animations and service updates.
+Unchanged frame work does not duplicate the input capture. Deferred IME edits
+only wake the scheduler; they do not force a capture of an unpublished edit.
+Visibility changes and detach cancel pending callbacks as before.
+
+`python3 tests/android/frame-scheduling.py` executes the production scheduler
+with deterministic Android/native boundaries. Its input regression first failed
+with capture following a simulated 1664 ms native frame. It now verifies capture
+before that work at 60/90/120 Hz, both with unchanged work and a later pixel
+update. This proves submission ordering, not physical device presentation time.
+It cannot bypass a slow input handler, raster capture, GPU work, surface handoff
+or a frame that was already executing when input arrived.
 
 The host exposes these Android trace sections when application tracing is
 enabled:
@@ -22,9 +29,10 @@ enabled:
 | Section | Work inside the section |
 | --- | --- |
 | `ZX frame update` | Native frame callbacks, service polling and any resulting scene/layout update, including background playback |
-| `ZX scene paint` | Native traversal and JNI Canvas recording for a whole scene or its static/scrolling ranges |
-| `ZX live paint` | Native traversal and Canvas recording for the retained live-image range |
+| `ZX scene paint` | Canvas recording for legacy scene-paint entry points |
+| `ZX live paint` | Canvas recording for legacy live-image entry points |
 
+The legacy paint sections do not bracket the SurfaceView GPU capture or swap.
 Sections use constant names, allocate no per-frame Java objects and close in
 `finally` even when native execution throws. Android 10 and later check
 `Trace.isEnabled()` first. Earlier supported Android versions use the platform's

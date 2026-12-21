@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Submit Android scenes published by input before running deferred native frame
+  work; preserve subsequent animation captures and service updates. Verify the
+  production scheduler against a 1664 ms frame stall at 60, 90 and 120 Hz.
+
 - Verify the optional Lua compiler provider in Android ARMv7 and ARM64
   application builds. Resolve the web fixture export by name and use its
   private verifier; emit verified sample chunks for image-linker gates.

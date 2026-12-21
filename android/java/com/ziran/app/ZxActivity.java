@@ -2533,12 +2533,20 @@ public class ZxActivity extends ResultActivity {
                 float density = getResources().getDisplayMetrics().density;
                 runtimeViewport(SceneViewport.extent(width, density),
                     SceneViewport.extent(height, density));
+                // Input has already published this scene. Submit it to the
+                // independent GPU worker before callbacks, async work or GC
+                // can delay presentation. A subsequent frame change still
+                // gets its own capture below.
+                boolean inputCapture = dirty;
+                int background = inputCapture ? nativeGpuCapture(width, height) : -1;
+                dirty = false;
                 int change = advanceFrame(frameTimeNanos / 1_000_000.0);
                 boolean capture = dirty || change != 0;
                 boolean layout = sync || (change != 0 && change != FRAME_PIXELS);
                 dirty = sync = false;
-                int background = capture ? nativeGpuCapture(width, height) : -1;
                 if (capture)
+                    background = nativeGpuCapture(width, height);
+                if (inputCapture || capture)
                     unchanged = 0;
                 else if (unchanged < Integer.MAX_VALUE)
                     unchanged++;
@@ -2548,13 +2556,14 @@ public class ZxActivity extends ResultActivity {
                     ? runtimeFrameDeadline()
                     : runtimeFrameDelay(unchanged);
                 if (background != -1 || layout) {
+                    int capturedBackground = background;
                     String[] input = layout ? runtimeInput() : null;
                     int revision = textRevision;
                     runOnUiThread(() -> {
                         if (!started)
                             return;
-                        if (background != -1)
-                            updateSystemBars(background);
+                        if (capturedBackground != -1)
+                            updateSystemBars(capturedBackground);
                         if (layout) {
                             applyEditor(input, revision);
                             notifySceneChanged();

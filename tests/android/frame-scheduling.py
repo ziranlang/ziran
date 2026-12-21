@@ -96,6 +96,7 @@ public final class FrameSchedulingTest {
     static final int FRAME_PIXELS = 2;
     int frames, captures, layouts, services, viewportCalls, nextChange;
     long cost = 2 * MS, lastTime = -1, maxGap, expectedDeadline, maxLateness;
+    long firstCapture = -1, frameStarted = -1;
     boolean jitter, timerUpdates;
     IntSupplier delay = () -> -1;
     IntSupplier deadline;
@@ -112,13 +113,17 @@ public final class FrameSchedulingTest {
         if (expectedDeadline > 0)
             maxLateness = Math.max(maxLateness, stamp - expectedDeadline);
         lastTime = stamp;
+        frameStarted = now;
         frames++; services++;
         now += jitter ? (new long[] {800_000, 3_700_000, 1_200_000, 2_300_000})[frames % 4]
                       : cost;
         int change = timerUpdates ? FRAME_PIXELS : nextChange; nextChange = 0;
         return change;
     }
-    int nativeGpuCapture(int width, int height) { captures++; return -1; }
+    int nativeGpuCapture(int width, int height) {
+        if (firstCapture < 0) firstCapture = now;
+        captures++; return -1;
+    }
     int runtimeFrameDelay(int unchanged) { polls++; return delay.getAsInt(); }
     int runtimeFrameDeadline() {
         proofs++; return deadline == null ? delay.getAsInt() : deadline.getAsInt();
@@ -235,14 +240,36 @@ public final class FrameSchedulingTest {
 
         t = fresh(hz); t.scheduler.request(true); t.start();
         t.nextChange = FRAME_PIXELS; until(START + 100 * MS);
-        check(t.captures == 1 && t.layouts == 1, "dirty and pixel update still capture");
+        check(t.captures == 2 && t.layouts == 1, "input and later pixel update both capture");
+    }
+    static void inputBeforeDeferredWork(int hz) {
+        for (boolean pixels : new boolean[] {false, true}) {
+            FrameSchedulingTest t = fresh(hz);
+            t.cost = 1664 * MS;
+            t.playbackEnabled = t.pictureVisible = true;
+            t.delay = () -> -1;
+            // End/touch or an immediate IME edit already published its real scene.
+            t.scheduler.request(true);
+            t.nextChange = pixels ? FRAME_PIXELS : 0;
+            t.start();
+            until(START + 2 * period);
+            check(t.firstCapture >= START && t.firstCapture <= t.frameStarted,
+                "published input reaches GPU before deferred frame work");
+            check(t.firstCapture - START <= period,
+                "1664ms deferred frame cannot delay input submission");
+            check(t.frames == 1 && t.services == 1 && t.layouts == 1,
+                "input priority preserves service advancement and editor synchronization");
+            check(t.captures == (pixels ? 2 : 1),
+                "later animation pixels are also submitted; unchanged frame is not duplicated");
+            t.scheduler.stop();
+        }
     }
     public static void main(String[] args) {
         boolean baseline = args.length > 0;
         for (int hz : new int[] {60, 90, 120}) {
             for (String mode : new String[] {"static", "paused", "timer", "animation"})
                 measured(hz, mode, baseline);
-            if (!baseline) regressions(hz);
+            if (!baseline) { inputBeforeDeferredWork(hz); regressions(hz); }
         }
         if (!baseline) System.out.println("PASS production Android RuntimeFrames scheduling");
     }

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Run the Windows host checks on GitHub's hosted runners from the mirrored
+  master branch instead of the self-hosted Gitea build machines.
+
 - Verify current headless hosts with recursive ELF dependencies, syscall and
   loader traces, matching normal output and persistent SQLite data. Require
   explicit temporary roots in remote and platform collectors.

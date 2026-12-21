@@ -1,0 +1,57 @@
+count-none -> 1 0
+count-nils -> 3 1 2 3
+count-four -> 1 4
+expand-last -> 3 3 4 5
+expand-middle -> 2 2 1
+keep -> 3 1 2 3
+assign -> 4 1 2 3 nil:nil
+table -> 3 4 1 3
+none -> 3 nil:nil 0 0
+one -> 4 nil:nil 5 5 1
+two -> 4 1 1 1 2
+three -> 3 3 2 1
+three-count -> 1 3
+nested -> 2 7 2
+return-two -> 2 1 2
+return-three-nils -> 3 nil:nil nil:nil nil:nil
+return-four -> 4 1 2 3 4
+return-tail-many -> 3 1 2 3
+order -> 2 6 string:1,2,3
+callee-first -> 2 2 string:f,a,b
+methods -> 6 10 11 13 0 1 3
+method-expand -> 1 3
+string-methods -> 3 string:ABC 2 2
+__call -> 3 string:called 1 2
+__call-keep -> 3 string:called nil:nil nil:nil
+varargs -> 6 0 1 3 1 1 2
+pcall-shapes -> 4 boolean:true boolean:true boolean:true 2
+coroutine -> 10 2 3 4 10 10 10 4 string:done string:q string:r
+call-nil-local !! attempt to call local 'x' (a nil value)
+call-nil-global !! attempt to call global 'undefined_global' (a nil value)
+call-nil-field !! attempt to call field 'missing' (a nil value)
+call-nil-method !! attempt to call method 'missing' (a nil value)
+call-nil-upvalue !! attempt to call upvalue 'up' (a nil value)
+call-number-local !! attempt to call local 'n' (a number value)
+call-table-local !! attempt to call local 't' (a table value)
+call-index-number !! attempt to call a nil value
+call-index-value !! attempt to call a nil value
+call-paren-nil !! attempt to call a nil value
+call-result !! attempt to call a nil value
+call-many-args !! attempt to call local 'x' (a nil value)
+call-string-method-nil !! attempt to call method 'nomethod' (a nil value)
+arg-field !! bad argument #1 to 'floor' (number expected, got string)
+arg-local-alias !! bad argument #1 to 'round' (number expected, got string)
+arg-upvalue-alias !! bad argument #1 to 'round' (number expected, got string)
+arg-global-alias !! bad argument #1 to 'floor_alias' (number expected, got string)
+arg-method-self !! calling 'abs' on bad self (number expected, got table)
+arg-field-self !! bad argument #1 to 'abs' (number expected, got no value)
+arg-index-number !! bad argument #1 to '?' (number expected, got string)
+arg-paren !! bad argument #1 to 'floor' (number expected, got string)
+arg-pcall-direct -> 2 boolean:false string:bad argument #1 to '?' (number expected, got string)
+arg-random-type !! bad argument #1 to 'random' (number expected, got string)
+arg-tail-call !! bad argument #1 to '?' (number expected, got string)
+arg-io-method !! bad argument #1 to 'seek' (invalid option 'middle')
+arg-io-field !! bad argument #2 to 'seek' (invalid option 'middle')
+arg-io-alias !! bad argument #1 to 'w' (string expected, got table)
+arg-io-bad-self !! bad argument #1 to 'write' (FILE* expected, got number)
+arg-tonumber-base !! bad argument #2 to 'tonumber' (base out of range)

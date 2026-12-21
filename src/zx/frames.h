@@ -5,6 +5,7 @@
 
 typedef struct {
   int node, event, transition_types;
+  double next_at;
 } ZxUiFrame;
 
 typedef struct {
@@ -15,6 +16,7 @@ typedef struct {
 void zx_frames_add(ZxUiFrames *, int node, int event);
 void zx_frames_add_transition(ZxUiFrames *, int node, int event, int transition_types);
 int zx_frames_pending(const ZxUiFrames *, const Bundle *);
+int zx_frames_delay(const ZxUiFrames *, const Bundle *, double time, int unknown);
 
 enum {
   ZX_FRAME_IDLE,

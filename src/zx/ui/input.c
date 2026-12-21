@@ -590,7 +590,9 @@ void zx_ui_input_reveal_line(Node *node, AppClip *box) {
 void zx_ui_input_paint(void) {
   Node *focused = zx_ui_input_node();
   if (focused) {
-    text_input_sync(&zx_ui.editor, zx_ui_node_string(focused, SEM_VALUE));
+    if (!zx_ui.editor_refresh_at) {
+      text_input_sync(&zx_ui.editor, zx_ui_node_string(focused, SEM_VALUE));
+    }
     for (int i = 0; i < zx_ui.bundle->scene.nbutton; i++) {
       AppButton *b = &zx_ui.bundle->scene.button[i];
       if (b->kind != 3 || b->arg != focused - zx_ui.bundle->node) {

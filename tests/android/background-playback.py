@@ -2,6 +2,7 @@
 """Exercise production Android playback scheduling without a device or APK."""
 from pathlib import Path
 import os
+import re
 import subprocess
 import tempfile
 
@@ -10,7 +11,10 @@ ACTIVITY = ROOT / "android/java/com/ziran/app/ZxActivity.java"
 
 
 def method(source, name):
-    start = source.index("    private void " + name + "() {")
+    match = re.search(r"^    (?:private|public) [\w<>.?]+ " + re.escape(name) + r"\([^{}]*\)\s*\{", source, re.M)
+    if match is None:
+        raise ValueError("missing production method " + name)
+    start = match.start()
     body = source.index("{", start)
     depth = 1
     end = body + 1
@@ -20,7 +24,24 @@ def method(source, name):
     return source[start:end]
 
 
+def methods(source):
+    names = ["updatePlaybackFrame", "dispatchPlaybackFrame", "updatePlaybackVisibility"]
+    if "private ZxPlaybackFrames createPlaybackFrames()" in source:
+        names.append("createPlaybackFrames")
+    return "\n".join(method(source, name) for name in names)
+
+
+def clock_field(source):
+    if "private ZxPlaybackFrames createPlaybackFrames()" not in source:
+        return ""
+    match = re.search(r"^    private final ZxPlaybackFrames playbackFrames = createPlaybackFrames\(\);", source, re.M)
+    if match is None:
+        raise ValueError("missing production scheduler field")
+    return match.group(0)
+
+
 HARNESS = r"""
+package com.ziran.app;
 import java.util.ArrayDeque;
 
 public final class BackgroundPlaybackTest {
@@ -30,10 +51,11 @@ public final class BackgroundPlaybackTest {
     double lastFrameTime;
     boolean lastVisible;
     final FakeHandler playbackHandler = new FakeHandler();
+    CLOCK_FIELD
     final Runnable playbackFrame = this::dispatchPlaybackFrame;
     static final class SystemClock {
         static long time = 1000;
-        static long uptimeMillis() { return time += 50; }
+        static long uptimeMillis() { return time; }
     }
     static final class CheckedRuntime {
         static final ArrayDeque<Runnable> commands = new ArrayDeque<>();
@@ -43,14 +65,27 @@ public final class BackgroundPlaybackTest {
         }
     }
     static final class FakeHandler {
-        final ArrayDeque<Runnable> pending = new ArrayDeque<>();
+        static final class Pending {
+            final Runnable command;
+            final long due;
+            Pending(Runnable command, long due) { this.command = command; this.due = due; }
+        }
+        final ArrayDeque<Pending> pending = new ArrayDeque<>();
         void postDelayed(Runnable command, long delay) {
             if (delay <= 0) throw new AssertionError("unpaced hidden loop");
-            pending.add(command);
+            postAtTime(command, SystemClock.time + delay);
         }
-        void removeCallbacks(Runnable command) { pending.removeIf(r -> r == command); }
-        void deliver() { pending.remove().run(); }
+        void postAtTime(Runnable command, long due) {
+            pending.add(new Pending(command, due));
+        }
+        void removeCallbacks(Runnable command) { pending.removeIf(p -> p.command == command); }
+        void deliver() {
+            Pending p = pending.remove();
+            SystemClock.time = Math.max(SystemClock.time, p.due);
+            p.command.run();
+        }
     }
+    int runtimeFrameDeadline() { return 0; }
     void advanceFrame(double time) {
         check(time > lastFrameTime, "session receives advancing timestamps");
         lastFrameTime = time;
@@ -114,15 +149,13 @@ public final class BackgroundPlaybackTest {
 
 def main():
     source = ACTIVITY.read_text()
-    methods = "\n".join(method(source, name) for name in (
-        "updatePlaybackFrame", "dispatchPlaybackFrame", "updatePlaybackVisibility"
-    ))
     with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as directory:
         work = Path(directory)
         java = work / "BackgroundPlaybackTest.java"
-        java.write_text(HARNESS.replace("    METHODS", methods))
-        subprocess.run(["javac", "-d", str(work), str(java)], check=True, timeout=30)
-        subprocess.run(["java", "-cp", str(work), "BackgroundPlaybackTest"], check=True, timeout=10)
+        java.write_text(HARNESS.replace("    METHODS", methods(source)).replace("CLOCK_FIELD", clock_field(source)))
+        subprocess.run(["javac", "-d", str(work), str(java),
+                        str(ROOT / "android/java/com/ziran/app/ZxPlaybackFrames.java")], check=True, timeout=30)
+        subprocess.run(["java", "-Xmx64m", "-cp", str(work), "com.ziran.app.BackgroundPlaybackTest"], check=True, timeout=10)
 
 
 if __name__ == "__main__":

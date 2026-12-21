@@ -141,6 +141,17 @@ Use functions for changing values; values calculated while constructing the
 component remain snapshots. Structural changes use normal reconciliation.
 Changes outside this subtree still require the ordinary update result.
 
+A callback may return `{nextFrame: time + delay}` when it promises that no work
+is needed before that absolute monotonic timestamp. Combine `nextFrame` with
+`bindings`, `textRow` or another retained update when publishing work too.
+Every rendered callback must supply a future deadline before a visible player
+can sleep. A missing or expired deadline keeps display cadence. Ready native
+tasks, motion, input and deferred editor reconciliation can wake it sooner.
+Use the callback's millisecond clock, never wall time. A normal rebuild or
+removal discards the mounted callback's promise. Replacing a callback through
+retained bindings also discards its previous promise. Keep animation and pending
+audio/transfer pumps at display cadence unless their own deadline is known.
+
 ```tsx
 let started: number | undefined;
 let elapsed = 0;

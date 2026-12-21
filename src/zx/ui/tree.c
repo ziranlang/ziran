@@ -1668,23 +1668,26 @@ void zx_ui_transition_watch(int id, ZxValue handler, ZxValue name) {
 
 /* View transitions report the frame's collected types to the onUpdate
  * handlers the current tree registered. */
-void zx_ui_view_transition_end(ZxValue types) {
+int zx_ui_view_transition_end(ZxValue types) {
   ZxRuntime *r = zx_ui.runtime;
   if (types.type != ZX_ARRAY || !types.heap->length ||
       transition_watch.type != ZX_ARRAY) {
-    return;
+    return 0;
   }
   ZxValue guard[] = {types};
   ZxRoots roots = {r->roots, guard, 1};
   r->roots = &roots;
+  int called = 0;
   for (size_t i = 0; i < transition_watch.heap->length; i++) {
     ZxValue entry = transition_watch.heap->items[i];
     ZxValue handler = zx_get(r, entry, zx_utf8(r, "handler"));
     ZxValue name = zx_get(r, entry, zx_utf8(r, "name"));
     ZxValue args[] = {name, types};
     zx_call(r, handler, args, 2);
+    called = 1;
   }
   r->roots = roots.parent;
+  return called;
 }
 
 /* The last completed tree's ids, kept while the next tree builds: document

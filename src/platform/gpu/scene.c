@@ -51,6 +51,7 @@ enum { RasterShadow, RasterBox, RasterGradient };
 
 typedef struct {
   int kind, w, h, radius;
+  AppClip tile;
   float scale;
   unsigned long color;
   BoxShadow shadow;
@@ -776,7 +777,8 @@ static void raster_unlock(void) {
 
 static int raster_key_equal(const RasterKey *a, const RasterKey *b) {
   if (a->kind != b->kind || a->w != b->w || a->h != b->h || a->radius != b->radius ||
-      memcmp(&a->scale, &b->scale, sizeof a->scale)) {
+      memcmp(&a->scale, &b->scale, sizeof a->scale) ||
+      memcmp(&a->tile, &b->tile, sizeof a->tile)) {
     return 0;
   }
   if (a->kind == RasterShadow) {
@@ -835,6 +837,7 @@ static void raster_store(const RasterKey *key, GpuImage *image) {
     dst->key.w = key->w;
     dst->key.h = key->h;
     dst->key.radius = key->radius;
+    dst->key.tile = key->tile;
     dst->key.scale = key->scale;
     if (key->kind == RasterShadow) {
       dst->key.shadow = key->shadow;
@@ -887,10 +890,19 @@ static void scale_gradient(CssGradient *g, float s) {
   }
 }
 
+static int raster_dimensions(const AppRect *r, float scale, int *w, int *h) {
+  double width = round((double)r->w * scale);
+  double height = round((double)r->h * scale);
+  if (!(width > 0 && height > 0 && width <= INT_MAX && height <= INT_MAX)) {
+    return 0;
+  }
+  *w = (int)width;
+  *h = (int)height;
+  return 1;
+}
+
 static int raster_size(const AppRect *r, float scale, int *w, int *h) {
-  *w = (int)lroundf(r->w * scale);
-  *h = (int)lroundf(r->h * scale);
-  return *w > 0 && *h > 0 && *w <= 16384 && *h <= 16384 &&
+  return raster_dimensions(r, scale, w, h) && *w <= 16384 && *h <= 16384 &&
          (size_t)*w * (size_t)*h <= 16u * 1024 * 1024;
 }
 
@@ -910,7 +922,7 @@ static GpuImage *box_raster(const RasterKey *key) {
   int w, h;
   AppRect local = {
       .w = key->w, .h = key->h, .color = key->color, .css_box = key->paint};
-  if (!raster_size(&local, key->scale, &w, &h)) {
+  if (!raster_dimensions(&local, key->scale, &w, &h)) {
     return NULL;
   }
   CssGradient gradient = key->gradient;
@@ -918,13 +930,20 @@ static GpuImage *box_raster(const RasterKey *key) {
   scale_gradient(&gradient, key->scale);
   local.w = w;
   local.h = h;
+  if (key->tile.w) {
+    w = key->tile.w;
+    h = key->tile.h;
+  } else if (w > 16384 || h > 16384 || (size_t)w * h > 16u * 1024 * 1024) {
+    return NULL;
+  }
   local.background_gradient = key->gradient_set ? &gradient : NULL;
   uint32_t *words = malloc((size_t)w * h * 4);
   for (int y = 0; words && y < h; y += RASTER_TILE) {
     for (int x = 0; words && x < w; x += RASTER_TILE) {
       unsigned tw = w - x < RASTER_TILE ? w - x : RASTER_TILE;
       unsigned th = h - y < RASTER_TILE ? h - y : RASTER_TILE;
-      if (!css_border_raster(&local, x, y, tw, th, words + (size_t)y * w + x, w, 1)) {
+      if (!css_border_raster(&local, key->tile.x + x, key->tile.y + y, tw, th,
+                             words + (size_t)y * w + x, w, 1)) {
         free(words);
         words = NULL;
       }
@@ -966,13 +985,16 @@ static GpuImage *shadow_raster(const RasterKey *key) {
 }
 
 static GpuImage *raster(int kind, const AppRect *r, const BoxShadow *shadow,
-                        float scale) {
-  RasterKey key;
+                        float scale, const AppClip *tile) {
+  RasterKey key = {0};
   key.kind = kind;
   key.w = r->w;
   key.h = r->h;
   key.radius = r->radius;
   key.scale = scale;
+  if (tile) {
+    key.tile = *tile;
+  }
   key.gradient_set = 0;
   if (kind == RasterShadow) {
     memset(&key.shadow, 0, sizeof key.shadow);
@@ -997,10 +1019,63 @@ static GpuImage *raster(int kind, const AppRect *r, const BoxShadow *shadow,
   return image;
 }
 
+static int box_tiles(GpuBuilder *b, const AppRect *r, float scale, int w, int h) {
+  // Keep the full CSS geometry, but allocate only tiles visible through the
+  // current transform. One-pixel gutters preserve filtering across tile edges.
+  double left = INFINITY, top = INFINITY, right = -INFINITY, bottom = -INFINITY;
+  for (int i = 0; i < 4; i++) {
+    double x, y;
+    if (!app_transform_inverse_point(b->state.matrix, i & 1 ? b->scene->width : 0,
+                                     i & 2 ? b->scene->height : 0, &x, &y)) {
+      return 1;
+    }
+    x = (x - r->x) * w / r->w;
+    y = (y - r->y) * h / r->h;
+    left = fmin(left, x);
+    top = fmin(top, y);
+    right = fmax(right, x);
+    bottom = fmax(bottom, y);
+  }
+  int x0 = (int)fmax(0, fmin(w, floor(left / RASTER_TILE) * RASTER_TILE));
+  int y0 = (int)fmax(0, fmin(h, floor(top / RASTER_TILE) * RASTER_TILE));
+  int x1 = (int)fmax(0, fmin(w, ceil(right)));
+  int y1 = (int)fmax(0, fmin(h, ceil(bottom)));
+  for (int y = y0; y < y1;) {
+    int th = h - y < RASTER_TILE ? h - y : RASTER_TILE;
+    for (int x = x0; x < x1;) {
+      int tw = w - x < RASTER_TILE ? w - x : RASTER_TILE;
+      AppClip tile = {.x = x > 0 ? x - 1 : 0, .y = y > 0 ? y - 1 : 0};
+      tile.w = tw + (x > 0) + (w - x > tw);
+      tile.h = th + (y > 0) + (h - y > th);
+      GpuImage *image = raster(RasterBox, r, NULL, scale, &tile);
+      if (!image) {
+        return fail(b, "CSS box tile raster failed");
+      }
+      int ok = gpu_builder_image(
+          b, image, r->x + x * (float)r->w / w, r->y + y * (float)r->h / h,
+          tw * (float)r->w / w, th * (float)r->h / h, 0, 0xffffffff,
+          (float)(x - tile.x) / tile.w, (float)(y - tile.y) / tile.h,
+          (float)(x - tile.x + tw) / tile.w, (float)(y - tile.y + th) / tile.h);
+      gpu_image_release(image);
+      if (!ok) {
+        return 0;
+      }
+      x += tw;
+    }
+    y += th;
+  }
+  return 1;
+}
+
 static int raster_draw(GpuBuilder *b, int kind, const AppRect *r,
                        const BoxShadow *shadow, float radius, uint32_t tint) {
   float scale = b->scene->capture.scale;
-  GpuImage *image = raster(kind, r, shadow, scale);
+  int width, height;
+  if (kind == RasterBox && !raster_size(r, scale, &width, &height) &&
+      raster_dimensions(r, scale, &width, &height)) {
+    return box_tiles(b, r, scale, width, height);
+  }
+  GpuImage *image = raster(kind, r, shadow, scale, NULL);
   if (!image) {
     return fail(b, kind == RasterShadow ? "shadow raster failed"
                                         : "CSS box raster failed");

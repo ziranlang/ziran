@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Pin `audio 1423093`: Android 9 no longer plays only the first sound of a
+  process.
+
 - Run the Windows host checks on GitHub's hosted runners from the mirrored
   master branch instead of the self-hosted Gitea build machines.
 

@@ -9,9 +9,25 @@ from pathlib import Path
 
 from site_zx_figures import ROOT, Image, compiler, inspect, plural, run
 
-EXAMPLE = ROOT / 'examples/hello.tsx'
+EXAMPLE = ROOT / 'examples/hello-window/main.tsx'
 IMPORT_EXAMPLE = ROOT / 'examples/module-libraries/embedded-guest.tsx'
 PUBLIC_SPEC = ROOT / 'spec/zx-spec'
+SDK_REPO = 'https://git.waozi.xyz/ziran/ziran'
+# Each explored example is one SDK example folder: (key, language, entry).
+EXPLORE = {
+    'hello-world': ('Hello World · console',
+                    'Prints “Hello World” to the console without opening a window.',
+                    [('typescript', 'TypeScript', 'main.ts'), ('javascript', 'JavaScript', 'main.js'),
+                     ('lua', 'Lua', 'main.lua'), ('python', 'Python', 'main.py'),
+                     ('java', 'Java', 'Main.java'), ('c', 'C', 'main.c')]),
+    'hello-window': ('Hello World · window',
+                     'Opens a window titled “hello” with one heading.',
+                     [('tsx', 'TSX', 'main.tsx')]),
+}
+# Larger images list their tables only: every field would not fit the page.
+FIELD_LIMIT = 1024
+# The appendix prints a byte view of each word only for images this small.
+BYTE_VIEW_LIMIT = 4096
 TABLES = ['Header', 'Text', 'Bytes', 'Signatures', 'Descriptors', 'Imports',
           'Modules', 'Functions', 'Resources', 'Entry', 'Locations']
 # Field that starts a new record inside each table.
@@ -89,7 +105,9 @@ class Page(Image):
             info = self.function_table[words[0]['offset']]
             return f'{self.graph["functions"][index]["name"]} · {plural(info["instructions"], "instruction")}'
         if table == 'exports':
-            name = self.graph['modules'][0]['exports'][index]['name']
+            # Export records are numbered across all modules in file order.
+            exports = [export for module in self.graph['modules'] for export in module['exports']]
+            name = exports[index]['name']
             detail = self.export_types.get(name)
             return f'{name} → {detail}' if detail else f'{name} → {words[1]["value"]}'
         if table == 'descriptors':
@@ -411,7 +429,7 @@ def targets_figure(image: Page) -> str:
 <span>{image.info["format"]} revision {image.info["version"]} · {len(image.data)} bytes · sha256 {digest}…</span></div>
 <div class="zx01-target-grid">{cards}</div>
 <figcaption>Each host needs providers for the operations the image imports.
-<a href="#audit">See what the standalone reader checks</a>.</figcaption>
+<a href="#appendix">See what the standalone reader checks</a>.</figcaption>
 </figure>'''
 
 
@@ -425,11 +443,12 @@ def encoding_figure(image: Page) -> str:
 <div><span>bits 13–12</span><b>operand width</b><code>{step['width']} bytes</code></div>
 <div><span>bits 11–7</span><b>result type</b><code>{(header >> 7) & 31}</code></div>
 <div><span>bits 6–0</span><b>opcode</b><code>{header & 127}</code></div>
-<figcaption>The <a href="#opcode-{step['opcode']}"><code>{step['op']}</code></a> header <code>{data[:2].hex(' ')}</code> at {step['offset']:#x} reads text pool
+<figcaption>The <a href="#reference/opcode-{step['opcode']}"><code>{step['op']}</code></a> header <code>{data[:2].hex(' ')}</code> at {step['offset']:#x} reads text pool
 entry {step['values'][0]} with result type <code>{escape(step['type'])}</code>.</figcaption></figure>'''
 
 
 def section(anchor: str, title: str, text: str, body: list[str]) -> list[str]:
+    anchor = f'appendix/sdk-{anchor}'
     return ([f'<section aria-labelledby="{anchor}"><h2 id="{anchor}">{title}</h2>'
              f'<p>{text}</p>', *body, '</section>'])
 
@@ -481,7 +500,7 @@ def typed_exports_figure(image: Page) -> str:
     body = ''.join(rows)
     summary = (f'The descriptor table holds {plural(len(entries), "entry")} in '
                f'{plural(image.info["descriptors"]["words"], "word")}; each entry is '
-               'self-delimiting. <a href="#image-encoding">Read the descriptor rules</a>.')
+               'self-delimiting. <a href="#rules/encoding">Read the descriptor rules</a>.')
     return (f'<figure class="zx01-exports"><table class="zx01-exports-table"><thead>'
             '<tr><th scope="col">Export</th><th scope="col">Public type</th>'
             '<th scope="col">Descriptor entry</th></tr></thead>'
@@ -514,10 +533,14 @@ def build_sections(hello: Page, guest: Page,
                  'type travels with the image. Hosts can bind calls without the source, and '
                  'editors show real signatures. '
                  f'<code>{IMPORT_EXAMPLE.relative_to(ROOT)}</code> — a module-library '
-                 f'guest compiled by this checkout — is such a module; its '
-                 f'<a href="assets/{guest.name}">{guest.name}</a> is below.',
-                 [typed_exports_figure(guest), byte_view(guest, 'guest'),
-                  *detail_hint('guest', print), record_chips(guest)]),
+                 f'guest compiled by this checkout — is such a module'
+                 + (f'; its <a href="assets/{guest.name}">{guest.name}</a> is below.'
+                    if len(guest.data) <= BYTE_VIEW_LIMIT else
+                    f'. Download its <a href="assets/{guest.name}">{guest.name}</a> '
+                    f'({len(guest.data):,} bytes in {plural(len(guest.graph["modules"]), "module")}).'),
+                 [typed_exports_figure(guest),
+                  *([byte_view(guest, 'guest'), *detail_hint('guest', print), record_chips(guest)]
+                    if len(guest.data) <= BYTE_VIEW_LIMIT else [])]),
         *section('machine', 'Execution model',
                  'Instructions use typed registers. Each runtime owns one linear memory. '
                  'Shared operations live in C99 core modules.',
@@ -530,14 +553,14 @@ def build_sections(hello: Page, guest: Page,
                  'The file stays the same. Each host supplies its own execution path and providers.',
                  [targets_figure(hello)]),
         *section('verify', 'Verification',
-                 'See the <a href="#image-verification-and-errors">verification rules</a> '
-                 'and the <a href="#image-reference-vector">reference vector</a>.', []),
+                 'See the <a href="#rules/verification-and-errors">verification rules</a> '
+                 'and the <a href="#rules/reference-vector">reference vector</a>.', []),
         *section('build', 'Build and inspect',
                  'The commands below rebuild the exact images shown on this page.',
                  [wrap('Build, inspect and run the examples',
                        '<pre tabindex="0" aria-label="Build, inspect and run the hello '
                        'example"><code class="language-sh">./ziran build '
-                       'examples/hello.tsx -o build/hello.zx\n'
+                       'examples/hello-window/main.tsx -o build/hello.zx\n'
                        './ziran inspect build/hello.zx --details\n'
                        './ziran inspect build/hello.zx --graph\n'
                        './ziran run build/hello.zx\n'
@@ -553,24 +576,65 @@ def build_sections(hello: Page, guest: Page,
     ]
 
 
-def explore_images(images, write=False):
-    """Publish the existing decoder's complete field walk, never another schema."""
-    for key, title, description in (
-        ('hello-world', 'Hello World · console', 'Prints “Hello World” to the console without opening a window.'),
-        ('hello', 'Hello World · window', 'Opens the SDK hello window with a “hello world” heading.'),
-    ):
-        image = images[key]
-        layout = {'format': 1, 'file': image.name, 'bytes': len(image.data),
-                  'title': title, 'description': description,
-                  'sha256': hashlib.sha256(image.data).hexdigest(),
-                  'fields': [{'offset': word['offset'], 'bytes': word['size'],
-                              'table': word['table'], 'field': word['table'] + ' · ' + word['field'],
-                              'hex': image.data[word['offset']:word['offset'] + word['size']].hex(),
-                              'meaning': str(word['value'])} for word in image.words]}
-        outputs = {image.name: image.data,
-                   key + '-layout.json': (json.dumps(layout, ensure_ascii=False, indent=2) + '\n').encode()}
+def example_revision(folder: Path) -> str:
+    """The SDK commit that last changed a clean, committed example folder."""
+    relative = folder.relative_to(ROOT).as_posix()
+    git = ['git', '-C', str(ROOT)]
+    if subprocess.run([*git, 'status', '--porcelain', '--', relative],
+                      capture_output=True, text=True, check=True).stdout:
+        raise SystemExit(f'Commit {relative} before publishing its images')
+    return subprocess.run([*git, 'log', '-1', '--format=%H', '--', relative],
+                          capture_output=True, text=True, check=True).stdout.strip()
+
+
+def example_variant(image: Image, variant: str, language: str, source: Path, url: str) -> dict:
+    """One language's image: its source, tables and, when small, every decoded field."""
+    record = {'key': variant, 'language': language, 'file': image.name,
+              'bytes': len(image.data), 'sha256': hashlib.sha256(image.data).hexdigest(),
+              'source': {'name': source.name, 'url': url, 'text': source.read_text(encoding='utf-8')},
+              'modules': [module['identity'] for module in image.graph['modules']],
+              'functions': len(image.graph['functions']),
+              'tables': [{'table': name, 'offset': start, 'bytes': end - start}
+                         for name, start, end in image.tables]}
+    if len(image.data) <= FIELD_LIMIT:
+        record['fields'] = [{'offset': word['offset'], 'bytes': word['size'], 'table': word['table'],
+                             'field': word['table'] + ' · ' + word['field'],
+                             'hex': image.data[word['offset']:word['offset'] + word['size']].hex(),
+                             'meaning': str(word['value'])} for word in image.words]
+    return record
+
+
+def explore_examples(work: Path, write=False):
+    """Compile each SDK example in every language with this checkout's compiler."""
+    for key, (title, description, variants) in EXPLORE.items():
+        folder = ROOT / 'examples' / key
+        base = f'{SDK_REPO}/src/commit/{example_revision(folder)}/examples/{key}'
+        records, outputs, first = [], {}, None
+        for variant, language, entry in variants:
+            path = work / key / f'{variant}.zx'
+            path.parent.mkdir(parents=True, exist_ok=True)
+            run('encode', folder / entry, '-o', path)
+            image = Image(path.name, path.read_bytes(), inspect(path))
+            record = example_variant(image, variant, language, folder / entry, f'{base}/{entry}')
+            tables = {name: image.data[start:end] for name, start, end in image.tables}
+            if first is None:
+                first = tables
+            else:
+                record['differs'] = [name for name in TABLES
+                                     if (name in first or name in tables)
+                                     and first.get(name) != tables.get(name)]
+            records.append(record)
+            outputs[path.name] = image.data
+        manifest = {'format': 1, 'title': title, 'description': description,
+                    'source': base, 'variants': records}
+        outputs['example.json'] = (json.dumps(manifest, ensure_ascii=False, indent=2) + '\n').encode()
+        target = PUBLIC_SPEC / 'examples' / key
+        if write:
+            target.mkdir(exist_ok=True)
+            for stale in set(p.name for p in target.iterdir()) - set(outputs):
+                (target / stale).unlink()
         for name, data in outputs.items():
-            path = PUBLIC_SPEC / 'examples' / name
+            path = target / name
             if write:
                 path.write_bytes(data)
             elif not path.exists() or path.read_bytes() != data:
@@ -585,10 +649,9 @@ def appendix(vector, write_explore=False):
         mutated[12:16] = bytes(4)  # The superseded feature word must be rejected.
         (work / 'mutated.zx').write_bytes(bytes(mutated))
         run('encode', EXAMPLE, '-o', work / 'hello.zx')
-        run('encode', PUBLIC_SPEC / 'examples/hello-world.ts', '-o', work / 'hello-world.zx')
         run('encode', IMPORT_EXAMPLE, '-o', work / 'guest.zx')
         images = {}
-        for name in ('library.zx', 'hello.zx', 'hello-world.zx', 'guest.zx'):
+        for name in ('library.zx', 'hello.zx', 'guest.zx'):
             path = work / name
             images[name] = (path.read_bytes(), inspect(path))
         if not images['guest.zx'][1]['graph']['imports']:
@@ -602,8 +665,7 @@ def appendix(vector, write_explore=False):
                         '-o', reader], check=True)
         hello = Page('hello.zx', *images['hello.zx'], reader)
         guest = Page('guest.zx', *images['guest.zx'], reader)
-        console = Image('hello-world.zx', *images['hello-world.zx'])
-        explore_images({'hello': hello, 'hello-world': console}, write_explore)
+        explore_examples(work, write_explore)
 
     def render(printing):
         return ('<div class="zx01-body"><h2>Inside two SDK examples</h2>'

@@ -181,7 +181,7 @@ export async function again() {
             run('build/ziran-compile', 'build', image, '--target', 'web', '-o', web / 'client', env=env)
             (work / (name + '.txt')).write_text('43\n')
             manifest.append({'name': name, 'math': int(math), 'run': False,
-                             'adapter': os.path.relpath(ROOT / 'modules/javascript/math.c', source)})
+                             'adapter': 'package://ziran/javascript/math.c'})
         reader = ROOT / 'build/zx-reader.wasm'
         assert reader.exists(), 'Build the current production reader before this test'
         driver = work / 'driver.ts'

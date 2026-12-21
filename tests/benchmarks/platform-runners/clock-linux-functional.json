@@ -1,0 +1,165 @@
+{
+  "image_sha256": "3046f2fe0d000e49cdced2136c2c56914a22ccd65c8edf31be6db207715ed0b2",
+  "runner_sha256": "b472d310ba847ce13c2c23bfc22b3136f910c0bf9dbb42de601091baac9a82eb",
+  "host": "omega",
+  "platform": "Linux-7.2.12+deb13-amd64-x86_64-with-glibc2.41",
+  "arch": "x86_64",
+  "launch_config": {
+    "root": ".",
+    "image": "clock.zx",
+    "libraries": [
+      {
+        "external": "clock"
+      },
+      {
+        "path": "providers/62b85b59860afaea311d2624eb2ea5e276bd59968aedb6612b843b48756056aa.so",
+        "name": "react",
+        "entry": "zx_react_prepare",
+        "stringService": false,
+        "ui": false
+      },
+      {
+        "path": "providers/54785443ac09c97ccab29d5facf502670c326ca68aeda5e4a3ffeff5a0da8a3c.so",
+        "name": "storage",
+        "entry": "zx_storage_prepare",
+        "stringService": false,
+        "ui": false
+      },
+      {
+        "path": "providers/f1551c429ef74514ba3cd28d2a1eaa81a6fc1d4ff43e03040d977f8a7bfc7d8a.so",
+        "name": "storage",
+        "entry": "zx_storage_register",
+        "stringService": false,
+        "ui": false
+      }
+    ],
+    "aot": "program.so"
+  },
+  "measured": "2026-12-21T09:53:24-0300",
+  "diagnostic_profile": false,
+  "startup_metric": "process launch to first completed native GPU render/present call",
+  "frame_metric": "GPU render-thread wall time through present submission; excludes app/layout, queue wait and scanout",
+  "samples": [
+    {
+      "launch_monotonic_ns": 425942971634788,
+      "window": {
+        "title": "Clock",
+        "width": 412,
+        "height": 760
+      },
+      "returncode": 0,
+      "process_output_raw": "x11: text input method unavailable; typing without IME\nZX_FRAME\t425943262498969\t425943446850199\t1\nZX_FRAME\t425944165641376\t425944204068663\t1\nZX_FRAME\t425944928509969\t425944932682502\t1\nZX_FRAME\t425945943703706\t425945956675395\t1\nZX_FRAME\t425946959549495\t425946977403288\t1\nZX_FRAME\t425947979235735\t425947984249749\t1\n",
+      "startup_ms": 475.215411,
+      "render_present_wall_ms": [
+        184.35123,
+        38.427287,
+        4.172533,
+        12.971689,
+        17.853793,
+        5.014014
+      ]
+    }
+  ],
+  "passed": true,
+  "prior_attempts": [
+    {
+      "image_sha256": "a586af36aa10208c96d0d9ee06f957046b98fa23f41041831a894f87ca161323",
+      "runner_sha256": "e4893fe989062d289a8900041140b749a372218d4a16d6489198806b6fc5caba",
+      "host": "omega",
+      "platform": "Linux-7.2.12+deb13-amd64-x86_64-with-glibc2.41",
+      "arch": "x86_64",
+      "launch_config": {
+        "root": ".",
+        "image": "clock.zx",
+        "libraries": [
+          {
+            "path": "providers/5c1e76d29d2350f2495227f7337350cf6694a8fc23116b2896855254e9a74df7.so",
+            "name": "react",
+            "entry": "zx_react_prepare",
+            "stringService": false,
+            "ui": false
+          },
+          {
+            "path": "providers/0a955cc433e43b5647aa37f575ecbcd9afe2db144838f93fca9203a512350f8d.so",
+            "name": "storage",
+            "entry": "zx_storage_prepare",
+            "stringService": false,
+            "ui": false
+          },
+          {
+            "path": "providers/ef817898fc932904c0d550fdf1ac4077e70b7e007e00f781cef6af7a75f7aa68.so",
+            "name": "storage",
+            "entry": "zx_storage_register",
+            "stringService": false,
+            "ui": false
+          }
+        ],
+        "aot": "program.so"
+      },
+      "measured": "2026-12-21T09:19:51-0300",
+      "diagnostic_profile": false,
+      "startup_metric": "process launch to first completed native GPU render/present call",
+      "frame_metric": "GPU render-thread wall time through present submission; excludes app/layout, queue wait and scanout",
+      "samples": [
+        {
+          "launch_monotonic_ns": 423929768051702,
+          "window": {
+            "title": "Clock",
+            "width": 412,
+            "height": 760
+          },
+          "returncode": 0,
+          "process_output_raw": "x11: text input method unavailable; typing without IME\nZX_FRAME\t423930044800569\t423930240759161\t1\nZX_FRAME\t423930966200510\t423931009423369\t1\nZX_FRAME\t423931983054146\t423931988035020\t1\nZX_FRAME\t423933002429139\t423933006433580\t1\nZX_FRAME\t423934017915852\t423934022487715\t1\n",
+          "startup_ms": 472.707459,
+          "render_present_wall_ms": [
+            195.958592,
+            43.222859,
+            4.980874,
+            4.004441,
+            4.571863
+          ]
+        }
+      ],
+      "passed": true,
+      "providers": [
+        {
+          "name": "react",
+          "path": "providers/5c1e76d29d2350f2495227f7337350cf6694a8fc23116b2896855254e9a74df7.so",
+          "sha256": "eb2e73d062eaab208517fe0f6346e2cda51cb6cc05dfde7211de2cd1473e2024"
+        },
+        {
+          "name": "storage",
+          "path": "providers/0a955cc433e43b5647aa37f575ecbcd9afe2db144838f93fca9203a512350f8d.so",
+          "sha256": "a9a8f2c65908d2c648a2fbf98620810b1abd2ebc1015c6a477e3c0ad1f9c32db"
+        },
+        {
+          "name": "storage",
+          "path": "providers/ef817898fc932904c0d550fdf1ac4077e70b7e007e00f781cef6af7a75f7aa68.so",
+          "sha256": "5b48010e503f2c1f96f83db045548f76e84fd40074037315337be1cefa6c575d"
+        }
+      ],
+      "aot_sha256": "8a0c86a51aa53e64a188e027177605e642bce553876f3be0a21a04300e62d8e9"
+    }
+  ],
+  "providers": [
+    {
+      "external": "clock"
+    },
+    {
+      "name": "react",
+      "path": "providers/62b85b59860afaea311d2624eb2ea5e276bd59968aedb6612b843b48756056aa.so",
+      "sha256": "2e837dabaceeb57d012f08aafe0a59d1ce9b2f3fe134d05c717f912a52bc2716"
+    },
+    {
+      "name": "storage",
+      "path": "providers/54785443ac09c97ccab29d5facf502670c326ca68aeda5e4a3ffeff5a0da8a3c.so",
+      "sha256": "93b7cb8d02f22b22cc31a7b2696d0d4a8a51a6c650f0b9d5906b5df3db2fbcdf"
+    },
+    {
+      "name": "storage",
+      "path": "providers/f1551c429ef74514ba3cd28d2a1eaa81a6fc1d4ff43e03040d977f8a7bfc7d8a.so",
+      "sha256": "b00a5474e3866f5987ee9b85c2e52ecdd06603a43a1890ec0377700bc8b346b5"
+    }
+  ],
+  "aot_sha256": "49e162b028b19fdb0e024615cb68fc0c21353c8ac472964add6f69207aed1369"
+}

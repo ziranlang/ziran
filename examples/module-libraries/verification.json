@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 250,
+  "library_entries": 256,
   "spec_groups": [
     "adapters",
     "capture_state",
@@ -36,26 +36,26 @@
     "runtime_ui",
     "services"
   ],
-  "example_entries": 248,
-  "unexercised_entries": 2,
+  "example_entries": 250,
+  "unexercised_entries": 6,
   "matrix": {
     "python": {
-      "passed": 248
+      "passed": 250
     },
     "ts": {
-      "passed": 248
+      "passed": 250
     },
     "js": {
-      "passed": 248
+      "passed": 250
     },
     "lua": {
-      "passed": 248
+      "passed": 250
     },
     "c99": {
-      "passed": 248
+      "passed": 250
     },
     "java": {
-      "passed": 248
+      "passed": 250
     }
   },
   "modules": [
@@ -880,6 +880,186 @@
         "m.start([], [], {\"memoryKiB\": 0, \"passes\": 1, \"lanes\": 1, \"length\": 16}).error"
       ],
       "limitations": "Actual job creation, cancellation, retired IDs and validation are exercised. Completed Argon2 derivation output is not exercised."
+    },
+    {
+      "module": "argon2id/password",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/argon2id_password/main.c",
+      "source_sha256": "5b699d6bad0e842c74ffe9620893841d2a7f9f7822afdea837b886488c2af075",
+      "runner_entry": "examples/module-libraries/entries/argon2id_password/main.c",
+      "module_sha256": "381c93fcd4465d5864996803dfe7f27f3765cdd396ff82ed43a86425404fdf90",
+      "inputs": {
+        "examples/module-libraries/entries/argon2id_password/main.c": "5b699d6bad0e842c74ffe9620893841d2a7f9f7822afdea837b886488c2af075",
+        "examples/module-libraries/entries/argon2id_password/binding.c": "b6b6ab64a65c126203db466825e26e0638061e698eb6dc4d14d8f9411db741be",
+        "examples/module-libraries/entries/argon2id_password/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/async-values.c": "9081a21fb7defdc30abbb1b698c867f646c9f15fa9c8d10045990012ea3a8d45"
+      },
+      "compiler_sha256": "c2434f2670292aaa2ec9af782cb5bb36e00d550c366f29c5fdff3e29afdc0d28",
+      "runner_sha256": "cfd4fa4758bd04897f5f9045675a89865ee33456c3f935b76e4d944a171b0337",
+      "prepared_fixture": {},
+      "seconds": 0.17,
+      "diagnostic": "",
+      "verified_at": "2026-12-21T05:42:04.310851+00:00",
+      "package": "ziran/argon2id",
+      "entry": "password",
+      "module_source": "modules/argon2id/password.c",
+      "assertions": 1,
+      "operations": [
+        "then_equal(m.verify([112,117,98,108,105,99,32,102,105,120,116,117,114,101,32,240,159,152,128], \"$argon2id$v=19$m=64,t=2,p=1$AAECAwQFBgcICQoLDA0ODw$xWUM9I8daKPS8QkzzroLbTfUxpKxo2c6V3uUIfNJ0o0\"), True)"
+      ]
+    },
+    {
+      "module": "argon2id/password",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/argon2id_password/Main.java",
+      "source_sha256": "2522fdaf2434ca2801fa41d41bec2cbd3d02a82eebd02f2e4e9226d550dec56c",
+      "runner_entry": "examples/module-libraries/entries/argon2id_password/Main.java",
+      "module_sha256": "381c93fcd4465d5864996803dfe7f27f3765cdd396ff82ed43a86425404fdf90",
+      "inputs": {
+        "examples/module-libraries/entries/argon2id_password/Main.java": "2522fdaf2434ca2801fa41d41bec2cbd3d02a82eebd02f2e4e9226d550dec56c",
+        "examples/module-libraries/entries/argon2id_password/binding.c": "b6b6ab64a65c126203db466825e26e0638061e698eb6dc4d14d8f9411db741be",
+        "examples/module-libraries/entries/argon2id_password/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/async-values.c": "9081a21fb7defdc30abbb1b698c867f646c9f15fa9c8d10045990012ea3a8d45"
+      },
+      "compiler_sha256": "c2434f2670292aaa2ec9af782cb5bb36e00d550c366f29c5fdff3e29afdc0d28",
+      "runner_sha256": "cfd4fa4758bd04897f5f9045675a89865ee33456c3f935b76e4d944a171b0337",
+      "prepared_fixture": {},
+      "seconds": 0.169,
+      "diagnostic": "",
+      "verified_at": "2026-12-21T05:42:04.311183+00:00",
+      "package": "ziran/argon2id",
+      "entry": "password",
+      "module_source": "modules/argon2id/password.c",
+      "assertions": 1,
+      "operations": [
+        "then_equal(m.verify([112,117,98,108,105,99,32,102,105,120,116,117,114,101,32,240,159,152,128], \"$argon2id$v=19$m=64,t=2,p=1$AAECAwQFBgcICQoLDA0ODw$xWUM9I8daKPS8QkzzroLbTfUxpKxo2c6V3uUIfNJ0o0\"), True)"
+      ]
+    },
+    {
+      "module": "argon2id/password",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/argon2id_password/main.js",
+      "source_sha256": "9f21c794a68fe32a8cb65b7ce44feaee2deb94c24f809522bbb1239779f8f764",
+      "runner_entry": "examples/module-libraries/entries/argon2id_password/main.js",
+      "module_sha256": "381c93fcd4465d5864996803dfe7f27f3765cdd396ff82ed43a86425404fdf90",
+      "inputs": {
+        "examples/module-libraries/entries/argon2id_password/main.js": "9f21c794a68fe32a8cb65b7ce44feaee2deb94c24f809522bbb1239779f8f764",
+        "examples/module-libraries/entries/argon2id_password/binding.c": "b6b6ab64a65c126203db466825e26e0638061e698eb6dc4d14d8f9411db741be",
+        "examples/module-libraries/entries/argon2id_password/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/async-values.c": "9081a21fb7defdc30abbb1b698c867f646c9f15fa9c8d10045990012ea3a8d45"
+      },
+      "compiler_sha256": "c2434f2670292aaa2ec9af782cb5bb36e00d550c366f29c5fdff3e29afdc0d28",
+      "runner_sha256": "cfd4fa4758bd04897f5f9045675a89865ee33456c3f935b76e4d944a171b0337",
+      "prepared_fixture": {},
+      "seconds": 0.17,
+      "diagnostic": "",
+      "verified_at": "2026-12-21T05:42:04.311304+00:00",
+      "package": "ziran/argon2id",
+      "entry": "password",
+      "module_source": "modules/argon2id/password.c",
+      "assertions": 1,
+      "operations": [
+        "then_equal(m.verify([112,117,98,108,105,99,32,102,105,120,116,117,114,101,32,240,159,152,128], \"$argon2id$v=19$m=64,t=2,p=1$AAECAwQFBgcICQoLDA0ODw$xWUM9I8daKPS8QkzzroLbTfUxpKxo2c6V3uUIfNJ0o0\"), True)"
+      ]
+    },
+    {
+      "module": "argon2id/password",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/argon2id_password/main.lua",
+      "source_sha256": "30477d8719574ca14f1feddaabdb1e053b0bc9eec1b6b1ec1929fdc02e729147",
+      "runner_entry": "examples/module-libraries/entries/argon2id_password/main.lua",
+      "module_sha256": "381c93fcd4465d5864996803dfe7f27f3765cdd396ff82ed43a86425404fdf90",
+      "inputs": {
+        "examples/module-libraries/entries/argon2id_password/main.lua": "30477d8719574ca14f1feddaabdb1e053b0bc9eec1b6b1ec1929fdc02e729147",
+        "examples/module-libraries/entries/argon2id_password/binding.c": "b6b6ab64a65c126203db466825e26e0638061e698eb6dc4d14d8f9411db741be",
+        "examples/module-libraries/entries/argon2id_password/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/async-values.c": "9081a21fb7defdc30abbb1b698c867f646c9f15fa9c8d10045990012ea3a8d45"
+      },
+      "compiler_sha256": "c2434f2670292aaa2ec9af782cb5bb36e00d550c366f29c5fdff3e29afdc0d28",
+      "runner_sha256": "cfd4fa4758bd04897f5f9045675a89865ee33456c3f935b76e4d944a171b0337",
+      "prepared_fixture": {},
+      "seconds": 0.22,
+      "diagnostic": "",
+      "verified_at": "2026-12-21T05:42:04.311411+00:00",
+      "package": "ziran/argon2id",
+      "entry": "password",
+      "module_source": "modules/argon2id/password.c",
+      "assertions": 1,
+      "operations": [
+        "then_equal(m.verify([112,117,98,108,105,99,32,102,105,120,116,117,114,101,32,240,159,152,128], \"$argon2id$v=19$m=64,t=2,p=1$AAECAwQFBgcICQoLDA0ODw$xWUM9I8daKPS8QkzzroLbTfUxpKxo2c6V3uUIfNJ0o0\"), True)"
+      ]
+    },
+    {
+      "module": "argon2id/password",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/argon2id_password/main.py",
+      "source_sha256": "7a301cae5ee234f974709bba9e8d9eef228cecc7da3cec272c6f3a9118d1c021",
+      "runner_entry": "examples/module-libraries/entries/argon2id_password/main.py",
+      "module_sha256": "381c93fcd4465d5864996803dfe7f27f3765cdd396ff82ed43a86425404fdf90",
+      "inputs": {
+        "examples/module-libraries/entries/argon2id_password/main.py": "7a301cae5ee234f974709bba9e8d9eef228cecc7da3cec272c6f3a9118d1c021",
+        "examples/module-libraries/entries/argon2id_password/binding.c": "b6b6ab64a65c126203db466825e26e0638061e698eb6dc4d14d8f9411db741be",
+        "examples/module-libraries/entries/argon2id_password/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/async-values.c": "9081a21fb7defdc30abbb1b698c867f646c9f15fa9c8d10045990012ea3a8d45"
+      },
+      "compiler_sha256": "c2434f2670292aaa2ec9af782cb5bb36e00d550c366f29c5fdff3e29afdc0d28",
+      "runner_sha256": "cfd4fa4758bd04897f5f9045675a89865ee33456c3f935b76e4d944a171b0337",
+      "prepared_fixture": {},
+      "seconds": 0.673,
+      "diagnostic": "",
+      "verified_at": "2026-12-21T05:42:04.311557+00:00",
+      "package": "ziran/argon2id",
+      "entry": "password",
+      "module_source": "modules/argon2id/password.c",
+      "assertions": 1,
+      "operations": [
+        "then_equal(m.verify([112,117,98,108,105,99,32,102,105,120,116,117,114,101,32,240,159,152,128], \"$argon2id$v=19$m=64,t=2,p=1$AAECAwQFBgcICQoLDA0ODw$xWUM9I8daKPS8QkzzroLbTfUxpKxo2c6V3uUIfNJ0o0\"), True)"
+      ]
+    },
+    {
+      "module": "argon2id/password",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/argon2id_password/main.ts",
+      "source_sha256": "e0029bc50d956a027c189f2fa6041f33faa8f1c7357983f6fca2c8e90084cf13",
+      "runner_entry": "examples/module-libraries/entries/argon2id_password/main.ts",
+      "module_sha256": "381c93fcd4465d5864996803dfe7f27f3765cdd396ff82ed43a86425404fdf90",
+      "inputs": {
+        "examples/module-libraries/entries/argon2id_password/main.ts": "e0029bc50d956a027c189f2fa6041f33faa8f1c7357983f6fca2c8e90084cf13",
+        "examples/module-libraries/entries/argon2id_password/binding.c": "b6b6ab64a65c126203db466825e26e0638061e698eb6dc4d14d8f9411db741be",
+        "examples/module-libraries/entries/argon2id_password/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/async-values.c": "9081a21fb7defdc30abbb1b698c867f646c9f15fa9c8d10045990012ea3a8d45"
+      },
+      "compiler_sha256": "c2434f2670292aaa2ec9af782cb5bb36e00d550c366f29c5fdff3e29afdc0d28",
+      "runner_sha256": "cfd4fa4758bd04897f5f9045675a89865ee33456c3f935b76e4d944a171b0337",
+      "prepared_fixture": {},
+      "seconds": 0.12,
+      "diagnostic": "",
+      "verified_at": "2026-12-21T05:42:04.311659+00:00",
+      "package": "ziran/argon2id",
+      "entry": "password",
+      "module_source": "modules/argon2id/password.c",
+      "assertions": 1,
+      "operations": [
+        "then_equal(m.verify([112,117,98,108,105,99,32,102,105,120,116,117,114,101,32,240,159,152,128], \"$argon2id$v=19$m=64,t=2,p=1$AAECAwQFBgcICQoLDA0ODw$xWUM9I8daKPS8QkzzroLbTfUxpKxo2c6V3uUIfNJ0o0\"), True)"
+      ]
     },
     {
       "module": "assets/assets",
@@ -40117,18 +40297,20 @@
       "source": "examples/module-libraries/entries/process_process/main.c",
       "source_sha256": "dc124edfb9404877138a3f82fd73a5b27e6d0d567fe0147125704182c4611303",
       "runner_entry": "examples/module-libraries/entries/process_process/main.c",
-      "module_sha256": "d2e91f7ef0dcb907f7ead6ad1cac5fb684a51411ec064bd2d7c6f98b367a338c",
+      "module_sha256": "ce3c81adda834eae502ba2888fb329ca38f98ceb2dcd178b8fb112e49a5ed12e",
       "inputs": {
         "examples/module-libraries/entries/process_process/main.c": "dc124edfb9404877138a3f82fd73a5b27e6d0d567fe0147125704182c4611303",
-        "examples/module-libraries/entries/process_process/binding.c": "1644bdfbb1bef13bbd56d6288770dc3aab7aace0961ce3ab72cdc2c39e07a7a0",
+        "examples/module-libraries/entries/process_process/binding.c": "f1bea1e35fa3ed38140c4841b1a62bc9f6b042989e1c42669bd937c17ebd2bfa",
         "examples/module-libraries/entries/process_process/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
         "examples/module-libraries/scratch-inputs.ts": "9a3a23aa6a1214c385c45e508545b7d6a8a2cea837386a3d445ca67152d46681"
       },
-      "compiler_sha256": "ef46fbbd28928d0dbe0bdee770aaa18071fc1b14ee067b37bc54df8a7d4ac04e",
-      "runner_sha256": "44346ce0b506fc40c4d703dc90df672cd15ec98163c609efdff1b26b7c8ee531",
-      "seconds": 0.119,
+      "compiler_sha256": "c2434f2670292aaa2ec9af782cb5bb36e00d550c366f29c5fdff3e29afdc0d28",
+      "runner_sha256": "cfd4fa4758bd04897f5f9045675a89865ee33456c3f935b76e4d944a171b0337",
+      "prepared_fixture": {},
+      "seconds": 0.169,
       "diagnostic": "",
+      "verified_at": "2026-12-21T05:42:04.312139+00:00",
       "package": "ziran/process",
       "entry": "process",
       "module_source": "modules/process/process.ts",
@@ -40148,18 +40330,20 @@
       "source": "examples/module-libraries/entries/process_process/Main.java",
       "source_sha256": "98771af708b3b4d47be5af887083e3059cde0f769c617ed71b1480071669a76b",
       "runner_entry": "examples/module-libraries/entries/process_process/Main.java",
-      "module_sha256": "d2e91f7ef0dcb907f7ead6ad1cac5fb684a51411ec064bd2d7c6f98b367a338c",
+      "module_sha256": "ce3c81adda834eae502ba2888fb329ca38f98ceb2dcd178b8fb112e49a5ed12e",
       "inputs": {
         "examples/module-libraries/entries/process_process/Main.java": "98771af708b3b4d47be5af887083e3059cde0f769c617ed71b1480071669a76b",
-        "examples/module-libraries/entries/process_process/binding.c": "1644bdfbb1bef13bbd56d6288770dc3aab7aace0961ce3ab72cdc2c39e07a7a0",
+        "examples/module-libraries/entries/process_process/binding.c": "f1bea1e35fa3ed38140c4841b1a62bc9f6b042989e1c42669bd937c17ebd2bfa",
         "examples/module-libraries/entries/process_process/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
         "examples/module-libraries/scratch-inputs.ts": "9a3a23aa6a1214c385c45e508545b7d6a8a2cea837386a3d445ca67152d46681"
       },
-      "compiler_sha256": "ef46fbbd28928d0dbe0bdee770aaa18071fc1b14ee067b37bc54df8a7d4ac04e",
-      "runner_sha256": "44346ce0b506fc40c4d703dc90df672cd15ec98163c609efdff1b26b7c8ee531",
-      "seconds": 0.12,
+      "compiler_sha256": "c2434f2670292aaa2ec9af782cb5bb36e00d550c366f29c5fdff3e29afdc0d28",
+      "runner_sha256": "cfd4fa4758bd04897f5f9045675a89865ee33456c3f935b76e4d944a171b0337",
+      "prepared_fixture": {},
+      "seconds": 0.119,
       "diagnostic": "",
+      "verified_at": "2026-12-21T05:42:04.312264+00:00",
       "package": "ziran/process",
       "entry": "process",
       "module_source": "modules/process/process.ts",
@@ -40179,18 +40363,20 @@
       "source": "examples/module-libraries/entries/process_process/main.js",
       "source_sha256": "3d56baac7a02bb304526c3d0f599bf6c8f25fad03e42d68627723b14ac340a7d",
       "runner_entry": "examples/module-libraries/entries/process_process/main.js",
-      "module_sha256": "d2e91f7ef0dcb907f7ead6ad1cac5fb684a51411ec064bd2d7c6f98b367a338c",
+      "module_sha256": "ce3c81adda834eae502ba2888fb329ca38f98ceb2dcd178b8fb112e49a5ed12e",
       "inputs": {
         "examples/module-libraries/entries/process_process/main.js": "3d56baac7a02bb304526c3d0f599bf6c8f25fad03e42d68627723b14ac340a7d",
-        "examples/module-libraries/entries/process_process/binding.c": "1644bdfbb1bef13bbd56d6288770dc3aab7aace0961ce3ab72cdc2c39e07a7a0",
+        "examples/module-libraries/entries/process_process/binding.c": "f1bea1e35fa3ed38140c4841b1a62bc9f6b042989e1c42669bd937c17ebd2bfa",
         "examples/module-libraries/entries/process_process/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
         "examples/module-libraries/scratch-inputs.ts": "9a3a23aa6a1214c385c45e508545b7d6a8a2cea837386a3d445ca67152d46681"
       },
-      "compiler_sha256": "ef46fbbd28928d0dbe0bdee770aaa18071fc1b14ee067b37bc54df8a7d4ac04e",
-      "runner_sha256": "44346ce0b506fc40c4d703dc90df672cd15ec98163c609efdff1b26b7c8ee531",
-      "seconds": 0.07,
+      "compiler_sha256": "c2434f2670292aaa2ec9af782cb5bb36e00d550c366f29c5fdff3e29afdc0d28",
+      "runner_sha256": "cfd4fa4758bd04897f5f9045675a89865ee33456c3f935b76e4d944a171b0337",
+      "prepared_fixture": {},
+      "seconds": 0.12,
       "diagnostic": "",
+      "verified_at": "2026-12-21T05:42:04.312366+00:00",
       "package": "ziran/process",
       "entry": "process",
       "module_source": "modules/process/process.ts",
@@ -40210,18 +40396,20 @@
       "source": "examples/module-libraries/entries/process_process/main.lua",
       "source_sha256": "0dad34f1460bc079b12c5ba5d76781fc33fe57226ec77aba7084daecc10eaf01",
       "runner_entry": "examples/module-libraries/entries/process_process/main.lua",
-      "module_sha256": "d2e91f7ef0dcb907f7ead6ad1cac5fb684a51411ec064bd2d7c6f98b367a338c",
+      "module_sha256": "ce3c81adda834eae502ba2888fb329ca38f98ceb2dcd178b8fb112e49a5ed12e",
       "inputs": {
         "examples/module-libraries/entries/process_process/main.lua": "0dad34f1460bc079b12c5ba5d76781fc33fe57226ec77aba7084daecc10eaf01",
-        "examples/module-libraries/entries/process_process/binding.c": "1644bdfbb1bef13bbd56d6288770dc3aab7aace0961ce3ab72cdc2c39e07a7a0",
+        "examples/module-libraries/entries/process_process/binding.c": "f1bea1e35fa3ed38140c4841b1a62bc9f6b042989e1c42669bd937c17ebd2bfa",
         "examples/module-libraries/entries/process_process/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
         "examples/module-libraries/scratch-inputs.ts": "9a3a23aa6a1214c385c45e508545b7d6a8a2cea837386a3d445ca67152d46681"
       },
-      "compiler_sha256": "ef46fbbd28928d0dbe0bdee770aaa18071fc1b14ee067b37bc54df8a7d4ac04e",
-      "runner_sha256": "44346ce0b506fc40c4d703dc90df672cd15ec98163c609efdff1b26b7c8ee531",
-      "seconds": 0.119,
+      "compiler_sha256": "c2434f2670292aaa2ec9af782cb5bb36e00d550c366f29c5fdff3e29afdc0d28",
+      "runner_sha256": "cfd4fa4758bd04897f5f9045675a89865ee33456c3f935b76e4d944a171b0337",
+      "prepared_fixture": {},
+      "seconds": 0.17,
       "diagnostic": "",
+      "verified_at": "2026-12-21T05:42:04.312464+00:00",
       "package": "ziran/process",
       "entry": "process",
       "module_source": "modules/process/process.ts",
@@ -40241,18 +40429,20 @@
       "source": "examples/module-libraries/entries/process_process/main.py",
       "source_sha256": "79a49349d0413246091020dc84e7e29929f51737551707266d194dcfb8cdaffa",
       "runner_entry": "examples/module-libraries/entries/process_process/main.py",
-      "module_sha256": "d2e91f7ef0dcb907f7ead6ad1cac5fb684a51411ec064bd2d7c6f98b367a338c",
+      "module_sha256": "ce3c81adda834eae502ba2888fb329ca38f98ceb2dcd178b8fb112e49a5ed12e",
       "inputs": {
         "examples/module-libraries/entries/process_process/main.py": "79a49349d0413246091020dc84e7e29929f51737551707266d194dcfb8cdaffa",
-        "examples/module-libraries/entries/process_process/binding.c": "1644bdfbb1bef13bbd56d6288770dc3aab7aace0961ce3ab72cdc2c39e07a7a0",
+        "examples/module-libraries/entries/process_process/binding.c": "f1bea1e35fa3ed38140c4841b1a62bc9f6b042989e1c42669bd937c17ebd2bfa",
         "examples/module-libraries/entries/process_process/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
         "examples/module-libraries/scratch-inputs.ts": "9a3a23aa6a1214c385c45e508545b7d6a8a2cea837386a3d445ca67152d46681"
       },
-      "compiler_sha256": "ef46fbbd28928d0dbe0bdee770aaa18071fc1b14ee067b37bc54df8a7d4ac04e",
-      "runner_sha256": "44346ce0b506fc40c4d703dc90df672cd15ec98163c609efdff1b26b7c8ee531",
-      "seconds": 0.127,
+      "compiler_sha256": "c2434f2670292aaa2ec9af782cb5bb36e00d550c366f29c5fdff3e29afdc0d28",
+      "runner_sha256": "cfd4fa4758bd04897f5f9045675a89865ee33456c3f935b76e4d944a171b0337",
+      "prepared_fixture": {},
+      "seconds": 1.121,
       "diagnostic": "",
+      "verified_at": "2026-12-21T05:42:04.312560+00:00",
       "package": "ziran/process",
       "entry": "process",
       "module_source": "modules/process/process.ts",
@@ -40272,18 +40462,20 @@
       "source": "examples/module-libraries/entries/process_process/main.ts",
       "source_sha256": "8e996a8a4e7c3040befac994e3a54a429db4fc8cce7ddee2cd9882ad6c1883f8",
       "runner_entry": "examples/module-libraries/entries/process_process/main.ts",
-      "module_sha256": "d2e91f7ef0dcb907f7ead6ad1cac5fb684a51411ec064bd2d7c6f98b367a338c",
+      "module_sha256": "ce3c81adda834eae502ba2888fb329ca38f98ceb2dcd178b8fb112e49a5ed12e",
       "inputs": {
         "examples/module-libraries/entries/process_process/main.ts": "8e996a8a4e7c3040befac994e3a54a429db4fc8cce7ddee2cd9882ad6c1883f8",
-        "examples/module-libraries/entries/process_process/binding.c": "1644bdfbb1bef13bbd56d6288770dc3aab7aace0961ce3ab72cdc2c39e07a7a0",
+        "examples/module-libraries/entries/process_process/binding.c": "f1bea1e35fa3ed38140c4841b1a62bc9f6b042989e1c42669bd937c17ebd2bfa",
         "examples/module-libraries/entries/process_process/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
         "examples/module-libraries/scratch-inputs.ts": "9a3a23aa6a1214c385c45e508545b7d6a8a2cea837386a3d445ca67152d46681"
       },
-      "compiler_sha256": "ef46fbbd28928d0dbe0bdee770aaa18071fc1b14ee067b37bc54df8a7d4ac04e",
-      "runner_sha256": "44346ce0b506fc40c4d703dc90df672cd15ec98163c609efdff1b26b7c8ee531",
-      "seconds": 0.069,
+      "compiler_sha256": "c2434f2670292aaa2ec9af782cb5bb36e00d550c366f29c5fdff3e29afdc0d28",
+      "runner_sha256": "cfd4fa4758bd04897f5f9045675a89865ee33456c3f935b76e4d944a171b0337",
+      "prepared_fixture": {},
+      "seconds": 0.119,
       "diagnostic": "",
+      "verified_at": "2026-12-21T05:42:04.312654+00:00",
       "package": "ziran/process",
       "entry": "process",
       "module_source": "modules/process/process.ts",
@@ -46308,17 +46500,20 @@
       "exit_code": 0,
       "source": "examples/module-libraries/entries/sqlite_sqlite/main.c",
       "source_sha256": "4db5d768ba74ce86b0a99bbb6d1129e5c0d34c18481733c7d2783c77ccef056a",
-      "module_sha256": "28cbb621f39b5ac59034899b376e32e8e6cabf6bf4c13ada0686a7ccebdcdc4d",
+      "runner_entry": "examples/module-libraries/entries/sqlite_sqlite/main.c",
+      "module_sha256": "e1f5ad34e4f8008d6ca8ee2b44c7d2f7eb4a49c54a3e1eb9148aae37825d9708",
       "inputs": {
         "examples/module-libraries/entries/sqlite_sqlite/main.c": "4db5d768ba74ce86b0a99bbb6d1129e5c0d34c18481733c7d2783c77ccef056a",
-        "examples/module-libraries/entries/sqlite_sqlite/binding.c": "3153a2e257f163ce50ae0aca10afd8cf61e52e8b2a7270cff52ce564e833ece9",
+        "examples/module-libraries/entries/sqlite_sqlite/binding.c": "a06148b46bd986c680e1b03ed790e835fc7e438ef0f06ab10fec2c68932e010b",
         "examples/module-libraries/entries/sqlite_sqlite/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421"
       },
-      "compiler_sha256": "b67e1472db00af90dce3c2814d90d41227b13bfa51d7bf997c5f5ce4f0791fe9",
-      "runner_sha256": "81a5f51367ed02eabd7e8c264310b2b1481bc27bae54047f1e24b5cb2d9761e7",
-      "seconds": 0.121,
+      "compiler_sha256": "c2434f2670292aaa2ec9af782cb5bb36e00d550c366f29c5fdff3e29afdc0d28",
+      "runner_sha256": "cfd4fa4758bd04897f5f9045675a89865ee33456c3f935b76e4d944a171b0337",
+      "prepared_fixture": {},
+      "seconds": 0.119,
       "diagnostic": "",
+      "verified_at": "2026-12-21T05:42:04.312839+00:00",
       "package": "ziran/sqlite",
       "entry": "sqlite",
       "module_source": "modules/sqlite/sqlite.ts",
@@ -46343,17 +46538,20 @@
       "exit_code": 0,
       "source": "examples/module-libraries/entries/sqlite_sqlite/Main.java",
       "source_sha256": "9cbcda22107ad7e5620886ea3449859eb038282866f4c92604dd7c18e0747158",
-      "module_sha256": "28cbb621f39b5ac59034899b376e32e8e6cabf6bf4c13ada0686a7ccebdcdc4d",
+      "runner_entry": "examples/module-libraries/entries/sqlite_sqlite/Main.java",
+      "module_sha256": "e1f5ad34e4f8008d6ca8ee2b44c7d2f7eb4a49c54a3e1eb9148aae37825d9708",
       "inputs": {
         "examples/module-libraries/entries/sqlite_sqlite/Main.java": "9cbcda22107ad7e5620886ea3449859eb038282866f4c92604dd7c18e0747158",
-        "examples/module-libraries/entries/sqlite_sqlite/binding.c": "3153a2e257f163ce50ae0aca10afd8cf61e52e8b2a7270cff52ce564e833ece9",
+        "examples/module-libraries/entries/sqlite_sqlite/binding.c": "a06148b46bd986c680e1b03ed790e835fc7e438ef0f06ab10fec2c68932e010b",
         "examples/module-libraries/entries/sqlite_sqlite/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421"
       },
-      "compiler_sha256": "b67e1472db00af90dce3c2814d90d41227b13bfa51d7bf997c5f5ce4f0791fe9",
-      "runner_sha256": "81a5f51367ed02eabd7e8c264310b2b1481bc27bae54047f1e24b5cb2d9761e7",
-      "seconds": 0.119,
+      "compiler_sha256": "c2434f2670292aaa2ec9af782cb5bb36e00d550c366f29c5fdff3e29afdc0d28",
+      "runner_sha256": "cfd4fa4758bd04897f5f9045675a89865ee33456c3f935b76e4d944a171b0337",
+      "prepared_fixture": {},
+      "seconds": 0.169,
       "diagnostic": "",
+      "verified_at": "2026-12-21T05:42:04.312943+00:00",
       "package": "ziran/sqlite",
       "entry": "sqlite",
       "module_source": "modules/sqlite/sqlite.ts",
@@ -46378,17 +46576,20 @@
       "exit_code": 0,
       "source": "examples/module-libraries/entries/sqlite_sqlite/main.js",
       "source_sha256": "a856ae933a5acfeb4720cf34fb487d801c1710023e80b6088d5d31600ddd26f9",
-      "module_sha256": "28cbb621f39b5ac59034899b376e32e8e6cabf6bf4c13ada0686a7ccebdcdc4d",
+      "runner_entry": "examples/module-libraries/entries/sqlite_sqlite/main.js",
+      "module_sha256": "e1f5ad34e4f8008d6ca8ee2b44c7d2f7eb4a49c54a3e1eb9148aae37825d9708",
       "inputs": {
         "examples/module-libraries/entries/sqlite_sqlite/main.js": "a856ae933a5acfeb4720cf34fb487d801c1710023e80b6088d5d31600ddd26f9",
-        "examples/module-libraries/entries/sqlite_sqlite/binding.c": "3153a2e257f163ce50ae0aca10afd8cf61e52e8b2a7270cff52ce564e833ece9",
+        "examples/module-libraries/entries/sqlite_sqlite/binding.c": "a06148b46bd986c680e1b03ed790e835fc7e438ef0f06ab10fec2c68932e010b",
         "examples/module-libraries/entries/sqlite_sqlite/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421"
       },
-      "compiler_sha256": "b67e1472db00af90dce3c2814d90d41227b13bfa51d7bf997c5f5ce4f0791fe9",
-      "runner_sha256": "81a5f51367ed02eabd7e8c264310b2b1481bc27bae54047f1e24b5cb2d9761e7",
+      "compiler_sha256": "c2434f2670292aaa2ec9af782cb5bb36e00d550c366f29c5fdff3e29afdc0d28",
+      "runner_sha256": "cfd4fa4758bd04897f5f9045675a89865ee33456c3f935b76e4d944a171b0337",
+      "prepared_fixture": {},
       "seconds": 0.119,
       "diagnostic": "",
+      "verified_at": "2026-12-21T05:42:04.313027+00:00",
       "package": "ziran/sqlite",
       "entry": "sqlite",
       "module_source": "modules/sqlite/sqlite.ts",
@@ -46413,17 +46614,20 @@
       "exit_code": 0,
       "source": "examples/module-libraries/entries/sqlite_sqlite/main.lua",
       "source_sha256": "fbfb4435df03af0a5fff7490d0afeaf6869f72d5cb8d0f606c0947dd0415665f",
-      "module_sha256": "28cbb621f39b5ac59034899b376e32e8e6cabf6bf4c13ada0686a7ccebdcdc4d",
+      "runner_entry": "examples/module-libraries/entries/sqlite_sqlite/main.lua",
+      "module_sha256": "e1f5ad34e4f8008d6ca8ee2b44c7d2f7eb4a49c54a3e1eb9148aae37825d9708",
       "inputs": {
         "examples/module-libraries/entries/sqlite_sqlite/main.lua": "fbfb4435df03af0a5fff7490d0afeaf6869f72d5cb8d0f606c0947dd0415665f",
-        "examples/module-libraries/entries/sqlite_sqlite/binding.c": "3153a2e257f163ce50ae0aca10afd8cf61e52e8b2a7270cff52ce564e833ece9",
+        "examples/module-libraries/entries/sqlite_sqlite/binding.c": "a06148b46bd986c680e1b03ed790e835fc7e438ef0f06ab10fec2c68932e010b",
         "examples/module-libraries/entries/sqlite_sqlite/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421"
       },
-      "compiler_sha256": "b67e1472db00af90dce3c2814d90d41227b13bfa51d7bf997c5f5ce4f0791fe9",
-      "runner_sha256": "81a5f51367ed02eabd7e8c264310b2b1481bc27bae54047f1e24b5cb2d9761e7",
-      "seconds": 0.119,
+      "compiler_sha256": "c2434f2670292aaa2ec9af782cb5bb36e00d550c366f29c5fdff3e29afdc0d28",
+      "runner_sha256": "cfd4fa4758bd04897f5f9045675a89865ee33456c3f935b76e4d944a171b0337",
+      "prepared_fixture": {},
+      "seconds": 0.17,
       "diagnostic": "",
+      "verified_at": "2026-12-21T05:42:04.313108+00:00",
       "package": "ziran/sqlite",
       "entry": "sqlite",
       "module_source": "modules/sqlite/sqlite.ts",
@@ -46448,17 +46652,20 @@
       "exit_code": 0,
       "source": "examples/module-libraries/entries/sqlite_sqlite/main.py",
       "source_sha256": "4b8c35c4be059c9298f224b6532aefaaaf02b18d456194332f9d90eaa7667595",
-      "module_sha256": "28cbb621f39b5ac59034899b376e32e8e6cabf6bf4c13ada0686a7ccebdcdc4d",
+      "runner_entry": "examples/module-libraries/entries/sqlite_sqlite/main.py",
+      "module_sha256": "e1f5ad34e4f8008d6ca8ee2b44c7d2f7eb4a49c54a3e1eb9148aae37825d9708",
       "inputs": {
         "examples/module-libraries/entries/sqlite_sqlite/main.py": "4b8c35c4be059c9298f224b6532aefaaaf02b18d456194332f9d90eaa7667595",
-        "examples/module-libraries/entries/sqlite_sqlite/binding.c": "3153a2e257f163ce50ae0aca10afd8cf61e52e8b2a7270cff52ce564e833ece9",
+        "examples/module-libraries/entries/sqlite_sqlite/binding.c": "a06148b46bd986c680e1b03ed790e835fc7e438ef0f06ab10fec2c68932e010b",
         "examples/module-libraries/entries/sqlite_sqlite/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421"
       },
-      "compiler_sha256": "b67e1472db00af90dce3c2814d90d41227b13bfa51d7bf997c5f5ce4f0791fe9",
-      "runner_sha256": "81a5f51367ed02eabd7e8c264310b2b1481bc27bae54047f1e24b5cb2d9761e7",
-      "seconds": 0.22,
+      "compiler_sha256": "c2434f2670292aaa2ec9af782cb5bb36e00d550c366f29c5fdff3e29afdc0d28",
+      "runner_sha256": "cfd4fa4758bd04897f5f9045675a89865ee33456c3f935b76e4d944a171b0337",
+      "prepared_fixture": {},
+      "seconds": 0.87,
       "diagnostic": "",
+      "verified_at": "2026-12-21T05:42:04.313189+00:00",
       "package": "ziran/sqlite",
       "entry": "sqlite",
       "module_source": "modules/sqlite/sqlite.ts",
@@ -46483,17 +46690,20 @@
       "exit_code": 0,
       "source": "examples/module-libraries/entries/sqlite_sqlite/main.ts",
       "source_sha256": "31275f2b3cb0b9471c7436c1316336cab2cea8e006caa8a1a7b89c4f81c04948",
-      "module_sha256": "28cbb621f39b5ac59034899b376e32e8e6cabf6bf4c13ada0686a7ccebdcdc4d",
+      "runner_entry": "examples/module-libraries/entries/sqlite_sqlite/main.ts",
+      "module_sha256": "e1f5ad34e4f8008d6ca8ee2b44c7d2f7eb4a49c54a3e1eb9148aae37825d9708",
       "inputs": {
         "examples/module-libraries/entries/sqlite_sqlite/main.ts": "31275f2b3cb0b9471c7436c1316336cab2cea8e006caa8a1a7b89c4f81c04948",
-        "examples/module-libraries/entries/sqlite_sqlite/binding.c": "3153a2e257f163ce50ae0aca10afd8cf61e52e8b2a7270cff52ce564e833ece9",
+        "examples/module-libraries/entries/sqlite_sqlite/binding.c": "a06148b46bd986c680e1b03ed790e835fc7e438ef0f06ab10fec2c68932e010b",
         "examples/module-libraries/entries/sqlite_sqlite/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421"
       },
-      "compiler_sha256": "b67e1472db00af90dce3c2814d90d41227b13bfa51d7bf997c5f5ce4f0791fe9",
-      "runner_sha256": "81a5f51367ed02eabd7e8c264310b2b1481bc27bae54047f1e24b5cb2d9761e7",
-      "seconds": 0.12,
+      "compiler_sha256": "c2434f2670292aaa2ec9af782cb5bb36e00d550c366f29c5fdff3e29afdc0d28",
+      "runner_sha256": "cfd4fa4758bd04897f5f9045675a89865ee33456c3f935b76e4d944a171b0337",
+      "prepared_fixture": {},
+      "seconds": 0.119,
       "diagnostic": "",
+      "verified_at": "2026-12-21T05:42:04.313271+00:00",
       "package": "ziran/sqlite",
       "entry": "sqlite",
       "module_source": "modules/sqlite/sqlite.ts",
@@ -52269,6 +52479,192 @@
       "operations": [
         "m.lastDayOfMonth(2024, 2)",
         "m.calendarDate(m.dayOrdinal(20240229))"
+      ]
+    },
+    {
+      "module": "time/clock",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/time_clock/main.c",
+      "source_sha256": "0873672a7e73ac1555d3825ff01aa6d277e04b1e49c26ec3501163127b141be4",
+      "runner_entry": "examples/module-libraries/entries/time_clock/main.c",
+      "module_sha256": "3364b5f8a5bc7be80a0ae18b376052b2e6e0559b44a7a93c470e7a41fe4ebf32",
+      "inputs": {
+        "examples/module-libraries/entries/time_clock/main.c": "0873672a7e73ac1555d3825ff01aa6d277e04b1e49c26ec3501163127b141be4",
+        "examples/module-libraries/entries/time_clock/binding.c": "7f0018cb8a12e109b34545c97dd010ddcfa64eb5c5c307e7d573702a1e1d3730",
+        "examples/module-libraries/entries/time_clock/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421"
+      },
+      "compiler_sha256": "c2434f2670292aaa2ec9af782cb5bb36e00d550c366f29c5fdff3e29afdc0d28",
+      "runner_sha256": "cfd4fa4758bd04897f5f9045675a89865ee33456c3f935b76e4d944a171b0337",
+      "prepared_fixture": {},
+      "seconds": 0.119,
+      "diagnostic": "",
+      "verified_at": "2026-12-21T05:42:04.313420+00:00",
+      "package": "ziran/time",
+      "entry": "clock",
+      "module_source": "modules/time/clock.c",
+      "assertions": 2,
+      "operations": [
+        "before = m.monotonicMilliseconds()",
+        "before >= 0",
+        "m.monotonicMilliseconds() >= before"
+      ]
+    },
+    {
+      "module": "time/clock",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/time_clock/Main.java",
+      "source_sha256": "3a9c20cb9afbb0ea8a64350db80ccc3211c94427e43424094fb749aa788716f3",
+      "runner_entry": "examples/module-libraries/entries/time_clock/Main.java",
+      "module_sha256": "3364b5f8a5bc7be80a0ae18b376052b2e6e0559b44a7a93c470e7a41fe4ebf32",
+      "inputs": {
+        "examples/module-libraries/entries/time_clock/Main.java": "3a9c20cb9afbb0ea8a64350db80ccc3211c94427e43424094fb749aa788716f3",
+        "examples/module-libraries/entries/time_clock/binding.c": "7f0018cb8a12e109b34545c97dd010ddcfa64eb5c5c307e7d573702a1e1d3730",
+        "examples/module-libraries/entries/time_clock/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421"
+      },
+      "compiler_sha256": "c2434f2670292aaa2ec9af782cb5bb36e00d550c366f29c5fdff3e29afdc0d28",
+      "runner_sha256": "cfd4fa4758bd04897f5f9045675a89865ee33456c3f935b76e4d944a171b0337",
+      "prepared_fixture": {},
+      "seconds": 0.118,
+      "diagnostic": "",
+      "verified_at": "2026-12-21T05:42:04.313516+00:00",
+      "package": "ziran/time",
+      "entry": "clock",
+      "module_source": "modules/time/clock.c",
+      "assertions": 2,
+      "operations": [
+        "before = m.monotonicMilliseconds()",
+        "before >= 0",
+        "m.monotonicMilliseconds() >= before"
+      ]
+    },
+    {
+      "module": "time/clock",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/time_clock/main.js",
+      "source_sha256": "28ec5f5528b5a1b758f9dbf45dd74f52ef42757bb82b6572b3bc84918a7022ec",
+      "runner_entry": "examples/module-libraries/entries/time_clock/main.js",
+      "module_sha256": "3364b5f8a5bc7be80a0ae18b376052b2e6e0559b44a7a93c470e7a41fe4ebf32",
+      "inputs": {
+        "examples/module-libraries/entries/time_clock/main.js": "28ec5f5528b5a1b758f9dbf45dd74f52ef42757bb82b6572b3bc84918a7022ec",
+        "examples/module-libraries/entries/time_clock/binding.c": "7f0018cb8a12e109b34545c97dd010ddcfa64eb5c5c307e7d573702a1e1d3730",
+        "examples/module-libraries/entries/time_clock/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421"
+      },
+      "compiler_sha256": "c2434f2670292aaa2ec9af782cb5bb36e00d550c366f29c5fdff3e29afdc0d28",
+      "runner_sha256": "cfd4fa4758bd04897f5f9045675a89865ee33456c3f935b76e4d944a171b0337",
+      "prepared_fixture": {},
+      "seconds": 0.119,
+      "diagnostic": "",
+      "verified_at": "2026-12-21T05:42:04.313595+00:00",
+      "package": "ziran/time",
+      "entry": "clock",
+      "module_source": "modules/time/clock.c",
+      "assertions": 2,
+      "operations": [
+        "before = m.monotonicMilliseconds()",
+        "before >= 0",
+        "m.monotonicMilliseconds() >= before"
+      ]
+    },
+    {
+      "module": "time/clock",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/time_clock/main.lua",
+      "source_sha256": "dc5d8414bbe417a86ce8481e4e0b73caf2c41cdbab794dfbc0ed9ae0909aab48",
+      "runner_entry": "examples/module-libraries/entries/time_clock/main.lua",
+      "module_sha256": "3364b5f8a5bc7be80a0ae18b376052b2e6e0559b44a7a93c470e7a41fe4ebf32",
+      "inputs": {
+        "examples/module-libraries/entries/time_clock/main.lua": "dc5d8414bbe417a86ce8481e4e0b73caf2c41cdbab794dfbc0ed9ae0909aab48",
+        "examples/module-libraries/entries/time_clock/binding.c": "7f0018cb8a12e109b34545c97dd010ddcfa64eb5c5c307e7d573702a1e1d3730",
+        "examples/module-libraries/entries/time_clock/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421"
+      },
+      "compiler_sha256": "c2434f2670292aaa2ec9af782cb5bb36e00d550c366f29c5fdff3e29afdc0d28",
+      "runner_sha256": "cfd4fa4758bd04897f5f9045675a89865ee33456c3f935b76e4d944a171b0337",
+      "prepared_fixture": {},
+      "seconds": 0.169,
+      "diagnostic": "",
+      "verified_at": "2026-12-21T05:42:04.313674+00:00",
+      "package": "ziran/time",
+      "entry": "clock",
+      "module_source": "modules/time/clock.c",
+      "assertions": 2,
+      "operations": [
+        "before = m.monotonicMilliseconds()",
+        "before >= 0",
+        "m.monotonicMilliseconds() >= before"
+      ]
+    },
+    {
+      "module": "time/clock",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/time_clock/main.py",
+      "source_sha256": "72e2a4932a92861dc92ff2e2524b186c18632ea002b495f7800953c98a74f02a",
+      "runner_entry": "examples/module-libraries/entries/time_clock/main.py",
+      "module_sha256": "3364b5f8a5bc7be80a0ae18b376052b2e6e0559b44a7a93c470e7a41fe4ebf32",
+      "inputs": {
+        "examples/module-libraries/entries/time_clock/main.py": "72e2a4932a92861dc92ff2e2524b186c18632ea002b495f7800953c98a74f02a",
+        "examples/module-libraries/entries/time_clock/binding.c": "7f0018cb8a12e109b34545c97dd010ddcfa64eb5c5c307e7d573702a1e1d3730",
+        "examples/module-libraries/entries/time_clock/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421"
+      },
+      "compiler_sha256": "c2434f2670292aaa2ec9af782cb5bb36e00d550c366f29c5fdff3e29afdc0d28",
+      "runner_sha256": "cfd4fa4758bd04897f5f9045675a89865ee33456c3f935b76e4d944a171b0337",
+      "prepared_fixture": {},
+      "seconds": 0.522,
+      "diagnostic": "",
+      "verified_at": "2026-12-21T05:42:04.313753+00:00",
+      "package": "ziran/time",
+      "entry": "clock",
+      "module_source": "modules/time/clock.c",
+      "assertions": 2,
+      "operations": [
+        "before = m.monotonicMilliseconds()",
+        "before >= 0",
+        "m.monotonicMilliseconds() >= before"
+      ]
+    },
+    {
+      "module": "time/clock",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/time_clock/main.ts",
+      "source_sha256": "a2e76a2ed9d290f877652d18344e7c1bd88d6c14761324e982693845d32b27c2",
+      "runner_entry": "examples/module-libraries/entries/time_clock/main.ts",
+      "module_sha256": "3364b5f8a5bc7be80a0ae18b376052b2e6e0559b44a7a93c470e7a41fe4ebf32",
+      "inputs": {
+        "examples/module-libraries/entries/time_clock/main.ts": "a2e76a2ed9d290f877652d18344e7c1bd88d6c14761324e982693845d32b27c2",
+        "examples/module-libraries/entries/time_clock/binding.c": "7f0018cb8a12e109b34545c97dd010ddcfa64eb5c5c307e7d573702a1e1d3730",
+        "examples/module-libraries/entries/time_clock/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421"
+      },
+      "compiler_sha256": "c2434f2670292aaa2ec9af782cb5bb36e00d550c366f29c5fdff3e29afdc0d28",
+      "runner_sha256": "cfd4fa4758bd04897f5f9045675a89865ee33456c3f935b76e4d944a171b0337",
+      "prepared_fixture": {},
+      "seconds": 0.119,
+      "diagnostic": "",
+      "verified_at": "2026-12-21T05:42:04.313834+00:00",
+      "package": "ziran/time",
+      "entry": "clock",
+      "module_source": "modules/time/clock.c",
+      "assertions": 2,
+      "operations": [
+        "before = m.monotonicMilliseconds()",
+        "before >= 0",
+        "m.monotonicMilliseconds() >= before"
       ]
     },
     {
@@ -58482,10 +58878,12 @@
       ]
     }
   ],
-  "updated_at": "2026-12-20T16:57:52.065596+00:00",
+  "updated_at": "2026-12-21T05:42:04.322244+00:00",
   "refreshed_modules": [
-    "javascript/math",
-    "javascript/object"
+    "argon2id/password",
+    "process/process",
+    "sqlite/sqlite",
+    "time/clock"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Update the desktop module so break reminders can read idle time. Pin the
+  editor fix for blank paragraphs and Windows line endings across UI modules.
+
 - Avoid clearing compiled call frames twice. Check that compiled calls follow
   a changed function binding and release their code when the guest closes.
 

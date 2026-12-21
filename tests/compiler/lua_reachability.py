@@ -95,6 +95,26 @@ def check(name, source, expected, base=None, math=None):
     return image.stat().st_size
 
 
+def check_sibling_imports(work):
+    # The consumer receives a table indirectly. It can precede the C library
+    # supplying Lua field access, even though the caller runs after both.
+    (work / "value.lua").write_text('return {score=40}\n')
+    (work / "consumer.ts").write_text(
+        'const rules: any = {points: 2};\n'
+        'const points = rules.points;\n'
+        'export function update(t: any) {\n'
+        '  if ("score" in t) t.score = t.score + points;\n'
+        '  return t.score;\n'
+        '}\n')
+    consumer = 'import {update} from "./consumer";\n'
+    value = 'import table from "./value.lua";\n'
+    bridge = work / "sibling.ts"
+    for name, imports in [("consumer-first", consumer + value), ("lua-first", value + consumer)]:
+        bridge.write_text(imports + 'import {print} from "ziran";\n'
+                          'export function main() { print(update(table), table.score, update({score: 5})); }\n')
+        check(name, bridge, "42 42 7\n")
+
+
 def main():
     run(os.environ.get("CC", "cc"), "-std=gnu11", "-O1", "-Isrc",
         "tests/compiler/lua_reachability.c", "src/zx/context.c", "-Wl,--export-dynamic",
@@ -126,6 +146,7 @@ def main():
         bridge.write_text('import f from "./value.lua"; import {print} from "ziran"; '
                           'export function main() { print(f(2), f(3)); }\n')
         check("returned-closure", bridge, "42 45\n")
+        check_sibling_imports(work)
         (work / "library.c").write_text(C_LIBRARY)
         bridge.write_text('import {answer} from "./library.c"; import {print} from "ziran"; '
                           'export function main() { print(answer(null)); }\n')

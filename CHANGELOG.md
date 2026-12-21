@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Leave the frontends' generated dependency files out of the reported compiler
+  inputs, so package publishing accepts the toolchain again.
+
 - Link the C99, Lua, Python and TypeScript compiler frontends, like Java, as
   archives rebuilt from the current compiler headers. Reject undeclared
   dependencies between frontend packages.

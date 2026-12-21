@@ -1,0 +1,8 @@
+( Exact stdout and successful exit through the official console devices. )
+|0100
+;hello
+&loop LDAk #18 DEO INC2 LDAk ?&loop
+POP2
+#80 #0f DEO
+BRK
+@hello "Hello, 20 "world! 0a 00

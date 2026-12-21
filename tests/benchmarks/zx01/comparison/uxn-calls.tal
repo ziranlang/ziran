@@ -1,0 +1,17 @@
+( Compute fib(10 + i % 3) through actual recursive calls each iteration. )
+|0000 @sum $2 @i $2
+|0100
+;rounds LDA2 #0000 EQU2 ;print-sum JCN2
+@loop
+.i LDZ2 #0003 DIV2k MUL2 SUB2 #000a ADD2 ;fib JSR2
+.sum LDZ2 ADD2 .sum STZ2
+.i LDZ2 INC2 DUP2 .i STZ2 ;rounds LDA2 LTH2 ;loop JCN2
+;print-sum JMP2
+@fib ( n* -- fibonacci* )
+DUP2 #0002 LTH2 ,&return JCN
+DUP2 #0001 SUB2 ;fib JSR2
+SWP2 #0002 SUB2 ;fib JSR2 ADD2
+&return
+JMP2r
+~uxn-output.tal
+@rounds 0000

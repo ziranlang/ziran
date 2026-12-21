@@ -1,0 +1,15 @@
+( Add i when i is divisible by 3, otherwise subtract it. )
+|0000 @sum $2 @i $2
+|0100
+;rounds LDA2 #0000 EQU2 ;print-sum JCN2
+@loop
+.i LDZ2 #0003 DIV2k MUL2 SUB2 #0000 EQU2 ,&add JCN
+.sum LDZ2 .i LDZ2 SUB2 .sum STZ2
+,&next JMP
+&add
+.sum LDZ2 .i LDZ2 ADD2 .sum STZ2
+&next
+.i LDZ2 INC2 DUP2 .i STZ2 ;rounds LDA2 LTH2 ;loop JCN2
+;print-sum JMP2
+~uxn-output.tal
+@rounds 0000

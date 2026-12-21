@@ -1,0 +1,12 @@
+( Official CLI: console type 1 is stdin; type 4 signals EOF. )
+|0000 @sum $2
+|0100
+;on-console #10 DEO2
+BRK
+@on-console
+#17 DEI #04 EQU ;print-sum JCN2
+#17 DEI #01 NEQ ,&return JCN
+#12 DEI #00 SWP .sum LDZ2 ADD2 .sum STZ2
+&return
+BRK
+~uxn-output.tal

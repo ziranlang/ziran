@@ -1,0 +1,12 @@
+( Shared unsigned decimal formatter and successful exit. )
+@print-sum
+.sum LDZ2 ;decimal JSR2
+#0a #18 DEO
+#80 #0f DEO
+BRK
+@decimal ( value* -- )
+DUP2 #000a LTH2 ,&digit JCN
+DUP2 #000a DIV2 ;decimal JSR2
+&digit
+#000a DIV2k MUL2 SUB2 #0030 ADD2 NIP #18 DEO
+JMP2r

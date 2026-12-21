@@ -1,0 +1,16 @@
+( Load and sum each of the thirteen ASCII bytes on every iteration. )
+|0000 @sum $2 @i $2
+|0100
+;rounds LDA2 #0000 EQU2 ;print-sum JCN2
+@loop
+;text
+&character
+LDAk #00 SWP .sum LDZ2 ADD2 .sum STZ2
+INC2 DUP2 ;text-end LTH2 ,&character JCN
+POP2
+.i LDZ2 INC2 DUP2 .i STZ2 ;rounds LDA2 LTH2 ;loop JCN2
+;print-sum JMP2
+@text "portable 20 "ZX01
+@text-end
+~uxn-output.tal
+@rounds 0000

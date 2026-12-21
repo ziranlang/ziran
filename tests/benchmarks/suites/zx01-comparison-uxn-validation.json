@@ -1,0 +1,4497 @@
+{
+  "schema": 1,
+  "status": "verified",
+  "measured_at": "2026-12-21T02:53:06.084896+00:00",
+  "scope": "Untimed correctness only; no SDK invocation or performance samples",
+  "device": {
+    "host": "omega",
+    "platform": "Linux-7.2.12+deb13-amd64-x86_64-with-glibc2.41"
+  },
+  "uxn_provenance": {
+    "uxnasm": {
+      "url": "https://git.sr.ht/~rabbits/uxn/archive/e2ba3392804262c14bab8172f994be23ce2f96aa.tar.gz",
+      "revision": "e2ba3392804262c14bab8172f994be23ce2f96aa",
+      "archive_sha256": "af7980079ff945006290faed244b7e3ce8b20ec81b6959b3482e8b2a912e0d5a",
+      "source_sha256": "3121c110cf27c8747c70b9846d23fec6d2907e856cfca14405f1f43b68940600",
+      "source_member": "archive/uxnasm.c",
+      "flags": [
+        "cc",
+        "-std=c99",
+        "-D_POSIX_C_SOURCE=200809L",
+        "-DNDEBUG",
+        "-Os",
+        "-g0",
+        "-s"
+      ],
+      "binary_sha256": "f90ea37edfcdfded563e5be8bfb658f68253793fe3035904dc3b514a0d970725"
+    },
+    "uxncli": {
+      "url": "https://git.sr.ht/~rabbits/uxncli/archive/8cfc77a7f9d1bfbb2ed74354a5412c9b7f0e21eb.tar.gz",
+      "revision": "8cfc77a7f9d1bfbb2ed74354a5412c9b7f0e21eb",
+      "archive_sha256": "39ddae69f9dac15878a81f816b930afa058197715449112b2ba1bec5ad513ab2",
+      "source_sha256": "f14272cc2075624db0c8923338d0dbbfba7b3453a7f9aedd75ff4f834d7ea493",
+      "source_member": "src/uxncli.c",
+      "flags": [
+        "cc",
+        "-std=c99",
+        "-D_POSIX_C_SOURCE=200809L",
+        "-DNDEBUG",
+        "-Os",
+        "-g0",
+        "-s"
+      ],
+      "binary_sha256": "ca80b595a12b1cff96d2520e43422749dc1c3eb8078c795537d01c55c4a9f93d"
+    }
+  },
+  "frozen_sha256": {
+    "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison/uxn-integer.tal": "b353b2b29413adfc7847301b7ad06727aef7f90a68c0a91cb34425f7a1e83633",
+    "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison/uxn-output.tal": "b5fe5c80471214a11ee0558cf1ee241d8353c0ade16a8a8156e6ba628aca6393",
+    "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison/uxn-control.tal": "203edb20ce35568a387a12867aefc838e7b6252befcb40fe61481e00e2a5946f",
+    "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison/freeze_sdk.py": "7c8a2713262b914d33a007f72ae2aaeff1fad6ee37f4205e78e3ff5780009521",
+    "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison/wasm.mjs": "c81eedf921af11127680794838cdca6ede16c96724008d3c87ef9dbffd006c0f",
+    "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison/uxn-calls.tal": "43bbdd2ab3ab24cf51a3ae17e643b1d42302aeb45ea6c27392c0f64953b8a05f",
+    "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison/README.md": "fcbb83c047c99b288607149d677cf3f45ea8e7d626fee8d32c89dbdf489dd807",
+    "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison/hello.c": "51e660a4fe78425c24ebd434fc0ea5a3932f2e0126e0472868f3507ee5a7fc58",
+    "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison/hello.tal": "18f5183afd7deaffcb6a8f59657ffd9aba7e0adbe5cd7bf3dac0ff59b95a554c",
+    "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison/workload.lua": "30a3a528b42c559e7399c89cdade5664cdec78f4e093957ce386fb5e7e6c4adc",
+    "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison/test_runner.py": "5f8967dd60b25ca9b8a4b7b0776c29e4d8686ed79ae763a3bb43e883394e1db5",
+    "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison/hello-wasm.c": "1e471f72005a5692fa489fc60c9f92529c2561b9121608bfc3cead1e5f5741dd",
+    "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison/uxn-io.tal": "3445fe48426968f3e61fce48d357cf09103aa5a99534db15b2e6714912806a25",
+    "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison/check_uxn.py": "7e490b68e87c02d571ab712b91e37208677c6248430ef610931e46c6a21a6eea",
+    "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison/uxn-collections.tal": "49a5f5fd19b41ad3d59f7a36d546ba536fd69bcc49b082f8bc0e21aab2b53379",
+    "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison/luajit-host.c": "374735997b372d344bb1c45e04a034f51d6dce2af362e8ab01559badd82c1301",
+    "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison/workload.c": "1f27256f2e5e7090868b839ee0ea70ba6284458ccad26612f437c90e188f919c",
+    "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison/run.py": "721035b9e355df5dddd451b67715d510a01a95596fa3a3f0d516c8ebe1950447",
+    "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison/uxn-strings.tal": "1210104d2bfc43f154197a6faaa72bc089e585f7fbdf7545896eab5ce7da0598",
+    "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison/Workload.java": "43c128b3c2b20ef27ccb85358ecb3bf4bdaf0c02594fe6aae202b4a3c02ff817",
+    "/mnt/storage/Projects/ziran/build/zx01-uxnasm": "f90ea37edfcdfded563e5be8bfb658f68253793fe3035904dc3b514a0d970725",
+    "/mnt/storage/Projects/ziran/build/zx01-uxncli": "ca80b595a12b1cff96d2520e43422749dc1c3eb8078c795537d01c55c4a9f93d",
+    "/mnt/storage/Projects/ziran/build/zx01-uxn-tools.json": "9a65ea5b05a0619a9fcfb271aa345ef7f5ff8ae611b1d437aa92cafd5277fb60",
+    "/usr/bin/cc": "a23ecab8ff08f09ad8c80602c2c5df7f49e09c25905cb8975902e101bf72635f"
+  },
+  "cc_version": "cc (Debian 14.2.0-19) 14.2.0",
+  "checks": [
+    {
+      "case": "integer",
+      "rounds": 0,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "0\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "2ac0a598583da37cb824e7132d67f19be3880ba65488630e6a3723b9720fd393",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "b353b2b29413adfc7847301b7ad06727aef7f90a68c0a91cb34425f7a1e83633"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2191,
+          "sha256": "e34b087a05c6f97d14adf654fadc7739ed91f33f8cf12416314dcaa80e35d1fc"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 101,
+          "gzip_9": 109,
+          "sha256": "e7918bebf1477750ad6e25e873d5227e77df1768c3db09094911edbcfc3b5954"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "integer",
+      "rounds": 1,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "3\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "2d89679a8e2e0b28c926e78415053cd514ae64a1deef374b69a4335b99f18bc6",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "f2235482142a7ba1617122c295d1e3be8f22cc4c3790cd21dcb63f632ab75ba3"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2197,
+          "sha256": "939b9abf4aa25d91aa34b55487ae5628d4a17ead86813cc878708b11665a2415"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 103,
+          "gzip_9": 110,
+          "sha256": "19e965b740578bb1431706ee16bbdbb965ed905ef944cb205571892f43411890"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "3\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "3\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "integer",
+      "rounds": 2,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "23\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "bf294395f4acdc98fb4398a9fd0f6b4580c988b2457e5b8d81486c23f1531408",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "5d9fd002cd25e70f5a2d9189a6390e56822861af9d778429aeb5de3180685f69"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2194,
+          "sha256": "5e2f0708e784d183677bf5d84289fc73da25d3b63eb6744a97d0112adb8dc1b0"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 103,
+          "gzip_9": 111,
+          "sha256": "616ea86b875356c475152ccf79ec110b039547b6cc9962047ca6928de4836ff9"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "23\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "23\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "integer",
+      "rounds": 3,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "60\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "36bef1a1bc2496dc9bd1d09c796219417e6a937745095e8d93a5c9a874de2fd4",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "ab501cb2b22e25a0274965718e513dfb61a0959caa3f9b681dfe1f05cc10c792"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2196,
+          "sha256": "785d4fe6bf13d0485f88438bab3d8b58764b8233517ce1f1cb5e6676d12f2dc0"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 103,
+          "gzip_9": 111,
+          "sha256": "91fd55e22287712f0c6b3eabf85979529f7c473eaabb6a8d43894a03556e7569"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "60\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "60\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "integer",
+      "rounds": 7,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "378\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "6d0fbb897e15bd522cdb105ee09e97b6e859b6b21824bf82fd166f467c11a0cd",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "05d0d86258729b7b28e40dd418ddfe1aeacca3522d1ec96a7f961224e9fd4b38"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2234,
+          "sha256": "9b65e33b50e3c76bf76f81172eb6c03cac0dc52d3a36db836cf8894a61e2aec5"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 103,
+          "gzip_9": 111,
+          "sha256": "84054c7dba9c6d0ba11fde57f1e356123821f2a2993ca1c8a519f988b7df8e2c"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "378\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "378\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "integer",
+      "rounds": 31,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "7998\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "64ffa0e0cee678f6117536280a007763b6de817a983195ada5d47bd80ba34f69",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "d0d9797a6dab3522e737d6240a3b208c7c236c53ab2d34043b575ee0c670165e"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2246,
+          "sha256": "082a59c0afa3b5d61ed54d572597b8e82907e910fc9ca8f2ee9a94978fbd0879"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 103,
+          "gzip_9": 111,
+          "sha256": "b6db19acdf2064d4559b8aa79339acf5dcf5762353e81a09d27da74443bdc24d"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "7998\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "7998\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "integer",
+      "rounds": 255,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "27022\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "6be78db7337dc276b70a875f3be3efbbd3dd21f9d9e88f1f106b179f1a80e2f3",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "94f81eda0b8c9c049f8aa62fa77870aaf5cd4f761fbb19b12183c614dcaa7b50"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2246,
+          "sha256": "8c9d8ce5a1315055cf58d2a6d6ea7531d20435a27f2359880c53690b69f74f50"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 103,
+          "gzip_9": 111,
+          "sha256": "441808cce02d065bcdab9c6bcee1ba74c56a830814c56eccedb96d222cc9671d"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "27022\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "27022\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "integer",
+      "rounds": 256,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "31360\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "f8cc7c022935f597467a1225d33583d0c3a3f7487389c15d9ec89ae4e3bab6c5",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "fe6a021c59307a64d635936f7cb69c5f4f05c9acac569fd8df72b592f937b1f8"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2244,
+          "sha256": "61416bd78333cf9ce128fdf89577851cc3576a2cb109a88c782514e24405aca7"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 102,
+          "gzip_9": 110,
+          "sha256": "83ede3fc17fe0e523afdcc8eaaf09932fb683cef2ff99b9e414707520e3da87e"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "31360\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "31360\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "integer",
+      "rounds": 257,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "35715\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "e76347e9ff48696ff20a734af7a37e1e5db763462718f5553abcc033adf76847",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "0766e1135a8da7ff07bb87e23257242471ddf34115eaf584abed2629530958c1"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2245,
+          "sha256": "68e67b650ab60ef2130ec8322d8aacb2371bad433c97b246fcc85cf1856d3f40"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 103,
+          "gzip_9": 110,
+          "sha256": "8a35d92a8fa62daf19bdce85ac53b79eb06db24f361b068de460abe0c4320950"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "35715\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "35715\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "integer",
+      "rounds": 513,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "5891\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "a374605ec96bd75f18ffade02ae466d7cab5ff4fa7c875207889ddb65698b7c7",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "d274f44d433a140f046f31f38dcbac34aa8355e18bd3041d95eb999935b6bf99"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2243,
+          "sha256": "a8cc92478e00da48d5fd6f8c558a16d59623775c177a8b1f53f229235d5714e3"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 103,
+          "gzip_9": 110,
+          "sha256": "f94469e1b8dc6d12b7467cce2999677f4eddd9c234776ad2bbd28de0c965e48b"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "5891\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "5891\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "integer",
+      "rounds": 2000,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "41352\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "6ca471f396d8134e128c0af8319a5843a8e73d5ec8955368cf9d20c00cc5397b",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "aae98560c0990138378eca8e384711c3416de751873a675863c4d9b6f40252fe"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2244,
+          "sha256": "824e38074ad483917d2b841eeba017016cd9f2627209c8c98d16df838c8662f6"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 103,
+          "gzip_9": 111,
+          "sha256": "7c2da7203313beef0f8dca44e6351cd320e3f0add3dadf9bf1debff3457f7842"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "41352\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "41352\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "control",
+      "rounds": 0,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "0\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "a0d38e96713c80877284d330dce47736d8c580595623bfc0f0e93ee9f68b8bec",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "203edb20ce35568a387a12867aefc838e7b6252befcb40fe61481e00e2a5946f"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2191,
+          "sha256": "e34b087a05c6f97d14adf654fadc7739ed91f33f8cf12416314dcaa80e35d1fc"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 122,
+          "gzip_9": 120,
+          "sha256": "4a831fb8539c4d6210a8c2775e02325fd2fab135457e0b5b05121babea428d32"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "control",
+      "rounds": 1,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "0\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "f058ed7032ced8db6647f020473f4dee6e1155a5c6e45ed30f406ee6c22b06df",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "c611a135b82acf87d4336fba3043f4ab5b9615d06bb182be63b1831d54b52faa"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2191,
+          "sha256": "e34b087a05c6f97d14adf654fadc7739ed91f33f8cf12416314dcaa80e35d1fc"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 124,
+          "gzip_9": 122,
+          "sha256": "2a562c75cc40e0a7cdda2536c77b82769de3660f35bfbcea3d96501f13347c62"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "control",
+      "rounds": 2,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "65535\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "9026198e6bce9d8be4c3289ff5032d3be7bb66934146bc12efc42dd3a2f17ded",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "ef08e9bdd8a0f2477d1d8321624902127470a37ec20df40143fc5b55b8e43e38"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2199,
+          "sha256": "d43fc619fc3c6e249ade5a7ae4bfa6ce60d3fa511571ecacbca31b0b65919f38"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 124,
+          "gzip_9": 122,
+          "sha256": "9910475f682583cd8e71c83040bef518113530d4682ee016d248530d69629ace"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "65535\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "65535\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "control",
+      "rounds": 3,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "65533\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "a88a6cbafb5943d01202bd478d431e7c4f87a2dc9b00f7606af29fde4107ef3a",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "3c924ce1ceafd8850c2fcbb25da48a38161db74f601e8b18279189da46d6fbe0"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2196,
+          "sha256": "ff8cde78db62973331b148bbb8e35fc4af96e72df02685848e03a6452cbd75d2"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 124,
+          "gzip_9": 122,
+          "sha256": "cded057db205585eb4d5241aa7f1764c4e6856f6d13ab94ffb28ab92d40317f7"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "65533\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "65533\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "control",
+      "rounds": 7,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "65533\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "7e0b901468846c9fbea00340933413fdb9b975460c217d5e44e17ba7dce6c937",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "c5b52ef5462b3ea23b12ce5b9fcb8c2528ced486e6c0f90bf8188090308ed67d"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2239,
+          "sha256": "b67cb8485ea4dcb986ef10dcc6f520e16a9dd45d698390095508db86491d1e35"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 124,
+          "gzip_9": 122,
+          "sha256": "ebb57ba5d932666a3a9da6e18997e115433ef84eae638972bdc45b6717cd9b86"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "65533\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "65533\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "control",
+      "rounds": 31,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "65401\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "128d5ae26b177e2670ea59ec2b97370cd577b92113156f30af8e7a903ccd470f",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "2bf9d3ad58640663042bb816635dd1ae1b1594e3de956f10175da0d532804c66"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2239,
+          "sha256": "aec6d0b8e9eb8e8fd7b06aefbb0f0e42ee627cf2ff75a384e9ed85fe32393740"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 124,
+          "gzip_9": 122,
+          "sha256": "339ed3436bf8324c8b20a4c4ed9bb3dda61c4113971d484900a5702a6a5e01b5"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "65401\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "65401\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "control",
+      "rounds": 255,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "54571\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "197499508b8a0d574d7f69b51e1b9ae50c43f34713ff83fda953127cd1d5566b",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "e77de0660feb90a982604c8c96c3f0a945e1b348d1c3b894826f20ecc3972c57"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2239,
+          "sha256": "80e223be0cd5822157ea18c88c5cdfa0d6553b2eea1bd5ffd09fdf28d4fb1a22"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 124,
+          "gzip_9": 122,
+          "sha256": "c97b4c4eb49cd2e25e0c86777aa829b866435f8247b31f4618e5573d1326be88"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "54571\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "54571\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "control",
+      "rounds": 256,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "54826\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "12fdac1c00344f4526f585b78832ced2806d67a20b00485798f08c75a545c7af",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "81a21f51659b5df37932c2764c5492e44b27b1948a9ac24829edadc3ce01649a"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2242,
+          "sha256": "4dea38a314e9ed139b527da1561a3d8d51459d04f9564cdf76e60e93cb304de9"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 123,
+          "gzip_9": 121,
+          "sha256": "2b67824eb7fb37a18e8fba44ad7fdb42477b0e4248e33f4d9711609a4297c0e5"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "54826\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "54826\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "control",
+      "rounds": 257,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "54570\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "e16cb3788415e085328ef425a4c803fed810de2f5917ef175e1043d9d19ca16a",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "d20895a2fdbe600c43bcdb992f87761f31417f81dcc5fa04c159a177bcb0e98d"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2240,
+          "sha256": "78331e3d74e115c44e51850965e00bfd9b1b787c961933f91cabb5e3c99cf42e"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 124,
+          "gzip_9": 122,
+          "sha256": "de93cea57fe947051eb84e5c3a6c012ce4a75becee73ef4f68e608a9d0149aa8"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "54570\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "54570\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "control",
+      "rounds": 513,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "21418\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "fb8255068b22f4f7525b1164c53af7d178265053019e9e86967381b136c4a7ad",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "7eb4d585019156f989248e4a80b54520ad4389d3265d7425c4788d9dff2a022f"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2241,
+          "sha256": "43a23103b31ef705f135fe49c00a5957e1295bbbada659447a5028ab19539d7f"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 124,
+          "gzip_9": 122,
+          "sha256": "80f25ad5dda1dc718591b0d5d4756159615ce783d64a554a3c7e29fde3d6213a"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "21418\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "21418\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "control",
+      "rounds": 2000,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "54562\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "b9cea57ddef40ac854090020ca5f8c23713089aa9b095dc74987813fe8b5a96c",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "14e438f05d044b3be54a2e28428444b45108522c46e22480980116c58bf739ae"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2243,
+          "sha256": "7ae227631d1541793a37cf85e169be752c6ea7a0da53dc1883a7f559f8cf98e3"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 124,
+          "gzip_9": 122,
+          "sha256": "236c59ae70dbe91d9f0081120c94aadd74197b3b1143340c1c91fcea3fb092f7"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "54562\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "54562\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "calls",
+      "rounds": 0,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "0\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "f04934d528a4c3aa2e415a70f3aaa15d5a2dda94d06bbf4486211762a55ff984",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "43bbdd2ab3ab24cf51a3ae17e643b1d42302aeb45ea6c27392c0f64953b8a05f"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2191,
+          "sha256": "e34b087a05c6f97d14adf654fadc7739ed91f33f8cf12416314dcaa80e35d1fc"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 135,
+          "gzip_9": 133,
+          "sha256": "07e138ee6f7da12cbb37b1b8467db43cd265933cca368a75fc831a1b0efe4d0e"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "calls",
+      "rounds": 1,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "55\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "5196141933ccbdbd893693cc95770a361cc2a9e8684fe87bf3744e478544fd7c",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "518d36cd927a8e135d310f3dfcbf5dd8d4f28b2fc8db5a4c8f612fb95bd47aaf"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16032,
+          "gzip_9": 2958,
+          "sha256": "6f93b2a3d3c97875a34796724ea72a465e205aba6bd3573b87d0cb5f880ae084"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 137,
+          "gzip_9": 134,
+          "sha256": "e3ad1d4a87bdfe58cee58ecc0bc5dc0bcd5cfb3cb41e14bfcf4236cdb5f29cef"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "55\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "55\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "calls",
+      "rounds": 2,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "144\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "232f40a61c243761cf189a7be75e4de4b3d0ff0ee61d22cdf9ff56a815510eef",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "81f1f1b34b765a18440ea023cf8665166ee77e474492311de87f9c2e08efefef"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16032,
+          "gzip_9": 2977,
+          "sha256": "7614382677c52b9ab5f3fbf3f5925fd477c39f9f360853fc02f04938570f9c65"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 137,
+          "gzip_9": 134,
+          "sha256": "609fab911c955eef2e7533a28837da2f42dbdc48911ab4c74cd48afe32165d2c"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "144\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "144\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "calls",
+      "rounds": 3,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "288\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "b4360650c47d2b257c98f5404546ce5c0f37fc4178423058f3f2d076ed618b73",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "2c496fc018846c6b0c9742e7c3f44f868131a790ad29055d6069452dc464102c"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16032,
+          "gzip_9": 3006,
+          "sha256": "69103a919356427ad3b81d9a76e7f75719021f2f3cabd98d4c623ec672f256bb"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 137,
+          "gzip_9": 134,
+          "sha256": "91f52145a622d1ee4e2c3e9ff416c5f3744486ce854f10dd3cfc5aa8d7fbe898"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "288\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "288\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "calls",
+      "rounds": 7,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "631\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "f259be2d2dd5671b5b18a8244901ebdeb92181298a5e44edae08feafa0838462",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "8c04c25d1c89f0f46a78d9173bc5c784d2d8fbe44632fe40d6e0ae6df6777fd9"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16032,
+          "gzip_9": 3027,
+          "sha256": "da73430a8d1fb556e12b26d53abe2a9dc91cf1e9488ab09a6e9c9c1aa8757cf6"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 137,
+          "gzip_9": 135,
+          "sha256": "e78a02c77eaaeab7739356425419df80b3e0b82e3711ae6bc65b088b8fd4df62"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "631\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "631\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "calls",
+      "rounds": 31,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "2935\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "c3ec84421ccb4bd38c37310ab1dac8338b79d508c5f938e81c6a8a73bc9de106",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "cbedf63a95cb64ec72534564616ea67012ac80a9d317bbb8cc1d98bd177dbd2c"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16032,
+          "gzip_9": 3025,
+          "sha256": "0bfd816869d29edb81ac9d7d5cbb1c3533fab29bec4f96f8e56dbf79d484b1bc"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 137,
+          "gzip_9": 135,
+          "sha256": "b5ab122733a5b1548468248355102365e02c114fbd19310913c23c81612f8c46"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "2935\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "2935\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "calls",
+      "rounds": 255,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "24480\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "a73376377cf3008d8ad5df8277f3465f3aac3b55be1c90c5389f73e12a618625",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "aed95c2f5edd691ae7da96b17707d9ae769c90de5bf6a7b7954c2a9c2b107e44"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16032,
+          "gzip_9": 3028,
+          "sha256": "1228fe0de7dd97cef4e2e975008bc57fcef6397663c785ea600596d213a6e27f"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 137,
+          "gzip_9": 135,
+          "sha256": "7e63651f5ff143e63210e3ed5107d546a12685a37ad7eef3ba3ba2c7f210e770"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "24480\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "24480\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "calls",
+      "rounds": 256,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "24535\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "0dad86620aebcec3075f790d514cc93bf2962a643112fa41a32a77e93919d07c",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "d54df927cf27c17251db1fd698a279c3e48fdd35ab86831439f302e896a847ff"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16032,
+          "gzip_9": 3028,
+          "sha256": "fe141bfe02747ed788dca8136eb7824b0bbeb285aae2e5cdb37077a9354434bf"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 136,
+          "gzip_9": 133,
+          "sha256": "edbc9a1e10168208c781717726f2652b4e2b99645b06ed20f9eafe567e6fbf29"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "24535\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "24535\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "calls",
+      "rounds": 257,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "24624\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "4b40529755ca70b7e86480d2eb7944d3e452b04d4bac3914a633ab01c0b66634",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "a59392b636ae644c9849213308bef7460afcb196e563357e48029dc186f7809a"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16032,
+          "gzip_9": 3029,
+          "sha256": "ac57d8cd45286fd4ee3e3ebc8e579f8591cc9857e630af6f344b6cd843a77313"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 137,
+          "gzip_9": 134,
+          "sha256": "d756b8fb1aa4d7da391b6b33b6f72dde014689d635870272ef8ca7dcb0ac3a6b"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "24624\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "24624\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "calls",
+      "rounds": 513,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "49248\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "b674e328fe35221435557c04be7875aed6b9deedae243eb52b8d7dbadec13849",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "4d7ec3b3cf355342d1846b11cf2441baf67e7cce2c984c73c7317bc6efcd0277"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16032,
+          "gzip_9": 3029,
+          "sha256": "27e92ee556ca7db0ffc4a18597036b07e072527f964f96e186995789668e4021"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 137,
+          "gzip_9": 134,
+          "sha256": "cc2fa6d7c1fbf3e8d3e51baf211be59f183db376a8d36c7bbfa7577686a39591"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "49248\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "49248\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "calls",
+      "rounds": 2000,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "60880\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "28470c01c4713014f20d616defc61439aa4570ced98a3df633473e52299bdc12",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "7ae45a85ff6fff4fa97b7a5b6e6220404d75aed489d0b7c2f7052678338d8a11"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16032,
+          "gzip_9": 3030,
+          "sha256": "9d951df3a7bb6bd5914d36c87b6b94f0954e086fdb44609fa16cecb2583d7823"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 137,
+          "gzip_9": 136,
+          "sha256": "22f01beff5a1392965d27c7ba9c40dc6f17a75f564ec3bdf5ca42e85ef98b7c6"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "60880\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "60880\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "strings",
+      "rounds": 0,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "0\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "91caeb505c1b5940c140c781f1304cb7448783bc310a2e6f90185361365a7a50",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "1210104d2bfc43f154197a6faaa72bc089e585f7fbdf7545896eab5ce7da0598"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2191,
+          "sha256": "e34b087a05c6f97d14adf654fadc7739ed91f33f8cf12416314dcaa80e35d1fc"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 120,
+          "gzip_9": 129,
+          "sha256": "151e799d6bb92bd2690314e2685e241704b045b91156a75d0fbd6c040648dee0"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "strings",
+      "rounds": 1,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "1164\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "382654eab26e2e6894e37282c40415258e192ca813bd969ca44c7003ffe2f651",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "6c89f9840ce913721401987d007e5826adf56a12c9385b7f147cb95455b16daa"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2246,
+          "sha256": "4072d03981790a9a50694c6f1da796e2e3876a00786e2df23ec5bfd8825ae990"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 122,
+          "gzip_9": 131,
+          "sha256": "77bfeeacbc64021714d489dc811d5bef5276d2a03ab3685c34f65d037163249c"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "1164\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "1164\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "strings",
+      "rounds": 2,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "2328\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "421a0489263e6aac7c1620e1f6f6ecf882bb976aea97bdb0a3e1d95350f97673",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "101fd392b9ea134a82e805728a872264301433d6c56be420c452fbc4fca35c6d"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2265,
+          "sha256": "cb5daa635d75e0eb3109e2b5da91e22fd3b2beb9910e8e8c7c09d3caff302966"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 122,
+          "gzip_9": 131,
+          "sha256": "9b7cb3d260773e5300484e03a309fa3160bfaf6b286ee437db1fdcf3294c74e0"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "2328\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "2328\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "strings",
+      "rounds": 3,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "3492\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "b4d4a2ffc61cfc4e638e44c90b520fa960d3f8ff1ae00257c77407954d5e64b8",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "859e570b38f4ad783894ec7211c77ed701fea5ef04051fb1eba045de371e1871"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2252,
+          "sha256": "2a7a6fddad5ac24ee65ab3590ce05d81920ec5b1a44c42671dade3ae9c5d43f3"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 122,
+          "gzip_9": 131,
+          "sha256": "fdb5fe55e13e44d6521bf36e9f4f29c12c9a7820ba1790caf1ae9b13050d7456"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "3492\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "3492\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "strings",
+      "rounds": 7,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "8148\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "06f6f49bfe38d95d2391ffa74811a191e9e9178fa2db6179fbb5a8c196c01e12",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "5af9d9796b615646ec399a792d3ca04d269b28f743b8b43be368d6f8e90239b6"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2256,
+          "sha256": "864037c9dad493dca08d35440a5f5ed94abe33e8e3875b2de2167b9e3af565d7"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 122,
+          "gzip_9": 131,
+          "sha256": "0682be5e0f3f91eb9935ab4265bdab8aea0dab03929444a69eb7e36565de5213"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "8148\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "8148\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "strings",
+      "rounds": 31,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "36084\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "6a0944c603a6e9deeca3b252ec93cfdfb26c061975aad8554de8556d70c21852",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "068f3fb4209362d5ed9e4466ddc64f530a2d13cfe8e5efd48f42e2cc4f4e3f6f"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2254,
+          "sha256": "5c34995745bc35585adaf79b6f6df7513f53c0d38a32368ecd69cc0ab82858e5"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 122,
+          "gzip_9": 131,
+          "sha256": "b5186e26da4bf5802067244ef7a1463859ca48b440fe36669dc8a1493563b1f6"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "36084\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "36084\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "strings",
+      "rounds": 255,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "34676\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "9a0848684b7fd60e181bc4f2b241589f480feb276cf446a1420bd055c02922a9",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "9fc2bf7cb41f9c73411ebeed7e6e3700548656ae4b0b2b9c3590db296360ba25"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2254,
+          "sha256": "62f322c5016da3a6e63fd80fe1fe2e3e44fa010bccf0cfbc7685fa84110864af"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 122,
+          "gzip_9": 131,
+          "sha256": "3d4933ba75cd63bd9c74bec63a0019342b70782673d24a368739b579bef78745"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "34676\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "34676\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "strings",
+      "rounds": 256,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "35840\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "9b335670424bf186faae65967e37acf86b0d04456f4d62a8623fcad8bed1774e",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "aff6136a7b85e2db94f12347fb8e7a5c7a39aa5323b63d2d4e0455728dbe0c01"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2254,
+          "sha256": "330c719a20d8cd7c1ac2a7b44566999c18a5b04c60e701e11b45c217159f024b"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 121,
+          "gzip_9": 130,
+          "sha256": "03766d1b40e923a5f569d5075b9d7b69ec9dc53f44d35dfccfc989ac86c6d6c4"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "35840\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "35840\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "strings",
+      "rounds": 257,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "37004\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "2d169ce33756adcbb6eed0a0d7a52fb6b9f64ca303bef2ce454495b4195c9ba2",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "1ac5a4d66d5ec48acec24963435fff8ef97e08f9b6d896f6a2f9acbaaf2fd938"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2253,
+          "sha256": "86588d0fe3b21851c2aa2fe8991adb514c63991fc869355c1ca337bc61fcbf75"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 122,
+          "gzip_9": 131,
+          "sha256": "f45a8ecce04ec9616871dc2d23d5d7a8840f5b940fe58916ab840bb150807a25"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "37004\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "37004\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "strings",
+      "rounds": 513,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "7308\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "1a5f97b6a41d489e64cd968e74a280049f0beb7a918efc775df3055314e0aa6a",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "c682f0315056a2d8571ffb16507df1bebfd2f7c4111628d237499efe0c9d4190"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2254,
+          "sha256": "2b43add5a51f5b23fee56ff2e1e3b263b28c299fe2d77e58572a20d6307bec38"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 122,
+          "gzip_9": 131,
+          "sha256": "5914ef9f2f13a75fcd8dc19cde9b5879e0702f9bbdb8d9732c96ced8194d6786"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "7308\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "7308\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "strings",
+      "rounds": 2000,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "34240\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "b566a4c77fe612df989ce068d8a5f1ee35247506415bec6531270e5499bfa92c",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "6d697a05216b5b89ae4216fe77641513d4402476de577c63822eaa86013237be"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2255,
+          "sha256": "e438a730d028b272af9f9beab6ea6ca57014e904ad04e5ce8a26bd06f00ee2d5"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 122,
+          "gzip_9": 131,
+          "sha256": "08e344de1508cf2948a0b7d074194a6752f8a80b8e8a82529265bcceed4b67db"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "34240\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "34240\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "collections",
+      "rounds": 0,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "0\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "2b906efc2fb06805c266f937713bc21a62330e35afb438759491891dde03ba65",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "49a5f5fd19b41ad3d59f7a36d546ba536fd69bcc49b082f8bc0e21aab2b53379"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16008,
+          "gzip_9": 2191,
+          "sha256": "e34b087a05c6f97d14adf654fadc7739ed91f33f8cf12416314dcaa80e35d1fc"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 127,
+          "gzip_9": 123,
+          "sha256": "65a76abe57768b2237cbab00cd3954e0aeb6ac68d99ec8f6a407527fe4e8cdb3"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "collections",
+      "rounds": 1,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "0\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "7b1bd2ec2abb56db4c0c1f93d35e6d9fe98990358efe6fe09f83480593e47759",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "00e61fbfcfe64890bdf430a10fc81f5eb83326b214418378f6f14c0785047a22"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16040,
+          "gzip_9": 2226,
+          "sha256": "05271797ad960971b301a1db4a733fd520d8d97564385d0e94d250f415882da6"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 129,
+          "gzip_9": 125,
+          "sha256": "e1c43ea61c4cf9fe495d61e3dfc120743de18bcdf8712526062a01980d0f0744"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "collections",
+      "rounds": 2,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "0\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "a3e5a2cf2cdcb7446f91e8ef8e8ebf7235a804345022dc2deab3759876952a5f",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "7cc9d2aaa4648eaa42b44c17c11d707b36d97e9be63d3f230c250f35383f0369"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16040,
+          "gzip_9": 2225,
+          "sha256": "ded3025db0e8764e4d9e849c3174303d3c5ba4c2565d4f7b08693bcf98c90b96"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 129,
+          "gzip_9": 125,
+          "sha256": "967d3af3725340d65440698d32e74a9aaffd3db8dc186f03be5774a66d054644"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "collections",
+      "rounds": 3,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "0\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "2f55f0b35d1f1f82e01699630acc464d3ebb44048219b1c450b39563b0415719",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "d555b22928b7ff8dd5f24c0454cc7e1d7b8062da29e490b46d28d9709c548747"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16040,
+          "gzip_9": 2238,
+          "sha256": "7689d44a81d5e8441d9d942ffee0b9de3e5bf4a588b3d24d3a806509c4941cbd"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 129,
+          "gzip_9": 125,
+          "sha256": "e3eaf8d0e2d3047980caa6e1279c47194a1048c569a4861269654ea5ec0a134f"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "collections",
+      "rounds": 7,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "0\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "edfba6fb83c1e37cf0f3887a6d60119728cd11f07bb70247ea9e32700b9d017f",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "159656fc717630adbfb7e81ddd1bd271f25abb950535e2e0c110b24be7823c82"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16040,
+          "gzip_9": 2250,
+          "sha256": "89782f87e831cd7f3c3ca63b67caddbda2173ba458617d65e2e8d092c2c3cb5b"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 129,
+          "gzip_9": 125,
+          "sha256": "701c90ec8cc8374a974432816528ee477fda64f5808722a7fb47f2163016a332"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "collections",
+      "rounds": 31,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "0\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "9c33670a688e2703e00dc94633b5ecddf5e70226db638f4555d3bcda9a5eb05a",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "287fe2d7292c7fc605fe48b4dabf9bdb4fd91fa7167aac51a05743ec8038c91d"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16040,
+          "gzip_9": 2251,
+          "sha256": "558acd39c4512775d20dbd341be7dae4c0dbdeee9c5a8de053ec2ac02ad9207d"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 129,
+          "gzip_9": 125,
+          "sha256": "7908e63225d9bc0f88eaf594cbff3fd31e94ee125609de5b824fa4365354a411"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "collections",
+      "rounds": 255,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "11535\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "4e0df887b851d6e7e04ecb142818fb62c8073e9d4659fb3f7a92ff05855f9c1c",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "0462758bb6dfaf012e45ed15c1e80eda131b0c431e763f2ff9607348ed8ae0ec"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16040,
+          "gzip_9": 2255,
+          "sha256": "85f2b53c9d882f3dd2afce4db962820c7bf040bb2f925da381938306884db5bc"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 129,
+          "gzip_9": 125,
+          "sha256": "5992fbb4b8905f813172eb1dbaeb2ad11d5f61420906d9e2cfdc4f558026aece"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "11535\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "11535\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "collections",
+      "rounds": 256,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "11784\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "d341028a546fe1d8ccf357904c35549ab49586116da4814a9a709acd1b299fb9",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "952e10bae6efac2d0bed5c4af11cd8f30f5e6a848f4d0409b1db4c776fbe4fe2"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16040,
+          "gzip_9": 2255,
+          "sha256": "588724d7e68049f7ddf86bfd92dbe33fa34626d5b6854a0ab0700938cf11bcf6"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 128,
+          "gzip_9": 124,
+          "sha256": "9f5b784d618e0122cdaa5249ddbd253a68985356c7d08ba4e3cbfdf9c6e8e6b0"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "11784\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "11784\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "collections",
+      "rounds": 257,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "12040\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "ad242118f769ab1df78f5708004fa262237f5428f1402773f7920f37016ed9ba",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "c3373e2f252e3ed6c754fac71463878513c40da92303609178881f715829d43f"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16040,
+          "gzip_9": 2261,
+          "sha256": "f7daf5f365370ae103122333546c14d4e027d253dd0a8a7b93be24a8e71fdcfb"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 129,
+          "gzip_9": 125,
+          "sha256": "cd82fb4b7944da7594ba96d10ff9ed3bf5fd00386c1362ca5afbfcba9b386880"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "12040\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "12040\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "collections",
+      "rounds": 513,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "12424\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "2732f62a1f4ad257ecdc4d5dcec605f3948d19ca5b8ad1b7c4c81b021d77ce76",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "80f354b3896bc30a765dd0235487c4b58281396543a975c7bf3f6ffaf08df420"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16040,
+          "gzip_9": 2261,
+          "sha256": "94516e49a7a3ec820f94ad4a31f87e7750af0b31598a32a934fd39ab27651740"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 129,
+          "gzip_9": 125,
+          "sha256": "75d6bf52d189f788a1ef83082a12ddfdbce612b4d5899e230d0adc905e38cc25"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "12424\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "12424\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "collections",
+      "rounds": 2000,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "52144\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "7471e3e7168437acc5dbd6c1d1e87c5237c6aca2c800387a39442ebba1b80d41",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "7757caec361faf5410bc9c96e685bb04580280ddc7e0528d8e0c839796721a7d"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16040,
+          "gzip_9": 2260,
+          "sha256": "5b69cb4e5075bbfa2a62abe266d0191d79e3e39f1d219cbc2ea961910942ae20"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 129,
+          "gzip_9": 125,
+          "sha256": "48ea662f8158e5e77c0ab03331c4a5752e0a9fc991e766bf40976d41bd827b01"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "52144\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "52144\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "io",
+      "rounds": 0,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "0\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "337d4789be2de837258a7cbc3eaec23ed1d9b7146524fd1f3dbf4f57b1f0ee27",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "3445fe48426968f3e61fce48d357cf09103aa5a99534db15b2e6714912806a25"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16096,
+          "gzip_9": 2303,
+          "sha256": "44da8de0020c2a8adc339c8cbf0186525e807772bdbfb3317dbd42578417fba8"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 90,
+          "gzip_9": 99,
+          "sha256": "ed35de73444fd079a21ed1d58cfd1835319821ea36e3f7e7aa21f158fe0ed903"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "io",
+      "rounds": 0,
+      "input_bytes": 1,
+      "input_sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+      "expected_stdout": "0\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "337d4789be2de837258a7cbc3eaec23ed1d9b7146524fd1f3dbf4f57b1f0ee27",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "3445fe48426968f3e61fce48d357cf09103aa5a99534db15b2e6714912806a25"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16096,
+          "gzip_9": 2303,
+          "sha256": "44da8de0020c2a8adc339c8cbf0186525e807772bdbfb3317dbd42578417fba8"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 90,
+          "gzip_9": 99,
+          "sha256": "ed35de73444fd079a21ed1d58cfd1835319821ea36e3f7e7aa21f158fe0ed903"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "io",
+      "rounds": 0,
+      "input_bytes": 1,
+      "input_sha256": "a8100ae6aa1940d0b663bb31cd466142ebbdbd5187131b92d93818987832eb89",
+      "expected_stdout": "255\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "337d4789be2de837258a7cbc3eaec23ed1d9b7146524fd1f3dbf4f57b1f0ee27",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "3445fe48426968f3e61fce48d357cf09103aa5a99534db15b2e6714912806a25"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16096,
+          "gzip_9": 2303,
+          "sha256": "44da8de0020c2a8adc339c8cbf0186525e807772bdbfb3317dbd42578417fba8"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 90,
+          "gzip_9": 99,
+          "sha256": "ed35de73444fd079a21ed1d58cfd1835319821ea36e3f7e7aa21f158fe0ed903"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "255\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "255\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "io",
+      "rounds": 0,
+      "input_bytes": 12,
+      "input_sha256": "2751a3a2f303ad21752038085e2b8c5f98ecff61a2e4ebbd43506a941725be80",
+      "expected_stdout": "967\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "337d4789be2de837258a7cbc3eaec23ed1d9b7146524fd1f3dbf4f57b1f0ee27",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "3445fe48426968f3e61fce48d357cf09103aa5a99534db15b2e6714912806a25"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16096,
+          "gzip_9": 2303,
+          "sha256": "44da8de0020c2a8adc339c8cbf0186525e807772bdbfb3317dbd42578417fba8"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 90,
+          "gzip_9": 99,
+          "sha256": "ed35de73444fd079a21ed1d58cfd1835319821ea36e3f7e7aa21f158fe0ed903"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "967\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "967\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "io",
+      "rounds": 0,
+      "input_bytes": 256,
+      "input_sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880",
+      "expected_stdout": "32640\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "337d4789be2de837258a7cbc3eaec23ed1d9b7146524fd1f3dbf4f57b1f0ee27",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "3445fe48426968f3e61fce48d357cf09103aa5a99534db15b2e6714912806a25"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16096,
+          "gzip_9": 2303,
+          "sha256": "44da8de0020c2a8adc339c8cbf0186525e807772bdbfb3317dbd42578417fba8"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 90,
+          "gzip_9": 99,
+          "sha256": "ed35de73444fd079a21ed1d58cfd1835319821ea36e3f7e7aa21f158fe0ed903"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "32640\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "32640\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "io",
+      "rounds": 0,
+      "input_bytes": 4096,
+      "input_sha256": "c8f5d0341d54d951a71b136e6e2afcb14d11ed8489a7ae126a8fee0df6ecf193",
+      "expected_stdout": "63488\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "337d4789be2de837258a7cbc3eaec23ed1d9b7146524fd1f3dbf4f57b1f0ee27",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "3445fe48426968f3e61fce48d357cf09103aa5a99534db15b2e6714912806a25"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16096,
+          "gzip_9": 2303,
+          "sha256": "44da8de0020c2a8adc339c8cbf0186525e807772bdbfb3317dbd42578417fba8"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 90,
+          "gzip_9": 99,
+          "sha256": "ed35de73444fd079a21ed1d58cfd1835319821ea36e3f7e7aa21f158fe0ed903"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "63488\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "63488\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "io",
+      "rounds": 2000,
+      "input_bytes": 0,
+      "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_stdout": "0\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "ca20bc2e6b251080b0c3ac48ca484d0ea3b9dcacade86097adb2ffde375449d5",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "3445fe48426968f3e61fce48d357cf09103aa5a99534db15b2e6714912806a25"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16096,
+          "gzip_9": 2303,
+          "sha256": "44da8de0020c2a8adc339c8cbf0186525e807772bdbfb3317dbd42578417fba8"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 90,
+          "gzip_9": 99,
+          "sha256": "ed35de73444fd079a21ed1d58cfd1835319821ea36e3f7e7aa21f158fe0ed903"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "io",
+      "rounds": 2000,
+      "input_bytes": 1,
+      "input_sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+      "expected_stdout": "0\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "ca20bc2e6b251080b0c3ac48ca484d0ea3b9dcacade86097adb2ffde375449d5",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "3445fe48426968f3e61fce48d357cf09103aa5a99534db15b2e6714912806a25"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16096,
+          "gzip_9": 2303,
+          "sha256": "44da8de0020c2a8adc339c8cbf0186525e807772bdbfb3317dbd42578417fba8"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 90,
+          "gzip_9": 99,
+          "sha256": "ed35de73444fd079a21ed1d58cfd1835319821ea36e3f7e7aa21f158fe0ed903"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "0\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "io",
+      "rounds": 2000,
+      "input_bytes": 1,
+      "input_sha256": "a8100ae6aa1940d0b663bb31cd466142ebbdbd5187131b92d93818987832eb89",
+      "expected_stdout": "255\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "ca20bc2e6b251080b0c3ac48ca484d0ea3b9dcacade86097adb2ffde375449d5",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "3445fe48426968f3e61fce48d357cf09103aa5a99534db15b2e6714912806a25"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16096,
+          "gzip_9": 2303,
+          "sha256": "44da8de0020c2a8adc339c8cbf0186525e807772bdbfb3317dbd42578417fba8"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 90,
+          "gzip_9": 99,
+          "sha256": "ed35de73444fd079a21ed1d58cfd1835319821ea36e3f7e7aa21f158fe0ed903"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "255\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "255\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "io",
+      "rounds": 2000,
+      "input_bytes": 12,
+      "input_sha256": "2751a3a2f303ad21752038085e2b8c5f98ecff61a2e4ebbd43506a941725be80",
+      "expected_stdout": "967\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "ca20bc2e6b251080b0c3ac48ca484d0ea3b9dcacade86097adb2ffde375449d5",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "3445fe48426968f3e61fce48d357cf09103aa5a99534db15b2e6714912806a25"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16096,
+          "gzip_9": 2303,
+          "sha256": "44da8de0020c2a8adc339c8cbf0186525e807772bdbfb3317dbd42578417fba8"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 90,
+          "gzip_9": 99,
+          "sha256": "ed35de73444fd079a21ed1d58cfd1835319821ea36e3f7e7aa21f158fe0ed903"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "967\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "967\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "io",
+      "rounds": 2000,
+      "input_bytes": 256,
+      "input_sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880",
+      "expected_stdout": "32640\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "ca20bc2e6b251080b0c3ac48ca484d0ea3b9dcacade86097adb2ffde375449d5",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "3445fe48426968f3e61fce48d357cf09103aa5a99534db15b2e6714912806a25"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16096,
+          "gzip_9": 2303,
+          "sha256": "44da8de0020c2a8adc339c8cbf0186525e807772bdbfb3317dbd42578417fba8"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 90,
+          "gzip_9": 99,
+          "sha256": "ed35de73444fd079a21ed1d58cfd1835319821ea36e3f7e7aa21f158fe0ed903"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "32640\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "32640\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "case": "io",
+      "rounds": 2000,
+      "input_bytes": 4096,
+      "input_sha256": "c8f5d0341d54d951a71b136e6e2afcb14d11ed8489a7ae126a8fee0df6ecf193",
+      "expected_stdout": "63488\n",
+      "source_sha256": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c": "ca20bc2e6b251080b0c3ac48ca484d0ea3b9dcacade86097adb2ffde375449d5",
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal": "3445fe48426968f3e61fce48d357cf09103aa5a99534db15b2e6714912806a25"
+      },
+      "builds": [
+        {
+          "command": [
+            "/usr/bin/cc",
+            "-std=c99",
+            "-O2",
+            "-g0",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.c",
+            "-o",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        },
+        {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxnasm",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.tal",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "cwd": "/mnt/storage/Projects/ziran/tests/benchmarks/zx01/comparison"
+        }
+      ],
+      "artifacts": {
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native",
+          "bytes": 16096,
+          "gzip_9": 2303,
+          "sha256": "44da8de0020c2a8adc339c8cbf0186525e807772bdbfb3317dbd42578417fba8"
+        },
+        "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom": {
+          "path": "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom",
+          "bytes": 90,
+          "gzip_9": 99,
+          "sha256": "ed35de73444fd079a21ed1d58cfd1835319821ea36e3f7e7aa21f158fe0ed903"
+        }
+      },
+      "results": {
+        "c": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.native"
+          ],
+          "exit_code": 0,
+          "stdout": "63488\n",
+          "stderr": ""
+        },
+        "uxn": {
+          "command": [
+            "/mnt/storage/Projects/ziran/build/zx01-uxncli",
+            "/mnt/storage/Projects/ziran/build/zx01-comparison-uxn-check.rom"
+          ],
+          "exit_code": 0,
+          "stdout": "63488\n",
+          "stderr": ""
+        }
+      }
+    }
+  ]
+}

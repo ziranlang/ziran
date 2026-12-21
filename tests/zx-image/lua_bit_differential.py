@@ -22,7 +22,7 @@ from lua_programs import Program, build_all, outputs
 
 ROOT = Path(__file__).resolve().parents[2]
 REFERENCE = Path(__file__).with_name("lua_bit_reference.txt")
-FAMILY = "modules/lua/bit.c"
+FAMILY = "package://ziran/lua/bit.c"
 
 # Every case prints one line. Errors drop the "file:line:" position, which
 # both sides add from the calling line.

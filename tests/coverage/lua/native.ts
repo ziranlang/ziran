@@ -33,6 +33,13 @@ export function nativeBatch(
   if (!/^[A-Za-z_]\w*$/.test(descriptor.register)) {
     throw Error("invalid Lua native registration function");
   }
+  // The io and os families reach the C library through the host natives.
+  const host = JSON.parse(
+    fs.readFileSync(path.join(root, "modules/host/native.json"), "utf8")
+  );
+  if (!/^[A-Za-z_]\w*$/.test(host.register)) {
+    throw Error("invalid host native registration function");
+  }
   const cc = process.env.CC ?? "cc";
   const flags = [
     "-std=gnu11",
@@ -47,11 +54,22 @@ export function nativeBatch(
     main,
     '#include "zx/runtime.h"\n' +
       `void ${descriptor.register}(ZxRuntime *, void *);\n` +
-      `#define ZIRAN_PREPARE_SERVICES ${descriptor.register}\n` +
+      `void ${host.register}(ZxRuntime *, void *);\n` +
+      "static void coverage_prepare(ZxRuntime *r, void *platform) {\n" +
+      `  ${descriptor.register}(r, platform);\n  ${host.register}(r, platform);\n}\n` +
+      "#define ZIRAN_PREPARE_SERVICES coverage_prepare\n" +
       '#include "zx/compiled_main.c"\n'
   );
-  const host = path.join(directory, "native-host.o");
-  command(cc, [...flags, "-r", "-nostdlib", "src/zx/compiled.c", main, "-o", host]);
+  const hostObject = path.join(directory, "native-host.o");
+  command(cc, [
+    ...flags,
+    "-r",
+    "-nostdlib",
+    "src/zx/compiled.c",
+    main,
+    "-o",
+    hostObject
+  ]);
   const ir = path.join(directory, "native.ll");
   const program = path.join(directory, "native-program.o");
   const combined = path.join(directory, "native-combined.o");
@@ -61,7 +79,7 @@ export function nativeBatch(
     command("clang", ["-c", "-O2", "-Wno-override-module", ir, "-o", program]);
     // Resolve host-to-image references before localizing all definitions except
     // the entry. Undefined references still resolve against the common runtime.
-    command(cc, ["-r", "-nostdlib", program, host, "-o", combined]);
+    command(cc, ["-r", "-nostdlib", program, hostObject, "-o", combined]);
     const entry = `coverage_entry_${index}`;
     const object = path.join(directory, `native-${index}.o`);
     command("objcopy", [
@@ -103,11 +121,13 @@ export function nativeBatch(
     ...core,
     "src/zx/execute.c",
     ...luaSources.map((source) => path.resolve(root, "src/zx/lua", source)),
+    "-Imodules/host",
+    ...host.sources.map((source: string) => path.resolve(root, "modules/host", source)),
     "-lm",
     "-o",
     binary
   ]);
-  for (const file of [dispatch, main, host, ir, program, combined, ...objects]) {
+  for (const file of [dispatch, main, hostObject, ir, program, combined, ...objects]) {
     fs.rmSync(file, { force: true });
   }
   return binary;

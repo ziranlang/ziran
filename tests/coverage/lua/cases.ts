@@ -114,7 +114,9 @@ if not bit then
       local count = n or 8
       local upper = count < 0
       if upper then count = -count end
-      if count > 8 then count = 8 end
+      -- LuaJIT 2.1 writes up to 254 digits: higher nibbles are zeros and a
+      -- width below 8 keeps the low nibbles (tests/zx-image/lua_bit_reference.txt).
+      if count > 254 then count = 254 end
       local out = {}
       local position = 1
       for i = count - 1, 0, -1 do

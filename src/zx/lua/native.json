@@ -11,8 +11,6 @@
       "../../compiler/codegen/zx01.c",
       "pattern.c",
       "tablelib.c",
-      "os.c",
-      "io.c",
       "coroutine.c",
       "debug.c"
     ],
@@ -47,8 +45,6 @@
       "../../compiler/codegen/zx01.c",
       "pattern.c",
       "tablelib.c",
-      "os.c",
-      "io.c",
       "coroutine.c",
       "debug.c"
     ],
@@ -83,8 +79,6 @@
       "../../compiler/codegen/zx01.c",
       "pattern.c",
       "tablelib.c",
-      "os.c",
-      "io.c",
       "coroutine.c",
       "debug.c"
     ],
@@ -119,8 +113,6 @@
       "../../compiler/codegen/zx01.c",
       "pattern.c",
       "tablelib.c",
-      "os.c",
-      "io.c",
       "coroutine.c",
       "debug.c"
     ],

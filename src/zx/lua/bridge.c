@@ -25,6 +25,14 @@ static int bridge_frame_is_source(ZxRuntime *r, ZxFrame *frame) {
   return front && front->debug_info ? 1 : 0;
 }
 
+/* The nearest Lua-source frame at or above FRAME. */
+static ZxFrame *bridge_source_at(ZxRuntime *r, ZxFrame *frame) {
+  while (frame && !bridge_frame_is_source(r, frame)) {
+    frame = frame->parent;
+  }
+  return frame;
+}
+
 int zx_lua_frame_chain(ZxRuntime *r) {
   for (ZxFrame *scan = r ? r->frame : NULL; scan; scan = scan->parent) {
     if (bridge_frame_is_source(r, scan)) {
@@ -91,8 +99,13 @@ static size_t bridge_locate(ZxRuntime *r, unsigned level, char *out, size_t size
    through natives and position themselves. Plain ziran images have no
    source frame and keep their messages unchanged. */
 static void bridge_throw_value(ZxRuntime *r, ZxValue value) {
+  /* A library function that pcall or xpcall called directly is level 1 of
+     its own error, like a C function in Lua, so its message has no position:
+     no Lua source frame runs between pcall's caller and the throw. */
+  ZxFrame *direct = zx_direct_call_frame();
   if (value.type == ZX_STRING && r && r->frame && zx_lua_frame_chain(r) &&
-      !bridge_frame_is_source(r, r->frame)) {
+      !bridge_frame_is_source(r, r->frame) &&
+      !(direct && bridge_source_at(r, r->frame) == bridge_source_at(r, direct))) {
     char where[512];
     if (bridge_locate(r, 0, where, sizeof where)) {
       char *text = zx_to_utf8(r, value);

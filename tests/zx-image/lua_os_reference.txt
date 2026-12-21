@@ -1,0 +1,443 @@
+date#1.1 -> 1 string:Thu Jan  1 01:00:00 1970
+utc#1.1 -> 1 string:Thu Jan  1 00:00:00 1970
+date#1.2 -> 1 string:01/01/70
+utc#1.2 -> 1 string:01/01/70
+date#1.3 -> 1 string:01:00:00
+utc#1.3 -> 1 string:00:00:00
+date#1.4 -> 1 string:1970-01-01 01:00:00
+utc#1.4 -> 1 string:1970-01-01 00:00:00
+date#1.5 -> 1 string:Thu Thursday Jan January Jan AM am
+utc#1.5 -> 1 string:Thu Thursday Jan January Jan AM am
+date#1.6 -> 1 string: 1| 1| 1|01|001|00|00|01|1970|70|4|4
+utc#1.6 -> 1 string: 1| 0|12|12|001|00|00|01|1970|70|4|4
+date#1.7 -> 1 string:19 70 01/01/70 1970-01-01 01:00 01:00:00 01:00:00 AM
+utc#1.7 -> 1 string:19 70 01/01/70 1970-01-01 00:00 00:00:00 12:00:00 AM
+date#1.8 -> 1 string:+0100 CET
+utc#1.8 -> 1 string:+0000 GMT
+date#1.9 -> 1 string:0
+utc#1.9 -> 1 string:-3600
+date#1.10 -> 1 string:\10\9%
+utc#1.10 -> 1 string:\10\9%
+date#1.11 -> 1 string:%Q %
+utc#1.11 -> 1 string:%Q %
+date#1.12 -> 1 string:
+utc#1.12 -> 1 string:
+date#1.13 -> 1 string:plain
+utc#1.13 -> 1 string:plain
+date#1.14 -> 1 string:1  1 00001 THU
+utc#1.14 -> 1 string:1  1 00001 THU
+date#1.15 -> 1 string:Thu Jan  1 01:00:00 1970 %Ox 0000001970
+utc#1.15 -> 1 string:Thu Jan  1 00:00:00 1970 %Ox 0000001970
+fields#1 -> 9 1970 1 1 1 0 0 5 1 boolean:false
+utc-fields#1 -> 9 1970 1 1 0 0 0 5 1 boolean:false
+date#2.1 -> 1 string:Tue Nov 14 23:13:20 2023
+utc#2.1 -> 1 string:Tue Nov 14 22:13:20 2023
+date#2.2 -> 1 string:11/14/23
+utc#2.2 -> 1 string:11/14/23
+date#2.3 -> 1 string:23:13:20
+utc#2.3 -> 1 string:22:13:20
+date#2.4 -> 1 string:2023-11-14 23:13:20
+utc#2.4 -> 1 string:2023-11-14 22:13:20
+date#2.5 -> 1 string:Tue Tuesday Nov November Nov PM pm
+utc#2.5 -> 1 string:Tue Tuesday Nov November Nov PM pm
+date#2.6 -> 1 string:14|23|11|11|318|46|46|46|2023|23|2|2
+utc#2.6 -> 1 string:14|22|10|10|318|46|46|46|2023|23|2|2
+date#2.7 -> 1 string:20 23 11/14/23 2023-11-14 23:13 23:13:20 11:13:20 PM
+utc#2.7 -> 1 string:20 23 11/14/23 2023-11-14 22:13 22:13:20 10:13:20 PM
+date#2.8 -> 1 string:+0100 CET
+utc#2.8 -> 1 string:+0000 GMT
+date#2.9 -> 1 string:1700000000
+utc#2.9 -> 1 string:1699996400
+date#2.10 -> 1 string:\10\9%
+utc#2.10 -> 1 string:\10\9%
+date#2.11 -> 1 string:%Q %
+utc#2.11 -> 1 string:%Q %
+date#2.12 -> 1 string:
+utc#2.12 -> 1 string:
+date#2.13 -> 1 string:plain
+utc#2.13 -> 1 string:plain
+date#2.14 -> 1 string:14 14 00014 TUE
+utc#2.14 -> 1 string:14 14 00014 TUE
+date#2.15 -> 1 string:Tue Nov 14 23:13:20 2023 %Ox 0000002023
+utc#2.15 -> 1 string:Tue Nov 14 22:13:20 2023 %Ox 0000002023
+fields#2 -> 9 2023 11 14 23 13 20 3 318 boolean:false
+utc-fields#2 -> 9 2023 11 14 22 13 20 3 318 boolean:false
+date#3.1 -> 1 string:Sun Mar 31 03:00:00 2024
+utc#3.1 -> 1 string:Sun Mar 31 01:00:00 2024
+date#3.2 -> 1 string:03/31/24
+utc#3.2 -> 1 string:03/31/24
+date#3.3 -> 1 string:03:00:00
+utc#3.3 -> 1 string:01:00:00
+date#3.4 -> 1 string:2024-03-31 03:00:00
+utc#3.4 -> 1 string:2024-03-31 01:00:00
+date#3.5 -> 1 string:Sun Sunday Mar March Mar AM am
+utc#3.5 -> 1 string:Sun Sunday Mar March Mar AM am
+date#3.6 -> 1 string:31| 3| 3|03|091|13|13|13|2024|24|7|0
+utc#3.6 -> 1 string:31| 1| 1|01|091|13|13|13|2024|24|7|0
+date#3.7 -> 1 string:20 24 03/31/24 2024-03-31 03:00 03:00:00 03:00:00 AM
+utc#3.7 -> 1 string:20 24 03/31/24 2024-03-31 01:00 01:00:00 01:00:00 AM
+date#3.8 -> 1 string:+0200 CEST
+utc#3.8 -> 1 string:+0000 GMT
+date#3.9 -> 1 string:1711846800
+utc#3.9 -> 1 string:1711843200
+date#3.10 -> 1 string:\10\9%
+utc#3.10 -> 1 string:\10\9%
+date#3.11 -> 1 string:%Q %
+utc#3.11 -> 1 string:%Q %
+date#3.12 -> 1 string:
+utc#3.12 -> 1 string:
+date#3.13 -> 1 string:plain
+utc#3.13 -> 1 string:plain
+date#3.14 -> 1 string:31 31 00031 SUN
+utc#3.14 -> 1 string:31 31 00031 SUN
+date#3.15 -> 1 string:Sun Mar 31 03:00:00 2024 %Ox 0000002024
+utc#3.15 -> 1 string:Sun Mar 31 01:00:00 2024 %Ox 0000002024
+fields#3 -> 9 2024 3 31 3 0 0 1 91 boolean:true
+utc-fields#3 -> 9 2024 3 31 1 0 0 1 91 boolean:false
+date#4.1 -> 1 string:Sun Mar 31 04:00:00 2024
+utc#4.1 -> 1 string:Sun Mar 31 02:00:00 2024
+date#4.2 -> 1 string:03/31/24
+utc#4.2 -> 1 string:03/31/24
+date#4.3 -> 1 string:04:00:00
+utc#4.3 -> 1 string:02:00:00
+date#4.4 -> 1 string:2024-03-31 04:00:00
+utc#4.4 -> 1 string:2024-03-31 02:00:00
+date#4.5 -> 1 string:Sun Sunday Mar March Mar AM am
+utc#4.5 -> 1 string:Sun Sunday Mar March Mar AM am
+date#4.6 -> 1 string:31| 4| 4|04|091|13|13|13|2024|24|7|0
+utc#4.6 -> 1 string:31| 2| 2|02|091|13|13|13|2024|24|7|0
+date#4.7 -> 1 string:20 24 03/31/24 2024-03-31 04:00 04:00:00 04:00:00 AM
+utc#4.7 -> 1 string:20 24 03/31/24 2024-03-31 02:00 02:00:00 02:00:00 AM
+date#4.8 -> 1 string:+0200 CEST
+utc#4.8 -> 1 string:+0000 GMT
+date#4.9 -> 1 string:1711850400
+utc#4.9 -> 1 string:1711846800
+date#4.10 -> 1 string:\10\9%
+utc#4.10 -> 1 string:\10\9%
+date#4.11 -> 1 string:%Q %
+utc#4.11 -> 1 string:%Q %
+date#4.12 -> 1 string:
+utc#4.12 -> 1 string:
+date#4.13 -> 1 string:plain
+utc#4.13 -> 1 string:plain
+date#4.14 -> 1 string:31 31 00031 SUN
+utc#4.14 -> 1 string:31 31 00031 SUN
+date#4.15 -> 1 string:Sun Mar 31 04:00:00 2024 %Ox 0000002024
+utc#4.15 -> 1 string:Sun Mar 31 02:00:00 2024 %Ox 0000002024
+fields#4 -> 9 2024 3 31 4 0 0 1 91 boolean:true
+utc-fields#4 -> 9 2024 3 31 2 0 0 1 91 boolean:false
+date#5.1 -> 1 string:Sun Oct 27 02:00:00 2024
+utc#5.1 -> 1 string:Sun Oct 27 00:00:00 2024
+date#5.2 -> 1 string:10/27/24
+utc#5.2 -> 1 string:10/27/24
+date#5.3 -> 1 string:02:00:00
+utc#5.3 -> 1 string:00:00:00
+date#5.4 -> 1 string:2024-10-27 02:00:00
+utc#5.4 -> 1 string:2024-10-27 00:00:00
+date#5.5 -> 1 string:Sun Sunday Oct October Oct AM am
+utc#5.5 -> 1 string:Sun Sunday Oct October Oct AM am
+date#5.6 -> 1 string:27| 2| 2|02|301|43|43|43|2024|24|7|0
+utc#5.6 -> 1 string:27| 0|12|12|301|43|43|43|2024|24|7|0
+date#5.7 -> 1 string:20 24 10/27/24 2024-10-27 02:00 02:00:00 02:00:00 AM
+utc#5.7 -> 1 string:20 24 10/27/24 2024-10-27 00:00 00:00:00 12:00:00 AM
+date#5.8 -> 1 string:+0200 CEST
+utc#5.8 -> 1 string:+0000 GMT
+date#5.9 -> 1 string:1729987200
+utc#5.9 -> 1 string:1729983600
+date#5.10 -> 1 string:\10\9%
+utc#5.10 -> 1 string:\10\9%
+date#5.11 -> 1 string:%Q %
+utc#5.11 -> 1 string:%Q %
+date#5.12 -> 1 string:
+utc#5.12 -> 1 string:
+date#5.13 -> 1 string:plain
+utc#5.13 -> 1 string:plain
+date#5.14 -> 1 string:27 27 00027 SUN
+utc#5.14 -> 1 string:27 27 00027 SUN
+date#5.15 -> 1 string:Sun Oct 27 02:00:00 2024 %Ox 0000002024
+utc#5.15 -> 1 string:Sun Oct 27 00:00:00 2024 %Ox 0000002024
+fields#5 -> 9 2024 10 27 2 0 0 1 301 boolean:true
+utc-fields#5 -> 9 2024 10 27 0 0 0 1 301 boolean:false
+date#6.1 -> 1 string:Sun Oct 27 03:00:00 2024
+utc#6.1 -> 1 string:Sun Oct 27 02:00:00 2024
+date#6.2 -> 1 string:10/27/24
+utc#6.2 -> 1 string:10/27/24
+date#6.3 -> 1 string:03:00:00
+utc#6.3 -> 1 string:02:00:00
+date#6.4 -> 1 string:2024-10-27 03:00:00
+utc#6.4 -> 1 string:2024-10-27 02:00:00
+date#6.5 -> 1 string:Sun Sunday Oct October Oct AM am
+utc#6.5 -> 1 string:Sun Sunday Oct October Oct AM am
+date#6.6 -> 1 string:27| 3| 3|03|301|43|43|43|2024|24|7|0
+utc#6.6 -> 1 string:27| 2| 2|02|301|43|43|43|2024|24|7|0
+date#6.7 -> 1 string:20 24 10/27/24 2024-10-27 03:00 03:00:00 03:00:00 AM
+utc#6.7 -> 1 string:20 24 10/27/24 2024-10-27 02:00 02:00:00 02:00:00 AM
+date#6.8 -> 1 string:+0100 CET
+utc#6.8 -> 1 string:+0000 GMT
+date#6.9 -> 1 string:1729994400
+utc#6.9 -> 1 string:1729990800
+date#6.10 -> 1 string:\10\9%
+utc#6.10 -> 1 string:\10\9%
+date#6.11 -> 1 string:%Q %
+utc#6.11 -> 1 string:%Q %
+date#6.12 -> 1 string:
+utc#6.12 -> 1 string:
+date#6.13 -> 1 string:plain
+utc#6.13 -> 1 string:plain
+date#6.14 -> 1 string:27 27 00027 SUN
+utc#6.14 -> 1 string:27 27 00027 SUN
+date#6.15 -> 1 string:Sun Oct 27 03:00:00 2024 %Ox 0000002024
+utc#6.15 -> 1 string:Sun Oct 27 02:00:00 2024 %Ox 0000002024
+fields#6 -> 9 2024 10 27 3 0 0 1 301 boolean:false
+utc-fields#6 -> 9 2024 10 27 2 0 0 1 301 boolean:false
+date#7.1 -> 1 string:Wed Jan  1 01:00:00 1969
+utc#7.1 -> 1 string:Wed Jan  1 00:00:00 1969
+date#7.2 -> 1 string:01/01/69
+utc#7.2 -> 1 string:01/01/69
+date#7.3 -> 1 string:01:00:00
+utc#7.3 -> 1 string:00:00:00
+date#7.4 -> 1 string:1969-01-01 01:00:00
+utc#7.4 -> 1 string:1969-01-01 00:00:00
+date#7.5 -> 1 string:Wed Wednesday Jan January Jan AM am
+utc#7.5 -> 1 string:Wed Wednesday Jan January Jan AM am
+date#7.6 -> 1 string: 1| 1| 1|01|001|00|00|01|1969|69|3|3
+utc#7.6 -> 1 string: 1| 0|12|12|001|00|00|01|1969|69|3|3
+date#7.7 -> 1 string:19 69 01/01/69 1969-01-01 01:00 01:00:00 01:00:00 AM
+utc#7.7 -> 1 string:19 69 01/01/69 1969-01-01 00:00 00:00:00 12:00:00 AM
+date#7.8 -> 1 string:+0100 CET
+utc#7.8 -> 1 string:+0000 GMT
+date#7.9 -> 1 string:-31536000
+utc#7.9 -> 1 string:-31539600
+date#7.10 -> 1 string:\10\9%
+utc#7.10 -> 1 string:\10\9%
+date#7.11 -> 1 string:%Q %
+utc#7.11 -> 1 string:%Q %
+date#7.12 -> 1 string:
+utc#7.12 -> 1 string:
+date#7.13 -> 1 string:plain
+utc#7.13 -> 1 string:plain
+date#7.14 -> 1 string:1  1 00001 WED
+utc#7.14 -> 1 string:1  1 00001 WED
+date#7.15 -> 1 string:Wed Jan  1 01:00:00 1969 %Ox 0000001969
+utc#7.15 -> 1 string:Wed Jan  1 00:00:00 1969 %Ox 0000001969
+fields#7 -> 9 1969 1 1 1 0 0 4 1 boolean:false
+utc-fields#7 -> 9 1969 1 1 0 0 0 4 1 boolean:false
+date#8.1 -> 1 string:Tue Feb 29 01:00:00 2000
+utc#8.1 -> 1 string:Tue Feb 29 00:00:00 2000
+date#8.2 -> 1 string:02/29/00
+utc#8.2 -> 1 string:02/29/00
+date#8.3 -> 1 string:01:00:00
+utc#8.3 -> 1 string:00:00:00
+date#8.4 -> 1 string:2000-02-29 01:00:00
+utc#8.4 -> 1 string:2000-02-29 00:00:00
+date#8.5 -> 1 string:Tue Tuesday Feb February Feb AM am
+utc#8.5 -> 1 string:Tue Tuesday Feb February Feb AM am
+date#8.6 -> 1 string:29| 1| 1|01|060|09|09|09|2000|00|2|2
+utc#8.6 -> 1 string:29| 0|12|12|060|09|09|09|2000|00|2|2
+date#8.7 -> 1 string:20 00 02/29/00 2000-02-29 01:00 01:00:00 01:00:00 AM
+utc#8.7 -> 1 string:20 00 02/29/00 2000-02-29 00:00 00:00:00 12:00:00 AM
+date#8.8 -> 1 string:+0100 CET
+utc#8.8 -> 1 string:+0000 GMT
+date#8.9 -> 1 string:951782400
+utc#8.9 -> 1 string:951778800
+date#8.10 -> 1 string:\10\9%
+utc#8.10 -> 1 string:\10\9%
+date#8.11 -> 1 string:%Q %
+utc#8.11 -> 1 string:%Q %
+date#8.12 -> 1 string:
+utc#8.12 -> 1 string:
+date#8.13 -> 1 string:plain
+utc#8.13 -> 1 string:plain
+date#8.14 -> 1 string:29 29 00029 TUE
+utc#8.14 -> 1 string:29 29 00029 TUE
+date#8.15 -> 1 string:Tue Feb 29 01:00:00 2000 %Ox 0000002000
+utc#8.15 -> 1 string:Tue Feb 29 00:00:00 2000 %Ox 0000002000
+fields#8 -> 9 2000 2 29 1 0 0 3 60 boolean:false
+utc-fields#8 -> 9 2000 2 29 0 0 0 3 60 boolean:false
+date#9.1 -> 1 string:Sun Sep  9 03:46:40 2001
+utc#9.1 -> 1 string:Sun Sep  9 01:46:40 2001
+date#9.2 -> 1 string:09/09/01
+utc#9.2 -> 1 string:09/09/01
+date#9.3 -> 1 string:03:46:40
+utc#9.3 -> 1 string:01:46:40
+date#9.4 -> 1 string:2001-09-09 03:46:40
+utc#9.4 -> 1 string:2001-09-09 01:46:40
+date#9.5 -> 1 string:Sun Sunday Sep September Sep AM am
+utc#9.5 -> 1 string:Sun Sunday Sep September Sep AM am
+date#9.6 -> 1 string: 9| 3| 3|03|252|36|36|36|2001|01|7|0
+utc#9.6 -> 1 string: 9| 1| 1|01|252|36|36|36|2001|01|7|0
+date#9.7 -> 1 string:20 01 09/09/01 2001-09-09 03:46 03:46:40 03:46:40 AM
+utc#9.7 -> 1 string:20 01 09/09/01 2001-09-09 01:46 01:46:40 01:46:40 AM
+date#9.8 -> 1 string:+0200 CEST
+utc#9.8 -> 1 string:+0000 GMT
+date#9.9 -> 1 string:1000000000
+utc#9.9 -> 1 string:999996400
+date#9.10 -> 1 string:\10\9%
+utc#9.10 -> 1 string:\10\9%
+date#9.11 -> 1 string:%Q %
+utc#9.11 -> 1 string:%Q %
+date#9.12 -> 1 string:
+utc#9.12 -> 1 string:
+date#9.13 -> 1 string:plain
+utc#9.13 -> 1 string:plain
+date#9.14 -> 1 string:9  9 00009 SUN
+utc#9.14 -> 1 string:9  9 00009 SUN
+date#9.15 -> 1 string:Sun Sep  9 03:46:40 2001 %Ox 0000002001
+utc#9.15 -> 1 string:Sun Sep  9 01:46:40 2001 %Ox 0000002001
+fields#9 -> 9 2001 9 9 3 46 40 1 252 boolean:true
+utc-fields#9 -> 9 2001 9 9 1 46 40 1 252 boolean:false
+date#10.1 -> 1 string:Tue Jan 19 04:14:08 2038
+utc#10.1 -> 1 string:Tue Jan 19 03:14:08 2038
+date#10.2 -> 1 string:01/19/38
+utc#10.2 -> 1 string:01/19/38
+date#10.3 -> 1 string:04:14:08
+utc#10.3 -> 1 string:03:14:08
+date#10.4 -> 1 string:2038-01-19 04:14:08
+utc#10.4 -> 1 string:2038-01-19 03:14:08
+date#10.5 -> 1 string:Tue Tuesday Jan January Jan AM am
+utc#10.5 -> 1 string:Tue Tuesday Jan January Jan AM am
+date#10.6 -> 1 string:19| 4| 4|04|019|03|03|03|2038|38|2|2
+utc#10.6 -> 1 string:19| 3| 3|03|019|03|03|03|2038|38|2|2
+date#10.7 -> 1 string:20 38 01/19/38 2038-01-19 04:14 04:14:08 04:14:08 AM
+utc#10.7 -> 1 string:20 38 01/19/38 2038-01-19 03:14 03:14:08 03:14:08 AM
+date#10.8 -> 1 string:+0100 CET
+utc#10.8 -> 1 string:+0000 GMT
+date#10.9 -> 1 string:2147483648
+utc#10.9 -> 1 string:2147480048
+date#10.10 -> 1 string:\10\9%
+utc#10.10 -> 1 string:\10\9%
+date#10.11 -> 1 string:%Q %
+utc#10.11 -> 1 string:%Q %
+date#10.12 -> 1 string:
+utc#10.12 -> 1 string:
+date#10.13 -> 1 string:plain
+utc#10.13 -> 1 string:plain
+date#10.14 -> 1 string:19 19 00019 TUE
+utc#10.14 -> 1 string:19 19 00019 TUE
+date#10.15 -> 1 string:Tue Jan 19 04:14:08 2038 %Ox 0000002038
+utc#10.15 -> 1 string:Tue Jan 19 03:14:08 2038 %Ox 0000002038
+fields#10 -> 9 2038 1 19 4 14 8 3 19 boolean:false
+utc-fields#10 -> 9 2038 1 19 3 14 8 3 19 boolean:false
+date#11.1 -> 1 string:Fri Dec 13 21:45:52 1901
+utc#11.1 -> 1 string:Fri Dec 13 20:45:52 1901
+date#11.2 -> 1 string:12/13/01
+utc#11.2 -> 1 string:12/13/01
+date#11.3 -> 1 string:21:45:52
+utc#11.3 -> 1 string:20:45:52
+date#11.4 -> 1 string:1901-12-13 21:45:52
+utc#11.4 -> 1 string:1901-12-13 20:45:52
+date#11.5 -> 1 string:Fri Friday Dec December Dec PM pm
+utc#11.5 -> 1 string:Fri Friday Dec December Dec PM pm
+date#11.6 -> 1 string:13|21| 9|09|347|49|49|50|1901|01|5|5
+utc#11.6 -> 1 string:13|20| 8|08|347|49|49|50|1901|01|5|5
+date#11.7 -> 1 string:19 01 12/13/01 1901-12-13 21:45 21:45:52 09:45:52 PM
+utc#11.7 -> 1 string:19 01 12/13/01 1901-12-13 20:45 20:45:52 08:45:52 PM
+date#11.8 -> 1 string:+0100 CET
+utc#11.8 -> 1 string:+0000 GMT
+date#11.9 -> 1 string:-2147483648
+utc#11.9 -> 1 string:-2147487248
+date#11.10 -> 1 string:\10\9%
+utc#11.10 -> 1 string:\10\9%
+date#11.11 -> 1 string:%Q %
+utc#11.11 -> 1 string:%Q %
+date#11.12 -> 1 string:
+utc#11.12 -> 1 string:
+date#11.13 -> 1 string:plain
+utc#11.13 -> 1 string:plain
+date#11.14 -> 1 string:13 13 00013 FRI
+utc#11.14 -> 1 string:13 13 00013 FRI
+date#11.15 -> 1 string:Fri Dec 13 21:45:52 1901 %Ox 0000001901
+utc#11.15 -> 1 string:Fri Dec 13 20:45:52 1901 %Ox 0000001901
+fields#11 -> 9 1901 12 13 21 45 52 6 347 boolean:false
+utc-fields#11 -> 9 1901 12 13 20 45 52 6 347 boolean:false
+date#12.1 -> 1 string:Sat Jan  1 00:59:59 10000
+utc#12.1 -> 1 string:Fri Dec 31 23:59:59 9999
+date#12.2 -> 1 string:01/01/00
+utc#12.2 -> 1 string:12/31/99
+date#12.3 -> 1 string:00:59:59
+utc#12.3 -> 1 string:23:59:59
+date#12.4 -> 1 string:10000-01-01 00:59:59
+utc#12.4 -> 1 string:9999-12-31 23:59:59
+date#12.5 -> 1 string:Sat Saturday Jan January Jan AM am
+utc#12.5 -> 1 string:Fri Friday Dec December Dec PM pm
+date#12.6 -> 1 string: 1| 0|12|12|001|00|00|52|9999|99|6|6
+utc#12.6 -> 1 string:31|23|11|11|365|52|52|52|9999|99|5|5
+date#12.7 -> 1 string:100 00 01/01/00 10000-01-01 00:59 00:59:59 12:59:59 AM
+utc#12.7 -> 1 string:99 99 12/31/99 9999-12-31 23:59 23:59:59 11:59:59 PM
+date#12.8 -> 1 string:+0100 CET
+utc#12.8 -> 1 string:+0000 GMT
+date#12.9 -> 1 string:253402300799
+utc#12.9 -> 1 string:253402297199
+date#12.10 -> 1 string:\10\9%
+utc#12.10 -> 1 string:\10\9%
+date#12.11 -> 1 string:%Q %
+utc#12.11 -> 1 string:%Q %
+date#12.12 -> 1 string:
+utc#12.12 -> 1 string:
+date#12.13 -> 1 string:plain
+utc#12.13 -> 1 string:plain
+date#12.14 -> 1 string:1  1 00001 SAT
+utc#12.14 -> 1 string:31 31 00031 FRI
+date#12.15 -> 1 string:Sat Jan  1 00:59:59 10000 %Ox 0000010000
+utc#12.15 -> 1 string:Fri Dec 31 23:59:59 9999 %Ox 0000009999
+fields#12 -> 9 10000 1 1 0 59 59 7 1 boolean:false
+utc-fields#12 -> 9 9999 12 31 23 59 59 6 365 boolean:false
+time#1 -> 1 1699996400
+time#2 -> 1 1704020400
+time#3 -> 1 1709341140
+time#4 -> 1 1711848600
+time#5 -> 1 1711848600
+time#6 -> 1 1711845000
+time#7 -> 1 1729989000
+time#8 -> 1 1729989000
+time#9 -> 1 1729992600
+time#10 -> 1 1719831600
+time#11 -> 1 1704103200
+time#12 -> 1 1577833200
+time#13 -> 1 -3601
+time#14 -> 1 -2208949200
+time#15 -> 1 2147483648
+time-metatable -> 1 981198000
+time-now -> 3 string:number boolean:true boolean:true
+clock -> 2 string:number boolean:true
+difftime -> 4 1 10 15 -1
+date-number-format -> 1 string:5
+date-string-time -> 1 string:01
+date-default -> 1 boolean:true
+getenv -> 3 string:probe value nil:nil nil:nil
+execute -> 3 768 0 boolean:true
+remove-missing -> 3 nil:nil string:ziran-os-missing: No such file or directory 2
+rename-missing -> 3 nil:nil string:ziran-os-missing: No such file or directory 2
+file-cycle -> 3 boolean:true boolean:true boolean:true
+tmpname -> 3 string:string boolean:true string:/tmp/lua_
+setlocale -> 5 string:C string:C string:C nil:nil string:C
+err-date-table !! bad argument #1 to 'date' (string expected, got table)
+err-date-time !! bad argument #2 to 'date' (number expected, got table)
+err-time-number !! bad argument #1 to 'time' (table expected, got number)
+err-time-day !! field 'day' missing in date table
+err-time-day-string !! field 'day' missing in date table
+err-difftime !! bad argument #1 to 'difftime' (number expected, got no value)
+err-getenv !! bad argument #1 to 'getenv' (string expected, got no value)
+err-remove !! bad argument #1 to 'remove' (string expected, got table)
+err-rename !! bad argument #2 to 'rename' (string expected, got no value)
+err-setlocale !! bad argument #2 to 'setlocale' (invalid option 'bogus')
+err-setlocale-type !! bad argument #1 to 'setlocale' (string expected, got table)
+err-exit !! bad argument #1 to 'exit' (number expected, got table)
+bound-date-nan -> 1 nil:nil
+bound-date-table-nan -> 1 nil:nil
+bound-time-year-nan -> 1 -62167222408
+bound-difftime-nan -> 1 -9.2233720368547758e+18
+bound-date-inf -> 1 nil:nil
+bound-date-table-inf -> 1 nil:nil
+bound-time-year-inf -> 1 -62167222408
+bound-difftime-inf -> 1 -9.2233720368547758e+18
+bound-date-2^63 -> 1 nil:nil
+bound-date-table-2^63 -> 1 nil:nil
+bound-time-year-2^63 -> 1 -62167222408
+bound-difftime-2^63 -> 1 -9.2233720368547758e+18
+bound-date--2^63 -> 1 nil:nil
+bound-date-table--2^63 -> 1 nil:nil
+bound-time-year--2^63 -> 1 -62167222408
+bound-difftime--2^63 -> 1 -9.2233720368547758e+18
+bound-date-seconds -> 3 string:36028797018960368 string:-36028797018967184 string:1141709097
+library-shape -> 2 string:clock=function,date=function,difftime=function,execute=function,exit=function,getenv=function,remove=function,rename=function,setlocale=function,time=function,tmpname=function boolean:true

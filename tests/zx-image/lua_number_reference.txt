@@ -1,0 +1,203 @@
+tonumber#1 -> 1 0
+coerce#1 -> 1 0
+tonumber#2 -> 1 -0
+coerce#2 -> 1 0
+tonumber#3 -> 1 5
+coerce#3 -> 1 5
+tonumber#4 -> 1 7
+coerce#4 -> 1 7
+tonumber#5 -> 1 100
+coerce#5 -> 1 100
+tonumber#6 -> 1 100
+coerce#6 -> 1 100
+tonumber#7 -> 1 0.01
+coerce#7 -> 1 0.01
+tonumber#8 -> 1 0.5
+coerce#8 -> 1 0.5
+tonumber#9 -> 1 5
+coerce#9 -> 1 5
+tonumber#10 -> 1 -5
+coerce#10 -> 1 -5
+tonumber#11 -> 1 0
+coerce#11 -> 1 0
+tonumber#12 -> 1 9007199254740992
+coerce#12 -> 1 9007199254740992
+tonumber#13 -> 1 2.2250738585072009e-308
+coerce#13 -> 1 2.2250738585072009e-308
+tonumber#14 -> 1 4.9406564584124654e-324
+coerce#14 -> 1 4.9406564584124654e-324
+tonumber#15 -> 1 4.9406564584124654e-324
+coerce#15 -> 1 4.9406564584124654e-324
+tonumber#16 -> 1 0
+coerce#16 -> 1 0
+tonumber#17 -> 1 0
+coerce#17 -> 1 0
+tonumber#18 -> 1 inf
+coerce#18 -> 1 inf
+tonumber#19 -> 1 1.7976931348623157e+308
+coerce#19 -> 1 1.7976931348623157e+308
+tonumber#20 -> 1 inf
+coerce#20 -> 1 inf
+tonumber#21 -> 1 1.2345678901234568e+29
+coerce#21 -> 1 1.2345678901234568e+29
+tonumber#22 -> 1 0.10000000000000001
+coerce#22 -> 1 0.10000000000000001
+tonumber#23 -> 1 inf
+coerce#23 -> 1 inf
+tonumber#24 -> 1 16
+coerce#24 -> 1 16
+tonumber#25 -> 1 255
+coerce#25 -> 1 255
+tonumber#26 -> 1 16
+coerce#26 -> 1 16
+tonumber#27 -> 1 0.5
+coerce#27 -> 1 0.5
+tonumber#28 -> 1 0.25
+coerce#28 -> 1 0.25
+tonumber#29 -> 1 24
+coerce#29 -> 1 24
+tonumber#30 -> 1 8
+coerce#30 -> 1 8
+tonumber#31 -> 1 4.9406564584124654e-324
+coerce#31 -> 1 4.9406564584124654e-324
+tonumber#32 -> 1 0
+coerce#32 -> 1 0
+tonumber#33 -> 1 4.9406564584124654e-324
+coerce#33 -> 1 4.9406564584124654e-324
+tonumber#34 -> 1 2
+coerce#34 -> 1 2
+tonumber#35 -> 1 1.9999999999999998
+coerce#35 -> 1 1.9999999999999998
+tonumber#36 -> 1 1.4411518807585586e+17
+coerce#36 -> 1 1.4411518807585586e+17
+tonumber#37 -> 1 4.7223664828696452e+21
+coerce#37 -> 1 4.7223664828696452e+21
+tonumber#38 -> 1 8.9884656743115795e+307
+coerce#38 -> 1 8.9884656743115795e+307
+tonumber#39 -> 1 inf
+coerce#39 -> 1 inf
+tonumber#40 -> 1 4.9406564584124654e-324
+coerce#40 -> 1 4.9406564584124654e-324
+tonumber#41 -> 1 -16
+coerce#41 -> 1 -16
+tonumber#42 -> 1 16
+coerce#42 -> 1 16
+tonumber#43 -> 1 12
+coerce#43 -> 1 12
+tonumber#44 -> 1 12
+coerce#44 -> 1 12
+tonumber#45 -> 1 inf
+coerce#45 -> 1 inf
+tonumber#46 -> 1 -inf
+coerce#46 -> 1 -inf
+tonumber#47 -> 1 inf
+coerce#47 -> 1 inf
+tonumber#48 -> 1 inf
+coerce#48 -> 1 inf
+tonumber#49 -> 1 nil:nil
+coerce#49 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#50 -> 1 nan
+coerce#50 -> 1 nan
+tonumber#51 -> 1 nan
+coerce#51 -> 1 nan
+tonumber#52 -> 1 nil:nil
+coerce#52 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#53 -> 1 nil:nil
+coerce#53 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#54 -> 1 nil:nil
+coerce#54 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#55 -> 1 nil:nil
+coerce#55 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#56 -> 1 nil:nil
+coerce#56 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#57 -> 1 nil:nil
+coerce#57 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#58 -> 1 nil:nil
+coerce#58 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#59 -> 1 nil:nil
+coerce#59 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#60 -> 1 nil:nil
+coerce#60 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#61 -> 1 nil:nil
+coerce#61 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#62 -> 1 nil:nil
+coerce#62 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#63 -> 1 nil:nil
+coerce#63 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#64 -> 1 nil:nil
+coerce#64 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#65 -> 1 nil:nil
+coerce#65 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#66 -> 1 nil:nil
+coerce#66 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#67 -> 1 nil:nil
+coerce#67 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#68 -> 1 nil:nil
+coerce#68 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#69 -> 1 nil:nil
+coerce#69 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#70 -> 1 nil:nil
+coerce#70 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#71 -> 1 nil:nil
+coerce#71 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#72 -> 1 nil:nil
+coerce#72 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#73 -> 1 nil:nil
+coerce#73 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#74 -> 1 nil:nil
+coerce#74 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#75 -> 1 nil:nil
+coerce#75 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#76 -> 1 nil:nil
+coerce#76 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#77 -> 1 nil:nil
+coerce#77 !! attempt to perform arithmetic on upvalue 's' (a string value)
+tonumber#78 -> 1 5
+coerce#78 -> 1 5
+tonumber#79 -> 1 nil:nil
+coerce#79 !! attempt to perform arithmetic on upvalue 's' (a string value)
+based#1 -> 1 255
+based#2 -> 1 255
+based#3 -> 1 255
+based#4 -> 1 255
+based#5 -> 1 nil:nil
+based#6 -> 1 1295
+based#7 -> 1 1295
+based#8 -> 1 511
+based#9 -> 1 nil:nil
+based#10 -> 1 5
+based#11 -> 1 5
+based#12 -> 1 255
+based#13 -> 1 16
+based#14 -> 1 1.5
+based#15 -> 1 9.2233720368547758e+18
+based#16 -> 1 1.8446744073709552e+19
+based#17 -> 1 1.8446744073709552e+19
+based#18 -> 1 1.8446744073709552e+19
+based#19 -> 1 nil:nil
+based#20 -> 1 nil:nil
+based#21 -> 1 nil:nil
+based#22 -> 1 255
+based#23 -> 1 nil:nil
+based#24 -> 1 12
+based#25 -> 1 18
+based-negative -> 2 -255 -1
+based-nil-base -> 1 10
+based-nan-input -> 1 nil:nil
+tonumber-nil -> 1 nil:nil
+tonumber-boolean -> 1 nil:nil
+tonumber-table -> 1 nil:nil
+nan-chars -> 1 nil:nil
+err-tonumber-none !! bad argument #1 to 'tonumber' (value expected)
+err-base-low !! bad argument #2 to 'tonumber' (base out of range)
+err-base-high !! bad argument #2 to 'tonumber' (base out of range)
+err-base-table !! bad argument #1 to 'tonumber' (string expected, got table)
+err-base-nil !! bad argument #1 to 'tonumber' (string expected, got nil)
+err-base-string !! bad argument #2 to 'tonumber' (number expected, got string)
+err-base-order !! bad argument #1 to 'tonumber' (string expected, got table)
+arith -> 8 16 20 -4 -16 99 1 8 inf
+arith-nan -> 1 nan
+for-hex -> 1 string:2,3,4
+math-coerce -> 2 0 16
+bit-coerce -> 2 16 3
+concat-format -> 4 string:[1e+100] string:[4.9406564584125e-324] string:[inf] string:[nan]

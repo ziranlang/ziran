@@ -1,0 +1,1487 @@
+{
+ "suite": "lua-differential-speed",
+ "date": "2026-12-20",
+ "host": "omega, 32 usable CPUs, nice 19; a Breeze Android build ran alongside",
+ "measurement": {
+  "wall_seconds": "monotonic wall time of the whole test process",
+  "largest_child_peak_rss_mib": "ru_maxrss of RUSAGE_CHILDREN: the largest single waited-for process, not the sum of processes running at once",
+  "tools": "transparent shims for CC and ZIRAN_CLANG that exec the real cc/clang unchanged and log each call; cc calls include per-unit preprocessing and links",
+  "samples": "ZIRAN_TEST_TIMING records from tests/zx-image/lua_programs.py: one per image build, native build and run"
+ },
+ "fingerprints_sha256_16": {
+  "tools/compiler-cache.py": "854ae6e8bbd04ab3",
+  "build/ziran-compile": "fe6f622e069b08b2",
+  "tests/zx-image/lua_programs.py (os timing runs)": "1bdd09c89ba04341",
+  "tests/zx-image/lua_programs.py (final gate, default budget)": "c8a4f3e54f8f2b46",
+  "tests/zx-image/lua_os_differential.py": "f22c9389f5382f36"
+ },
+ "os": {
+  "test": "tests/zx-image/lua_os_differential.py",
+  "cases": "395 LuaJIT + 48 Lua 5.1 lines on interpreter and native; 5 exit statuses; KNOWN 0",
+  "baseline": {
+   "name": "baseline",
+   "desktop_run": "146449b137787b5b793c68c73b191ca1845d",
+   "compiler": "build/ziran-compile 22:25:46 without unit reuse; unchanged script, programs built one at a time",
+   "wall_seconds": 138.8,
+   "largest_child_peak_rss_mib": 282.3,
+   "tools": {
+    "clang": {
+     "seconds": 18.1,
+     "calls": 6
+    },
+    "cc": {
+     "seconds": 119.6,
+     "calls": 6
+    }
+   },
+   "tool_samples": {
+    "clang": [
+     4.757,
+     2.531,
+     2.364,
+     2.356,
+     2.404,
+     3.712
+    ],
+    "cc": [
+     22.367,
+     19.035,
+     19.192,
+     18.922,
+     19.758,
+     20.311
+    ]
+   }
+  },
+  "runs": [
+   {
+    "name": "cold-j2",
+    "desktop_run": "508e1d947bb15278e6edd61d4f5a4c24bba1",
+    "lua_programs_sha256_16": "1bdd09c89ba04341",
+    "ZIRAN_TEST_JOBS": 2,
+    "wall_seconds": 33.5,
+    "largest_child_peak_rss_mib": 274.8,
+    "tools": {
+     "clang": {
+      "seconds": 18.3,
+      "calls": 6
+     },
+     "cc": {
+      "seconds": 23.3,
+      "calls": 312
+     }
+    },
+    "samples": [
+     {
+      "phase": "image",
+      "program": "exit0",
+      "seconds": 0.064
+     },
+     {
+      "phase": "image",
+      "program": "lua-os",
+      "seconds": 0.114
+     },
+     {
+      "phase": "native",
+      "program": "lua-os",
+      "seconds": 24.16
+     },
+     {
+      "phase": "native",
+      "program": "exit0",
+      "seconds": 24.21
+     },
+     {
+      "phase": "image",
+      "program": "exit1",
+      "seconds": 0.114
+     },
+     {
+      "phase": "image",
+      "program": "exit2",
+      "seconds": 0.114
+     },
+     {
+      "phase": "native",
+      "program": "exit1",
+      "seconds": 4.121
+     },
+     {
+      "phase": "native",
+      "program": "exit2",
+      "seconds": 4.121
+     },
+     {
+      "phase": "image",
+      "program": "exit3",
+      "seconds": 0.064
+     },
+     {
+      "phase": "image",
+      "program": "exit4",
+      "seconds": 0.114
+     },
+     {
+      "phase": "native",
+      "program": "exit3",
+      "seconds": 3.82
+     },
+     {
+      "phase": "native",
+      "program": "exit4",
+      "seconds": 4.72
+     },
+     {
+      "phase": "run",
+      "program": "lua-os",
+      "seconds": 0.04
+     },
+     {
+      "phase": "run",
+      "program": "lua-os",
+      "seconds": 0.015
+     },
+     {
+      "phase": "run",
+      "program": "exit0",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "exit0",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "exit1",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit1",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "exit2",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit2",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit3",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit3",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit4",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "exit4",
+      "seconds": 0.004
+     }
+    ]
+   },
+   {
+    "name": "warm-j2",
+    "desktop_run": "508e1d947bb15278e6edd61d4f5a4c24bba1",
+    "lua_programs_sha256_16": "1bdd09c89ba04341",
+    "ZIRAN_TEST_JOBS": 2,
+    "wall_seconds": 45.2,
+    "largest_child_peak_rss_mib": 179.2,
+    "tools": {
+     "clang": {
+      "seconds": 17.6,
+      "calls": 6
+     },
+     "cc": {
+      "seconds": 4.0,
+      "calls": 270
+     }
+    },
+    "samples": [
+     {
+      "phase": "image",
+      "program": "exit0",
+      "seconds": 0.064
+     },
+     {
+      "phase": "image",
+      "program": "lua-os",
+      "seconds": 0.114
+     },
+     {
+      "phase": "native",
+      "program": "exit0",
+      "seconds": 4.02
+     },
+     {
+      "phase": "image",
+      "program": "exit1",
+      "seconds": 0.064
+     },
+     {
+      "phase": "native",
+      "program": "lua-os",
+      "seconds": 6.424
+     },
+     {
+      "phase": "image",
+      "program": "exit2",
+      "seconds": 0.064
+     },
+     {
+      "phase": "native",
+      "program": "exit1",
+      "seconds": 3.869
+     },
+     {
+      "phase": "image",
+      "program": "exit3",
+      "seconds": 0.064
+     },
+     {
+      "phase": "native",
+      "program": "exit2",
+      "seconds": 3.819
+     },
+     {
+      "phase": "image",
+      "program": "exit4",
+      "seconds": 0.114
+     },
+     {
+      "phase": "native",
+      "program": "exit3",
+      "seconds": 3.92
+     },
+     {
+      "phase": "native",
+      "program": "exit4",
+      "seconds": 34.518
+     },
+     {
+      "phase": "run",
+      "program": "lua-os",
+      "seconds": 0.035
+     },
+     {
+      "phase": "run",
+      "program": "lua-os",
+      "seconds": 0.02
+     },
+     {
+      "phase": "run",
+      "program": "exit0",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "exit0",
+      "seconds": 0.008
+     },
+     {
+      "phase": "run",
+      "program": "exit1",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit1",
+      "seconds": 0.006
+     },
+     {
+      "phase": "run",
+      "program": "exit2",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit2",
+      "seconds": 0.005
+     },
+     {
+      "phase": "run",
+      "program": "exit3",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit3",
+      "seconds": 0.005
+     },
+     {
+      "phase": "run",
+      "program": "exit4",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit4",
+      "seconds": 0.007
+     }
+    ],
+    "note": "suspected cache retention scan wait: native exit4 took 34.5 s while its cache line showed compile 1.3 s and clang was normal; ~/.cache/ziran/.retention-scan mtime 1797818053 equals the run's end. Inferred from timing, not profiled."
+   },
+   {
+    "name": "warm-j2b",
+    "desktop_run": "08e57491ec87c2178e1d38e4ff562405c720",
+    "lua_programs_sha256_16": "1bdd09c89ba04341",
+    "ZIRAN_TEST_JOBS": 2,
+    "wall_seconds": 15.5,
+    "largest_child_peak_rss_mib": 179.6,
+    "tools": {
+     "clang": {
+      "seconds": 17.4,
+      "calls": 6
+     },
+     "cc": {
+      "seconds": 4.0,
+      "calls": 270
+     }
+    },
+    "samples": [
+     {
+      "phase": "image",
+      "program": "exit0",
+      "seconds": 0.064
+     },
+     {
+      "phase": "image",
+      "program": "lua-os",
+      "seconds": 0.114
+     },
+     {
+      "phase": "native",
+      "program": "exit0",
+      "seconds": 3.77
+     },
+     {
+      "phase": "image",
+      "program": "exit1",
+      "seconds": 0.064
+     },
+     {
+      "phase": "native",
+      "program": "lua-os",
+      "seconds": 6.124
+     },
+     {
+      "phase": "image",
+      "program": "exit2",
+      "seconds": 0.064
+     },
+     {
+      "phase": "native",
+      "program": "exit1",
+      "seconds": 3.92
+     },
+     {
+      "phase": "image",
+      "program": "exit3",
+      "seconds": 0.064
+     },
+     {
+      "phase": "native",
+      "program": "exit2",
+      "seconds": 3.97
+     },
+     {
+      "phase": "image",
+      "program": "exit4",
+      "seconds": 0.114
+     },
+     {
+      "phase": "native",
+      "program": "exit3",
+      "seconds": 4.07
+     },
+     {
+      "phase": "native",
+      "program": "exit4",
+      "seconds": 4.972
+     },
+     {
+      "phase": "run",
+      "program": "lua-os",
+      "seconds": 0.037
+     },
+     {
+      "phase": "run",
+      "program": "lua-os",
+      "seconds": 0.019
+     },
+     {
+      "phase": "run",
+      "program": "exit0",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "exit0",
+      "seconds": 0.006
+     },
+     {
+      "phase": "run",
+      "program": "exit1",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit1",
+      "seconds": 0.006
+     },
+     {
+      "phase": "run",
+      "program": "exit2",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit2",
+      "seconds": 0.006
+     },
+     {
+      "phase": "run",
+      "program": "exit3",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit3",
+      "seconds": 0.004
+     },
+     {
+      "phase": "run",
+      "program": "exit4",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "exit4",
+      "seconds": 0.004
+     }
+    ]
+   },
+   {
+    "name": "warm-j4",
+    "desktop_run": "508e1d947bb15278e6edd61d4f5a4c24bba1",
+    "lua_programs_sha256_16": "1bdd09c89ba04341",
+    "ZIRAN_TEST_JOBS": 4,
+    "wall_seconds": 9.1,
+    "largest_child_peak_rss_mib": 179.0,
+    "tools": {
+     "clang": {
+      "seconds": 18.0,
+      "calls": 6
+     },
+     "cc": {
+      "seconds": 4.0,
+      "calls": 270
+     }
+    },
+    "samples": [
+     {
+      "phase": "image",
+      "program": "exit0",
+      "seconds": 0.064
+     },
+     {
+      "phase": "image",
+      "program": "exit1",
+      "seconds": 0.064
+     },
+     {
+      "phase": "image",
+      "program": "exit2",
+      "seconds": 0.064
+     },
+     {
+      "phase": "image",
+      "program": "lua-os",
+      "seconds": 0.114
+     },
+     {
+      "phase": "native",
+      "program": "exit2",
+      "seconds": 3.97
+     },
+     {
+      "phase": "native",
+      "program": "exit0",
+      "seconds": 3.971
+     },
+     {
+      "phase": "native",
+      "program": "exit1",
+      "seconds": 4.02
+     },
+     {
+      "phase": "image",
+      "program": "exit3",
+      "seconds": 0.064
+     },
+     {
+      "phase": "image",
+      "program": "exit4",
+      "seconds": 0.114
+     },
+     {
+      "phase": "native",
+      "program": "lua-os",
+      "seconds": 6.525
+     },
+     {
+      "phase": "native",
+      "program": "exit3",
+      "seconds": 3.971
+     },
+     {
+      "phase": "native",
+      "program": "exit4",
+      "seconds": 4.872
+     },
+     {
+      "phase": "run",
+      "program": "lua-os",
+      "seconds": 0.037
+     },
+     {
+      "phase": "run",
+      "program": "lua-os",
+      "seconds": 0.015
+     },
+     {
+      "phase": "run",
+      "program": "exit0",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit0",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "exit1",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit1",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "exit2",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit2",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "exit3",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "exit3",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "exit4",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit4",
+      "seconds": 0.004
+     }
+    ]
+   },
+   {
+    "name": "warm-j4b",
+    "desktop_run": "08e57491ec87c2178e1d38e4ff562405c720",
+    "lua_programs_sha256_16": "1bdd09c89ba04341",
+    "ZIRAN_TEST_JOBS": 4,
+    "wall_seconds": 9.6,
+    "largest_child_peak_rss_mib": 178.3,
+    "tools": {
+     "clang": {
+      "seconds": 19.4,
+      "calls": 6
+     },
+     "cc": {
+      "seconds": 4.1,
+      "calls": 270
+     }
+    },
+    "samples": [
+     {
+      "phase": "image",
+      "program": "exit0",
+      "seconds": 0.064
+     },
+     {
+      "phase": "image",
+      "program": "exit2",
+      "seconds": 0.064
+     },
+     {
+      "phase": "image",
+      "program": "exit1",
+      "seconds": 0.064
+     },
+     {
+      "phase": "image",
+      "program": "lua-os",
+      "seconds": 0.114
+     },
+     {
+      "phase": "native",
+      "program": "exit0",
+      "seconds": 4.272
+     },
+     {
+      "phase": "native",
+      "program": "exit1",
+      "seconds": 4.321
+     },
+     {
+      "phase": "image",
+      "program": "exit3",
+      "seconds": 0.064
+     },
+     {
+      "phase": "native",
+      "program": "exit2",
+      "seconds": 4.371
+     },
+     {
+      "phase": "image",
+      "program": "exit4",
+      "seconds": 0.114
+     },
+     {
+      "phase": "native",
+      "program": "lua-os",
+      "seconds": 6.976
+     },
+     {
+      "phase": "native",
+      "program": "exit3",
+      "seconds": 4.02
+     },
+     {
+      "phase": "native",
+      "program": "exit4",
+      "seconds": 5.022
+     },
+     {
+      "phase": "run",
+      "program": "lua-os",
+      "seconds": 0.035
+     },
+     {
+      "phase": "run",
+      "program": "lua-os",
+      "seconds": 0.014
+     },
+     {
+      "phase": "run",
+      "program": "exit0",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit0",
+      "seconds": 0.006
+     },
+     {
+      "phase": "run",
+      "program": "exit1",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit1",
+      "seconds": 0.005
+     },
+     {
+      "phase": "run",
+      "program": "exit2",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit2",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "exit3",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit3",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "exit4",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit4",
+      "seconds": 0.004
+     }
+    ]
+   },
+   {
+    "name": "warm-j4c",
+    "desktop_run": "8abd3ade7025f30ab9ab888f7e8f9ec378bd",
+    "lua_programs_sha256_16": "1bdd09c89ba04341",
+    "ZIRAN_TEST_JOBS": 4,
+    "wall_seconds": 9.3,
+    "largest_child_peak_rss_mib": 179.0,
+    "tools": {
+     "clang": {
+      "seconds": 18.1,
+      "calls": 6
+     },
+     "cc": {
+      "seconds": 4.0,
+      "calls": 270
+     }
+    },
+    "samples": [
+     {
+      "phase": "image",
+      "program": "exit0",
+      "seconds": 0.064
+     },
+     {
+      "phase": "image",
+      "program": "exit2",
+      "seconds": 0.064
+     },
+     {
+      "phase": "image",
+      "program": "exit1",
+      "seconds": 0.064
+     },
+     {
+      "phase": "image",
+      "program": "lua-os",
+      "seconds": 0.114
+     },
+     {
+      "phase": "native",
+      "program": "exit2",
+      "seconds": 4.02
+     },
+     {
+      "phase": "native",
+      "program": "exit1",
+      "seconds": 4.02
+     },
+     {
+      "phase": "native",
+      "program": "exit0",
+      "seconds": 4.07
+     },
+     {
+      "phase": "image",
+      "program": "exit3",
+      "seconds": 0.064
+     },
+     {
+      "phase": "image",
+      "program": "exit4",
+      "seconds": 0.114
+     },
+     {
+      "phase": "native",
+      "program": "lua-os",
+      "seconds": 6.525
+     },
+     {
+      "phase": "native",
+      "program": "exit3",
+      "seconds": 3.971
+     },
+     {
+      "phase": "native",
+      "program": "exit4",
+      "seconds": 4.972
+     },
+     {
+      "phase": "run",
+      "program": "lua-os",
+      "seconds": 0.04
+     },
+     {
+      "phase": "run",
+      "program": "lua-os",
+      "seconds": 0.015
+     },
+     {
+      "phase": "run",
+      "program": "exit0",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit0",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "exit1",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "exit1",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "exit2",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit2",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "exit3",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit3",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "exit4",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit4",
+      "seconds": 0.004
+     }
+    ]
+   }
+  ],
+  "warm_4_builders_median_seconds": 9.3,
+  "warm_4_builders_median_speedup": 14.9
+ },
+ "gate": {
+  "lua_programs_sha256_16": "c8a4f3e54f8f2b46",
+  "budget": "default min(4, usable CPUs); ZIRAN_TEST_JOBS unset",
+  "before_seconds": {
+   "bit+number+math": 243,
+   "os": 140,
+   "io": 31,
+   "total": 414,
+   "source": "single runs before unit reuse: desktop_run 9de0e53b38fb65e5612d72f7b5f766c85cdd (bit+number+math), 5acacb453c973716beec14cb85fc2c4acc78 (os), 608e93d4663a558cf9b58651ab202f65830b (io, upper bound from its start gap)"
+  },
+  "runs": [
+   {
+    "name": "gate-bit",
+    "desktop_run": "7ac15063b226d6e20a1ce0a9e08481ea1478",
+    "lua_programs_sha256_16": "c8a4f3e54f8f2b46",
+    "wall_seconds": 23.4,
+    "largest_child_peak_rss_mib": 277.7,
+    "tools": {
+     "clang": {
+      "seconds": 23.7,
+      "calls": 6
+     },
+     "cc": {
+      "seconds": 23.8,
+      "calls": 303
+     }
+    },
+    "samples": [
+     {
+      "phase": "image",
+      "program": "no-reference",
+      "seconds": 0.032
+     },
+     {
+      "phase": "image",
+      "program": "lua-bit",
+      "seconds": 0.114
+     },
+     {
+      "phase": "image",
+      "program": "dynamic-global",
+      "seconds": 0.114
+     },
+     {
+      "phase": "image",
+      "program": "environment",
+      "seconds": 0.114
+     },
+     {
+      "phase": "native",
+      "program": "environment",
+      "seconds": 6.574
+     },
+     {
+      "phase": "native",
+      "program": "dynamic-global",
+      "seconds": 6.625
+     },
+     {
+      "phase": "image",
+      "program": "static-require",
+      "seconds": 0.064
+     },
+     {
+      "phase": "image",
+      "program": "runtime-require",
+      "seconds": 0.164
+     },
+     {
+      "phase": "native",
+      "program": "lua-bit",
+      "seconds": 6.826
+     },
+     {
+      "phase": "native",
+      "program": "runtime-require",
+      "seconds": 6.927
+     },
+     {
+      "phase": "native",
+      "program": "no-reference",
+      "seconds": 23.205
+     },
+     {
+      "phase": "native",
+      "program": "static-require",
+      "seconds": 16.493
+     },
+     {
+      "phase": "run",
+      "program": "lua-bit",
+      "seconds": 0.023
+     },
+     {
+      "phase": "run",
+      "program": "lua-bit",
+      "seconds": 0.016
+     },
+     {
+      "phase": "run",
+      "program": "no-reference",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "no-reference",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "dynamic-global",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "dynamic-global",
+      "seconds": 0.008
+     },
+     {
+      "phase": "run",
+      "program": "environment",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "environment",
+      "seconds": 0.008
+     },
+     {
+      "phase": "run",
+      "program": "static-require",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "static-require",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "runtime-require",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "runtime-require",
+      "seconds": 0.007
+     }
+    ],
+    "note": "first bit run under the final keys; units including the program-specific services header compiled"
+   },
+   {
+    "name": "gate-bit-warm",
+    "desktop_run": "473bc86557ba50ffb7a1a825737b542c81c8",
+    "lua_programs_sha256_16": "c8a4f3e54f8f2b46",
+    "wall_seconds": 14.2,
+    "largest_child_peak_rss_mib": 173.4,
+    "tools": {
+     "clang": {
+      "seconds": 24.5,
+      "calls": 6
+     },
+     "cc": {
+      "seconds": 4.4,
+      "calls": 264
+     }
+    },
+    "samples": [
+     {
+      "phase": "image",
+      "program": "no-reference",
+      "seconds": 0.032
+     },
+     {
+      "phase": "image",
+      "program": "lua-bit",
+      "seconds": 0.164
+     },
+     {
+      "phase": "image",
+      "program": "dynamic-global",
+      "seconds": 0.164
+     },
+     {
+      "phase": "image",
+      "program": "environment",
+      "seconds": 0.164
+     },
+     {
+      "phase": "native",
+      "program": "no-reference",
+      "seconds": 3.27
+     },
+     {
+      "phase": "image",
+      "program": "static-require",
+      "seconds": 0.064
+     },
+     {
+      "phase": "native",
+      "program": "static-require",
+      "seconds": 3.771
+     },
+     {
+      "phase": "native",
+      "program": "environment",
+      "seconds": 7.025
+     },
+     {
+      "phase": "native",
+      "program": "dynamic-global",
+      "seconds": 7.076
+     },
+     {
+      "phase": "image",
+      "program": "runtime-require",
+      "seconds": 0.114
+     },
+     {
+      "phase": "native",
+      "program": "lua-bit",
+      "seconds": 7.125
+     },
+     {
+      "phase": "native",
+      "program": "runtime-require",
+      "seconds": 6.776
+     },
+     {
+      "phase": "run",
+      "program": "lua-bit",
+      "seconds": 0.028
+     },
+     {
+      "phase": "run",
+      "program": "lua-bit",
+      "seconds": 0.016
+     },
+     {
+      "phase": "run",
+      "program": "no-reference",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "no-reference",
+      "seconds": 0.006
+     },
+     {
+      "phase": "run",
+      "program": "dynamic-global",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "dynamic-global",
+      "seconds": 0.011
+     },
+     {
+      "phase": "run",
+      "program": "environment",
+      "seconds": 0.004
+     },
+     {
+      "phase": "run",
+      "program": "environment",
+      "seconds": 0.011
+     },
+     {
+      "phase": "run",
+      "program": "static-require",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "static-require",
+      "seconds": 0.007
+     },
+     {
+      "phase": "run",
+      "program": "runtime-require",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "runtime-require",
+      "seconds": 0.005
+     }
+    ]
+   },
+   {
+    "name": "gate-number",
+    "desktop_run": "7ac15063b226d6e20a1ce0a9e08481ea1478",
+    "lua_programs_sha256_16": "c8a4f3e54f8f2b46",
+    "wall_seconds": 3.5,
+    "largest_child_peak_rss_mib": 137.8,
+    "tools": {
+     "clang": {
+      "seconds": 2.7,
+      "calls": 1
+     },
+     "cc": {
+      "seconds": 0.7,
+      "calls": 42
+     }
+    },
+    "samples": [
+     {
+      "phase": "image",
+      "program": "lua-number",
+      "seconds": 0.064
+     },
+     {
+      "phase": "native",
+      "program": "lua-number",
+      "seconds": 3.369
+     },
+     {
+      "phase": "run",
+      "program": "lua-number",
+      "seconds": 0.027
+     },
+     {
+      "phase": "run",
+      "program": "lua-number",
+      "seconds": 0.009
+     }
+    ]
+   },
+   {
+    "name": "gate-math",
+    "desktop_run": "7ac15063b226d6e20a1ce0a9e08481ea1478",
+    "lua_programs_sha256_16": "c8a4f3e54f8f2b46",
+    "wall_seconds": 6.4,
+    "largest_child_peak_rss_mib": 174.5,
+    "tools": {
+     "clang": {
+      "seconds": 7.4,
+      "calls": 2
+     },
+     "cc": {
+      "seconds": 1.4,
+      "calls": 87
+     }
+    },
+    "samples": [
+     {
+      "phase": "image",
+      "program": "receivers",
+      "seconds": 0.064
+     },
+     {
+      "phase": "image",
+      "program": "lua-math",
+      "seconds": 0.114
+     },
+     {
+      "phase": "native",
+      "program": "receivers",
+      "seconds": 3.069
+     },
+     {
+      "phase": "native",
+      "program": "lua-math",
+      "seconds": 6.225
+     },
+     {
+      "phase": "run",
+      "program": "lua-math",
+      "seconds": 0.023
+     },
+     {
+      "phase": "run",
+      "program": "lua-math",
+      "seconds": 0.011
+     },
+     {
+      "phase": "run",
+      "program": "receivers",
+      "seconds": 0.004
+     },
+     {
+      "phase": "run",
+      "program": "receivers",
+      "seconds": 0.007
+     }
+    ]
+   },
+   {
+    "name": "gate-os",
+    "desktop_run": "7ac15063b226d6e20a1ce0a9e08481ea1478",
+    "lua_programs_sha256_16": "c8a4f3e54f8f2b46",
+    "wall_seconds": 10.0,
+    "largest_child_peak_rss_mib": 179.0,
+    "tools": {
+     "clang": {
+      "seconds": 20.0,
+      "calls": 6
+     },
+     "cc": {
+      "seconds": 4.5,
+      "calls": 270
+     }
+    },
+    "samples": [
+     {
+      "phase": "image",
+      "program": "exit0",
+      "seconds": 0.064
+     },
+     {
+      "phase": "image",
+      "program": "exit1",
+      "seconds": 0.064
+     },
+     {
+      "phase": "image",
+      "program": "exit2",
+      "seconds": 0.064
+     },
+     {
+      "phase": "image",
+      "program": "lua-os",
+      "seconds": 0.114
+     },
+     {
+      "phase": "native",
+      "program": "exit0",
+      "seconds": 4.473
+     },
+     {
+      "phase": "native",
+      "program": "exit2",
+      "seconds": 4.472
+     },
+     {
+      "phase": "image",
+      "program": "exit3",
+      "seconds": 0.064
+     },
+     {
+      "phase": "image",
+      "program": "exit4",
+      "seconds": 0.114
+     },
+     {
+      "phase": "native",
+      "program": "exit1",
+      "seconds": 4.622
+     },
+     {
+      "phase": "native",
+      "program": "lua-os",
+      "seconds": 7.378
+     },
+     {
+      "phase": "native",
+      "program": "exit3",
+      "seconds": 4.422
+     },
+     {
+      "phase": "native",
+      "program": "exit4",
+      "seconds": 5.273
+     },
+     {
+      "phase": "run",
+      "program": "lua-os",
+      "seconds": 0.038
+     },
+     {
+      "phase": "run",
+      "program": "lua-os",
+      "seconds": 0.015
+     },
+     {
+      "phase": "run",
+      "program": "exit0",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit0",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "exit1",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit1",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "exit2",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit2",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "exit3",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit3",
+      "seconds": 0.003
+     },
+     {
+      "phase": "run",
+      "program": "exit4",
+      "seconds": 0.002
+     },
+     {
+      "phase": "run",
+      "program": "exit4",
+      "seconds": 0.004
+     }
+    ]
+   },
+   {
+    "name": "gate-io",
+    "desktop_run": "7ac15063b226d6e20a1ce0a9e08481ea1478",
+    "lua_programs_sha256_16": "c8a4f3e54f8f2b46",
+    "wall_seconds": 5.5,
+    "largest_child_peak_rss_mib": 183.0,
+    "tools": {
+     "clang": {
+      "seconds": 4.8,
+      "calls": 1
+     },
+     "cc": {
+      "seconds": 0.7,
+      "calls": 45
+     }
+    },
+    "samples": [
+     {
+      "phase": "image",
+      "program": "lua-io",
+      "seconds": 0.114
+     },
+     {
+      "phase": "native",
+      "program": "lua-io",
+      "seconds": 5.373
+     },
+     {
+      "phase": "run",
+      "program": "lua-io",
+      "seconds": 0.016
+     },
+     {
+      "phase": "run",
+      "program": "lua-io",
+      "seconds": 0.011
+     }
+    ]
+   }
+  ],
+  "after_seconds": {
+   "bit": 14.2,
+   "number": 3.5,
+   "math": 6.4,
+   "os": 10.0,
+   "io": 5.5,
+   "total": 39.6
+  },
+  "speedup": 10.5,
+  "results": {
+   "bit": "504 LuaJIT cases on interpreter and native; linkage 5 programs",
+   "number": "199 LuaJIT and 4 Lua 5.1 cases on interpreter and native",
+   "math": "interpreter and native 454 LuaJIT + 6 Lua 5.1; TS/Lua receivers matched; 2 known gaps excluded",
+   "os": "395 LuaJIT and 48 Lua 5.1 cases on interpreter and native; 5 exit statuses",
+   "io": "65 LuaJIT and 12 Lua 5.1 cases on interpreter and native; KNOWN 6",
+   "coverage_subset": "lua: 2/2 behavior cases pass (library-error-messages, file-close); 26.2 s, largest child 326.8 MiB (desktop_run 7ac15063b226d6e20a1ce0a9e08481ea1478)"
+  }
+ }
+}

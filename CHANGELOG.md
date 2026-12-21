@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Provide Lua os and io through their portable library entries and declared
+  host operations, with interpreter, native and portable coverage.
+
+- Reuse native runtime and provider objects after checking current sources,
+  headers, compiler and options. Bound independent Lua test builds without
+  changing their cases or native optimization level.
+
 - Explore current compiler console and visual Hello World images in the public
   ZX reader. Keep comparisons factual, remove design proposals, and synchronize
   the pinned specification, decoded SDK appendix and all print editions.

@@ -24,7 +24,7 @@ def prepare(work, env, compiler=ROOT / 'build/ziran-compile'):
     work.mkdir(parents=True, exist_ok=True)
     (work / 'sequence.c').write_text('''#include <zx.h>
 static Value count(Value values) {
-  return zxv_sequence_length(values);
+  return zxv_number(zxv_length(values));
 }
 static void zx_module_init(void) {
   zxv_export("count", zxv_callback(count));

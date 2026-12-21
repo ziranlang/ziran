@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Declare the Lua guest fixture's native `rawset` dependency and match BitOp
+  modules by their package URI. Use neutral sequence lengths in the browser's
+  large operand check.
+
 - Require the headless build check to use the normal build/ directory and
   preserve historical receipts when retiring private build outputs.
 

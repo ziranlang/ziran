@@ -27,7 +27,7 @@ def inventory(profile, files):
             'definitions': url + 'test/',
             'sha256': pin['archive'],
             'license': 'BSD-3-Clause',
-        }, declarations['sources'][0]],
+        }, declarations['sources'][0], declarations['sources'][2]],
         'features': [{
             'id': name,
             'category': '/'.join(name.split('/')[1:3]) if name in eligible else 'Outside adapter',

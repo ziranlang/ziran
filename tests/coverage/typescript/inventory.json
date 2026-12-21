@@ -16,6 +16,13 @@
       "url": "https://codeload.github.com/microsoft/TypeScript/tar.gz/1e4744d68260a7cb91b62b12edc3f6a2187faaf1",
       "sha256": "be1332d444bf5fcd8ed78f36ceefa2885ef0fba104af0bfe083e15336830b07b",
       "license": "Apache-2.0"
+    },
+    {
+      "name": "ECMA-262 global object and built-ins",
+      "version": "16th edition, June 2025",
+      "url": "https://262.ecma-international.org/16.0/",
+      "license": "Ecma International",
+      "sha256": "6a28f9423133ed7b7c59a40baf620c2740f12f0bc9c251042f2a85b9cc5ed713"
     }
   ],
   "features": [
@@ -332,15 +339,33 @@
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2021.promise.d.ts#L27"
     },
     {
+      "id": "library/AggregateError.constructor",
+      "name": "AggregateError.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-aggregate-error.prototype.constructor"
+    },
+    {
       "id": "library/AggregateError.errors",
       "category": "library",
       "name": "AggregateError.errors",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2021.promise.d.ts#L18"
     },
     {
+      "id": "library/AggregateError.message",
+      "name": "AggregateError.prototype.message",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-aggregate-error.prototype.message"
+    },
+    {
+      "id": "library/AggregateError.name",
+      "name": "AggregateError.prototype.name",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-aggregate-error.prototype.name"
+    },
+    {
       "id": "library/AggregateErrorConstructor.prototype",
       "category": "library",
-      "name": "AggregateErrorConstructor.prototype",
+      "name": "AggregateError.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2021.promise.d.ts#L24"
     },
     {
@@ -1162,115 +1187,121 @@
     {
       "id": "library/Array.at",
       "category": "library",
-      "name": "Array.at",
+      "name": "Array.prototype.at",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2022.array.d.ts#L22"
     },
     {
       "id": "library/Array.concat",
       "category": "library",
-      "name": "Array.concat",
+      "name": "Array.prototype.concat",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1357"
+    },
+    {
+      "id": "library/Array.constructor",
+      "name": "Array.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-array.prototype.constructor"
     },
     {
       "id": "library/Array.copyWithin",
       "category": "library",
-      "name": "Array.copyWithin",
+      "name": "Array.prototype.copyWithin",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L60"
     },
     {
       "id": "library/Array.entries",
       "category": "library",
-      "name": "Array.entries",
+      "name": "Array.prototype.entries",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.iterable.d.ts#L81"
     },
     {
       "id": "library/Array.every",
       "category": "library",
-      "name": "Array.every",
+      "name": "Array.prototype.every",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1447"
     },
     {
       "id": "library/Array.fill",
       "category": "library",
-      "name": "Array.fill",
+      "name": "Array.prototype.fill",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L49"
     },
     {
       "id": "library/Array.filter",
       "category": "library",
-      "name": "Array.filter",
+      "name": "Array.prototype.filter",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1480"
     },
     {
       "id": "library/Array.find",
       "category": "library",
-      "name": "Array.find",
+      "name": "Array.prototype.find",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L28"
     },
     {
       "id": "library/Array.findIndex",
       "category": "library",
-      "name": "Array.findIndex",
+      "name": "Array.prototype.findIndex",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L39"
     },
     {
       "id": "library/Array.findLast",
       "category": "library",
-      "name": "Array.findLast",
+      "name": "Array.prototype.findLast",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2023.array.d.ts#L28"
     },
     {
       "id": "library/Array.findLastIndex",
       "category": "library",
-      "name": "Array.findLastIndex",
+      "name": "Array.prototype.findLastIndex",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2023.array.d.ts#L39"
     },
     {
       "id": "library/Array.flat",
       "category": "library",
-      "name": "Array.flat",
+      "name": "Array.prototype.flat",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2019.array.d.ts#L73"
     },
     {
       "id": "library/Array.flatMap",
       "category": "library",
-      "name": "Array.flatMap",
+      "name": "Array.prototype.flatMap",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2019.array.d.ts#L62"
     },
     {
       "id": "library/Array.forEach",
       "category": "library",
-      "name": "Array.forEach",
+      "name": "Array.prototype.forEach",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1462"
     },
     {
       "id": "library/Array.includes",
       "category": "library",
-      "name": "Array.includes",
+      "name": "Array.prototype.includes",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2016.array.include.d.ts#L23"
     },
     {
       "id": "library/Array.indexOf",
       "category": "library",
-      "name": "Array.indexOf",
+      "name": "Array.prototype.indexOf",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1423"
     },
     {
       "id": "library/Array.join",
       "category": "library",
-      "name": "Array.join",
+      "name": "Array.prototype.join",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1362"
     },
     {
       "id": "library/Array.keys",
       "category": "library",
-      "name": "Array.keys",
+      "name": "Array.prototype.keys",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.iterable.d.ts#L86"
     },
     {
       "id": "library/Array.lastIndexOf",
       "category": "library",
-      "name": "Array.lastIndexOf",
+      "name": "Array.prototype.lastIndexOf",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1429"
     },
     {
@@ -1282,115 +1313,115 @@
     {
       "id": "library/Array.map",
       "category": "library",
-      "name": "Array.map",
+      "name": "Array.prototype.map",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1468"
     },
     {
       "id": "library/Array.pop",
       "category": "library",
-      "name": "Array.pop",
+      "name": "Array.prototype.pop",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1340"
     },
     {
       "id": "library/Array.push",
       "category": "library",
-      "name": "Array.push",
+      "name": "Array.prototype.push",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1345"
     },
     {
       "id": "library/Array.reduce",
       "category": "library",
-      "name": "Array.reduce",
+      "name": "Array.prototype.reduce",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1493"
     },
     {
       "id": "library/Array.reduceRight",
       "category": "library",
-      "name": "Array.reduceRight",
+      "name": "Array.prototype.reduceRight",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1506"
     },
     {
       "id": "library/Array.reverse",
       "category": "library",
-      "name": "Array.reverse",
+      "name": "Array.prototype.reverse",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1367"
     },
     {
       "id": "library/Array.shift",
       "category": "library",
-      "name": "Array.shift",
+      "name": "Array.prototype.shift",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1372"
     },
     {
       "id": "library/Array.slice",
       "category": "library",
-      "name": "Array.slice",
+      "name": "Array.prototype.slice",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1382"
     },
     {
       "id": "library/Array.some",
       "category": "library",
-      "name": "Array.some",
+      "name": "Array.prototype.some",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1456"
     },
     {
       "id": "library/Array.sort",
       "category": "library",
-      "name": "Array.sort",
+      "name": "Array.prototype.sort",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1393"
     },
     {
       "id": "library/Array.splice",
       "category": "library",
-      "name": "Array.splice",
+      "name": "Array.prototype.splice",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1412"
     },
     {
       "id": "library/Array.toLocaleString",
       "category": "library",
-      "name": "Array.toLocaleString",
+      "name": "Array.prototype.toLocaleString",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L62"
     },
     {
       "id": "library/Array.toReversed",
       "category": "library",
-      "name": "Array.toReversed",
+      "name": "Array.prototype.toReversed",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2023.array.d.ts#L44"
     },
     {
       "id": "library/Array.toSorted",
       "category": "library",
-      "name": "Array.toSorted",
+      "name": "Array.prototype.toSorted",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2023.array.d.ts#L55"
     },
     {
       "id": "library/Array.toSpliced",
       "category": "library",
-      "name": "Array.toSpliced",
+      "name": "Array.prototype.toSpliced",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2023.array.d.ts#L72"
     },
     {
       "id": "library/Array.toString",
       "category": "library",
-      "name": "Array.toString",
+      "name": "Array.prototype.toString",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1331"
     },
     {
       "id": "library/Array.unshift",
       "category": "library",
-      "name": "Array.unshift",
+      "name": "Array.prototype.unshift",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1417"
     },
     {
       "id": "library/Array.values",
       "category": "library",
-      "name": "Array.values",
+      "name": "Array.prototype.values",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.iterable.d.ts#L91"
     },
     {
       "id": "library/Array.with",
       "category": "library",
-      "name": "Array.with",
+      "name": "Array.prototype.with",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2023.array.d.ts#L83"
     },
     {
@@ -1408,49 +1439,55 @@
     {
       "id": "library/ArrayBuffer.byteLength",
       "category": "library",
-      "name": "ArrayBuffer.byteLength",
+      "name": "ArrayBuffer.prototype.byteLength",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1704"
+    },
+    {
+      "id": "library/ArrayBuffer.constructor",
+      "name": "ArrayBuffer.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-arraybuffer.prototype.constructor"
     },
     {
       "id": "library/ArrayBuffer.detached",
       "category": "library",
-      "name": "ArrayBuffer.detached",
+      "name": "ArrayBuffer.prototype.detached",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2024.arraybuffer.d.ts#L44"
     },
     {
       "id": "library/ArrayBuffer.maxByteLength",
       "category": "library",
-      "name": "ArrayBuffer.maxByteLength",
+      "name": "ArrayBuffer.prototype.maxByteLength",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2024.arraybuffer.d.ts#L23"
     },
     {
       "id": "library/ArrayBuffer.resizable",
       "category": "library",
-      "name": "ArrayBuffer.resizable",
+      "name": "ArrayBuffer.prototype.resizable",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2024.arraybuffer.d.ts#L30"
     },
     {
       "id": "library/ArrayBuffer.resize",
       "category": "library",
-      "name": "ArrayBuffer.resize",
+      "name": "ArrayBuffer.prototype.resize",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2024.arraybuffer.d.ts#L37"
     },
     {
       "id": "library/ArrayBuffer.slice",
       "category": "library",
-      "name": "ArrayBuffer.slice",
+      "name": "ArrayBuffer.prototype.slice",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1709"
     },
     {
       "id": "library/ArrayBuffer.transfer",
       "category": "library",
-      "name": "ArrayBuffer.transfer",
+      "name": "ArrayBuffer.prototype.transfer",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2024.arraybuffer.d.ts#L51"
     },
     {
       "id": "library/ArrayBuffer.transferToFixedLength",
       "category": "library",
-      "name": "ArrayBuffer.transferToFixedLength",
+      "name": "ArrayBuffer.prototype.transferToFixedLength",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2024.arraybuffer.d.ts#L58"
     },
     {
@@ -1462,13 +1499,13 @@
     {
       "id": "library/ArrayBufferConstructor.isView",
       "category": "library",
-      "name": "ArrayBufferConstructor.isView",
+      "name": "ArrayBuffer.isView",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1723"
     },
     {
       "id": "library/ArrayBufferConstructor.prototype",
       "category": "library",
-      "name": "ArrayBufferConstructor.prototype",
+      "name": "ArrayBuffer.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1721"
     },
     {
@@ -1510,7 +1547,7 @@
     {
       "id": "library/ArrayConstructor.from",
       "category": "library",
-      "name": "ArrayConstructor.from",
+      "name": "Array.from",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.iterable.d.ts#L107"
     },
     {
@@ -1522,19 +1559,19 @@
     {
       "id": "library/ArrayConstructor.isArray",
       "category": "library",
-      "name": "ArrayConstructor.isArray",
+      "name": "Array.isArray",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1518"
     },
     {
       "id": "library/ArrayConstructor.of",
       "category": "library",
-      "name": "ArrayConstructor.of",
+      "name": "Array.of",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L84"
     },
     {
       "id": "library/ArrayConstructor.prototype",
       "category": "library",
-      "name": "ArrayConstructor.prototype",
+      "name": "Array.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1519"
     },
     {
@@ -1622,6 +1659,18 @@
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.esnext.disposable.d.ts#L183"
     },
     {
+      "id": "library/AsyncFunction.constructor",
+      "name": "AsyncFunction.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-async-function-prototype-properties-constructor"
+    },
+    {
+      "id": "library/AsyncFunction.prototype",
+      "name": "AsyncFunction.prototype",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-async-function-constructor-prototype"
+    },
+    {
       "id": "library/AsyncGenerator.[Symbol.asyncIterator]",
       "category": "library",
       "name": "AsyncGenerator.[Symbol.asyncIterator]",
@@ -1646,6 +1695,12 @@
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2018.asyncgenerator.d.ts#L23"
     },
     {
+      "id": "library/AsyncGeneratorFunction.constructor",
+      "name": "AsyncGeneratorFunction.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-asyncgeneratorfunction-prototype-constructor"
+    },
+    {
       "id": "library/AsyncGeneratorFunction.length",
       "category": "library",
       "name": "AsyncGeneratorFunction.length",
@@ -1660,7 +1715,7 @@
     {
       "id": "library/AsyncGeneratorFunction.prototype",
       "category": "library",
-      "name": "AsyncGeneratorFunction.prototype",
+      "name": "AsyncGeneratorFunction.prototype.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2018.asyncgenerator.d.ts#L49"
     },
     {
@@ -1678,7 +1733,7 @@
     {
       "id": "library/AsyncGeneratorFunctionConstructor.prototype",
       "category": "library",
-      "name": "AsyncGeneratorFunctionConstructor.prototype",
+      "name": "AsyncGeneratorFunction.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2018.asyncgenerator.d.ts#L74"
     },
     {
@@ -3800,21 +3855,27 @@
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2020.bigint.d.ts#L118"
     },
     {
+      "id": "library/BigInt.constructor",
+      "name": "BigInt.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-bigint.prototype.constructor"
+    },
+    {
       "id": "library/BigInt.toLocaleString",
       "category": "library",
-      "name": "BigInt.toLocaleString",
+      "name": "BigInt.prototype.toLocaleString",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2020.bigint.d.ts#L113"
     },
     {
       "id": "library/BigInt.toString",
       "category": "library",
-      "name": "BigInt.toString",
+      "name": "BigInt.prototype.toString",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2020.bigint.d.ts#L110"
     },
     {
       "id": "library/BigInt.valueOf",
       "category": "library",
-      "name": "BigInt.valueOf",
+      "name": "BigInt.prototype.valueOf",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2020.bigint.d.ts#L116"
     },
     {
@@ -4084,19 +4145,19 @@
     {
       "id": "library/BigIntConstructor.asIntN",
       "category": "library",
-      "name": "BigIntConstructor.asIntN",
+      "name": "BigInt.asIntN",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2020.bigint.d.ts#L131"
     },
     {
       "id": "library/BigIntConstructor.asUintN",
       "category": "library",
-      "name": "BigIntConstructor.asUintN",
+      "name": "BigInt.asUintN",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2020.bigint.d.ts#L138"
     },
     {
       "id": "library/BigIntConstructor.prototype",
       "category": "library",
-      "name": "BigIntConstructor.prototype",
+      "name": "BigInt.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2020.bigint.d.ts#L123"
     },
     {
@@ -4694,15 +4755,27 @@
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L555"
     },
     {
+      "id": "library/Boolean.constructor",
+      "name": "Boolean.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-boolean.prototype.constructor"
+    },
+    {
+      "id": "library/Boolean.toString",
+      "name": "Boolean.prototype.toString",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-boolean.prototype.tostring"
+    },
+    {
       "id": "library/Boolean.valueOf",
       "category": "library",
-      "name": "Boolean.valueOf",
+      "name": "Boolean.prototype.valueOf",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L546"
     },
     {
       "id": "library/BooleanConstructor.prototype",
       "category": "library",
-      "name": "BooleanConstructor.prototype",
+      "name": "Boolean.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L552"
     },
     {
@@ -7062,6 +7135,12 @@
       "category": "Web APIs",
       "name": "CryptoKeyPair.publicKey",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.dom.d.ts#L540"
+    },
+    {
+      "id": "library/CSS",
+      "category": "Web APIs",
+      "name": "CSS",
+      "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.dom.d.ts#L42350"
     },
     {
       "id": "library/CSS.cap",
@@ -13216,157 +13295,163 @@
     {
       "id": "library/DataView.buffer",
       "category": "library",
-      "name": "DataView.buffer",
+      "name": "DataView.prototype.buffer",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1745"
     },
     {
       "id": "library/DataView.byteLength",
       "category": "library",
-      "name": "DataView.byteLength",
+      "name": "DataView.prototype.byteLength",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1746"
     },
     {
       "id": "library/DataView.byteOffset",
       "category": "library",
-      "name": "DataView.byteOffset",
+      "name": "DataView.prototype.byteOffset",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1747"
+    },
+    {
+      "id": "library/DataView.constructor",
+      "name": "DataView.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-dataview.prototype.constructor"
     },
     {
       "id": "library/DataView.getBigInt64",
       "category": "library",
-      "name": "DataView.getBigInt64",
+      "name": "DataView.prototype.getBigInt64",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2020.bigint.d.ts#L732"
     },
     {
       "id": "library/DataView.getBigUint64",
       "category": "library",
-      "name": "DataView.getBigUint64",
+      "name": "DataView.prototype.getBigUint64",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2020.bigint.d.ts#L740"
     },
     {
       "id": "library/DataView.getFloat16",
       "category": "library",
-      "name": "DataView.getFloat16",
+      "name": "DataView.prototype.getFloat16",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2025.float16.d.ts#L434"
     },
     {
       "id": "library/DataView.getFloat32",
       "category": "library",
-      "name": "DataView.getFloat32",
+      "name": "DataView.prototype.getFloat32",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1754"
     },
     {
       "id": "library/DataView.getFloat64",
       "category": "library",
-      "name": "DataView.getFloat64",
+      "name": "DataView.prototype.getFloat64",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1762"
     },
     {
       "id": "library/DataView.getInt16",
       "category": "library",
-      "name": "DataView.getInt16",
+      "name": "DataView.prototype.getInt16",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1777"
     },
     {
       "id": "library/DataView.getInt32",
       "category": "library",
-      "name": "DataView.getInt32",
+      "name": "DataView.prototype.getInt32",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1784"
     },
     {
       "id": "library/DataView.getInt8",
       "category": "library",
-      "name": "DataView.getInt8",
+      "name": "DataView.prototype.getInt8",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1769"
     },
     {
       "id": "library/DataView.getUint16",
       "category": "library",
-      "name": "DataView.getUint16",
+      "name": "DataView.prototype.getUint16",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1799"
     },
     {
       "id": "library/DataView.getUint32",
       "category": "library",
-      "name": "DataView.getUint32",
+      "name": "DataView.prototype.getUint32",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1807"
     },
     {
       "id": "library/DataView.getUint8",
       "category": "library",
-      "name": "DataView.getUint8",
+      "name": "DataView.prototype.getUint8",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1791"
     },
     {
       "id": "library/DataView.setBigInt64",
       "category": "library",
-      "name": "DataView.setBigInt64",
+      "name": "DataView.prototype.setBigInt64",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2020.bigint.d.ts#L748"
     },
     {
       "id": "library/DataView.setBigUint64",
       "category": "library",
-      "name": "DataView.setBigUint64",
+      "name": "DataView.prototype.setBigUint64",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2020.bigint.d.ts#L756"
     },
     {
       "id": "library/DataView.setFloat16",
       "category": "library",
-      "name": "DataView.setFloat16",
+      "name": "DataView.prototype.setFloat16",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2025.float16.d.ts#L442"
     },
     {
       "id": "library/DataView.setFloat32",
       "category": "library",
-      "name": "DataView.setFloat32",
+      "name": "DataView.prototype.setFloat32",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1815"
     },
     {
       "id": "library/DataView.setFloat64",
       "category": "library",
-      "name": "DataView.setFloat64",
+      "name": "DataView.prototype.setFloat64",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1823"
     },
     {
       "id": "library/DataView.setInt16",
       "category": "library",
-      "name": "DataView.setInt16",
+      "name": "DataView.prototype.setInt16",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1838"
     },
     {
       "id": "library/DataView.setInt32",
       "category": "library",
-      "name": "DataView.setInt32",
+      "name": "DataView.prototype.setInt32",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1846"
     },
     {
       "id": "library/DataView.setInt8",
       "category": "library",
-      "name": "DataView.setInt8",
+      "name": "DataView.prototype.setInt8",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1830"
     },
     {
       "id": "library/DataView.setUint16",
       "category": "library",
-      "name": "DataView.setUint16",
+      "name": "DataView.prototype.setUint16",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1861"
     },
     {
       "id": "library/DataView.setUint32",
       "category": "library",
-      "name": "DataView.setUint32",
+      "name": "DataView.prototype.setUint32",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1869"
     },
     {
       "id": "library/DataView.setUint8",
       "category": "library",
-      "name": "DataView.setUint8",
+      "name": "DataView.prototype.setUint8",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1853"
     },
     {
       "id": "library/DataViewConstructor.prototype",
       "category": "library",
-      "name": "DataViewConstructor.prototype",
+      "name": "DataView.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1872"
     },
     {
@@ -13382,243 +13467,249 @@
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.symbol.wellknown.d.ts#L131"
     },
     {
+      "id": "library/Date.constructor",
+      "name": "Date.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-date.prototype.constructor"
+    },
+    {
       "id": "library/Date.getDate",
       "category": "library",
-      "name": "Date.getDate",
+      "name": "Date.prototype.getDate",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L796"
     },
     {
       "id": "library/Date.getDay",
       "category": "library",
-      "name": "Date.getDay",
+      "name": "Date.prototype.getDay",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L800"
     },
     {
       "id": "library/Date.getFullYear",
       "category": "library",
-      "name": "Date.getFullYear",
+      "name": "Date.prototype.getFullYear",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L788"
     },
     {
       "id": "library/Date.getHours",
       "category": "library",
-      "name": "Date.getHours",
+      "name": "Date.prototype.getHours",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L804"
     },
     {
       "id": "library/Date.getMilliseconds",
       "category": "library",
-      "name": "Date.getMilliseconds",
+      "name": "Date.prototype.getMilliseconds",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L816"
     },
     {
       "id": "library/Date.getMinutes",
       "category": "library",
-      "name": "Date.getMinutes",
+      "name": "Date.prototype.getMinutes",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L808"
     },
     {
       "id": "library/Date.getMonth",
       "category": "library",
-      "name": "Date.getMonth",
+      "name": "Date.prototype.getMonth",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L792"
     },
     {
       "id": "library/Date.getSeconds",
       "category": "library",
-      "name": "Date.getSeconds",
+      "name": "Date.prototype.getSeconds",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L812"
     },
     {
       "id": "library/Date.getTime",
       "category": "library",
-      "name": "Date.getTime",
+      "name": "Date.prototype.getTime",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L786"
     },
     {
       "id": "library/Date.getTimezoneOffset",
       "category": "library",
-      "name": "Date.getTimezoneOffset",
+      "name": "Date.prototype.getTimezoneOffset",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L820"
     },
     {
       "id": "library/Date.getUTCDate",
       "category": "library",
-      "name": "Date.getUTCDate",
+      "name": "Date.prototype.getUTCDate",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L798"
     },
     {
       "id": "library/Date.getUTCDay",
       "category": "library",
-      "name": "Date.getUTCDay",
+      "name": "Date.prototype.getUTCDay",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L802"
     },
     {
       "id": "library/Date.getUTCFullYear",
       "category": "library",
-      "name": "Date.getUTCFullYear",
+      "name": "Date.prototype.getUTCFullYear",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L790"
     },
     {
       "id": "library/Date.getUTCHours",
       "category": "library",
-      "name": "Date.getUTCHours",
+      "name": "Date.prototype.getUTCHours",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L806"
     },
     {
       "id": "library/Date.getUTCMilliseconds",
       "category": "library",
-      "name": "Date.getUTCMilliseconds",
+      "name": "Date.prototype.getUTCMilliseconds",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L818"
     },
     {
       "id": "library/Date.getUTCMinutes",
       "category": "library",
-      "name": "Date.getUTCMinutes",
+      "name": "Date.prototype.getUTCMinutes",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L810"
     },
     {
       "id": "library/Date.getUTCMonth",
       "category": "library",
-      "name": "Date.getUTCMonth",
+      "name": "Date.prototype.getUTCMonth",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L794"
     },
     {
       "id": "library/Date.getUTCSeconds",
       "category": "library",
-      "name": "Date.getUTCSeconds",
+      "name": "Date.prototype.getUTCSeconds",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L814"
     },
     {
       "id": "library/Date.setDate",
       "category": "library",
-      "name": "Date.setDate",
+      "name": "Date.prototype.setDate",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L883"
     },
     {
       "id": "library/Date.setFullYear",
       "category": "library",
-      "name": "Date.setFullYear",
+      "name": "Date.prototype.setFullYear",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L907"
     },
     {
       "id": "library/Date.setHours",
       "category": "library",
-      "name": "Date.setHours",
+      "name": "Date.prototype.setHours",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L870"
     },
     {
       "id": "library/Date.setMilliseconds",
       "category": "library",
-      "name": "Date.setMilliseconds",
+      "name": "Date.prototype.setMilliseconds",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L830"
     },
     {
       "id": "library/Date.setMinutes",
       "category": "library",
-      "name": "Date.setMinutes",
+      "name": "Date.prototype.setMinutes",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L855"
     },
     {
       "id": "library/Date.setMonth",
       "category": "library",
-      "name": "Date.setMonth",
+      "name": "Date.prototype.setMonth",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L894"
     },
     {
       "id": "library/Date.setSeconds",
       "category": "library",
-      "name": "Date.setSeconds",
+      "name": "Date.prototype.setSeconds",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L842"
     },
     {
       "id": "library/Date.setTime",
       "category": "library",
-      "name": "Date.setTime",
+      "name": "Date.prototype.setTime",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L825"
     },
     {
       "id": "library/Date.setUTCDate",
       "category": "library",
-      "name": "Date.setUTCDate",
+      "name": "Date.prototype.setUTCDate",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L888"
     },
     {
       "id": "library/Date.setUTCFullYear",
       "category": "library",
-      "name": "Date.setUTCFullYear",
+      "name": "Date.prototype.setUTCFullYear",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L914"
     },
     {
       "id": "library/Date.setUTCHours",
       "category": "library",
-      "name": "Date.setUTCHours",
+      "name": "Date.prototype.setUTCHours",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L878"
     },
     {
       "id": "library/Date.setUTCMilliseconds",
       "category": "library",
-      "name": "Date.setUTCMilliseconds",
+      "name": "Date.prototype.setUTCMilliseconds",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L835"
     },
     {
       "id": "library/Date.setUTCMinutes",
       "category": "library",
-      "name": "Date.setUTCMinutes",
+      "name": "Date.prototype.setUTCMinutes",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L862"
     },
     {
       "id": "library/Date.setUTCMonth",
       "category": "library",
-      "name": "Date.setUTCMonth",
+      "name": "Date.prototype.setUTCMonth",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L900"
     },
     {
       "id": "library/Date.setUTCSeconds",
       "category": "library",
-      "name": "Date.setUTCSeconds",
+      "name": "Date.prototype.setUTCSeconds",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L848"
     },
     {
       "id": "library/Date.toDateString",
       "category": "library",
-      "name": "Date.toDateString",
+      "name": "Date.prototype.toDateString",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L774"
     },
     {
       "id": "library/Date.toISOString",
       "category": "library",
-      "name": "Date.toISOString",
+      "name": "Date.prototype.toISOString",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L918"
     },
     {
       "id": "library/Date.toJSON",
       "category": "library",
-      "name": "Date.toJSON",
+      "name": "Date.prototype.toJSON",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L920"
     },
     {
       "id": "library/Date.toLocaleDateString",
       "category": "library",
-      "name": "Date.toLocaleDateString",
+      "name": "Date.prototype.toLocaleDateString",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2020.date.d.ts#L32"
     },
     {
       "id": "library/Date.toLocaleString",
       "category": "library",
-      "name": "Date.toLocaleString",
+      "name": "Date.prototype.toLocaleString",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2020.date.d.ts#L25"
     },
     {
       "id": "library/Date.toLocaleTimeString",
       "category": "library",
-      "name": "Date.toLocaleTimeString",
+      "name": "Date.prototype.toLocaleTimeString",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2020.date.d.ts#L39"
     },
     {
       "id": "library/Date.toString",
       "category": "library",
-      "name": "Date.toString",
+      "name": "Date.prototype.toString",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L772"
     },
     {
@@ -13630,43 +13721,43 @@
     {
       "id": "library/Date.toTimeString",
       "category": "library",
-      "name": "Date.toTimeString",
+      "name": "Date.prototype.toTimeString",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L776"
     },
     {
       "id": "library/Date.toUTCString",
       "category": "library",
-      "name": "Date.toUTCString",
+      "name": "Date.prototype.toUTCString",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L916"
     },
     {
       "id": "library/Date.valueOf",
       "category": "library",
-      "name": "Date.valueOf",
+      "name": "Date.prototype.valueOf",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L784"
     },
     {
       "id": "library/DateConstructor.now",
       "category": "library",
-      "name": "DateConstructor.now",
+      "name": "Date.now",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L956"
     },
     {
       "id": "library/DateConstructor.parse",
       "category": "library",
-      "name": "DateConstructor.parse",
+      "name": "Date.parse",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L943"
     },
     {
       "id": "library/DateConstructor.prototype",
       "category": "library",
-      "name": "DateConstructor.prototype",
+      "name": "Date.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L938"
     },
     {
       "id": "library/DateConstructor.UTC",
       "category": "library",
-      "name": "DateConstructor.UTC",
+      "name": "Date.UTC",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2017.date.d.ts#L28"
     },
     {
@@ -17234,15 +17325,21 @@
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2022.error.d.ts#L24"
     },
     {
+      "id": "library/Error.constructor",
+      "name": "Error.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-error.prototype.constructor"
+    },
+    {
       "id": "library/Error.message",
       "category": "library",
-      "name": "Error.message",
+      "name": "Error.prototype.message",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1075"
     },
     {
       "id": "library/Error.name",
       "category": "library",
-      "name": "Error.name",
+      "name": "Error.prototype.name",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1074"
     },
     {
@@ -17250,6 +17347,12 @@
       "category": "library",
       "name": "Error.stack",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1076"
+    },
+    {
+      "id": "library/Error.toString",
+      "name": "Error.prototype.toString",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-error.prototype.tostring"
     },
     {
       "id": "library/ErrorConstructor.isError",
@@ -17260,7 +17363,7 @@
     {
       "id": "library/ErrorConstructor.prototype",
       "category": "library",
-      "name": "ErrorConstructor.prototype",
+      "name": "Error.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1082"
     },
     {
@@ -18566,21 +18669,27 @@
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2021.weakref.d.ts#L44"
     },
     {
+      "id": "library/FinalizationRegistry.constructor",
+      "name": "FinalizationRegistry.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-finalization-registry.prototype.constructor"
+    },
+    {
       "id": "library/FinalizationRegistry.register",
       "category": "library",
-      "name": "FinalizationRegistry.register",
+      "name": "FinalizationRegistry.prototype.register",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2021.weakref.d.ts#L55"
     },
     {
       "id": "library/FinalizationRegistry.unregister",
       "category": "library",
-      "name": "FinalizationRegistry.unregister",
+      "name": "FinalizationRegistry.prototype.unregister",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2021.weakref.d.ts#L63"
     },
     {
       "id": "library/FinalizationRegistryConstructor.prototype",
       "category": "library",
-      "name": "FinalizationRegistryConstructor.prototype",
+      "name": "FinalizationRegistry.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2021.weakref.d.ts#L67"
     },
     {
@@ -19852,7 +19961,7 @@
     {
       "id": "library/Function.apply",
       "category": "library",
-      "name": "Function.apply",
+      "name": "Function.prototype.apply",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L279"
     },
     {
@@ -19864,13 +19973,13 @@
     {
       "id": "library/Function.bind",
       "category": "library",
-      "name": "Function.bind",
+      "name": "Function.prototype.bind",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L294"
     },
     {
       "id": "library/Function.call",
       "category": "library",
-      "name": "Function.call",
+      "name": "Function.prototype.call",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L286"
     },
     {
@@ -19878,6 +19987,12 @@
       "category": "library",
       "name": "Function.caller",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L304"
+    },
+    {
+      "id": "library/Function.constructor",
+      "name": "Function.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-function.prototype.constructor"
     },
     {
       "id": "library/Function.length",
@@ -19900,13 +20015,13 @@
     {
       "id": "library/Function.toString",
       "category": "library",
-      "name": "Function.toString",
+      "name": "Function.prototype.toString",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L297"
     },
     {
       "id": "library/FunctionConstructor.prototype",
       "category": "library",
-      "name": "FunctionConstructor.prototype",
+      "name": "Function.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L314"
     },
     {
@@ -20138,6 +20253,12 @@
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.symbol.wellknown.d.ts#L166"
     },
     {
+      "id": "library/GeneratorFunction.constructor",
+      "name": "GeneratorFunction.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-generatorfunction.prototype.constructor"
+    },
+    {
       "id": "library/GeneratorFunction.length",
       "category": "library",
       "name": "GeneratorFunction.length",
@@ -20152,7 +20273,7 @@
     {
       "id": "library/GeneratorFunction.prototype",
       "category": "library",
-      "name": "GeneratorFunction.prototype",
+      "name": "GeneratorFunction.prototype.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.generator.d.ts#L49"
     },
     {
@@ -20170,7 +20291,7 @@
     {
       "id": "library/GeneratorFunctionConstructor.prototype",
       "category": "library",
-      "name": "GeneratorFunctionConstructor.prototype",
+      "name": "GeneratorFunction.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.generator.d.ts#L74"
     },
     {
@@ -20398,13 +20519,13 @@
     {
       "id": "library/global.Iterator",
       "category": "library",
-      "name": "global.Iterator",
+      "name": "Iterator",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2025.iterator.d.ts#L145"
     },
     {
       "id": "library/global.IteratorConstructor.from",
       "category": "library",
-      "name": "global.IteratorConstructor.from",
+      "name": "Iterator.from",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2025.iterator.d.ts#L142"
     },
     {
@@ -20422,67 +20543,67 @@
     {
       "id": "library/global.IteratorObject.drop",
       "category": "library",
-      "name": "global.IteratorObject.drop",
+      "name": "Iterator.prototype.drop",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2025.iterator.d.ts#L72"
     },
     {
       "id": "library/global.IteratorObject.every",
       "category": "library",
-      "name": "global.IteratorObject.every",
+      "name": "Iterator.prototype.every",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2025.iterator.d.ts#L120"
     },
     {
       "id": "library/global.IteratorObject.filter",
       "category": "library",
-      "name": "global.IteratorObject.filter",
+      "name": "Iterator.prototype.filter",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2025.iterator.d.ts#L60"
     },
     {
       "id": "library/global.IteratorObject.find",
       "category": "library",
-      "name": "global.IteratorObject.find",
+      "name": "Iterator.prototype.find",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2025.iterator.d.ts#L130"
     },
     {
       "id": "library/global.IteratorObject.flatMap",
       "category": "library",
-      "name": "global.IteratorObject.flatMap",
+      "name": "Iterator.prototype.flatMap",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2025.iterator.d.ts#L78"
     },
     {
       "id": "library/global.IteratorObject.forEach",
       "category": "library",
-      "name": "global.IteratorObject.forEach",
+      "name": "Iterator.prototype.forEach",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2025.iterator.d.ts#L104"
     },
     {
       "id": "library/global.IteratorObject.map",
       "category": "library",
-      "name": "global.IteratorObject.map",
+      "name": "Iterator.prototype.map",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2025.iterator.d.ts#L48"
     },
     {
       "id": "library/global.IteratorObject.reduce",
       "category": "library",
-      "name": "global.IteratorObject.reduce",
+      "name": "Iterator.prototype.reduce",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2025.iterator.d.ts#L93"
     },
     {
       "id": "library/global.IteratorObject.some",
       "category": "library",
-      "name": "global.IteratorObject.some",
+      "name": "Iterator.prototype.some",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2025.iterator.d.ts#L112"
     },
     {
       "id": "library/global.IteratorObject.take",
       "category": "library",
-      "name": "global.IteratorObject.take",
+      "name": "Iterator.prototype.take",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2025.iterator.d.ts#L66"
     },
     {
       "id": "library/global.IteratorObject.toArray",
       "category": "library",
-      "name": "global.IteratorObject.toArray",
+      "name": "Iterator.prototype.toArray",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2025.iterator.d.ts#L98"
     },
     {
@@ -21738,6 +21859,12 @@
       "category": "Web APIs",
       "name": "GlobalEventHandlersEventMap.wheel",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.dom.d.ts#L16759"
+    },
+    {
+      "id": "library/globalThis",
+      "name": "globalThis",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-globalthis"
     },
     {
       "id": "library/GPU",
@@ -33374,6 +33501,12 @@
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.dom.d.ts#L1344"
     },
     {
+      "id": "library/Intl",
+      "category": "library",
+      "name": "Intl",
+      "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.esnext.intl.d.ts#L19"
+    },
+    {
       "id": "library/Intl.Collator",
       "category": "library",
       "name": "Intl.Collator",
@@ -35372,10 +35505,22 @@
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.iterable.d.ts#L54"
     },
     {
+      "id": "library/Iterator.constructor",
+      "name": "Iterator.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-set-iterator.prototype.constructor"
+    },
+    {
       "id": "library/Iterator.next",
       "category": "library",
       "name": "Iterator.next",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.iterable.d.ts#L41"
+    },
+    {
+      "id": "library/Iterator.prototype",
+      "name": "Iterator.prototype",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-iterator.prototype"
     },
     {
       "id": "library/Iterator.return",
@@ -36136,31 +36281,37 @@
     {
       "id": "library/Map.clear",
       "category": "library",
-      "name": "Map.clear",
+      "name": "Map.prototype.clear",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.collection.d.ts#L21"
+    },
+    {
+      "id": "library/Map.constructor",
+      "name": "Map.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-map.prototype.constructor"
     },
     {
       "id": "library/Map.delete",
       "category": "library",
-      "name": "Map.delete",
+      "name": "Map.prototype.delete",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.collection.d.ts#L25"
     },
     {
       "id": "library/Map.entries",
       "category": "library",
-      "name": "Map.entries",
+      "name": "Map.prototype.entries",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.iterable.d.ts#L146"
     },
     {
       "id": "library/Map.forEach",
       "category": "library",
-      "name": "Map.forEach",
+      "name": "Map.prototype.forEach",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.collection.d.ts#L29"
     },
     {
       "id": "library/Map.get",
       "category": "library",
-      "name": "Map.get",
+      "name": "Map.prototype.get",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.collection.d.ts#L34"
     },
     {
@@ -36178,31 +36329,31 @@
     {
       "id": "library/Map.has",
       "category": "library",
-      "name": "Map.has",
+      "name": "Map.prototype.has",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.collection.d.ts#L38"
     },
     {
       "id": "library/Map.keys",
       "category": "library",
-      "name": "Map.keys",
+      "name": "Map.prototype.keys",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.iterable.d.ts#L151"
     },
     {
       "id": "library/Map.set",
       "category": "library",
-      "name": "Map.set",
+      "name": "Map.prototype.set",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.collection.d.ts#L42"
     },
     {
       "id": "library/Map.size",
       "category": "library",
-      "name": "Map.size",
+      "name": "Map.prototype.size",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.collection.d.ts#L46"
     },
     {
       "id": "library/Map.values",
       "category": "library",
-      "name": "Map.values",
+      "name": "Map.prototype.values",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.iterable.d.ts#L156"
     },
     {
@@ -36214,13 +36365,13 @@
     {
       "id": "library/MapConstructor.groupBy",
       "category": "library",
-      "name": "MapConstructor.groupBy",
+      "name": "Map.groupBy",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2024.collection.d.ts#L23"
     },
     {
       "id": "library/MapConstructor.prototype",
       "category": "library",
-      "name": "MapConstructor.prototype",
+      "name": "Map.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.collection.d.ts#L52"
     },
     {
@@ -41528,129 +41679,135 @@
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L617"
     },
     {
+      "id": "library/Number.constructor",
+      "name": "Number.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-number.prototype.constructor"
+    },
+    {
       "id": "library/Number.toExponential",
       "category": "library",
-      "name": "Number.toExponential",
+      "name": "Number.prototype.toExponential",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L574"
     },
     {
       "id": "library/Number.toFixed",
       "category": "library",
-      "name": "Number.toFixed",
+      "name": "Number.prototype.toFixed",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L568"
     },
     {
       "id": "library/Number.toLocaleString",
       "category": "library",
-      "name": "Number.toLocaleString",
+      "name": "Number.prototype.toLocaleString",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2020.number.d.ts#L25"
     },
     {
       "id": "library/Number.toPrecision",
       "category": "library",
-      "name": "Number.toPrecision",
+      "name": "Number.prototype.toPrecision",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L580"
     },
     {
       "id": "library/Number.toString",
       "category": "library",
-      "name": "Number.toString",
+      "name": "Number.prototype.toString",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L562"
     },
     {
       "id": "library/Number.valueOf",
       "category": "library",
-      "name": "Number.valueOf",
+      "name": "Number.prototype.valueOf",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L583"
     },
     {
       "id": "library/NumberConstructor.EPSILON",
       "category": "library",
-      "name": "NumberConstructor.EPSILON",
+      "name": "Number.EPSILON",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L217"
     },
     {
       "id": "library/NumberConstructor.isFinite",
       "category": "library",
-      "name": "NumberConstructor.isFinite",
+      "name": "Number.isFinite",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L225"
     },
     {
       "id": "library/NumberConstructor.isInteger",
       "category": "library",
-      "name": "NumberConstructor.isInteger",
+      "name": "Number.isInteger",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L231"
     },
     {
       "id": "library/NumberConstructor.isNaN",
       "category": "library",
-      "name": "NumberConstructor.isNaN",
+      "name": "Number.isNaN",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L239"
     },
     {
       "id": "library/NumberConstructor.isSafeInteger",
       "category": "library",
-      "name": "NumberConstructor.isSafeInteger",
+      "name": "Number.isSafeInteger",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L245"
     },
     {
       "id": "library/NumberConstructor.MAX_SAFE_INTEGER",
       "category": "library",
-      "name": "NumberConstructor.MAX_SAFE_INTEGER",
+      "name": "Number.MAX_SAFE_INTEGER",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L252"
     },
     {
       "id": "library/NumberConstructor.MAX_VALUE",
       "category": "library",
-      "name": "NumberConstructor.MAX_VALUE",
+      "name": "Number.MAX_VALUE",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L592"
     },
     {
       "id": "library/NumberConstructor.MIN_SAFE_INTEGER",
       "category": "library",
-      "name": "NumberConstructor.MIN_SAFE_INTEGER",
+      "name": "Number.MIN_SAFE_INTEGER",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L259"
     },
     {
       "id": "library/NumberConstructor.MIN_VALUE",
       "category": "library",
-      "name": "NumberConstructor.MIN_VALUE",
+      "name": "Number.MIN_VALUE",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L595"
     },
     {
       "id": "library/NumberConstructor.NaN",
       "category": "library",
-      "name": "NumberConstructor.NaN",
+      "name": "Number.NaN",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L601"
     },
     {
       "id": "library/NumberConstructor.NEGATIVE_INFINITY",
       "category": "library",
-      "name": "NumberConstructor.NEGATIVE_INFINITY",
+      "name": "Number.NEGATIVE_INFINITY",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L607"
     },
     {
       "id": "library/NumberConstructor.parseFloat",
       "category": "library",
-      "name": "NumberConstructor.parseFloat",
+      "name": "Number.parseFloat",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L265"
     },
     {
       "id": "library/NumberConstructor.parseInt",
       "category": "library",
-      "name": "NumberConstructor.parseInt",
+      "name": "Number.parseInt",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L274"
     },
     {
       "id": "library/NumberConstructor.POSITIVE_INFINITY",
       "category": "library",
-      "name": "NumberConstructor.POSITIVE_INFINITY",
+      "name": "Number.POSITIVE_INFINITY",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L613"
     },
     {
       "id": "library/NumberConstructor.prototype",
       "category": "library",
-      "name": "NumberConstructor.prototype",
+      "name": "Number.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L589"
     },
     {
@@ -41660,189 +41817,219 @@
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L268"
     },
     {
+      "id": "library/Object.__defineGetter__",
+      "name": "Object.prototype.__defineGetter__",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-object.prototype.__defineGetter__"
+    },
+    {
+      "id": "library/Object.__defineSetter__",
+      "name": "Object.prototype.__defineSetter__",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-object.prototype.__defineSetter__"
+    },
+    {
+      "id": "library/Object.__lookupGetter__",
+      "name": "Object.prototype.__lookupGetter__",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-object.prototype.__lookupGetter__"
+    },
+    {
+      "id": "library/Object.__lookupSetter__",
+      "name": "Object.prototype.__lookupSetter__",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-object.prototype.__lookupSetter__"
+    },
+    {
+      "id": "library/Object.__proto__",
+      "name": "Object.prototype.__proto__",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-set-object.prototype.__proto__"
+    },
+    {
       "id": "library/Object.constructor",
       "category": "library",
-      "name": "Object.constructor",
+      "name": "Object.prototype.constructor",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L123"
     },
     {
       "id": "library/Object.hasOwnProperty",
       "category": "library",
-      "name": "Object.hasOwnProperty",
+      "name": "Object.prototype.hasOwnProperty",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L138"
     },
     {
       "id": "library/Object.isPrototypeOf",
       "category": "library",
-      "name": "Object.isPrototypeOf",
+      "name": "Object.prototype.isPrototypeOf",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L144"
     },
     {
       "id": "library/Object.propertyIsEnumerable",
       "category": "library",
-      "name": "Object.propertyIsEnumerable",
+      "name": "Object.prototype.propertyIsEnumerable",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L150"
     },
     {
       "id": "library/Object.toLocaleString",
       "category": "library",
-      "name": "Object.toLocaleString",
+      "name": "Object.prototype.toLocaleString",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L129"
     },
     {
       "id": "library/Object.toString",
       "category": "library",
-      "name": "Object.toString",
+      "name": "Object.prototype.toString",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L126"
     },
     {
       "id": "library/Object.valueOf",
       "category": "library",
-      "name": "Object.valueOf",
+      "name": "Object.prototype.valueOf",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L132"
     },
     {
       "id": "library/ObjectConstructor.assign",
       "category": "library",
-      "name": "ObjectConstructor.assign",
+      "name": "Object.assign",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L311"
     },
     {
       "id": "library/ObjectConstructor.create",
       "category": "library",
-      "name": "ObjectConstructor.create",
+      "name": "Object.create",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L193"
     },
     {
       "id": "library/ObjectConstructor.defineProperties",
       "category": "library",
-      "name": "ObjectConstructor.defineProperties",
+      "name": "Object.defineProperties",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L208"
     },
     {
       "id": "library/ObjectConstructor.defineProperty",
       "category": "library",
-      "name": "ObjectConstructor.defineProperty",
+      "name": "Object.defineProperty",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L201"
     },
     {
       "id": "library/ObjectConstructor.entries",
       "category": "library",
-      "name": "ObjectConstructor.entries",
+      "name": "Object.entries",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2017.object.d.ts#L40"
     },
     {
       "id": "library/ObjectConstructor.freeze",
       "category": "library",
-      "name": "ObjectConstructor.freeze",
+      "name": "Object.freeze",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L232"
     },
     {
       "id": "library/ObjectConstructor.fromEntries",
       "category": "library",
-      "name": "ObjectConstructor.fromEntries",
+      "name": "Object.fromEntries",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2019.object.d.ts#L30"
     },
     {
       "id": "library/ObjectConstructor.getOwnPropertyDescriptor",
       "category": "library",
-      "name": "ObjectConstructor.getOwnPropertyDescriptor",
+      "name": "Object.getOwnPropertyDescriptor",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L173"
     },
     {
       "id": "library/ObjectConstructor.getOwnPropertyDescriptors",
       "category": "library",
-      "name": "ObjectConstructor.getOwnPropertyDescriptors",
+      "name": "Object.getOwnPropertyDescriptors",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2017.object.d.ts#L46"
     },
     {
       "id": "library/ObjectConstructor.getOwnPropertyNames",
       "category": "library",
-      "name": "ObjectConstructor.getOwnPropertyNames",
+      "name": "Object.getOwnPropertyNames",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L180"
     },
     {
       "id": "library/ObjectConstructor.getOwnPropertySymbols",
       "category": "library",
-      "name": "ObjectConstructor.getOwnPropertySymbols",
+      "name": "Object.getOwnPropertySymbols",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L317"
     },
     {
       "id": "library/ObjectConstructor.getPrototypeOf",
       "category": "library",
-      "name": "ObjectConstructor.getPrototypeOf",
+      "name": "Object.getPrototypeOf",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L165"
     },
     {
       "id": "library/ObjectConstructor.groupBy",
       "category": "library",
-      "name": "ObjectConstructor.groupBy",
+      "name": "Object.groupBy",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2024.object.d.ts#L23"
     },
     {
       "id": "library/ObjectConstructor.hasOwn",
       "category": "library",
-      "name": "ObjectConstructor.hasOwn",
+      "name": "Object.hasOwn",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2022.object.d.ts#L23"
     },
     {
       "id": "library/ObjectConstructor.is",
       "category": "library",
-      "name": "ObjectConstructor.is",
+      "name": "Object.is",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L330"
     },
     {
       "id": "library/ObjectConstructor.isExtensible",
       "category": "library",
-      "name": "ObjectConstructor.isExtensible",
+      "name": "Object.isExtensible",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L256"
     },
     {
       "id": "library/ObjectConstructor.isFrozen",
       "category": "library",
-      "name": "ObjectConstructor.isFrozen",
+      "name": "Object.isFrozen",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L250"
     },
     {
       "id": "library/ObjectConstructor.isSealed",
       "category": "library",
-      "name": "ObjectConstructor.isSealed",
+      "name": "Object.isSealed",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L244"
     },
     {
       "id": "library/ObjectConstructor.keys",
       "category": "library",
-      "name": "ObjectConstructor.keys",
+      "name": "Object.keys",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L323"
     },
     {
       "id": "library/ObjectConstructor.preventExtensions",
       "category": "library",
-      "name": "ObjectConstructor.preventExtensions",
+      "name": "Object.preventExtensions",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L238"
     },
     {
       "id": "library/ObjectConstructor.prototype",
       "category": "library",
-      "name": "ObjectConstructor.prototype",
+      "name": "Object.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L159"
     },
     {
       "id": "library/ObjectConstructor.seal",
       "category": "library",
-      "name": "ObjectConstructor.seal",
+      "name": "Object.seal",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L214"
     },
     {
       "id": "library/ObjectConstructor.setPrototypeOf",
       "category": "library",
-      "name": "ObjectConstructor.setPrototypeOf",
+      "name": "Object.setPrototypeOf",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L337"
     },
     {
       "id": "library/ObjectConstructor.values",
       "category": "library",
-      "name": "ObjectConstructor.values",
+      "name": "Object.values",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2017.object.d.ts#L28"
     },
     {
@@ -45634,19 +45821,25 @@
     {
       "id": "library/Promise.catch",
       "category": "library",
-      "name": "Promise.catch",
+      "name": "Promise.prototype.catch",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1562"
+    },
+    {
+      "id": "library/Promise.constructor",
+      "name": "Promise.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-promise.prototype.constructor"
     },
     {
       "id": "library/Promise.finally",
       "category": "library",
-      "name": "Promise.finally",
+      "name": "Promise.prototype.finally",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2018.promise.d.ts#L27"
     },
     {
       "id": "library/Promise.then",
       "category": "library",
-      "name": "Promise.then",
+      "name": "Promise.prototype.then",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1555"
     },
     {
@@ -45658,55 +45851,55 @@
     {
       "id": "library/PromiseConstructor.all",
       "category": "library",
-      "name": "PromiseConstructor.all",
+      "name": "Promise.all",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.promise.d.ts#L37"
     },
     {
       "id": "library/PromiseConstructor.allSettled",
       "category": "library",
-      "name": "PromiseConstructor.allSettled",
+      "name": "Promise.allSettled",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2020.promise.d.ts#L44"
     },
     {
       "id": "library/PromiseConstructor.any",
       "category": "library",
-      "name": "PromiseConstructor.any",
+      "name": "Promise.any",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2021.promise.d.ts#L45"
     },
     {
       "id": "library/PromiseConstructor.prototype",
       "category": "library",
-      "name": "PromiseConstructor.prototype",
+      "name": "Promise.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.promise.d.ts#L21"
     },
     {
       "id": "library/PromiseConstructor.race",
       "category": "library",
-      "name": "PromiseConstructor.race",
+      "name": "Promise.race",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.promise.d.ts#L48"
     },
     {
       "id": "library/PromiseConstructor.reject",
       "category": "library",
-      "name": "PromiseConstructor.reject",
+      "name": "Promise.reject",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.promise.d.ts#L58"
     },
     {
       "id": "library/PromiseConstructor.resolve",
       "category": "library",
-      "name": "PromiseConstructor.resolve",
+      "name": "Promise.resolve",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.promise.d.ts#L76"
     },
     {
       "id": "library/PromiseConstructor.try",
       "category": "library",
-      "name": "PromiseConstructor.try",
+      "name": "Promise.try",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2025.promise.d.ts#L31"
     },
     {
       "id": "library/PromiseConstructor.withResolvers",
       "category": "library",
-      "name": "PromiseConstructor.withResolvers",
+      "name": "Promise.withResolvers",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2024.promise.d.ts#L32"
     },
     {
@@ -45886,7 +46079,7 @@
     {
       "id": "library/ProxyConstructor.revocable",
       "category": "library",
-      "name": "ProxyConstructor.revocable",
+      "name": "Proxy.revocable",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.proxy.d.ts#L115"
     },
     {
@@ -47366,6 +47559,12 @@
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1115"
     },
     {
+      "id": "library/Reflect",
+      "category": "library",
+      "name": "Reflect",
+      "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.reflect.d.ts#L17"
+    },
+    {
       "id": "library/Reflect.apply",
       "category": "library",
       "name": "Reflect.apply",
@@ -47486,39 +47685,45 @@
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1020"
     },
     {
+      "id": "library/RegExp.constructor",
+      "name": "RegExp.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-regexp.prototype.constructor"
+    },
+    {
       "id": "library/RegExp.dotAll",
       "category": "library",
-      "name": "RegExp.dotAll",
+      "name": "RegExp.prototype.dotAll",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2018.regexp.d.ts#L34"
     },
     {
       "id": "library/RegExp.exec",
       "category": "library",
-      "name": "RegExp.exec",
+      "name": "RegExp.prototype.exec",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L996"
     },
     {
       "id": "library/RegExp.flags",
       "category": "library",
-      "name": "RegExp.flags",
+      "name": "RegExp.prototype.flags",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L380"
     },
     {
       "id": "library/RegExp.global",
       "category": "library",
-      "name": "RegExp.global",
+      "name": "RegExp.prototype.global",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1008"
     },
     {
       "id": "library/RegExp.hasIndices",
       "category": "library",
-      "name": "RegExp.hasIndices",
+      "name": "RegExp.prototype.hasIndices",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2022.regexp.d.ts#L36"
     },
     {
       "id": "library/RegExp.ignoreCase",
       "category": "library",
-      "name": "RegExp.ignoreCase",
+      "name": "RegExp.prototype.ignoreCase",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1011"
     },
     {
@@ -47530,37 +47735,43 @@
     {
       "id": "library/RegExp.multiline",
       "category": "library",
-      "name": "RegExp.multiline",
+      "name": "RegExp.prototype.multiline",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1014"
     },
     {
       "id": "library/RegExp.source",
       "category": "library",
-      "name": "RegExp.source",
+      "name": "RegExp.prototype.source",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1005"
     },
     {
       "id": "library/RegExp.sticky",
       "category": "library",
-      "name": "RegExp.sticky",
+      "name": "RegExp.prototype.sticky",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L386"
     },
     {
       "id": "library/RegExp.test",
       "category": "library",
-      "name": "RegExp.test",
+      "name": "RegExp.prototype.test",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1002"
+    },
+    {
+      "id": "library/RegExp.toString",
+      "name": "RegExp.prototype.toString",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-regexp.prototype.tostring"
     },
     {
       "id": "library/RegExp.unicode",
       "category": "library",
-      "name": "RegExp.unicode",
+      "name": "RegExp.prototype.unicode",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L392"
     },
     {
       "id": "library/RegExp.unicodeSets",
       "category": "library",
-      "name": "RegExp.unicodeSets",
+      "name": "RegExp.prototype.unicodeSets",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2024.regexp.d.ts#L22"
     },
     {
@@ -47656,7 +47867,7 @@
     {
       "id": "library/RegExpConstructor.escape",
       "category": "library",
-      "name": "RegExpConstructor.escape",
+      "name": "RegExp.escape",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2025.regexp.d.ts#L29"
     },
     {
@@ -47686,7 +47897,7 @@
     {
       "id": "library/RegExpConstructor.prototype",
       "category": "library",
-      "name": "RegExpConstructor.prototype",
+      "name": "RegExp.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L1028"
     },
     {
@@ -52264,97 +52475,103 @@
     {
       "id": "library/Set.add",
       "category": "library",
-      "name": "Set.add",
+      "name": "Set.prototype.add",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.collection.d.ts#L94"
     },
     {
       "id": "library/Set.clear",
       "category": "library",
-      "name": "Set.clear",
+      "name": "Set.prototype.clear",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.collection.d.ts#L98"
+    },
+    {
+      "id": "library/Set.constructor",
+      "name": "Set.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-set.prototype.constructor"
     },
     {
       "id": "library/Set.delete",
       "category": "library",
-      "name": "Set.delete",
+      "name": "Set.prototype.delete",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.collection.d.ts#L103"
     },
     {
       "id": "library/Set.difference",
       "category": "library",
-      "name": "Set.difference",
+      "name": "Set.prototype.difference",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2025.collection.d.ts#L46"
     },
     {
       "id": "library/Set.entries",
       "category": "library",
-      "name": "Set.entries",
+      "name": "Set.prototype.entries",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.iterable.d.ts#L201"
     },
     {
       "id": "library/Set.forEach",
       "category": "library",
-      "name": "Set.forEach",
+      "name": "Set.prototype.forEach",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.collection.d.ts#L107"
     },
     {
       "id": "library/Set.has",
       "category": "library",
-      "name": "Set.has",
+      "name": "Set.prototype.has",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.collection.d.ts#L111"
     },
     {
       "id": "library/Set.intersection",
       "category": "library",
-      "name": "Set.intersection",
+      "name": "Set.prototype.intersection",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2025.collection.d.ts#L42"
     },
     {
       "id": "library/Set.isDisjointFrom",
       "category": "library",
-      "name": "Set.isDisjointFrom",
+      "name": "Set.prototype.isDisjointFrom",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2025.collection.d.ts#L62"
     },
     {
       "id": "library/Set.isSubsetOf",
       "category": "library",
-      "name": "Set.isSubsetOf",
+      "name": "Set.prototype.isSubsetOf",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2025.collection.d.ts#L54"
     },
     {
       "id": "library/Set.isSupersetOf",
       "category": "library",
-      "name": "Set.isSupersetOf",
+      "name": "Set.prototype.isSupersetOf",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2025.collection.d.ts#L58"
     },
     {
       "id": "library/Set.keys",
       "category": "library",
-      "name": "Set.keys",
+      "name": "Set.prototype.keys",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.iterable.d.ts#L206"
     },
     {
       "id": "library/Set.size",
       "category": "library",
-      "name": "Set.size",
+      "name": "Set.prototype.size",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.collection.d.ts#L115"
     },
     {
       "id": "library/Set.symmetricDifference",
       "category": "library",
-      "name": "Set.symmetricDifference",
+      "name": "Set.prototype.symmetricDifference",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2025.collection.d.ts#L50"
     },
     {
       "id": "library/Set.union",
       "category": "library",
-      "name": "Set.union",
+      "name": "Set.prototype.union",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2025.collection.d.ts#L38"
     },
     {
       "id": "library/Set.values",
       "category": "library",
-      "name": "Set.values",
+      "name": "Set.prototype.values",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.iterable.d.ts#L211"
     },
     {
@@ -52366,7 +52583,7 @@
     {
       "id": "library/SetConstructor.prototype",
       "category": "library",
-      "name": "SetConstructor.prototype",
+      "name": "Set.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.collection.d.ts#L120"
     },
     {
@@ -52528,31 +52745,37 @@
     {
       "id": "library/SharedArrayBuffer.byteLength",
       "category": "library",
-      "name": "SharedArrayBuffer.byteLength",
+      "name": "SharedArrayBuffer.prototype.byteLength",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2017.sharedmemory.d.ts#L24"
+    },
+    {
+      "id": "library/SharedArrayBuffer.constructor",
+      "name": "SharedArrayBuffer.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-sharedarraybuffer.prototype.constructor"
     },
     {
       "id": "library/SharedArrayBuffer.grow",
       "category": "library",
-      "name": "SharedArrayBuffer.grow",
+      "name": "SharedArrayBuffer.prototype.grow",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2024.sharedmemory.d.ts#L61"
     },
     {
       "id": "library/SharedArrayBuffer.growable",
       "category": "library",
-      "name": "SharedArrayBuffer.growable",
+      "name": "SharedArrayBuffer.prototype.growable",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2024.sharedmemory.d.ts#L47"
     },
     {
       "id": "library/SharedArrayBuffer.maxByteLength",
       "category": "library",
-      "name": "SharedArrayBuffer.maxByteLength",
+      "name": "SharedArrayBuffer.prototype.maxByteLength",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2024.sharedmemory.d.ts#L54"
     },
     {
       "id": "library/SharedArrayBuffer.slice",
       "category": "library",
-      "name": "SharedArrayBuffer.slice",
+      "name": "SharedArrayBuffer.prototype.slice",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2017.sharedmemory.d.ts#L29"
     },
     {
@@ -52564,7 +52787,7 @@
     {
       "id": "library/SharedArrayBufferConstructor.prototype",
       "category": "library",
-      "name": "SharedArrayBufferConstructor.prototype",
+      "name": "SharedArrayBuffer.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2017.sharedmemory.d.ts#L34"
     },
     {
@@ -53680,7 +53903,7 @@
     {
       "id": "library/String.at",
       "category": "library",
-      "name": "String.at",
+      "name": "String.prototype.at",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2022.string.d.ts#L22"
     },
     {
@@ -53704,31 +53927,37 @@
     {
       "id": "library/String.charAt",
       "category": "library",
-      "name": "String.charAt",
+      "name": "String.prototype.charAt",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L416"
     },
     {
       "id": "library/String.charCodeAt",
       "category": "library",
-      "name": "String.charCodeAt",
+      "name": "String.prototype.charCodeAt",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L422"
     },
     {
       "id": "library/String.codePointAt",
       "category": "library",
-      "name": "String.codePointAt",
+      "name": "String.prototype.codePointAt",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L408"
     },
     {
       "id": "library/String.concat",
       "category": "library",
-      "name": "String.concat",
+      "name": "String.prototype.concat",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L428"
+    },
+    {
+      "id": "library/String.constructor",
+      "name": "String.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-string.prototype.constructor"
     },
     {
       "id": "library/String.endsWith",
       "category": "library",
-      "name": "String.endsWith",
+      "name": "String.prototype.endsWith",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L424"
     },
     {
@@ -53752,19 +53981,19 @@
     {
       "id": "library/String.includes",
       "category": "library",
-      "name": "String.includes",
+      "name": "String.prototype.includes",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L417"
     },
     {
       "id": "library/String.indexOf",
       "category": "library",
-      "name": "String.indexOf",
+      "name": "String.prototype.indexOf",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L435"
     },
     {
       "id": "library/String.isWellFormed",
       "category": "library",
-      "name": "String.isWellFormed",
+      "name": "String.prototype.isWellFormed",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2024.string.d.ts#L21"
     },
     {
@@ -53776,7 +54005,7 @@
     {
       "id": "library/String.lastIndexOf",
       "category": "library",
-      "name": "String.lastIndexOf",
+      "name": "String.prototype.lastIndexOf",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L442"
     },
     {
@@ -53794,67 +54023,67 @@
     {
       "id": "library/String.localeCompare",
       "category": "library",
-      "name": "String.localeCompare",
+      "name": "String.prototype.localeCompare",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2020.string.d.ts#L41"
     },
     {
       "id": "library/String.match",
       "category": "library",
-      "name": "String.match",
+      "name": "String.prototype.match",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.symbol.wellknown.d.ts#L239"
     },
     {
       "id": "library/String.matchAll",
       "category": "library",
-      "name": "String.matchAll",
+      "name": "String.prototype.matchAll",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2020.string.d.ts#L27"
     },
     {
       "id": "library/String.normalize",
       "category": "library",
-      "name": "String.normalize",
+      "name": "String.prototype.normalize",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L440"
     },
     {
       "id": "library/String.padEnd",
       "category": "library",
-      "name": "String.padEnd",
+      "name": "String.prototype.padEnd",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2017.string.d.ts#L46"
     },
     {
       "id": "library/String.padStart",
       "category": "library",
-      "name": "String.padStart",
+      "name": "String.prototype.padStart",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2017.string.d.ts#L31"
     },
     {
       "id": "library/String.repeat",
       "category": "library",
-      "name": "String.repeat",
+      "name": "String.prototype.repeat",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L447"
     },
     {
       "id": "library/String.replace",
       "category": "library",
-      "name": "String.replace",
+      "name": "String.prototype.replace",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.symbol.wellknown.d.ts#L253"
     },
     {
       "id": "library/String.replaceAll",
       "category": "library",
-      "name": "String.replaceAll",
+      "name": "String.prototype.replaceAll",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2021.string.d.ts#L30"
     },
     {
       "id": "library/String.search",
       "category": "library",
-      "name": "String.search",
+      "name": "String.prototype.search",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.symbol.wellknown.d.ts#L259"
     },
     {
       "id": "library/String.slice",
       "category": "library",
-      "name": "String.slice",
+      "name": "String.prototype.slice",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L482"
     },
     {
@@ -53866,13 +54095,13 @@
     {
       "id": "library/String.split",
       "category": "library",
-      "name": "String.split",
+      "name": "String.prototype.split",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.symbol.wellknown.d.ts#L266"
     },
     {
       "id": "library/String.startsWith",
       "category": "library",
-      "name": "String.startsWith",
+      "name": "String.prototype.startsWith",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L454"
     },
     {
@@ -53896,7 +54125,7 @@
     {
       "id": "library/String.substring",
       "category": "library",
-      "name": "String.substring",
+      "name": "String.prototype.substring",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L497"
     },
     {
@@ -53908,49 +54137,49 @@
     {
       "id": "library/String.toLocaleLowerCase",
       "category": "library",
-      "name": "String.toLocaleLowerCase",
+      "name": "String.prototype.toLocaleLowerCase",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2020.string.d.ts#L30"
     },
     {
       "id": "library/String.toLocaleUpperCase",
       "category": "library",
-      "name": "String.toLocaleUpperCase",
+      "name": "String.prototype.toLocaleUpperCase",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2020.string.d.ts#L33"
     },
     {
       "id": "library/String.toLowerCase",
       "category": "library",
-      "name": "String.toLowerCase",
+      "name": "String.prototype.toLowerCase",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L500"
     },
     {
       "id": "library/String.toString",
       "category": "library",
-      "name": "String.toString",
+      "name": "String.prototype.toString",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L410"
     },
     {
       "id": "library/String.toUpperCase",
       "category": "library",
-      "name": "String.toUpperCase",
+      "name": "String.prototype.toUpperCase",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L506"
     },
     {
       "id": "library/String.toWellFormed",
       "category": "library",
-      "name": "String.toWellFormed",
+      "name": "String.prototype.toWellFormed",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2024.string.d.ts#L26"
     },
     {
       "id": "library/String.trim",
       "category": "library",
-      "name": "String.trim",
+      "name": "String.prototype.trim",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L512"
     },
     {
       "id": "library/String.trimEnd",
       "category": "library",
-      "name": "String.trimEnd",
+      "name": "String.prototype.trimEnd",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2019.string.d.ts#L19"
     },
     {
@@ -53968,37 +54197,37 @@
     {
       "id": "library/String.trimStart",
       "category": "library",
-      "name": "String.trimStart",
+      "name": "String.prototype.trimStart",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2019.string.d.ts#L22"
     },
     {
       "id": "library/String.valueOf",
       "category": "library",
-      "name": "String.valueOf",
+      "name": "String.prototype.valueOf",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L527"
     },
     {
       "id": "library/StringConstructor.fromCharCode",
       "category": "library",
-      "name": "StringConstructor.fromCharCode",
+      "name": "String.fromCharCode",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L536"
     },
     {
       "id": "library/StringConstructor.fromCodePoint",
       "category": "library",
-      "name": "StringConstructor.fromCodePoint",
+      "name": "String.fromCodePoint",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L547"
     },
     {
       "id": "library/StringConstructor.prototype",
       "category": "library",
-      "name": "StringConstructor.prototype",
+      "name": "String.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L535"
     },
     {
       "id": "library/StringConstructor.raw",
       "category": "library",
-      "name": "StringConstructor.raw",
+      "name": "String.raw",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.core.d.ts#L558"
     },
     {
@@ -59600,21 +59829,27 @@
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.symbol.wellknown.d.ts#L87"
     },
     {
+      "id": "library/Symbol.constructor",
+      "name": "Symbol.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-symbol.prototype.constructor"
+    },
+    {
       "id": "library/Symbol.description",
       "category": "library",
-      "name": "Symbol.description",
+      "name": "Symbol.prototype.description",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2019.symbol.d.ts#L21"
     },
     {
       "id": "library/Symbol.toString",
       "category": "library",
-      "name": "Symbol.toString",
+      "name": "Symbol.prototype.toString",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L100"
     },
     {
       "id": "library/Symbol.valueOf",
       "category": "library",
-      "name": "Symbol.valueOf",
+      "name": "Symbol.prototype.valueOf",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L103"
     },
     {
@@ -59626,7 +59861,7 @@
     {
       "id": "library/SymbolConstructor.asyncIterator",
       "category": "library",
-      "name": "SymbolConstructor.asyncIterator",
+      "name": "Symbol.asyncIterator",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2018.asynciterable.d.ts#L25"
     },
     {
@@ -59638,43 +59873,43 @@
     {
       "id": "library/SymbolConstructor.for",
       "category": "library",
-      "name": "SymbolConstructor.for",
+      "name": "Symbol.for",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.symbol.d.ts#L34"
     },
     {
       "id": "library/SymbolConstructor.hasInstance",
       "category": "library",
-      "name": "SymbolConstructor.hasInstance",
+      "name": "Symbol.hasInstance",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.symbol.wellknown.d.ts#L24"
     },
     {
       "id": "library/SymbolConstructor.isConcatSpreadable",
       "category": "library",
-      "name": "SymbolConstructor.isConcatSpreadable",
+      "name": "Symbol.isConcatSpreadable",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.symbol.wellknown.d.ts#L30"
     },
     {
       "id": "library/SymbolConstructor.iterator",
       "category": "library",
-      "name": "SymbolConstructor.iterator",
+      "name": "Symbol.iterator",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.iterable.d.ts#L24"
     },
     {
       "id": "library/SymbolConstructor.keyFor",
       "category": "library",
-      "name": "SymbolConstructor.keyFor",
+      "name": "Symbol.keyFor",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.symbol.d.ts#L41"
     },
     {
       "id": "library/SymbolConstructor.match",
       "category": "library",
-      "name": "SymbolConstructor.match",
+      "name": "Symbol.match",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.symbol.wellknown.d.ts#L36"
     },
     {
       "id": "library/SymbolConstructor.matchAll",
       "category": "library",
-      "name": "SymbolConstructor.matchAll",
+      "name": "Symbol.matchAll",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2020.symbol.wellknown.d.ts#L25"
     },
     {
@@ -59686,49 +59921,49 @@
     {
       "id": "library/SymbolConstructor.prototype",
       "category": "library",
-      "name": "SymbolConstructor.prototype",
+      "name": "Symbol.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.symbol.d.ts#L21"
     },
     {
       "id": "library/SymbolConstructor.replace",
       "category": "library",
-      "name": "SymbolConstructor.replace",
+      "name": "Symbol.replace",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.symbol.wellknown.d.ts#L42"
     },
     {
       "id": "library/SymbolConstructor.search",
       "category": "library",
-      "name": "SymbolConstructor.search",
+      "name": "Symbol.search",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.symbol.wellknown.d.ts#L48"
     },
     {
       "id": "library/SymbolConstructor.species",
       "category": "library",
-      "name": "SymbolConstructor.species",
+      "name": "Symbol.species",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.symbol.wellknown.d.ts#L54"
     },
     {
       "id": "library/SymbolConstructor.split",
       "category": "library",
-      "name": "SymbolConstructor.split",
+      "name": "Symbol.split",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.symbol.wellknown.d.ts#L60"
     },
     {
       "id": "library/SymbolConstructor.toPrimitive",
       "category": "library",
-      "name": "SymbolConstructor.toPrimitive",
+      "name": "Symbol.toPrimitive",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.symbol.wellknown.d.ts#L66"
     },
     {
       "id": "library/SymbolConstructor.toStringTag",
       "category": "library",
-      "name": "SymbolConstructor.toStringTag",
+      "name": "Symbol.toStringTag",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.symbol.wellknown.d.ts#L72"
     },
     {
       "id": "library/SymbolConstructor.unscopables",
       "category": "library",
-      "name": "SymbolConstructor.unscopables",
+      "name": "Symbol.unscopables",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.symbol.wellknown.d.ts#L78"
     },
     {
@@ -59850,6 +60085,12 @@
       "category": "library",
       "name": "TemplateStringsArray.raw",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es5.d.ts#L620"
+    },
+    {
+      "id": "library/Temporal",
+      "category": "library",
+      "name": "Temporal",
+      "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.esnext.temporal.d.ts#L21"
     },
     {
       "id": "library/Temporal.DateLikeObject.calendar",
@@ -60264,6 +60505,12 @@
       "category": "library",
       "name": "Temporal.InstantToStringOptions.timeZone",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.esnext.temporal.d.ts#L391"
+    },
+    {
+      "id": "library/Temporal.Now",
+      "category": "library",
+      "name": "Temporal.Now",
+      "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.esnext.temporal.d.ts#L123"
     },
     {
       "id": "library/Temporal.Now.instant",
@@ -64010,6 +64257,12 @@
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.dom.d.ts#L2899"
     },
     {
+      "id": "library/undefined",
+      "name": "undefined",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-undefined"
+    },
+    {
       "id": "library/UnderlyingByteSource.autoAllocateChunkSize",
       "category": "Web APIs",
       "name": "UnderlyingByteSource.autoAllocateChunkSize",
@@ -66038,15 +66291,21 @@
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.symbol.wellknown.d.ts#L139"
     },
     {
+      "id": "library/WeakMap.constructor",
+      "name": "WeakMap.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-weakmap.prototype.constructor"
+    },
+    {
       "id": "library/WeakMap.delete",
       "category": "library",
-      "name": "WeakMap.delete",
+      "name": "WeakMap.prototype.delete",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.collection.d.ts#L68"
     },
     {
       "id": "library/WeakMap.get",
       "category": "library",
-      "name": "WeakMap.get",
+      "name": "WeakMap.prototype.get",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.collection.d.ts#L72"
     },
     {
@@ -66064,19 +66323,19 @@
     {
       "id": "library/WeakMap.has",
       "category": "library",
-      "name": "WeakMap.has",
+      "name": "WeakMap.prototype.has",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.collection.d.ts#L76"
     },
     {
       "id": "library/WeakMap.set",
       "category": "library",
-      "name": "WeakMap.set",
+      "name": "WeakMap.prototype.set",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.collection.d.ts#L81"
     },
     {
       "id": "library/WeakMapConstructor.prototype",
       "category": "library",
-      "name": "WeakMapConstructor.prototype",
+      "name": "WeakMap.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.collection.d.ts#L86"
     },
     {
@@ -66092,15 +66351,21 @@
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2021.weakref.d.ts#L20"
     },
     {
+      "id": "library/WeakRef.constructor",
+      "name": "WeakRef.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-weak-ref.prototype.constructor"
+    },
+    {
       "id": "library/WeakRef.deref",
       "category": "library",
-      "name": "WeakRef.deref",
+      "name": "WeakRef.prototype.deref",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2021.weakref.d.ts#L27"
     },
     {
       "id": "library/WeakRefConstructor.prototype",
       "category": "library",
-      "name": "WeakRefConstructor.prototype",
+      "name": "WeakRef.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2021.weakref.d.ts#L31"
     },
     {
@@ -66118,26 +66383,38 @@
     {
       "id": "library/WeakSet.add",
       "category": "library",
-      "name": "WeakSet.add",
+      "name": "WeakSet.prototype.add",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.collection.d.ts#L143"
+    },
+    {
+      "id": "library/WeakSet.constructor",
+      "name": "WeakSet.prototype.constructor",
+      "category": "ECMAScript",
+      "url": "https://262.ecma-international.org/16.0/#sec-weakset.prototype.constructor"
     },
     {
       "id": "library/WeakSet.delete",
       "category": "library",
-      "name": "WeakSet.delete",
+      "name": "WeakSet.prototype.delete",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.collection.d.ts#L148"
     },
     {
       "id": "library/WeakSet.has",
       "category": "library",
-      "name": "WeakSet.has",
+      "name": "WeakSet.prototype.has",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.collection.d.ts#L152"
     },
     {
       "id": "library/WeakSetConstructor.prototype",
       "category": "library",
-      "name": "WeakSetConstructor.prototype",
+      "name": "WeakSet.prototype",
       "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.es2015.collection.d.ts#L157"
+    },
+    {
+      "id": "library/WebAssembly",
+      "category": "Web APIs",
+      "name": "WebAssembly",
+      "url": "https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs/lib.dom.d.ts#L42494"
     },
     {
       "id": "library/WebAssembly.compile",

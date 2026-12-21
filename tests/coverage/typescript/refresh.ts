@@ -130,6 +130,9 @@ function visit(name: string) {
         statement.body &&
         ts.isModuleBlock(statement.body)
       ) {
+        if (!(statement.flags & ts.NodeFlags.GlobalAugmentation)) {
+          add(prefix + statement.name.text, statement);
+        }
         declarations(statement.body.statements, prefix + statement.name.text + ".");
       }
     }
@@ -155,6 +158,21 @@ const corpus = JSON.parse(
 if (corpus.revision !== revision) {
   throw Error("Inconsistent TypeScript pins");
 }
+// Keep probe IDs stable while displaying the spelling used by actual callers.
+for (const [name, url] of Object.entries<string>(corpus.members)) {
+  const constructor = name.replace(".", "Constructor.");
+  const id = `library/${name.replace(".prototype.", ".")}`;
+  const existing =
+    features.get(`library/${constructor}`) ??
+    features.get(id) ??
+    features.get(`library/global.${constructor}`) ??
+    features.get(`library/global.${name.replace(".prototype.", "Object.")}`);
+  if (existing) {
+    existing.name = name;
+  } else {
+    features.set(id, { id, name, category: "ECMAScript", url });
+  }
+}
 for (const id of corpus.files) {
   features.set(id, {
     id,
@@ -178,7 +196,8 @@ fs.writeFileSync(
           license: "Apache-2.0",
           definitions: source
         },
-        corpus.source
+        corpus.source,
+        corpus.standard
       ],
       features: [...features.values()].sort((a, b) => a.id.localeCompare(b.id)),
       excluded

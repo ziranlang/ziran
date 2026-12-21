@@ -401,10 +401,10 @@ unresolved, never a Ziran failure or pass. Such files stay untested in the
 inventory. A file may complete without reaching an assertion. It passes when
 the reference and all three backends complete with that same zero count.
 
-The denominator includes **all 54,293 pinned Test262 files** and **13,268
-ESNext and DOM entries**. Of the files, 6,633 are eligible for strict SameValue
+The denominator includes **all 54,293 pinned Test262 files** and **13,313
+ECMAScript and DOM entries**. Of the files, 6,633 are eligible for strict SameValue
 execution. The remaining 47,660 retain searchable rows with no passing credit.
-File assertions never cover a global API implicitly. JavaScript and TypeScript
+ECMA-262 edition 16 supplies intrinsic globals and standard call spellings alongside the pinned ESNext and DOM declarations. File assertions never cover a global API implicitly. JavaScript and TypeScript
 share `library/` IDs, including `library/console` and its 20 declared methods.
 Each language requires its own runtime evidence for those IDs. A type-only
 success is visible in the evidence and leaves an API Untested. A failed case

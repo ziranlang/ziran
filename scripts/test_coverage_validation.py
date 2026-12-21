@@ -23,10 +23,10 @@ class CoverageEvidenceTest(unittest.TestCase):
             if shared is not None:
                 self.assertEqual(shared, api)
             shared = api
-            self.assertEqual(len(api), 13268)
+            self.assertEqual(len(api), 13313)
             self.assertEqual(len([f for f in rows if f['category'] == 'Console']), 21)
             self.assertTrue({'library/console', 'library/console.log', 'library/console.warn',
-                             'library/console.timeEnd', 'library/Math.abs'} <= api)
+                             'library/console.timeEnd', 'library/Math.abs', 'library/globalThis', 'library/undefined'} <= api)
             for row in rows:
                 if not row['cases']:
                     self.assertEqual(row['status'], 'untested')

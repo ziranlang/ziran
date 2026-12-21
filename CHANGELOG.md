@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Verify CUI keyboard activation through the native UI host and web semantics,
+  including Space, repeated activation and focus moved between controls.
+
 - Verify the optional Lua source-to-ZX01 compiler package through the native
   interpreter, native build and production web Wasm host. Keep the compiler
   outside the runner and leave static images independent of source files.

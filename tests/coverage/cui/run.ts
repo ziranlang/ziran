@@ -81,7 +81,8 @@ function cases(page: Page) {
       async () => {
         await page.setViewportSize({ width: 480, height: 640 });
         await page.waitForFunction(
-          () => document.querySelector("#console")?.getBoundingClientRect().width === 480
+          () =>
+            document.querySelector("#console")?.getBoundingClientRect().width === 480
         );
         assert.equal((await bounds(notes)).width, 448);
         assert.equal(await surface.getByRole("img").count(), 1);
@@ -95,7 +96,8 @@ function cases(page: Page) {
         const light = (await background())[0];
         await activate(button("Theme"));
         await page.waitForFunction(
-          ([light, read]) => new Function(`return ${read}`)()([1, 1, 1, 1])[0] < light - 80,
+          ([light, read]) =>
+            new Function(`return ${read}`)()([1, 1, 1, 1])[0] < light - 80,
           [light, painted.toString()] as const
         );
       }
@@ -154,6 +156,13 @@ function cases(page: Page) {
         await button("Record").focus();
         await page.keyboard.press("Enter");
         await ready("Samples 4 at 25");
+        await page.keyboard.press("Space");
+        await ready("Samples 5 at 25");
+        // Move CUI's pointer focus elsewhere, then focus the semantic button.
+        await pointer(page, button("Theme"));
+        await button("Record").focus();
+        await page.keyboard.press("Enter");
+        await ready("Samples 6 at 25");
       }
     ],
     [
@@ -285,21 +294,24 @@ function cases(page: Page) {
       async () => {
         const box = await bounds(history);
         assert.equal(box.height, 120);
-        await page.waitForFunction(([{ x, y, width, height }, read]) => {
-          const data = new Function(`return ${read}`)()([x, y, width, height]);
-          let colored = 0;
-          for (let i = 0; i < data.length; i += 4) {
-            if (
-              Math.max(data[i], data[i + 1], data[i + 2]) -
-                Math.min(data[i], data[i + 1], data[i + 2]) >
-                45 &&
-              data[i + 3] > 0
-            ) {
-              colored++;
+        await page.waitForFunction(
+          ([{ x, y, width, height }, read]) => {
+            const data = new Function(`return ${read}`)()([x, y, width, height]);
+            let colored = 0;
+            for (let i = 0; i < data.length; i += 4) {
+              if (
+                Math.max(data[i], data[i + 1], data[i + 2]) -
+                  Math.min(data[i], data[i + 1], data[i + 2]) >
+                  45 &&
+                data[i + 3] > 0
+              ) {
+                colored++;
+              }
             }
-          }
-          return colored > 100;
-        }, [box, painted.toString()] as const);
+            return colored > 100;
+          },
+          [box, painted.toString()] as const
+        );
       }
     ]
   ];

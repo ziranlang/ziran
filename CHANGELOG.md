@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Preserve binary data and exact 64-bit integers in SQLite results. Support
+  opening an existing database read-only, bounded process I/O, atomic file
+  writes and exclusive file leases through the shared providers.
+
 - Keep private C functions, callbacks and `printf` support proportional to
   their reachable uses. Check getter result types when encoding ZX01 and
   test native IR against pinned HTTP sources on ARMv7 and WebAssembly.

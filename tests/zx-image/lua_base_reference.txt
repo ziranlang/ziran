@@ -1,0 +1,29 @@
+gc-default -> 1 0
+gc-collect -> 1 0
+gc-count -> 2 string:number boolean:true
+gc-step -> 1 string:boolean
+gc-stop -> 2 0 boolean:false
+gc-restart -> 2 0 boolean:true
+gc-setpause -> 2 200 150
+gc-setstepmul -> 2 200 300
+gc-invalid !! bad argument #1 to 'collectgarbage' (invalid option 'bogus')
+gc-option-type !! bad argument #1 to 'collectgarbage' (string expected, got boolean)
+gc-value-type !! bad argument #2 to 'collectgarbage' (number expected, got string)
+gcinfo -> 3 string:number boolean:true boolean:true
+select-count -> 1 4
+select-negative -> 1 string:c
+select-zero !! bad argument #1 to 'select' (index out of range)
+select-past -> 0 
+unpack-range -> 2 2 3
+unpack-empty -> 1 0
+tonumber-hex -> 3 16 12 nil:nil
+tonumber-base -> 3 2 35 nil:nil
+tonumber-base-range !! bad argument #2 to 'tonumber' (base out of range)
+assert-pass -> 3 1 string:two 3
+assert-default !! assertion failed!
+assert-message !! boom
+assert-number !! 42
+assert-none !! bad argument #1 to 'assert' (value expected)
+error-level-0 !! plain
+error-number !! 7
+pcall-error-nil -> 2 boolean:false nil:nil

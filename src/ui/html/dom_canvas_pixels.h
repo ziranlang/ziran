@@ -213,5 +213,5 @@ static ZxValue canvas_png_url(ZxRuntime *r, Canvas *c) {
   free(png.data);
   ZxValue encoded = zx_method(r, bytes, zx_utf8(r, "toBase64"), NULL, 0);
   r->roots = roots.parent;
-  return zx_binary(r, 0, zx_utf8(r, "data:image/png;base64,"), encoded);
+  return zx_join_strings(r, zx_utf8(r, "data:image/png;base64,"), encoded);
 }

@@ -289,10 +289,10 @@ static ZxValue document_stream(ZxRuntime *r, Node *doc, const char *method,
     }
   }
   for (size_t i = 0; i < count; i++) {
-    doc->stream = zx_binary(r, 0, doc->stream, args[i]);
+    doc->stream = zx_join_strings(r, doc->stream, args[i]);
   }
   if (!strcmp(method, "writeln")) {
-    doc->stream = zx_binary(r, 0, doc->stream, zx_utf8(r, "\n"));
+    doc->stream = zx_join_strings(r, doc->stream, zx_utf8(r, "\n"));
   }
   return zx_void();
 }

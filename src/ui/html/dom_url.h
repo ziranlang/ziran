@@ -175,9 +175,9 @@ static ZxValue url_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
       free(text);
       ZxValue fragment = zx_text(r, args[2]);
       if (fragment.heap->length && fragment.heap->text[0] != '#') {
-        url = zx_binary(r, 0, url, zx_utf8(r, "#"));
+        url = zx_join_strings(r, url, zx_utf8(r, "#"));
       }
-      url = zx_binary(r, 0, url, fragment);
+      url = zx_join_strings(r, url, fragment);
     } else if (!strcmp(key, "href")) {
       url = resolve_url(r, args[2], doc ? url : zx_void());
     } else {

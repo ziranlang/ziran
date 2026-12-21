@@ -44,11 +44,11 @@ static ZxValue encode_pairs(ZxRuntime *r, ZxValue list) {
   for (size_t i = 0; i < list.heap->length; i++) {
     ZxValue *pair = list.heap->items[i].heap->items;
     if (i) {
-      text = zx_binary(r, 0, text, zx_utf8(r, "&"));
+      text = zx_join_strings(r, text, zx_utf8(r, "&"));
     }
-    text = zx_binary(r, 0, text, form_component(r, pair[0]));
-    text = zx_binary(r, 0, text, zx_utf8(r, "="));
-    text = zx_binary(r, 0, text, form_component(r, pair[1]));
+    text = zx_join_strings(r, text, form_component(r, pair[0]));
+    text = zx_join_strings(r, text, zx_utf8(r, "="));
+    text = zx_join_strings(r, text, form_component(r, pair[1]));
   }
   return text;
 }
@@ -101,7 +101,7 @@ static ZxValue pair_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   int found = 0;
   for (size_t i = 0; i < list.heap->length;) {
     ZxValue *pair = list.heap->items[i].heap->items;
-    if (!zx_truth(zx_binary(r, 6, pair[0], key))) {
+    if (!zx_same_value(pair[0], key)) {
       i++;
       continue;
     }

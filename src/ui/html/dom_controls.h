@@ -349,7 +349,7 @@ static void set_select(ZxRuntime *r, Node *select, const char *name, ZxValue val
     if (!belongs(n, select, OPTIONS)) {
       continue;
     }
-    if (!match && (by_value ? zx_truth(zx_binary(r, 6, option_value(r, n), value))
+    if (!match && (by_value ? zx_same_value(option_value(r, n), value)
                             : index == position)) {
       match = n;
       n->option_dirty = 1;

@@ -124,13 +124,13 @@ static void store_cookie(ZxRuntime *r, ZxValue jar, char *line, char *path,
   }
   ZxValue key = zx_utf8(r, name), scope = zx_utf8(r, path);
   ZxValue pair =
-      zx_binary(r, 0, zx_binary(r, 0, key, zx_utf8(r, "=")), zx_utf8(r, value));
+      zx_join_strings(r, zx_join_strings(r, key, zx_utf8(r, "=")), zx_utf8(r, value));
   ZxValue record[] = {key, pair, scope, zx_number(expires), zx_boolean(secure)};
   size_t index = jar.heap->length;
   for (size_t i = 0; i < jar.heap->length; i++) {
     ZxValue *item = jar.heap->items[i].heap->items;
-    if (zx_truth(zx_binary(r, 6, item[COOKIE_NAME], key)) &&
-        zx_truth(zx_binary(r, 6, item[COOKIE_PATH], scope))) {
+    if (zx_same_value(item[COOKIE_NAME], key) &&
+        zx_same_value(item[COOKIE_PATH], scope)) {
       if (expires <= now) {
         remove_index(jar, i);
       } else {
@@ -182,7 +182,7 @@ static ZxValue document_cookies(ZxRuntime *r, Node *doc, const ZxValue *write) {
     }
   }
   int secure =
-      zx_truth(zx_binary(r, 6, url_part(r, url, "protocol"), zx_utf8(r, "https:")));
+      zx_same_value(url_part(r, url, "protocol"), zx_utf8(r, "https:"));
   double now = (double)time(NULL);
   for (size_t i = jar.heap->length; i; i--) {
     if (jar.heap->items[i - 1].heap->items[COOKIE_EXPIRES].number <= now) {

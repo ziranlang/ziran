@@ -25,9 +25,9 @@ static void set_selection(ZxRuntime *r, Node *node, size_t start, size_t end,
   node->selection_end = end;
   node->selection_direction = 0;
   if (direction.type == ZX_STRING) {
-    if (zx_truth(zx_binary(r, 6, direction, zx_utf8(r, "forward")))) {
+    if (zx_same_value(direction, zx_utf8(r, "forward"))) {
       node->selection_direction = 1;
-    } else if (zx_truth(zx_binary(r, 6, direction, zx_utf8(r, "backward")))) {
+    } else if (zx_same_value(direction, zx_utf8(r, "backward"))) {
       node->selection_direction = -1;
     }
   }
@@ -96,7 +96,7 @@ static ZxValue edit_range(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   end = end > length ? length : end;
   ZxValue prefix = zx_string(r, old.heap->text, start);
   ZxValue suffix = zx_string(r, old.heap->text + end, length - end);
-  set_control_value(r, node, zx_binary(r, 0, zx_binary(r, 0, prefix, text), suffix));
+  set_control_value(r, node, zx_join_strings(r, zx_join_strings(r, prefix, text), suffix));
   size_t after = start + text.heap->length;
   if (!strcmp(mode, "preserve")) {
     left = left > end ? left - end + after : left > start ? start : left;

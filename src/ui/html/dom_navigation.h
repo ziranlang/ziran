@@ -56,7 +56,7 @@ static ZxValue navigation_intercept(ZxRuntime *r, ZxValue fn, const ZxValue *arg
   }
   ZxValue scroll = field(r, args[0], "scroll");
   if (scroll.type == ZX_STRING) {
-    s[NAV_MANUAL] = zx_binary(r, 6, scroll, zx_utf8(r, "manual"));
+    s[NAV_MANUAL] = zx_boolean(zx_same_value(scroll, zx_utf8(r, "manual")));
   }
   return zx_void();
 }
@@ -190,7 +190,7 @@ static ZxValue navigate_document(ZxRuntime *r, Node *doc, ZxValue active,
   put(r, dest, "url", url);
   put(r, dest, "sameDocument", zx_boolean(1));
   put(r, event, "hashChange",
-      zx_boolean(!zx_truth(zx_binary(r, 6, doc->address, url))));
+      zx_boolean(!zx_same_value(doc->address, url)));
   put(r, event, "destination", dest);
   put(r, event, "canIntercept", zx_boolean(1));
   put(r, event, "cancelable", zx_boolean(1));

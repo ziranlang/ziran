@@ -115,7 +115,7 @@ static ZxValue blob_url(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t co
   ZxValue blobs = blob_registry(r);
   if (zx_truth(fn.heap->items[0])) {
     for (size_t i = 0; i < blobs.heap->length; i++) {
-      if (zx_truth(zx_binary(r, 6, blobs.heap->items[i].heap->items[0], args[0]))) {
+      if (zx_same_value(blobs.heap->items[i].heap->items[0], args[0])) {
         remove_index(blobs, i);
         break;
       }
@@ -140,8 +140,8 @@ static ZxValue blob_url(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t co
     snprintf(id + at, 3, "%02x", random[i]);
     at += 2;
   }
-  ZxValue url = zx_binary(r, 0, zx_utf8(r, "blob:"), fn.heap->items[1]);
-  url = zx_binary(r, 0, zx_binary(r, 0, url, zx_utf8(r, "/")), zx_utf8(r, id));
+  ZxValue url = zx_join_strings(r, zx_utf8(r, "blob:"), fn.heap->items[1]);
+  url = zx_join_strings(r, zx_join_strings(r, url, zx_utf8(r, "/")), zx_utf8(r, id));
   ZxValue pair[] = {url, args[0]};
   push(r, blobs, zx_array(r, pair, 2));
   return url;
@@ -151,7 +151,7 @@ static ZxValue lookup_blob(ZxRuntime *r, const char *src) {
   ZxValue url = zx_utf8_bytes(r, src, strcspn(src, "#")), blobs = blob_registry(r);
   for (size_t i = 0; i < blobs.heap->length; i++) {
     ZxValue *pair = blobs.heap->items[i].heap->items;
-    if (zx_truth(zx_binary(r, 6, pair[0], url))) {
+    if (zx_same_value(pair[0], url)) {
       return pair[1];
     }
   }

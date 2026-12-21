@@ -41,7 +41,7 @@ static ZxValue storage_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     zx_set(r, data, key, zx_text(r, args[2]));
     return zx_void();
   }
-  if (zx_truth(zx_binary(r, 6, key, zx_utf8(r, "length")))) {
+  if (zx_same_value(key, zx_utf8(r, "length"))) {
     return zx_number((double)data.heap->length);
   }
   ZxValue method = zx_get(r, fn.heap->items[1], key);

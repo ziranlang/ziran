@@ -492,13 +492,14 @@ static ZxValue query(ZxRuntime *r, Node *root, const char *selector, int by_id,
 
 static ZxValue token_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                             size_t count) {
+  (void)r;
   if (count != 1) {
     zx_error("token lookup needs one argument");
   }
   ZxValue list = fn.heap->items[0];
   if (zx_truth(fn.heap->items[1])) {
     for (size_t i = 0; i < list.heap->length; i++) {
-      if (zx_truth(zx_binary(r, 6, list.heap->items[i], args[0]))) {
+      if (zx_same_value(list.heap->items[i], args[0])) {
         return zx_boolean(1);
       }
     }
@@ -540,7 +541,7 @@ static ZxValue token_list(ZxRuntime *r, const char *text, const char *supported)
     ZxValue token = zx_utf8_bytes(r, text, size);
     int seen = 0;
     for (size_t i = 0; i < list.heap->length; i++) {
-      if (zx_truth(zx_binary(r, 6, list.heap->items[i], token))) {
+      if (zx_same_value(list.heap->items[i], token)) {
         seen = 1;
         break;
       }
@@ -1393,7 +1394,7 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   } else if (!strcmp(name, "value") && element_in(node, "input textarea")) {
     ZxValue previous = control_value(r, node);
     set_control_value(r, node, args[2]);
-    if (selectable_text(node) && !zx_truth(zx_binary(r, 6, previous, node->value))) {
+    if (selectable_text(node) && !zx_same_value(previous, node->value)) {
       set_selection(r, node, SIZE_MAX, SIZE_MAX, zx_void());
     }
   } else if (element_in(node, "input textarea") &&

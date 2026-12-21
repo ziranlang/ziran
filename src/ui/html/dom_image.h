@@ -296,7 +296,7 @@ static ZxValue image_bitmap(ZxRuntime *r, Node *image) {
   ZxValue url = zx_utf8_bytes(r, candidate.url, candidate.length);
   image->image_density = candidate.density;
   if (image->image_url.type == ZX_STRING &&
-      zx_truth(zx_binary(r, 6, image->image_url, url))) {
+      zx_same_value(image->image_url, url)) {
     return image->canvas;
   }
   char *text = zx_to_utf8(r, url);

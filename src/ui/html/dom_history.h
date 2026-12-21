@@ -165,7 +165,7 @@ static void check_same_document(ZxRuntime *r, Node *doc, ZxValue url) {
 }
 
 static void hash_change(ZxRuntime *r, Node *doc, ZxValue old, ZxValue url) {
-  if (zx_truth(zx_binary(r, 6, old, url))) {
+  if (zx_same_value(old, url)) {
     return;
   }
   ZxValue event = zx_object(r, NULL, NULL, 0);
@@ -177,7 +177,7 @@ static void hash_change(ZxRuntime *r, Node *doc, ZxValue old, ZxValue url) {
 static void navigate_fragment(ZxRuntime *r, Node *doc, ZxValue url) {
   check_same_document(r, doc, url);
   ZxValue old = doc->address;
-  if (zx_truth(zx_binary(r, 6, old, url))) {
+  if (zx_same_value(old, url)) {
     return;
   }
   history_entry(r, doc, url, zx_null(), 0);

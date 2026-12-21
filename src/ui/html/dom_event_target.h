@@ -204,7 +204,7 @@ static int dispatch_event(ZxRuntime *r, ZxValue target, ZxValue listeners,
   if (!type.heap->length || field(r, event, "eventPhase").number != 0) {
     dom_exception(r, "InvalidStateError", "event not dispatchable");
   }
-  ZxValue key = zx_binary(r, 0, zx_utf8(r, "on"), type);
+  ZxValue key = zx_join_strings(r, zx_utf8(r, "on"), type);
   ZxValue path = zx_array(r, NULL, 0);
   Node *node = zx_userdata_data(target, &node_class);
   if (node) {

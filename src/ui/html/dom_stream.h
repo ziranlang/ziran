@@ -41,7 +41,7 @@ static ZxValue stream_event(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     put(r, source, "readyState", zx_number(SSE_CLOSED));
     notify_handler(r, source, "onerror", event);
   } else {
-    ZxValue key = zx_binary(r, 0, zx_utf8(r, "on"), name);
+    ZxValue key = zx_join_strings(r, zx_utf8(r, "on"), name);
     ZxValue callback = zx_get(r, source, key);
     if (callback.type == ZX_FUNCTION) {
       put(r, event, "target", source);
@@ -109,11 +109,11 @@ static void parse_stream(ZxRuntime *r, ZxValue source, const char *p, size_t len
     }
     if (size == 4 && !memcmp(line, "data", 4)) {
       if (data.type != ZX_VOID) {
-        data = zx_binary(r, 0, data, zx_utf8(r, "\n"));
+        data = zx_join_strings(r, data, zx_utf8(r, "\n"));
       } else {
         data = empty;
       }
-      data = zx_binary(r, 0, data, zx_utf8_bytes(r, value, limit - value));
+      data = zx_join_strings(r, data, zx_utf8_bytes(r, value, limit - value));
     } else if (size == 5 && !memcmp(line, "event", 5)) {
       name = zx_utf8_bytes(r, value, limit - value);
     } else if (size == 2 && !memcmp(line, "id", 2) &&

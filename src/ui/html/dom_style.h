@@ -542,13 +542,13 @@ static ZxValue style_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
           char declaration[608];
           snprintf(declaration, sizeof declaration, "%s: %s%s; ", d.name, d.value,
                    d.important ? " !important" : "");
-          text = zx_binary(r, 0, text, zx_utf8(r, declaration));
+          text = zx_join_strings(r, text, zx_utf8(r, declaration));
         }
         ZxValue added = zx_text(r, args[2]);
         if (added.heap->length) {
-          text = zx_binary(r, 0, text, zx_utf8(r, key));
-          text = zx_binary(r, 0, text, zx_utf8(r, ": "));
-          text = zx_binary(r, 0, text, added);
+          text = zx_join_strings(r, text, zx_utf8(r, key));
+          text = zx_join_strings(r, text, zx_utf8(r, ": "));
+          text = zx_join_strings(r, text, added);
         }
         write_attribute(r, node, "style", text, 0);
       }
@@ -616,11 +616,13 @@ static ZxValue style_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     value[strlen(value) - 1] = 0;
     const char *attr = attribute(node, trim(value + 5));
     ZxValue quote = zx_utf8(r, "\"");
-    return zx_binary(r, 0, zx_binary(r, 0, quote, zx_utf8(r, attr ? attr : "")), quote);
+    return zx_join_strings(r, zx_join_strings(r, quote, zx_utf8(r, attr ? attr : "")), quote);
   }
   if (token_in("width height", key)) {
     double size = element_size(r, node, !strcmp(key, "width"), 0);
-    return zx_binary(r, 0, zx_text(r, zx_number(size)), zx_utf8(r, "px"));
+    char text[64];
+    zx_format_number(size, text, sizeof text);
+    return zx_join_strings(r, zx_utf8(r, text), zx_utf8(r, "px"));
   }
   if (*value) {
     return zx_utf8(r, value);

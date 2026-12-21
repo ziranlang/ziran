@@ -65,10 +65,10 @@ static int sanitizer_listed(ZxRuntime *r, ZxValue list, const char *name, int el
   for (size_t i = 0; i < list.heap->length; i++) {
     ZxValue item = list.heap->items[i];
     ZxValue ns = field(r, item, "namespace");
-    if (element ? !zx_truth(zx_binary(r, 6, ns, html)) : ns.type != ZX_NULL) {
+    if (element ? !zx_same_value(ns, html) : ns.type != ZX_NULL) {
       continue;
     }
-    if (zx_truth(zx_binary(r, 6, field(r, item, "name"), key))) {
+    if (zx_same_value(field(r, item, "name"), key)) {
       return 1;
     }
   }

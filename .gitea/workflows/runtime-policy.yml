@@ -20,6 +20,12 @@ on:
   pull_request:
   workflow_dispatch:
 
+# A newer master push covers the same checks. Keep explicitly requested runs
+# and pull requests independent of the push queue.
+concurrency:
+  group: ziran-runtime-policy-${{ github.event_name == 'push' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   policy:
     runs-on: build-native

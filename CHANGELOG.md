@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep only the latest automatic core and runtime policy checks per branch.
+  Manual checks and package publishing retain their own queues.
+
 - Run Lua through explicit compatibility-module data and neutral frontend calls.
   Check self-contained interpreter and native images without source files, and
   keep coverage builds independent of the shared compiler output.

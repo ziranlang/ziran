@@ -27,7 +27,10 @@ def main():
     bundle = ROOT / 'build/js-json-adapter-driver.mjs'
     source = fixture.read_text()
     end = source.index('const J = getJSON();') + len('const J = getJSON();')
-    reference = 'const print=console.log; const J=JSON;\n' + source[end:] + '\nmain();'
+    reference = '''const print=console.log; const J=JSON;
+const stringifyValue=JSON.stringify;
+const parseSafe=text=>{try{return {ok:true,value:JSON.parse(text),error:""}}catch{return {ok:false,value:undefined,error:"invalid JSON"}}};
+''' + source[end:] + '\nmain();'
     expected = run('node', '--input-type=module', '--eval', reference)
     run('build/ziran-compile', 'build', str(fixture), '-o', str(image))
     actual = run('build/zx-core', str(image))

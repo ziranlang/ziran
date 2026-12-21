@@ -1,0 +1,48 @@
+name: Windows hosts
+
+# Windows builds and tests run on GitHub's hosted runners from the mirrored
+# master branch, so they never occupy the self-hosted Gitea build machines.
+on:
+  push:
+    branches: [master]
+    paths: [spec/zx-spec, zx-runtime, src/compiler, src/**, tools/runner/**, tests/windows/**, Makefile, .github/workflows/windows.yml]
+  workflow_dispatch:
+
+# The newest master push supersedes an older Windows run.
+concurrency:
+  group: ziran-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load the recorded headless providers
+        run: git submodule update --init -- spec/zx-spec zx-runtime src/compiler modules/crypto modules/host modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text
+      - name: Install the MinGW cross compiler, Wine and 7-Zip
+        run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends mingw-w64 wine wine64 p7zip-full
+      - name: Verify host prerequisites
+        run: |
+          set -eu
+          command -v x86_64-w64-mingw32-gcc
+          command -v x86_64-w64-mingw32-dlltool
+          command -v wine
+          command -v wineserver
+          command -v 7z
+          command -v python3
+      - name: Fetch verified Windows-native GCC and Clang
+        run: python3 tests/windows/toolchain.py "$RUNNER_TEMP/windows-gcc"
+      - name: Verify POSIX platform contracts
+        run: make -j1 test-host
+      - name: Build current-tree Windows tools
+        run: make -j"$(nproc)" windows
+      - name: Run Windows executables and native compilers under Wine
+        run: |
+          python3 tests/windows/run.py --toolchain "$RUNNER_TEMP/windows-gcc" \
+            --cc "$RUNNER_TEMP/windows-gcc/w64devkit/bin/gcc.exe" \
+            --clang "$RUNNER_TEMP/windows-gcc/llvm/bin/clang.exe"

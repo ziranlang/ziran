@@ -1,0 +1,49 @@
+insert-end -> 2 string:1,2,3 3
+insert-pos -> 1 string:0,1,x,2,3
+insert-grow -> 1 string:1,nil,nil,z
+insert-float -> 1 string:f,1,2
+insert-nil -> 2 2 0
+remove-end -> 3 3 string:1,2 2
+remove-pos -> 3 1 string:2,3 2
+remove-outside -> 3 0 0 3
+remove-empty -> 2 0 0
+remove-last -> 2 3 2
+concat -> 3 string:123 string:a, b string:
+concat-range -> 3 string:b-c-d string:b-c string:
+concat-numbers -> 2 string:1.5 2 1e+100 -0 string:x
+concat-sep-number -> 1 string:102
+concat-nul -> 1 5
+concat-bytes -> 2 233 255
+concat-big -> 2 600 899
+sort-numbers -> 1 string:0,1,2,3,4,5,6,7,8,9
+sort-strings -> 1 string:Banana,apple,apple2,fig,pear
+sort-desc -> 1 string:5,4,3,2,1
+sort-stability -> 1 string:15,9,6,12,18,3,13,1,16,19,10,4,7,17,2,11,8,14,5,20
+sort-large -> 4 boolean:true 8 472 976
+sort-calls -> 2 string:1,2,3,4,5,6,7,8,9 27
+sort-meta -> 4 1 2 3 4
+sort-small -> 3 string:1,2 string:1 0
+sort-three -> 1 string:1,2,3
+sort-equal -> 1 string:1,1,2,2,2
+sort-floats -> 1 string:-1,-0,0.5,3.25,10000000000
+maxn -> 4 0 3 10 0
+getn -> 2 3 0
+foreachi -> 2 string:1a 2b 3c nil:nil
+foreachi-stop -> 1 string:stop2
+foreach-stop -> 1 string:x1
+err-insert-args !! wrong number of arguments to 'insert'
+err-insert-none !! wrong number of arguments to 'insert'
+err-insert-table !! bad argument #1 to 'insert' (table expected, got nil)
+err-insert-pos !! bad argument #2 to 'insert' (number expected, got string)
+err-remove-table !! bad argument #1 to 'remove' (table expected, got string)
+err-concat-value !! invalid value (table) at index 2 in table for 'concat'
+err-concat-bool !! invalid value (boolean) at index 1 in table for 'concat'
+err-concat-table !! bad argument #1 to 'concat' (table expected, got nil)
+err-concat-sep !! bad argument #2 to 'concat' (string expected, got table)
+err-sort-table !! bad argument #1 to 'sort' (table expected, got nil)
+err-sort-function !! bad argument #2 to 'sort' (function expected, got number)
+err-sort-compare !! attempt to compare string with number
+err-sort-invalid !! invalid order function for sorting
+err-maxn !! bad argument #1 to 'maxn' (table expected, got number)
+err-foreachi-fn !! bad argument #2 to 'foreachi' (function expected, got nil)
+err-getn !! bad argument #1 to 'getn' (table expected, got nil)

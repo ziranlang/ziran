@@ -120,9 +120,26 @@ int main(int argc, char **argv) {
   find("count-12");
   click("player-hide");
   find("count-32");
+  // Breeze's End confirmation is inline within the persistent popover,
+  // rather than a new modal. Keep its real buttons above the focused editor.
+  editor_layers("background-editor", 1);
+  int end = find("inline-end");
+  Node *end_node = &zx_ui.bundle->node[end];
+  int x = end_node->x + end_node->w / 2;
+  int y = end_node->y + end_node->h / 2;
+  assert(ui_node_contains(zx_ui.bundle, find("inline-confirmation"),
+                          ui_pointer_hit(zx_ui.bundle, x, y)));
+  click("inline-cancel");
+  assert(ui_node_find(zx_ui.bundle, "inline-confirmation") < 0);
+  find("count-32");
+  click("player-hide");
+  click("inline-end");
+  assert(ui_node_find(zx_ui.bundle, "inline-confirmation") < 0);
+  find("count-152");
   zx_ui_close();
   zx_dispose(&runtime);
   free(bytes);
   puts("PASS floating player above nested dialogs; pointer isolation, menu dismissal "
-       "and modal focus, with the player in the accessibility tree");
+       "and modal focus, inline End/Cancel delivery, with the player in the "
+       "accessibility tree");
 }

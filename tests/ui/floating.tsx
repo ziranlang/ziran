@@ -5,12 +5,14 @@ import { Popover } from "ziran/ui/popover";
 const first = signal(true),
   second = signal(false),
   menu = signal(false),
+  confirm = signal(false),
   count = signal(0);
 
 export default (
   <window title="Floating player layers" w={600} h={480}>
     <main>
       <button id="background">Background</button>
+      <textarea id="background-editor" value="newest diary draft" />
       <Dialog
         id="first"
         open={() => first.value}
@@ -70,8 +72,36 @@ export default (
       >
         <div
           id="player-panel"
-          style="position:relative;display:flex;flex-direction:column;width:140px;height:92px"
+          style="position:relative;display:flex;flex-direction:column;width:140px;height:180px"
         >
+          {confirm.value ? (
+            <section
+              id="inline-confirmation"
+              role="alertdialog"
+              aria-label="End this session?"
+              style="position:relative;z-index:3;background:#228844;height:60px"
+            >
+              <button
+                id="inline-cancel"
+                style="width:70px;height:30px"
+                onClick={() => {
+                  confirm.value = false;
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                id="inline-end"
+                style="width:70px;height:30px"
+                onClick={() => {
+                  count.value += 100;
+                  confirm.value = false;
+                }}
+              >
+                End
+              </button>
+            </section>
+          ) : undefined}
           <button
             id="player-button"
             style="width:140px;height:60px;background:#0066ff;color:#ffffff"
@@ -95,6 +125,7 @@ export default (
             style="position:absolute;top:60px;right:0;width:32px;height:32px;margin:0;padding:0;border:0;box-sizing:border-box"
             onClick={() => {
               count.value += 20;
+              confirm.value = true;
             }}
           >
             −

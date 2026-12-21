@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Cache only Android editor overlay geometry and skip empty surface updates.
+  Check inline player End/Cancel routing while composing, moving and resizing.
+
 - Let paused and drained audio sleep. Keep queues ready to refill during
   concurrent playback and resume Android audio when new samples arrive.
 

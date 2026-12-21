@@ -1,0 +1,34 @@
+getfenv-level -> 2 boolean:true boolean:false
+getfenv-metamethod -> 3 boolean:true boolean:false boolean:false
+setfenv-level -> 2 string:M string:M
+setfenv-returns -> 1 boolean:true
+setfenv-level-returns -> 1 boolean:true
+getfenv-default -> 3 boolean:true boolean:true boolean:true
+getfenv-c -> 4 boolean:true boolean:true boolean:true boolean:true
+setfenv-module-function !! 1 string:main.lua:91: 'setfenv' cannot change environment of given object
+setfenv-os-function !! 1 string:main.lua:95: 'setfenv' cannot change environment of given object
+setfenv-engine-function !! 1 string:main.lua:99: 'setfenv' cannot change environment of given object
+setfenv-c-position !! 1 string:main.lua:103: 'setfenv' cannot change environment of given object
+c-functions-unchanged -> 3 string:000000ff string:number string:aa
+getfenv-pcall-level-1 -> 2 boolean:true boolean:true
+getfenv-pcall-level-2 -> 2 boolean:true boolean:true
+setfenv-pcall-level-1 -> 2 boolean:false string:'setfenv' cannot change environment of given object
+getfenv-invalid-level !! 1 string:main.lua:129: bad argument #1 to 'getfenv' (invalid level)
+setfenv-invalid-level !! 1 string:main.lua:133: bad argument #1 to 'setfenv' (invalid level)
+getfenv-invalid-named !! 1 string:main.lua:137: bad argument #1 to 'getfenv' (invalid level)
+getfenv-string !! 1 string:main.lua:141: bad argument #1 to 'getfenv' (number expected, got string)
+setfenv-string !! 1 string:main.lua:145: bad argument #1 to 'setfenv' (number expected, got string)
+setfenv-no-table !! 1 string:main.lua:149: bad argument #2 to 'setfenv' (table expected, got number)
+setfenv-negative !! 1 string:main.lua:153: bad argument #1 to 'setfenv' (invalid level)
+module -> 6 boolean:true string:ziran_env_m string: boolean:true boolean:true boolean:true
+module-dotted -> 5 string:ziran_env.a.b string:ziran_env.a. boolean:true boolean:true nil:nil
+module-again -> 2 string:kept string:ziran_env_again
+module-options -> 3 2 string:ziran_env_opts string:second
+module-results -> 1 0
+module-loaded-table -> 1 boolean:true
+module-conflict -> 2 boolean:false string:main.lua:217: name conflict for module 'ziran_env_conflict'
+module-conflict-nested -> 2 boolean:false string:main.lua:225: name conflict for module 'ziran_env_nest.inner.deep'
+module-from-pcall -> 2 boolean:false string:'module' not called from a Lua function
+module-none !! 1 string:main.lua:237: bad argument #1 to 'module' (string expected, got no value)
+module-table !! 1 string:main.lua:241: bad argument #1 to 'module' (string expected, got table)
+module-named -> 2 boolean:false string:main.lua:246: bad argument #1 to 'module' (string expected, got no value)

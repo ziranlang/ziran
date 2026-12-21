@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Verify mixed TypeScript/Lua property access and callable exports through the
+  Lua compatibility module, including first results, tail calls and byte text.
+
 - Verify CUI keyboard activation through the native UI host and web semantics,
   including Space, repeated activation and focus moved between controls.
 

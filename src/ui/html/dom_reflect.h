@@ -1,6 +1,6 @@
 /* WindowProxy and Location have immutable prototypes. Each accessor captures
  * its owner, ordinary properties, descriptor flags and per-realm prototype.
- * Reflected access still goes through the original receiver and origin checks. */
+ * Their object internal methods keep the original receiver and origin checks. */
 static int cross_origin_window(ZxRuntime *r, Node *doc) {
   Node *active = zx_userdata_data(host_state(r).heap->items[0], &node_class);
   return active != doc && (doc->isolated || (active && active->isolated));
@@ -55,7 +55,7 @@ static int define_expando(ZxRuntime *r, ZxValue accessor, ZxValue key, ZxValue d
   if (present && !(flags & PROPERTY_CONFIG)) {
     if (((next ^ flags) & (PROPERTY_ENUM | PROPERTY_CONFIG)) ||
         (!(flags & PROPERTY_WRITE) &&
-         ((next & PROPERTY_WRITE) || !zx_truth(zx_binary(r, 6, value, old))))) {
+         ((next & PROPERTY_WRITE) || !zx_same_value(value, old)))) {
       return 0;
     }
   }
@@ -103,67 +103,54 @@ static ZxValue cached_getter(ZxRuntime *r, ZxValue target, ZxValue key) {
   return getter;
 }
 
-static ZxValue reflect_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                            size_t count) {
-  char op[64];
-  member_name(fn.heap->items[0], op);
-  ZxValue target = count ? args[0] : zx_void();
-  const ZxClass *cls = target.type == ZX_USERDATA ? target.heap->userdata_class : NULL;
-  int window = cls && !strcmp(cls->name, "Window");
-  int location = cls && !strcmp(cls->name, "Location");
-  if (!window && !location && target.type != ZX_OBJECT && target.type != ZX_ARRAY) {
-    dom_exception(r, "TypeError", "unsupported reflection target");
-  }
-  ZxValue accessor = window || location ? target.heap->items[0] : zx_void();
-  ZxValue fields = window || location ? accessor.heap->items[1] : target;
+/* The object operations of a WindowProxy or Location. */
+static ZxValue window_operation(ZxRuntime *r, int operation, const ZxValue *args,
+                                size_t count) {
+  ZxValue target = args[0];
+  int window = !strcmp(target.heap->userdata_class->name, "Window");
+  ZxValue accessor = target.heap->items[0];
+  ZxValue fields = accessor.heap->items[1];
   int isolated = window && cross_origin_window(r, unwrap(accessor.heap->items[0]));
-  const char *members = isolated   ? cross_members
-                        : window   ? window_members
-                        : location ? location_members
-                                   : "";
-  if (!strcmp(op, "ownKeys")) {
-    if (target.type == ZX_ARRAY) {
-      ZxValue result = zx_array(r, NULL, 0);
-      for (size_t i = 0; i < target.heap->length; i++) {
-        push(r, result, zx_text(r, zx_number((double)i)));
-      }
-      push(r, result, zx_utf8(r, "length"));
-      return result;
-    }
+  const char *members = isolated ? cross_members
+                        : window ? window_members
+                                 : location_members;
+  if (operation == ZX_OPERATION_OWN_KEYS) {
     return reflect_keys(r, members, isolated ? zx_void() : fields);
   }
-  if (token_in("setPrototypeOf getPrototypeOf preventExtensions isExtensible", op)) {
-    if (!window && !location) {
-      zx_error("ordinary object prototype and extensibility changes are unsupported");
-    }
+  if (operation >= ZX_OPERATION_PARENT &&
+      operation <= ZX_OPERATION_PREVENT_EXTENSIONS) {
     ZxValue proto = isolated ? zx_null() : accessor.heap->items[3];
-    if (!strcmp(op, "getPrototypeOf")) {
+    if (operation == ZX_OPERATION_PARENT) {
       return proto;
     }
-    if (!strcmp(op, "setPrototypeOf")) {
-      return zx_boolean(count > 1 && zx_truth(zx_binary(r, 6, args[1], proto)));
+    if (operation == ZX_OPERATION_SET_PARENT) {
+      return zx_boolean(count > 1 && zx_same_value(args[1], proto));
     }
-    return zx_boolean(!strcmp(op, "isExtensible"));
+    return zx_boolean(operation == ZX_OPERATION_EXTENSIBLE);
+  }
+  if (operation == ZX_OPERATION_CALL || operation == ZX_OPERATION_CONSTRUCT) {
+    dom_exception(r, "TypeError", "a window is not callable");
   }
   ZxValue key = zx_text(r, count > 1 ? args[1] : zx_void());
   ZxValue value = count > 2 ? args[2] : zx_void();
   char name[64];
   member_name(key, name);
   int intrinsic = token_in(members, name);
-  if (isolated && (!intrinsic || token_in("set defineProperty deleteProperty", op))) {
+  int changes = operation == ZX_OPERATION_SET || operation == ZX_OPERATION_DEFINE ||
+                operation == ZX_OPERATION_DELETE;
+  if (isolated && (!intrinsic || changes)) {
     dom_exception(r, "SecurityError", "sandboxed frame has an opaque origin");
   }
-  if (!strcmp(op, "get")) {
+  if (operation == ZX_OPERATION_GET) {
     return zx_get(r, target, key);
   }
-  if (!strcmp(op, "has")) {
+  if (operation == ZX_OPERATION_HAS) {
     return zx_boolean(intrinsic || zx_has(r, fields, key) ||
                       (window && zx_has(r, target, key)));
   }
-  int flags = intrinsic            ? PROPERTY_ENUM
-              : window || location ? property_flags(r, accessor.heap->items[2], key)
-                                   : PROPERTY_DEFAULT;
-  if (!strcmp(op, "getOwnPropertyDescriptor")) {
+  int flags =
+      intrinsic ? PROPERTY_ENUM : property_flags(r, accessor.heap->items[2], key);
+  if (operation == ZX_OPERATION_OWN_PROPERTY) {
     if (!intrinsic && !zx_has(r, fields, key)) {
       return zx_void();
     }
@@ -179,27 +166,32 @@ static ZxValue reflect_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     put(r, desc, "configurable", zx_boolean(flags & PROPERTY_CONFIG));
     return desc;
   }
-  if (!strcmp(op, "set")) {
-    if (!(flags & PROPERTY_WRITE) && !(location && token_in("href hash", name))) {
+  if (operation == ZX_OPERATION_SET) {
+    if (!(flags & PROPERTY_WRITE) && !(!window && token_in("href hash", name))) {
       return zx_boolean(0);
     }
     zx_set(r, target, key, value);
     return zx_boolean(1);
   }
-  if (!strcmp(op, "deleteProperty")) {
+  if (operation == ZX_OPERATION_DELETE) {
     if (!(flags & PROPERTY_CONFIG)) {
       return zx_boolean(0);
     }
     zx_object_delete(r, fields, key);
-    if (window || location) {
-      zx_object_delete(r, accessor.heap->items[2], key);
-    }
+    zx_object_delete(r, accessor.heap->items[2], key);
     return zx_boolean(1);
   }
-  if (!window && !location) {
-    zx_error("ordinary object property descriptors are unsupported");
-  }
   return zx_boolean(!intrinsic && define_expando(r, accessor, key, value));
+}
+
+static int window_method(ZxRuntime *r, int operation, const ZxValue *args, size_t count,
+                         ZxValue *result) {
+  const char *name = args[0].heap->userdata_class->name;
+  if (strcmp(name, "Window") && strcmp(name, "Location")) {
+    return 0;
+  }
+  *result = window_operation(r, operation, args, count);
+  return 1;
 }
 
 static ZxValue illegal_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -210,28 +202,7 @@ static ZxValue illegal_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args
   dom_exception(r, "TypeError", "Illegal constructor");
 }
 
-static void init_reflection(ZxRuntime *r, ZxValue fields, ZxValue window) {
-  ZxValue reflect = zx_object(r, NULL, NULL, 0);
-  const char *const methods[] = {"get",
-                                 "set",
-                                 "has",
-                                 "getOwnPropertyDescriptor",
-                                 "ownKeys",
-                                 "defineProperty",
-                                 "deleteProperty",
-                                 "getPrototypeOf",
-                                 "setPrototypeOf",
-                                 "isExtensible",
-                                 "preventExtensions"};
-  for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
-    ZxValue name = zx_utf8(r, methods[i]);
-    zx_set(r, reflect, name, zx_native_closure(r, reflect_call, &name, 1));
-  }
-  put(r, fields, "Reflect", reflect);
-  ZxValue object = zx_object(r, NULL, NULL, 0);
-  put(r, object, "getOwnPropertyDescriptor",
-      field(r, reflect, "getOwnPropertyDescriptor"));
-  put(r, fields, "Object", object);
+static void init_host_constructors(ZxRuntime *r, ZxValue fields, ZxValue window) {
   ZxValue targets[] = {window, field(r, fields, "location")};
   for (size_t i = 0; i < 2; i++) {
     ZxValue props = zx_object(r, NULL, NULL, 0);

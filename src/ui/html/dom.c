@@ -1512,6 +1512,7 @@ static int html_constructor(ZxNative entry) {
 
 void html_dom_install(ZxRuntime *r) {
   r->host_constructor = html_constructor;
+  r->host_method = window_method;
   r->function_constructor = function_constructor;
   r->promise_rejection = queue_rejection;
   r->builtins[ZX_BUILTIN_DOM_PARSER] = zx_native_closure(r, dom_parser, NULL, 0);

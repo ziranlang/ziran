@@ -152,22 +152,45 @@ const intrinsicFunctions: Record<number, Function> = {
   154: Object.isFrozen,
   155: objectIntegrity.isSealed,
   156: Object.setPrototypeOf,
-  157: Reflect.get,
-  158: Reflect.set,
-  159: Reflect.has,
-  160: Reflect.getOwnPropertyDescriptor,
-  161: Reflect.ownKeys,
-  162: Reflect.defineProperty,
-  163: Reflect.deleteProperty,
-  165: Reflect.setPrototypeOf,
-  166: Reflect.isExtensible,
-  167: reflectIntegrity.preventExtensions,
-  168: Reflect.apply,
   180: encodeURI,
   181: encodeURIComponent,
   182: decodeURI,
   183: decodeURIComponent
 };
+
+// The strict object operations take objects, property keys and dense
+// argument arrays; the host object model performs them unchanged.
+function strictOperands(args: unknown[], count: number, keyed: boolean) {
+  const target = args[0];
+  if (
+    args.length !== count ||
+    (typeof target !== "object" && typeof target !== "function") ||
+    target === null ||
+    (keyed && typeof args[1] !== "string" && typeof args[1] !== "symbol")
+  ) {
+    throw Error("invalid object operation operands");
+  }
+}
+
+// Calls receive an explicit this and a dense argument array.
+function callThis(fn: Function, receiver: unknown, list: unknown[]) {
+  if (!Array.isArray(list)) {
+    throw Error("calls require a dense argument array");
+  }
+  return Reflect.apply(fn, receiver, list);
+}
+
+function constructible(value: unknown) {
+  if (typeof value !== "function") {
+    return false;
+  }
+  try {
+    new new Proxy(value as new () => object, { construct: () => ({}) })();
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 // Consume 53 bits from the host, as in the native random primitive.
 function randomUnit() {
@@ -443,7 +466,6 @@ export class Runtime {
     }
   );
   private functionConstructor: Function;
-  private proxyConstructor = proxyIntrinsic(this.functionPrototype);
   private asyncFunctionPrototype = Object.create(
     this.functionPrototype,
     Object.getOwnPropertyDescriptors(AsyncFunction.prototype)
@@ -465,7 +487,6 @@ export class Runtime {
   private errors = new Map<string, Function>();
   private errorPrototypes = new Map<Function, object>();
   private moduleNamespaces?: ModuleNamespaces;
-  private reflectNamespace?: object;
   program: ZxProgram;
   globals: any[][];
   private numberBits = new DataView(new ArrayBuffer(8));
@@ -841,7 +862,7 @@ export class Runtime {
     if (
       typeof value === "object" &&
       value !== null &&
-      !guestProxies.has(value) &&
+      !delegates.has(value) &&
       Array.isArray(value) &&
       Object.getPrototypeOf(value) === Array.prototype
     ) {
@@ -887,6 +908,13 @@ export class Runtime {
   }
 
   builtin(id) {
+    // Every method call reads this builtin; keep it ahead of the table checks.
+    if (id === VALUE_BUILTIN.CALL_THIS) {
+      return (this.builtins[id] ??= Object.defineProperties(callThis, {
+        builtin: { value: id },
+        arity: { value: 3 }
+      }));
+    }
     const valueABI = [
       VALUE_BUILTIN.SAME_VALUE,
       VALUE_BUILTIN.CALL_WITH_RECEIVER,
@@ -903,6 +931,20 @@ export class Runtime {
       VALUE_BUILTIN.ITEMS_FIND,
       VALUE_BUILTIN.UNITS_FIND,
       VALUE_BUILTIN.OWN_KEYS,
+      VALUE_BUILTIN.PROPERTY_GET,
+      VALUE_BUILTIN.PROPERTY_SET,
+      VALUE_BUILTIN.PROPERTY_HAS,
+      VALUE_BUILTIN.PROPERTY_DEFINE,
+      VALUE_BUILTIN.PROPERTY_DELETE,
+      VALUE_BUILTIN.PROPERTY_KEYS,
+      VALUE_BUILTIN.PARENT_SET,
+      VALUE_BUILTIN.EXTENSIONS_PREVENT,
+      VALUE_BUILTIN.CONSTRUCT,
+      VALUE_BUILTIN.IS_CONSTRUCTOR,
+      VALUE_BUILTIN.EXOTIC_NEW,
+      VALUE_BUILTIN.EXOTIC_STATE,
+      VALUE_BUILTIN.EXOTIC_REVOKE,
+      VALUE_BUILTIN.RECEIVER_FUNCTION,
       VALUE_BUILTIN.FRAME_AT,
       VALUE_BUILTIN.FUNCTION_INFO,
       VALUE_BUILTIN.FUNCTION_LINES,
@@ -921,7 +963,9 @@ export class Runtime {
       (id >= 15 && id <= 17) ||
       id === 23 ||
       id === 24 ||
-      (id >= 139 && id <= 141)
+      (id >= 139 && id <= 141) ||
+      (id >= 157 && id <= 168) ||
+      (id >= 170 && id <= 172)
     ) {
       throw Error("invalid builtin");
     }
@@ -950,9 +994,6 @@ export class Runtime {
         ? this.resourcesAPI.DisposableStack
         : this.resourcesAPI.AsyncDisposableStack;
     }
-    if (id === 172) {
-      return this.proxyConstructor.revocable;
-    }
     if (id === 175) {
       return this.regexpConstructor;
     }
@@ -970,7 +1011,7 @@ export class Runtime {
     if (id === 197) {
       return (this.builtins[id] = this.mapping =
         mappingProtocol({
-          isProxy: (value) => guestProxies.has(value),
+          isProxy: (value) => delegates.has(value),
           prototypeOf: (value) => this.prototypeOf(value),
           stringPrototype: this.stringPrototype,
           objectPrototype: this.objectPrototype,
@@ -1020,6 +1061,80 @@ export class Runtime {
             );
           }
           return Reflect.apply(args[0], args[1], args[2]);
+        case VALUE_BUILTIN.PROPERTY_GET:
+          strictOperands(args, 3, true);
+          return Reflect.get(args[0], args[1], args[2]);
+        case VALUE_BUILTIN.PROPERTY_SET:
+          strictOperands(args, 4, true);
+          return Number(Reflect.set(args[0], args[1], args[2], args[3]));
+        case VALUE_BUILTIN.PROPERTY_HAS:
+          strictOperands(args, 2, true);
+          return Number(args[1] in args[0]);
+        case VALUE_BUILTIN.PROPERTY_DEFINE:
+          strictOperands(args, 3, true);
+          if (Object(args[2]) !== args[2]) {
+            throw Error("a definition requires a descriptor record");
+          }
+          return Number(Reflect.defineProperty(args[0], args[1], args[2]));
+        case VALUE_BUILTIN.PROPERTY_DELETE:
+          strictOperands(args, 2, true);
+          return Number(Reflect.deleteProperty(args[0], args[1]));
+        case VALUE_BUILTIN.PROPERTY_KEYS:
+          strictOperands(args, 1, false);
+          return Reflect.ownKeys(args[0]);
+        case VALUE_BUILTIN.PARENT_SET:
+          strictOperands(args, 2, false);
+          if (args[1] !== null && Object(args[1]) !== args[1]) {
+            throw Error("a parent must be an object or null");
+          }
+          return Number(Reflect.setPrototypeOf(args[0], args[1]));
+        case VALUE_BUILTIN.EXTENSIONS_PREVENT:
+          strictOperands(args, 1, false);
+          return Number(reflectIntegrity.preventExtensions(args[0]));
+        case VALUE_BUILTIN.CONSTRUCT: {
+          if (args.length !== 3 || !Array.isArray(args[1])) {
+            throw Error("construction requires a dense argument array");
+          }
+          const [target, items] = args;
+          const newTarget = args.length > 2 ? args[2] : target;
+          return Reflect.construct(bufferConstructor(target), items, newTarget);
+        }
+        case VALUE_BUILTIN.IS_CONSTRUCTOR:
+          return Number(constructible(args[0]));
+        case VALUE_BUILTIN.EXOTIC_NEW:
+          return delegatingObject(args);
+        case VALUE_BUILTIN.EXOTIC_STATE:
+          return delegateStates.get(Object(args[0]));
+        case VALUE_BUILTIN.EXOTIC_REVOKE: {
+          const revoke = args.length === 1 ? delegateRevokers.get(Object(args[0])) : undefined;
+          if (!revoke) {
+            throw Error("revocation requires a delegating object");
+          }
+          delegateRevokers.delete(Object(args[0]));
+          revoke();
+          return undefined;
+        }
+        case VALUE_BUILTIN.RECEIVER_FUNCTION: {
+          const [callback, context, name, length] = args;
+          if (
+            args.length !== 4 ||
+            typeof callback !== "function" ||
+            typeof name !== "string" ||
+            !Number.isInteger(length) ||
+            length < 0
+          ) {
+            throw Error(
+              "a receiver function requires a function, a context, a name and a length"
+            );
+          }
+          // A concise method takes its receiver without acquiring [[Construct]].
+          const receiving = {
+            [name](this: unknown, ...values: unknown[]) {
+              return callback(context, [this, ...values]);
+            }
+          }[name];
+          return functionShape(receiving, name, length);
+        }
         case VALUE_BUILTIN.VALUE_TYPE:
           return typeof args[0] === "symbol" || typeof args[0] === "bigint"
             ? 9
@@ -1038,14 +1153,10 @@ export class Runtime {
             return args[0].length;
           }
           // An array's length is its own data property, never a getter.
-          if (
-            args.length === 1 &&
-            Array.isArray(args[0]) &&
-            !guestProxies.has(args[0])
-          ) {
+          if (args.length === 1 && Array.isArray(args[0]) && !delegates.has(args[0])) {
             return args[0].length;
           }
-          if (args.length === 1 && !guestProxies.has(args[0])) {
+          if (args.length === 1 && !delegates.has(args[0])) {
             const length = typedArrayLength(args[0]);
             if (length !== undefined) {
               return length;
@@ -1201,7 +1312,7 @@ export class Runtime {
             record === null ||
             typeof record !== "object" ||
             Array.isArray(record) ||
-            guestProxies.has(record)
+            delegates.has(record)
           ) {
             throw Error("own keys require a record");
           }
@@ -1216,9 +1327,7 @@ export class Runtime {
         case VALUE_BUILTIN.SET_CAPTURE:
         case VALUE_BUILTIN.FRAME_LOCAL:
         case VALUE_BUILTIN.SET_FRAME_LOCAL:
-          throw Error(
-            "reflection of running code is not available in this runner"
-          );
+          throw Error("reflection of running code is not available in this runner");
         // The browser schedules its own collections and does not report its
         // heap, so only an explicit collection request can be honored: it
         // has nothing to do.
@@ -1389,13 +1498,6 @@ export class Runtime {
           return this.atomicsNamespace;
         case 173:
           return intlNamespace;
-        case 171:
-          return new this.proxyConstructor(args[0], args[1]);
-        case 170: {
-          const [target, items] = args;
-          const newTarget = args.length > 2 ? args[2] : target;
-          return Reflect.construct(bufferConstructor(target), items, newTarget);
-        }
         case 169:
           return delete args[0][args[1]];
         case 135:
@@ -1417,11 +1519,6 @@ export class Runtime {
             return generation === this.jsxGeneration ? value : read();
           };
         }
-        case 164:
-          if (Object(args[0]) !== args[0]) {
-            throw new TypeError("Expected an object");
-          }
-          return this.prototypeOf(args[0]);
         case 103:
           return this.prototypeOf(args[0]);
         case 104: {
@@ -1474,25 +1571,6 @@ export class Runtime {
           if (args[0] === "Array") {
             // Array.prototype writes must reach array literals.
             return this.arrayPrototype;
-          }
-          if (args[0] === "Reflect") {
-            this.reflectNamespace ??= Object.create(this.objectPrototype, {
-              ...Object.getOwnPropertyDescriptors(Reflect),
-              getPrototypeOf: {
-                value: this.builtin(164),
-                writable: true,
-                configurable: true
-              },
-              construct: {
-                value: this.builtin(170),
-                writable: true,
-                configurable: true
-              }
-            });
-            return this.reflectNamespace;
-          }
-          if (args[0] === "ProxyConstructor") {
-            return this.proxyConstructor;
           }
           if (args[0] === "PromiseConstructor") {
             return promiseConstructor;
@@ -1899,30 +1977,40 @@ export class Runtime {
       }
     };
     const arity =
-      id === VALUE_BUILTIN.CALL_WITH_RECEIVER
-        ? 3
-        : id === VALUE_BUILTIN.SAME_VALUE
-          ? 2
-          : [
-                3, 18, 26, 27, 47, 48, 50, 51, 52, 53, 56, 61, 63, 78, 86, 87, 90, 191
-              ].includes(id)
-            ? 0
-            : id === 49 || id === 195
-              ? 4
-              : id === 4 || id === 12 || id === 13 || id === 24 || id === 192
-                ? 3
-                : id === 23 ||
-                    id === 37 ||
-                    id === 38 ||
-                    id === 46 ||
-                    id === 77 ||
-                    id === 84 ||
-                    id === 89 ||
-                    id === 91 ||
-                    id === 115 ||
-                    id === 116
-                  ? 2
-                  : 1;
+      id === VALUE_BUILTIN.PROPERTY_SET ||
+      id === VALUE_BUILTIN.EXOTIC_NEW ||
+      id === VALUE_BUILTIN.RECEIVER_FUNCTION
+        ? 4
+        : id === VALUE_BUILTIN.CALL_WITH_RECEIVER ||
+            id === VALUE_BUILTIN.PROPERTY_GET ||
+            id === VALUE_BUILTIN.PROPERTY_DEFINE ||
+            id === VALUE_BUILTIN.CONSTRUCT
+          ? 3
+          : id === VALUE_BUILTIN.SAME_VALUE ||
+              id === VALUE_BUILTIN.PROPERTY_HAS ||
+              id === VALUE_BUILTIN.PROPERTY_DELETE ||
+              id === VALUE_BUILTIN.PARENT_SET
+            ? 2
+            : [
+                  3, 18, 26, 27, 47, 48, 50, 51, 52, 53, 56, 61, 63, 78, 86, 87, 90, 191
+                ].includes(id)
+              ? 0
+              : id === 49 || id === 195
+                ? 4
+                : id === 4 || id === 12 || id === 13 || id === 24 || id === 192
+                  ? 3
+                  : id === 23 ||
+                      id === 37 ||
+                      id === 38 ||
+                      id === 46 ||
+                      id === 77 ||
+                      id === 84 ||
+                      id === 89 ||
+                      id === 91 ||
+                      id === 115 ||
+                      id === 116
+                    ? 2
+                    : 1;
     Object.defineProperties(fn, { builtin: { value: id }, arity: { value: arity } });
     if (id === 127) {
       Object.defineProperties(fn, {
@@ -2415,7 +2503,7 @@ export class Runtime {
         if (
           typeof error === "object" &&
           error !== null &&
-          !guestProxies.has(error) &&
+          !delegates.has(error) &&
           error instanceof Error
         ) {
           const proto = this.prototypes.get(Object.getPrototypeOf(error));
@@ -2871,7 +2959,7 @@ export class Runtime {
         this.globals,
         this.functionIds,
         this.numericCandidates,
-        guestProxies,
+        delegates,
         this.linear
       );
     }
@@ -3527,8 +3615,68 @@ function insertionMethods(weak: boolean) {
 const mapInsertions = insertionMethods(false);
 const weakMapInsertions = insertionMethods(true);
 
-// Remember guest proxies without triggering their traps during normalization.
-const guestProxies = new WeakSet<object>();
+// Delegating objects and their states. Membership is checked without
+// running any of their methods.
+const delegates = new WeakSet<object>();
+const delegateStates = new WeakMap<object, unknown>();
+// EXOTIC_REVOKE revokes the host carrier itself, so host operations that
+// never reach a method, such as IsArray, also see the revocation.
+const delegateRevokers = new WeakMap<object, () => void>();
+
+// EXOTIC_NEW: a host Proxy over the backing object (or a shadow of the right
+// callability) whose every operation calls the method at its ZX_OPERATION
+// slot. The methods own all behavior; the host re-checks its own invariants
+// against the same backing object.
+// Give a host function its guest name and length.
+function functionShape(callable: Function, name: string, length: number) {
+  Object.defineProperties(callable, {
+    length: { value: length, configurable: true },
+    name: { value: name, configurable: true }
+  });
+  return callable;
+}
+
+function delegatingObject(args: unknown[]) {
+  const [methods, state, kind, backing] = args as [Function[], unknown, number, object];
+  if (args.length !== 4 || !Array.isArray(methods) || typeof kind !== "number") {
+    throw Error("a delegating object requires a method table, a state and a kind");
+  }
+  const operation = (slot: number, name: string, ...operands: unknown[]) => {
+    const method = methods[slot];
+    if (typeof method !== "function") {
+      throw Error(`exotic object has no ${name} method`);
+    }
+    return method(state, ...operands);
+  };
+  const shadow =
+    backing !== undefined
+      ? backing
+      : kind & 2
+        ? function () {}.bind(null)
+        : kind & 1
+          ? (() => {}).bind(null)
+          : {};
+  const { proxy: carrier, revoke } = Proxy.revocable(shadow, {
+    get: (_, key, receiver) => operation(0, "get", key, receiver),
+    set: (_, key, value, receiver) => !!operation(1, "set", key, value, receiver),
+    has: (_, key) => !!operation(2, "has", key),
+    getOwnPropertyDescriptor: (_, key) => operation(3, "own property", key),
+    ownKeys: () => operation(4, "own keys") as (string | symbol)[],
+    defineProperty: (_, key, desc) => !!operation(5, "define", key, desc),
+    deleteProperty: (_, key) => !!operation(6, "delete", key),
+    getPrototypeOf: () => operation(7, "parent") as object | null,
+    setPrototypeOf: (_, parent) => !!operation(8, "set parent", parent),
+    isExtensible: () => !!operation(9, "extensible"),
+    preventExtensions: () => !!operation(10, "prevent extensions"),
+    apply: (_, self, list) => operation(11, "call", self, list),
+    construct: (_, list, newTarget) =>
+      operation(12, "construct", list, newTarget) as object
+  });
+  delegates.add(carrier);
+  delegateStates.set(carrier, state);
+  delegateRevokers.set(carrier, revoke);
+  return carrier;
+}
 
 // A start and count truncated toward zero and clamped to LENGTH like UNITS.
 function neutralRun(from: number, count: number, length: number): [number, number] {
@@ -3540,7 +3688,7 @@ function neutralRun(from: number, count: number, length: number): [number, numbe
 
 // An array as stored. A change needs an extensible array.
 function neutralItems(value: unknown, change: boolean): unknown[] {
-  if (!Array.isArray(value) || guestProxies.has(value)) {
+  if (!Array.isArray(value) || delegates.has(value)) {
     throw Error("item operations require an array with dense storage");
   }
   if (change && !Object.isExtensible(value)) {
@@ -3559,32 +3707,6 @@ function neutralRange(items: unknown[], from: number, count: number): unknown[] 
   return range;
 }
 
-function proxyIntrinsic(functionPrototype: object) {
-  // A bound Proxy is constructible and has no own prototype. Give each guest
-  // its own properties while retaining the native error for a plain call.
-  const ctor = new Proxy(Proxy.bind(undefined), {
-    construct(_target, [target, handler]) {
-      const proxy = new Proxy(target, handler);
-      guestProxies.add(proxy);
-      return proxy;
-    }
-  });
-  const { revocable } = {
-    revocable(target: object, handler: ProxyHandler<object>) {
-      const record = Proxy.revocable(target, handler);
-      guestProxies.add(record.proxy);
-      Object.setPrototypeOf(record.revoke, functionPrototype);
-      return record;
-    }
-  };
-  Object.setPrototypeOf(ctor, functionPrototype);
-  Object.setPrototypeOf(revocable, functionPrototype);
-  return Object.defineProperties(ctor, {
-    name: { value: "Proxy", configurable: true },
-    revocable: { value: revocable, writable: true, configurable: true }
-  });
-}
-
 // ZX images carry a function's declared name but no source text. Keep that
 // original name even if the program later changes the public name property.
 const realmFunctions = new WeakSet<Function>();
@@ -3600,9 +3722,10 @@ const functionToString = {
       : `function ${name}() { [native code] }`;
   }
 }.toString;
-// Primitive-method wrappers remember their method name so Function.prototype
-// call/apply/bind can move the receiver into the real dispatch.
-const wrappedMethod = Symbol("zxWrappedMethod");
+// Primitive-method wrappers remember their method so Function.prototype
+// call/apply/bind can move the receiver into the real dispatch. Keep the link
+// private: reading it must not reach a delegating object's get operation.
+const wrappedMethods = new WeakMap<Function, Function>();
 // Realm prototype views return extracted methods unbound so Function
 // prototype call and apply keep their explicit receivers.
 const realmPrototype = Symbol("zxRealmPrototype");
@@ -3777,7 +3900,7 @@ function adaptProperty(obj, key, value) {
     if (key === "@@hasInstance" && !(key in obj)) {
       return (value) => value instanceof obj;
     }
-    const original = obj[wrappedMethod];
+    const original = weakMapGet.call(wrappedMethods, obj);
     if (
       typeof original === "function" &&
       (key === "call" || key === "apply" || key === "bind")
@@ -3810,12 +3933,9 @@ function adaptProperty(obj, key, value) {
   ) {
     const callable = (...args: unknown[]) => method(obj, key, args);
     const member = typeof obj === "string" ? stringDescriptors[key]?.value : value;
-    Object.defineProperty(callable, wrappedMethod, { value: member });
+    weakMapSet.call(wrappedMethods, callable, member);
     if (typeof member === "function") {
-      Object.defineProperties(callable, {
-        length: { value: member.length, configurable: true },
-        name: { value: member.name, configurable: true }
-      });
+      functionShape(callable, member.name, member.length);
     }
     return callable;
   }

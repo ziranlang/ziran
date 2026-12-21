@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Move Reflect and Proxy out of the engine. The ziran/javascript adapters run
+  over strict object operations and delegating objects; the web runner's
+  carriers are revocable host proxies, and the runtime-policy ledger drops
+  from 764 to 633 observations.
+
 - Record native build output, CPU time, memory samples and artifact hashes in
   a streamed benchmark journal. Reject source drift, failed commands and stale
   outputs, and preserve the original two-ABI Diary build reference.

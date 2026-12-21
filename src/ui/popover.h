@@ -4,17 +4,17 @@
 
 typedef struct {
   char *id, *restore;
-  int scroll, maximum;
+  int scroll, maximum, node;
 } PopoverLayer;
 
 typedef struct {
   PopoverLayer *layers;
-  size_t count;
+  size_t count, first_above_editor;
 } PopoverState;
 
 int ui_popover_sync(PopoverState *, DialogState *, Bundle *);
 void ui_popover_layout(PopoverState *, DialogState *, Bundle *, int document_scroll,
-                       int reveal);
+                       int reveal, int editor);
 int ui_popover_owns(const PopoverState *, const Bundle *, int index);
 int ui_popover_hit(const PopoverState *, const Bundle *, int x, int y);
 int ui_popover_scroll(PopoverState *, const Bundle *, int x, int y, int pixels);

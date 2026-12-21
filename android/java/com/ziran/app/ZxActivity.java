@@ -23,6 +23,7 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Region;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.Icon;
@@ -1686,12 +1687,15 @@ public class ZxActivity extends ResultActivity {
                 return InputType.TYPE_CLASS_TEXT;
         }
     }
+    // The remaining fields describe surfaces above the editor, in scene order.
+    private static final int EDITOR_FIELDS = 41;
+
     private boolean sameEditorLayout(String[] input) {
         if (editorLayout == null || editorScale != scale || editorOffsetX != offsetX
             || editorOffsetY != offsetY)
             return false;
         // Value, caret requests and rich runs are applied independently.
-        for (int i = 0; i < input.length; i++) {
+        for (int i = 0; i < EDITOR_FIELDS; i++) {
             if (i != 1 && (i < 33 || i == 38 || i == 40)
                 && !input[i].equals(editorLayout[i]))
                 return false;
@@ -1736,7 +1740,13 @@ public class ZxActivity extends ResultActivity {
     }
 
     private void syncEditor(String[] input, int revision, boolean structural) {
-        if (!started || revision != editorRevision)
+        if (!started)
+            return;
+        // Geometry stays current while IME edits await acknowledgment. Keep
+        // stale text and selection from overwriting the local draft.
+        if (editorLayer != null && input != null && focused.equals(input[0]))
+            editorLayer.setOverlays(input);
+        if (revision != editorRevision)
             return;
         if (input == null) {
             if (editor != null) {
@@ -2062,6 +2072,8 @@ public class ZxActivity extends ResultActivity {
             editorOffsetX = offsetX;
             editorOffsetY = offsetY;
         }
+        // Moving the player must not relayout EditText or reset composition.
+        editorLayer.setOverlays(input);
         editorLayout = input;
         focused = input[0];
         updating = false;
@@ -2173,6 +2185,65 @@ public class ZxActivity extends ResultActivity {
     private final class EditorLayer extends FrameLayout {
         private final Matrix forward = new Matrix(), inverse = new Matrix();
         private boolean invertible = true;
+        private final Path overlays = new Path();
+        private final Region overlayHits = new Region();
+        private float overlayScaleX, overlayScaleY;
+        private String[] overlayLayout;
+
+        // EditText and the GPU surface are siblings. Cut higher scene surfaces
+        // out of the editor in window coordinates, before its own transform.
+        // Use the same rounded paths for touch routing, including the corners.
+        void setOverlays(String[] input) {
+            int width = view.getWidth(), height = view.getHeight();
+            float sx =
+                width > 0 ? (float) width / SceneViewport.extent(width, scale) : scale;
+            float sy = height > 0 ? (float) height / SceneViewport.extent(height, scale)
+                                  : scale;
+            if (overlayLayout != null && input.length == overlayLayout.length
+                && overlayScaleX == sx && overlayScaleY == sy) {
+                int i = EDITOR_FIELDS;
+                while (i < input.length && input[i].equals(overlayLayout[i]))
+                    i++;
+                if (i == input.length)
+                    return;
+            }
+            overlayLayout = input;
+            overlayScaleX = sx;
+            overlayScaleY = sy;
+            overlays.rewind();
+            overlayHits.setEmpty();
+            for (int i = EDITOR_FIELDS; i < input.length; i++) {
+                if (input[i].isEmpty())
+                    continue;
+                String[] fields = input[i].split(",");
+                float x = Float.parseFloat(fields[0]), y = Float.parseFloat(fields[1]);
+                float w = Float.parseFloat(fields[2]), h = Float.parseFloat(fields[3]);
+                if (w <= 0 || h <= 0)
+                    continue;
+                float[] radii = new float[8];
+                for (int j = 0; j < radii.length; j++)
+                    radii[j] = Float.parseFloat(fields[4 + j]);
+                Path shape = new Path();
+                shape.addRoundRect(x, y, x + w, y + h, radii, Path.Direction.CW);
+                Matrix window = new Matrix();
+                float[] values = new float[9];
+                for (int j = 0; j < 6; j++)
+                    values[j] = Float.parseFloat(fields[12 + j]);
+                values[8] = 1;
+                window.setValues(values);
+                window.postScale(sx, sy);
+                shape.transform(window);
+                overlays.op(shape, Path.Op.UNION);
+            }
+            if (!overlays.isEmpty()) {
+                RectF box = new RectF();
+                overlays.computeBounds(box, true);
+                Rect bounds = new Rect();
+                box.roundOut(bounds);
+                overlayHits.setPath(overlays, new Region(bounds));
+            }
+            invalidate();
+        }
 
         private final int slop =
             android.view.ViewConfiguration.get(ZxActivity.this).getScaledTouchSlop();
@@ -2268,6 +2339,12 @@ public class ZxActivity extends ResultActivity {
             if (!invertible)
                 return;
             int saved = canvas.save();
+            if (!overlays.isEmpty()) {
+                if (Build.VERSION.SDK_INT >= 26)
+                    canvas.clipOutPath(overlays);
+                else
+                    canvas.clipPath(overlays, Region.Op.DIFFERENCE);
+            }
             canvas.concat(forward);
             super.dispatchDraw(canvas);
             canvas.restoreToCount(saved);
@@ -2276,6 +2353,10 @@ public class ZxActivity extends ResultActivity {
         @Override
         public boolean dispatchTouchEvent(MotionEvent event) {
             if (!invertible)
+                return false;
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN
+                && overlayHits.contains(
+                    (int) Math.floor(event.getX()), (int) Math.floor(event.getY())))
                 return false;
             if (forward.isIdentity())
                 return dispatchEditorTouch(event);

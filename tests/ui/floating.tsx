@@ -20,6 +20,7 @@ export default (
           first.value = false;
         }}
       >
+        <textarea id="dialog-editor" value="dialog draft" />
         <button
           id="nested"
           onClick={() => {
@@ -45,6 +46,7 @@ export default (
           }}
           width={120}
         >
+          <textarea id="menu-editor" value="menu draft" />
           <button id="menu-item">Menu item</button>
         </Popover>
       </Dialog>

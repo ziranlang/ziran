@@ -1119,6 +1119,28 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeViewport(JNIEnv *env
   zx_ui_resize(width, height);
 }
 
+/* EditText is a separate Android view above the GPU surface. Send the same
+ * top-layer geometry that was just drawn, including its window transform. */
+static jstring editor_overlay(const Bundle *b, int index) {
+  if (!b || index < 0 || index >= b->nnode) {
+    return java_text("");
+  }
+  const Node *node = &b->node[index];
+  const Style *style = &b->style[node->style_id];
+  CssBorderPaint border;
+  css_border_prepare(style, node->w, node->h, style->color, &border);
+  float m[6];
+  ui_node_window_transform(b, index, m);
+  const float *r = border.radius;
+  char geometry[320];
+  snprintf(geometry, sizeof geometry,
+           "%d,%d,%d,%d,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,"
+           "%.9g,%.9g,%.9g,%.9g,%.9g,%.9g",
+           node->x, node->y, node->w, node->h, r[0], r[1], r[2], r[3], r[4], r[5], r[6],
+           r[7], m[0], m[2], m[4], m[1], m[3], m[5]);
+  return java_text(geometry);
+}
+
 JNIEXPORT jobjectArray JNICALL
 Java_com_ziran_app_ZxActivity_runtimeInput(JNIEnv *env, jobject self) {
   assert_runtime_owner();
@@ -1129,9 +1151,12 @@ Java_com_ziran_app_ZxActivity_runtimeInput(JNIEnv *env, jobject self) {
     return NULL;
   }
   Bundle *b = bundle_active();
+  if (!b) {
+    return NULL;
+  }
   for (int i = 0; i < scene->nbutton; i++) {
     const AppButton *button = &scene->button[i];
-    if (button->kind != 3) {
+    if (button->kind != 3 || button->arg < 0 || button->arg >= b->nnode) {
       continue;
     }
     Node *node = &b->node[button->arg];
@@ -1157,8 +1182,13 @@ Java_com_ziran_app_ZxActivity_runtimeInput(JNIEnv *env, jobject self) {
     if (strcmp(id, focused)) {
       continue;
     }
-    jobjectArray result = (*env)->NewObjectArray(
-        env, 41, (*env)->FindClass(env, "java/lang/String"), NULL);
+
+    enum { EDITOR_FIELDS = 41 };
+
+    size_t overlays = zx_ui_input_overlay_count();
+    jobjectArray result =
+        (*env)->NewObjectArray(env, EDITOR_FIELDS + (jsize)overlays,
+                               (*env)->FindClass(env, "java/lang/String"), NULL);
     const char *pending = zx_ui_pending_text();
     const char *strings[] = {id, pending ? pending : value, type, hint};
     AppClip input_box = {button->x, button->y, button->w, button->h};
@@ -1198,7 +1228,7 @@ Java_com_ziran_app_ZxActivity_runtimeInput(JNIEnv *env, jobject self) {
       snprintf(transform, sizeof transform, "%.9g,%.9g,%.9g,%.9g,%.9g,%.9g", m[0], m[2],
                m[4], m[1], m[3], m[5]);
     }
-    for (int j = 0; j < 41; j++) {
+    for (int j = 0; j < EDITOR_FIELDS; j++) {
       char number[32];
       const char *value = j < 4 ? strings[j] : number;
       if (j >= 4 && j < 8) {
@@ -1284,6 +1314,11 @@ Java_com_ziran_app_ZxActivity_runtimeInput(JNIEnv *env, jobject self) {
       (*env)->DeleteLocalRef(env, s);
     }
     free(rich);
+    for (size_t j = 0; j < overlays; j++) {
+      jstring geometry = editor_overlay(b, zx_ui_input_overlay(j));
+      (*env)->SetObjectArrayElement(env, result, EDITOR_FIELDS + (jsize)j, geometry);
+      (*env)->DeleteLocalRef(env, geometry);
+    }
     return result;
   }
   return NULL;

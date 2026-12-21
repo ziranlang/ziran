@@ -24,6 +24,21 @@ static void activate(const char *id) {
   assert(zx_ui_activate(find(id)));
 }
 
+static void editor_layers(const char *id, size_t above) {
+  int node = find(id);
+  ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, node, 1);
+  zx_ui_input_focus(node);
+  zx_ui_update();
+  assert(zx_ui_input_overlay_count() == above);
+  assert(zx_ui_input_overlay(above) == -1);
+  assert(zx_ui_input_overlay((size_t)-1) == -1);
+  assert(zx_ui_input_overlay(above - 1) == find("player"));
+  assert(zx_ui.bundle->scene.editor.paint_after < zx_ui.bundle->scene.npaint);
+  int boundary = zx_ui.bundle->scene.editor.paint_after;
+  // The lower surface must paint before its editor; upper surfaces follow it.
+  assert(boundary > 0);
+}
+
 static void player_above(void) {
   int player = find("player"), button = find("player-button");
   const Node *panel = &zx_ui.bundle->node[find("player-panel")];
@@ -67,12 +82,25 @@ int main(int argc, char **argv) {
   zx_start(&runtime);
   zx_ui_open(&runtime);
   player_above();
+  editor_layers("dialog-editor", 1);
   click("player-button");
   find("count-1");
   assert(zx_ui.bundle->modal_root == find("first") + 1);
   activate("menu-anchor");
   player_above();
   assert(zx_ui.popovers.count == 2);
+  editor_layers("dialog-editor", 2);
+  int below_menu = zx_ui.bundle->scene.editor.paint_after;
+  editor_layers("menu-editor", 1);
+  assert(zx_ui.bundle->scene.editor.paint_after > below_menu);
+  // A removed node and out-of-range node must never reach platform hosts.
+  int saved = zx_ui.popovers.layers[1].node;
+  zx_ui.popovers.layers[1].node = -1;
+  assert(zx_ui_input_overlay_count() == 0);
+  assert(zx_ui_input_overlay(0) == -1);
+  zx_ui.popovers.layers[1].node = zx_ui.bundle->nnode;
+  assert(zx_ui_input_overlay_count() == 0);
+  zx_ui.popovers.layers[1].node = saved;
   assert(zx_ui_dismiss());
   assert(zx_ui.popovers.count == 1 && zx_ui.bundle->modal_root);
   activate("nested");

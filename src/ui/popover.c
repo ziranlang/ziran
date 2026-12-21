@@ -99,10 +99,15 @@ int ui_popover_sync(PopoverState *state, DialogState *focus, Bundle *b) {
 }
 
 void ui_popover_layout(PopoverState *state, DialogState *focus, Bundle *b,
-                       int document_scroll, int reveal) {
+                       int document_scroll, int reveal, int editor) {
+  /* Both the scene and platform editors use this boundary. A field in a
+   * popover sits above its own surface, but below any higher popovers. */
+  state->first_above_editor = 0;
+  b->scene.editor.paint_after = b->scene.npaint;
   for (size_t i = 0; i < state->count; i++) {
     PopoverLayer *layer = &state->layers[i];
     int at = ui_node_find(b, layer->id);
+    layer->node = at;
     if (at < 0) {
       continue;
     }
@@ -117,6 +122,10 @@ void ui_popover_layout(PopoverState *state, DialogState *focus, Bundle *b,
     }
     layer->maximum =
         bundle_layout_popover(b, at, anchor, &layer->scroll, document_scroll, target);
+    if (ui_node_contains(b, at, editor)) {
+      state->first_above_editor = i + 1;
+      b->scene.editor.paint_after = b->scene.npaint;
+    }
   }
 }
 

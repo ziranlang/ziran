@@ -31,17 +31,23 @@ def process_tree(pid):
     return len(seen), rss
 
 
-def source_identities(sources):
+def source_identities(sources, journal):
     identities = []
     for source in sources:
         revision = subprocess.check_output(['git', '-C', str(source), 'rev-parse', 'HEAD'], text=True).strip()
         digest = hashlib.sha256()
-        with subprocess.Popen(['git', '-C', str(source), 'diff', '--binary', 'HEAD'], stdout=subprocess.PIPE) as diff:
+        excluded = (str(journal.resolve().relative_to(source.resolve()))
+                    if journal.resolve().is_relative_to(source.resolve()) else None)
+        command = ['git', '-C', str(source), 'diff', '--binary', 'HEAD']
+        if excluded is not None:
+            command.extend(['--', '.', ':(exclude,literal)' + excluded])
+        with subprocess.Popen(command, stdout=subprocess.PIPE) as diff:
             for block in iter(lambda: diff.stdout.read(65536), b''):
                 digest.update(block)
             if diff.wait():
                 raise RuntimeError('cannot fingerprint source changes')
         identities.append(dict(path=str(source.resolve()), revision=revision,
+                               excluded_journal=excluded,
                                tracked_diff_sha256=digest.hexdigest()))
     return identities
 
@@ -129,7 +135,7 @@ def main():
                                           **fields)) + '\n')
             journal.flush()
 
-        identities = source_identities(args.source)
+        identities = source_identities(args.source, args.output)
         inputs = input_identities(args.input)
         before_artifacts = [artifact_state(path) for path in args.artifact]
         before_caches = cache_identities(args.cache)
@@ -187,7 +193,7 @@ def main():
                                       fresh=state != before_artifact, **state))
             else:
                 artifacts.append(dict(path=str(artifact.resolve()), missing=True))
-        after = source_identities(args.source)
+        after = source_identities(args.source, args.output)
         after_inputs = input_identities(args.input)
         valid = (status == 0 and identities == after and inputs == after_inputs
                  and all(artifact.get('fresh', False) for artifact in artifacts))

@@ -3,7 +3,7 @@
 #include "run_config.h"
 #include "host_bindings.h"
 #include "image.h"
-#include "json.h"
+#include "../../modules/json/host.h"
 #include "runner.h"
 #include "opcodes.h"
 #include "c_service.h"
@@ -56,7 +56,11 @@ static char *text(ZxRuntime *r, ZxValue object, const char *name) {
 }
 
 static ZxValue config_parse(ZxRuntime *r, const char *bytes, size_t length) {
-  ZxValue config = zx_json_parse(r, zx_utf8_bytes(r, bytes, length), 0);
+  ZiranJsonHostResult parsed = ziran_json_host_read(r, zx_utf8_bytes(r, bytes, length));
+  if (parsed.error) {
+    zx_error("invalid launch JSON at %zu: %s", parsed.offset, parsed.error);
+  }
+  ZxValue config = parsed.value;
   if (config.type != ZX_OBJECT) {
     zx_error("invalid ZX launch configuration");
   }

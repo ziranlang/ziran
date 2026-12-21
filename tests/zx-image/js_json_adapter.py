@@ -21,16 +21,22 @@ def compare(name, actual, expected):
         raise AssertionError((name, len(a), len(e), differences[:8]))
 
 
-def main():
-    fixture = ROOT / 'tests/zx-image/js_json_adapter.mjs'
-    image = ROOT / 'build/js-json-adapter.zx'
-    bundle = ROOT / 'build/js-json-adapter-driver.mjs'
+def main(fixture_name):
+    fixture = ROOT / "tests/zx-image" / fixture_name
+    stem = Path(fixture_name).stem.replace("_", "-")
+    image = ROOT / "build" / (stem + ".zx")
+    bundle = ROOT / "build" / (stem + "-driver.mjs")
     source = fixture.read_text()
-    end = source.index('const J = getJSON();') + len('const J = getJSON();')
-    reference = '''const print=console.log; const J=JSON;
-const stringifyValue=JSON.stringify;
-const parseSafe=text=>{try{return {ok:true,value:JSON.parse(text),error:""}}catch{return {ok:false,value:undefined,error:"invalid JSON"}}};
-''' + source[end:] + '\nmain();'
+    if fixture_name == "js_json_lowering.mjs":
+        reference = ("const print=console.log;\n" +
+                     source.replace("import { print } from \"ziran\";\n", "") +
+                     "\nmain();")
+    else:
+        end = source.index('const J = getJSON();') + len('const J = getJSON();')
+        reference = '''const print=console.log; const J=JSON;
+    const stringifyValue=JSON.stringify;
+    const parseSafe=text=>{try{return {ok:true,value:JSON.parse(text),error:""}}catch{return {ok:false,value:undefined,error:"invalid JSON"}}};
+    ''' + source[end:] + '\nmain();'
     expected = run('node', '--input-type=module', '--eval', reference)
     run('build/ziran-compile', 'build', str(fixture), '-o', str(image))
     actual = run('build/zx-core', str(image))
@@ -57,4 +63,5 @@ process.stdout.write(output.join(""));
 
 
 if __name__ == '__main__':
-    main()
+    for fixture_name in ("js_json_adapter.mjs", "js_json_lowering.mjs"):
+        main(fixture_name)

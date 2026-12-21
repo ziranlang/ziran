@@ -789,13 +789,6 @@
     },
     {
       "rule": "object-policy",
-      "path": "src/zx/json_methods.h",
-      "statements": {
-        "0fb11edcb551ab463fc167bdca710f922c57f92780a21b45dda2daf51e9cdb0a": 1
-      }
-    },
-    {
-      "rule": "object-policy",
       "path": "src/zx/mapping.h",
       "statements": {
         "030d005b88ce8c835033f8e0bcd7e0ba1d74094c55942615a7e584d6319d228c": 1,

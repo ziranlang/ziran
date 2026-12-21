@@ -116,8 +116,6 @@ const reflectIntegrity = {
 // These are the same function objects exposed by their property descriptors.
 // Wrapping them in a rest-argument dispatcher changes identity, name and arity.
 const intrinsicFunctions: Record<number, Function> = {
-  15: JSON.parse,
-  16: JSON.stringify,
   20: Array.isArray,
   21: Object.keys,
   22: String.fromCharCode,
@@ -468,7 +466,6 @@ export class Runtime {
   private errorPrototypes = new Map<Function, object>();
   private moduleNamespaces?: ModuleNamespaces;
   private reflectNamespace?: object;
-  private jsonNamespace?: object;
   program: ZxProgram;
   globals: any[][];
   private numberBits = new DataView(new ArrayBuffer(8));
@@ -921,6 +918,7 @@ export class Runtime {
       !Number.isInteger(id) ||
       id < 0 ||
       (id >= 198 && !valueABI) ||
+      (id >= 15 && id <= 17) ||
       id === 23 ||
       id === 24 ||
       (id >= 139 && id <= 141)
@@ -1287,16 +1285,6 @@ export class Runtime {
           this.styles.push(args[0]);
           this.onStyle?.(args[0]);
           return;
-        case 17: {
-          if (args.length !== 1 || typeof args[0] !== "string") {
-            throw Error("JSON parsing requires a string");
-          }
-          try {
-            return { ok: true, value: jsonValue(JSON.parse(args[0])), error: "" };
-          } catch (error) {
-            return { ok: false, value: undefined, error: String(error.message) };
-          }
-        }
         case 94:
           return args.length
             ? Reflect.construct(Date, args)
@@ -1502,13 +1490,6 @@ export class Runtime {
               }
             });
             return this.reflectNamespace;
-          }
-          if (args[0] === "JSON") {
-            this.jsonNamespace ??= Object.create(
-              this.objectPrototype,
-              Object.getOwnPropertyDescriptors(JSON)
-            );
-            return this.jsonNamespace;
           }
           if (args[0] === "ProxyConstructor") {
             return this.proxyConstructor;
@@ -2938,23 +2919,6 @@ export class Runtime {
     }
     return this.root;
   }
-}
-
-function jsonValue(value, depth = 0): any {
-  if (depth > 512) {
-    throw Error("JSON nesting exceeds 512");
-  }
-  if (Array.isArray(value)) {
-    return value.map((item) => jsonValue(item, depth + 1));
-  }
-  if (value !== null && typeof value === "object") {
-    const result = Object.create(null);
-    for (const key of Object.keys(value)) {
-      result[key] = jsonValue(value[key], depth + 1);
-    }
-    return result;
-  }
-  return value;
 }
 
 function valueType(value) {

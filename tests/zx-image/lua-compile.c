@@ -11,3 +11,7 @@ static void zx_module_init(void) {
   assert(zxv_value_type(zxv_get(result, zxv_number(1))) == 0);
   zxv_export("ok", zxv_number(42));
 }
+
+int main(void) {
+  return 0;
+}

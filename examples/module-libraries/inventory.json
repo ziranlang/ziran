@@ -577,6 +577,13 @@
     "example": true
   },
   {
+    "module": "javascript/console",
+    "source": "javascript/console.c",
+    "package": "ziran/javascript",
+    "entry": "console",
+    "example": true
+  },
+  {
     "module": "javascript/object",
     "source": "javascript/object.c",
     "package": "ziran/javascript",

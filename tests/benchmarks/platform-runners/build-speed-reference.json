@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "reference": {
+    "command_id": "28f4a4661bcb400ce68960ad20f6d5586393",
+    "started_at_unix_seconds": 1797861746,
+    "finished_at_unix_seconds": 1797864516,
+    "wall_seconds": 2770,
+    "exit_code": 0,
+    "command": "env BUILD_DIR=/mnt/storage/Projects/ziran/build/platform-runners MAKEFLAGS=-j1 ZIRAN_ANDROID_JOBS=1 ZIRAN_ANDROID_FRAME_TIMING=1 ZIRAN_ANDROID_STARTUP_TIMING=1 ZIRAN_ANDROID_ABIS='armeabi-v7a arm64-v8a' ZIRAN_ANDROID_PACKAGE=org.ziranlang.platform.diary ZIRAN_ANDROID_MANIFEST=/mnt/storage/Projects/waozi/diary/android/AndroidManifest.xml ZIRAN_ANDROID_APK=/mnt/storage/Projects/waozi/diary/build/diary.apk android/build.sh build ../waozi/diary/build/diary.zx",
+    "provenance": "Original desktop_run start and terminal responses recovered from the platform-runners transcript; integer-second clock. Existing android-builds.json records artifact inspection.",
+    "image_sha256": "647c2df62eb2f89eddc625224cdf88042e896262dc3e42adc6b949e8798e7d8d",
+    "apk_sha256": "d2273d0fe4492a1ae921e3bb44a91ce50bdb6d4756a005c36c531990a0f7a8b9",
+    "source_revisions": {
+      "sdk": "779f1a59ba8cb7a8376f8ed4391e950f464e6dc0",
+      "compiler": "93e3ba540fb289461a3e71582052b19dbf2da660",
+      "runtime": "34f7ccaa15b290af6cac46521299ed6401a79b3b",
+      "app": "71a0386f605b4ca42541af9154d5d9dd049db02e"
+    },
+    "phase_timings": null,
+    "memory_peak_bytes": null,
+    "source_identity_scope": "Checkout revisions at post-build inspection; shared working tree was not frozen.",
+    "interpretation": "Explicit MAKEFLAGS=-j1 and ZIRAN_ANDROID_JOBS=1; not a default-parallel build."
+  },
+  "global_dependency_lock_before": {
+    "helper_sha256": "1d8fbd0e5be241f0d4283ba36d115e2cc87dda1b94552c42b5685929b8b9c3d5",
+    "scope": "Warm complete SHA256-only OpenSSL profiles; global build lock held for 0.3s, both cached ABI lookups blocked before reading completion. This is lock contention evidence, not an app build speed measurement.",
+    "wall_seconds": 0.30886825697962195,
+    "records": [
+      {
+        "abi": "armeabi-v7a",
+        "blocked_on_global_lock": true,
+        "wchan": "locks_lock_inode_wait",
+        "complete_profile": "/home/wao/.cache/ziran/android-openssl/openssl-3.5.10-armeabi-v7a-6e9fc3868edee4fadc8631026be007aa50520cf37e0f1e62fa1a11ed60ba8714"
+      },
+      {
+        "abi": "arm64-v8a",
+        "blocked_on_global_lock": true,
+        "wchan": "locks_lock_inode_wait",
+        "complete_profile": "/home/wao/.cache/ziran/android-openssl/openssl-3.5.10-arm64-v8a-d8b4574cd1a72410a0a0ef2cbdc1c497713f9ddd77c3752076c6db3ab435f204"
+      }
+    ]
+  }
+}

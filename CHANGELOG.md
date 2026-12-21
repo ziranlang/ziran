@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Measure exact-image Clock and Printer Android startup and native render costs
+  on the Moto, verify actual local interaction and reopening, and retain Diary
+  installation failure without changing its installed service or drafts.
+
 - Correlate opt-in Android gesture-up timing through runtime dispatch, scene
   publication, GPU queue supersession and EGL swap with exact capture IDs.
   Compile timing work out of normal builds and verify real producer paths.

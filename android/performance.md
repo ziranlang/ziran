@@ -54,6 +54,15 @@ The collector joins IDs, bounds clock conversion and retains incomplete inputs.
 This does not measure scanout, Android editor touches or IME delivery. Normal
 builds compile out the Java timing branch and native correlation work.
 
+For instrumented native render costs, build the development APK with
+`ZIRAN_ANDROID_FRAME_TIMING=1`. The provider logs `ZX_FRAME` monotonic start/end
+stamps around surface sizing, rendering and the EGL present call. Logging
+occurs after the measured interval and is absent from normal builds. These
+wall times exclude app/layout work, queue wait and scanout. Collect only the
+dedicated test package's process logs; `gfxinfo` UI-thread frames do not measure
+this SurfaceView renderer. Keep instrumented results separate from ordinary
+product performance and use platform traces for scheduling/presentation work.
+
 For an actual device investigation, resolve the device and foreground package
 through the managed device inventory first. Record package version, installed
 APK/source identity, Android version, process ID and the active exercise. A

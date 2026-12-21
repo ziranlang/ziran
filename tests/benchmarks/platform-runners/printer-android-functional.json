@@ -1,0 +1,55 @@
+{
+  "package": "org.ziranlang.platform.printer",
+  "physical_serial": "ZE2223BQZT",
+  "image_sha256": "fa847e4722adc80e4a1bd8d9363c2fffa560ab9db17a8f7c3d637f21c95c5f15",
+  "apk_sha256": "ebf028caa11dc58af1845ab7de317bb71e45bf76a14786c17e97e7d20114805c",
+  "installed_apk_sha256": "ebf028caa11dc58af1845ab7de317bb71e45bf76a14786c17e97e7d20114805c",
+  "model": "moto e6 play",
+  "abi": "armeabi-v7a",
+  "android": "9",
+  "checked_at": "2026-12-21T15:14:41Z",
+  "display": "physical Moto app surface; no desktop capture",
+  "passed": true,
+  "installation_record": "printer-android.json",
+  "no_data_clear_or_uninstall": true,
+  "scope": "Immediate editable blank sheet; add local Diary card; native text entry and live page preview. Android export and save/reopen were not exercised. No network isolation claim; lazy Mesh read is separately source-checked.",
+  "actions": [
+    {
+      "command_id": "b2ce7322207835c27b430f117bad2d23a473",
+      "action": "Capture foreground dedicated Printer package; blank white page, local cards and controls; no loading or account prompt."
+    },
+    {
+      "command_id": "cfae566f3c0034d4060d1c36a1585f55a1f8",
+      "action": "Tap Diary card100,1174; lined page appears immediately."
+    },
+    {
+      "command_id": "30aeb8e9eeb2ae8c65c35d8ae5dcfedb88ad",
+      "action": "Tap card settings650,840; editable native dialog."
+    },
+    {
+      "command_id": "00eb2b95d71b57200fdb9bf0a3a6be00acf6",
+      "action": "Tap optional text266,815; input Local%spaper%sstays%smine; hide IME. Field and preview show Local paper stays mine."
+    },
+    {
+      "command_id": "b0f10413a29f721f3111308ebaf59cc84f33",
+      "action": "OCR confirms entered text; dismiss card dialog."
+    }
+  ],
+  "snapshots": [
+    {
+      "path": "/mnt/storage/Projects/waozi/printing/build/review/android-startup.png",
+      "sha256": "a8c345c671b5e2a2481d6f9f610b640d0eb0d2dfbaefb8b0e83b3a8093dd0ab4",
+      "ocr_raw": "=)\n\nPage layout\n| \u00b05 Appearance | [) Myentries\nDate range\nSheets 1 +\nCard rows Card columns Sections per sheet\n\n123 4 4-2 #3 \u00a2:\u00b061 2 3 4\n\n+\n\nContent\n\nContent + Allcards\n\nDrag acard into a space or click a space to choose.\n\n(5 Diary | @ Habits |\n\nv= Lists |\n\nPage preview oS CG\n\n"
+    },
+    {
+      "path": "/mnt/storage/Projects/waozi/printing/build/review/android-edited.png",
+      "sha256": "e4d18970d39656e129e790638d0f0c8ae12d160c37fe0119949d99856f3e0ca0",
+      "ocr_raw": "Page layout\nDiary x\nWrite my own\nHeading\nDiary\n\nText (optional)\n\nLocal paper stays mine\n\nWriting rows = | 29 | a\n\nPage preview ASsv|D C\u20ac\n\nLocal paperstaysmine\n\n"
+    }
+  ],
+  "device_release": {
+    "command_id": "60c24d88c2969fa62872774521f4fe95b491",
+    "at": "2026-12-21T15:14:41Z",
+    "action": "Force-stop only dedicated Clock and Printer test packages. Keep installed builds and data. Release Moto to coordinator."
+  }
+}

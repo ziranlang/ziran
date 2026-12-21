@@ -1,0 +1,140 @@
+{
+  "format": 1,
+  "builds": {
+    "clock": {
+      "built_at": "2026-12-21T11:02:28-0300",
+      "command_id": "1d7bbc71c4ac3c0de7866b2d04485cf0369d",
+      "command_exit_code": 0,
+      "image_sha256": "3046f2fe0d000e49cdced2136c2c56914a22ccd65c8edf31be6db207715ed0b2",
+      "apk_sha256": "e132d50e22f32b9e07d2a8d2828082c7806abd51a8c4419d3d379498958473f7",
+      "apk_path": "/mnt/storage/Projects/kryon/clock/build/clock.apk",
+      "package": "org.ziranlang.platform.clock",
+      "native_libraries": [
+        {
+          "path": "lib/armeabi-v7a/libziran.so",
+          "sha256": "68c0dda9078841a078f71b68e37593b59290682114a9c89b17357258a11bb0a3",
+          "bytes": 5223624,
+          "frame_timing_marker": true,
+          "startup_timing_marker": true
+        },
+        {
+          "path": "lib/arm64-v8a/libziran.so",
+          "sha256": "48822fd9616ffca6227a3cf0775f68aeec8b7f64e6e7e4eab8722277a8bf09fa",
+          "bytes": 5156408,
+          "frame_timing_marker": true,
+          "startup_timing_marker": true
+        }
+      ],
+      "aapt_badging_raw": "package: name='org.ziranlang.platform.clock' versionCode='1' versionName='0.1' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'\nsdkVersion:'21'\ntargetSdkVersion:'35'\nuses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'\nuses-permission: name='android.permission.SCHEDULE_EXACT_ALARM'\nuses-permission: name='android.permission.POST_NOTIFICATIONS'\nuses-permission: name='android.permission.VIBRATE'\nuses-permission: name='android.permission.FOREGROUND_SERVICE'\nuses-permission: name='android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK'\napplication-label:'Clock'\napplication: label='Clock' icon=''\nlaunchable-activity: name='com.ziran.app.ZxActivity'  label='' icon=''\nfeature-group: label=''\n  uses-feature: name='android.hardware.faketouch'\n  uses-implied-feature: name='android.hardware.faketouch' reason='default feature for all apps'\nmain\nother-receivers\nother-services\nsupports-screens: 'small' 'normal' 'large' 'xlarge'\nsupports-any-density: 'true'\nlocales: '--_--'\ndensities: '160'\nnative-code: 'arm64-v8a' 'armeabi-v7a'\n",
+      "signature_verified": true,
+      "installed": true,
+      "source_revisions": {
+        "sdk": "bcb022e3444931b9f7b6183f4212d0b8c21e8cfd",
+        "compiler": "70ad533e62e3265c6a0ab3ec9b19b02fed3fc251",
+        "runtime": "5ad0884d450cef86cd5c93e7ba521c4caf16d871",
+        "app": "860f6f46c22264288e7552a4bfa3de0988ce479c"
+      },
+      "timing_instrumented": true,
+      "source_identity_scope": "Checkout revisions at post-build inspection; shared working tree was not frozen.",
+      "installed_target": {
+        "physical_serial": "ZE2223BQZT",
+        "android": "9",
+        "abi": "armeabi-v7a",
+        "installed_apk_sha256": "e132d50e22f32b9e07d2a8d2828082c7806abd51a8c4419d3d379498958473f7",
+        "evidence": "clock-android.json"
+      }
+    },
+    "printer": {
+      "built_at": "2026-12-21T11:34:10.609561-03:00",
+      "command_id": "e8a81e6a0504f67e3b046422fd71024a42f3",
+      "command_exit_code": 0,
+      "image_sha256": "fa847e4722adc80e4a1bd8d9363c2fffa560ab9db17a8f7c3d637f21c95c5f15",
+      "apk_sha256": "ebf028caa11dc58af1845ab7de317bb71e45bf76a14786c17e97e7d20114805c",
+      "apk_path": "/mnt/storage/Projects/waozi/printing/build/printing.apk",
+      "package": "org.ziranlang.platform.printer",
+      "native_libraries": [
+        {
+          "path": "lib/armeabi-v7a/libziran.so",
+          "sha256": "4e53e5957f7525962304d39dba657e3ec5dffd7ee453aeef8e8f28a1477b4040",
+          "bytes": 17035876,
+          "frame_timing_marker": true,
+          "startup_timing_marker": true
+        },
+        {
+          "path": "lib/arm64-v8a/libziran.so",
+          "sha256": "b3eec6c696b004fe82402db83219cbc02ccfcece89cf5d3aab6b3f9dfbd0303f",
+          "bytes": 16985528,
+          "frame_timing_marker": true,
+          "startup_timing_marker": true
+        }
+      ],
+      "aapt_badging_raw": "package: name='org.ziranlang.platform.printer' versionCode='1' versionName='0.1' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'\nsdkVersion:'21'\ntargetSdkVersion:'35'\napplication-label:'Printer'\napplication: label='Printer' icon=''\napplication-debuggable\nlaunchable-activity: name='com.ziran.app.ZxActivity'  label='' icon=''\nuses-permission: name='android.permission.INTERNET'\nuses-permission: name='android.permission.CAMERA'\nfeature-group: label=''\n  uses-feature: name='android.hardware.camera'\n  uses-implied-feature: name='android.hardware.camera' reason='requested android.permission.CAMERA permission'\n  uses-feature: name='android.hardware.faketouch'\n  uses-implied-feature: name='android.hardware.faketouch' reason='default feature for all apps'\nmain\nsupports-screens: 'small' 'normal' 'large' 'xlarge'\nsupports-any-density: 'true'\nlocales: '--_--'\ndensities: '160'\nnative-code: 'arm64-v8a' 'armeabi-v7a'\n",
+      "signature_verified": true,
+      "installed": true,
+      "source_revisions": {
+        "sdk": "d13c3104efbea6af6c055f69501af9326ea0927d",
+        "compiler": "b50d746984b8353afab0cbf70c1951cca1f8ba4a",
+        "runtime": "34f7ccaa15b290af6cac46521299ed6401a79b3b",
+        "app": "026d1418e543dc9dd3c8dd9529cf8d972750bea6"
+      },
+      "timing_instrumented": true,
+      "source_identity_scope": "Checkout revisions at post-build inspection; shared working tree was not frozen.",
+      "installed_target": {
+        "physical_serial": "ZE2223BQZT",
+        "android": "9",
+        "abi": "armeabi-v7a",
+        "installed_apk_sha256": "ebf028caa11dc58af1845ab7de317bb71e45bf76a14786c17e97e7d20114805c",
+        "evidence": "printer-android.json"
+      }
+    },
+    "diary": {
+      "built_at": "2026-12-21T11:48:35.670589-03:00",
+      "command_id": "28f4a4661bcb400ce68960ad20f6d5586393",
+      "command_exit_code": 0,
+      "image_sha256": "647c2df62eb2f89eddc625224cdf88042e896262dc3e42adc6b949e8798e7d8d",
+      "apk_sha256": "d2273d0fe4492a1ae921e3bb44a91ce50bdb6d4756a005c36c531990a0f7a8b9",
+      "apk_path": "/mnt/storage/Projects/waozi/diary/build/diary.apk",
+      "package": "org.ziranlang.platform.diary",
+      "native_libraries": [
+        {
+          "path": "lib/armeabi-v7a/libziran.so",
+          "sha256": "0f94bfdb8ff2b14238c812a9da5fd44b3026c6e9d1ae457ebf161169c3f107e0",
+          "bytes": 15597052,
+          "frame_timing_marker": true,
+          "startup_timing_marker": true
+        },
+        {
+          "path": "lib/arm64-v8a/libziran.so",
+          "sha256": "11d03963afbadcbcc8c2614de48a9f4ef7f5e31442ddc5a01a9d7aa065b4e944",
+          "bytes": 15449776,
+          "frame_timing_marker": true,
+          "startup_timing_marker": true
+        }
+      ],
+      "aapt_badging_raw": "package: name='org.ziranlang.platform.diary' versionCode='1' versionName='0.1' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'\nsdkVersion:'21'\ntargetSdkVersion:'35'\napplication-label:'Diary'\napplication-icon-160:'res/drawable-mdpi-v4/icon.png'\napplication-icon-240:'res/drawable-hdpi-v4/icon.png'\napplication-icon-320:'res/drawable-xhdpi-v4/icon.png'\napplication-icon-480:'res/drawable-xxhdpi-v4/icon.png'\napplication-icon-640:'res/drawable-xxxhdpi-v4/icon.png'\napplication: label='Diary' icon='res/drawable-mdpi-v4/icon.png'\napplication-debuggable\nlaunchable-activity: name='com.ziran.app.ZxActivity'  label='' icon=''\nuses-permission: name='android.permission.INTERNET'\nuses-permission: name='android.permission.QUERY_ALL_PACKAGES'\nfeature-group: label=''\n  uses-feature: name='android.hardware.faketouch'\n  uses-implied-feature: name='android.hardware.faketouch' reason='default feature for all apps'\nmain\nsupports-screens: 'small' 'normal' 'large' 'xlarge'\nsupports-any-density: 'true'\nlocales: '--_--'\ndensities: '160' '240' '320' '480' '640'\nnative-code: 'arm64-v8a' 'armeabi-v7a'\n",
+      "signature_verified": true,
+      "installed": false,
+      "source_revisions": {
+        "sdk": "779f1a59ba8cb7a8376f8ed4391e950f464e6dc0",
+        "compiler": "93e3ba540fb289461a3e71582052b19dbf2da660",
+        "runtime": "34f7ccaa15b290af6cac46521299ed6401a79b3b",
+        "app": "71a0386f605b4ca42541af9154d5d9dd049db02e"
+      },
+      "timing_instrumented": true,
+      "source_identity_scope": "Checkout revisions at post-build inspection; shared working tree was not frozen.",
+      "install_status": "Failed: canonical org.ziranlang.installedapp.diary provider already belongs to xyz.waozi.diary; existing app, drafts and service identity preserved. See diary-android.json."
+    }
+  },
+  "failed_attempts": [
+    {
+      "app": "printer",
+      "command_id": "e270a6d12c7c651159a9ff6aa139a81be456",
+      "command_exit_code": 1,
+      "image_sha256": "0aebd32a7de43d7bb47dc8572fd12d25466d04701490d94cf6b174ab5f8b2919",
+      "requested_edition": "direct",
+      "actual_image_edition": "unknown",
+      "output_raw": "Image distribution/capability differs from Android package; rebuild from source\n",
+      "recorded_at": "2026-12-21T11:22:49-0300"
+    }
+  ]
+}

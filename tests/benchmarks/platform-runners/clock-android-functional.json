@@ -1,0 +1,70 @@
+{
+  "package": "org.ziranlang.platform.clock",
+  "physical_serial": "ZE2223BQZT",
+  "image_sha256": "3046f2fe0d000e49cdced2136c2c56914a22ccd65c8edf31be6db207715ed0b2",
+  "apk_sha256": "e132d50e22f32b9e07d2a8d2828082c7806abd51a8c4419d3d379498958473f7",
+  "installed_apk_sha256": "e132d50e22f32b9e07d2a8d2828082c7806abd51a8c4419d3d379498958473f7",
+  "model": "moto e6 play",
+  "abi": "armeabi-v7a",
+  "android": "9",
+  "checked_at": "2026-12-21T15:14:41Z",
+  "display": "physical Moto app surface; no desktop capture",
+  "passed": true,
+  "installation_record": "clock-android.json",
+  "no_data_clear_or_uninstall": true,
+  "scope": "Usable local startup; Start/Lap/Stop; automatic local save; Home, force-stop and second-process reopen. No alarm playback or background recurrence claim.",
+  "actions": [
+    {
+      "command_id": "b0f10413a29f721f3111308ebaf59cc84f33",
+      "action": "Open installed Clock; usable time/date and tabs without loading or account prompt."
+    },
+    {
+      "command_id": "1e77e9f086b2aa3a799196fd67c576303ba5",
+      "action": "Tap Stopwatch at450,1398; initial0.0."
+    },
+    {
+      "command_id": "c32ac68c23bf5b7d6b9ab187300b4399afb9",
+      "action": "Tap Start360,1250; displayed2.1 after2s."
+    },
+    {
+      "command_id": "7361328f79556f5bd4b5ce56493dc1ea7baf",
+      "action": "Tap Lap451,1248 then Stop264,1248; stopped21.2; Lap1 0:19.3."
+    },
+    {
+      "command_id": "461316121df8c8183d29c42d71be8fba8515",
+      "action": "Dismiss menu; Home; force-stop only dedicated Clock package; fresh am start -W; same stopped21.2 and Lap1 0:19.3 persisted."
+    }
+  ],
+  "snapshots": [
+    {
+      "path": "/mnt/storage/Projects/kryon/clock/build/clock-android-startup.png",
+      "sha256": "849e622f90032bdda93c1917e7fa68c7ee25eb784ce090a99fccc4e23dfca1ec",
+      "ocr_raw": "12:09 P CO Vb 35%\n\n12:09:37 oy\n\nMon, 21 Dec\n\ntc) \u00a9 CO) z\n\nClock Alarm Stopwatch Timer\n\n< \u2018O) B\n"
+    },
+    {
+      "path": "/mnt/storage/Projects/kryon/clock/build/clock-android-stopwatch.png",
+      "sha256": "99815ab8424e457a2a39c94131a274cc6b535a35a6b3219df5edfbed76936211",
+      "ocr_raw": "12:12 P CO Vb 36%\n\n0.0\n\niC) \u00ae 1)\nClock Alarm Stopwatch Ti\n\n< \u00a9 B\n\n3)\n2\n"
+    },
+    {
+      "path": "/mnt/storage/Projects/kryon/clock/build/clock-android-running.png",
+      "sha256": "12851634ed903935e420228e17c757217cc97b78b14dbefb355734324ba9f011",
+      "ocr_raw": "12:13 P CO Vb 36%\n\n2.1\n\nLap\ntc) \u00a9 ) > 4\nClock Alarm Stopwatch Timer\n\n< \u00a9 B\n"
+    },
+    {
+      "path": "/mnt/storage/Projects/kryon/clock/build/clock-android-stopped.png",
+      "sha256": "b399a3c49d3f5dd33b0087de15d5aa0ce6b70690b1de84f267b6ee6ce9166cbe",
+      "ocr_raw": "12:13 P Or b 36%\n\n21.2\n\nLap 1 0:19.3\n\nReset\n\ntc) \u00a9 CO) z\n\nClock Alarm Stopwatch Timer\n\n< \u00a9 B\n"
+    },
+    {
+      "path": "/mnt/storage/Projects/kryon/clock/build/clock-android-reopened.png",
+      "sha256": "644f48705e7e244d3cca9f26672d37b31686cf5f4ad4bb284bf8a61f6bc428e6",
+      "ocr_raw": "12:14 @ Pp Ove 037%\n\n21.2\n\nLap 1 0:19.3\n\nReset\n\ntc) \u00a9 CO) z\n\nClock Alarm Stopwatch Timer\n\n< \u00a9 B\n"
+    }
+  ],
+  "device_release": {
+    "command_id": "60c24d88c2969fa62872774521f4fe95b491",
+    "at": "2026-12-21T15:14:41Z",
+    "action": "Force-stop only dedicated Clock and Printer test packages. Keep installed builds and data. Release Moto to coordinator."
+  }
+}

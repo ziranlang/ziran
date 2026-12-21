@@ -286,7 +286,7 @@ the raygui inventory after reviewing a version change.
 
 `npm run coverage:direct2d` compares one C99 program with Direct2D 1.0 and
 DirectWrite 1.0 on Windows. The [inventory](direct2d/inventory.json) counts
-the methods declared directly by each C interface and the exported functions
+the methods declared directly by each C interface, functions, types, fields and constants
 in MinGW-w64 14.0.0 `d2d1.h` and `dwrite.h`. Inherited methods count once,
 under their declaring interface. The same `cases.c` program built against the
 system libraries on Windows wrote
@@ -900,7 +900,7 @@ Computed keyframe fixtures inspect production frame offsets and merged opacity/w
 
 `npm run coverage:compatibility -- --ui-report /absolute/path/ui.json` combines a named UI report with current export and native inventories. The UI report must match the pinned sources and feature identifiers. The command prints the report revision because the SDK checkout may have changed. Omit the report to leave UI behavior unmeasured. Use `--json` for details or `--require-complete` to fail on any missing or unverified coverage.
 
-The upstream references are React Native’s public name inventory and both React DOM production entries. Ziran builds the C99 entries registered in `modules/react/zx-package.json` and counts only the root exports in each compiled ZX image. Editor declarations do not affect the result. Run `node tests/coverage/compatibility/refresh.ts /absolute/path/to/node_modules/react-native` with the [Android reference dependencies](../benchmarks/react-native/werkzeug/README.md) to regenerate them. The inventory records exclusions and file hashes. Exposed names count only matching entry points. They do not establish prop, event, platform or lifecycle behavior. Missing counts absent names for these two inventories and unverified entries for behavior inventories.
+The upstream references are React Native’s public declarations and React DOM production entries. Ziran builds the C99 entries registered in `modules/react/zx-package.json` and counts only the root exports in each compiled ZX image. Editor declarations do not affect the result. Run `node tests/coverage/components/refresh.ts` and `node tests/coverage/compatibility/refresh.ts` to regenerate them from the locked React packages and pinned React Native archive. Unverified names and declarations stay Untested. The inventory records exclusions and file hashes. Exposed names count only matching entry points. They do not establish prop, event, platform or lifecycle behavior. Missing counts absent names for these two inventories and unverified entries for behavior inventories.
 
 The native inventories are scoped to the installed SDK and toolchains. Android uses the public and protected SDK declarations. The NDK count covers defined external symbols per system library for the four Android ABIs at API 35. Linux covers syscall numbers in the x86-64, x86 and x32 UAPI headers. Windows covers import symbols per x86-64 MinGW-w64 archive. These are different units and cannot be added into an overall percentage. NDK and Windows behavior counts start at zero until runtime cases exercise the entries. Linux runs `compatibility/linux-cases.c` through the production interpreter and native compiler. A syscall ABI entry passes only when every registered case passes in both paths. The host run measures x86-64 LP64. Use `--linux-guest` for x86-64, i386 and x32. Successful cases cover their specific assertions, not every flag or privileged operation.
 

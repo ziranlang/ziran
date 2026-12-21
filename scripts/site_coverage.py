@@ -43,7 +43,7 @@ SUITES = {
     "lua": ("Lua", "Lua language","The inventory includes Lua 5.1 and the pinned LuaJIT library tables. Cases compare the official Lua 5.1.5 interpreter with the C ZX interpreter, generated native executable and browser C/Wasm runtime. A case passes only when all measured backends agree."),
     "libgdx": ("libGDX", "libGDX core API", "The inventory counts declared public classes, nested types, constructors, fields and method signatures in libGDX core. Each case compares Java and TypeScript compiled through the ZX interpreter, native, portable and Chromium paths against upstream Java. Passing cases exercise the listed inputs only. The API score excludes rendering, platform backends, Java language conformance and extensions."),
     "raygui": ("raygui", "raygui C API", "The inventory counts raygui 5.0 functions, types, fields and constants. A C99 program compares style, state, controls and offscreen rendering against the official header and raylib 6.2. The same program compiles to one ZX image and runs on the interpreter, portable JavaScript, packaged Chromium and native executable. Browser controls compare state and rendered pixels against the pinned reference. Each passing case covers its listed inputs."),
-    "direct2d": ("Direct2D", "Direct2D and DirectWrite C API", "The inventory counts exported functions and methods declared by the Direct2D 1.0 and DirectWrite 1.0 C interfaces in the pinned MinGW-w64 headers. Inherited methods count once, under their declaring interface. One C99 program runs against the system Direct2D on Windows, whose observations are recorded and pinned by hash, and against the portable Ziran module. Each result must agree on the ZX interpreter, portable JavaScript interpreter and native executable. Geometry areas and lengths are rounded to whole units and other floating-point values to thousandths. Drawings into WIC bitmaps compare nonempty pixel bounds, coverage, centroid and mean color. These cases do not verify windows, text layout or glyph rendering. Each passing case covers only its listed inputs."),
+    "direct2d": ("Direct2D", "Direct2D and DirectWrite C API", "The inventory counts exported functions, types, fields, constants and methods declared by the Direct2D 1.0 and DirectWrite 1.0 C interfaces in the pinned MinGW-w64 headers. Inherited methods count once, under their declaring interface. One C99 program runs against the system Direct2D on Windows, whose observations are recorded and pinned by hash, and against the portable Ziran module. Each result must agree on the ZX interpreter, portable JavaScript interpreter and native executable. Geometry areas and lengths are rounded to whole units and other floating-point values to thousandths. Drawings into WIC bitmaps compare nonempty pixel bounds, coverage, centroid and mean color. These cases do not verify windows, text layout or glyph rendering. Each passing case covers only its listed inputs."),
     "raylib": ("raylib", "raylib C API", "The inventory counts raylib 6.2 functions, types, fields and constants. C99 programs run against the official Linux x86-64 release and the portable Ziran module. Graphics cases must agree on the ZX interpreter, portable JavaScript interpreter, packaged Chromium and native executable. Separate audio cases use the real Audio service on ZX and native, and a packaged application in private Chromium with trusted keyboard activation and the real AudioContext. Audio cases also compare final-mix callback order and removal of duplicate processors. Vector components are rounded to thousandths. Image cases compare dimensions, format and pixel checksums. Rotation compares channel totals within a rounding tolerance. Offscreen drawings compare nonempty pixel bounds, coverage, centroid and mean color with a private X11 reference. Input cases use automation events on a private 1280 × 1024 X11 display and compare keyboard labels, cursor transitions and presented pixels with packaged Chromium and Linux windows. Managed-window cases use a private 480 × 320 Xfwm display and packaged Chromium to compare maximize, minimize, restore, fullscreen and borderless behavior, including the browser fullscreen element and drawing buffer. OpenURL compares real loopback requests from isolated native Chromium launches and packaged web tabs, including the absence of a tab opener. Window cases also compare controller mappings, monitor names and UTF-8 clipboard text with independent readback. These cases do not verify physical speaker output or GPU acceleration. Each passing case covers only its listed inputs."),
     "love": ("LÖVE", "LÖVE API", "Pinned LÖVE 11.5 API modules, types, functions, callbacks, declared object methods and enum values across all modules. Compiled Lua exercises the C implementation on native Linux with private Xvfb and in headless Chromium with the browser C/Wasm and WebGL providers. Cases pass only when both backends pass. Unsupported APIs stay in the denominator. API coverage is separate from Lua language coverage; passing cases do not establish full LÖVE compatibility."),
     "xterm": ("xterm.js", "xterm.js terminal API", "The inventory combines the public declarations of the pinned browser and headless packages with the VT sequences registered by xterm.js. The same C terminal engine handles C, TypeScript and Lua calls. Probes compare buffer cells, control sequences, events, options and interaction results with the upstream terminal in Node or Chromium. Reading an option back measures its value. These tests do not establish visual equivalence or compatibility with every add-on."),
@@ -1305,7 +1305,8 @@ def catalog_counts(name, suite):
 def catalog_export_card(name, label, report):
     tag_anchor = reference_tag_anchor(name, API_DOCS[name], f'{label} {report["version"]}')
     lists = []
-    for field, state_title in [('exposed', 'Passed'), ('absent', 'Failing')]:
+    for field, state_title in [('absent', 'Failing · missing exports'), ('exposed', 'Untested · exported'),
+                               ('members', 'Untested · declarations')]:
         names = report[field]
         if names:
             items = ''.join(f'<li><code>{escape(symbol)}</code></li>' for symbol in names)
@@ -1319,10 +1320,11 @@ def catalog_export_card(name, label, report):
              f'  <button popovertarget="{name}-names" popovertargetaction="hide" '
              f'aria-label="Close">×</button>\n'
              f'  <h2>{label} · {escape(report["version"])}</h2>\n'
+             f'  <p>Matching an export name does not verify behavior. Missing exports fail the name check.</p>'
              f'  <p>Inventory sources · {" · ".join(pins)}</p>{"".join(lists)}</div>')
     blob = ' '.join((name, label, 'UI', REFERENCE_TAGS[name], 'Exports'))
-    return catalog_card(name, label, (len(report['exposed']), report['missing'], 0),
-                        tag_anchor=tag_anchor, category='UI', scope='Exports',
+    return catalog_card(name, label, (0, report['missing'], len(report['exposed']) + len(report['members'])),
+                        tag_anchor=tag_anchor, category='UI', scope='Exports and members' if report['members'] else 'Exports',
                         popover=popup, blob=blob)
 
 
@@ -1417,7 +1419,7 @@ def explorer(name, suite, measured, *, label=None, units=None):
     if name in PY_LIB_SUITES:
         units = "public names"
     if name == "direct2d":
-        units = "interface methods and functions"
+        units = "header declarations"
     if name == "libgdx":
         units = "public declarations"
     if name == "python":
@@ -1761,7 +1763,7 @@ def section(name, suite, measured):
     if name in PY_LIB_SUITES:
         units = "public names"
     if name == "direct2d":
-        units = "interface methods and functions"
+        units = "header declarations"
     if name == "libgdx":
         units = "public declarations"
     if name == "python":

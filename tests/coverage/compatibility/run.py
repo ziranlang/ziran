@@ -14,7 +14,9 @@ PLATFORMS = ("android", "android-ndk", "linux", "windows")
 
 def public_exports(package):
     entries = json.loads((MODULE / "zx-package.json").read_text())["entries"]
-    key = {"react-native": "native", "react-dom": "dom", "react-dom/client": "client"}[package]
+    key = {"react-native": "native", "react-dom": "dom", "react-dom/client": "client"}.get(package, package.split("/")[-1])
+    if key not in entries:
+        return set()
     source = MODULE / entries[key]["source"]
     if source.suffix != ".c":
         raise ValueError(f"Expected a C99 entry for {package}")
@@ -32,22 +34,22 @@ def public_exports(package):
 
 def exports(name):
     sources = json.loads((HERE / "exports.json").read_text())
-    missing, exposed = [], []
+    missing, exposed, members = [], [], []
     for entry in sources:
         package = entry["name"]
         if package.split("/")[0] != name:
             continue
         version = entry["version"]
         implemented = public_exports(package)
-        for symbol in [*entry["exports"], *entry["excluded"]]:
-            if symbol.startswith("__"):
-                continue
+        members.extend(f"{package}.{member}" for member in entry.get("members", []))
+        for symbol in entry["exports"]:
             bucket = exposed if symbol in implemented else missing
             bucket.append(f"{package}.{symbol}")
     return dict(
         name=name,
         version=version,
-        total=len(exposed) + len(missing),
+        total=len(exposed) + len(missing) + len(members),
+        members=members,
         exposed=exposed,
         missing=len(missing),
         absent=missing,

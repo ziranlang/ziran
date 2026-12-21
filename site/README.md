@@ -53,7 +53,7 @@ first paint. The site theme and exported Material UI theme are independent.
   the separate module inventory lists shared C99 implementations. Keep React,
   React Native and React DOM together. Show the pass rate and Passed, Failing and Untested counts. The
   TypeScript card counts syntax, declarations and conformance files. React Native and React DOM
-  measure C99 exports. Select either card for the names. Related checks belong
+  show absent exports as failing. Exposed names and declarations without behavioral evidence stay untested. Select either card for the names. Related checks belong
   in the individual reports. Keep overlapping samples out of inventory totals.
 - The Python card opens the [Python 3.13 compatibility report](coverage/python.html).
   Use the [Python coverage workflow](../tests/coverage/README.md#python) to update it.

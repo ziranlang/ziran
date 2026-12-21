@@ -1,7 +1,7 @@
 """Direct2D and DirectWrite reference observations and inventory.
 
 The inventory lists every method each Direct2D 1.0 and DirectWrite 1.0 C
-interface declares, plus the exported functions, from the MinGW-w64 14.0.0
+interface declares, plus exported functions, public types, fields and constants, from the MinGW-w64 14.0.0
 headers. The reference is cases.c compiled against system Direct2D on Windows;
 its output is recorded in reference.txt and pinned by SHA-256 in the
 inventory, so measurement does not need Windows.
@@ -73,6 +73,25 @@ def inventory(include):
             features.append(dict(id=f'{interface}_{name}', category=interface,
                                  name=f'{interface}::{name}',
                                  url=f'{DOCS}/{module}/nn-{module}-{interface.lower()}'))
+        declarations = {}
+        for interface, _ in methods(text):
+            declarations[interface] = 'Interfaces'
+        for match in re.finditer(r'typedef (struct|enum) ((?:DWRITE|D2D1)_\w+)\s*\{(.*?)\}\s*\2;', text, re.S):
+            kind, owner, body = match.groups()
+            declarations[owner] = 'Types'
+            if kind == 'enum':
+                for key in re.findall(r'^\s*((?:DWRITE|D2D1)_\w+)\s*[,=]', body, re.M):
+                    declarations[key] = 'Constants'
+            else:
+                for key in re.findall(r'\b(\w+)\s*(?:\[[^]]+\])?;', body):
+                    declarations[f'{owner}.{key}'] = 'Fields'
+        for key in re.findall(r'^#define ((?:DWRITE|D2D1)_\w+)\s+\S', text, re.M):
+            declarations[key] = 'Constants'
+        for key in re.findall(r'^typedef [\w ]+ ((?:DWRITE|D2D1)_\w+);', text, re.M):
+            declarations[key] = 'Types'
+        for key, category in sorted(declarations.items()):
+            if not any(item['id'] == key for item in features):
+                features.append(dict(id=key, name=key, category=category, url=f'{TREE}/{header}'))
     ids = [row['id'] for row in features]
     if len(set(ids)) != len(ids):
         raise ValueError('Duplicate Direct2D inventory entries')

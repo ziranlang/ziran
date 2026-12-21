@@ -88,6 +88,19 @@ class CoverageEvidenceTest(unittest.TestCase):
             inventory = json.loads((site.ROOT / 'tests/coverage' / name / 'inventory.json').read_text())
             self.assertLessEqual(keys, {row['id'] for row in inventory['features']})
 
+    def test_export_names_do_not_prove_behavior(self):
+        entries = json.loads((site.ROOT / 'tests/coverage/compatibility/exports.json').read_text())
+        native = next(entry for entry in entries if entry['name'] == 'react-native')
+        self.assertIn('Alert.alert', native['members'])
+        self.assertIn('ViewProps.style', native['members'])
+        self.assertEqual(len(native['exports']) + len(native['members']), 5138)
+        dom = [entry for entry in entries if entry['name'].startswith('react-dom')]
+        self.assertEqual(sum(len(entry['exports']) for entry in dom), 31)
+        report = dict(version=native['version'], entries=[native], missing=1,
+                      absent=['missing'], exposed=['exported'], members=['declaration'])
+        card = site.catalog_export_card('react-native', 'React Native', report)
+        self.assertIn('0 passed, 1 failing, 2 untested', card)
+
     def test_incomplete_cannot_round_to_complete(self):
         self.assertNotIn('>100%<', site.coverage_ring('partial', 'Partial', (99999, 0, 1)))
 

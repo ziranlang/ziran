@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Verify native bodies for every linked function in the standalone Lua test.
+  Check that both the program and its C99 library execute from the same image.
+
 - Verify local signal events through native-built UI slots, including pointer
   activation, keyboard activation and dialog dismissal. Distinguish a mounted
   component from a root expression that constructs fresh component state.

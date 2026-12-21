@@ -56,14 +56,23 @@ the same source-language behavior with ordinary data and functions.
 On Linux, run `python3 tests/runtime-neutral/lua_removal.py --build-dir build`
 after building `ziran-compile`, `ziran-run`, `zx-core`, `libzx.a`, `zx-modules.so`
 and `zx-data.so` together. The legacy binding test exercises the runner with
-its current providers, so a stale provider fails the ABI check. This check
-compiles Lua source and deletes it. The core and full runners each run the same
+its current providers, so a stale provider fails the ABI check. A C arithmetic
+program verifies that unrelated images link no Lua code and run independently
+after removal of the source and image. The next probe compiles Lua source and
+deletes it. The core and full runners each run the same
 saved ZX01 image outside the build directory, where they cannot load optional
-libraries beside the SDK runners. The check builds a native executable from
-that image and deletes the image before running the executable. All three runs
-start in an empty directory with no tools or SDK on their search paths. The test
+libraries beside the SDK runners. The check builds a normal native executable
+and a second executable with native entry counts from that image. It deletes
+the image before running either executable. All runs start in an empty directory
+with no tools or SDK on their search paths. The test
 checks linked libraries, dynamic symbols and any available local symbols for
 Lua and LuaJIT APIs and the optional source compiler entry point.
+
+The counting build rejects a missing native body at binding time. The test
+matches the recorded image digest and every function ID against the saved
+image. It requires calls into code compiled from both the Lua program and its
+C99 library. The linked count includes unused functions. The entered count
+includes only functions with at least one recorded call during this probe.
 
 The scanner covers all C/header/instruction and web execution sources, native
 and AOT helper/backend roots, Make-expanded core/portable/runner/header lists,

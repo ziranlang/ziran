@@ -62,12 +62,16 @@ int main(void) {
       0,
       0,
       ZX_TYPE_FN_PROPERTIES,
-      4 /* 39: properties without an optional mask */
+      4, /* 39: properties without an optional mask */
+      ZX_TYPE_PROMISE,
+      19, /* 44: Promise<union> */
+      ZX_TYPE_PROMISE,
+      44 /* 46: Promise<Promise<union>> */
   };
   uint32_t original[sizeof input / sizeof *input];
   memcpy(original, input, sizeof input);
   ZxProgram source = {
-      .descriptors = input, .descriptor_words = 44, .descriptor_count = 11};
+      .descriptors = input, .descriptor_words = 48, .descriptor_count = 13};
   ZxProgram host = {.descriptor_words = 2, .descriptor_count = 1};
   host.descriptors = malloc(2 * sizeof *host.descriptors);
   assert(host.descriptors);
@@ -79,7 +83,7 @@ int main(void) {
     type_records_merge(&host, &source, resolve, &calls);
     uint32_t expected[sizeof input / sizeof *input];
     memcpy(expected, original, sizeof input);
-    unsigned edges[] = {3, 8, 14, 15, 16, 21, 22, 25, 34, 35, 38, 41, 43};
+    unsigned edges[] = {3, 8, 14, 15, 16, 21, 22, 25, 34, 35, 38, 41, 43, 45, 47};
     for (unsigned i = 0; i < sizeof edges / sizeof *edges; i++) {
       expected[edges[i]] += base;
     }
@@ -91,7 +95,7 @@ int main(void) {
     assert(!memcmp(input, original, sizeof input));
     assert(host.descriptors[0] == ZX_TYPE_SCALAR);
     assert(host.descriptors[1] == ZX_STRING);
-    assert(host.descriptor_count == 1 + (pass + 1) * 11);
+    assert(host.descriptor_count == 1 + (pass + 1) * 13);
   }
   assert(calls == 10);
   free(host.descriptors);

@@ -21,7 +21,10 @@ def run(*args):
 
 
 def main():
-    run('make', '-j1', 'runner-portable', 'runner-core', 'build/ziran-compile')
+    run('make', '-j1', 'runner-portable', 'runner-core', 'build/ziran-compile',
+        'build/zx-reader.wasm')
+    run('make', '-j1', '-C', 'spec/zx-spec', 'build/zx01-check')
+    print(run('python3', '-B', 'tests/compiler/promise_descriptors.py').strip())
     symbols = run('nm', '-u', 'build/libzx.a').splitlines()
     forbidden = {'mmap', 'munmap', 'dlopen', 'zx_digest_verified',
                  'zx_digest_record', 'zx_encode_graph'}
@@ -85,7 +88,7 @@ def main():
         # The web header gate and its linked-header host cache use the same feature word.
         print(run('node', '--experimental-transform-types',
                   'tests/zx-image/web-contract.ts').strip())
-        print(f'PASS compact ZX01: reference vector and add block, {len(malformed)} malformed images '
+        print(f'PASS ZX01: reference vector and add block, {len(malformed)} malformed images '
               'rejected by runtime and inspector, inspector byte spans, TS/C99 bodies, '
               'eager/resident ownership; standalone archive, inspector and core runner')
 

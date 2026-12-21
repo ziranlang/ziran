@@ -14,7 +14,7 @@ itself needs only a C compiler and `src/zx/wire.h`, `descriptors.h`, `ssa.h`,
 `capabilities.h`, `signatures.h`, `intrinsics01.h` and `builtin_ids.h`; it links neither
 the compiler nor `libzx.a`, runtime context, provider or guest compatibility module.
 
-Every reader here consumes the one compact ZX01 encoding. The header's
+Every reader here consumes the same ZX01 encoding. The header's
 feature word is exactly `7`. Each function starts with a byte length that
 excludes itself, covers its block padding and is a multiple of four. Each
 instruction is a little-endian `u16` header (opcode, result type, operand
@@ -80,12 +80,19 @@ instruction typing, dependency cycles and host availability remain unchecked.
 
 `python3 tests/zx-image/descriptor_fixtures.py` builds only the independent C99
 scanner and runs revision 1/2 descriptor fixtures under ASan/UBSan. Add
-`--production` after rebuilding the compiler to check the same fixtures with
+`--production build/ziran-compile` after rebuilding the compiler to check the same fixtures with
 the production reader. These cover every descriptor tag, text references,
 flags, count overflow, truncation, optional masks at arities 0/1/31/32/33,
 and actual earlier record starts. Export offsets must also name record starts;
 revision 1 permits only `none`. `wire_framing.py` includes these dual-reader
 checks for every fixture suite below.
+
+`python3 tests/zx-image/run.py` also runs the descriptor fixtures through the
+browser's WebAssembly reader. A typed promise (tag `8`) refers to an earlier
+record that describes the resolved value. The opaque promise scalar (kind `11`)
+has no result descriptor. `sh tests/zxv/run.sh` checks that the compiler keeps
+the result type through descriptor merging, generated bindings and binary imports.
+
 Callable property records use function flag `0x20`, followed by one earlier
 object reference after any optional-parameter mask. Fixtures cover empty and
 populated objects, nested callables, both flag words, every other descriptor

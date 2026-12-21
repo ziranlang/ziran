@@ -17,7 +17,8 @@ SDK_REPO = 'https://git.waozi.xyz/ziran/ziran'
 EXPLORE = {
     'hello-world': ('Hello World · console',
                     'Prints “Hello World” to the console without opening a window.',
-                    [('typescript', 'TypeScript', 'main.ts'), ('javascript', 'JavaScript', 'main.js'),
+                    [('typescript', 'TypeScript', 'main.ts'), ('tsx', 'TSX', 'main.tsx'),
+                     ('javascript', 'JavaScript', 'main.js'),
                      ('lua', 'Lua', 'main.lua'), ('python', 'Python', 'main.py'),
                      ('java', 'Java', 'Main.java'), ('c', 'C', 'main.c')]),
     'hello-window': ('Hello World · window',

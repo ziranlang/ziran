@@ -165,7 +165,7 @@ def stage_scratch(scratch):
     scratch.mkdir(parents=True, exist_ok=True)
 
     def ignore(directory, names):
-        skipped = {".git", "build", "backup", "work", "fastlane", "node_modules"}
+        skipped = {".git", ".kanban", "build", "backup", "work", "fastlane", "node_modules"}
         if Path(directory) == APP:
             skipped.add("docs")
         return skipped & set(names)

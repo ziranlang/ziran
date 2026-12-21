@@ -1381,7 +1381,7 @@ function validateGameSeries(run, reference, metrics, side, index) {
 
 // Never reuse another build’s reference. Compute the verdict in the harness’s
 // integer microseconds before rounding anything for display.
-function gameScore(data, metrics, format) {
+function gameScore(data, metrics) {
   const checks = data.validation?.checks;
   const runs = data.scenarios?.[0]?.runs;
   const metric = metrics.get("process_ms");
@@ -1404,11 +1404,11 @@ function gameScore(data, metrics, format) {
     metric.lowerIsBetter !== true ||
     !Number.isFinite(Date.parse(data.measured)) ||
     !checks.end_state?.checkpoint_sha256 ||
-    score?.configuration !== `${format.toLowerCase()}-aot` ||
+    score?.configuration !== "zx01-aot" ||
     score.metric !== "process_ms" ||
     score.matches_production_format !== true ||
-    artifacts?.image?.format !== format ||
-    artifacts.bench_image?.format !== format ||
+    artifacts?.image?.format !== "ZX01" ||
+    artifacts.bench_image?.format !== "ZX01" ||
     !/^[0-9a-f]{64}$/.test(artifacts.aot?.bench_sha256) ||
     artifacts.runtime_files?.["program.so"]?.sha256 !== artifacts.aot.bench_sha256 ||
     profile?.cpu?.program_sha256 !== artifacts.aot.bench_sha256 ||
@@ -1487,10 +1487,6 @@ function gameScore(data, metrics, format) {
   return times;
 }
 
-// Only the byte-exact 17 December report predates the format rename.
-// Never relabel a capture or change the parent digest on its phase report.
-const archivedShovey =
-  "d643d8846984608576750de1d4e5f9dc46f26ba0db8cd415a4a0836be2f1d2d8";
 const gameNames = { zx: "Ziran", love: "LÖVE" };
 
 function raceBars(title, values, format, showWinner = true) {
@@ -1950,7 +1946,7 @@ function gameBreakdown(runs) {
   };
 }
 
-function showGameProfile(data, format, replay) {
+function showGameProfile(data, replay) {
   const runs = data.scenarios[0].runs;
   const pairs = runs.zx.length;
   const game = data.validation.checks.end_state;
@@ -1982,9 +1978,8 @@ function showGameProfile(data, format, replay) {
       throw new Error(`Missing verified measurements for ${metric.name}`);
     }
   }
-  const times = gameScore(data, metrics, format);
-  byId("suite").textContent =
-    format === "ZX01" ? "Shovey · ZX01" : "Shovey · Archived ZX04 result";
+  const times = gameScore(data, metrics);
+  byId("suite").textContent = "Shovey · ZX01";
   showCampaign(data.campaign_replay, pairs);
   const winner = times.zx === times.love ? null : times.zx < times.love ? "zx" : "love";
   const ratio = Math.max(times.zx, times.love) / Math.min(times.zx, times.love);
@@ -2104,7 +2099,7 @@ function showGameProfile(data, format, replay) {
   const stock = data.participants.love;
   const version = stock.version.replace(/^LOVE /, "LÖVE ").split(" (")[0];
   byId("platform-note").textContent =
-    `Full game · ${measurementDate(data.measured)} · Linux · ${format} AOT vs ${version} + LuaJIT`;
+    `Full game · ${measurementDate(data.measured)} · Linux · ZX01 AOT vs ${version} + LuaJIT`;
   byId("rendered-title").textContent = `Full game · Classic ${game.level}`;
   const totalWrites = (run) => run.moves_ms.reduce((sum, move) => sum + move.write, 0);
   const writes = engines.map((key) => median(runs[key].map(totalWrites)));
@@ -2140,17 +2135,17 @@ function showGameProfile(data, format, replay) {
       "Validation",
       `${2 * pairs} matching runs · ${game.moves} moves · ${game.result_frames} result frames · identical save bytes`
     ],
-    ["Ziran", `${format} with ahead-of-time compilation${build}`],
+    ["Ziran", `ZX01 with ahead-of-time compilation${build}`],
     [
       "Untimed replay",
       `${zx.execution.compiled.toLocaleString("en-US")} compiled calls · ${zx.execution.interpreted} interpreted calls`
     ],
     [
-      `${format} build`,
+      `ZX01 build`,
       `${artifact.build_seconds.toFixed(1)} s for the production player · ${artifact.aot.bench_package_seconds.toFixed(1)} s to package the instrumented image. Both are outside the game timer.`
     ],
     [
-      `${format} heap replay`,
+      `ZX01 heap replay`,
       `${heap.allocated_objects.toLocaleString("en-US")} objects allocated · ${heap.collections} collections · ${displayTime(heap.gc_ns / 1e6)} total pause time · ${displayTime(heap.longest_gc_ns / 1e6)} longest pause`
     ],
     ["Stock player", `${version} · ${data.host.stock_lua}`],
@@ -2178,7 +2173,7 @@ function showGameProfile(data, format, replay) {
   result.hidden = graph.hidden = false;
 }
 
-function showApplication(data, reportHash, replay) {
+function showApplication(data, replay) {
   if (
     data.validation?.passed !== true ||
     data.validation?.comparisonComputed !== true ||
@@ -2190,11 +2185,7 @@ function showApplication(data, reportHash, replay) {
   ) {
     throw new Error("Invalid application measurement");
   }
-  showGameProfile(
-    data,
-    reportHash === archivedShovey ? "ZX04" : "ZX01",
-    showReplay(replay)
-  );
+  showGameProfile(data, showReplay(replay));
   for (const metric of data.metrics) {
     const details = element("details");
     const summary = element("summary");
@@ -2391,7 +2382,7 @@ async function select(id, platform, kind) {
       `${platformTitle}${data.platform?.execution === "browser" ? " · Browser execution" : ""} · ${data.device || data.platform?.device || data.cpu || data.host?.cpu || "See run details below"}`;
     if (kind === "applications") {
       showCampaignPhases(data, phases, reportHash);
-      showApplication(data, reportHash, replay);
+      showApplication(data, replay);
     } else {
       show(data, key);
     }

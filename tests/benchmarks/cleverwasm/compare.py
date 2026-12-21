@@ -1,4 +1,4 @@
-"""Compare saved Linux measurements with the original ZX03 or ZX01 cohort."""
+"""Compare saved Linux measurements with the original cohort or the current ZX01 cohort."""
 import argparse
 from collections import Counter
 from datetime import datetime

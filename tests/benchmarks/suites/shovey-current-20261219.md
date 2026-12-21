@@ -4,7 +4,7 @@
 11.5 with LuaJIT took 3,260.502 ms.** Ziran took 2.31 times as long. The
 [2× target](https://git.waozi.xyz/ziran/ziran/src/commit/7c5b86ce5646ad1fbc3b78398fa9d0ad442c2233/plans/zx01/acceptance.md) requires 1,630.251 ms or less for this batch.
 The [December 17 result](shovey-current-20261217.md) measured an earlier
-ZX04 build. Differences between captures cannot isolate a compiler change.
+build. Differences between captures cannot isolate a compiler change.
 
 All 14 launches across seven alternating pairs won in 51 moves and 176
 frames with matching checkpoints. The original game runs directly in stock

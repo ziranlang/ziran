@@ -27,19 +27,23 @@ class EvidenceChecks(unittest.TestCase):
         cls.report = json.loads(cls.raw)
 
     def test_real_saved_pair(self):
-        result = verify.verify_reports(self.raw, self.phase_raw, saved=True)
+        result = verify.verify_reports(self.raw, self.phase_raw)
         self.assertEqual(result['performance']['pairs'], 7)
 
-    def test_archived_measurements_cannot_be_a_new_capture(self):
-        if self.report['performance']['configuration'] == 'zx04-aot':
-            with self.assertRaisesRegex(ValueError, 'ZX01 AOT'):
-                verify.verify_reports(self.raw, self.phase_raw)
+    def test_wrong_configuration_rejected_even_with_matching_digest(self):
+        report = json.loads(self.raw)
+        report['performance']['configuration'] = 'invalid-aot'
+        self.reject_changed_report(report, 'ZX01 AOT')
+
+    def test_wrong_image_format_rejected_even_with_matching_digest(self):
+        for name in ('image', 'bench_image'):
+            with self.subTest(name=name):
+                report = json.loads(self.raw)
+                report['artifacts']['zx'][name]['format'] = 'invalid'
+                self.reject_changed_report(report, 'Image format differs')
 
     def reject_changed_report(self, report, reason):
         # Exercise the semantic checks independently of the exact-byte check.
-        report['performance']['configuration'] = 'zx01-aot'
-        for key in ('image', 'bench_image'):
-            report['artifacts']['zx'][key]['format'] = 'ZX01'
         raw = json.dumps(report).encode()
         phases = json.loads(self.phase_raw)
         phases['report_sha256'] = hashlib.sha256(raw).hexdigest()

@@ -18,21 +18,17 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def verify_reports(report_bytes, phase_bytes, *, saved=False):
+def verify_reports(report_bytes, phase_bytes):
     report = json.loads(report_bytes)
     phases = json.loads(phase_bytes)
     digest = hashlib.sha256(report_bytes).hexdigest()
     require(phases['report_sha256'] == digest, 'Phase parent SHA does not match scored bytes')
-    # Only the original, immutable December 17 site evidence uses the old name.
-    # Fresh captures and artifact verification always require the current format.
-    archived = saved and digest == 'd643d8846984608576750de1d4e5f9dc46f26ba0db8cd415a4a0836be2f1d2d8'
-    image_format = 'ZX04' if archived else 'ZX01'
     require(report['schema'] == 1 and report['application']['id'] == 'shovey', 'Not a Shovey schema-1 report')
     require(report['validation']['passed'] is True, 'Scored workload did not validate')
     score = report['performance']
-    require(score['pairs'] == 7 and score['configuration'] == image_format.lower() + '-aot',
-            f'Expected seven {image_format} AOT pairs')
-    require(all(report['artifacts']['zx'][name]['format'] == image_format for name in ('image', 'bench_image')),
+    require(score['pairs'] == 7 and score['configuration'] == 'zx01-aot',
+            'Expected seven ZX01 AOT pairs')
+    require(all(report['artifacts']['zx'][name]['format'] == 'ZX01' for name in ('image', 'bench_image')),
             'Image format differs from scored configuration')
     metrics = report['metrics']
     require(len(metrics) == len({m['id'] for m in metrics}) == 26, 'Expected 26 distinct metrics')

@@ -27,7 +27,7 @@ A write that loses the proof, a cleared register or a debugger-visible
 binding prevents reuse. The initial operation still performs any required
 coercion and can throw.
 
-The [graph writer](../../../src/compiler/zx03.c) attaches the range to each
+The [graph writer](../../../src/compiler/codegen/zx01.c) attaches the range to each
 new dynamic value. It still requires a separate proof of available raw bits
 before passing an `i32` on an edge. The nine loop headers retained the same
 parameter types. `inspect --graph` showed 73 fewer dynamic logical right
@@ -48,7 +48,7 @@ comparison under `rejected_explicit_edges`.
 ## Measurement
 
 On 16 December 2026, the two compiler archives shared 73 of 74 object files.
-Only `src-compiler-zx03.c.o` changed. The frozen build included local changes.
+Only the graph writer object changed. The frozen build included local changes.
 The same packager compiled all six images for Linux AOT with the same runtime
 helper inputs, runner and providers for each pair. The raw data includes
 SHA-256 hashes of the compilers, inputs, images and native libraries.

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Compare ZX01 and other runtimes on ten workloads with checked output,
+  image and gzip sizes, startup time, memory use and execution timings.
+  Keep all samples and identify unavailable or unsupported comparisons.
+
 - Preserve the user's Linux window size when queued cursor, title or background
   updates arrive after a resize, preventing repeated resize jumps in Studio.
 

@@ -12,7 +12,7 @@ the Ziran checkout:
 
 | Folder | What it shows |
 | --- | --- |
-| [hello-world](hello-world) | The same console program in TypeScript, JavaScript, Lua, Python, Java and C. Compare their `.zx` images. |
+| [hello-world](hello-world) | The same console program in TypeScript, TSX, JavaScript, Lua, Python, Java and C. Compare their `.zx` images. |
 | [hello-window](hello-window) | The smallest window: one heading. |
 | [greetings](greetings) | Console output from functions in a second module. |
 | [sum](sum) | A headless script with a signal. |

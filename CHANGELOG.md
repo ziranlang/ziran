@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Correlate opt-in Android gesture-up timing through runtime dispatch, scene
+  publication, GPU queue supersession and EGL swap with exact capture IDs.
+  Compile timing work out of normal builds and verify real producer paths.
+
 - Retain five-process Clock Linux startup and native frame samples for the
   saved image used by its development Android APK.
 

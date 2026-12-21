@@ -123,6 +123,9 @@ public class ZxActivity extends ResultActivity {
     private native void nativeGpuSurface(android.view.Surface surface);
     private native int nativeGpuCapture(int width, int height);
     private native boolean nativeGpuPresented(int width, int height);
+    private native void runtimeInputTimingBegin(
+        long id, long eventUptime, long receivedUptime, long before, long after);
+    private native void runtimeInputTimingEnd();
     private Bitmap gpuBitmap;
     private final Canvas gpuCanvas = new Canvas();
     public Bitmap gpuTarget(int width, int height) {
@@ -2899,6 +2902,10 @@ public class ZxActivity extends ResultActivity {
             Runnable touch = ()
                 -> gesture.touch(action, x, y, modifiers, pointerTool, changed,
                     contacts, touchX, touchY, density, slop);
+            if (InputTiming.ENABLED && action == MotionEvent.ACTION_UP)
+                touch = InputTiming.wrap(touch, event.getEventTime(),
+                    ZxActivity.this::runtimeInputTimingBegin,
+                    ZxActivity.this::runtimeInputTimingEnd);
             if (action != MotionEvent.ACTION_MOVE)
                 CheckedRuntime.post(touch);
             else if (queuedMove.getAndSet(touch) == null)

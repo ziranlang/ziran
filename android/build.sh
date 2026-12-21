@@ -432,6 +432,13 @@ compile_source() {
        [ "${ZIRAN_ANDROID_STARTUP_TIMING:-0}" = 1 ]; then
         set -- "$@" -DZIRAN_ANDROID_STARTUP_TIMING=1
     fi
+    case "$source" in
+        src/platform/android/gpu.c|src/platform/android/zx_host.c)
+            if [ "${ZIRAN_ANDROID_INPUT_TIMING:-0}" = 1 ]; then
+                set -- "$@" -DZIRAN_ANDROID_INPUT_TIMING=1
+            fi
+            ;;
+    esac
     # NDK tracing starts at API 23. Guard the Three host’s weak imports on API 21.
     if [ "$source" = modules/three/android.c ]; then
         set -- "$@" -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability
@@ -642,6 +649,16 @@ if [ "$ACTIVITY" != com.ziran.app.LoveActivity ]; then
     fi
 fi
 find android/java -type f -name '*.java' "$@" >"$BUILD/java-sources"
+if [ "${ZIRAN_ANDROID_INPUT_TIMING:-0}" = 1 ]; then
+    # A compile-time constant removes the whole Activity timing branch in
+    # ordinary builds. Generate only the explicitly instrumented variant.
+    sed 's/ENABLED = false/ENABLED = true/' \
+        android/java/com/ziran/app/InputTiming.java >"$BUILD/InputTiming.java"
+    sed '\|^android/java/com/ziran/app/InputTiming.java$|d' \
+        "$BUILD/java-sources" >"$BUILD/java-sources-input-timing"
+    mv "$BUILD/java-sources-input-timing" "$BUILD/java-sources"
+    echo "$BUILD/InputTiming.java" >>"$BUILD/java-sources"
+fi
 if [ "$RUNNER" = 1 ]; then
     echo android/runner/RunnerActivity.java >>"$BUILD/java-sources"
 fi

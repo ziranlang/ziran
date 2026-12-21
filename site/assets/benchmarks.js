@@ -47,24 +47,91 @@ const suites = {
     intro: "Same C cartridge. Verified graphics."
   }
 };
-const comparisons = Array.from(byId("framework").options, (option) => option.value);
+const runtimes = {
+  uxn: "Uxn",
+  c: "Native C",
+  "wasm-node": "Wasm (Node.js)",
+  luajit: "LuaJIT",
+  jvm: "JVM"
+};
+const workloads = {
+  hello: "Hello world",
+  integer: "Integer arithmetic",
+  float: "Floating point",
+  control: "Branches",
+  calls: "Function calls",
+  strings: "String scan",
+  collections: "Array access",
+  io: "Input and output",
+  allocation: "Allocation",
+  uxn16: "16-bit xorshift"
+};
 let request;
 let selection;
 let redrawWorkloadChart = () => {};
-const manifest = fetch("assets/benchmark-platforms.json", { cache: "no-cache" }).then(
-  async (response) => {
-    if (!response.ok) {
-      throw new Error(`Platform index: HTTP ${response.status}`);
-    }
-    const data = await response.json();
-    if (data.schema !== 1 || !data.suites || !data.platforms) {
-      throw new Error("Invalid platform index");
-    }
-    return data;
+
+async function readIndex(path) {
+  const response = await fetch(`assets/${path}.json`, { cache: "no-cache" });
+  if (!response.ok) {
+    throw new Error(`Benchmark index HTTP ${response.status}`);
   }
-);
-// Selection reports an index failure through the page's status region.
-manifest.catch(() => {});
+  const data = await response.json();
+  if (data.schema !== 1) {
+    throw new Error("Invalid benchmark index");
+  }
+  return data;
+}
+
+function measuredPlatforms(suite, index) {
+  const entries = [];
+  for (const [id, title] of Object.entries(index.platforms)) {
+    const platform = suite.platforms[id];
+    if (platform?.status === "measured" && platform.report) {
+      entries.push([id, title]);
+    } else if (
+      id === "windows" &&
+      platform?.compatibility?.wine?.status === "measured" &&
+      platform.compatibility.wine.report
+    ) {
+      entries.push([id, "Windows · Wine on Linux"]);
+    }
+  }
+  return entries;
+}
+
+function options(id, entries, value) {
+  const select = byId(id);
+  select.replaceChildren(...entries.map(([key, label]) => new Option(label, key)));
+  if (entries.some(([key]) => key === value)) {
+    select.value = value;
+  }
+}
+
+const manifest = Promise.all([
+  readIndex("benchmark-platforms"),
+  readIndex("benchmark-pairs")
+]).then(([index, paired]) => {
+  const groups = { runtimes: [], workloads: [], applications: [] };
+  for (const [id, name] of Object.entries(runtimes)) {
+    if (Object.values(paired.cases).some((row) => row.zx01 && row[id])) {
+      groups.runtimes.push([id, `ZX01 / ${name}`]);
+    }
+  }
+  for (const [id, suite] of Object.entries(index.suites)) {
+    if (!suites[id] || !measuredPlatforms(suite, index).length) {
+      continue;
+    }
+    const title =
+      suite.kind === "applications"
+        ? suites[id].title
+        : `Ziran / ${labels[suites[id].key]}`;
+    groups[suite.kind].push([id, title]);
+  }
+  if (Object.keys(paired.apps).length) {
+    groups.applications.push(["gui", "Linux / Web"]);
+  }
+  return { ...index, paired, groups };
+});
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -509,7 +576,7 @@ function showBundles(bundles) {
 
 function showCleverGroups(rows, tail, filter) {
   byId("group-method").textContent =
-    `Each matched workload contributes one ${tail ? "p95" : "median"} time ratio. Select a group to see its timings and unpaired results.`;
+    `Each matched workload contributes one ${tail ? "p95" : "median"} time ratio. Select a group to see its timings.`;
   const body = byId("group-results");
   body.replaceChildren();
   for (const option of byId("group").options) {
@@ -523,6 +590,7 @@ function showCleverGroups(rows, tail, filter) {
     const button = element("button", option.text);
     button.type = "button";
     button.onclick = () => {
+      byId("workload-search").value = "";
       byId("group").value = option.value;
       byId("result").value = "all";
       filter();
@@ -606,16 +674,8 @@ function chartPoint(node, row, other) {
 function showExplorer(rows, other, metric) {
   const chart = byId("workload-chart");
   const valid = rows.filter((row) => !row.problems);
-  const statuses = [
-    [
-      "not remeasured",
-      rows.filter((row) => row.unavailable === "not_remeasured").length
-    ],
-    ["unknown", rows.filter((row) => row.unavailable === "unknown").length],
-    ["failed / unpaired", rows.filter((row) => row.problems && !row.unavailable).length]
-  ].filter(([, count]) => count);
   byId("chart-coverage").textContent =
-    `${valid.length} plotted of ${rows.length} selected · ${valid.length * 20} timed samples per engine${statuses.map(([name, count]) => ` · ${count} ${name}`).join("")} · Missing measurements are excluded.`;
+    `${valid.length} workloads · ${valid.length * 20} timed samples per engine`;
   byId("chart-selection").textContent =
     "Focus or point at a workload to inspect. Select it to open its measurements.";
   chart.replaceChildren();
@@ -772,7 +832,6 @@ function showExplorer(rows, other, metric) {
 function showScore(rows, other, tail, data) {
   byId("metric-title").textContent =
     `Ziran vs ${labels[other]} · ${tail ? "p95" : "median"}`;
-  byId("tie-label").textContent = tail ? "Equal p95 times" : "Equal medians";
   const valid = rows.filter(
     (row) => !row.problems && Number.isFinite(row.ratio) && row.ratio > 0
   );
@@ -1131,9 +1190,6 @@ function show(data, other) {
     byId("machine").append(element("dt", label), element("dd", value));
   }
 
-  for (const group of new Set(workloads.map((row) => row.group))) {
-    byId("group").add(new Option(group, group));
-  }
   let rows;
   const metric = byId("metric");
   const url = new URL(location.href);
@@ -1154,10 +1210,17 @@ function show(data, other) {
       const wins = (key) => matched.filter((row) => row.result === key).length;
       byId("intro").textContent =
         `Warm calls · ${matched.length} of ${rows.length} workloads matched · Ziran wins ${wins("zx")} · cleverWASM wins ${wins(other)} · ${rows.length - matched.length} unpaired`;
-      showCleverGroups(rows, tail, filter);
-      rows.sort((a, b) => Number(!!a.problems) - Number(!!b.problems));
     }
-    showScore(rows, other, tail, data);
+    const attempts = rows;
+    rows = attempts.filter((row) => !row.problems);
+    if (!rows.length) {
+      throw new Error("The report contains no complete pairs");
+    }
+    showScore(attempts, other, tail, data);
+    if (other === "clever") {
+      options("group", groupOptions(rows), byId("group").value);
+      showCleverGroups(attempts, tail, filter);
+    }
     filter();
   }
   metric.onchange = () => {
@@ -1170,18 +1233,36 @@ function show(data, other) {
     history.replaceState(null, "", locationURL);
     measure();
   };
+  function groupOptions(rows) {
+    return [
+      ["all", "All groups"],
+      ...Array.from(new Set(rows.map((row) => row.group)), (group) => [group, group])
+    ];
+  }
   function filter() {
-    const group = byId("group").value;
-    const result = byId("result").value;
     const order = byId("order").value;
     const query = byId("workload-search").value.trim().toLowerCase();
-    const selected = rows.filter(
+    const found = rows.filter(
       (row) =>
-        (group === "all" || row.group === group) &&
-        (!query ||
-          `${row.group} ${row.name} ${row.work}`.toLowerCase().includes(query)) &&
-        (result === "all" || result === row.result || (result === "mixed" && row.mixed))
+        !query || `${row.group} ${row.name} ${row.work}`.toLowerCase().includes(query)
     );
+    const groups = groupOptions(found);
+    options("group", groups, byId("group").value);
+    const group = byId("group").value;
+    const scoped = found.filter((row) => group === "all" || row.group === group);
+    const matches = (row, key) =>
+      key === "all" || row.result === key || (key === "mixed" && row.mixed);
+    const results = [
+      ["all", "All results"],
+      [other, `${labels[other]} faster`],
+      ["zx", "Ziran faster"],
+      ["mixed", "Median lead changed"],
+      ["tie", metric.value === "p95" ? "Equal p95 times" : "Equal medians"]
+    ].filter(([key]) => key === "all" || scoped.some((row) => matches(row, key)));
+    options("result", results, byId("result").value);
+    byId("result").disabled = !scoped.length;
+    byId("group").disabled = !found.length;
+    const selected = scoped.filter((row) => matches(row, byId("result").value));
     if (order !== "group") {
       selected.sort((a, b) => {
         if (a.problems || b.problems) {
@@ -1774,7 +1855,7 @@ function showGameProfile(data, format) {
   const times = gameScore(data, metrics, format);
   byId("suite").textContent =
     format === "ZX01" ? "Shovey · ZX01" : "Shovey · Archived ZX04 result";
-  const campaignTimes = showCampaign(data.campaign_replay, pairs);
+  showCampaign(data.campaign_replay, pairs);
   const winner = times.zx === times.love ? null : times.zx < times.love ? "zx" : "love";
   const ratio = Math.max(times.zx, times.love) / Math.min(times.zx, times.love);
   const verdict = element(
@@ -1785,24 +1866,7 @@ function showGameProfile(data, format) {
   const result = byId("game-result");
   const seconds = (us) => `${(us / 1e6).toFixed(3)} s`;
   const samples = metrics.get("process_ms");
-  const hits = samples.zx.filter(
-    (v, i) => 2 * Math.round(v * 1000) <= Math.round(samples.love[i] * 1000)
-  ).length;
-  const target = element(
-    "p",
-    `2× target ${data.performance.verdict} on medians · ${hits} of ${pairs} pairs reached 2×`
-  );
-  const margin = (times.zx - Math.floor(times.love / 2)) / 1000;
-  if (margin > 0) {
-    target.append(
-      ` At this LÖVE median, Ziran needs to save ${margin.toFixed(3)} ms to reach 2×.`
-    );
-  }
-  result.replaceChildren(
-    verdict,
-    raceBars("Median game time", times, seconds, false),
-    target
-  );
+  result.replaceChildren(verdict, raceBars("Median game time", times, seconds, false));
   const graph = byId("game-profile");
   const ceiling = Math.max(...samples.zx, ...samples.love);
   const bars = element("div", "", "pairs");
@@ -1931,24 +1995,6 @@ function showGameProfile(data, format) {
   byId("rendered-costs").textContent =
     `Reading the campaign and atlas JSON took ${displayTime(zxJson)} in Ziran and ${displayTime(loveJson)} in LÖVE. ` +
     `Solving the level took ${displayTime(median(solve.zx))} in Ziran and ${displayTime(median(solve.love))} in LÖVE, including move handling and drawing.`;
-  const current = byId("history-current");
-  current.href = byId("raw").href;
-  current.textContent = new Date(data.measured).toLocaleString("en-GB", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZone: "UTC"
-  });
-  byId("history-zx").textContent = seconds(times.zx);
-  byId("history-love").textContent = seconds(times.love);
-  byId("history-ratio").textContent = `${(times.love / times.zx).toFixed(2)}×`;
-  byId("history-pairs").textContent = `${hits} / ${pairs}`;
-  byId("history-excluding").textContent =
-    `${(remaining[1] / remaining[0]).toFixed(2)}×`;
-  byId("history-campaign-zx").textContent = seconds(campaignTimes[0]);
-  byId("history-campaign-love").textContent = seconds(campaignTimes[1]);
   const zx = data.participants.zx;
   const { heap } = zx.execution;
   const artifact = data.artifacts.zx;
@@ -2076,7 +2122,6 @@ function showApplication(data, reportHash) {
   byId("game-link").textContent = `All ${data.metrics.length} measurements`;
   byId("game-link").hidden = false;
   byId("timeline-link").hidden = false;
-  byId("history-link").hidden = false;
   byId("application-results").hidden = false;
   byId("status").hidden = true;
 }
@@ -2116,16 +2161,10 @@ async function select(id, platform, kind) {
   byId("game-details").open = false;
   byId("game-link").hidden = true;
   byId("timeline-link").hidden = true;
-  byId("history-link").hidden = true;
   byId("campaign-link").hidden = true;
   byId("workload-statistics").hidden = kind === "applications";
 
   const { key, title, intro } = suites[id];
-  byId("framework").value = id;
-  byId("framework-label").hidden = kind === "applications";
-  byId("benchmark-kind").value = kind;
-  byId("platform").value = platform;
-  byId("application-label").hidden = kind !== "applications";
   for (const node of document.querySelectorAll("[data-suite]")) {
     node.hidden = node.dataset.suite !== id;
   }
@@ -2134,10 +2173,6 @@ async function select(id, platform, kind) {
   byId("intro").textContent = intro;
   byId("opponent").textContent = labels[key];
   byId("opponent").className = key;
-  byId("result").querySelector('[value="error"]').textContent =
-    key === "clever" ? "Unpaired" : "Failed checks";
-  byId("other-faster").value = key;
-  byId("other-faster").textContent = `${labels[key]} faster`;
   byId("raw").hidden = true;
   document.title =
     kind === "applications"
@@ -2147,7 +2182,7 @@ async function select(id, platform, kind) {
     byId(name).hidden = true;
   }
   byId("platform-note").textContent = "";
-  byId("status").textContent = "Loading measurements…";
+  byId("status").textContent = "";
   byId("status").hidden = false;
   for (const name of ["machine", "rows", "bundles", "application-metrics"]) {
     byId(name).replaceChildren();
@@ -2167,9 +2202,6 @@ async function select(id, platform, kind) {
     const wine =
       windows?.status !== "measured" &&
       windows?.compatibility?.wine?.status === "measured";
-    byId("platform").querySelector('[value="windows"]').textContent = wine
-      ? "Windows · Wine"
-      : index.platforms.windows;
     const execution = platform === "windows" && wine ? "wine" : "native";
     const record =
       execution === "wine" ? windows.compatibility.wine : platforms[platform];
@@ -2230,7 +2262,7 @@ async function select(id, platform, kind) {
       section.scrollIntoView();
     } else if (
       kind === "applications" &&
-      ["#game-timeline", "#game-campaign", "#game-history"].includes(location.hash)
+      ["#game-timeline", "#game-campaign"].includes(location.hash)
     ) {
       byId(location.hash.slice(1)).scrollIntoView();
     }
@@ -2242,44 +2274,251 @@ async function select(id, platform, kind) {
   }
 }
 
+const amount = (n, digits = 0) =>
+  n.toLocaleString("en-US", { maximumFractionDigits: digits });
+
+function comparisonTable(headings, rows) {
+  const table = element("table");
+  const head = table.createTHead().insertRow();
+  for (const [i, title] of headings.entries()) {
+    const th = element("th", title, ["", "zx", "reference"][i]);
+    th.scope = "col";
+    head.append(th);
+  }
+  const body = table.createTBody();
+  for (const [label, values, format] of rows) {
+    const tr = body.insertRow();
+    const th = element("th", label);
+    th.scope = "row";
+    tr.append(th);
+    for (const [i, n] of values.entries()) {
+      const td = tr.insertCell();
+      td.textContent = format(n);
+      td.className = i === 0 ? "zx" : "reference";
+      if (n < values[1 - i]) {
+        td.classList.add("lower");
+      }
+    }
+    const diff = tr.insertCell();
+    const [a, b] = values;
+    if (a === b) {
+      diff.textContent = "Equal";
+    } else if (Math.min(a, b) === 0) {
+      diff.textContent = `${a < b ? headings[1] : headings[2]} lower`;
+    } else {
+      const ratio = Math.max(a, b) / Math.min(a, b);
+      diff.textContent = `${a < b ? headings[1] : headings[2]} · ${ratio < 1.005 ? "<1.01" : amount(ratio, 2)}×`;
+    }
+  }
+  byId("paired-table").replaceChildren(table);
+}
+
+function showPairs(data, id, url) {
+  const app = id === "gui";
+  const title = byId("paired-title");
+  const context = byId("paired-context");
+  const notes = byId("paired-notes");
+  const link = byId("paired-download");
+  byId("paired-method").open = location.hash === "#paired-method";
+  byId("statistic-label").hidden = app;
+  if (app) {
+    title.textContent = "Linux vs Web";
+    const apps = Object.values(data.apps);
+    const rows = apps.flatMap((entry) =>
+      Object.keys(entry.rows).map((key) => [
+        `${entry.title} · ${key}`,
+        entry.rows[key],
+        (n) => amount(n, 3)
+      ])
+    );
+    comparisonTable(["Measurement", "Linux", "Web", "Lower value"], rows);
+    context.textContent = `${apps.length} applications · Native Linux and Chromium · Same build for each pair`;
+    notes.replaceChildren(
+      ...apps.map((entry) =>
+        element(
+          "p",
+          `${entry.title} · ${measurementDate(entry.measured)} · ${entry.commit.slice(0, 12)}`
+        )
+      )
+    );
+    link.href = "assets/gui-benchmarks.json";
+  } else {
+    const name = runtimes[id];
+    title.replaceChildren(
+      element("span", "ZX01", "zx"),
+      " vs ",
+      element("span", name, "reference")
+    );
+    const cases = Object.entries(data.cases).filter(([, row]) => row.zx01 && row[id]);
+    const statistic = byId("statistic");
+    const requestedStatistic = url.searchParams.get("metric") || "median";
+    if (!["median", "p95"].includes(requestedStatistic)) {
+      throw new Error("Unknown comparison statistic");
+    }
+    statistic.value = requestedStatistic;
+    const tail = statistic.value === "p95" ? 1 : 0;
+    const metric = byId("pair-metric");
+    const metrics = {
+      launch_exit_ns: ["Run time", "ms", (n) => (n / 1e6).toFixed(3)],
+      startup_ns: ["Startup", "ms", (n) => (n / 1e6).toFixed(3)],
+      peak_kib: ["Peak memory", "KiB", (n) => amount(n, 1)],
+      bytes: ["File size", "bytes", (n) => amount(n)],
+      gzip_9: ["Gzip size", "bytes", (n) => amount(n)],
+      cpu_ns: ["CPU time", "ms", (n) => (n / 1e6).toFixed(3)]
+    };
+    const key = url.searchParams.get("measure") || "launch_exit_ns";
+    if (!Object.hasOwn(metrics, key)) {
+      throw new Error("Unknown comparison metric");
+    }
+    options(
+      "pair-metric",
+      Object.entries(metrics).map(([k, [label]]) => [k, label]),
+      key
+    );
+    const [label, unit, format] = metrics[metric.value];
+    const fixed = ["bytes", "gzip_9"].includes(key);
+    byId("statistic-label").hidden = fixed;
+    const value = (cell) => (fixed ? cell[key] : cell[key][tail]);
+    const rows = cases.map(([work, row]) => [
+      workloads[work] || work,
+      [value(row.zx01), value(row[id])],
+      format
+    ]);
+    comparisonTable(
+      [
+        `Workload (${unit})`,
+        "ZX01",
+        name,
+        fixed || key === "peak_kib" ? "Smaller" : "Faster"
+      ],
+      rows
+    );
+    const stat = fixed ? "" : `${tail ? "p95" : "median"} · ${data.pairs} pairs · `;
+    context.textContent = `${label} · ${stat}${cases.length} matched workloads · Linux · ${measurementDate(data.measured)}`;
+    const extra = {
+      luajit: "LuaJIT ran in a small C host linked to the installed library.",
+      "wasm-node": "Node.js loaded and ran WebAssembly with V8.",
+      uxn: "Uxn ran assembled ROMs with uxncli.",
+      jvm: "The JVM ran a separate class for each workload.",
+      c: "Native C used the compiled Linux executable."
+    };
+    notes.replaceChildren(
+      element(
+        "p",
+        `Each program produced the required output. ${extra[id]} ZX01 ran on zx-core. All processes shared one logical CPU on a busy Linux host.`
+      ),
+      element(
+        "p",
+        "Run time spans launch through exit. Startup uses the matching zero-round program. Hello world and the fixed input test do the same work in both modes. Peak memory is the process’s maximum resident set. File sizes cover the program alone, with gzip at level 9."
+      ),
+      element(
+        "p",
+        `Each run followed an untimed validation. Runtime order rotated across ${data.pairs} pairs and reversed on odd pairs. The 95th percentile uses nearest rank. Ratios divide the larger measurement by the smaller one, calculated before rounding.`
+      )
+    );
+    link.href = `https://git.waozi.xyz/ziran/ziran/raw/branch/master/${data.source}`;
+  }
+  byId("pair-metric-label").hidden = app;
+  document.title = `${title.textContent} benchmarks · Ziran`;
+  byId("paired").hidden = false;
+  byId("status").hidden = true;
+  if (location.hash === "#paired-method") {
+    byId("paired-method").scrollIntoView();
+  }
+}
+
 async function fromLocation() {
   const url = new URL(location.href);
-  if (["execution", "tier", "report"].some((key) => url.searchParams.has(key))) {
-    url.searchParams.delete("tier");
-    url.searchParams.delete("execution");
-    url.searchParams.delete("report");
-    history.replaceState(null, "", url);
-  }
-  const kind =
-    url.searchParams.get("kind") === "applications" ? "applications" : "workloads";
-  const id =
-    kind === "applications"
-      ? "shovey"
-      : comparisons.find((id) => id === url.searchParams.get("compare")) || "love";
+  const params = url.searchParams;
   try {
     const index = await manifest;
     if (url.href !== location.href) {
       return;
     }
-    const requested = url.searchParams.get("platform");
-    if (requested && !Object.hasOwn(index.platforms, requested)) {
-      throw new Error("Unknown benchmark platform");
+    const wanted = params.get("compare");
+    const choices = [
+      ["runtimes", "Runtimes"],
+      ["workloads", "Frameworks"],
+      ["applications", "Games & apps"]
+    ].filter(([key]) => index.groups[key].length);
+    const kind =
+      params.get("kind") ||
+      choices.find(([key]) => index.groups[key].some(([id]) => id === wanted))?.[0] ||
+      "runtimes";
+    const entries = index.groups[kind];
+    if (!choices.some(([key]) => key === kind)) {
+      throw new Error("Unknown benchmark group");
     }
-    const platform = requested || index.suites[id].defaultPlatform;
-    if (selection !== `${kind}/${id}/${platform}`) {
-      select(id, platform, kind);
+    const id = wanted || entries[0][0];
+    const app = kind === "applications";
+    const paired = kind === "runtimes" || id === "gui";
+    options("benchmark-kind", choices, kind);
+    options("framework", app ? [] : entries, id);
+    options("application", app ? entries : [], id);
+    byId("framework-label").hidden = app;
+    byId("application-label").hidden = !app;
+    byId("pair-metric-label").hidden = true;
+    byId("statistic-label").hidden = true;
+    const controls = document.querySelector(".benchmark-controls");
+    controls.hidden = false;
+    byId("platform-label").hidden = true;
+    if (!entries.some(([key]) => key === id)) {
+      throw new Error(
+        "This comparison has no measured results. Choose a listed comparison."
+      );
+    }
+    const platforms = paired ? [] : measuredPlatforms(index.suites[id], index);
+    const platform =
+      params.get("platform") || (paired ? "linux" : index.suites[id].defaultPlatform);
+    options("platform", platforms, platform);
+    byId("platform-label").hidden = platforms.length <= 1;
+    if (params.has("execution")) {
+      const target = paired ? null : index.suites[id].platforms[platform];
+      const execution =
+        platform === "windows" && target?.status !== "measured"
+          ? "wine"
+          : platform === "web"
+            ? "browser"
+            : "native";
+      if (params.get("execution") !== execution) {
+        throw new Error(
+          "No paired report for this execution mode. Choose a measured platform."
+        );
+      }
+    }
+    if (params.has("execution") || params.has("tier") || params.has("report")) {
+      for (const key of ["execution", "tier", "report"]) {
+        params.delete(key);
+      }
+      history.replaceState(null, "", url);
+    }
+    if (paired ? platform !== "linux" : !platforms.some(([key]) => key === platform)) {
+      throw new Error(
+        "No paired report for this platform. Choose a measured comparison."
+      );
+    }
+    byId("paired").hidden = true;
+    byId("comparison").hidden = paired;
+    if (paired) {
+      request?.abort();
+      selection = null;
+      showPairs(index.paired, id, url);
+    } else if (selection !== `${kind}/${id}/${platform}`) {
+      await select(id, platform, kind);
     }
   } catch (error) {
+    request?.abort();
+    selection = null;
+    byId("paired").hidden = byId("comparison").hidden = true;
     byId("status").hidden = false;
-    byId("status").textContent = `Could not load benchmark selection. ${error.message}`;
+    byId("status").textContent = error.message;
   }
 }
 
 function navigate(change) {
   const url = new URL(location.href);
-  url.searchParams.delete("report");
+  url.searchParams.delete("execution");
   change(url.searchParams);
-  url.searchParams.delete("tier");
   url.hash = "";
   history.pushState(null, "", url);
   fromLocation();
@@ -2287,593 +2526,36 @@ function navigate(change) {
 
 byId("platform").onchange = () =>
   navigate((params) => params.set("platform", byId("platform").value));
-byId("benchmark-kind").onchange = () =>
+for (const control of ["benchmark-kind", "framework", "application"]) {
+  byId(control).onchange = () =>
+    navigate((params) => {
+      params.set("kind", byId("benchmark-kind").value);
+      for (const key of ["platform", "measure", "metric", "compare"]) {
+        params.delete(key);
+      }
+      if (control !== "benchmark-kind") {
+        params.set("compare", byId(control).value);
+      }
+    });
+}
+byId("pair-metric").onchange = () =>
   navigate((params) => {
-    params.set("kind", byId("benchmark-kind").value);
-    params.set(
-      "compare",
-      byId("benchmark-kind").value === "applications" ? "shovey" : "love"
-    );
-    params.delete("metric");
+    params.set("measure", byId("pair-metric").value);
+    if (["bytes", "gzip_9"].includes(byId("pair-metric").value)) {
+      params.delete("metric");
+    }
   });
-byId("application").onchange = () =>
-  navigate((params) => params.set("compare", byId("application").value));
-
-byId("framework").onchange = () =>
-  navigate((params) => {
-    params.set("compare", byId("framework").value);
-    params.delete("metric");
-  });
-for (const id of ["method", "game-details"]) {
+byId("statistic").onchange = () =>
+  navigate((params) => params.set("metric", byId("statistic").value));
+for (const id of ["method", "game-details", "paired-method"]) {
   document.querySelector(`a[href="#${id}"]`).onclick = () => {
     byId(id).open = true;
   };
 }
 window.addEventListener("resize", () => {
-  if (!byId("results").hidden) {
+  if (!byId("comparison").hidden && !byId("results").hidden) {
     redrawWorkloadChart();
   }
 });
 window.addEventListener("popstate", fromLocation);
 fromLocation();
-
-// ---------------------------------------------------- GUI applications ----
-// The section renders every published GUI run from assets/gui-benchmarks.json,
-// which scripts/site_gui.py generates from the committed suite snapshots.
-
-const GUI_SLOTS = ["counter", "account-forms", "diary", "practice", "breeze"];
-
-function guiMs(value) {
-  if (value === null || value === undefined) {
-    return "—";
-  }
-  const digits = value >= 100 ? 1 : value >= 10 ? 2 : 3;
-  return `${value.toFixed(digits)} ms`;
-}
-
-function guiMiB(value) {
-  if (value === null || value === undefined) {
-    return "—";
-  }
-  return `${(value / 1048576).toFixed(2)} MiB`;
-}
-
-function guiSha(sha) {
-  return sha ? sha.slice(0, 12) : "—";
-}
-
-function guiRunDate(iso) {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime())
-    ? iso
-    : date.toLocaleString(undefined, {
-        year: "numeric",
-        month: "short",
-        day: "numeric"
-      });
-}
-
-function guiTableCell(values) {
-  const cell = element("td");
-  const parts = (values || []).filter((value) => value !== null && value !== undefined);
-  if (!parts.length) {
-    cell.append(element("span", "—", "muted"));
-    return cell;
-  }
-  cell.append(element("span", parts.join(" · ")));
-  return cell;
-}
-
-function guiRow(label, cells) {
-  const tr = element("tr");
-  const th = element("th", label);
-  th.scope = "row";
-  tr.append(th, ...cells);
-  return tr;
-}
-
-function guiMetricRows(app) {
-  const current = app.native?.current;
-  const baseline = app.native?.baseline;
-  const web = app.web;
-  const rows = [];
-  const cold = (entry) =>
-    entry?.cold_start_ms?.median == null ? null : guiMs(entry.cold_start_ms.median);
-  rows.push(
-    guiRow("Cold start · first frame", [
-      guiTableCell([cold(current)]),
-      guiTableCell([cold(baseline)]),
-      guiTableCell([
-        web?.cold_start_first_frame_ms?.median == null
-          ? null
-          : guiMs(web.cold_start_first_frame_ms.median)
-      ])
-    ])
-  );
-  const framesCell = (frames) => {
-    const cell = guiTableCell(
-      frames ? [frames.p50_ms, frames.p90_ms, frames.p99_ms].map(guiMs) : null
-    );
-    if (frames?.count) {
-      cell.append(element("span", ` (n = ${frames.count})`, "muted"));
-    }
-    return cell;
-  };
-  rows.push(
-    guiRow("Steady frames p50 · p90 · p99", [
-      framesCell(current?.frames),
-      framesCell(baseline?.frames),
-      framesCell(web?.frames)
-    ])
-  );
-  const latencyRow = (label, pick) =>
-    rows.push(
-      guiRow(label, [
-        guiTableCell([pick(current)]),
-        guiTableCell([pick(baseline)]),
-        guiTableCell([pick(web)])
-      ])
-    );
-  const latency = (entry, key) =>
-    entry?.[`${key}_latency_ms`] == null ? null : guiMs(entry[`${key}_latency_ms`]);
-  latencyRow("Click input-to-frame", (entry) => latency(entry, "click"));
-  latencyRow("Typing input-to-frame", (entry) => latency(entry, "typing"));
-  latencyRow("Scroll input-to-frame", (entry) => latency(entry, "scroll"));
-  latencyRow("CPU per frame", (entry) =>
-    entry?.cpu_ms_per_frame == null ? null : guiMs(entry.cpu_ms_per_frame)
-  );
-  const bytesRow = (label, key, scale) =>
-    rows.push(
-      guiRow(label, [
-        guiTableCell([current?.[key] == null ? null : guiMiB(current[key] * scale)]),
-        guiTableCell([baseline?.[key] == null ? null : guiMiB(baseline[key] * scale)]),
-        guiTableCell([web?.[key] == null ? null : guiMiB(web[key] * scale)])
-      ])
-    );
-  bytesRow("Peak RSS", "peak_rss_kib", 1024);
-  bytesRow("Image size", "image_bytes", 1);
-  const phases = [
-    ["scroll", "Scroll phase p50 · p90"],
-    ["typing", "Typing phase p50 · p90"],
-    ["animation", "Animation phase p50 · p90"],
-    ["start-idle", "Start idle p50 · p90"]
-  ];
-  for (const [key, label] of phases) {
-    const cellFor = (entry) => {
-      const stats = entry?.[`${key}_frames`];
-      if (!stats) {
-        return guiTableCell(null);
-      }
-      const cell = guiTableCell([stats.p50_ms, stats.p90_ms].map(guiMs));
-      cell.append(element("span", ` (n = ${stats.frames})`, "muted"));
-      return cell;
-    };
-    if (
-      current?.[`${key}_frames`] ||
-      baseline?.[`${key}_frames`] ||
-      web?.[`${key}_frames`]
-    ) {
-      rows.push(guiRow(label, [cellFor(current), cellFor(baseline), cellFor(web)]));
-    }
-  }
-  return rows;
-}
-
-function guiSessionNote(entry, variant) {
-  if (!entry) {
-    return "—";
-  }
-  const bits = [];
-  if (entry.sessions !== undefined) {
-    bits.push(`${entry.sessions} ${variant === "web" ? "visits" : "sessions"}`);
-  }
-  return bits.join(", ") || "—";
-}
-
-function guiAppSection(meta, run, allRuns) {
-  const app = run.apps?.[meta.id] || { native: {}, failures: [] };
-  const wrap = element("section", "", "gui-app");
-  wrap.append(element("h3", meta?.title || app.id));
-  if (meta?.description) {
-    wrap.append(element("p", meta.description, "muted"));
-  }
-  const table = element("table");
-  const thead = element("thead");
-  const head = element("tr");
-  for (const label of [
-    "Measurement",
-    "Native · current",
-    `Native · baseline ${guiSha(run.baseline_commit)}`,
-    "Web · Chromium"
-  ]) {
-    const th = element("th", label);
-    th.scope = "col";
-    head.append(th);
-  }
-  thead.append(head);
-  const tbody = element("tbody");
-  tbody.append(...guiMetricRows(app));
-  table.append(thead, tbody);
-  const scroll = element("div", "", "table-wrap");
-  scroll.append(table);
-  wrap.append(scroll);
-  const counts = element("p", "", "muted gui-counts");
-  counts.append(
-    `Native current: ${guiSessionNote(app.native?.current, "native")} · baseline: ${guiSessionNote(
-      app.native?.baseline,
-      "native"
-    )} · web: ${guiSessionNote(app.web, "web")}`
-  );
-  wrap.append(counts);
-  const failures = [
-    ...(run.failures || []).filter((failure) => failure.app === meta.id),
-    ...(app.failures || [])
-  ];
-  if (failures.length) {
-    const details = element("details", "", "gui-failures");
-    details.append(
-      element(
-        "summary",
-        `${failures.length} failed ${failures.length === 1 ? "step" : "steps"} in this run`
-      )
-    );
-    const list = element("ul");
-    for (const failure of failures) {
-      const item = element("li");
-      const scope = [
-        failure.variant,
-        failure.session ? `session ${failure.session}` : ""
-      ]
-        .filter(Boolean)
-        .join(", ");
-      item.append(`${failure.step}${scope ? ` (${scope})` : ""}: `);
-      item.append(element("code", String(failure.reason || "no reason recorded")));
-      list.append(item);
-    }
-    details.append(list);
-    wrap.append(details);
-  }
-  if (allRuns.length > 1) {
-    const history = allRuns.slice(0, -1);
-    const details = element("details", "", "gui-history");
-    details.append(element("summary", "Earlier runs"));
-    for (const past of history) {
-      const pastApp = past.apps?.[meta.id];
-      const pastFailures = [
-        ...(past.failures || []).filter((failure) => failure.app === meta.id),
-        ...(pastApp?.failures || [])
-      ];
-      const item = element("p");
-      item.append(
-        element(
-          "strong",
-          `${guiRunDate(past.measured)} · commit ${guiSha(past.commit)}`
-        )
-      );
-      item.append(` — ${guiSessionNote(pastApp?.native?.current, "native")}`);
-      if (pastFailures.length) {
-        const list = element("ul");
-        for (const failure of pastFailures) {
-          const entry = element("li");
-          const scope = [
-            failure.variant,
-            failure.session ? `session ${failure.session}` : ""
-          ]
-            .filter(Boolean)
-            .join(", ");
-          entry.append(`${failure.step}${scope ? ` (${scope})` : ""}: `);
-          entry.append(element("code", String(failure.reason || "no reason recorded")));
-          list.append(entry);
-        }
-        item.append(list);
-      } else {
-        item.append(" · no failures");
-      }
-      details.append(item);
-    }
-    wrap.append(details);
-  }
-  return wrap;
-}
-
-function guiNiceMax(value) {
-  if (!Number.isFinite(value) || value <= 0) {
-    return 1;
-  }
-  const power = 10 ** Math.floor(Math.log10(value));
-  for (const step of [1, 2, 5, 10]) {
-    if (step * power >= value) {
-      return step * power;
-    }
-  }
-  return 10 * power;
-}
-
-function guiChart(runs, read, caption) {
-  const margin = { l: 58, r: 14, t: 10, b: 26 };
-  const width = 760;
-  const height = 230;
-  const innerW = width - margin.l - margin.r;
-  const innerH = height - margin.t - margin.b;
-  const xs = runs.map((_, index) =>
-    runs.length === 1
-      ? margin.l + innerW / 2
-      : margin.l + (innerW * index) / (runs.length - 1)
-  );
-  const values = read.flatMap((cell) => cell.values).filter((v) => v !== null);
-  const max = guiNiceMax(Math.max(...values, 0) * 1.06);
-  const y = (value) => margin.t + innerH * (1 - value / max);
-  const svg = svgNode("svg", {
-    viewBox: `0 0 ${width} ${height}`,
-    role: "img",
-    "aria-label": caption,
-    tabindex: 0,
-    class: "gui-plot"
-  });
-  for (let tick = 0; tick <= 4; tick += 1) {
-    const value = (max * tick) / 4;
-    const ly = y(value);
-    svg.append(
-      svgNode("line", {
-        x1: margin.l,
-        x2: margin.l + innerW,
-        y1: ly,
-        y2: ly,
-        class: "chart-axis"
-      })
-    );
-    const label = svgNode(
-      "text",
-      { x: margin.l - 8, y: ly + 4, "text-anchor": "end", class: "gui-tick" },
-      `${Math.round(value)}`
-    );
-    svg.append(label);
-  }
-  const labelAt = (index) => {
-    const date = new Date(runs[index].measured);
-    const text = Number.isNaN(date.getTime())
-      ? `Run ${index + 1}`
-      : date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-    return svgNode(
-      "text",
-      { x: xs[index], y: height - 8, "text-anchor": "middle", class: "gui-tick" },
-      text
-    );
-  };
-  for (let index = 0; index < runs.length; index += 1) {
-    svg.append(labelAt(index));
-  }
-  GUI_SLOTS.forEach((appId, slot) => {
-    const seriesClass = `gui-s${slot + 1}`;
-    let start = null;
-    const flush = (end) => {
-      if (start === null) {
-        return;
-      }
-      const points = [];
-      for (let i = start; i <= end; i += 1) {
-        points.push(`${xs[i]},${y(read[i].values[slot])}`);
-      }
-      if (points.length > 1) {
-        svg.append(
-          svgNode("polyline", {
-            points: points.join(" "),
-            class: `gui-line ${seriesClass}`
-          })
-        );
-      }
-      start = null;
-    };
-    for (let i = 0; i < runs.length; i += 1) {
-      const value = read[i].values[slot];
-      if (value === null) {
-        flush(i - 1);
-      } else {
-        if (start === null) {
-          start = i;
-        }
-        flush(i);
-      }
-    }
-    flush(runs.length - 1);
-    for (let i = 0; i < runs.length; i += 1) {
-      const value = read[i].values[slot];
-      if (value === null) {
-        continue;
-      }
-      const dot = svgNode("circle", {
-        cx: xs[i],
-        cy: y(value),
-        r: 4.5,
-        class: `gui-dot ${seriesClass}`
-      });
-      dot.append(svgNode("title", {}, `${read[i].names[slot]}: ${guiMs(value)}`));
-      svg.append(dot);
-    }
-  });
-  const crosshair = svgNode("line", {
-    y1: margin.t,
-    y2: height - margin.b,
-    class: "gui-crosshair",
-    "aria-hidden": "true"
-  });
-  crosshair.setAttribute("visibility", "hidden");
-  svg.append(crosshair);
-
-  const wrap = element("figure", "", "gui-chart");
-  const captionNode = element("figcaption", caption);
-  const holder = element("div", "", "gui-chart-wrap");
-  holder.append(svg);
-  const tooltip = element("div", "", "gui-tooltip");
-  tooltip.hidden = true;
-  holder.append(tooltip);
-  wrap.append(captionNode, holder);
-
-  let index = null;
-  const show = (i) => {
-    index = i;
-    crosshair.setAttribute("x1", xs[i]);
-    crosshair.setAttribute("x2", xs[i]);
-    crosshair.setAttribute("visibility", "visible");
-    tooltip.replaceChildren();
-    const head = element("p", "", "gui-tooltip-date");
-    head.textContent = guiRunDate(runs[i].measured);
-    tooltip.append(head);
-    const list = element("ul");
-    GUI_SLOTS.forEach((appId, slot) => {
-      const value = read[i].values[slot];
-      const item = element("li");
-      const key = element("span", "", `gui-key gui-s${slot + 1}`);
-      key.setAttribute("aria-hidden", "true");
-      item.append(key);
-      item.append(
-        element("strong", value === null ? "—" : guiMs(value)),
-        ` ${read[i].names[slot]}`
-      );
-      list.append(item);
-    });
-    tooltip.append(list);
-    tooltip.hidden = false;
-    const left = Math.min(Math.max(xs[i], 90), width - 130);
-    tooltip.style.left = `${(left / width) * 100}%`;
-  };
-  const hide = () => {
-    index = null;
-    crosshair.setAttribute("visibility", "hidden");
-    tooltip.hidden = true;
-  };
-  svg.addEventListener("pointermove", (event) => {
-    const bounds = svg.getBoundingClientRect();
-    const px = ((event.clientX - bounds.left) / bounds.width) * width;
-    let best = 0;
-    for (let i = 1; i < xs.length; i += 1) {
-      if (Math.abs(xs[i] - px) < Math.abs(xs[best] - px)) {
-        best = i;
-      }
-    }
-    show(best);
-  });
-  svg.addEventListener("pointerleave", hide);
-  svg.addEventListener("keydown", (event) => {
-    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-      event.preventDefault();
-      const next =
-        event.key === "ArrowLeft" ? (index ?? runs.length) - 1 : (index ?? -1) + 1;
-      if (next >= 0 && next < runs.length) {
-        show(next);
-      } else {
-        hide();
-      }
-    } else if (event.key === "Escape") {
-      hide();
-    }
-  });
-  svg.addEventListener("blur", hide);
-  return wrap;
-}
-
-async function guiLoad() {
-  const status = byId("gui-status");
-  let data;
-  try {
-    const response = await fetch("assets/gui-benchmarks.json", { cache: "no-cache" });
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-    data = await response.json();
-    if (data.schema !== 1 || !Array.isArray(data.runs)) {
-      throw new Error("Invalid GUI benchmark data");
-    }
-  } catch (error) {
-    status.textContent = `Could not load GUI measurements. ${error.message}`;
-    return;
-  }
-  if (!data.runs.length) {
-    status.textContent = "No published GUI runs yet.";
-    return;
-  }
-  status.hidden = true;
-  const metas = Object.fromEntries((data.apps || []).map((meta) => [meta.id, meta]));
-  const names = GUI_SLOTS.map((id) => metas[id]?.title || id);
-
-  const timeline = byId("gui-timeline");
-  timeline.hidden = false;
-  const runsBody = byId("gui-runs");
-  const rows = [...data.runs].reverse().map((run) => {
-    const tr = element("tr");
-    const th = element("th", guiRunDate(run.measured));
-    th.scope = "row";
-    const commit = element("td");
-    commit.append(guiSha(run.commit));
-    if (run.baseline_commit) {
-      commit.append(
-        element("span", ` vs baseline ${guiSha(run.baseline_commit)}`, "muted")
-      );
-    }
-    const appCount = Object.keys(run.apps || {}).length;
-    const measured = element("td", `${appCount} apps`);
-    const appFailures =
-      (run.failures || []).length +
-      Object.values(run.apps || {}).reduce(
-        (sum, app) => sum + (app.failures || []).length,
-        0
-      );
-    const failuresCell = element("td", String(appFailures));
-    if (appFailures) {
-      failuresCell.append(element("span", " — listed per app below", "muted"));
-    }
-    const notes = element("td", run.summary || "", "muted");
-    tr.append(th, commit, measured, failuresCell, notes);
-    return tr;
-  });
-  runsBody.replaceChildren(...rows);
-
-  const charts = byId("gui-charts");
-  const coldRead = data.runs.map((run) => ({
-    values: GUI_SLOTS.map((id) => {
-      const median = run.apps?.[id]?.native?.current?.cold_start_ms?.median;
-      return median == null ? null : median;
-    }),
-    names
-  }));
-  const frameRead = data.runs.map((run) => ({
-    values: GUI_SLOTS.map((id) => {
-      const p50 = run.apps?.[id]?.native?.current?.frames?.p50_ms;
-      return p50 == null ? null : p50;
-    }),
-    names
-  }));
-  const legend = element("p", "", "gui-legend");
-  GUI_SLOTS.forEach((id, slot) => {
-    const item = element("span", "", "gui-legend-item");
-    const key = element("span", "", `gui-key gui-s${slot + 1}`);
-    key.setAttribute("aria-hidden", "true");
-    item.append(key, ` ${names[slot]}`);
-    legend.append(item);
-  });
-  charts.append(
-    legend,
-    guiChart(
-      data.runs,
-      coldRead,
-      "Cold start to first frame · native current · median per run"
-    ),
-    guiChart(
-      data.runs,
-      frameRead,
-      "Steady frame interval p50 · native current · median per run"
-    )
-  );
-
-  const appsHolder = byId("gui-apps");
-  const sections = [];
-  for (const meta of data.apps || []) {
-    if (!data.runs.at(-1).apps?.[meta.id]) {
-      continue;
-    }
-    sections.push(guiAppSection(meta, data.runs.at(-1), data.runs));
-  }
-  appsHolder.replaceChildren(...sections);
-}
-
-guiLoad();

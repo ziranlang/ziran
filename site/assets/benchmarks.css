@@ -519,13 +519,6 @@ dd {
   }
 }
 
-@media (max-width: 540px) {
-  .benchmark-controls:has(#execution-label:not([hidden])) #framework-label,
-  .benchmark-controls:has(#execution-label:not([hidden])) #application-label {
-    grid-column: auto;
-  }
-}
-
 [data-comparison="shovey"] h1 {
   margin-bottom: 0.4rem;
 }
@@ -859,221 +852,85 @@ dd {
   }
 }
 
-/* GUI applications */
-#gui-benchmarks {
-  margin-top: 1rem;
-  padding: 1.5rem;
-  background: var(--panel);
+.benchmark-controls[hidden],
+#paired [hidden] {
+  display: none;
+}
+#paired-title {
+  font-size: clamp(2rem, 4vw, 3.45rem);
+  line-height: 1.1;
+  margin: 1.6rem 0 0.6rem;
+}
+.reference {
+  color: var(--other);
+}
+#paired-context {
+  margin: 0 0 1.25rem;
+}
+#paired-table {
   border: 1px solid var(--line);
+  background: var(--panel);
   border-radius: 14px;
-  --gui-1: #2a78d6;
-  --gui-2: #eb6834;
-  --gui-3: #1baf7a;
-  --gui-4: #eda100;
-  --gui-5: #e87ba4;
+  overflow: hidden;
 }
-:root[data-theme="dark"] #gui-benchmarks {
-  --gui-1: #3987e5;
-  --gui-2: #d95926;
-  --gui-3: #199e70;
-  --gui-4: #c98500;
-  --gui-5: #d55181;
-}
-#gui-benchmarks h2 {
-  margin-top: 0;
-}
-#gui-benchmarks table {
+#paired-table table {
   width: 100%;
-  border-spacing: 0;
-  font-size: 0.9rem;
+  border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
-#gui-benchmarks th,
-#gui-benchmarks td {
-  padding: 0.55rem 0.4rem;
-  border-bottom: 1px solid var(--line);
+#paired-table th,
+#paired-table td {
   text-align: right;
-  vertical-align: top;
+  padding: 0.82rem 1.2rem;
+  border-bottom: 1px solid var(--line);
 }
-#gui-benchmarks th:first-child {
+#paired-table th:first-child {
   text-align: left;
 }
-#gui-benchmarks thead th {
-  font-weight: 650;
+#paired-table tbody th {
+  font-weight: 500;
 }
-#gui-timeline {
-  margin-top: 1rem;
+#paired-table tbody tr:last-child > * {
+  border-bottom: none;
 }
-.gui-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem 1.4rem;
-  margin: 1.1rem 0 0;
-  font-size: 0.85rem;
+#paired-table .lower {
+  font-weight: 750;
+}
+#paired-table td:last-child {
+  font-size: 0.88em;
   color: var(--muted);
 }
-.gui-legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
+#paired-table tbody tr:hover {
+  background: color-mix(in srgb, var(--zx) 6%, transparent);
 }
-.gui-key {
-  display: inline-block;
-  width: 18px;
-  height: 3px;
-  border-radius: 2px;
+#paired-method {
+  margin: 1rem 0;
+  max-width: 76ch;
 }
-.gui-key.gui-s1 {
-  background: var(--gui-1);
+#paired-method summary {
+  cursor: pointer;
 }
-.gui-key.gui-s2 {
-  background: var(--gui-2);
-}
-.gui-key.gui-s3 {
-  background: var(--gui-3);
-}
-.gui-key.gui-s4 {
-  background: var(--gui-4);
-}
-.gui-key.gui-s5 {
-  background: var(--gui-5);
-}
-.gui-chart {
-  margin: 1.3rem 0 0;
-}
-.gui-chart-wrap {
-  position: relative;
-}
-.gui-plot {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.gui-plot:focus-visible {
-  outline: 2px solid var(--muted);
-  outline-offset: 2px;
-}
-.gui-line {
-  fill: none;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.gui-line.gui-s1 {
-  stroke: var(--gui-1);
-}
-.gui-line.gui-s2 {
-  stroke: var(--gui-2);
-}
-.gui-line.gui-s3 {
-  stroke: var(--gui-3);
-}
-.gui-line.gui-s4 {
-  stroke: var(--gui-4);
-}
-.gui-line.gui-s5 {
-  stroke: var(--gui-5);
-}
-.gui-dot {
-  stroke: var(--bg);
-  stroke-width: 2;
-}
-.gui-dot.gui-s1 {
-  fill: var(--gui-1);
-}
-.gui-dot.gui-s2 {
-  fill: var(--gui-2);
-}
-.gui-dot.gui-s3 {
-  fill: var(--gui-3);
-}
-.gui-dot.gui-s4 {
-  fill: var(--gui-4);
-}
-.gui-dot.gui-s5 {
-  fill: var(--gui-5);
-}
-.gui-tick {
-  fill: var(--muted);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.gui-crosshair {
-  stroke: var(--muted);
-  stroke-width: 1;
-}
-.gui-tooltip {
-  position: absolute;
-  top: 0.4rem;
-  transform: translateX(-50%);
-  pointer-events: none;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 0.5rem 0.7rem;
-  font-size: 0.85rem;
-  box-shadow: 0 2px 10px rgb(0 0 0 / 12%);
-  z-index: 5;
-  min-width: 9.5rem;
-}
-.gui-tooltip-date {
-  margin: 0 0 0.3rem;
-  color: var(--muted);
-}
-.gui-tooltip ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.gui-tooltip li {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  margin: 0.15rem 0;
-  white-space: nowrap;
-}
-.gui-tooltip .gui-key {
-  width: 12px;
-  flex: none;
-}
-.gui-tooltip strong {
-  font-variant-numeric: tabular-nums;
-}
-.gui-app {
-  margin-top: 2rem;
-  padding-top: 1.2rem;
-  border-top: 1px solid var(--line);
-}
-.gui-app h3 {
-  margin: 0 0 0.4rem;
-}
-.gui-counts {
-  margin: 0.5rem 0 0;
-}
-.gui-failures {
-  margin-top: 0.7rem;
-}
-.gui-failures code {
-  overflow-wrap: anywhere;
-  color: var(--ink);
-}
-.gui-history {
-  margin-top: 0.6rem;
-}
-.gui-history p {
-  margin: 0.5rem 0 0.2rem;
-}
-.gui-history ul {
-  margin: 0.15rem 0 0.5rem;
-  padding-left: 1.2rem;
-}
-@media (max-width: 660px) {
-  #gui-benchmarks th,
-  #gui-benchmarks td {
-    padding: 0.4rem 0.25rem;
+@media (max-width: 680px) {
+  #paired-table th,
+  #paired-table td {
+    padding: 0.75rem 0.4rem;
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
   }
-  .gui-app thead th:nth-child(4),
-  .gui-app td:nth-child(4) {
+  #paired-table tr > :last-child {
     display: none;
+  }
+  #paired-table table {
+    table-layout: fixed;
+  }
+  #paired-table th:first-child {
+    width: 40%;
+  }
+  #framework-label,
+  #application-label {
+    grid-column: auto;
+  }
+  .benchmark-controls label {
+    min-width: 0;
   }
 }

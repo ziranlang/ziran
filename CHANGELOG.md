@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Open Benchmarks with side-by-side ZX01 and Uxn results. Limit each menu
+  to measured comparisons and check the displayed values against raw samples.
+
 - Compare ZX01 and other runtimes on ten workloads with checked output,
   image and gzip sizes, startup time, memory use and execution timings.
   Keep all samples and identify unavailable or unsupported comparisons.

@@ -116,10 +116,7 @@ try {
       `${Math.max(data.performance.speedup, 1 / data.performance.speedup).toFixed(2)}×`
     )
   );
-  assert.match(
-    await page.textContent("#game-result"),
-    new RegExp(`2× target ${data.performance.verdict}`)
-  );
+  assert.doesNotMatch(await page.textContent("#game-result"), /2× target/);
   const median = (values) => [...values].sort((a, b) => a - b)[3];
   const costs = await page.textContent("#rendered-costs");
   for (const side of ["zx", "love"]) {
@@ -154,7 +151,8 @@ try {
       new RegExp(`Run ${i + 1}`)
     );
   }
-  await page.locator("#gui-apps .gui-app table").first().waitFor({ state: "attached" });
+  assert.ok(await page.isHidden("#paired"));
+  assert.equal(await page.locator("#gui-benchmarks, #game-history").count(), 0);
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     assert.ok(

@@ -179,11 +179,17 @@ first paint. The site theme and exported Material UI theme are independent.
   and have an Archived state in the implementation filter.
   The reports and inventory share `assets/coverage.css` and use
   `assets/coverage.js` and `assets/coverage-modules.js` respectively.
-- `benchmarks.html` selects workloads or full games/apps, comparison and platform.
-  `assets/benchmark-platforms.json` maps each suite/platform to one saved report.
-  Windows selects the measured Wine execution by default, labeled Wine on Linux.
-  Native Windows remains a separate explicit selection. Links preserve `compare`,
-  `platform`, `execution`, `kind` and the selected metric.
+- `benchmarks.html` opens with ZX01 and Uxn results for matched programs.
+  The Runtimes menu shows only comparisons with verified outputs on both sides.
+  `python3 scripts/site_benchmarks.py` rebuilds `assets/benchmark-pairs.json`
+  from the [runtime capture](../tests/benchmarks/suites/zx01-measured.json)
+  and the most recent successful Linux and web pair for each app. Use `--check`
+  to verify pair counts, workloads, raw samples, medians, p95 and generated data.
+  `node tests/benchmarks/test_comparisons.mjs` checks the rendered numbers,
+  available controls, navigation and narrow layouts in an offline browser.
+  Frameworks and games use saved reports from `assets/benchmark-platforms.json`.
+  Selectors list only measured platforms. The Windows result for LÖVE is labeled
+  Wine on Linux. Links retain the comparison, platform, measure and statistic.
   The workload runners document [LÖVE](../tests/benchmarks/love/README.md),
   [React Native](../tests/benchmarks/react-native/README.md),
   [cleverWASM](../tests/benchmarks/cleverwasm/README.md),
@@ -202,7 +208,7 @@ first paint. The site theme and exported Material UI theme are independent.
   report and performance plan. Keep Python and Tk on the Python page.
   [Shovey's full-game runner](../tests/benchmarks/applications/shovey/README.md)
   records startup, frame pacing, callback timings, peak RSS and package sizes.
-  An unavailable reference retains its real error and computes no gains.
+  Failed rows stay in the source report. They cannot appear as comparison options.
 - `zx.html` embeds the illustrated guide, reader and technical reference from
   the pinned [zx-spec](../spec/zx-spec) repository. Change the guide, diagrams
   and print controls there. The SDK adds examples compiled from real programs.

@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Compare Ziran with cleverWASM, LÖVE, React Native, WASM-4, React Material UI and native CUI. Explore verified workloads, median timings and raw samples."
+      content="Compare ZX01 with Uxn, native C, WebAssembly, LuaJIT and the JVM. See matched timings, peak memory and file sizes, or explore framework and application results."
     />
     <link rel="canonical" href="https://ziran-lang.org/benchmarks" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
@@ -14,8 +14,8 @@
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=044f5893b8d1" />
-    <link rel="stylesheet" href="assets/benchmarks.css?v=1b33add5b198" />
-    <script defer src="assets/benchmarks.js?v=0e31d32cb85d"></script>
+    <link rel="stylesheet" href="assets/benchmarks.css?v=fae0fc7a4e8b" />
+    <script defer src="assets/benchmarks.js?v=b8e30eab4644"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=f59475ff7be2"></script>
   </head>
@@ -96,38 +96,27 @@
       </div>
     </header>
     <main id="main">
-      <div class="benchmark-controls" aria-label="Benchmark selection">
-        <label
-          >Benchmarks<select id="benchmark-kind">
-            <option value="workloads">Workloads</option>
-            <option value="applications">Games &amp; apps</option>
-          </select></label
-        >
-        <label
-          >Platform<select id="platform">
-            <option value="linux">Desktop Linux</option>
-            <option value="windows">Desktop Windows</option>
-            <option value="android">Android</option>
-            <option value="web">Web browser</option>
-          </select></label
-        >
-        <label id="framework-label"
-          >Compare<select id="framework">
-            <option value="love">Ziran / LÖVE</option>
-            <option value="react-native">Ziran / React Native</option>
-            <option value="cleverwasm">Ziran / cleverWASM</option>
-            <option value="wasm4">Ziran / WASM-4</option>
-            <option value="mui">Ziran / React MUI</option>
-            <option value="cui">Ziran / Native CUI</option>
-          </select></label
-        >
-        <label id="application-label" hidden
-          >Application<select id="application">
-            <option value="shovey">Shovey</option>
-          </select></label
-        >
+      <div class="benchmark-controls" aria-label="Benchmark selection" hidden>
+        <label>Benchmarks<select id="benchmark-kind"></select></label>
+        <label id="framework-label">Compare<select id="framework"></select></label>
+        <label id="application-label" hidden>Application<select id="application"></select></label>
+        <label id="platform-label" hidden>Platform<select id="platform"></select></label>
+        <label id="pair-metric-label" hidden>Measure<select id="pair-metric"></select></label>
+        <label id="statistic-label" hidden>Statistic<select id="statistic">
+          <option value="median">Median</option>
+          <option value="p95">95th percentile</option>
+        </select></label>
       </div>
-      <div id="comparison" role="region" aria-labelledby="comparison-title">
+      <p id="status" role="status"></p>
+      <noscript>Enable JavaScript to explore the measured comparisons.</noscript>
+      <section id="paired" aria-labelledby="paired-title" hidden>
+        <h1 id="paired-title"></h1>
+        <p id="paired-context" class="muted"></p>
+        <div id="paired-table"></div>
+        <p class="links"><a id="paired-download" download>Raw samples ↓</a><a href="#paired-method" id="paired-method-link">Method</a></p>
+        <details id="paired-method"><summary>Method and environment</summary><div id="paired-notes"></div></details>
+      </section>
+      <div id="comparison" role="region" aria-labelledby="comparison-title" hidden>
         <div class="hero">
           <div>
             <p class="eyebrow" id="suite">LÖVE 11.5 benchmarks</p>
@@ -143,9 +132,7 @@
               <a href="#game-details" id="game-link" hidden>All measurements</a>
               <a href="#game-timeline" id="timeline-link" hidden>Frames &amp; moves</a>
               <a href="#game-campaign" id="campaign-link" hidden>176 levels</a>
-              <a href="#game-history" id="history-link" hidden>Run history</a>
               <a href="#method">Method</a>
-              <a href="zx.html">ZX01 specification</a>
               <a href="#sizes" data-suite="mui" hidden>Bundle sizes</a>
               <a href="assets/love-benchmarks-linux.json" id="raw" download
                 >Samples ↓</a
@@ -167,16 +154,12 @@
           </div>
         </div>
         <p id="platform-note" class="muted"></p>
-        <p id="status" role="status">Loading measurements…</p>
-        <noscript
-          >Enable JavaScript to compare results or download the samples above.</noscript
-        >
         <section aria-labelledby="results-title" id="results" hidden>
           <div class="section-head">
             <h2 id="results-title">Timings</h2>
             <p id="run-date"></p>
           </div>
-          <details id="clever-groups" data-suite="cleverwasm" hidden open>
+          <details id="clever-groups" data-suite="cleverwasm" hidden>
             <summary>Results by workload group</summary>
             <p class="muted" id="group-method"></p>
             <div class="table-wrap">
@@ -213,11 +196,6 @@
             <label
               >Result<select id="result">
                 <option value="all">All results</option>
-                <option id="other-faster" value="love">LÖVE faster</option>
-                <option value="zx">Ziran faster</option>
-                <option value="mixed">Median lead changed</option>
-                <option value="tie" id="tie-label">Equal medians</option>
-                <option value="error">Failed checks</option>
               </select></label
             >
             <label
@@ -404,138 +382,10 @@
               <samp id="campaign-hash"></samp>.
             </p>
           </section>
-          <section id="game-history" aria-labelledby="history-heading">
-            <h2 id="history-heading">Run history · Linux</h2>
-            <p class="muted">
-              Each batch uses seven pairs per test. Times are medians. A ratio above 1×
-              favors Ziran. These runs used Shovey 0.6.180. Select a time for the raw
-              report. The 176-level replay times game logic separately from rendering.
-              Download a campaign breakdown to compare setup, moves and encoding across
-              batches. Save costs vary across runs. Every pair counts toward the score.
-              In a separate run, Ziran synchronized the checkpoint file to disk 6 times
-              and LÖVE synchronized it 58 times. Both saved the same final bytes, but
-              the timing of durable writes differs.
-            </p>
-            <div
-              class="statistics-table"
-              role="region"
-              aria-labelledby="history-heading"
-              tabindex="0"
-            >
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Time (UTC)</th>
-                    <th scope="col">Latest · <a id="history-current" download></a></th>
-                    <th scope="col">
-                      <a
-                        href="https://git.waozi.xyz/ziran/ziran/raw/commit/4a317839eedadda695e512355e6795c657bf4358/site/assets/shovey-benchmarks-linux.json"
-                        >16 Dec 14:16</a
-                      >
-                    </th>
-                    <th scope="col">
-                      <a
-                        href="https://git.waozi.xyz/ziran/ziran/raw/commit/5ab6a72a61e0df912950e96d98dc25b964f4eec2/site/assets/shovey-benchmarks-linux.json"
-                        >16 Dec 13:21</a
-                      >
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <th scope="row">Game · Ziran</th>
-                    <td id="history-zx"></td>
-                    <td>1.729 s</td>
-                    <td>1.312 s</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Game · LÖVE</th>
-                    <td id="history-love"></td>
-                    <td>2.948 s</td>
-                    <td>2.483 s</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">LÖVE / Ziran</th>
-                    <td id="history-ratio"></td>
-                    <td>1.70×</td>
-                    <td>1.89×</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Pairs at 2×</th>
-                    <td id="history-pairs"></td>
-                    <td>2 / 7</td>
-                    <td>1 / 7</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Excluding writes</th>
-                    <td id="history-excluding"></td>
-                    <td>1.40×</td>
-                    <td>1.46×</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">176 levels · Ziran</th>
-                    <td id="history-campaign-zx"></td>
-                    <td>0.768 s</td>
-                    <td>0.766 s</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">176 levels · LÖVE</th>
-                    <td id="history-campaign-love"></td>
-                    <td>0.499 s</td>
-                    <td>0.438 s</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <p class="muted">
-              <a
-                href="https://git.waozi.xyz/ziran/ziran/raw/commit/4a317839eedadda695e512355e6795c657bf4358/site/assets/shovey-phases-linux.json"
-                >Download the 14:16 campaign breakdown</a
-              >
-              ·
-              <a
-                href="https://git.waozi.xyz/ziran/ziran/raw/commit/5ab6a72a61e0df912950e96d98dc25b964f4eec2/site/assets/shovey-phases-linux.json"
-                >Download the 13:21 campaign breakdown</a
-              >
-            </p>
-          </section>
           <details id="game-details">
             <summary>All measurements and raw timings</summary>
             <div id="application-metrics"></div>
           </details>
-        </section>
-        <section id="gui-benchmarks" aria-labelledby="gui-benchmarks-title">
-          <h2 id="gui-benchmarks-title">GUI applications</h2>
-          <p id="gui-intro" class="muted">
-            Five real applications measured on the Linux native renderer and, for the
-            same build, in headless Chromium on the web: the counter example, the
-            Account forms cookbook, Diary, Practice and Inner Breeze. Each run reports
-            cold start to first frame, steady frame-time percentiles during scripted
-            scrolling and animation, input-to-frame latency for clicks, typing and wheel
-            scrolling, CPU per frame, peak memory and image size, all pinned to the
-            exact commit it measured. The timeline keeps every published run so progress
-            over time stays visible, and every failed session is listed with its reason.
-          </p>
-          <p id="gui-status" role="status">Loading GUI measurements…</p>
-          <div id="gui-timeline" hidden>
-            <h3>Progress over time</h3>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Run</th>
-                    <th scope="col">Commit</th>
-                    <th scope="col">Apps</th>
-                    <th scope="col">Failures</th>
-                    <th scope="col">Notes</th>
-                  </tr>
-                </thead>
-                <tbody id="gui-runs"></tbody>
-              </table>
-            </div>
-            <div id="gui-charts" class="gui-charts"></div>
-          </div>
-          <div id="gui-apps"></div>
         </section>
         <details id="method">
           <summary id="method-title">Method &amp; environment</summary>

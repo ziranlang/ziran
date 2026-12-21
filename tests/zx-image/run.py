@@ -39,12 +39,12 @@ def main():
             'tests/zx-image/consumer.c', 'src/zx/context.c', 'build/libzx.a',
             '-lm', '-o', consumer)
         guest = work / 'lua-guest'
-        provider = run('python3', 'tools/runner/sources.py', 'native',
-                       'src/zx/lua/native.json').splitlines()
+        guest_image = work / 'lua-guest.zx'
+        run(COMPILER, 'encode', 'tests/zx-image/lua-guest.lua', '-o', guest_image)
         run(os.environ.get('CC', 'cc'), '-std=gnu11', '-Isrc',
-            'tests/zx-image/lua-guest.c', 'src/zx/context.c', *provider,
+            'tests/zx-image/lua-guest.c', 'src/zx/context.c',
             'build/libzx.a', '-lm', '-o', guest)
-        print(run(guest).strip())
+        print(run(guest, guest_image).strip())
         # The published reference library, read from docs/zx/image.md.
         image = work / 'minimal.zx'
         image.write_bytes(reference_vector())

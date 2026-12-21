@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Use the Lua compatibility module in guest isolation and the Shovey LuaJIT
+  comparison bridge. Verify distinct table keys and production bridge strings,
+  table round trips and callbacks without retired runtime Lua APIs.
+
 - Accept ECMAScript regex escapes in TypeScript lookahead and infer required
   instance members for defaulted constructor parameter properties. Preserve JSX
   lexical boundaries and honor private build directories in SDK coverage gates.

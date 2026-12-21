@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Let paused and drained audio sleep. Keep queues ready to refill during
+  concurrent playback and resume Android audio when new samples arrive.
+
 - Draw oversized CSS boxes in visible cached tiles while preserving full-box
   borders, rounded corners, gradients and transformed coordinates.
 

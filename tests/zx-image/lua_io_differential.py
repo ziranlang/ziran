@@ -21,7 +21,7 @@ from lua_programs import Program, build_all, check_output
 
 ROOT = Path(__file__).resolve().parents[2]
 REFERENCE = Path(__file__).with_name("lua_io_reference.txt")
-FAMILY = "modules/lua/io.c"
+FAMILY = "package://ziran/lua/io.c"
 
 LUA = r'''
 local out = {}

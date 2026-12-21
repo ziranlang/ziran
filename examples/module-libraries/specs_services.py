@@ -139,7 +139,7 @@ UNEXERCISED = {
     'server/server': 'Needs a bounded real local listener/request fixture.',
 }
 
-for _entry in ('account-http', 'account-request', 'backup-online', 'blob',
+for _entry in ('account-http', 'account-request', 'blob',
                'http', 'login', 'records', 'records-http', 'rewards-http',
                'social-http', 'sync-http'):
     UNEXERCISED['mesh/' + _entry] = 'Needs real protocol transport prerequisites; no substituted transport or network replies.'

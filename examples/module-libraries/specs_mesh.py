@@ -45,7 +45,6 @@ CASES = {
 for name, call in {
     'account-http': 'account(options, {"kind": "two-factor-status"})',
     'account-request': 'startAccountRequest(options, {"method": "GET", "path": "/api/v1/account"}, transport)',
-    'backup-online': 'startOnlineBackupStatus(options, transport)',
     'blob': 'startBlobReadAuthorization(options, transport)',
     'http': 'login(options)',
     'login': 'startLogin(options, transport)',
@@ -59,8 +58,7 @@ for name, call in {
     if 'transport' in call:
         steps.append(('transport = fixture("mesh-inputs.ts", "transport")', None))
     steps += [('request = m.' + call, None), ('result = request.poll()', None), ('result.state', 'error')]
-    if name != 'backup-online':
-        steps += [('result.code', 1)]
+    steps += [('result.code', 1)]
     steps += [('request.cancel().state', 'error'), ('request.poll().state', 'error'), ('options.release()', None)]
     CASES['mesh/' + name] = steps
 

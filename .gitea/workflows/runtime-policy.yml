@@ -44,5 +44,5 @@ jobs:
         run: python3 tests/runtime-neutral/check.py --archive build/libzx.a
       - name: Run standalone ZX01 and native programs without a Lua runtime
         run: |
-          make -s -j1 build/ziran-compile build/ziran-run
+          make -s -j1 build/ziran-compile build/ziran-run build/zx-core
           ZIRAN_BUILD_JOBS=1 python3 tests/runtime-neutral/lua_removal.py --build-dir build

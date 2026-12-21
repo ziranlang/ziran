@@ -33,6 +33,7 @@ EXAMPLES = {
 
 # One note per manifest entry. The generator reads value signatures and types from the SDK.
 NOTES = {
+    'argon2id/password': 'Hash byte passwords to an Argon2id v19 PHC string with explicit costs and a fresh salt, or verify an existing bounded PHC string asynchronously. A mismatch resolves false; malformed input, unsupported costs, provider failure or busy state rejects. Passwords are limited to 1024 bytes. This entry reuses the existing OpenSSL-backed job provider.',
     'ocr/ocr': 'Recognize a live grayscale image with a real host engine, poll word bounds, then extract ISO dated blocks and original bounded M/L geometry. Rotation is shared between recognition and tracing. No inferred dates, image-embedded paths or replacement handwriting fonts. Arbitrary printed task text remains without original template metadata.',
     'app/installed': 'Discover verified app identities by exact contract and invoke or poll their current installation. Providers enforce data scope. Missing installations return unavailable.',
     'app/protocol': 'Dispatch lifecycle identification, frame, command, save and back requests. Identification does not open the app or prepare rendering.',
@@ -127,6 +128,7 @@ NOTES = {
     'text/markdown': 'Produce display or editable lines. For incremental processing, pass the cursor to the next step.',
     'text/utf8': 'byteLength counts the bytes written by encodeUtf8. For example, café takes five bytes and four display cells. Lua strings are read as UTF-8. decodeUtf8 returns undefined for malformed sequences or invalid byte values. Set ambiguousWide to count ambiguous characters as two cells.',
     'time/calendar': 'Convert between Gregorian YYYYMMDD integers and day ordinals. Use ordinals for arithmetic and lastDayOfMonth for calendar boundaries.',
+    'time/clock': 'Read safe integer milliseconds from the host monotonic clock for local elapsed times and deadlines. Its origin is unspecified and cannot be persisted as civil time. Failure to read the clock throws. The time entry reexports this same operation.',
     'time/duration': 'Format elapsed seconds as whole hours or minutes with a two-digit remainder.',
     'time/month': 'Offset a month across year boundaries and build a calendar grid with a chosen first weekday.',
     'time/picker': 'Clamp, select and step through time-picker values. A value of −1 means no time has been chosen.',

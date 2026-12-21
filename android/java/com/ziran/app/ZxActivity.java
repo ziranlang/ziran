@@ -2844,6 +2844,9 @@ public class ZxActivity extends ResultActivity {
         private final class Gesture {
             private boolean captured, multiple, dragging;
             private float startX, lastX, startY, lastY;
+            // Sub-pixel scroll motion carries across deliveries instead of
+            // being rounded away in each one.
+            private float leftX, leftY;
 
             void touch(int action, int x, int y, int modifiers, int tool, int changed,
                 float[] contacts, float touchX, float touchY, float density, int slop) {
@@ -2864,6 +2867,7 @@ public class ZxActivity extends ResultActivity {
                 if (action == MotionEvent.ACTION_DOWN) {
                     startX = lastX = touchX;
                     startY = lastY = touchY;
+                    leftX = leftY = 0;
                     dragging = false;
                     captured = runtimePointer(0, x, y, modifiers, tool);
                     if (captured)
@@ -2875,9 +2879,13 @@ public class ZxActivity extends ResultActivity {
                         if (Math.abs(touchY - startY) > slop
                             || Math.abs(touchX - startX) > slop)
                             dragging = true;
-                        if (dragging)
-                            runtimeScroll(Math.round((lastX - touchX) / density),
-                                Math.round((lastY - touchY) / density));
+                        if (dragging) {
+                            float dx = (lastX - touchX) / density + leftX;
+                            float dy = (lastY - touchY) / density + leftY;
+                            runtimeScroll((int) dx, (int) dy);
+                            leftX = dx - (int) dx;
+                            leftY = dy - (int) dy;
+                        }
                         lastX = touchX;
                         lastY = touchY;
                     }

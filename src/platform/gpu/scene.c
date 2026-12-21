@@ -526,6 +526,70 @@ static uint64_t pixels_hash(const GpuPixels *p) {
   return h;
 }
 
+/* Oversized images keep one persistent texture per content hash, so an
+ * unchanged frame needs no copy or GL upload; the renderer already reuses GL
+ * textures by image id. The hash always comes from the pixels: a buffer freed
+ * and reallocated at the same address can hold different content. */
+typedef struct {
+  uint64_t hash;
+  int width, height, mask, used;
+  GpuImage *image;
+} CachedTexture;
+
+static GpuImage *cached_texture_image(uint64_t hash, const GpuPixels *p) {
+  static CachedTexture entries[32];
+  static unsigned clock;
+  int free_at = -1, old_at = 0;
+  GpuImage *found = NULL;
+  pages_lock();
+  for (int i = 0; i < 32; i++) {
+    if (entries[i].image && entries[i].hash == hash && entries[i].width == p->width &&
+        entries[i].height == p->height && entries[i].mask == (p->mask != 0)) {
+      entries[i].used = ++clock;
+      gpu_image_retain(entries[i].image);
+      found = entries[i].image;
+      break;
+    }
+    if (free_at < 0 && !entries[i].image) {
+      free_at = i;
+    }
+    if (entries[i].used < entries[old_at].used) {
+      old_at = i;
+    }
+  }
+  pages_unlock();
+  if (found) {
+    return found;
+  }
+  GpuImage *made = gpu_image_create(p);
+  if (!made) {
+    return NULL;
+  }
+  pages_lock();
+  for (int i = 0; i < 32 && !found; i++) {
+    if (entries[i].image && entries[i].hash == hash && entries[i].width == p->width &&
+        entries[i].height == p->height && entries[i].mask == (p->mask != 0)) {
+      found = entries[i].image;
+    }
+  }
+  if (found) {
+    gpu_image_retain(found);
+    pages_unlock();
+    gpu_image_release(made);
+    return found;
+  }
+  int at = free_at >= 0 ? free_at : old_at;
+  if (entries[at].image) {
+    gpu_image_release(entries[at].image);
+  }
+  entries[at] =
+      (CachedTexture){hash, p->width, p->height, p->mask != 0, (int)(clock + 1), made};
+  clock++;
+  gpu_image_retain(made);
+  pages_unlock();
+  return made;
+}
+
 static int atlas_quad(GpuBuilder *b, const GpuPixels *p, float x, float y, float w,
                       float h, float radius, const float *color, const float *uv) {
   int tx, ty, page = atlas_place(b, p, &tx, &ty);
@@ -536,15 +600,6 @@ static int atlas_quad(GpuBuilder *b, const GpuPixels *p, float x, float y, float
   float mapped[4] = {(tx + uv[0] * p->width) / GPU_ATLAS_EDGE, ty + uv[1] * p->height,
                      (tx + uv[2] * p->width) / GPU_ATLAS_EDGE, ty + uv[3] * p->height};
   return quad(b, page, x, y, w, h, radius, 0, p->mask ? 2 : 1, color, mapped);
-}
-
-static int texture_copy(GpuBuilder *b, const GpuPixels *p) {
-  unsigned char *copy = pixels_copy(p);
-  if (!copy) {
-    fail(b, "pixel allocation failed");
-    return -1;
-  }
-  return texture_add(b, copy, p->width, p->height, p->mask != 0);
 }
 
 int gpu_builder_texture_uv(GpuBuilder *b, const GpuPixels *p, float x, float y, float w,
@@ -561,8 +616,29 @@ int gpu_builder_texture_uv(GpuBuilder *b, const GpuPixels *p, float x, float y, 
   if (p->width <= GPU_ATLAS_EDGE - 2 && p->height <= GPU_ATLAS_ITEM) {
     return atlas_quad(b, p, x, y, w, h, r, c, uv);
   }
-  int id = texture_copy(b, p);
-  return id >= 0 && quad(b, id, x, y, w, h, r, 0, p->mask ? 2 : 1, c, uv);
+  uint64_t hash = pixels_hash(p);
+  GpuImage *image = cached_texture_image(hash, p);
+  if (!image) {
+    return fail(b, "texture allocation failed");
+  }
+  GpuScene *s = b->scene;
+  int id = (int)s->texture_count;
+  while (id-- > 0 && s->textures[id].image != image) {
+  }
+  if (id < 0) {
+    if (!grow((void **)&s->textures, &s->texture_capacity, s->texture_count + 1,
+              sizeof(GpuTexture))) {
+      gpu_image_release(image);
+      return fail(b, "texture allocation failed");
+    }
+    gpu_image_retain(image);
+    id = (int)s->texture_count++;
+    s->textures[id] = (GpuTexture){NULL, image->width, image->height, image->mask,
+                                   0,    image->id,    image};
+  }
+  gpu_image_release(image);
+  b->source = hash;
+  return quad(b, id, x, y, w, h, r, 0, p->mask ? 2 : 1, c, uv);
 }
 
 int gpu_builder_texture(GpuBuilder *b, const GpuPixels *p, float x, float y, float w,

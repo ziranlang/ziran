@@ -665,6 +665,54 @@ static void large_css_test(GpuRenderer *renderer) {
   free(a);
 }
 
+/* A buffer freed and reallocated at the same address with new pixels is new
+ * content: the scene must upload it, not reuse the old buffer's texture. */
+static unsigned char *reuse_pixels;
+
+static int reuse_image(void *u, GpuBuilder *b, const AppImage *im) {
+  (void)u;
+  GpuPixels p = {reuse_pixels, 1100, 2, 1100 * 4, 0};
+  return gpu_builder_texture(b, &p, im->x, im->y, im->w, im->h, 0, 0xffffffff);
+}
+
+static GpuScene *reuse_scene(void) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 32;
+  a->nimage = 1;
+  a->image[0] = (AppImage){.x = 0, .y = 0, .w = 16, .h = 16};
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintImage};
+  GpuCapture capture = {.image = reuse_image};
+  char error[128];
+  GpuScene *s = gpu_scene_capture(a, &capture, error, sizeof error);
+  free(a);
+  assert(s);
+  return s;
+}
+
+static void address_reuse_test(void) {
+  size_t size = (size_t)1100 * 2 * 4;
+  reuse_pixels = malloc(size);
+  assert(reuse_pixels);
+  memset(reuse_pixels, 0x11, size);
+  GpuScene *first = reuse_scene();
+  const void *address = reuse_pixels;
+  free(reuse_pixels);
+  reuse_pixels = malloc(size);
+  assert(reuse_pixels);
+  memset(reuse_pixels, 0xee, size);
+  GpuScene *second = reuse_scene();
+  printf("GPU address reuse: %s\n",
+         (const void *)reuse_pixels == address ? "same address" : "new address");
+  assert(first->texture_count == 1 && second->texture_count == 1);
+  assert(first->textures[0].image && second->textures[0].image);
+  assert(first->textures[0].image != second->textures[0].image);
+  free(reuse_pixels);
+  reuse_pixels = NULL;
+  gpu_scene_destroy(first);
+  gpu_scene_destroy(second);
+}
+
 static App *scene_app(void) {
   App *a = calloc(1, sizeof *a);
   assert(a);
@@ -753,6 +801,7 @@ int main(void) {
   EGLSurface surface = eglCreatePbufferSurface(display, config, surface_attrs);
   assert(eglMakeCurrent(display, surface, surface, context));
   printf("GPU test GLES: %s / %s\n", glGetString(GL_VERSION), glGetString(GL_RENDERER));
+  address_reuse_test();
   App *a = scene_app();
   GpuCapture capture = {
       .text = text, .image = image, .retain_three = retain, .release_three = release};

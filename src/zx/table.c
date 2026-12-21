@@ -1,1 +1,0 @@
-../../zx-runtime/src/zx/table.c

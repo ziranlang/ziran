@@ -2,10 +2,9 @@
 #define ZIRAN_ZX_LINK_STRINGS_H
 #include "runtime.h"
 #include "opcodes.h"
-#include "lua_ops.h"
 
 /* The binary importer and the final pool compactor must agree on every string
- * operand, including Lua's packed optional call-site names. */
+ * operand, including method names. */
 static uint32_t zx_link_string_id(uint32_t *map, uint32_t count, uint32_t id,
                                   int relocate) {
   if (id >= count) {

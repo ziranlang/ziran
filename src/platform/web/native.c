@@ -162,7 +162,7 @@ EMSCRIPTEN_KEEPALIVE void zx_web_free(void *buffer) {
 }
 
 /* Each Wasm instance has its own libc environment. Configure it before loading
-   the program so Lua's package paths and os.getenv see the host's exact values. */
+   the program so host providers see the configured values. */
 EMSCRIPTEN_KEEPALIVE int zx_web_set_environment(const char *name, const char *value) {
   return setenv(name, value, 1);
 }
@@ -659,8 +659,7 @@ static int reply;
 static int call(ZxValue fn, const ZxValue *args, size_t count) {
   ZxValue result;
   int ok = zx_protected_call(&runtime, fn, args, count, &result);
-  reply = ok ? put(zx_lua_text(&runtime, zx_lua_first(result)))
-             : -put(zx_lua_text(&runtime, result));
+  reply = ok ? put(result) : -put(result);
   return reply;
 }
 
@@ -1058,8 +1057,7 @@ static void install_document(ZxRuntime *r) {
   ZxValue keys[] = {zx_utf8(r, "querySelector"), zx_utf8(r, "getElementById"),
                     zx_utf8(r, "defaultView")};
   ZxValue values[] = {zx_native_closure(r, doc_query_selector, NULL, 0),
-                      zx_native_closure(r, doc_element_by_id, NULL, 0),
-                      zx_null()};
+                      zx_native_closure(r, doc_element_by_id, NULL, 0), zx_null()};
   r->builtins[ZX_BUILTIN_DOCUMENT] = zx_object(r, keys, values, 3);
   r->builtins[ZX_BUILTIN_QUERY_SELECTOR] =
       zx_native_closure(r, doc_query_selector, NULL, 0);

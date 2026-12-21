@@ -1,22 +1,17 @@
 import { ASYNC_RESULT, OP, type ZxBindings, type ZxProgram } from "../../zx/format.ts";
 
-// The neutral value machinery (raw tables, packs, metatable storage, tail
-// requests and call inspection) only exists in the C executor; the browser
-// VM has no implementation of these builtins. The range is the ZX builtin
-// ABI in src/zx/runtime.h.
-const machineryBuiltins = [198, 226];
+export class CompatibilityModuleUnavailable extends Error {
+  constructor(native: string) {
+    const module = native.split(".", 1)[0];
+    const display = module.charAt(0).toUpperCase() + module.slice(1);
+    super(`${display} support lives in ziran/${module} (unlinked native ${native})`);
+    this.name = "CompatibilityModuleUnavailable";
+  }
+}
 
 // Live tables and their callbacks must stay in one executor. An image can
 // import any of these providers from any frontend, including a library.
-const liveBindings = new Set([
-  "lua.open",
-  "lua.load",
-  "lua.loadstring",
-  "lua.dofile",
-  "lua.loadfile",
-  "love.open",
-  "love.ui.open"
-]);
+const liveBindings = new Set(["love.open", "love.ui.open"]);
 
 // Promise construction, combinators, Array.fromAsync, dynamic import, async
 // context and delays use the ZX scheduler. The numeric identifiers are the ZX
@@ -61,12 +56,7 @@ export function useCExecutor(
   bindings: WebBindings,
   linked = false
 ) {
-  const [first, last] = machineryBuiltins;
-  return (
-    linked ||
-    [...bindings.builtins].some((id) => id >= first && id <= last) ||
-    [...bindings.natives].some((name) => liveBindings.has(name))
-  );
+  return linked || [...bindings.natives].some((name) => liveBindings.has(name));
 }
 
 export function usesAsync(program: ZxProgram, bindings: WebBindings) {

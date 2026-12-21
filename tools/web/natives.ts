@@ -203,10 +203,9 @@ export function buildNatives(
     }
     const libraries = [...new Set(natives.ports)];
     const usesDeriveWorker = libraries.includes("crypto_worker");
-    const luaFibers = natives.features?.includes("lua-fibers");
     const hostSuspension = natives.features?.includes("host-suspension");
     const asyncTasks = natives.features?.includes("async");
-    const asyncify = luaFibers || hostSuspension || asyncTasks;
+    const asyncify = hostSuspension || asyncTasks;
     const usesCairo = libraries.includes("cairo");
     const emscriptenPorts = new Set(libraries);
     emscriptenPorts.delete("openssl");
@@ -300,8 +299,6 @@ export function buildNatives(
     const core = [
       "value",
       "native",
-      "table",
-      "lua",
       "protect",
       "frontend",
       "number",
@@ -341,7 +338,7 @@ export function buildNatives(
         ? [
             "-sASYNCIFY=1",
             "-sSUPPORT_LONGJMP=emscripten",
-            // Browser image decoding can suspend inside a guest called by Lua.
+            // Browser image decoding can suspend inside a guest call.
             "-sASYNCIFY_STACK_SIZE=65536"
           ]
         : ["-fwasm-exceptions", "-sSUPPORT_LONGJMP=wasm"]),

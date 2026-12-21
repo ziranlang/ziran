@@ -280,7 +280,10 @@ const Memory = {
   Leave: 9,
   Length: 10,
   Data: 11,
-  Utf8: 12
+  Utf8: 12,
+  TextBytes: 13,
+  Array: 14,
+  Bytes: 15
 } as const;
 
 function sizeClass(bytes: number) {
@@ -547,6 +550,31 @@ export class LinearMemory {
         this.bytes.set(encoded, address);
         this.bytes[address + encoded.length] = 0;
         return address;
+      }
+      case Memory.Array: {
+        if (y > this.bytes.length >>> 2 || x > this.bytes.length - 4 * y) {
+          throw Error("invalid memory operation");
+        }
+        const values = new Array(y);
+        for (let i = 0; i < y; i++) {
+          values[i] = this.loadValue(x + 4 * i);
+        }
+        return values;
+      }
+      case Memory.TextBytes:
+      case Memory.Bytes: {
+        if (y > this.bytes.length || x > this.bytes.length - y) {
+          throw Error("invalid memory operation");
+        }
+        const run = this.bytes.subarray(x, x + y);
+        if (op === Memory.TextBytes) {
+          return new TextDecoder("utf-8", { ignoreBOM: true }).decode(run);
+        }
+        let text = "";
+        for (let i = 0; i < run.length; i += 8192) {
+          text += String.fromCharCode(...run.subarray(i, i + 8192));
+        }
+        return text;
       }
       default:
         throw Error("invalid memory operation");

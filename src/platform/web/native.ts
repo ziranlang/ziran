@@ -1206,7 +1206,14 @@ export async function prepareNatives(
 
     result(id: number): unknown {
       if (id < 0) {
-        throw Error(String(this.read(-id)));
+        const message = String(this.read(-id));
+        const prefix = "CompatibilityModuleUnavailable: ";
+        if (message.startsWith(prefix)) {
+          throw Object.assign(Error(message.slice(prefix.length)), {
+            name: "CompatibilityModuleUnavailable"
+          });
+        }
+        throw Error(message);
       }
       return this.read(id);
     }

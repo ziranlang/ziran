@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Remove the built-in Lua runtime, standard-library natives, table semantics,
+  debug hooks and Lua tracing. Compatibility support belongs in ziran/lua.
+  Missing native bindings report CompatibilityModuleUnavailable.
+
 - Keep display compiler flags scoped to view providers so headless data builds
   do not query Xft, Pango or Cairo. Add a headless build and link evidence gate.
 

@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+- Build Android AOT applications from bounded module LLVM units and immutable
+  native objects with full optimization and both ABIs. Remove the generated-app
+  `-O0`/no-LTO escape. Matched Diary app-only edits fall from 348–374 seconds to
+  24–25 seconds; retain raw timings, cache inventories and memory measurements.
+
+- Add explicit bundled Android runner execution for functional tests without
+  app LLVM compilation, preserving the app identity, assets and both ABIs.
+  Keep AOT explicit for compiler correctness, release and performance gates.
+
+- Reuse the owning project's `build/android` staging directory under a project
+  lock. Clear stale ABI outputs without removing final images or APKs, and reject
+  alternate Android build directories.
+
 - Declare the Lua guest fixture's native `rawset` dependency and match BitOp
   modules by their package URI. Use neutral sequence lengths in the browser's
   large operand check.
@@ -31,8 +44,8 @@
   while continuing to reject real source drift and stale build outputs.
 
 - Add content-addressed native LLVM bitcode caching with a complete ThinLTO
-  relocatable link, managed workers and atomic output publication. Keep module
-  emission explicit until matched application-build verification is complete.
+  relocatable link, managed workers and atomic output publication. Use module
+  emission for Android and Linux application builds after matched verification.
   Check function and block maxima across every emitted module unit.
   Separate each module's image bindings so app literal edits preserve unchanged
   dependency ThinLTO backend entries.
@@ -65,7 +78,7 @@
   preludes, and schedule native workers within CPU and memory budgets.
 
 - Compile Android ABIs concurrently within one CPU and memory budget, sharing
-  that budget with ThinLTO and native dependency builds. Reuse content-addressed
+  that budget with ThinLTO, linker threads and native dependency builds. Reuse content-addressed
   Android objects across apps, scope generated service preludes to entry hosts,
   fingerprint compiler binaries and report opt-in cache/phase timings. Build
   PNG profiles under separate ABI locks with compiler-addressed keys.

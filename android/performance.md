@@ -1,5 +1,26 @@
 # Android frame diagnostics
 
+Functional app tests use `ZIRAN_ANDROID_EXECUTION=runner android/build.sh build
+APP.zx`. This packages the app's checked portable image with the native runtime
+and selected providers, preserving its package, manifest, version, signing key,
+icons and assets. Runtime/provider C objects use the content-addressed cache;
+the app does not emit or compile LLVM. Both ABIs and normal optimization remain
+enabled. `ZIRAN_ANDROID_RUNNER=1` selects the separate document-viewer application
+and must not be used to test an installed app's identity.
+
+The production default is `ZIRAN_ANDROID_EXECUTION=aot`. Use it explicitly for
+release builds, near-native performance measurements and the AOT correctness
+gate for each compiler landing. Functional device, UI, autofill, PIN and Diary
+checks use runner execution; an AOT-specific test must select AOT explicitly.
+The packaged-host gate defaults to portable execution:
+`python3 tests/android/packaged-image.py --ndk NDK`. Its explicit AOT counterpart
+is `python3 tests/android/packaged-image.py --execution aot --ndk NDK`.
+
+Linux functional tests run the same image with `./ziran run APP.zx`, which reuses
+the portable CLI or UI host and its providers. Native/AOT application builds
+remain separate correctness and performance gates. Execution mode is a build
+input, not a fallback after a failed AOT build.
+
 The Android host runs the portable image on `ZxRuntimeThread`. Its Choreographer
 callback captures immutable scenes for the independent `zx-gpu` executor, which
 presents them to the SurfaceView. The UI thread delivers touch and IME work to

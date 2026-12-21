@@ -144,7 +144,7 @@ void zx_data_prepare(ZxRuntime *);
 void zx_host_prepare(ZxRuntime *);
 void zx_native_bind(ZxRuntime *);
 
-#ifndef ZIRAN_ANDROID_RUNNER
+#if !defined(ZIRAN_ANDROID_RUNNER) || defined(ZIRAN_ANDROID_APP_RUNNER)
 static void load_packaged_image(ZxRuntime *runtime, AAssetManager *manager) {
   AAsset *asset = AAssetManager_open(manager, "app.zx", AASSET_MODE_BUFFER);
   if (!asset) {
@@ -167,8 +167,10 @@ static void load_packaged_image(ZxRuntime *runtime, AAssetManager *manager) {
   zx_load(runtime, bytes, (size_t)length);
   STARTUP_MARK("image_validate_decode");
   AAsset_close(asset);
+#ifndef ZIRAN_ANDROID_RUNNER
   zx_native_bind(runtime);
   STARTUP_MARK("native_bind");
+#endif
 }
 #endif
 
@@ -526,7 +528,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_runtimeInitialize(
   (*env)->ReleaseStringUTFChars(env, directory, root);
   AAssetManager *manager = AAssetManager_fromJava(env, assets);
   prepare_locale(manager);
-#ifdef ZIRAN_ANDROID_RUNNER
+#if defined(ZIRAN_ANDROID_RUNNER) && !defined(ZIRAN_ANDROID_APP_RUNNER)
   char error[512] = "Cannot map the ZX image";
   void *bytes = image ? (*env)->GetDirectBufferAddress(env, image) : NULL;
   jlong length = image ? (*env)->GetDirectBufferCapacity(env, image) : -1;
@@ -564,7 +566,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_runtimeInitialize(
   ZIRAN_PREPARE_SERVICES(&machine, &services);
 #endif
   zx_data_prepare(&machine);
-#ifndef ZIRAN_ANDROID_RUNNER
+#if !defined(ZIRAN_ANDROID_RUNNER) || defined(ZIRAN_ANDROID_APP_RUNNER)
   STARTUP_MARK("host_prepare");
   zx_initialize(&machine);
   STARTUP_MARK("initialize");

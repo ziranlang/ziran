@@ -316,5 +316,154 @@
     "capture_exit_code": 1,
     "measurement_valid": false,
     "interpretation": "All combined Linux execution and real NDK ARMv7/ARM64 invalidation/cache/backend assertions passed. Compiler HEAD advanced from4c943b9 to3ec6ef9 during the command, so capture rejected timing despite stable explicit patch/test inputs. The new4096-argument cross-unit case was added afterward and remains unrun."
+  },
+  "matched_diary_android_20261221": {
+    "journal": "build-speed.jsonl",
+    "order": [
+      "A1",
+      "B1",
+      "B2",
+      "A2"
+    ],
+    "base_image_sha256": "9e0e549455f7b2d5d596fad3271be5634612803cce85aef1db5b031f21c2f52d",
+    "edit1_image_sha256": "2777358288fb6c77262b4074debbb94e8052287068ffe86df66589142324b464",
+    "edit2_image_sha256": "fda91fbe88e000ef28e9ea5653ed5c563a6f217ab5f15615a2621882176ae000",
+    "samples": {
+      "diary-aot-control-original-default4": {
+        "wall_seconds": 325.04959371394943,
+        "measurement_valid": true,
+        "exit_code": 0,
+        "aggregate_rss_peak_bytes": 1562099712,
+        "managed_memory_peak_bytes": 1515409408,
+        "sources_stable": true,
+        "inputs_stable": true,
+        "artifacts": [
+          {
+            "path": "/mnt/storage/Projects/waozi/diary/build/diary-aot-control.apk",
+            "sha256": "94a7090198aec4b7225c328f8b9beeffd307c151cf354e3e977daabb8595ff36",
+            "fresh": true,
+            "bytes": 15131768,
+            "mtime_ns": 1797891555689214368,
+            "ctime_ns": 1797891555689214368,
+            "inode": 90441470,
+            "device": 64770
+          }
+        ],
+        "artifacts_after": null
+      },
+      "diary-aot-bounded-modules-prime": {
+        "wall_seconds": 69.16773996903794,
+        "measurement_valid": true,
+        "exit_code": 0,
+        "aggregate_rss_peak_bytes": 1493196800,
+        "managed_memory_peak_bytes": 1784442880,
+        "sources_stable": true,
+        "inputs_stable": true,
+        "artifacts": [
+          {
+            "path": "/mnt/storage/Projects/waozi/diary/build/diary-aot-modules.apk",
+            "sha256": "5fa1fe237c530c0138e28665c48f7619336fb4de87be45544808bc9ad9dd840e",
+            "fresh": true,
+            "bytes": 16262264,
+            "mtime_ns": 1797892079489005310,
+            "ctime_ns": 1797892079489005310,
+            "inode": 90453417,
+            "device": 64770
+          }
+        ],
+        "artifacts_after": null
+      },
+      "diary-aot-app-edit-A1-control": {
+        "wall_seconds": 373.7830020149704,
+        "measurement_valid": true,
+        "exit_code": 0,
+        "aggregate_rss_peak_bytes": 1511776256,
+        "managed_memory_peak_bytes": 1524961280,
+        "sources_stable": true,
+        "inputs_stable": true,
+        "artifacts": [
+          {
+            "path": "/mnt/storage/Projects/waozi/diary/build/diary-aot-control-edit1.apk",
+            "sha256": "cd42cb45531736d1a014edaed52db06804ef2e34cb696b319a89c97e4b46e3b5",
+            "fresh": true,
+            "bytes": 15131768,
+            "mtime_ns": 1797892515688501810,
+            "ctime_ns": 1797892515688501810,
+            "inode": 90441474,
+            "device": 64770
+          }
+        ],
+        "artifacts_after": null
+      },
+      "diary-aot-app-edit-B1-modules": {
+        "wall_seconds": 24.150356946978718,
+        "measurement_valid": true,
+        "exit_code": 0,
+        "aggregate_rss_peak_bytes": 551559168,
+        "managed_memory_peak_bytes": 1020735488,
+        "sources_stable": true,
+        "inputs_stable": true,
+        "artifacts": [
+          {
+            "path": "/mnt/storage/Projects/waozi/diary/build/diary-aot-modules-edit1.apk",
+            "sha256": "fdc38c4b738051409dd0d51ebdab67ab086d995961925d3ece5f237b14964156",
+            "fresh": true,
+            "bytes": 16262264,
+            "mtime_ns": 1797892587564205532,
+            "ctime_ns": 1797892587564205532,
+            "inode": 90453428,
+            "device": 64770
+          }
+        ],
+        "artifacts_after": null
+      },
+      "diary-aot-app-edit-B2-modules": {
+        "wall_seconds": 24.950904656026978,
+        "measurement_valid": true,
+        "exit_code": 0,
+        "aggregate_rss_peak_bytes": 501166080,
+        "managed_memory_peak_bytes": 765206528,
+        "sources_stable": true,
+        "inputs_stable": true,
+        "artifacts": [
+          {
+            "path": "/mnt/storage/Projects/waozi/diary/build/diary-aot-modules-edit2.apk",
+            "sha256": "1ca4820750ba8e1e51de41108593992a31d02ac11dd7e11b844e2f3775eddfe7",
+            "fresh": true,
+            "bytes": 16262264,
+            "mtime_ns": 1797892655484804542,
+            "ctime_ns": 1797892655484804542,
+            "inode": 90453436,
+            "device": 64770
+          }
+        ],
+        "artifacts_after": null
+      },
+      "diary-aot-app-edit-A2-control": {
+        "wall_seconds": 347.537482869986,
+        "measurement_valid": true,
+        "exit_code": 0,
+        "aggregate_rss_peak_bytes": 1513439232,
+        "managed_memory_peak_bytes": 1497686016,
+        "sources_stable": true,
+        "inputs_stable": true,
+        "artifacts": [
+          {
+            "path": "/mnt/storage/Projects/waozi/diary/build/diary-aot-control-edit2.apk",
+            "sha256": "da4e835e049fa2f24906465962e6a3150d92ae9b900991e67f9a08380eb09369",
+            "fresh": true,
+            "bytes": 15131768,
+            "mtime_ns": 1797893029812193605,
+            "ctime_ns": 1797893029812193605,
+            "inode": 90441477,
+            "device": 64770
+          }
+        ],
+        "artifacts_after": null
+      }
+    },
+    "scope": "Both ABIs, standard edition, -Os and ThinLTO, DEBUG_APP=0. Warm installed dependency profiles. New module native keys populated in prime; unrelated old native/backend entries retained. Derived-source benchmark APKs are not committed-source installation handoffs.",
+    "speedup_edit1": 15.477328257946589,
+    "speedup_edit2": 13.928852987943149
   }
 }

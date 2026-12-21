@@ -148,7 +148,12 @@ def main():
                             if name in {'ZIRAN_BUILD_JOBS', 'ZIRAN_ANDROID_JOBS',
                                         'ZIRAN_ANDROID_ABIS', 'ZIRAN_BUILD_TIMINGS',
                                         'ZIRAN_ANDROID_COMPRESSION', 'ZIRAN_ANDROID_OPTIMIZATION',
-                                        'ZIRAN_ANDROID_EDITION', 'ZIRAN_ANDROID_STARTUP_TIMING',
+                                        'ZIRAN_ANDROID_EDITION', 'ZIRAN_ANDROID_EXECUTION',
+                                        'ZIRAN_ANDROID_RUNNER', 'ZIRAN_ANDROID_PACKAGE',
+                                        'ZIRAN_ANDROID_DEBUG_APP',
+                                        'ZIRAN_ANDROID_MANIFEST', 'ZIRAN_ANDROID_VERSION_CODE',
+                                        'ZIRAN_ANDROID_SIGNING', 'ZIRAN_ANDROID_APK',
+                                        'ZIRAN_ANDROID_STARTUP_TIMING',
                                         'ZIRAN_ANDROID_FRAME_TIMING', 'ZIRAN_ANDROID_INPUT_TIMING',
                                         'MAKEFLAGS'}})
         peak_rss = peak_processes = 0

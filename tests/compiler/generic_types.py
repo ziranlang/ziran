@@ -56,7 +56,27 @@ typedef struct Reference {
 } Reference;
 extern Reference reference(Nullable initial);
 extern Nullable choose(Nullable input);
+typedef struct PresentReference { Value current; } PresentReference;
+typedef union UndefinedValue {
+  Value value;
+  ZX_UNDEFINED zx_value absent;
+} UndefinedValue;
+typedef struct UndefinedReference { UndefinedValue current; } UndefinedReference;
+ZX_OVERLOAD typedef union RefOverloads {
+  PresentReference (*present)(Value initial);
+  Reference (*nullable)(Nullable initial);
+  UndefinedReference (*undefined)(UndefinedValue initial);
+} RefOverloads;
+extern RefOverloads overloaded;
+ZX_OVERLOAD typedef union SelectOverloads {
+  double (*concrete)(const char *input);
+  Value (*generic)(Value input);
+} SelectOverloads;
+extern SelectOverloads select;
 static zx_value same(zx_value input) { return input; }
+static zx_value select_value(zx_value input) {
+  return zxv_same(zxv_typeof(input), zxv_string("string")) ? zxv_number(42) : input;
+}
 static zx_value make_reference(zx_value input) {
   zx_value result = zxv_object();
   zxv_set(result, zxv_string("current"), input);
@@ -76,15 +96,19 @@ static void zx_module_init(void) {
   zxv_export("compute", zxv_callback(calculate));
   zxv_export("reference", zxv_callback(make_reference));
   zxv_export("choose", zxv_callback(same));
+  zxv_export("overloaded", zxv_callback(make_reference));
+  zxv_export("select", zxv_callback(select_value));
 }
 ''')
         saved = image(api)
         declaration = Path(str(saved) + ".d.ts").read_text()
         assert "<Value>" in declaration and "[Value," in declaration, declaration
         assert "Value | null" in declaration and "Value | any" not in declaration, declaration
+        assert " & " in declaration and "Value | undefined" in declaration, declaration
         stub = Path(str(saved) + ".pyi").read_text()
         ast.parse(stub)
         assert "TypeVar" in stub and "tuple[Value," in stub, stub
+        assert "@overload" in stub and "class _Overload" in stub, stub
         consumer = work / "consumer.ts"
         body = '''import { print } from "ziran";
 export function main() {
@@ -93,6 +117,16 @@ export function main() {
   const text: string = identity("typed");
   const options = compute(() => [{name: "first", value: 42}]);
   const names: string[] = options.map(option => option.name);
+  const positive: number = overloaded(2).current + 1;
+  const explicit: string = overloaded<string>("typed").current;
+  const nullable = overloaded<number>(null);
+  const absent = overloaded<number>(undefined);
+  const selected: number = select("value");
+  const generic: boolean = select(true);
+  if (positive !== 3 || explicit !== "typed" || nullable.current !== null ||
+      absent.current !== undefined || selected !== 42 || generic !== true) {
+    throw new Error("ordered overload result");
+  }
   const empty = reference<number>(null);
   const present = reference<number>(42);
   if (empty.current !== null || present.current !== 42 || choose<string>(null) !== null) {
@@ -106,7 +140,7 @@ export function main() {
 '''
 
         def verify(extension):
-            imports = f'import {{ identity, pair, compute, reference, choose }} from "./api.{extension}";\n'
+            imports = f'import {{ identity, pair, compute, reference, choose, overloaded, select }} from "./api.{extension}";\n'
             consumer.write_text(imports + body)
             target = image(consumer)
             result = subprocess.run([build / "ziran-run", target], cwd=ROOT,
@@ -117,16 +151,24 @@ export function main() {
                         'const bad: number = compute(() => "bad");',
                         'identity<number>("bad");',
                         'reference<number>("bad");',
-                        'choose<string>(42);'):
+                        'choose<string>(42);',
+                        'overloaded<number>("bad");',
+                        'overloaded<number>();',
+                        'const bad: string = select("typed");',
+                        'const bad: number = overloaded<number>(null).current;',
+                        'const bad: number = overloaded<number>(undefined).current;'):
                 consumer.write_text(imports + bad)
                 result = command("check", consumer)
                 assert result.returncode != 0 and "TS" in result.stdout + result.stderr, (bad, result.stdout, result.stderr)
+            consumer.write_text(imports + 'overloaded<number>(null).current.toFixed();')
+            result = command("check", consumer)
+            assert result.returncode != 0 and "TS18047" in result.stdout + result.stderr, (result.stdout, result.stderr)
 
         verify("c")
         erase(api, saved)
         verify("zx")
         facade = work / "facade.ts"
-        facade.write_text('export { identity, pair, compute, reference, choose } from "./api.zx";\n')
+        facade.write_text('export { identity, pair, compute, reference, choose, overloaded, select } from "./api.zx";\n')
         forwarded = image(facade)
         erase(facade, forwarded)
         saved.unlink()

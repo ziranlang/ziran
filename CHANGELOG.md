@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add the native Android input timing helper and offline event/capture collector.
+  Bound uptime conversion uncertainty and retain superseded or incomplete
+  captures; verify correlation and the disabled helper without device actions.
+
 - Verify Lua bootstrap and shared C99 export reachability on saved ZX01 and
   native builds, including dynamic globals, startup effects, returned values
   and closures. Record image, gzip and function counts across real consumers.

@@ -36,8 +36,9 @@ first paint. The site theme and exported Material UI theme are independent.
   `javascript`, `typescript`, `java`, `python`, `lua`, `love`, `libgdx`, `three`, `html`, `css`, `react`, `mui`,
   `cui`, `xterm`, `marked`, `raylib`, `raygui`, `direct2d`, `json`, `xml`, `re`, `pathlib`,
   `collections`, `datetime`, `struct`, `random`, `requests`, `numpy`, `itertools`,
-  `argparse` and `tkinter`. Each page embeds its own report and measurement
-  metadata in `#snapshot-data`. Keep these files under version control. Each suite has
+  `argparse` and `tkinter`. Each page embeds summary and measurement
+  metadata in `#snapshot-data`. Commit the page with its versioned JSON shards in
+  `site/assets/coverage/<suite>/`. Opening the explorer fetches the rows on demand. Each suite has
   its own measurement time, chart, searchable matrix and pinned evidence.
   A feature counts as exercised whether its cases pass or fail.
 - Group one grid of standard ring cards into Languages, Frameworks, UI/graphics,

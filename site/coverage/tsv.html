@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="../assets/coverage.css?v=044f5893b8d1" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
-    <script defer src="../assets/coverage.js?v=ae29956e4f31"></script>
+    <script defer src="../assets/coverage.js?v=7db1172ab6d8"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -439,12 +439,7 @@
             </table>
           </div>
           <p id="tsv-empty" hidden>No features match these filters.</p>
-          <noscript
-            ><p>
-              Enable JavaScript to search the feature matrix. The complete report is
-              embedded in this page as <code>#snapshot-data</code>.
-            </p></noscript
-          >
+          <noscript><p>Enable JavaScript to search the feature matrix.</p></noscript>
         </details>
         <details>
           <summary>Pinned TSV reference sources</summary>
@@ -627,219 +622,6 @@
               "category": "Outside standard"
             }
           ],
-          "features": [
-            {
-              "id": "header-and-records",
-              "name": "Name line followed by records · BNF tsv",
-              "category": "Import",
-              "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "cases": ["header-and-records"],
-              "status": "pass"
-            },
-            {
-              "id": "spaces-in-fields",
-              "name": "Spaces in names and values · BNF name and field",
-              "category": "Import",
-              "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "cases": ["spaces-in-fields"],
-              "status": "pass"
-            },
-            {
-              "id": "literal-quotes",
-              "name": "Literal quotes · BNF field",
-              "category": "Import",
-              "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "cases": ["literal-quotes"],
-              "status": "pass"
-            },
-            {
-              "id": "doubled-quotes-are-literal",
-              "name": "Two literal quotes · BNF field",
-              "category": "Import",
-              "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "cases": ["doubled-quotes-are-literal"],
-              "status": "pass"
-            },
-            {
-              "id": "quoted-tab-is-not-escape",
-              "name": "Tab inside quotes separates fields · BNF record",
-              "category": "Import",
-              "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "cases": ["quoted-tab-is-not-escape"],
-              "status": "pass"
-            },
-            {
-              "id": "unequal-field-count",
-              "name": "Validate constant tab count · record width",
-              "category": "Import",
-              "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "cases": ["unequal-field-count"],
-              "status": "pass"
-            },
-            {
-              "id": "empty-field-outside-bnf",
-              "name": "Reject empty fields · BNF field",
-              "category": "Import",
-              "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "cases": ["empty-field-outside-bnf"],
-              "status": "pass"
-            },
-            {
-              "id": "generate-record-lines",
-              "name": "Terminate every line · BNF nameline and record",
-              "category": "Export",
-              "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "cases": ["generate-record-lines"],
-              "status": "pass"
-            },
-            {
-              "id": "generate-literal-quotes",
-              "name": "Write quotes literally · BNF field",
-              "category": "Export",
-              "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "cases": ["generate-literal-quotes"],
-              "status": "pass"
-            },
-            {
-              "id": "Grammar/field",
-              "name": "field",
-              "category": "Grammar",
-              "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "cases": [],
-              "status": "untested"
-            },
-            {
-              "id": "Grammar/name",
-              "name": "name",
-              "category": "Grammar",
-              "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "cases": [],
-              "status": "untested"
-            },
-            {
-              "id": "Grammar/nameline",
-              "name": "nameline",
-              "category": "Grammar",
-              "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "cases": [],
-              "status": "untested"
-            },
-            {
-              "id": "Grammar/record",
-              "name": "record",
-              "category": "Grammar",
-              "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "cases": [],
-              "status": "untested"
-            },
-            {
-              "id": "Grammar/tsv",
-              "name": "tsv",
-              "category": "Grammar",
-              "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "cases": [],
-              "status": "untested"
-            },
-            {
-              "id": "Media type/Character Set",
-              "name": "Character Set",
-              "category": "Media type",
-              "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "cases": [],
-              "status": "untested"
-            },
-            {
-              "id": "Media type/Encoding Type",
-              "name": "Encoding Type",
-              "category": "Media type",
-              "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "cases": [],
-              "status": "untested"
-            }
-          ],
-          "results": [
-            {
-              "id": "header-and-records",
-              "feature": "header-and-records",
-              "status": "pass",
-              "backends": {
-                "typescript/zx": "pass"
-              },
-              "detail": "Input \"Name\\tAge\\nPaul\\t23\\nBessy\\t5\\n\"\nExpected [[\"Name\", \"Age\"], [\"Paul\", \"23\"], [\"Bessy\", \"5\"]]\nObserved [[\"Name\", \"Age\"], [\"Paul\", \"23\"], [\"Bessy\", \"5\"]]"
-            },
-            {
-              "id": "spaces-in-fields",
-              "feature": "spaces-in-fields",
-              "status": "pass",
-              "backends": {
-                "typescript/zx": "pass"
-              },
-              "detail": "Input \"First name\\tHome\\nPaul Smith\\tBig Farm Way\\n\"\nExpected [[\"First name\", \"Home\"], [\"Paul Smith\", \"Big Farm Way\"]]\nObserved [[\"First name\", \"Home\"], [\"Paul Smith\", \"Big Farm Way\"]]"
-            },
-            {
-              "id": "literal-quotes",
-              "feature": "literal-quotes",
-              "status": "pass",
-              "backends": {
-                "typescript/zx": "pass"
-              },
-              "detail": "Input \"Name\\tText\\nPaul\\t\\\"hello\\\"\\n\"\nExpected [[\"Name\", \"Text\"], [\"Paul\", \"\\\"hello\\\"\"]]\nObserved [[\"Name\", \"Text\"], [\"Paul\", \"\\\"hello\\\"\"]]"
-            },
-            {
-              "id": "doubled-quotes-are-literal",
-              "feature": "doubled-quotes-are-literal",
-              "status": "pass",
-              "backends": {
-                "typescript/zx": "pass"
-              },
-              "detail": "Input \"Name\\tText\\nPaul\\t\\\"a\\\"\\\"b\\\"\\n\"\nExpected [[\"Name\", \"Text\"], [\"Paul\", \"\\\"a\\\"\\\"b\\\"\"]]\nObserved [[\"Name\", \"Text\"], [\"Paul\", \"\\\"a\\\"\\\"b\\\"\"]]"
-            },
-            {
-              "id": "quoted-tab-is-not-escape",
-              "feature": "quoted-tab-is-not-escape",
-              "status": "pass",
-              "backends": {
-                "typescript/zx": "pass"
-              },
-              "detail": "Input \"Name\\tText\\nPaul\\t\\\"a\\tb\\\"\\n\"\nExpected \"reject\"\nObserved \"reject\""
-            },
-            {
-              "id": "unequal-field-count",
-              "feature": "unequal-field-count",
-              "status": "pass",
-              "backends": {
-                "typescript/zx": "pass"
-              },
-              "detail": "Input \"Name\\tAge\\nPaul\\t23\\textra\\n\"\nExpected \"reject\"\nObserved \"reject\""
-            },
-            {
-              "id": "empty-field-outside-bnf",
-              "feature": "empty-field-outside-bnf",
-              "status": "pass",
-              "backends": {
-                "typescript/zx": "pass"
-              },
-              "detail": "Input \"Name\\tAge\\nPaul\\t\\n\"\nExpected \"reject\"\nObserved \"reject\""
-            },
-            {
-              "id": "generate-record-lines",
-              "feature": "generate-record-lines",
-              "status": "pass",
-              "backends": {
-                "typescript/zx": "pass"
-              },
-              "detail": "Input [[\"Name\", \"Age\"], [\"Paul\", \"23\"]]\nExpected \"Name\\tAge\\nPaul\\t23\\n\"\nObserved \"Name\\tAge\\nPaul\\t23\\n\""
-            },
-            {
-              "id": "generate-literal-quotes",
-              "feature": "generate-literal-quotes",
-              "status": "pass",
-              "backends": {
-                "typescript/zx": "pass"
-              },
-              "detail": "Input [[\"Name\", \"Text\"], [\"Paul\", \"\\\"hello\\\"\"]]\nExpected \"Name\\tText\\nPaul\\t\\\"hello\\\"\\n\"\nObserved \"Name\\tText\\nPaul\\t\\\"hello\\\"\\n\""
-            }
-          ],
           "categories": {
             "Import": {
               "total": 7,
@@ -891,6 +673,10 @@
               }
             },
             "requirement_inventory_complete": false
+          },
+          "shards": {
+            "features": ["/assets/coverage/tsv/features-0.json?v=a5bd555bd7b0d9a8"],
+            "results": ["/assets/coverage/tsv/results-0.json?v=049c150d2eeeb254"]
           }
         },
         "measurements": {

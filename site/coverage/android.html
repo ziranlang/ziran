@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="../assets/coverage.css?v=044f5893b8d1" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
-    <script defer src="../assets/coverage.js?v=ae29956e4f31"></script>
+    <script defer src="../assets/coverage.js?v=7db1172ab6d8"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -333,12 +333,7 @@
             </table>
           </div>
           <p id="android-empty" hidden>No features match these filters.</p>
-          <noscript
-            ><p>
-              Enable JavaScript to search the feature matrix. The complete report is
-              embedded in this page as <code>#snapshot-data</code>.
-            </p></noscript
-          >
+          <noscript><p>Enable JavaScript to search the feature matrix.</p></noscript>
         </details>
         <details>
           <summary>Reproduce / source hashes</summary>
@@ -355,7 +350,7 @@ python3 scripts/site_coverage.py render</code></pre>
             bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177
           </p>
           <p>
-            <a href="/assets/android-coverage.json" download
+            <a id="android-download" href="/assets/android-coverage.json" download
               >Download measured results and source hashes</a
             >
           </p>
@@ -368,7 +363,7 @@ python3 scripts/site_coverage.py render</code></pre>
     </footer>
     <script type="application/json" id="snapshot-data">
       {
-        "android_report": "/assets/android-coverage.json?v=56c9a21b8c85"
+        "android_report": "/assets/android-coverage.json?v=ba2cfaec5539"
       }
     </script>
   </body>

@@ -7,10 +7,46 @@ from datetime import datetime, timezone
 
 import coverage_validation as evidence
 import coverage_profiles
+import coverage_shards
 import site_coverage as site
 
 
 class CoverageEvidenceTest(unittest.TestCase):
+    def test_shard_boundaries_and_integrity(self):
+        from unittest.mock import patch
+        rows = [{'id': f'é{n}'} for n in range(20)]
+        with patch.object(coverage_shards, 'LIMIT', 35):
+            parts = list(coverage_shards.chunks(rows))
+        self.assertGreater(len(parts), 1)
+        self.assertTrue(all(len(part) <= 35 for part in parts))
+        files = {str(i): part for i, part in enumerate(parts)}
+        urls = [f'/{key}?v={hashlib.sha256(data).hexdigest()[:16]}' for key, data in files.items()]
+        manifest = {'shards': {'features': urls, 'results': []}}
+        restored = coverage_shards.restore(dict(manifest), files.__getitem__)
+        self.assertEqual(restored, {'features': rows, 'results': []})
+        files['0'] = b'[]'
+        with self.assertRaisesRegex(ValueError, 'digest mismatch'):
+            coverage_shards.restore(dict(manifest), files.__getitem__)
+
+    def test_coverage_publish_sizes(self):
+        for path in site.SITE.rglob('*'):
+            if path.is_file():
+                self.assertLess(path.stat().st_size, 5_000_000, path)
+        for page in (site.SITE / 'coverage').glob('*.html'):
+            html = page.read_text()
+            if 'class="feature-explorer"' not in html:
+                continue
+            snapshot = json.loads(html.split('id="snapshot-data">')[1].split('</script>')[0])
+            if page.stem == 'android':
+                report = site.site_android.read_report()
+                self.assertEqual(len(report['results']), report['total'])
+                continue
+            suite = snapshot[page.stem]
+            self.assertNotIn('features', suite)
+            self.assertNotIn('results', suite)
+            coverage_shards.restore(suite)
+            self.assertEqual(len(suite['features']), suite['summary']['features'], page)
+
     def test_full_inventory_rings(self):
         shared = None
         for name in ('javascript', 'typescript'):

@@ -193,27 +193,70 @@ function shareFilters(name, keys, anchor) {
   history.replaceState(null, "", url);
 }
 
+async function fetchEvidence(url) {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw Error(`HTTP ${response.status}`);
+  }
+  return response.json();
+}
+
+async function loadRows(report) {
+  await Promise.all(
+    Object.entries(report.shards).map(async ([key, urls]) => {
+      const parts = await Promise.all(urls.map(fetchEvidence));
+      report[key] = parts.flat();
+    })
+  );
+  delete report.shards;
+  return report;
+}
+
 async function featureExplorer(explorer) {
   const name = explorer.dataset.suite;
   let snapshot = JSON.parse(byId("snapshot-data").textContent);
+  const keys = ["query", "category", "state", "kind", "depth", "outcome"];
+  restoreFilters(name, keys);
+  let androidReport;
   if (snapshot.android_report) {
-    if (!explorer.open) {
-      await new Promise((resolve) => {
-        function opened() {
-          if (explorer.open) {
-            explorer.removeEventListener("toggle", opened);
-            resolve();
-          }
+    const url = snapshot.android_report;
+    let pending;
+    androidReport = () =>
+      (pending ??= fetchEvidence(url)
+        .then(loadRows)
+        .catch((error) => {
+          pending = undefined;
+          throw error;
+        }));
+    byId("android-download").addEventListener("click", async (event) => {
+      event.preventDefault();
+      try {
+        const report = await androidReport();
+        const file = new Blob([JSON.stringify(report)], { type: "application/json" });
+        const link = document.createElement("a");
+        link.download = "android-coverage.json";
+        link.href = URL.createObjectURL(file);
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      } catch (error) {
+        byId("android-download").textContent =
+          `Download failed (${error.message}). Retry`;
+      }
+    });
+  }
+  if (!explorer.open) {
+    await new Promise((resolve) => {
+      function opened() {
+        if (explorer.open) {
+          explorer.removeEventListener("toggle", opened);
+          resolve();
         }
-        explorer.addEventListener("toggle", opened);
-      });
-    }
-    byId(`${name}-count`).textContent = "Loading API evidence…";
-    const response = await fetch(snapshot.android_report);
-    if (!response.ok) {
-      throw Error(`Android evidence: HTTP ${response.status}`);
-    }
-    const report = await response.json();
+      }
+      explorer.addEventListener("toggle", opened);
+    });
+  }
+  if (androidReport) {
+    const report = await androidReport();
     const kinds = {
       type: "Types",
       constructor: "Constructors",
@@ -244,10 +287,11 @@ async function featureExplorer(explorer) {
       measurements: { android: {} },
       groups: {}
     };
+  } else {
+    await loadRows(snapshot[name]);
   }
   const suite = snapshot[name];
   const depth = byId(`${name}-depth`);
-  const keys = ["query", "category", "state", "kind", "depth", "outcome"];
   const groups = new Map(
     Object.entries(snapshot.groups ?? {}).map(([key, group]) => [
       key,
@@ -294,7 +338,7 @@ async function featureExplorer(explorer) {
     explorer.before(note);
     kindFilter.addEventListener("input", filter);
   }
-  restoreFilters(name, keys);
+  restoreFilters(name, ["kind"]);
   let initialized = false;
   const pageSize = 100;
   const total = byId(`${name}-count`);

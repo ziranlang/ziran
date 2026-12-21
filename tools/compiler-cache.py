@@ -380,14 +380,16 @@ def native_units(cache, plan):
         # imported definitions/options; cached objects never replace that check.
         lto = cache / ('thinlto-' + checksum(linker))
         lto.mkdir(exist_ok=True)
-        staged = tmp / 'app.o'
-        run([*compiler, '-flto=thin', '-fuse-ld=' + str(linker), '-nostdlib', '-r',
-             '-Wl,--threads=' + str(workers),
-             '-Wl,--thinlto-jobs=' + str(workers),
-             '-Wl,--thinlto-cache-dir=' + str(lto.resolve()),
-             '-Wl,--thinlto-cache-policy=cache_size_bytes=512m:prune_after=168h',
-             *[obj for _, obj, _ in compiled], '-o', str(staged)], check=True, env=env)
-        os.replace(staged, output)
+        # The output can live on another filesystem than the cache.
+        with tempfile.TemporaryDirectory(dir=Path(output).parent) as linked:
+            staged = Path(linked) / 'app.o'
+            run([*compiler, '-flto=thin', '-fuse-ld=' + str(linker), '-nostdlib', '-r',
+                 '-Wl,--threads=' + str(workers),
+                 '-Wl,--thinlto-jobs=' + str(workers),
+                 '-Wl,--thinlto-cache-dir=' + str(lto.resolve()),
+                 '-Wl,--thinlto-cache-policy=cache_size_bytes=512m:prune_after=168h',
+                 *[obj for _, obj, _ in compiled], '-o', str(staged)], check=True, env=env)
+            os.replace(staged, output)
         if os.environ.get('ZIRAN_BUILD_TIMINGS') == '1':
             print(f'native-llvm: units={len(files)} reused={sum(hit for _, _, hit in compiled)} '
                   f'jobs={workers} compile={prepared - started:.3f}s '

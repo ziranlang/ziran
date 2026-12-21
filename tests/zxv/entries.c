@@ -1,6 +1,6 @@
 /* Exercise callbacks as well as direct calls across both C entry ABIs. */
 #include <assert.h>
-#include <ziran_value.h>
+#include <zx.h>
 
 static zx_value identity(zx_value item) {
   return item;
@@ -12,6 +12,10 @@ static zx_value construct(void) {
 
 static zx_value bound(zx_value context, zx_value arguments) {
   return zxv_get(arguments, context);
+}
+
+static zx_value pick(zx_value context, zx_value first, zx_value second) {
+  return zxv_equal(context, first) ? second : first;
 }
 
 static zx_value collect(zx_value context, zx_value arguments) {
@@ -34,6 +38,10 @@ int main(void) {
   assert(zxv_equal(zxv_call1(zxv_callback(identity), object), object));
   zx_value callback = zxv_bind(bound, zxv_number(1));
   assert(zxv_equal(zxv_call2(callback, zxv_null(), object), object));
+  zx_value method = zxv_bind_method(bound, zxv_number(0));
+  assert(zxv_equal(zxv_call1(method, object), object));
+  zx_value partial = zx_bind(pick, 19);
+  assert(zxv_equal(zxv_call2(partial, zxv_number(19), object), object));
   zx_value collect_args = zxv_bind(collect, zxv_number(42));
   zx_value empty = zxv_call0(collect_args);
   assert(zxv_length(empty) == 0);

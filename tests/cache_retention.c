@@ -4,7 +4,60 @@
 #define CACHE_COMPILER_NAME "retention-legacy"
 #define CACHE_BOOTSTRAP_NAME "retention-bootstrap.py"
 #define CACHE_TRANSLATOR_NAME "retention-translator"
+#include <dirent.h>
+#include <sys/file.h>
+#include <sys/stat.h>
+static struct dirent *retention_readdir(DIR *dir);
+static int retention_flock(int fd, int operation);
+#define readdir retention_readdir
+#define flock retention_flock
 #include "../src/compiler/driver/cache_retention.h"
+#undef readdir
+#undef flock
+
+static int pause_scan;
+static int slow_scan;
+static int fail_scan;
+static struct stat pause_directory;
+static int pause_delete;
+static struct stat pause_lease;
+
+/* Suspend between candidate discovery and exclusive acquisition. */
+static int retention_flock(int fd, int operation) {
+  struct stat st;
+  if (pause_delete && (operation & LOCK_EX) && !fstat(fd, &st) &&
+      st.st_dev == pause_lease.st_dev && st.st_ino == pause_lease.st_ino) {
+    pause_delete = 0;
+    puts("ready");
+    fflush(stdout);
+    getchar();
+  }
+  return flock(fd, operation);
+}
+
+/* Pause real enumeration under its actual maintenance lease. */
+static struct dirent *retention_readdir(DIR *dir) {
+  struct stat st;
+  if (fail_scan && !fstat(dirfd(dir), &st) && st.st_dev == pause_directory.st_dev &&
+      st.st_ino == pause_directory.st_ino) {
+    fail_scan = 0;
+    errno = EIO;
+    return NULL;
+  }
+  if (slow_scan && !fstat(dirfd(dir), &st) && st.st_dev == pause_directory.st_dev &&
+      st.st_ino == pause_directory.st_ino) {
+    struct timespec delay = {0, 1000000};
+    nanosleep(&delay, NULL);
+  }
+  if (pause_scan && !fstat(dirfd(dir), &st) && st.st_dev == pause_directory.st_dev &&
+      st.st_ino == pause_directory.st_ino) {
+    pause_scan = 0;
+    puts("ready");
+    fflush(stdout);
+    getchar();
+  }
+  return readdir(dir);
+}
 #ifdef __linux__
 #include <sys/prctl.h>
 #endif
@@ -21,7 +74,41 @@ int main(int argc, char **argv) {
     getchar();
     return 0;
   }
+  if (argc > 2 && !strcmp(argv[1], "pause-scan")) {
+    if (stat(argv[2], &pause_directory)) {
+      return 1;
+    }
+    pause_scan = 1;
+    cache_force = 1;
+  }
+  if (argc > 1 && !strcmp(argv[1], "maintain")) {
+    cache_force = 1;
+  }
+  if (argc > 2 && (!strcmp(argv[1], "slow") || !strcmp(argv[1], "slow-maintain"))) {
+    if (stat(argv[2], &pause_directory)) {
+      return 1;
+    }
+    slow_scan = 1;
+    cache_force = !strcmp(argv[1], "slow-maintain");
+  }
+  if (argc > 2 && !strcmp(argv[1], "fail-once")) {
+    if (stat(argv[2], &pause_directory)) {
+      return 1;
+    }
+    fail_scan = 1;
+  }
+  if (argc > 2 && !strcmp(argv[1], "pause-delete")) {
+    if (stat(argv[2], &pause_lease)) {
+      return 1;
+    }
+    pause_delete = 1;
+    cache_force = 1;
+  }
   cache_begin();
+  cache_force = 0;
+  if (argc > 1 && (!strcmp(argv[1], "once") || !strcmp(argv[1], "fail-once"))) {
+    _exit(0);
+  }
   if (argc > 1 && !strcmp(argv[1], "hold")) {
     puts("ready");
     fflush(stdout);

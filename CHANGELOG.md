@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Keep private C functions, callbacks and `printf` support proportional to
+  their reachable uses. Check getter result types when encoding ZX01 and
+  test native IR against pinned HTTP sources on ARMv7 and WebAssembly.
+- Scan the compiler cache in small resumable batches so concurrent builds
+  can read it during maintenance. Recheck files before removing them.
+- Use fixed entries for short Lua calls and results. Preserve call-site names
+  and method argument numbers in diagnostics and seek with 64-bit offsets.
+
 - Open Benchmarks with side-by-side ZX01 and Uxn results. Limit each menu
   to measured comparisons and check the displayed values against raw samples.
 

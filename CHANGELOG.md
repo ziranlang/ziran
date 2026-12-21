@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Compare Lua `debug` (32 cases) and `coroutine` (29 cases) with recorded
+  LuaJIT 2.1 output on the interpreter and native code.
+
 - Add the neutral HANDLE_CALL operation and Lua `xpcall`. A handler sees the
   failing frames on native, core and C Wasm hosts; a web runner without the
   shared C engine stops with `SharedEngineRequired`. Check saved Lua images on

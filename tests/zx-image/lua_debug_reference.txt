@@ -1,0 +1,32 @@
+getinfo-current -> 7 string:main.lua string:Lua 50 48 53 string:@main.lua 3
+getinfo-main -> 4 string:main 0 string:main.lua boolean:true
+getinfo-function -> 8 string:Lua 48 53 -1 0 boolean:true string: string:main.lua
+getinfo-c -> 7 string:C string:=[C] string:[C] -1 -1 -1 0
+getinfo-c-level -> 1 string:C -1
+getinfo-beyond -> 1 nil:nil
+getinfo-func -> 1 boolean:true
+getinfo-options -> 4 nil:nil nil:nil nil:nil string:main.lua
+getinfo-nups -> 2 2 0
+getinfo-activelines -> 3 1 103 103
+getinfo-bad-option !! 1 string:bad argument #2 to '?' (invalid option)
+getinfo-bad-level !! 1 string:bad argument #1 to '?' (function or level expected)
+getlocal -> 8 string:first string:x string:second string:y string:third string:xy nil:nil string:xy
+setlocal -> 2 string:value 42
+getlocal-level !! 1 string:bad argument #1 to '?' (level out of range)
+getlocal-no-index !! 1 string:bad argument #2 to '?' (number expected, got no value)
+getupvalue -> 6 string:upvalue_a 1 string:upvalue_b string:two 0 0
+setupvalue -> 4 string:upvalue_b 1 string:changed 0
+getupvalue-not-function !! 1 string:bad argument #1 to '?' (function expected, got number)
+getfenv -> 3 boolean:true boolean:true nil:nil
+setfenv -> 5 boolean:true string:env boolean:true boolean:true boolean:true
+setfenv-number !! 1 string:'setfenv' cannot change environment of given object
+setfenv-no-table !! 1 string:bad argument #2 to '?' (table expected, got number)
+getmetatable -> 4 string:table boolean:true nil:nil nil:nil
+setmetatable -> 5 boolean:true string:hello! boolean:true boolean:true nil:nil
+setmetatable-bad !! 1 string:bad argument #2 to '?' (nil or table expected)
+getregistry -> 2 string:table boolean:true
+traceback-plain -> 1 string:stack traceback:\10\9main.lua:194: in function <main.lua:193>\10\9main.lua:196: in function <main.lua:192>
+traceback-message -> 1 string:message\10stack traceback:\10\9main.lua:201: in function <main.lua:200>\10\9main.lua:203: in function <main.lua:199>
+traceback-level -> 1 string:from two\10stack traceback:\10\9main.lua:210: in function <main.lua:206>
+traceback-number -> 1 string:5
+traceback-table -> 1 boolean:true

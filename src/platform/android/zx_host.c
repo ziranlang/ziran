@@ -591,14 +591,12 @@ static int runner_call(JNIEnv *env, const ZxValue *args, size_t count,
                        ZxValue *result) {
   ZxValue fn = zx_native_closure(&machine, run_step, NULL, 0);
   if (!zx_protected_call(&machine, fn, args, count, result)) {
-    char *message =
-        zx_to_utf8(&machine, zx_text(&machine, zx_lua_text(&machine, *result)));
+    char *message = zx_to_utf8(&machine, zx_text(&machine, *result));
     (*env)->ThrowNew(env, (*env)->FindClass(env, "java/lang/IllegalArgumentException"),
                      message);
     free(message);
     return 0;
   }
-  *result = zx_lua_first(*result);
   return 1;
 }
 

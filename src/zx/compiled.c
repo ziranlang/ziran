@@ -2,7 +2,6 @@
    pointers and 32-bit integers. The target C compiler owns the closure ABI. */
 #include "heap.h"
 #include "guarded.h"
-#include "lua_fast.h"
 #include "native_abi.h"
 #include "typed.h"
 #include <stdlib.h>
@@ -34,7 +33,7 @@ extern const uint32_t zx_body_count;
 extern const char zx_image_digest[];
 
 /* The decoded graph is immutable for the lifetime of a call. Arguments for
-   each operation are constants in the object, including Lua debug scopes. */
+   each operation are constants in the object, including debug scopes. */
 #define frame (ctx->activation)
 #define args (ctx->arguments)
 #define argc (ctx->length)
@@ -96,20 +95,6 @@ const unsigned char *zx_ir_byte_get(Invocation *ctx, const uint32_t *a) {
   }
   zx_op_GET(ctx, a, 3);
   return NULL;
-}
-
-/* Preserve all register writes, including aliases. Neither prefix can run
-   user code or allocate, so one collection check covers the sequence. */
-void zx_ir_field(Invocation *ctx, const uint32_t *a, uint32_t capture) {
-  ZxRuntime *r = ctx->runtime;
-  zx_heap_safepoint(r);
-  if (capture) {
-    R(a[0]) = *zx_frame_capture(&frame, a[1]);
-    a += 2;
-  }
-  R(a[0]) = S(a[1]);
-  a += 2;
-  R(a[0]) = zx_lua_fetch(r, R(a[1]), R(a[2]), a[3]);
 }
 
 #undef R
@@ -251,7 +236,7 @@ int zx_ir_scalar_leaf(Invocation *parent, uint32_t id) {
   ZxStackChunk *stack = r->stack;
   size_t slots = (size_t)fn->registers + fn->locals;
   if (!stack || slots > stack->capacity - stack->used || r->depth >= 512 ||
-      r->lua_debug_event || r->heap_count > r->next_collection ||
+      r->heap_count > r->next_collection ||
       (r->next_collection_bytes && r->allocation_bytes >= r->next_collection_bytes)) {
     return 0;
   }
@@ -324,11 +309,6 @@ void zx_ir_scalar_enter(Invocation *parent, Invocation *ctx, const ZxValue *clos
 
 void zx_ir_scalar_leave(Invocation *ctx, ZxValue *result) {
   *result = zx_debug_return(ctx->runtime, &ctx->activation, *result);
-  /* Match zx_call's single-result adaptation even for a dynamically typed
-   * result. Tail-request-producing bodies are excluded by the emitter. */
-  if (result->type == ZX_ARRAY && result->heap->builtin == ZX_HEAP_PACK) {
-    *result = result->heap->length ? result->heap->items[0] : zx_void();
-  }
 #if defined(ZIRAN_POSIX_RUNNER) || defined(ZIRAN_AOT)
   zx_module_leave(ctx->span);
 #endif
@@ -444,7 +424,6 @@ const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_leaf),
                                           SYMBOL(zx_ir_scalar_enter),
                                           SYMBOL(zx_ir_scalar_leave),
                                           SYMBOL(zx_ir_scalar_target),
-                                          SYMBOL(zx_ir_field),
                                           SYMBOL(zx_ir_rest_array),
                                           SYMBOL(zx_ir_byte_get),
                                           SYMBOL(zx_ir_truth),

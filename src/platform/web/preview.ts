@@ -1,9 +1,9 @@
 import { decode, hasMountedService, type ZxProgram } from "../../zx/format.ts";
 import type { Runtime } from "./runtime.ts";
+import { CompatibilityModuleUnavailable } from "./execution.ts";
 import type { SceneView } from "./ui.ts";
 
-type Update =
-  { kind: "lua"; path: string; source: string } | { kind: "zx"; image: Uint8Array };
+type Update = { kind: "zx"; image: Uint8Array };
 
 type App = {
   runtime: Runtime;
@@ -80,7 +80,6 @@ export async function launchPreview(
     view = undefined;
     reportError(error);
   };
-  let reloadLua: ReturnType<Runtime["native"]> | undefined;
   try {
     signals = await start(active, new Map());
     view = mount?.(active, failure);
@@ -107,18 +106,8 @@ export async function launchPreview(
     if (closed) {
       throw Error("The preview has closed.");
     }
-    if (update.kind === "lua") {
-      if (!active) {
-        throw Object.assign(Error("The canvas app needs to start again."), {
-          code: "ZIRAN_HOST_CHANGED"
-        });
-      }
-      if (!active.runtime.native) {
-        throw Error("Lua preview requires a native provider.");
-      }
-      reloadLua ??= active.runtime.native("lua.reload");
-      reloadLua(update.source, "@" + update.path);
-      return;
+    if (update.kind !== "zx") {
+      throw new CompatibilityModuleUnavailable(update.kind + ".reload");
     }
     const { program, host: nextHost, services } = previewImage(update.image);
     if (
@@ -141,7 +130,6 @@ export async function launchPreview(
     if (!view) {
       active?.dispose();
       active = undefined;
-      reloadLua = undefined;
     }
     try {
       const nextSignals = await start(next, signals);
@@ -155,7 +143,6 @@ export async function launchPreview(
         view = mount!(next, failure);
       }
       active = next;
-      reloadLua = undefined;
       signals = nextSignals;
     } catch (error) {
       next.dispose();

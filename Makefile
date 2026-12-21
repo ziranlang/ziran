@@ -55,15 +55,14 @@ $(BUILD_DIR)/ziran-cache: src/compiler/tools/cache-retain.c src/compiler/driver/
 .PHONY: all check android android-install android-run clean
 
 # UI-independent ZX execution and checked TypeScript frontend.
-ZX_CORE := src/zx/value.c src/zx/native.c src/zx/table.c src/zx/lua.c src/zx/protect.c src/zx/frontend.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/verified.c src/zx/apps.c
+ZX_CORE := src/zx/value.c src/zx/native.c src/zx/protect.c src/zx/frontend.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/verified.c src/zx/apps.c
 ZX_CORE += src/zx/async.c src/zx/fiber.c src/zx/context.c
 # RegExp links the 16-bit PCRE2 library on every target.
 ZX_CORE += src/pcre2.c
 ZX_POSIX_HOST := src/platform/posix/host.c
-ZX_HEADERS := src/numeric_text.h src/zx/array_methods.h src/zx/numeric_views.h src/zx/typed_array.h src/zx/typed_encoding.h src/zx/context.h src/zx/runtime.h src/zx/heap.h src/zx/image.h src/zx/lua_ops.h src/zx/lua_fast.h src/zx/loops.h src/zx/series.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def src/zx/sha256.h
+ZX_HEADERS := src/numeric_text.h src/zx/array_methods.h src/zx/numeric_views.h src/zx/typed_array.h src/zx/typed_encoding.h src/zx/context.h src/zx/runtime.h src/zx/heap.h src/zx/image.h src/zx/series.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def src/zx/sha256.h
 ZX_HEADERS += modules/crypto/sha256.h
 ZX_HEADERS += src/zx/mapping.h src/platform/image.h src/platform/image_file.h
-ZX_HEADERS += src/zx/lua_scalar.h src/zx/byte_ops.h
 ZX_HEADERS += src/platform/posix/linux.h src/platform/posix/linux_syscalls.h src/platform/posix/tk.h src/platform/window.h src/zx/host_bindings.h
 ZX_HEADERS += src/zx/string_methods.h src/zx/string_case.h modules/text/case.h modules/text/unicode_lower.h modules/text/unicode_upper.h
 ZX_HEADERS += modules/math/random.h modules/math/scalar.h modules/math/decimal.h modules/math/bigint.h modules/math/digits.h modules/text/pattern.h modules/time/gregorian.h modules/time/zone.h modules/bytes/ieee754.h modules/json/lex.h
@@ -73,7 +72,7 @@ ZX_HEADERS += src/zx/signatures.h src/zx/intrinsics01.h src/zx/builtin_ids.h
 ZX_HEADERS += src/pcre2.h modules/pcre2/ziran/pcre2.h modules/pcre2/ziran/config.h
 ZX_HEADERS += modules/pcre2/src/pcre2.h.generic modules/pcre2/src/config.h.generic
 ZX_HEADERS += src/zx/trace_compiler.h src/zx/trace_llvm.h src/zx/llvm_code.h
-ZX_HEADERS += src/zx/guard_ids.h src/zx/guarded.h src/zx/scalar_trace.h src/zx/trace_batch.h src/zx/trace_reduce.h src/zx/trace_lua.h
+ZX_HEADERS += src/zx/guard_ids.h src/zx/guarded.h src/zx/scalar_trace.h src/zx/trace_batch.h src/zx/trace_reduce.h src/zx/trace_fields.h
 ZX_HEADERS += src/zx/native_abi.h src/zx/aot_profile.h src/zx/closure.h src/zx/ops01.h src/zx/i32.h src/zx/typed.h src/zx/memory.h src/zx/read01.h
 ZX_HEADERS += src/zx/module_import.h src/zx/disposal.h src/zx/function_members.h src/zx/uri.h src/zx/regexp.h src/zx/string_api.h src/zx/atomic_ops.h src/zx/atomics.h src/zx/intl.h src/zx/intl_format.h src/zx/proxy.h src/zx/properties.h src/zx/reflection.h src/zx/object_ops.h src/zx/iterators.h src/zx/symbols.h src/zx/errors.h src/zx/bigint.h src/zx/collections.h src/zx/data_view.h src/zx/date.h src/zx/temporal.h src/zx/temporal_iso.h src/zx/temporal_duration.h src/zx/date_methods.h src/zx/locale_number.h
 
@@ -226,8 +225,8 @@ $(BUILD_DIR)/zx-data.so: src/zx/provider_abi.c src/platform/posix/zx_data.c src/
 	@mkdir -p $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -fPIC -shared -o $@ $(filter %.c,$^) -lsqlite3 -lm
 
-ZX_PACK_MODULES := src/zx/lua modules/math modules/json modules/host
-ZX_PACK_INPUTS := tools/runner/sources.py tools/runner/register.c $(foreach module,$(ZX_PACK_MODULES),$(wildcard $(module)/*.c $(module)/*.h $(module)/native.json)) $(wildcard src/compiler/frontends/lua/*) src/compiler/core/arena.c src/compiler/core/strings.c src/compiler/core/source.h src/compiler/core/frontend.h src/compiler/codegen/emit.h src/compiler/codegen/zx01.c src/compiler/codegen/inline_number.h src/compiler/codegen/word_range.h $(ZX_HEADERS)
+ZX_PACK_MODULES := modules/math modules/json modules/host
+ZX_PACK_INPUTS := tools/runner/sources.py tools/runner/register.c $(foreach module,$(ZX_PACK_MODULES),$(wildcard $(module)/*.c $(module)/*.h $(module)/native.json)) src/compiler/core/arena.c src/compiler/core/strings.c src/compiler/core/source.h src/compiler/core/frontend.h src/compiler/codegen/emit.h src/compiler/codegen/zx01.c src/compiler/codegen/inline_number.h src/compiler/codegen/word_range.h $(ZX_HEADERS)
 
 ZX_SERVICE_NAMES := clipboard desktop namespace process scroll terminal theme
 ZX_SERVICES := $(addprefix $(BUILD_DIR)/zx-,$(addsuffix .so,$(ZX_SERVICE_NAMES)))

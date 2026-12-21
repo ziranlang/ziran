@@ -11,21 +11,19 @@ export const target = "http://127.0.0.1/";
 
 export function verifyReference(reference: {
   suite: string;
-  sources: { sha256: string; version: string }[];
+  sources: { name: string; sha256: string; version: string }[];
 }) {
-  const material = reference.suite === "mui";
-  const name = material ? "@mui/material" : "react";
-  const entry = material ? "index.mjs" : "cjs/react.production.js";
-  const installed = path.join(root, "node_modules", name);
-  const source = fs.readFileSync(path.join(installed, entry));
-  assert.equal(
-    createHash("sha256").update(source).digest("hex"),
-    reference.sources[0].sha256
-  );
-  assert.equal(
-    JSON.parse(fs.readFileSync(path.join(installed, "package.json"), "utf8")).version,
-    reference.sources[0].version
-  );
+  for (const source of reference.sources) {
+    const [name, entry] = source.name.split(" ");
+    assert.ok(["react", "react-dom", "@mui/material"].includes(name));
+    const installed = path.join(root, "node_modules", name);
+    const bytes = fs.readFileSync(path.join(installed, entry));
+    assert.equal(createHash("sha256").update(bytes).digest("hex"), source.sha256);
+    assert.equal(
+      JSON.parse(fs.readFileSync(path.join(installed, "package.json"), "utf8")).version,
+      source.version
+    );
+  }
 }
 
 export function launchBrowser(env: NodeJS.ProcessEnv) {

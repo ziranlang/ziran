@@ -26,9 +26,6 @@ for (const suite of ["react", "mui"]) {
   );
   const features = [];
   for (const id of Object.keys(upstream).sort()) {
-    if (id.startsWith("__")) {
-      continue;
-    }
     const category =
       components.has(id) && !id.startsWith("Unstable_")
         ? "Components"
@@ -49,21 +46,57 @@ for (const suite of ["react", "mui"]) {
       }
     }
   }
+  const sources = [
+    {
+      name: `${name} ${file}`,
+      version,
+      url,
+      sha256: createHash("sha256").update(source).digest("hex"),
+      license: "MIT"
+    }
+  ];
+  if (react) {
+    // Preserve the unqualified core IDs used by existing behavior probes.
+    // Similar names in separate entry points are independent contracts.
+    for (const entry of [
+      "react/jsx-runtime",
+      "react/jsx-dev-runtime",
+      "react/compiler-runtime",
+      "react-dom",
+      "react-dom/client",
+      "react-dom/server",
+      "react-dom/static",
+      "react-dom/test-utils"
+    ]) {
+      const pkg = entry.split("/")[0];
+      const pinned = require(`${pkg}/package.json`).version;
+      if (pinned !== manifest.devDependencies[pkg]) {
+        throw Error(`Unexpected ${pkg} version`);
+      }
+      const filename = require.resolve(entry);
+      const entryFile = path.relative(path.join(root, "node_modules", pkg), filename);
+      const url = `https://cdn.jsdelivr.net/npm/${pkg}@${pinned}/${entryFile}`;
+      const exports = require(entry);
+      sources.push({
+        name: `${pkg} ${entryFile}`,
+        version: pinned,
+        url,
+        sha256: createHash("sha256").update(fs.readFileSync(filename)).digest("hex"),
+        license: "MIT"
+      });
+      for (const key of Object.keys(exports).sort()) {
+        const id = `${entry}.${key}`;
+        features.push({ id, name: id, url, category: entry });
+      }
+    }
+  }
   if (!features.length || new Set(features.map((x) => x.id)).size !== features.length) {
     throw Error(`Unexpected ${name} entry format`);
   }
   const inventory = {
     $schema: "../inventory.schema.json",
     suite,
-    sources: [
-      {
-        name: `${name} ${file}`,
-        version,
-        url,
-        sha256: createHash("sha256").update(source).digest("hex"),
-        license: "MIT"
-      }
-    ],
+    sources,
     features,
     excluded: []
   };

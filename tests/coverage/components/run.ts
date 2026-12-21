@@ -176,7 +176,10 @@ async function references(browser: Browser, probes: Probe[], material: boolean) 
 }
 
 export async function components(
-  reference: { suite: string; sources: { sha256: string; version: string }[] },
+  reference: {
+    suite: string;
+    sources: { name: string; sha256: string; version: string }[];
+  },
   scratch: string,
   env: NodeJS.ProcessEnv
 ) {

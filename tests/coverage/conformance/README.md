@@ -30,3 +30,7 @@ The fixtures remain with their upstream projects. See the licenses for [Test262]
 The JavaScript inventory suite (`npm run coverage:javascript`) reuses the same `adapter.ts`, `execute.ts`, corpus filter and upstream pins. It measures a bounded Test262 sample without running the other conformance profiles. See [the inventory workflow](../README.md#javascript--test262) for denominators and saved site updates.
 
 Runtime suites report `execution` for ZX, portable and native. Each backend shares the suite's total corpus, exclusions, eligible and selected counts. `attempted` counts runner calls, including failed calls. `notRun` counts selected cases blocked before that call by `compiler` or `nativeBuild` failures. A completed run without a reference is unresolved and receives no passing credit. A runner error remains visible even if the overall case is unresolved. These counts describe behavior and do not certify runtime language independence.
+
+## Published denominators
+
+The reports retain every pinned Test262 and TypeScript conformance file, including files outside the adapter. Regenerate the complete WPT HTML and CSS directory counts with `python3 tests/coverage/conformance/wpt_files.py`. The manifest hashes the sorted Git blob IDs and paths at the pinned revision. The file counts include support files. The individual reference and color probes count separately. Passing one of those probes gives no credit for executing an upstream browser test file.

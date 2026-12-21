@@ -8,6 +8,62 @@
       "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
       "sha256": "0b5529981841afa1b58c76ba85c29bb681ff5f07cd8cde6a10b967d3915b8e1c",
       "license": "MIT"
+    },
+    {
+      "name": "react jsx-runtime.js",
+      "version": "19.3.1",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/jsx-runtime.js",
+      "sha256": "b392951a77d0a2e6a6bd017e49d768481ae5b63c4109c6c31f622cf7b2433edc",
+      "license": "MIT"
+    },
+    {
+      "name": "react jsx-dev-runtime.js",
+      "version": "19.3.1",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/jsx-dev-runtime.js",
+      "sha256": "486589120a962721c8281b5acec2f6d49e60ce5f9d908cc814ddfe71c6163ace",
+      "license": "MIT"
+    },
+    {
+      "name": "react compiler-runtime.js",
+      "version": "19.3.1",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/compiler-runtime.js",
+      "sha256": "5c00456a0180b7b6b2366348f7218b0ea2c3a85c7fefe24c18533ed54126f601",
+      "license": "MIT"
+    },
+    {
+      "name": "react-dom index.js",
+      "version": "19.3.1",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+      "sha256": "ba1a3e33489f868371561777607e3ee5091df0f7ea3f1a10f789d6b86e4c1505",
+      "license": "MIT"
+    },
+    {
+      "name": "react-dom client.js",
+      "version": "19.3.1",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/client.js",
+      "sha256": "00e348ab3d6bc2eef908345d0bc4e008c95bcfecec060dfda5c4967953761396",
+      "license": "MIT"
+    },
+    {
+      "name": "react-dom server.node.js",
+      "version": "19.3.1",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/server.node.js",
+      "sha256": "f2dd93f6f91f983cd91232098d4ac55578596d33d680d7cb9438ea3b0a611b4b",
+      "license": "MIT"
+    },
+    {
+      "name": "react-dom static.node.js",
+      "version": "19.3.1",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/static.node.js",
+      "sha256": "39e134ed6dc903d8972b3ae5e2aa21a8772c6a53fed34457f4dc07f6b315727b",
+      "license": "MIT"
+    },
+    {
+      "name": "react-dom test-utils.js",
+      "version": "19.3.1",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/test-utils.js",
+      "sha256": "9fe1733413e1437d8602ed78ee14e932bebc8b4193657d2430f42ff0fc529cc1",
+      "license": "MIT"
     }
   ],
   "features": [
@@ -124,6 +180,18 @@
       "name": "ViewTransition",
       "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
       "category": "Components and namespaces"
+    },
+    {
+      "id": "__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE",
+      "name": "__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "APIs"
+    },
+    {
+      "id": "__COMPILER_RUNTIME",
+      "name": "__COMPILER_RUNTIME",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "APIs"
     },
     {
       "id": "addTransitionType",
@@ -322,6 +390,228 @@
       "name": "version",
       "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
       "category": "APIs"
+    },
+    {
+      "id": "react/jsx-runtime.Fragment",
+      "name": "react/jsx-runtime.Fragment",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/jsx-runtime.js",
+      "category": "react/jsx-runtime"
+    },
+    {
+      "id": "react/jsx-runtime.jsx",
+      "name": "react/jsx-runtime.jsx",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/jsx-runtime.js",
+      "category": "react/jsx-runtime"
+    },
+    {
+      "id": "react/jsx-runtime.jsxs",
+      "name": "react/jsx-runtime.jsxs",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/jsx-runtime.js",
+      "category": "react/jsx-runtime"
+    },
+    {
+      "id": "react/jsx-dev-runtime.Fragment",
+      "name": "react/jsx-dev-runtime.Fragment",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/jsx-dev-runtime.js",
+      "category": "react/jsx-dev-runtime"
+    },
+    {
+      "id": "react/jsx-dev-runtime.jsxDEV",
+      "name": "react/jsx-dev-runtime.jsxDEV",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/jsx-dev-runtime.js",
+      "category": "react/jsx-dev-runtime"
+    },
+    {
+      "id": "react/compiler-runtime.c",
+      "name": "react/compiler-runtime.c",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/compiler-runtime.js",
+      "category": "react/compiler-runtime"
+    },
+    {
+      "id": "react-dom.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE",
+      "name": "react-dom.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+      "category": "react-dom"
+    },
+    {
+      "id": "react-dom.browser",
+      "name": "react-dom.browser",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+      "category": "react-dom"
+    },
+    {
+      "id": "react-dom.createPortal",
+      "name": "react-dom.createPortal",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+      "category": "react-dom"
+    },
+    {
+      "id": "react-dom.flushSync",
+      "name": "react-dom.flushSync",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+      "category": "react-dom"
+    },
+    {
+      "id": "react-dom.preconnect",
+      "name": "react-dom.preconnect",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+      "category": "react-dom"
+    },
+    {
+      "id": "react-dom.prefetchDNS",
+      "name": "react-dom.prefetchDNS",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+      "category": "react-dom"
+    },
+    {
+      "id": "react-dom.preinit",
+      "name": "react-dom.preinit",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+      "category": "react-dom"
+    },
+    {
+      "id": "react-dom.preinitModule",
+      "name": "react-dom.preinitModule",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+      "category": "react-dom"
+    },
+    {
+      "id": "react-dom.preload",
+      "name": "react-dom.preload",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+      "category": "react-dom"
+    },
+    {
+      "id": "react-dom.preloadModule",
+      "name": "react-dom.preloadModule",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+      "category": "react-dom"
+    },
+    {
+      "id": "react-dom.requestFormReset",
+      "name": "react-dom.requestFormReset",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+      "category": "react-dom"
+    },
+    {
+      "id": "react-dom.unstable_batchedUpdates",
+      "name": "react-dom.unstable_batchedUpdates",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+      "category": "react-dom"
+    },
+    {
+      "id": "react-dom.useFormState",
+      "name": "react-dom.useFormState",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+      "category": "react-dom"
+    },
+    {
+      "id": "react-dom.useFormStatus",
+      "name": "react-dom.useFormStatus",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+      "category": "react-dom"
+    },
+    {
+      "id": "react-dom.version",
+      "name": "react-dom.version",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/index.js",
+      "category": "react-dom"
+    },
+    {
+      "id": "react-dom/client.createRoot",
+      "name": "react-dom/client.createRoot",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/client.js",
+      "category": "react-dom/client"
+    },
+    {
+      "id": "react-dom/client.hydrateRoot",
+      "name": "react-dom/client.hydrateRoot",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/client.js",
+      "category": "react-dom/client"
+    },
+    {
+      "id": "react-dom/client.version",
+      "name": "react-dom/client.version",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/client.js",
+      "category": "react-dom/client"
+    },
+    {
+      "id": "react-dom/server.renderToPipeableStream",
+      "name": "react-dom/server.renderToPipeableStream",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/server.node.js",
+      "category": "react-dom/server"
+    },
+    {
+      "id": "react-dom/server.renderToReadableStream",
+      "name": "react-dom/server.renderToReadableStream",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/server.node.js",
+      "category": "react-dom/server"
+    },
+    {
+      "id": "react-dom/server.renderToStaticMarkup",
+      "name": "react-dom/server.renderToStaticMarkup",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/server.node.js",
+      "category": "react-dom/server"
+    },
+    {
+      "id": "react-dom/server.renderToString",
+      "name": "react-dom/server.renderToString",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/server.node.js",
+      "category": "react-dom/server"
+    },
+    {
+      "id": "react-dom/server.resume",
+      "name": "react-dom/server.resume",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/server.node.js",
+      "category": "react-dom/server"
+    },
+    {
+      "id": "react-dom/server.resumeToPipeableStream",
+      "name": "react-dom/server.resumeToPipeableStream",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/server.node.js",
+      "category": "react-dom/server"
+    },
+    {
+      "id": "react-dom/server.version",
+      "name": "react-dom/server.version",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/server.node.js",
+      "category": "react-dom/server"
+    },
+    {
+      "id": "react-dom/static.prerender",
+      "name": "react-dom/static.prerender",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/static.node.js",
+      "category": "react-dom/static"
+    },
+    {
+      "id": "react-dom/static.prerenderToNodeStream",
+      "name": "react-dom/static.prerenderToNodeStream",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/static.node.js",
+      "category": "react-dom/static"
+    },
+    {
+      "id": "react-dom/static.resumeAndPrerender",
+      "name": "react-dom/static.resumeAndPrerender",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/static.node.js",
+      "category": "react-dom/static"
+    },
+    {
+      "id": "react-dom/static.resumeAndPrerenderToNodeStream",
+      "name": "react-dom/static.resumeAndPrerenderToNodeStream",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/static.node.js",
+      "category": "react-dom/static"
+    },
+    {
+      "id": "react-dom/static.version",
+      "name": "react-dom/static.version",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/static.node.js",
+      "category": "react-dom/static"
+    },
+    {
+      "id": "react-dom/test-utils.act",
+      "name": "react-dom/test-utils.act",
+      "url": "https://cdn.jsdelivr.net/npm/react-dom@19.3.1/test-utils.js",
+      "category": "react-dom/test-utils"
     }
   ],
   "excluded": []

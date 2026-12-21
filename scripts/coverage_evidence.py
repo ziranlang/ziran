@@ -6,6 +6,7 @@ import json
 from html import escape
 from urllib.parse import urlencode
 
+import coverage_profiles
 import site_behavior as behavior
 
 RELATED = {
@@ -39,24 +40,23 @@ def related_checks(name):
     """Link original observations. Different profiles may check the same program."""
     rows = []
 
-    def row(page, key, title, counts):
+    def row(page, key, title, suite):
+        counts = coverage_profiles.counts(suite)
         links = []
-        for state, label in (('pass', 'passed'), ('fail', 'failed'), ('unresolved', 'unresolved')):
-            value = counts[state]
-            if not value:
-                continue
+        for state, label in (('pass', 'passed'), ('fail', 'failing')):
+            value = counts[label]
             fragment = 'observations' if page == 'behavior' else 'conformance-cases'
             target = f'/coverage/{page}?suite={key}&amp;state={state}#{fragment}'
             links.append(f'<a class="{state}-count" href="{target}">{value:,} {label}</a>')
+        links.append(f'{counts["untested"]:,} untested')
         rows.append(f'<li><span>{escape(title)}</span><span>{" · ".join(links)}</span></li>')
 
     for key in RELATED.get(name, ()):
         profile = profiles()[key]
-        row('behavior', key, profile['title'], Counter(item['status'] for item in profile['results']))
+        row('behavior', key, profile['title'], profile)
     for key in SAMPLES.get(name, ()):
         title, sample = samples()[key]
-        row('conformance', key, title, {'pass': sample['passed'], 'fail': sample['failed'],
-                                         'unresolved': sample['unresolved']})
+        row('conformance', key, title, sample)
     if not rows:
         return ''
     note = ''

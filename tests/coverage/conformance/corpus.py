@@ -70,6 +70,9 @@ def sample(key, seed, limit, harness, *, files=None):
             if js and name in ('harness/sta.js', 'harness/assert.js'):
                 harness[name] = archive.extractfile(entry).read().decode()
                 continue
+            if not js and name.startswith('tests/cases/conformance/') and not name.endswith('.ts'):
+                filtered['Other conformance files'] += 1
+                continue
             if not (name.startswith('test/' if js else 'tests/cases/conformance/')
                     and name.endswith('.js' if js else '.ts')):
                 continue

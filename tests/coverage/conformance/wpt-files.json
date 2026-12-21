@@ -1,0 +1,15 @@
+{
+  "revision": "3d7a5a5ccb0373abe7072dab20be08072ac99753",
+  "directories": {
+    "css": {
+      "tree": "f18deff3639bdfe377da85fcf57fff4cd3d84e08",
+      "files": 59344,
+      "sha256": "cec61e467c04609c51a3c0672c41fec0364ba10a5aa18e2913f5b863f1b9af77"
+    },
+    "html": {
+      "tree": "5b049ab96bfd1861ef5b9ec53cb001ab8f3e2071",
+      "files": 15527,
+      "sha256": "dc6408682b76711dcffe54231a156c61e8f83c22f34cc863ddf9b0da2da27244"
+    }
+  }
+}

@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import sys
 
+import coverage_profiles
 from site_coverage import write_page
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -69,7 +70,7 @@ def validate(report):
 def render(report, suites, digest):
     def eligible_link(key, label):
         targets = {'test262': '/coverage/javascript#javascript-features',
-                   'typescript': '/coverage/behavior?suite=ts-corpus#observations'}
+                   'typescript': '/coverage/typescript#typescript-features'}
         return f'<a href="{targets[key]}">{label}</a>' if key in targets else label
 
     def row(key, title):
@@ -80,13 +81,13 @@ def render(report, suites, digest):
             return (f'<a href="/coverage/conformance?suite={key}&amp;state={state}#conformance-cases">'
                     f'{value:,}</a>')
         failures = suite['failed']
-        unresolved = suite['unresolved']
+        counts = coverage_profiles.counts(suite)
         return f'''<tr>
           <th scope="row">{title}</th>
-          <td data-label="Selected / eligible">{link('all', suite['selected'])} / {eligible_link(key, format(suite['eligible'], ','))}</td>
-          <td data-label="Passed" class="success-count">{link('pass', suite['passed'])}</td>
-          <td data-label="Failed" class="{'failure-count' if failures else 'muted'}">{link('fail', failures)}</td>
-          <td data-label="Unresolved" class="{'uncertain-count' if unresolved else 'muted'}">{link('unresolved', unresolved)}</td>
+          <td data-label="Total">{eligible_link(key, format(counts['total'], ','))}</td>
+          <td data-label="Passed" class="success-count">{link('pass', counts['passed'])}</td>
+          <td data-label="Failing" class="{'failure-count' if failures else 'muted'}">{link('fail', failures)}</td>
+          <td data-label="Untested" class="uncertain-count">{counts['untested']:,}</td>
         </tr>'''
 
     def link(key, text):
@@ -97,7 +98,7 @@ def render(report, suites, digest):
         suite = suites[key]
         return (f"{suite['total']:,} files scanned, {suite['total'] - suite['eligible']:,} outside "
                 f"the profile and {suite['eligible'] - suite['selected']:,} eligible files outside this sample. "
-                + eligible_link(key, 'Inspect the full eligible set.'))
+                + eligible_link(key, 'Inspect the full inventory.'))
 
     options = ''.join(f'<option value="{key}">{name}</option>' for key, name in LABELS.items())
     rows = ''.join(row(key, name) for key, name in LABELS.items())
@@ -135,10 +136,10 @@ def render(report, suites, digest):
       </div>
       <p>These samples measure behavior separately from the <a href="/coverage">feature inventories</a>.
         The <a href="/coverage/behavior">behavior report</a> includes full eligible TypeScript results, diagnostic positions and additional runtime profiles.
-        Selected counts show how many eligible cases were tried. An unresolved case has no usable reference result.</p>
+        Untested includes unselected files, excluded files and cases without a usable reference.</p>
       <div class="table-wrap">
         <table id="conformance-summary" aria-label="Conformance results by test profile">
-          <thead><tr><th scope="col">Test profile</th><th scope="col">Selected / eligible</th><th scope="col">Passed</th><th scope="col">Failed</th><th scope="col">Unresolved</th></tr></thead>
+          <thead><tr><th scope="col">Test profile</th><th scope="col">Total</th><th scope="col">Passed</th><th scope="col">Failing</th><th scope="col">Untested</th></tr></thead>
           <tbody>{rows}</tbody>
         </table>
       </div>
@@ -148,7 +149,7 @@ def render(report, suites, digest):
         <ul>
           <li>{link('test262', 'Test262')} · {profile('test262')} The reference uses Node.js {engine['node']} and isolated realms for cross-realm tests.{other_engines} Cases using the core-js {engine['coreJs']} reference for <code>Math.sumPrecise</code> or <code>Iterator.prototype.chunks</code> are labeled in the explorer ({core_cases:,} selected). Each Ziran target must complete the same number of SameValue assertions in a strict function wrapper. Failures include unsupported syntax and missing host features.</li>
           <li>{link('typescript', 'TypeScript')} · {profile('typescript')} Standalone files are rechecked in strict ESNext mode. Ziran must agree with TypeScript {report['sources']['typescript']['version']} on acceptance or the first error code. The invalid input cases use the same rule.</li>
-          <li>{link('wpt', 'Web Platform Tests (WPT)')} · Native parsers check decoded text for every named reference and validity in seven CSS color files. {channels} color cases also check RGBA channels with a tolerance of one step on the 0–255 scale. Browser layout and CSS serialization are outside this run.</li>
+          <li>{link('wpt', 'Web Platform Tests (WPT)')} · Each HTML and CSS tree file, including support files, counts once as untested. Parser probes count separately and never imply a full WPT file passed. Native parsers check decoded text for every named reference and validity in seven CSS color files. {channels} color cases also check RGBA channels with a tolerance of one step on the 0–255 scale. Browser layout and CSS serialization are outside this run.</li>
           <li>Randomized programs and fixed interactions compare output with Node.js {escape(report['node'])}. Compiler rejections count as failures. Executable cases must match on ZX, native and portable runtimes.</li>
         </ul>
         <p class="muted">This local build included {report['modified']} changed or untracked input paths. The report records its input fingerprint, pinned revisions and exclusions.</p>

@@ -477,7 +477,8 @@ these measurements.
 `node tests/coverage/components/refresh.ts` extracts the public production
 exports of [React 19.3.1](https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js)
 and the exports of the [Material UI 9.6.0 entry](https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs).
-The inventories include unstable public names, version metadata and React component and Children members.
+The inventories include unstable names, version metadata, React component and Children members,
+JSX and compiler runtimes, and React DOM main, client, server, static and test utility exports.
 Each suite verifies its installed entry's hash and package version. The lockfile
 pins the renderer, styling dependencies and bundler. Ziran apps use the C99
 implementations in `modules/react` and `modules/mui/material`.

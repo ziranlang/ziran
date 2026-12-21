@@ -25,5 +25,5 @@ static Value cell(Value unused, Value args) {
 }
 
 static void zx_module_init(void) {
-  zxv_export("cell", zxv_bind(cell, zx_null()), "(initial: any) => any");
+  zxv_export("cell", zxv_bind(cell, zx_null()));
 }

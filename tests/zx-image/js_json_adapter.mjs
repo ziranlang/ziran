@@ -1,5 +1,10 @@
 import { print } from "ziran";
-import { installJSON, getJSON } from "../../modules/javascript/json.c";
+import {
+  installJSON,
+  getJSON,
+  parseSafe,
+  stringifyValue
+} from "../../modules/javascript/json.c";
 
 installJSON(
   Symbol.toPrimitive,
@@ -15,6 +20,27 @@ installJSON(
 const J = getJSON();
 
 export function main() {
+  for (const text of ['{"__proto__":1,"x":[true,null]}', "-0", "null", "", "{", "1x"]) {
+    const result = parseSafe(text);
+    print(result.ok);
+    print(J.stringify(result.value));
+    print(typeof result.error === "string" && result.error.length > 0 !== result.ok);
+  }
+  print(stringifyValue({ toJSON: () => [1, "portable"] }));
+  for (const value of [
+    5e-324, -5e-324, 2.2250738585072014e-308, 1.7976931348623157e308, 1e-7, 1e-6, 1e-5,
+    1e20, 1e21, 1e22, 0.0000010000000000000002, 0.9999999999999999, 1.0000000000000002,
+    1000000000000000100, 9007199254740991, 9007199254740992, -2147483648
+  ]) {
+    print(J.stringify(value));
+    print(J.stringify({ [value]: true }, [value]));
+    print(J.parse(value));
+  }
+  for (const exponent of [-1074, -1022, -999, -100, -1, 0, 1, 52, 53, 99, 999, 1023]) {
+    const value = 1.2345678901234567 * Math.pow(2, exponent);
+    print(J.stringify(value));
+    print(J.stringify(-value));
+  }
   const values = [
     null,
     true,

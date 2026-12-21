@@ -1,9 +1,9 @@
 /* Each active Window owns its import map and module namespace cache. The
  * compiler resolves lexical bindings, the document host resolves URLs. */
 static int register_import_map(ZxRuntime *r, Node *doc, ZxValue text) {
-  ZxValue parsed = zx_json_parse(r, text, 1);
-  ZxValue map = field(r, parsed, "value");
-  if (!zx_truth(field(r, parsed, "ok")) || map.type != ZX_OBJECT) {
+  ZiranJsonHostResult parsed = ziran_json_host_read_binary64(r, text);
+  ZxValue map = parsed.value;
+  if (parsed.error || map.type != ZX_OBJECT) {
     return 0;
   }
   ZxValue items = field(r, map, "imports");
@@ -76,12 +76,12 @@ static ZxValue module_load(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (!ok) {
       dom_exception(r, "TypeError", "expected a JSON module");
     }
-    ZxValue parsed = zx_json_parse(r, text, 1);
-    if (!zx_truth(field(r, parsed, "ok"))) {
+    ZiranJsonHostResult parsed = ziran_json_host_read_binary64(r, text);
+    if (parsed.error) {
       dom_exception(r, "SyntaxError", "invalid JSON module");
     }
     result = zx_object(r, NULL, NULL, 0);
-    put(r, result, "default", field(r, parsed, "value"));
+    put(r, result, "default", parsed.value);
   } else {
     ZxValue source = script_source(r, address);
     if (source.type != ZX_STRING) {

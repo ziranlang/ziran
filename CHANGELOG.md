@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Delete the runtime's JSON parser and writer. Native hosts, the DOM fetch and
+  module readers and the app protocol use the json module's host codec, and
+  C99 programs lower JSON calls to the module.
+
 - Honor private build directories in runtime-policy and strict-neutral checks.
   Record the remaining strict policy findings and read-only Diary update
   prerequisites separately from successful application measurements.

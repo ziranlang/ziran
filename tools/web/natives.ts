@@ -303,7 +303,6 @@ export function buildNatives(
       "frontend",
       "number",
       "load",
-      "json",
       "resources",
       "execute",
       "apps",

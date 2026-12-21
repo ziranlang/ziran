@@ -1,6 +1,6 @@
 /* The headless document host requests resources without ambient cookies or
  * browser credentials. Resolve libcurl only when a network URL is used. */
-#include "zx/json.h"
+#include "../../../modules/json/host.h"
 #include <dlfcn.h>
 
 typedef struct {
@@ -216,11 +216,14 @@ static ZxValue response_read(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   put(r, response, "bodyUsed", zx_boolean(1));
   if (zx_truth(fn.heap->items[2])) {
-    ZxValue parsed = zx_json_parse(r, text, 1);
-    if (!zx_truth(field(r, parsed, "ok"))) {
-      return zx_promise_reject(r, result, field(r, parsed, "error"));
+    ZiranJsonHostResult parsed = ziran_json_host_read_binary64(r, text);
+    if (parsed.error) {
+      ZxValue error = zx_object(r, NULL, NULL, 0);
+      put(r, error, "name", zx_utf8(r, "SyntaxError"));
+      put(r, error, "message", zx_utf8(r, parsed.error));
+      return zx_promise_reject(r, result, error);
     }
-    text = field(r, parsed, "value");
+    text = parsed.value;
   }
   return zx_promise_resolve(r, result, text);
 }
@@ -585,9 +588,9 @@ static void prefetch_rule(ZxRuntime *r, ZxValue rule, ZxValue base) {
 }
 
 static void speculation_rules(ZxRuntime *r, ZxValue base, ZxValue text) {
-  ZxValue parsed = zx_json_parse(r, text, 1);
-  ZxValue rules = field(r, parsed, "value");
-  if (!zx_truth(field(r, parsed, "ok")) || rules.type != ZX_OBJECT) {
+  ZiranJsonHostResult parsed = ziran_json_host_read_binary64(r, text);
+  ZxValue rules = parsed.value;
+  if (parsed.error || rules.type != ZX_OBJECT) {
     return;
   }
   ZxValue prefetch = field(r, rules, "prefetch");
@@ -654,7 +657,8 @@ static Node *network_document(ZxRuntime *r, Node *owner, const char *src, int po
     free(address);
   }
   char *options = popup ? NULL : http_header(&reply, "X-Frame-Options");
-  int cross = !zx_same_value(url_part(r, document_url(r, owner), "origin"), url_part(r, url, "origin"));
+  int cross = !zx_same_value(url_part(r, document_url(r, owner), "origin"),
+                             url_part(r, url, "origin"));
   if (options &&
       (!strcasecmp(options, "deny") || (cross && !strcasecmp(options, "sameorigin")))) {
     ok = 0;
@@ -710,7 +714,8 @@ static ZxValue network_image(ZxRuntime *r, const char *url) {
   int ok = http_request(&reply, url, NULL) && reply.status >= 200 && reply.status < 300;
   char *type = http_header(&reply, "Content-Type"),
        *policy = http_header(&reply, "Cross-Origin-Resource-Policy");
-  int same = zx_same_value(url_part(r, document_url(r, doc), "origin"), url_part(r, zx_utf8(r, url), "origin"));
+  int same = zx_same_value(url_part(r, document_url(r, doc), "origin"),
+                           url_part(r, zx_utf8(r, url), "origin"));
   if (!same && (doc->require_corp || policy) &&
       (!policy || strcasecmp(policy, "cross-origin"))) {
     ok = 0;

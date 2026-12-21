@@ -26,7 +26,7 @@
 #include "host_bindings.h"
 #include "runtime.h"
 #include "sha256.h"
-#include "json.h"
+#include "../../modules/json/host.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -394,11 +394,11 @@ static ZxValue parse_object(ZxRuntime *r, ZxValue input) {
   if (input.type != ZX_STRING) {
     return zx_void();
   }
-  ZxValue parsed = zx_json_parse(r, input, 1);
-  if (!zx_truth(object_field(r, parsed, "ok"))) {
+  ZiranJsonHostResult parsed = ziran_json_host_read(r, input);
+  if (parsed.error) {
     return zx_void();
   }
-  ZxValue object = object_field(r, parsed, "value");
+  ZxValue object = parsed.value;
   return object.type == ZX_OBJECT ? object : zx_void();
 }
 
@@ -1243,7 +1243,11 @@ static ZxValue discover_apps(ZxRuntime *r, ZxValue contract, long version) {
     ZxValue fields[] = {zx_utf8(r, found[i].name), zx_number(found[i].api)};
     values[i] = zx_object(r, keys, fields, 2);
   }
-  return zx_json_stringify(r, zx_array(r, values, count));
+  ZiranJsonHostResult encoded = ziran_json_host_write(r, zx_array(r, values, count));
+  if (encoded.error) {
+    zx_error("cannot encode installed application protocol: %s", encoded.error);
+  }
+  return encoded.value;
 }
 
 ZxValue zx_apps_service(ZxRuntime *r, ZxValue name, ZxValue request) {
@@ -1311,7 +1315,11 @@ ZxValue zx_apps_service(ZxRuntime *r, ZxValue name, ZxValue request) {
   }
   ZxValue keys[] = {zx_utf8(r, "state"), zx_utf8(r, "reply")};
   ZxValue fields[] = {zx_utf8(r, "done"), result};
-  return zx_json_stringify(r, zx_object(r, keys, fields, 2));
+  ZiranJsonHostResult encoded = ziran_json_host_write(r, zx_object(r, keys, fields, 2));
+  if (encoded.error) {
+    zx_error("cannot encode installed application protocol: %s", encoded.error);
+  }
+  return encoded.value;
 }
 
 void zx_apps_dispose(ZxRuntime *r) {

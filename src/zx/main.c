@@ -2,7 +2,7 @@
 #define _GNU_SOURCE
 #endif
 #include "launch.h"
-#include "json.h"
+#include "../../modules/json/host.h"
 #include <stdlib.h>
 #include <string.h>
 #if defined(ZIRAN_POSIX_RUNNER) || defined(_WIN32)
@@ -138,7 +138,11 @@ void zx_view_prepare(ZxRuntime *);
 
 static void print_json(ZxRuntime *runtime, ZxValue value) {
   if (value.type != ZX_VOID) {
-    char *text = zx_to_utf8(runtime, zx_json_stringify(runtime, value));
+    ZiranJsonHostResult result = ziran_json_host_write(runtime, value);
+    if (result.error) {
+      zx_error("cannot encode export result as JSON data: %s", result.error);
+    }
+    char *text = zx_to_utf8(runtime, result.value);
     puts(text);
     free(text);
   }
@@ -315,8 +319,11 @@ int main(int argc, char **argv) {
     ZIRAN_PREPARE_SERVICES(&runtime, NULL);
 #endif
     if (name) {
-      ZxValue args = zx_json_parse(&runtime, zx_utf8(&runtime, arguments), 0);
-      zx_launch_call(&runtime, zx_utf8(&runtime, name), args);
+      ZiranJsonHostResult args = ziran_json_host_read(&runtime, zx_utf8(&runtime, arguments));
+      if (args.error) {
+        zx_error("invalid export argument JSON at %zu: %s", args.offset, args.error);
+      }
+      zx_launch_call(&runtime, zx_utf8(&runtime, name), args.value);
     } else {
       zx_start(&runtime);
     }

@@ -1,7 +1,7 @@
 #include "../../ui/text_layout.h"
 #include "internal.h"
 #include "../styles.h"
-#include "../json.h"
+#include "../../../modules/json/host.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdarg.h>
@@ -235,8 +235,12 @@ static void site_open(ZxRuntime *r) {
   if (strcmp(index->mime, "application/vnd.ziran.site+json")) {
     return;
   }
-  ZxValue manifest =
-      zx_json_parse(r, zx_utf8_bytes(r, (const char *)index->bytes, index->length), 0);
+  ZiranJsonHostResult parsed = ziran_json_host_read(
+      r, zx_utf8_bytes(r, (const char *)index->bytes, index->length));
+  if (parsed.error) {
+    zx_error("invalid site JSON at %zu: %s", parsed.offset, parsed.error);
+  }
+  ZxValue manifest = parsed.value;
   ZxRoots roots = {r->roots, &manifest, 1};
   r->roots = &roots;
   ZxValue files = zx_get(r, manifest, zx_utf8(r, "files"));

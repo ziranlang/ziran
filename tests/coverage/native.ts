@@ -20,9 +20,9 @@ export function nativeCompiler(
 function prepareNativeSources(root: string, directory: string) {
   const makefile = fs.readFileSync(path.join(root, "Makefile"), "utf8");
   const core = [
-    ...makefile.matchAll(/^ZX_(?:CORE|POSIX_HOST)\s*(?::=|\+=)\s*(.+)$/gm)
+    ...makefile.matchAll(/^ZX_(?:CORE|POSIX_HOST|JSON_HOST)\s*(?::=|\+=)\s*(.+)$/gm)
   ].flatMap((match) => match[1].trim().split(/\s+/));
-  if (!core.length || core.some((file) => !/^src\/[\w/]+\.c$/.test(file))) {
+  if (!core.length || core.some((file) => !/^(?:src|modules)\/[\w/]+\.c$/.test(file))) {
     throw Error("Cannot resolve native ZX runtime sources");
   }
   // One frozen runtime can have multiple service registrations. Snapshot the
@@ -47,7 +47,7 @@ export function freezeNativeRuntime(
   const { cc, flags } = nativeFlags(includeDirectory);
   flags.push(...extraFlags);
   const sources = prepareNativeSources(root, directory);
-  const units = [...sources, ...extraSources].map((file, index) => {
+  const units = [...new Set([...sources, ...extraSources])].map((file, index) => {
     const output = path.join(directory, `runtime-${index}.i`);
     run(cc, [...flags, "-E", file, "-o", output]);
     return output;

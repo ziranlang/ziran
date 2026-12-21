@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""Compare the Lua base library with LuaJIT.
+
+The base family lives in modules/lua/base.c. This test runs one Lua program
+on the interpreter and on native AOT and compares every line with LuaJIT 2.1
+output recorded in lua_base_reference.txt: collectgarbage and gcinfo with
+LuaJIT's options and result types, select, unpack and tonumber edges, and
+assert and error. Positions are stripped; lua_env_differential.py covers
+them. Refresh the reference with `--refresh`, which runs the same program in
+stock LÖVE (LuaJIT) without a display. Normal runs never start LÖVE.
+"""
+
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from lua_programs import Program, build_all, check_output
+
+ROOT = Path(__file__).resolve().parents[2]
+REFERENCE = Path(__file__).with_name("lua_base_reference.txt")
+
+LUA = r'''
+local out = {}
+
+local function show(x)
+  if type(x) == "number" then
+    return string.format("%.17g", x)
+  end
+  if type(x) == "table" or type(x) == "function" or type(x) == "userdata"
+      or type(x) == "thread" then
+    return type(x)
+  end
+  return type(x) .. ":" .. tostring(x)
+end
+
+local function line(label, ok, ...)
+  if not ok then
+    local message = tostring((...)):gsub("^[^:]*:%d+: ", "")
+    out[#out + 1] = label .. " !! " .. message
+    return
+  end
+  local parts = {}
+  local n = select("#", ...)
+  for i = 1, n do
+    parts[i] = show((select(i, ...)))
+  end
+  out[#out + 1] = label .. " -> " .. n .. " " .. table.concat(parts, " ")
+end
+
+local function case(label, f)
+  line(label, pcall(f))
+end
+
+
+
+-- collectgarbage and gcinfo, with LuaJIT 2.1's result types
+case("gc-default", function() return collectgarbage() end)
+case("gc-collect", function() return collectgarbage("collect") end)
+case("gc-count", function() local c = collectgarbage("count") return type(c), c > 0 end)
+case("gc-step", function() return type(collectgarbage("step")) end)
+case("gc-stop", function() return collectgarbage("stop"), collectgarbage("isrunning") end)
+case("gc-restart", function() return collectgarbage("restart"), collectgarbage("isrunning") end)
+case("gc-setpause", function() return collectgarbage("setpause", 150), collectgarbage("setpause", 200) end)
+case("gc-setstepmul", function() return collectgarbage("setstepmul", 300), collectgarbage("setstepmul", 200) end)
+case("gc-invalid", function() local r = collectgarbage("bogus") return r end)
+case("gc-option-type", function() local r = collectgarbage(true) return r end)
+case("gc-value-type", function() local r = collectgarbage("setpause", "x") return r end)
+case("gcinfo", function() local n = gcinfo() return type(n), n == math.floor(n), n > 0 end)
+
+-- select, unpack and tonumber edges
+case("select-count", function() return select("#", 1, nil, 3, nil) end)
+case("select-negative", function() return select(-1, "a", "b", "c") end)
+case("select-zero", function() local r = select(0, "a") return r end)
+case("select-past", function() return select(5, "a") end)
+case("unpack-range", function() return unpack({1, 2, 3, 4}, 2, 3) end)
+case("unpack-empty", function() return select("#", unpack({}, 1, 0)) end)
+case("tonumber-hex", function() return tonumber("0x10"), tonumber("  12  "), tonumber("5e") end)
+case("tonumber-base", function() return tonumber("10", 2), tonumber("z", 36), tonumber("8", 8) end)
+case("tonumber-base-range", function() local r = tonumber("1", 1) return r end)
+
+-- assert and error
+case("assert-pass", function() return assert(1, "two", 3) end)
+case("assert-default", function() return assert(false) end)
+case("assert-message", function() return assert(nil, "boom") end)
+case("assert-number", function() return assert(false, 42) end)
+case("assert-none", function() local r = assert() return r end)
+case("error-level-0", function() error("plain", 0) end)
+case("error-number", function() error(7) end)
+case("pcall-error-nil", function() return pcall(error) end)
+
+for _, text in ipairs(out) do
+  print(text)
+end
+'''
+
+# Where LuaJIT 2.1 differs from Lua 5.1 and Ziran follows Lua 5.1, the exact
+# Lua 5.1 result for that row. None so far.
+LUA51 = {}
+
+CONF = r'''
+function love.conf(t)
+  t.window = false
+  for _, m in ipairs({"audio", "data", "event", "font", "graphics", "image", "joystick",
+                      "keyboard", "math", "mouse", "physics", "sound", "system", "thread",
+                      "timer", "touch", "video", "window"}) do
+    t.modules[m] = false
+  end
+end
+'''
+
+
+def refresh(work):
+    love = shutil.which("love")
+    if not love:
+        raise SystemExit("--refresh needs stock LÖVE (LuaJIT) on PATH")
+    game = work / "reference"
+    game.mkdir()
+    (game / "conf.lua").write_text(CONF)
+    (game / "main.lua").write_text(LUA + "\nprint(jit.version)\nos.exit(0)\n")
+    files = work / "files"
+    files.mkdir()
+    env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
+    text = subprocess.check_output([love, game], text=True, env={**env, "LC_ALL": "C"},
+                                   cwd=files, timeout=60, stdin=subprocess.DEVNULL)
+    lines = text.splitlines()
+    if not lines or not lines[-1].startswith("LuaJIT 2.1"):
+        raise SystemExit(f"reference did not run under LuaJIT 2.1: {lines[-1:]!r}")
+    REFERENCE.write_text("\n".join(lines[:-1]) + "\n")
+    print(f"Recorded {len(lines) - 1} LuaJIT lines from {lines[-1]} in {REFERENCE}")
+
+
+def tools():
+    build = Path(os.environ.get("BUILD_DIR", ROOT / "build"))
+    compiler, runner = build / "ziran-compile", build / "ziran-run"
+    for path in (compiler, runner):
+        if not path.exists():
+            raise SystemExit(f"missing {path}; build it or set BUILD_DIR")
+    return compiler, runner
+
+
+def compare(expected, actual, label):
+    want, got = expected.splitlines(), actual.splitlines()
+    failures = 0
+    for w, g in zip(want, got):
+        if w != g:
+            print(f"{label}: expected {w!r}\n{' ' * len(label)}  ZX       {g!r}", file=sys.stderr)
+            failures += 1
+    if len(want) != len(got):
+        print(f"{label}: {len(want)} expected lines, {len(got)} lines", file=sys.stderr)
+        failures += 1
+    return failures
+
+
+def main():
+    with tempfile.TemporaryDirectory() as directory:
+        work = Path(directory)
+        if "--refresh" in sys.argv[1:]:
+            refresh(work)
+            return
+        compiler, runner = tools()
+        env = dict(os.environ, TMPDIR=directory, ZIRAN_ROOT=str(ROOT), LC_ALL="C")
+        (work / "base.lua").write_text(LUA)
+        recorded = REFERENCE.read_text().splitlines()
+        stale = set(LUA51) - {text.split(" ", 1)[0] for text in recorded}
+        if stale:
+            raise SystemExit(f"LUA51 entries without a reference row: {sorted(stale)}")
+        expected = "\n".join(LUA51.get(text.split(" ", 1)[0], text) for text in recorded) + "\n"
+        program = Program("lua-base", work / "base.lua", work)
+        build_all(compiler, env, [program])
+        failures = 0
+        for label, command in (("interpreter", [runner, program.image]),
+                               ("native", [program.native])):
+            files = work / f"files-{label}"
+            files.mkdir()
+            actual = check_output(program, command, text=True, env=env, cwd=files, timeout=60,
+                                  stdin=subprocess.DEVNULL)
+            failures += compare(expected, actual, label)
+        if failures:
+            raise SystemExit(f"FAIL: {failures} Lua base differences")
+    cases = len(expected.splitlines())
+    print(f"PASS Lua base: {cases - len(LUA51)} LuaJIT and {len(LUA51)} Lua 5.1 cases "
+          "on interpreter and native")
+
+
+if __name__ == "__main__":
+    main()

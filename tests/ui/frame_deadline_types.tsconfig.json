@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "skipLibCheck": false
+  },
+  "files": ["../../types/ziran-core.d.ts", "frame_deadline_types.tsx"],
+  "include": [],
+  "exclude": []
+}

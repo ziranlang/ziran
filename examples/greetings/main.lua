@@ -1,0 +1,5 @@
+local functions = require("functions")
+print(functions.twice(2.5))
+print(functions.greet("世界"))
+print(functions.describe("Ziran", 3))
+print(5 / 2)

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add a remote headless-runner proof with recursive ELF dependency receipts,
+  same-image output comparison and automatic cleanup. Reject hosts with display
+  or input libraries before transferring runtime artifacts.
+
 - Add streaming SHA-256 examples in all six frontends, adopt Mesh local/revocation, PDF and desktop activity examples, and retire removed Mesh APIs from the example reports.
 
 - Exclude the build collector's own tracked journal from its source fingerprint

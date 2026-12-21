@@ -61,11 +61,16 @@ with advancing timestamps, one queued tick at a time, foreground restoration,
 hiding again, explicit session end, stale callbacks and runtime detach. This
 guards the existing background-session contract; it does not measure Android
 service policy, wake locks, actual breathing progress or audible device output.
+Its cancellation cases occur before runtime dispatch. The independent
+[background race regression](../../android/background-races.md) covers already
+dispatched commands and verifies the scheduling fix for gaps in that original
+contract test, with a pinned pre-fix failure mode.
 
-Source audit of other wakeups, with shared Android files left read-only:
+Other sources of wakeups include the following.
 
-- `ZxActivity.RuntimeFrames` cancels hidden window frames; its scheduler refuses
-  hidden work. Requested background playback has a separate 50 ms tick.
+- `ZxActivity.RuntimeFrames` stops scheduling frames for hidden windows.
+  Requested background playback honors explicit nearer deadlines, retains a
+  50 ms interval for unknown work and sleeps when no work remains.
 - `CheckedRuntime` starts 250 ms provider polling after an actual operation
   and repeats only while the exported `ServiceFrame` returns boolean true.
   Guest exports and requested operations were not measured here.

@@ -14,6 +14,7 @@ unsigned long zx_ui_update_count(void);
 /* -1 stops scheduling, 0 requests the next display frame, positive values
  * are the delay in milliseconds for unchanged polling callbacks. */
 int zx_ui_frame_delay(int unchanged);
+int zx_ui_frame_deadline_delay(void);
 
 /* An image-only update leaves layout, focus and accessibility nodes intact. */
 enum { ZX_UI_UNCHANGED, ZX_UI_CHANGED, ZX_UI_PIXELS };

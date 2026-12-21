@@ -154,6 +154,7 @@ public class ZxActivity extends ResultActivity {
         return CheckedRuntime.call(() -> runtimeFrame(time));
     }
     private native int runtimeFrameDelay(int unchanged);
+    private native int runtimeFrameDeadline();
 
     private int advanceFrame(double time) {
         boolean tracing = Build.VERSION.SDK_INT < 29 || Trace.isEnabled();
@@ -448,8 +449,8 @@ public class ZxActivity extends ResultActivity {
     private volatile boolean pictureVisible, playbackEnabled;
     private boolean stopped, resumed, openingOwnScreen, watchingRecents;
     private final Handler playbackHandler = new Handler(Looper.getMainLooper());
-    private final Runnable playbackFrame = this::dispatchPlaybackFrame;
-    private boolean playbackFrameQueued, playbackVisibilityRequested;
+    private final ZxPlaybackFrames playbackFrames = createPlaybackFrames();
+    private boolean playbackVisibilityRequested;
     private int playbackVisibility = -1;
     private final BroadcastReceiver recentsReceiver = new BroadcastReceiver() {
         @Override
@@ -862,6 +863,9 @@ public class ZxActivity extends ResultActivity {
         }
         playbackEnabled = enabled && accepted;
         updatePlaybackFrame();
+        if (playbackEnabled) {
+            dispatchPlaybackFrame();
+        }
         return accepted;
     }
 
@@ -889,26 +893,37 @@ public class ZxActivity extends ResultActivity {
     }
 
     private void updatePlaybackFrame() {
-        boolean needed = started && stopped && playbackEnabled;
-        if (needed != playbackFrameQueued) {
-            playbackFrameQueued = needed;
-            if (needed) {
-                playbackHandler.postDelayed(playbackFrame, 50);
-            } else {
-                playbackHandler.removeCallbacks(playbackFrame);
-            }
-        }
+        playbackFrames.update(started && stopped && playbackEnabled);
     }
 
     private void dispatchPlaybackFrame() {
-        playbackFrameQueued = false;
-        if (started && stopped && playbackEnabled) {
-            double time = SystemClock.uptimeMillis();
-            CheckedRuntime.post(() -> {
+        playbackFrames.wake();
+    }
+
+    private ZxPlaybackFrames createPlaybackFrames() {
+        return new ZxPlaybackFrames(new ZxPlaybackFrames.Host() {
+            public long now() {
+                return SystemClock.uptimeMillis();
+            }
+            public void postRuntime(Runnable command) {
+                CheckedRuntime.post(command);
+            }
+            public void postUi(Runnable command) {
+                runOnUiThread(command);
+            }
+            public void postAtTime(Runnable command, long time) {
+                playbackHandler.postAtTime(command, time);
+            }
+            public void remove(Runnable command) {
+                playbackHandler.removeCallbacks(command);
+            }
+            public void frame(long time) {
                 advanceFrame(time);
-                runOnUiThread(this::updatePlaybackFrame);
-            });
-        }
+            }
+            public int deadline() {
+                return runtimeFrameDeadline();
+            }
+        });
     }
 
     private void discardTasks(SparseArray<FutureTask<Raster>> tasks) {
@@ -1092,6 +1107,9 @@ public class ZxActivity extends ResultActivity {
     // A service wake asks for a poll, without invalidating an unchanged scene.
     public void scheduleServiceFrame() {
         view.frames.wake();
+        if (playbackEnabled) {
+            runOnUiThread(this::dispatchPlaybackFrame);
+        }
     }
 
     public void requestFrame() {
@@ -2491,7 +2509,7 @@ public class ZxActivity extends ResultActivity {
                     loop = new Handler(Looper.myLooper());
                 }
                 pending = true;
-                delayed = delay > 0 && !playbackEnabled && !pictureVisible;
+                delayed = delay > 0;
                 if (delayed)
                     clock.postFrameCallbackDelayed(this, delay);
                 else if (overran)
@@ -2524,7 +2542,11 @@ public class ZxActivity extends ResultActivity {
                     unchanged = 0;
                 else if (unchanged < Integer.MAX_VALUE)
                     unchanged++;
-                int delay = runtimeFrameDelay(unchanged);
+                // Visible playback may wait only on proved runtime deadlines,
+                // never on the ordinary unchanged-frame polling heuristic.
+                int delay = playbackEnabled || pictureVisible
+                    ? runtimeFrameDeadline()
+                    : runtimeFrameDelay(unchanged);
                 if (background != -1 || layout) {
                     String[] input = layout ? runtimeInput() : null;
                     int revision = textRevision;

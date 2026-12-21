@@ -134,8 +134,10 @@ static int can_keep_scene(void) {
 }
 
 static void update_frame(double time, enum Refresh refresh) {
-  // Never lay out an older tree over a live native edit.
-  if (zx_ui.editor_refresh_at) {
+  // Retained updates may lay out another subtree while the native editor
+  // keeps its draft. Structural changes and the due deadline reconcile it.
+  if (zx_ui.editor_refresh_at &&
+      (refresh != LAYOUT || zx_frame_clock() >= zx_ui.editor_refresh_at)) {
     zx_ui.editor_refresh_at = 0;
     zx_ui.reveal_focus = 1;
     refresh = REBUILD;

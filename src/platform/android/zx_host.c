@@ -1018,6 +1018,14 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_runtimeFrameDelay(JNIEnv *e
   return wake_pending ? 0 : zx_ui_frame_delay(unchanged);
 }
 
+JNIEXPORT jint JNICALL
+Java_com_ziran_app_ZxActivity_runtimeFrameDeadline(JNIEnv *env, jobject self) {
+  assert_runtime_owner();
+  (void)self;
+  jni = env;
+  return wake_pending ? 0 : zx_ui_frame_deadline_delay();
+}
+
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeTap(JNIEnv *env,
                                                                 jobject self, jint x,
                                                                 jint y,

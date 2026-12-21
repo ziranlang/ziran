@@ -21,7 +21,7 @@ void zx_frames_add_transition(ZxUiFrames *frames, int node, int event,
     frames->items = items;
     frames->capacity = capacity;
   }
-  frames->items[frames->count++] = (ZxUiFrame){node, event, transition_types};
+  frames->items[frames->count++] = (ZxUiFrame){node, event, transition_types, 0};
 }
 
 void zx_frames_add(ZxUiFrames *frames, int node, int event) {
@@ -35,6 +35,24 @@ int zx_frames_pending(const ZxUiFrames *frames, const Bundle *b) {
     }
   }
   return 0;
+}
+
+int zx_frames_delay(const ZxUiFrames *frames, const Bundle *b, double time,
+                    int unknown) {
+  int delay = -1;
+  for (size_t i = 0; i < frames->count; i++) {
+    const ZxUiFrame *frame = &frames->items[i];
+    if (!ui_node_rendered(b, frame->node)) {
+      continue;
+    }
+    double remaining =
+        frame->next_at > 0 ? fmax(0, ceil(frame->next_at - time)) : unknown;
+    int next = remaining > 2147483647 ? 2147483647 : (int)remaining;
+    if (delay < 0 || next < delay) {
+      delay = next;
+    }
+  }
+  return delay;
 }
 
 /* Paint-only translations leave the layout, clipping and input boxes in place.
@@ -150,7 +168,7 @@ int zx_frames_call_with_types(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r,
   /* Guest callbacks can replace the tree. Snapshot and root their values on
      the reusable VM stack before making the first call. */
   ZxScratch scratch;
-  ZxValue *callbacks = zx_scratch_begin(r, &scratch, 2 + 4 * frames->count);
+  ZxValue *callbacks = zx_scratch_begin(r, &scratch, 2 + 5 * frames->count);
   callbacks[0] = events;
   callbacks[1] = zx_void();
   size_t count = 2;
@@ -163,17 +181,36 @@ int zx_frames_call_with_types(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r,
       callbacks[count++] = tslot != EVENT_ENTRY && (size_t)tslot < events.heap->length
                                ? events.heap->items[tslot]
                                : zx_void();
+      callbacks[count++] = zx_number((double)i);
     }
   }
   scratch.roots.count = count;
   /* Every callback observes the same mounted snapshot. Refresh bindings only
    * after all callbacks have published this frame's signal changes. */
-  for (size_t i = 2; i < count; i += 4) {
+  for (size_t i = 2; i < count; i += 5) {
     callbacks[i + 2] = zx_event_call(r, callbacks[i], zx_number(time));
+  }
+  /* Deadlines belong to this mounted callback, never to a replacement tree.
+   * Missing metadata cancels the old promise and keeps display cadence. */
+  for (size_t i = 2; i < count; i += 5) {
+    ZxValue result = callbacks[i + 2];
+    ZxValue next =
+        result.type == ZX_OBJECT ? zx_ui_get(result, "nextFrame") : zx_void();
+    if (next.type != ZX_VOID &&
+        (next.type != ZX_NUMBER || !isfinite(next.number) || next.number < 0)) {
+      zx_error("nextFrame requires a finite nonnegative monotonic timestamp");
+    }
+    if (events.heap == zx_ui.events.heap) {
+      size_t j = (size_t)callbacks[i + 4].number;
+      if (j < frames->count && frames->items[j].node == (int)callbacks[i + 1].number &&
+          events.heap->items[frames->items[j].event].heap == callbacks[i].heap) {
+        frames->items[j].next_at = next.type == ZX_NUMBER ? next.number : 0;
+      }
+    }
   }
   int changed = ZX_FRAME_IDLE;
   /* An ordinary request wins before any retained updates are attempted. */
-  for (size_t i = 2; i < count; i += 4) {
+  for (size_t i = 2; i < count; i += 5) {
     ZxValue result = callbacks[i + 2];
     if (result.type != ZX_OBJECT && !(result.type == ZX_BOOLEAN && !result.number)) {
       changed = ZX_FRAME_REBUILD;
@@ -182,9 +219,13 @@ int zx_frames_call_with_types(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r,
       }
     }
   }
-  for (size_t i = 2; i < count; i += 4) {
+  for (size_t i = 2; i < count; i += 5) {
     ZxValue result = callbacks[i + 2];
     if (changed == ZX_FRAME_REBUILD || (result.type == ZX_BOOLEAN && !result.number)) {
+      continue;
+    }
+    if (result.type == ZX_OBJECT && result.heap->length == 1 &&
+        zx_ui_get(result, "nextFrame").type == ZX_NUMBER) {
       continue;
     }
     int mode = ZX_FRAME_REBUILD;
@@ -195,7 +236,7 @@ int zx_frames_call_with_types(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r,
       if (binding.type == ZX_BOOLEAN && binding.number) {
         for (int ancestor = b->node[index].parent; ancestor >= 0 && !covered;
              ancestor = b->node[ancestor].parent) {
-          for (size_t j = 2; j < count; j += 4) {
+          for (size_t j = 2; j < count; j += 5) {
             if ((int)callbacks[j + 1].number == ancestor &&
                 callbacks[j + 2].type == ZX_OBJECT) {
               ZxValue parent_binding = zx_ui_get(callbacks[j + 2], "bindings");
@@ -236,6 +277,17 @@ int zx_frames_call_with_types(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r,
   }
   if (types_out) {
     *types_out = callbacks[1];
+  }
+  /* Retained bindings can replace a callback without replacing the events
+   * array. A different callback has not made the old callback's promise. */
+  if (events.heap == zx_ui.events.heap) {
+    for (size_t i = 2; i < count; i += 5) {
+      size_t j = (size_t)callbacks[i + 4].number;
+      if (j < frames->count && frames->items[j].node == (int)callbacks[i + 1].number &&
+          events.heap->items[frames->items[j].event].heap != callbacks[i].heap) {
+        frames->items[j].next_at = 0;
+      }
+    }
   }
   zx_scratch_end(r, &scratch);
   return changed;

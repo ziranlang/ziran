@@ -6,6 +6,11 @@
   debug hooks and Lua tracing. Compatibility support belongs in ziran/lua.
   Missing native bindings report CompatibilityModuleUnavailable.
 
+- Rebuild an ordinary changed frame once. Run a second pass for transition
+  callbacks or queued updates. Keep pending editor text and selection intact
+  while a floating player updates. Use explicit frame deadlines on Android
+  and discard queued background frames after End, restart or foregrounding.
+
 - Keep display compiler flags scoped to view providers so headless data builds
   do not query Xft, Pango or Cairo. Add a headless build and link evidence gate.
 

@@ -321,7 +321,7 @@ static int ui_work_pending(void) {
   return zx_ui_motion_pending();
 }
 
-int zx_ui_frame_delay(int unchanged) {
+static int frame_delay(int unchanged, int proved) {
   if (!zx_ui.bundle) {
     return -1;
   }
@@ -330,9 +330,8 @@ int zx_ui_frame_delay(int unchanged) {
   if (zx_ui.page.snapping || ui_work_pending() || zx_ui.refresh_pending) {
     return 0;
   }
-  int delay = zx_frames_pending(&zx_ui.frames, zx_ui.bundle)
-                  ? (unchanged > QUIET_FRAMES ? QUIET_INTERVAL : 0)
-                  : -1;
+  int unknown = !proved && unchanged > QUIET_FRAMES ? QUIET_INTERVAL : 0;
+  int delay = zx_frames_delay(&zx_ui.frames, zx_ui.bundle, zx_frame_clock(), unknown);
   if (zx_ui.editor_refresh_at) {
     int remaining = (int)fmax(0, ceil(zx_ui.editor_refresh_at - zx_frame_clock()));
     if (delay < 0 || remaining < delay) {
@@ -344,6 +343,14 @@ int zx_ui_frame_delay(int unchanged) {
 #else
   return delay;
 #endif
+}
+
+int zx_ui_frame_delay(int unchanged) {
+  return frame_delay(unchanged, 0);
+}
+
+int zx_ui_frame_deadline_delay(void) {
+  return frame_delay(0, 1);
 }
 
 int zx_ui_frame(double time) {
@@ -375,10 +382,13 @@ int zx_ui_frame(double time) {
   if (changed == ZX_FRAME_REBUILD ||
       (zx_ui.editor_refresh_at && zx_frame_clock() >= zx_ui.editor_refresh_at)) {
     zx_ui_update_frame(time, 1);
-    zx_ui_view_transition_end(types);
-    /* The transition consumed its frame; work queued by onUpdate still needs
-     * a refresh to schedule the frame that applies it. */
-    zx_ui_update();
+    /* Only transition handlers or work queued during reconciliation need a
+     * second tree. Ordinary frame updates have already been published. */
+    int transition = zx_ui_view_transition_end(types);
+    if (transition || zx_ui.refresh_pending) {
+      zx_ui.refresh_pending = 0;
+      zx_ui_update();
+    }
     zx_ui.runtime->roots = types_root.parent;
     return ZX_UI_CHANGED;
   }

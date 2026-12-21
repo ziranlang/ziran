@@ -31,6 +31,7 @@ static void prune(const App *);
 static int prepare_page(void);
 static AppImage pending[MAX_IMAGE];
 static int pending_count;
+static unsigned scene_count;
 
 static int measure(const AppImage *, int *, int *);
 
@@ -340,6 +341,10 @@ static void drop(Image *image) {
 }
 
 static void prune(const App *app) {
+  /* platform_redraw starts each scene here, before capturing visible images. */
+  if (scene_count < 2) {
+    scene_count++;
+  }
   pending_count = 0;
   if (!app->pan) {
     // Keep recently drawn packaged pages decoded. Leaving a paged view for
@@ -654,7 +659,9 @@ static Image *load(const AppImage *source) {
   if (image) {
     return image;
   }
-  if (asynchronous(source)) {
+  /* The first captured scene must already contain its visible artwork.
+   * Later scenes keep decoding new packaged images on the worker queue. */
+  if (scene_count > 1 && asynchronous(source)) {
     decode_later(source);
     return NULL;
   }
@@ -779,6 +786,7 @@ void x11_images_close(void) {
   memset(metadata, 0, sizeof metadata);
   metadata_next = 0;
   pending_count = 0;
+  scene_count = 0;
   while (images) {
     Image *next = images->next;
     drop(images);

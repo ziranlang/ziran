@@ -2,7 +2,11 @@
 
 ## [Unreleased]
 
-- Use the shared compact block and exact-text ZX01 contract in the compiler,
+- Rebuild all four live app images with the ZX01 format and record exact
+  production byte accounting. Save 32-pair real Uxn/ZX01 program comparisons
+  and eager/resident loader timings with raw samples and input hashes.
+
+- Use the shared block and exact-text ZX01 contract in the compiler,
   runtime and browser reader. Check metadata boundaries across all consumers
   and reject obsolete feature masks. Bound inspector value storage for
   byte-sized block parameters.
@@ -11,7 +15,7 @@
   public comparison and print editions, without superseded design studies.
 - Keep the Android keyboard connected when Enter or Backspace splits or joins
   paragraphs, so a held Backspace removes every new line and typing stays smooth.
-- Emit and read compact ZX01 instructions throughout the compiler, runtime
+- Emit and read ZX01 instructions throughout the compiler, runtime
   and web host. Keep diagrams and examples tied to inspected image bytes;
   reject superseded images and invalidate web hosts when linked headers change.
 - Link the Lua bit library from the Lua module only where programs can use it.

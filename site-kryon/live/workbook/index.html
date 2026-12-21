@@ -26,10 +26,10 @@
   <meta name="twitter:image" content="https://kryonlabs.com/live/workbook/preview.jpg">
   <meta name="twitter:image:alt" content="Kryon Workbook and the Kryon dragon with a spreadsheet and bar chart">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Kryon Workbook","applicationCategory":"BusinessApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript and WebAssembly","isAccessibleForFree":true,"headline":"Kryon Workbook – Online Spreadsheet Editor","url":"https://kryonlabs.com/live/workbook/","description":"Open ODS, CSV and Gnumeric files in your browser with Kryon Workbook. Use formulas, format cells, organize sheet tabs and save your work locally.","image":"https://kryonlabs.com/live/workbook/preview.jpg","inLanguage":"en"}</script>
-  <link rel="preload" as="fetch" crossorigin href="./index-web.zx" integrity="sha256-vx93EmqEDOxMcU2vcZf4jXZ+0W+Pa2FHqXSZCb5jto0=">
+  <link rel="preload" as="fetch" crossorigin href="./index-web.zx" integrity="sha256-/7Mysxd9rcdOkKU/OJM3XEwJ8/IxNXvaYaBfwNrODmA=">
   <link rel="modulepreload" href="./index-native-module.mjs">
   <link rel="preload" as="fetch" crossorigin href="./index.wasm">
-  <link rel="modulepreload" href="./index.js?v=b3afaa1386db7d6e">
+  <link rel="modulepreload" href="./index.js?v=39b65f3ad7878488">
   <style>
     body { margin: 0; font: 16px sans-serif; color: white; background: #202020; }
     p { margin: 8px 0; }
@@ -109,7 +109,7 @@
     new MutationObserver(() => {
       if (document.title === windowTitle) document.title = pageTitle;
     }).observe(document.querySelector("title"), { childList: true });
-    import("./index.js?v=b3afaa1386db7d6e").catch((error) => {
+    import("./index.js?v=39b65f3ad7878488").catch((error) => {
       loading.textContent = app + " couldn’t start. Reload to try again.";
       console.error(error);
     });

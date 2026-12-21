@@ -1,4 +1,4 @@
-"""Measure shipped compact ZX01 images through the production inspector."""
+"""Measure shipped ZX01 images through the production inspector."""
 
 import argparse
 import gzip
@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import struct
+import subprocess
 import sys
 import zlib
 
@@ -14,6 +15,10 @@ REPORT = ROOT / 'tests/benchmarks/suites/zx01-production.json'
 EXAMPLES = ('spec/zx-spec/examples/library.zx', 'site/assets/hello.zx', 'site/assets/guest.zx')
 APPS = ('explorer', 'kanban', 'terminal', 'workbook')
 FUNCTION_FIELDS = 20  # module, name, signature, captures and block count
+
+
+def uleb_size(value):
+    return max(1, (value.bit_length() + 6) // 7)
 
 # The SDK wire suite owns the span check: function and instruction records
 # must tile the bytes exactly, with only zero block padding between them.
@@ -24,8 +29,8 @@ from wire_framing import inspect_graph  # noqa: E402
 def measure(compiler, path):
     data = path.read_bytes()
     magic, revision, size, features = struct.unpack_from('<4sIII', data)
-    if magic != b'ZX01' or revision not in (1, 2) or size != len(data) or features != 1:
-        raise ValueError(f'{path}: not a current compact ZX01 image')
+    if magic != b'ZX01' or revision not in (1, 2) or size != len(data) or features != 7:
+        raise ValueError(f'{path}: not a current ZX01 image')
     graph = inspect_graph(compiler, path)
     counts = dict(bytes=len(data), gzip_9=len(gzip.compress(data, 9, mtime=0)),
                   functions=len(graph['functions']), function_bytes=0, length_words=0,
@@ -38,8 +43,10 @@ def measure(compiler, path):
         counts['length_words'] += 4
         counts['function_fields'] += FUNCTION_FIELDS
         for block in function['blocks']:
-            # Parameter count, parameter types and instruction count stay u32.
-            counts['block_fields'] += 8 + 4 * len(block['parameters'])
+            # Feature 7: canonical ULEB32 counts and one byte per register type.
+            counts['block_fields'] += (uleb_size(len(block['parameters'])) +
+                                       len(block['parameters']) +
+                                       uleb_size(len(block['instructions'])))
             end = None
             for item in block['instructions']:
                 at, span = item['offset'], item['size']
@@ -98,13 +105,19 @@ def main():
         'examples': [ROOT / name for name in EXAMPLES],
         'applications': [ROOT / f'site-kryon/live/{app}/index-web.zx' for app in APPS],
     }
-    result = {'zlib': zlib.ZLIB_RUNTIME_VERSION}
+    result = {'zlib': zlib.ZLIB_RUNTIME_VERSION,
+              'sdk': subprocess.check_output(['git', '-C', ROOT, 'rev-parse', 'HEAD'], text=True).strip(),
+              'repositories': {name: subprocess.check_output(
+                  ['git', '-C', ROOT / name, 'rev-parse', 'HEAD'], text=True).strip()
+                  for name in ('src/compiler', 'zx-runtime', 'spec/zx-spec')},
+              'compiler_sha256': hashlib.sha256(compiler.read_bytes()).hexdigest()}
     result.update({name: group(compiler, paths) for name, paths in groups.items()})
     if args.json:
         print(json.dumps(result, indent=2))
         return
     saved = json.loads(REPORT.read_bytes())
-    for name, actual in result.items():
+    for name in ('zlib', *groups):
+        actual = result[name]
         if actual != saved[name]:
             raise SystemExit(f'{name}: inputs or measured totals changed. Inspect --json output.')
     for name in groups:

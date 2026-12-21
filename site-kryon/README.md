@@ -54,5 +54,8 @@ exports a Gnumeric file or a CSV of the first sheet.
 ## Checks
 
 - `SITE_ORIGIN=https://kryonlabs.com python3 scripts/site_links.py site-kryon`
-- Headless Chromium pass over the homepage, guide and Modules at 320, 390 and 1440 pixels, opening
-  each live app.
+- `node site-kryon/design/check.mjs` checks each live image against the SDK's current ZX01
+  format and each live page against its build. It then opens the homepage, guide and Modules at
+  320, 390 and 1440 pixels and each live app at 390 and 1440 pixels in headless Chromium, with
+  requests limited to this folder. On the homepage it opens every app tab. Set `CHROMIUM` for a
+  nonstandard binary path.

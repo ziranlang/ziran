@@ -74,6 +74,7 @@ function run(executable: string, args: string[]) {
   return new Promise<string>((resolve, reject) => {
     const child = spawn(executable, args, {
       cwd: root,
+      env: { ...process.env, ZIRAN_ROOT: root },
       timeout,
       stdio: ["ignore", "ignore", "pipe"]
     });
@@ -147,7 +148,6 @@ function objectCache() {
 
 async function build(images: string[], directory: string, optimization: Optimization) {
   const started = performance.now();
-  const descriptor = registration("src/zx/lua/native.json", "Lua");
   // The io and os families reach the C library through the host natives.
   const host = registration("modules/host/native.json", "host");
   // The checked-in Makefile supplies the same core used by the production host.
@@ -158,8 +158,6 @@ async function build(images: string[], directory: string, optimization: Optimiza
   if (!core.length || core.some((source) => !/^src\/[\w/]+\.c$/.test(source))) {
     throw Error("cannot resolve the production native runtime sources");
   }
-  const provider = descriptor.native;
-  const luaSources: string[] = [...provider.sources, ...provider.load.sources];
   const cc = process.env.CC ?? "cc";
   const flags = [
     "-std=gnu11",
@@ -180,10 +178,9 @@ async function build(images: string[], directory: string, optimization: Optimiza
     fs.writeFileSync(
       main,
       '#include "zx/runtime.h"\n' +
-        `void ${descriptor.register}(ZxRuntime *, void *);\n` +
         `void ${host.register}(ZxRuntime *, void *);\n` +
         "static void coverage_prepare(ZxRuntime *r, void *platform) {\n" +
-        `  ${descriptor.register}(r, platform);\n  ${host.register}(r, platform);\n}\n` +
+        `  ${host.register}(r, platform);\n}\n` +
         "#define ZIRAN_PREPARE_SERVICES coverage_prepare\n" +
         '#include "zx/compiled_main.c"\n'
     );
@@ -204,12 +201,10 @@ async function build(images: string[], directory: string, optimization: Optimiza
       const combined = path.join(directory, `native-${index}-combined.o`);
       const entry = `coverage_entry_${index}`;
       try {
-        await run(path.join(root, "build/ziran-compile"), [
-          "emit-native",
-          images[index],
-          "-o",
-          ir
-        ]);
+        await run(
+          path.resolve(root, process.env.BUILD_DIR ?? "build", "ziran-compile"),
+          ["emit-native", images[index], "-o", ir]
+        );
         await run("clang", ["-c", "-O2", "-Wno-override-module", ir, "-o", program]);
         // Resolve host-to-image references before localizing all definitions
         // except the entry. Undefined references still resolve against the
@@ -256,7 +251,6 @@ async function build(images: string[], directory: string, optimization: Optimiza
           ...objects,
           ...core,
           "src/zx/execute.c",
-          ...luaSources.map((source) => path.resolve(root, "src/zx/lua", source)),
           "-Imodules/host",
           ...host.sources.map((source: string) =>
             path.resolve(root, "modules/host", source)

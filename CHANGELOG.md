@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Run Lua through explicit compatibility-module data and neutral frontend calls.
+  Check self-contained interpreter and native images without source files, and
+  keep coverage builds independent of the shared compiler output.
+
 - Leave the frontends' generated dependency files out of the reported compiler
   inputs, so package publishing accepts the toolchain again.
 

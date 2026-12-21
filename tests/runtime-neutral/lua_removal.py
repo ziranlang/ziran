@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Verify non-Lua execution and explicit rejection after runtime extraction."""
+"""Verify neutral execution and self-contained Lua compatibility images."""
 import argparse
+import json
 import os
 from pathlib import Path
 import re
@@ -10,9 +11,9 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def run(*args, ok=True):
+def run(*args, ok=True, root=ROOT):
     result = subprocess.run(list(map(str, args)), cwd=ROOT, text=True,
-                            env={**os.environ, "ZIRAN_ROOT": str(ROOT)},
+                            env={**os.environ, "ZIRAN_ROOT": str(root)},
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if ok and result.returncode:
         raise AssertionError(result.stdout + result.stderr)
@@ -40,15 +41,33 @@ def main():
         run(compiler, 'build', source, '--target', 'native', '-o', executable)
         run(executable)
         lua = folder / 'probe.lua'
-        lua.write_text('return 42\n')
-        result = run(compiler, 'encode', lua, '-o', image, ok=False)
+        lua.write_text('local function counter(n) return function(x) n = n + x; return n end end\n'
+                       'local f = counter(20)\n'
+                       'local values = {f(1), f(0)}\n'
+                       'local sum = 0; for _, n in ipairs(values) do sum = sum + n end\n'
+                       'print("lua-module", sum, ("zx"):upper())\n')
+        run(compiler, 'encode', lua, '-o', image)
+        details = json.loads(run(compiler, 'inspect', image, '--details').stdout)
+        modules = details['modules']
+        assert any(m['id'].endswith('/lua/lua.c') for m in modules), modules
+        assert all(not m['nativeBindings'] for m in modules), modules
+        lua_text = lua.read_text()
+        lua.unlink()
+        expected = 'lua-module\t42\tZX'
+        assert run(runner, image).stdout.strip() == expected
+        run(compiler, 'build', image, '--target', 'native', '-o', executable)
+        assert run(executable).stdout.strip() == expected
+        missing = folder / 'missing-sdk'
+        missing.mkdir()
+        lua.write_text(lua_text)
+        result = run(compiler, 'encode', lua, '-o', image, ok=False, root=missing)
         assert result.returncode and 'CompatibilityModuleUnavailable: Lua support lives in ziran/lua' in result.stderr, result.stderr
         source.write_text('#include <ziran_value.h>\n'
                           'static void zx_module_init(void) { zxv_export("missing", zxv_native("lua.open")); }\n')
         run(compiler, 'encode', source, '-o', image)
         result = run(runner, image, ok=False)
         assert result.returncode and 'CompatibilityModuleUnavailable: Lua support lives in ziran/lua' in result.stderr, result.stderr
-    print('PASS: non-Lua interpreter/native arithmetic, Lua source/image rejection, archive symbols')
+    print('PASS: non-Lua arithmetic, self-contained Lua interpreter/native image, missing-module and legacy-native rejection, Lua-free archive')
 
 
 if __name__ == '__main__':

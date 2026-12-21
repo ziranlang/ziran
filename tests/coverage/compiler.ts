@@ -5,10 +5,12 @@ import { spawnSync } from "node:child_process";
 import { decode, type ZxProgram } from "../../src/zx/format.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+export const compilerBuild = path.resolve(root, process.env.BUILD_DIR ?? "build");
 
 function run(args: string[], input?: Uint8Array): Buffer {
-  const result = spawnSync(path.join(root, "build/ziran-compile"), args, {
+  const result = spawnSync(path.join(compilerBuild, "ziran-compile"), args, {
     cwd: root,
+    env: { ...process.env, ZIRAN_ROOT: root },
     input,
     maxBuffer: 64 * 1024 * 1024
   });
@@ -22,10 +24,19 @@ function run(args: string[], input?: Uint8Array): Buffer {
 }
 
 export function buildCompiler() {
-  const result = spawnSync("make", ["-s", "build/ziran-compile"], {
-    cwd: root,
-    encoding: "utf8"
-  });
+  const result = spawnSync(
+    "make",
+    [
+      "-s",
+      "-j1",
+      `BUILD_DIR=${compilerBuild}`,
+      path.join(compilerBuild, "ziran-compile")
+    ],
+    {
+      cwd: root,
+      encoding: "utf8"
+    }
+  );
   if (result.error) {
     throw result.error;
   }

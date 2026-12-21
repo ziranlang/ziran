@@ -7,7 +7,7 @@ import { isDeepStrictEqual } from "node:util";
 import { once } from "node:events";
 import { Worker } from "node:worker_threads";
 import { buildSync } from "esbuild";
-import { compileImage, buildCompiler } from "./compiler.ts";
+import { compileImage, buildCompiler, compilerBuild } from "./compiler.ts";
 import { decode } from "../../src/zx/format.ts";
 import type { prepareNatives } from "../../src/platform/web/native.ts";
 import { Runtime } from "../../src/platform/web/runtime.ts";
@@ -623,7 +623,7 @@ async function html(): Promise<Result[]> {
     };
   });
   buildCompiler();
-  const compiler = path.join(root, "build/ziran-compile");
+  const compiler = path.join(compilerBuild, "ziran-compile");
   for (const { id, feature, input, expected } of htmlDocuments) {
     let pass = false;
     let detail = "";
@@ -898,7 +898,7 @@ async function webEnvironment(directory: string): Promise<WebEnvironment> {
   const image = path.join(directory, "web-bootstrap.zx");
   fs.writeFileSync(image, compileImage(source));
   requireCommand(
-    path.join(root, "build/ziran-compile"),
+    path.join(compilerBuild, "ziran-compile"),
     ["build", image, "--target", "web", "-o", output],
     root,
     600000

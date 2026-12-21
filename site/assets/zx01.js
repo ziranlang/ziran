@@ -238,122 +238,142 @@
     filter();
   }
   // A link per field keeps the whole annotated file readable without scripting.
-  const lab = document.querySelector(".zx-lab");
-  const fields = [...lab.querySelectorAll("li")];
-  const panel = lab.querySelector(".zx-step");
-  const [back, next] = panel.querySelectorAll("button");
-  const map = document.querySelector(".zx-map");
-  const stripes = [...map.querySelectorAll("[data-offset]")];
-  let current = 0;
-  function select(index) {
-    current = index;
-    const item = fields[index];
-    map.querySelector("[aria-current]")?.removeAttribute("aria-current");
-    map.querySelector(".is-selected")?.classList.remove("is-selected");
-    stripes[index].classList.add("is-selected");
-    stripes[index].closest("a").setAttribute("aria-current", "location");
-    for (const field of fields) {
-      field.querySelector("a").tabIndex = field === item ? 0 : -1;
-      field.querySelector("a").removeAttribute("aria-current");
+  const explorers = [];
+  for (const lab of document.querySelectorAll(".zx-lab")) {
+    const example = lab.closest("[data-example]");
+    const fields = [...lab.querySelectorAll("li")];
+    const panel = lab.querySelector(".zx-step");
+    const [back, next] = panel.querySelectorAll("button");
+    const map = example.querySelector(".zx-map");
+    const stripes = [...map.querySelectorAll("[data-offset]")];
+    let current = 0;
+    function select(index) {
+      current = index;
+      const item = fields[index];
+      map.querySelector("[aria-current]")?.removeAttribute("aria-current");
+      map.querySelector(".is-selected")?.classList.remove("is-selected");
+      stripes[index].classList.add("is-selected");
+      stripes[index].closest("a").setAttribute("aria-current", "location");
+      for (const field of fields) {
+        field.querySelector("a").tabIndex = field === item ? 0 : -1;
+        field.querySelector("a").removeAttribute("aria-current");
+      }
+      item.querySelector("a").setAttribute("aria-current", "step");
+      panel.querySelector("small").textContent =
+        `Step ${index + 1} of ${fields.length} · Byte ${item.dataset.offset}`;
+      panel.querySelector("h3").textContent = item
+        .querySelector("small")
+        .textContent.split(" · ")
+        .slice(1)
+        .join(" · ");
+      const bytes = item.querySelector("code").textContent.split(" ");
+      panel.querySelector(".zx-digits").replaceChildren(
+        ...bytes.map((byte) => {
+          const tile = document.createElement("code");
+          tile.textContent = byte;
+          const label = document.createElement("small");
+          const value = parseInt(byte, 16);
+          label.textContent = index === 0 ? String.fromCharCode(value) : String(value);
+          tile.append(label);
+          return tile;
+        })
+      );
+      panel.querySelector(".zx-key").textContent =
+        index === 0 ? "Hex above · letters below" : "Hex above · decimal bytes below";
+      panel.querySelector("p").textContent = item.querySelector("p").textContent;
+      panel
+        .querySelector(".zx-digits")
+        .setAttribute("aria-label", index === 0 ? "Hex to letters" : "Hex to decimal");
+      back.disabled = index === 0;
+      next.disabled = index === fields.length - 1;
+      const list = item.parentElement;
+      list.scrollTop = item.offsetTop - (list.clientHeight - item.clientHeight) / 2;
     }
-    item.querySelector("a").setAttribute("aria-current", "step");
-    panel.querySelector("small").textContent =
-      `Step ${index + 1} of ${fields.length} · Byte ${item.id.slice(5)}`;
-    panel.querySelector("h3").textContent = item
-      .querySelector("small")
-      .textContent.split(" · ")
-      .slice(1)
-      .join(" · ");
-    const bytes = item.querySelector("code").textContent.split(" ");
-    panel.querySelector(".zx-digits").replaceChildren(
-      ...bytes.map((byte) => {
-        const tile = document.createElement("code");
-        tile.textContent = byte;
-        const label = document.createElement("small");
-        const value = parseInt(byte, 16);
-        label.textContent = index === 0 ? String.fromCharCode(value) : String(value);
-        tile.append(label);
-        return tile;
-      })
-    );
-    panel.querySelector(".zx-key").textContent =
-      index === 0 ? "Hex above · letters below" : "Hex above · decimal bytes below";
-    panel.querySelector("p").textContent = item.querySelector("p").textContent;
-    panel
-      .querySelector(".zx-digits")
-      .setAttribute("aria-label", index === 0 ? "Hex to letters" : "Hex to decimal");
-    back.disabled = index === 0;
-    next.disabled = index === fields.length - 1;
-    const list = item.parentElement;
-    list.scrollTop = item.offsetTop - (list.clientHeight - item.clientHeight) / 2;
-  }
-  function move(index, focus) {
-    select(Math.max(0, Math.min(fields.length - 1, index)));
-    history.replaceState(null, "", "#" + fields[current].id);
-    if (focus) {
-      fields[current].querySelector("a").focus({ preventScroll: true });
+    function move(index, focus) {
+      select(Math.max(0, Math.min(fields.length - 1, index)));
+      history.replaceState(null, "", "#" + fields[current].id);
+      if (focus) {
+        fields[current].querySelector("a").focus({ preventScroll: true });
+      }
     }
-  }
-  // Keep the map and explanation together when exploring a group, including
-  // repeated activation of the current hash. Modified clicks remain real links.
-  map.addEventListener("click", (event) => {
-    const group = event.target.closest("a");
-    if (!group || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
-      return;
-    }
-    event.preventDefault();
-    const stripe =
-      event.target.closest("[data-offset]") || group.querySelector("[data-offset]");
-    move(stripes.indexOf(stripe), false);
-  });
-  map.addEventListener("keydown", (event) => {
-    if (event.altKey || event.ctrlKey || event.metaKey) {
-      return;
-    }
-    const positions = {
-      ArrowLeft: current - 1,
-      ArrowRight: current + 1,
-      Home: 0,
-      End: fields.length - 1
-    };
-    if (!Object.hasOwn(positions, event.key)) {
-      return;
-    }
-    event.preventDefault();
-    move(positions[event.key], false);
-    map.querySelector("[aria-current]").focus({ preventScroll: true });
-  });
-  back.onclick = () => move(current - 1, false);
-  next.onclick = () => move(current + 1, false);
-  fields.forEach((field, index) => {
-    field.querySelector("a").onclick = (event) => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey) {
+    // Keep the map and explanation together when exploring a group, including
+    // repeated activation of the current hash. Modified clicks remain real links.
+    map.addEventListener("click", (event) => {
+      const group = event.target.closest("a");
+      if (!group || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
         return;
       }
       event.preventDefault();
-      move(index, true);
-    };
-    field.onkeydown = (event) => {
-      const columns = fields.filter(
-        (entry) => entry.offsetTop === fields[0].offsetTop
-      ).length;
-      const to = {
-        Home: 0,
-        End: fields.length - 1,
-        ArrowLeft: index - 1,
-        ArrowRight: index + 1,
-        ArrowUp: index - columns,
-        ArrowDown: index + columns
-      };
-      if (event.key in to) {
-        event.preventDefault();
-        move(to[event.key], true);
+      const stripe =
+        event.target.closest("[data-offset]") || group.querySelector("[data-offset]");
+      move(stripes.indexOf(stripe), false);
+    });
+    map.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) {
+        return;
       }
-    };
+      const positions = {
+        ArrowLeft: current - 1,
+        ArrowRight: current + 1,
+        Home: 0,
+        End: fields.length - 1
+      };
+      if (!Object.hasOwn(positions, event.key)) {
+        return;
+      }
+      event.preventDefault();
+      move(positions[event.key], false);
+      map.querySelector("[aria-current]").focus({ preventScroll: true });
+    });
+    back.onclick = () => move(current - 1, false);
+    next.onclick = () => move(current + 1, false);
+    fields.forEach((field, index) => {
+      field.querySelector("a").onclick = (event) => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey) {
+          return;
+        }
+        event.preventDefault();
+        move(index, true);
+      };
+      field.onkeydown = (event) => {
+        const columns = fields.filter(
+          (entry) => entry.offsetTop === fields[0].offsetTop
+        ).length;
+        const to = {
+          Home: 0,
+          End: fields.length - 1,
+          ArrowLeft: index - 1,
+          ArrowRight: index + 1,
+          ArrowUp: index - columns,
+          ArrowDown: index + columns
+        };
+        if (event.key in to) {
+          event.preventDefault();
+          move(to[event.key], true);
+        }
+      };
+    });
+    panel.hidden = false;
+    lab.classList.add("is-ready");
+    select(0);
+    explorers.push({ example, fields, select, lab });
+  }
+  const chooser = document.getElementById("zx-example");
+  function chooseExample(id) {
+    chooser.value = id;
+    for (const view of explorers) {
+      view.example.hidden = view.example.id !== id;
+    }
+    document.querySelector('.zx-contents a[href="#walk"]').textContent = document
+      .getElementById(id)
+      .querySelector("h2").textContent;
+  }
+  chooser.parentElement.hidden = false;
+  chooser.addEventListener("change", () => {
+    chooseExample(chooser.value);
+    history.replaceState(null, "", "#" + chooser.value);
   });
-  panel.hidden = false;
-  lab.classList.add("is-ready");
-  select(0);
+  chooseExample(chooser.value);
 
   const index = document.querySelector(".zx-index");
   const search = index.querySelector("input");
@@ -626,8 +646,7 @@
   enableStorageChart();
   const studies = [
     [comparison.firstElementChild, "Machines"],
-    [document.getElementById("compare-real-apps"), "Real apps"],
-    [document.getElementById("compare-what-to-simplify-first"), "Design choices"]
+    [document.getElementById("compare-real-apps"), "Real apps"]
   ];
   const studyLinks = make("nav", "zx-study-links");
   studyLinks.setAttribute("aria-label", "Compare ZX01");
@@ -704,7 +723,12 @@
     if (topic) {
       topic.open = true;
     }
-    if (fields.includes(target)) {
+    const explorer = explorers.find((view) => view.example.contains(target));
+    if (explorer) {
+      chooseExample(explorer.example.id);
+    }
+    if (explorer?.fields.includes(target)) {
+      const { fields, select, lab } = explorer;
       select(fields.indexOf(target));
       target.querySelector("a").focus({ preventScroll: true });
       lab.scrollIntoView({ block: "center" });

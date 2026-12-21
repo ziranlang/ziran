@@ -1,4 +1,27 @@
 /* ZX01 specification page: layout, diagrams, byte view and instruction table. */
+.zx-example-picker {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-block: 1rem;
+}
+.zx-example-picker[hidden] {
+  display: none;
+}
+.zx-example-picker select {
+  font: inherit;
+  min-height: 48px;
+  max-width: 100%;
+  padding: 0.5rem;
+  color: var(--site-ink);
+  background: var(--site-surface);
+}
+.zx-example-map {
+  flex-wrap: wrap;
+}
+.zx-example-map a {
+  flex: 1 1 90px;
+}
 .zx01 {
   max-width: 1060px;
   margin: 0 auto;
@@ -2521,4 +2544,8 @@
   #compare .zx-storage :is(td, th) {
     padding-inline: 0.22em;
   }
+}
+
+.zx-map.zx-example-map a {
+  flex: 1 1 90px;
 }

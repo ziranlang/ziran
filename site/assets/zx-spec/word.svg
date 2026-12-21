@@ -3,8 +3,8 @@
 <g font-family="sans-serif" fill="#102a43">
 <text x="28" y="36" font-size="23" font-weight="bold">Four bytes make one word</text>
 <rect x="24" y="55" width="632" height="64" rx="12" fill="#dceefb" stroke="#52677a"/>
-<text x="40" y="80" font-size="19" font-weight="bold">Byte 0: 88 hex = 136 decimal</text>
-<text x="40" y="104" font-size="16">Weight 1: 136 × 1 = 136</text>
+<text x="40" y="80" font-size="19" font-weight="bold">Byte 0: 80 hex = 128 decimal</text>
+<text x="40" y="104" font-size="16">Weight 1: 128 × 1 = 128</text>
 <path d="M340 120v15m-5-5 5 5 5-5" stroke="#102a43" stroke-width="2" fill="none"/>
 <rect x="24" y="137" width="632" height="64" rx="12" fill="#d9f0e7" stroke="#52677a"/>
 <text x="40" y="162" font-size="19" font-weight="bold">Byte 1: 00</text>
@@ -17,5 +17,5 @@
 <rect x="24" y="301" width="632" height="64" rx="12" fill="#dceefb" stroke="#52677a"/>
 <text x="40" y="326" font-size="19" font-weight="bold">Byte 3: 00</text>
 <text x="40" y="350" font-size="16">Weight 16777216: 0 × 16777216 = 0</text>
-<text x="28" y="413" font-size="15">136 + 0 + 0 + 0 = 136. The smallest part is stored first.</text>
+<text x="28" y="413" font-size="15">128 + 0 + 0 + 0 = 128. The smallest part is stored first.</text>
 </g></svg>

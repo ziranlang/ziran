@@ -1,22 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 348" role="img" aria-labelledby="title desc">
   <title id="title">Where does return end?</title>
-  <desc id="desc">At offset 112, 52 00 returns with no value. Two zero bytes align the next record at offset 116.</desc>
+  <desc id="desc">At offset 104, 00 01 declares no block parameters and one instruction. At 106, 52 00 returns with no value. The resource count starts at 108.</desc>
   <rect width="680" height="348" rx="20" fill="#f5f8fc"/>
   <g font-family="sans-serif" fill="#102a43">
     <text x="32" y="44" font-size="25" font-weight="bold">Where does return end?</text>
     <g text-anchor="middle" font-size="16">
-      <text x="105" y="86">Byte 112</text><text x="261" y="86">113</text>
-      <text x="419" y="86">114</text><text x="575" y="86">115</text>
+      <text x="105" y="86">Byte 104</text><text x="261" y="86">105</text>
+      <text x="419" y="86">106</text><text x="575" y="86">107</text>
       <g stroke="#597688" fill="#d9f0e7">
         <rect x="32" y="101" width="146" height="70" rx="11"/><rect x="188" y="101" width="146" height="70" rx="11"/>
         <rect x="346" y="101" width="146" height="70" rx="11" fill="#fce9c4"/><rect x="502" y="101" width="146" height="70" rx="11" fill="#fce9c4"/>
       </g>
-      <g font-size="32" font-family="monospace" font-weight="bold"><text x="105" y="147">52</text><text x="261" y="147">00</text><text x="419" y="147">00</text><text x="575" y="147">00</text></g>
+      <g font-size="32" font-family="monospace" font-weight="bold"><text x="105" y="147">00</text><text x="261" y="147">01</text><text x="419" y="147">52</text><text x="575" y="147">00</text></g>
       <path d="M33 184v10h300v-10M347 184v10h300v-10" fill="none" stroke="#52677a" stroke-width="2"/>
-      <g font-size="20" font-weight="bold"><text x="183" y="226">Instruction</text><text x="497" y="226">Padding</text></g>
-      <text x="183" y="252">Return without a value</text><text x="497" y="252">Finish the four-byte group</text>
+      <g font-size="20" font-weight="bold"><text x="183" y="226">Block prefix</text><text x="497" y="226">Instruction</text></g>
+      <text x="183" y="252">No parameters, one instruction</text><text x="497" y="252">Return without a value</text>
     </g>
     <path d="M32 278h616" fill="none" stroke="#bbcfda"/>
-    <text x="32" y="315" font-size="18">At byte 116 the reader moves on to the resource count.</text>
+    <text x="32" y="315" font-size="18">At byte 108 the reader moves on to the resource count.</text>
   </g>
 </svg>

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "file": "library.zx",
-  "bytes": 136,
+  "bytes": 128,
   "fields": [
     {
       "offset": 0,
@@ -21,15 +21,15 @@
       "offset": 8,
       "bytes": 4,
       "field": "total bytes",
-      "hex": "88000000",
-      "meaning": "136 bytes, including this header"
+      "hex": "80000000",
+      "meaning": "128 bytes, including this header"
     },
     {
       "offset": 12,
       "bytes": 4,
       "field": "required features",
-      "hex": "01000000",
-      "meaning": "Bit 0 requires compact instructions"
+      "hex": "07000000",
+      "meaning": "Bits 0\u20132 require compact instructions, blocks and text"
     },
     {
       "offset": 16,
@@ -41,16 +41,16 @@
     {
       "offset": 20,
       "bytes": 4,
-      "field": "text unit count",
-      "hex": "01000000",
-      "meaning": "One UTF-16 unit"
+      "field": "text unit count and width",
+      "hex": "02000000",
+      "meaning": "2 means one ASCII unit"
     },
     {
       "offset": 24,
       "bytes": 4,
       "field": "text and padding",
       "hex": "6d000000",
-      "meaning": "6d 00 spells m. Two zero bytes fill the word."
+      "meaning": "6d spells m. Three zero bytes fill the word."
     },
     {
       "offset": 28,
@@ -147,8 +147,8 @@
       "offset": 80,
       "bytes": 4,
       "field": "function byte length",
-      "hex": "20000000",
-      "meaning": "32 bytes follow, including block padding"
+      "hex": "18000000",
+      "meaning": "24 bytes follow"
     },
     {
       "offset": 84,
@@ -188,54 +188,40 @@
     {
       "offset": 104,
       "bytes": 4,
-      "field": "block parameter count",
-      "hex": "00000000",
-      "meaning": "No parameters"
+      "field": "block prefix and return",
+      "hex": "00015200",
+      "meaning": "00: no parameters. 01: one instruction. 52 00: return void."
     },
     {
       "offset": 108,
-      "bytes": 4,
-      "field": "instruction count",
-      "hex": "01000000",
-      "meaning": "One instruction"
-    },
-    {
-      "offset": 112,
-      "bytes": 4,
-      "field": "return and padding",
-      "hex": "52000000",
-      "meaning": "Opcode 82 returns void. Two zero bytes end the block."
-    },
-    {
-      "offset": 116,
       "bytes": 4,
       "field": "resource count",
       "hex": "00000000",
       "meaning": "No resources"
     },
     {
-      "offset": 120,
+      "offset": 112,
       "bytes": 4,
       "field": "entry root",
       "hex": "00000000",
       "meaning": "Module index 0"
     },
     {
-      "offset": 124,
+      "offset": 116,
       "bytes": 4,
       "field": "program entry",
       "hex": "ffffffff",
       "meaning": "none: no program launch"
     },
     {
-      "offset": 128,
+      "offset": 120,
       "bytes": 4,
       "field": "view entry",
       "hex": "ffffffff",
       "meaning": "none: no UI launch"
     },
     {
-      "offset": 132,
+      "offset": 124,
       "bytes": 4,
       "field": "location count",
       "hex": "00000000",

@@ -1,7 +1,7 @@
 {
-  "pages": 10,
+  "pages": 11,
   "sheets": 3,
-  "blanks": 2,
+  "blanks": 1,
   "sides": [
     [
       null,
@@ -9,7 +9,7 @@
     ],
     [
       2,
-      null
+      11
     ],
     [
       10,

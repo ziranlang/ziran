@@ -1,18 +1,18 @@
 {
-  "pages": 32,
+  "pages": 29,
   "sheets": 8,
-  "blanks": 0,
+  "blanks": 3,
   "sides": [
     [
-      32,
+      null,
       1
     ],
     [
       2,
-      31
+      null
     ],
     [
-      30,
+      null,
       3
     ],
     [

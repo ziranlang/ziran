@@ -3,7 +3,7 @@
 <g font-family="sans-serif" fill="#102a43">
 <text x="28" y="36" font-size="23" font-weight="bold">A tiny file, a short journey</text>
 <rect x="24" y="55" width="632" height="64" rx="12" fill="#dceefb" stroke="#52677a"/>
-<text x="40" y="80" font-size="19" font-weight="bold">1 · Open 136 bytes</text>
+<text x="40" y="80" font-size="19" font-weight="bold">1 · Open 128 bytes</text>
 <text x="40" y="104" font-size="16">ZX01 is the label. Revision 1 tells us the layout.</text>
 <path d="M340 120v15m-5-5 5 5 5-5" stroke="#102a43" stroke-width="2" fill="none"/>
 <rect x="24" y="137" width="632" height="64" rx="12" fill="#d9f0e7" stroke="#52677a"/>

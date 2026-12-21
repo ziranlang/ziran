@@ -15,7 +15,10 @@ import "./screen.css";
 const appearance = systemTheme();
 
 function Shell() {
-  const [session, setSession] = useState(null);
+  const [session, setSession] = useState<{
+    pool: ReturnType<typeof create>;
+    id: ReturnType<typeof open>;
+  } | null>(null);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("Opening shell…");
 

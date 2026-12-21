@@ -105,6 +105,41 @@ class PolicyGateTests(unittest.TestCase):
                 self.assertEqual({key[0] for key in hits}, {"compatibility-selector"})
                 self.assertFalse(POLICY.result(hits, Counter(), False)[0])
 
+    def test_retired_value_tags_and_builtins_cannot_return(self):
+        self.source("src/zx/runtime.h", "enum Type { ZX_TABLE };\n")
+        ids = "TABLE_NEW TABLE_GET TABLE_SET TABLE_LENGTH TABLE_META TABLE_SET_META " \
+              "VALUE_META VALUE_SET_META IS_PACK MAKE_PACK AS_BYTES AS_LITERAL_BYTES " \
+              "AS_TEXT TAIL_REQUEST TABLE_ENTRY FUNCTION_FIELD SEQUENCE_LENGTH"
+        self.source("src/zx/builtin_ids.h", "".join(f" ZX_BUILTIN_{name},\n" for name in ids.split()))
+        hits = self.scan()
+        self.assertEqual(sum(hits.values()), 18)
+        self.assertEqual({key[0] for key in hits}, {"retired-lua-abi"})
+        self.assertFalse(POLICY.result(hits, hits, False)[0])
+
+    def test_retired_c99_declarations_and_selection_are_scoped(self):
+        self.source("src/compiler/frontends/c99/include/ziran_value.h",
+                    "zx_value __zxv_pack(zx_value);\n#define zxv_as_literal_bytes __zxv_as_literal_bytes\n")
+        self.source("src/compiler/frontends/c99/lower.c",
+                    '/* ZX_TABLE */ const char *s = "None";\nreturn ZX_BUILTIN_TABLE_GET;\n')
+        self.source("modules/lua/storage.h", "#define zxv_table_get lua_table_get\n")
+        self.source("src/zx/values.h", "ZX_TABLE_SIZE, ZX_BUILTIN_BYTES_OF, ZX_BUILTIN_LENGTH_OF, ZX_BUILTIN_SAME_VALUE\n")
+        hits = self.scan()
+        self.assertEqual(sum(hits.values()), 3)
+        self.assertEqual({key[0] for key in hits}, {"retired-lua-abi"})
+        self.assertEqual({key[1] for key in hits}, set(POLICY.C_VALUE_API))
+
+    def test_packaged_providers_cannot_consume_retired_engine_ids(self):
+        self.source("modules/audio/zx-package.json",
+                    '{"format":1,"name":"ziran/audio","hosts":{"native":"native.json","include":["options.h"]}}')
+        self.source("modules/audio/native.json",
+                    '{"register":"audio_register","sources":["client.c"],"android":{"sources":["android.c"]}}')
+        self.source("modules/audio/client.c", "return v.type == ZX_TABLE;\n")
+        self.source("modules/audio/android.c", "return ZX_BUILTIN_TABLE_GET;\n")
+        self.source("modules/audio/options.h", "/* ZX_TABLE */\n#define zxv_table_get private_get\n")
+        hits = self.scan()
+        self.assertEqual({key[1] for key in hits}, {"modules/audio/client.c", "modules/audio/android.c"})
+        self.assertFalse(POLICY.result(hits, hits, False)[0])
+
     def test_python_trace_shortcuts_cannot_return(self):
         for name in ("wide_sum", "wide_integer", "list_binary", "reduce_array",
                      "append_name", "accumulator_start", "accumulator_result"):

@@ -45,8 +45,18 @@ the gate and reject new observed debt. Run `npm run check:runtime-neutral` for
 the strict completion check. The latter intentionally fails while any observed
 debt remains. Neither command runs benchmarks or changes stored evidence.
 
+The scanner rejects the retired `ZX_TABLE` value tag and the 17 former engine
+operations for tables, metatables, value packs, conversions and tail calls.
+It checks their exact C declarations and lowering names in the frontend.
+The package manager supplies the host source and header list for each module.
+Providers may use private aliases but must not reference retired engine IDs.
+These names cannot receive a ledger exemption. A compiled module can implement
+the same source-language behavior with ordinary data and functions.
+
 On Linux, run `python3 tests/runtime-neutral/lua_removal.py --build-dir build`
-after building `ziran-compile`, `ziran-run`, `zx-core` and `libzx.a`. This check
+after building `ziran-compile`, `ziran-run`, `zx-core`, `libzx.a`, `zx-modules.so`
+and `zx-data.so` together. The legacy binding test exercises the runner with
+its current providers, so a stale provider fails the ABI check. This check
 compiles Lua source and deletes it. The core and full runners each run the same
 saved ZX01 image outside the build directory, where they cannot load optional
 libraries beside the SDK runners. The check builds a native executable from

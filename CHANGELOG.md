@@ -6,6 +6,9 @@
   comparison bridge. Verify distinct table keys and production bridge strings,
   table round trips and callbacks without retired runtime Lua APIs.
 
+- Reject retired Lua operations in the runtime, C frontend and packaged host
+  providers. Check isolated execution and legacy imports with current provider builds.
+
 - Accept ECMAScript regex escapes in TypeScript lookahead and infer required
   instance members for defaulted constructor parameter properties. Preserve JSX
   lexical boundaries and honor private build directories in SDK coverage gates.

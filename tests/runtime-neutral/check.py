@@ -12,11 +12,28 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from packages import manifest
+
 LEDGER = Path("tests/runtime-neutral/debt.json")
 SUFFIXES = {".c", ".h", ".ts", ".js", ".mjs", ".def", ".py", ".lua", ".java"}
 # Implementation syntax, host arrays and IEEE numeric primitives are mechanisms.
 # These signals instead identify known compatibility operations and dependencies.
+# These former shared value operations now live entirely in compiled modules.
+# Check only exact token spellings. Generic byte/string storage and tables used
+# privately by modules do not select a source language in the execution engine.
+RETIRED_BUILTINS = (
+    "TABLE_NEW", "TABLE_GET", "TABLE_SET", "TABLE_LENGTH", "TABLE_META",
+    "TABLE_SET_META", "VALUE_META", "VALUE_SET_META", "IS_PACK", "MAKE_PACK",
+    "AS_BYTES", "AS_LITERAL_BYTES", "AS_TEXT", "TAIL_REQUEST", "TABLE_ENTRY",
+    "FUNCTION_FIELD", "SEQUENCE_LENGTH",
+)
+RETIRED_C_NAMES = tuple("pack" if name == "MAKE_PACK" else name.lower() for name in RETIRED_BUILTINS)
+RETIRED_ENGINE = re.compile(r"\b(?:ZX_TABLE|ZX_BUILTIN_(?:" + "|".join(RETIRED_BUILTINS) + r"))\b")
+RETIRED_ABI = re.compile(RETIRED_ENGINE.pattern + r"|\b(?:__)?zxv_(?:" + "|".join(RETIRED_C_NAMES) + r")\b")
+C_VALUE_API = ("src/compiler/frontends/c99/lower.c", "src/compiler/frontends/c99/include/ziran_value.h")
 RULES = {
+    "retired-lua-abi": RETIRED_ABI,
     "frontend-identity": re.compile(r"\b(?:zx_)?lua\w*\b|\bZX_LUA\w*\b|\bpython\w*\b|\b(?:ECMAScript|JavaScript|TypeScript|QuickJS|Duktape)\b|\bjava_\w*\b", re.I),
     "object-policy": re.compile(r"\b(?:metatable|metamethod|__index|__newindex|__getattr__|__setattr__|array_prototype|object_prototype|function_prototype)\b|\bZX_BUILTIN_(?:MATH|REFLECT|PROXY|SYMBOL|BIGINT|DATE|TEMPORAL|PROMISE|INTL|REGEXP)\w*\b"),
     "conversion-policy": re.compile(r"\bzx_(?:to_number|to_int32|to_uint32|to_primitive|truthy|binary|unary|typeof|instanceof|loose_equal|strict_equal)\b|\b(?:looseEqual|toPrimitive|toPropertyKey|instanceOf|binaryOperator|unaryOperator)\b"),
@@ -93,6 +110,23 @@ def source_files(root, inputs):
     return paths
 
 
+def abi_consumers(root):
+    # Use the package manager's actual host list, including per-platform files.
+    # Module-private aliases are fine. Providers cannot use a removed engine tag.
+    for name in C_VALUE_API:
+        if (root / name).is_file():
+            yield Path(name), RETIRED_ABI
+    for descriptor in (root / "modules").glob("*/zx-package.json"):
+        directory = descriptor.parent
+        package = manifest.load_package(directory)
+        if not package.get("hosts"):
+            continue
+        files, _ = manifest.collect_files(directory, package)
+        for name in files:
+            if name.endswith((".c", ".h")):
+                yield (directory / name).relative_to(root), RETIRED_ENGINE
+
+
 def inspect_sources(root, inputs):
     hits, locations = Counter(), {}
     pending = list(source_files(root, inputs))
@@ -154,6 +188,23 @@ def inspect_sources(root, inputs):
                 raise ValueError(f"runtime include escapes checkout: {path}: {include}")
             if rel.suffix in SUFFIXES:
                 pending.append(rel)
+    # Frontends and providers are outside the engine. Check just their use of
+    # the retired ABI without imposing runtime policy on their own semantics.
+    for path, pattern in abi_consumers(root):
+        if path in visited:
+            continue
+        full = root / path
+        if not full.resolve().is_relative_to(root.resolve()):
+            raise ValueError(f"ABI consumer escapes checkout: {path}")
+        visited.add(path)
+        code = full.read_text()
+        if not pattern.search(code):
+            continue
+        for number, line in enumerate(without_comments(code).splitlines(), 1):
+            if pattern.search(line):
+                key = finding("retired-lua-abi", path, line)
+                hits[key] += 1
+                locations[key] = (number, line.strip()[:180])
     for name, values in inputs.items():
         for value in values:
             if any(pattern.search(value) for pattern in RULES.values()):
@@ -201,12 +252,13 @@ def write_ledger(path, hits):
 
 def result(hits, baseline, strict):
     additions = hits - baseline
-    # No historical exception is allowed for value coercion in numeric cores.
-    core_policy = any(key[0] in {"numeric-core-value-policy", "numeric-adapter-policy-surface"} for key in hits)
+    # These rules have no historical exceptions.
+    mandatory = {"numeric-core-value-policy", "numeric-adapter-policy-surface", "retired-lua-abi"}
+    forbidden = any(key[0] in mandatory for key in hits)
     # Stale entries must be removed in the same reviewed change. Otherwise a
     # removed violation could be silently reintroduced against the old ledger.
     stale = baseline - hits
-    return not additions and not stale and not core_policy and (not strict or not hits), additions
+    return not additions and not stale and not forbidden and (not strict or not hits), additions
 
 
 def main():
@@ -222,7 +274,7 @@ def main():
         locations.update(linked_locations)
         baseline = read_ledger(ROOT / LEDGER)
         passed, additions = result(hits, baseline, args.strict)
-    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+    except (OSError, ValueError, manifest.PackageError, subprocess.CalledProcessError) as error:
         print(f"FAIL: cannot inspect runtime boundary: {error}", file=sys.stderr)
         return 1
     for key, count in sorted(additions.items())[:12]:

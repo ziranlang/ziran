@@ -3,6 +3,12 @@ set -eu
 cd "$(dirname "$0")/.."
 export ZIRAN_ROOT=$PWD
 COMPILER_BUILD=${BUILD_DIR:-build}
+# Keep shared objects and ThinLTO entries leased throughout the build, just as
+# the Linux native cache does, including the intervals between compiler jobs.
+if [ -z "${ZIRAN_CACHE_LEASE_FD+x}" ]; then
+    make -s "$COMPILER_BUILD/ziran-cache"
+    exec "$COMPILER_BUILD/ziran-cache" sh android/build.sh "$@"
+fi
 
 MODE=build
 if [ "${1:-}" = install ] || [ "${1:-}" = run ] || [ "${1:-}" = build ]; then
@@ -351,39 +357,71 @@ fi
 # covers the compiler, every option and the preprocessed source (the input
 # itself for LLVM IR), with this build's temporary folder replaced by the
 # fixed name its prefix map records, so any changed header rebuilds.
-JOBS=${ZIRAN_ANDROID_JOBS:-$(nproc)}
-case "$JOBS" in
-    ''|*[!0-9]*|0) echo 'ZIRAN_ANDROID_JOBS must be a positive number' >&2; exit 1 ;;
-esac
-if [ "$JOBS" -gt 4 ] && [ -z "${ZIRAN_ANDROID_JOBS:-}" ]; then
-    JOBS=4
+# Share one resource budget across ABI compilation and ThinLTO backends.
+JOBS=$(python3 tools/compiler-cache.py --jobs)
+if [ -n "${ZIRAN_ANDROID_JOBS:-}" ]; then
+    android_jobs=$(ZIRAN_BUILD_JOBS=$ZIRAN_ANDROID_JOBS python3 tools/compiler-cache.py --jobs)
+    if [ "$android_jobs" -lt "$JOBS" ]; then JOBS=$android_jobs; fi
 fi
-OBJECT_CACHE=$PROJECT_CACHE/build/objects
+# Like Linux native objects, SDK/module objects belong to the SDK cache so
+# independent apps can reuse the same content-addressed compilation.
+sdk_key=$(printf '%s' "$ZIRAN_ROOT" | sha256sum)
+OBJECT_CACHE=$CACHE_HOME/ziran/projects/${sdk_key%% *}/compiler/android
 mkdir -p "$OBJECT_CACHE"
+toolchain_id=$(sha256sum "$TOOLCHAIN/clang")
+compiler_identity() {
+    printf '%s\n' "$toolchain_id"
+    sha256sum "$TOOLCHAIN/$1"
+    "$TOOLCHAIN/$1" --version
+}
 object_hash() {
     source=$1
     shift
-    {
-        printf '%s\n' "$compiler_id" "$@"
-        case "$source" in
-            *.ll) cat "$source" ;;
-            *) "$@" -E "$source" ;;
-        esac
-    } | sed "s|$BUILD|/ziran-android-build|g" | sha256sum
+    # Shell pipelines report only their final command's status. Materialize
+    # preprocessing first so a missing/invalid header can never become a cache
+    # hit on a truncated input hash.
+    case "$source" in
+        *.ll) hash_input=$source ;;
+        *)
+            hash_input=$target.input
+            if ! "$@" -E "$source" -o "$hash_input"; then
+                rm -f "$hash_input"
+                return 1
+            fi
+            ;;
+    esac
+    key_status=0
+    python3 "$ZIRAN_ROOT/tools/android-object-key.py" "$source" "$hash_input" \
+        "$compiler_id" "$BUILD" "$PROJECT" "${SQLITE:-}" "${PROJECT_CACHE:-}" \
+        "${CRYPTO_PREFIX:-}" "$@" || key_status=$?
+    if [ "$hash_input" != "$source" ]; then rm -f "$hash_input" || return 1; fi
+    return "$key_status"
 }
-compile_object() {
+compile_object() (
     target=$1
     source=$2
     shift 2
     key=$(object_hash "$source" "$@") || return 1
     cached=$OBJECT_CACHE/${key%% *}.o
+    exec 9>"$cached.lock"
+    flock 9 || return 1
     if cp "$cached" "$target" 2>/dev/null; then
-        touch "$cached"
+        touch -c "$cached"
+        if [ "${ZIRAN_BUILD_TIMINGS:-0}" = 1 ]; then
+            printf 'reused\t%s\n' "$source" >"$target.timing"
+        fi
         return 0
     fi
     "$@" -c "$source" -o "$target" || return 1
-    cp "$target" "$cached.$$" && mv "$cached.$$" "$cached"
-}
+    staged=$(mktemp "$cached.XXXXXXXX") || return 1
+    if ! cp "$target" "$staged" || ! mv "$staged" "$cached"; then
+        rm -f "$staged"
+        return 1
+    fi
+    if [ "${ZIRAN_BUILD_TIMINGS:-0}" = 1 ]; then
+        printf 'compiled\t%s\n' "$source" >"$target.timing"
+    fi
+)
 # Each job takes a token from the pool and returns it when it ends.
 start_object() {
     read -r _ <&3
@@ -447,6 +485,19 @@ compile_source() {
     if [ "$source" = modules/three/android.c ]; then
         set -- "$@" -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability
     fi
+    # Only entry hosts prepare the app's selected services. Injecting their
+    # generated prelude into every SDK/module unit couples otherwise immutable
+    # objects to unrelated apps and service-list changes.
+    case "$source" in
+        src/platform/android/zx_host.c|src/zx/main.c|src/zx/compiled_main.c|*/love/window_android.c)
+            set -- "$@" -include "$BUILD/services.h"
+            ;;
+    esac
+    # NativeActivity's implementation comes from NDK glue; keep its export
+    # declaration on that unit rather than every module and the SQLite TU.
+    if [ -n "$GLUE" ] && [ "$source" = "$GLUE" ]; then
+        set -- "$@" -include "$BUILD/android-exports.h"
+    fi
     # Very large generated functions can take minutes in the ARM ThinLTO
     # optimizer. Development builds can compile just this unit directly.
     if [ "$source" = "$BUILD/app.ll" ] && [ "${ZIRAN_ANDROID_DEBUG_APP:-0}" = 1 ]; then
@@ -465,12 +516,37 @@ compile_source() {
         "-ffile-prefix-map=$BUILD=/ziran-android-build" "-ffile-prefix-map=$SQLITE=/ziran-android-sqlite" \
         "-ffile-prefix-map=$NDK=/ziran-android-ndk" \
         -I"$ZIRAN_ROOT/src" -I"$NDK/sources/android/native_app_glue" -I"$ZIRAN_ROOT/modules/host" \
-        -include "$BUILD/android-exports.h" -include "$BUILD/services.h" \
         ${SQLITE_SOURCE:+-I"$SQLITE"} "$@"
 }
 
 ABIS=${ZIRAN_ANDROID_ABIS:-armeabi-v7a arm64-v8a}
+# Validate before starting any work. Duplicate ABIs would write the same files.
+seen=
+abi_count=0
 for abi in $ABIS; do
+    case "$abi" in
+        armeabi-v7a|arm64-v8a|x86|x86_64) ;;
+        *) echo "unsupported Android ABI: $abi" >&2; exit 1 ;;
+    esac
+    case " $seen " in
+        *" $abi "*) echo "duplicate Android ABI: $abi" >&2; exit 1 ;;
+    esac
+    seen="$seen $abi"
+    abi_count=$((abi_count + 1))
+done
+[ "$abi_count" -gt 0 ] || { echo 'no Android ABIs selected' >&2; exit 1; }
+abi_workers=$abi_count
+if [ "$abi_workers" -gt "$JOBS" ]; then abi_workers=$JOBS; fi
+abi_jobs=$((JOBS / abi_workers))
+abi_extra=$((JOBS % abi_workers))
+echo "native budget: jobs=$JOBS concurrent-abis=$abi_workers jobs-per-abi=$abi_jobs extra-jobs=$abi_extra"
+# Build the shared host tool once before ABI workers start.
+make -s "$COMPILER_BUILD/ziran-android-crypto"
+build_abi() (
+    abi=$1
+    abi_jobs=$2
+    export ZIRAN_BUILD_JOBS=$abi_jobs
+    abi_started=$(date +%s%N)
     case $abi in
         armeabi-v7a) cc=armv7a-linux-androideabi21-clang ;;
         arm64-v8a) cc=aarch64-linux-android21-clang ;;
@@ -530,7 +606,6 @@ for abi in $ABIS; do
         compile_flags="$compile_flags -I$png/include"
         PNG_FLAGS="$png/libpng.a -lz"
     fi
-    make -s "$COMPILER_BUILD/ziran-android-crypto"
     CRYPTO_PREFIX=$("$COMPILER_BUILD/ziran-android-crypto" "$abi" "$NDK" \
         "$BUILD/services.sources" "$BUILD/services.packages")
     PACKAGE_FLAGS=$(sh android/packages.sh "$abi" "$BUILD/services.packages" "$CRYPTO_PREFIX")
@@ -563,12 +638,13 @@ for abi in $ABIS; do
     done
     object_count=0
     objects=
-    compiler_id=$("$TOOLCHAIN/$cc" --version)
-    rm -f "$BUILD/jobs"
-    mkfifo "$BUILD/jobs"
-    exec 3<>"$BUILD/jobs"
+    compiler_id=$(compiler_identity "$cc")
+    objects_started=$(date +%s%N)
+    rm -f "$out/jobs"
+    mkfifo "$out/jobs"
+    exec 3<>"$out/jobs"
     job=0
-    while [ "$job" -lt "$JOBS" ]; do
+    while [ "$job" -lt "$abi_jobs" ]; do
         echo >&3
         job=$((job + 1))
     done
@@ -586,6 +662,7 @@ for abi in $ABIS; do
     fi
     finish_objects
     exec 3>&-
+    objects_finished=$(date +%s%N)
     # Keep optimized ThinLTO objects across builds; LLVM keys them by inputs
     # and compiler options, so changed sources still rebuild normally.
     lto_cache=$PROJECT_CACHE/thinlto/$abi
@@ -593,7 +670,7 @@ for abi in $ABIS; do
     (
         cd "$out"
         "$TOOLCHAIN/$cc" $LTO_FLAGS $size_flags $LDFLAGS -shared -Wl,-soname,libziran.so \
-            -Wl,--build-id=sha1,--gc-sections,--exclude-libs,ALL,--thinlto-jobs=2 \
+            -Wl,--build-id=sha1,--gc-sections,--exclude-libs,ALL,--thinlto-jobs="$abi_jobs" \
             -Wl,--thinlto-cache-dir="$lto_cache" \
             -Wl,--thinlto-cache-policy=cache_size_bytes=512m:prune_after=168h \
             -Wl,--version-script="$BUILD/android-exports.map" \
@@ -603,7 +680,48 @@ for abi in $ABIS; do
     "$TOOLCHAIN/llvm-objcopy" --only-keep-debug \
         "$out/libziran.so" "$BUILD/symbols/$abi/libziran.so"
     "$TOOLCHAIN/llvm-strip" --strip-unneeded "$out/libziran.so"
+    if [ "${ZIRAN_BUILD_TIMINGS:-0}" = 1 ]; then
+        python3 - "$abi" "$out" "$abi_jobs" "$abi_started" "$objects_started" \
+            "$objects_finished" "$(date +%s%N)" <<'PY'
+import json
+from pathlib import Path
+import sys
+abi, out, jobs, started, objects_started, objects_finished, finished = sys.argv[1:]
+records = [path.read_text().split('\t', 1) for path in Path(out).glob('*.timing')]
+print('android-native: ' + json.dumps({
+    'abi': abi, 'jobs': int(jobs), 'units': len(records),
+    'compiled': sum(record[0] == 'compiled' for record in records),
+    'reused': sum(record[0] == 'reused' for record in records),
+    'dependencies_seconds': (int(objects_started) - int(started)) / 1e9,
+    'objects_seconds': (int(objects_finished) - int(objects_started)) / 1e9,
+    'link_and_symbols_seconds': (int(finished) - int(objects_finished)) / 1e9,
+}), file=sys.stderr)
+PY
+    fi
+)
+# Wait for every ABI even after an error, so packaging cannot race native work.
+abi_pids=
+wait_abis() {
+    abi_status=0
+    for abi_pid in $abi_pids; do
+        if wait "$abi_pid"; then :; else abi_status=1; fi
+    done
+    abi_pids=
+    [ "$abi_status" = 0 ]
+}
+active_abis=0
+for abi in $ABIS; do
+    worker_jobs=$abi_jobs
+    if [ "$active_abis" -lt "$abi_extra" ]; then worker_jobs=$((worker_jobs + 1)); fi
+    build_abi "$abi" "$worker_jobs" &
+    abi_pids="$abi_pids $!"
+    active_abis=$((active_abis + 1))
+    if [ "$active_abis" -eq "$abi_workers" ]; then
+        wait_abis
+        active_abis=0
+    fi
 done
+wait_abis
 rm -f "$SYMBOLS"
 (cd "$BUILD/symbols" && zip -q -r "$SYMBOLS" .)
 

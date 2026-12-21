@@ -44,6 +44,12 @@
 - Cache native SDK and module objects independently of executable service
   preludes, and schedule native workers within CPU and memory budgets.
 
+- Compile Android ABIs concurrently within one CPU and memory budget, sharing
+  that budget with ThinLTO and native dependency builds. Reuse content-addressed
+  Android objects across apps, scope generated service preludes to entry hosts,
+  fingerprint compiler binaries and report opt-in cache/phase timings. Build
+  PNG profiles under separate ABI locks with compiler-addressed keys.
+
 - Skip redundant heap checks when native code records a source line or reads
   a literal, global or captured value. Keep checks at allocations, calls and
   loop backedges.

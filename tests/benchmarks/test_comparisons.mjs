@@ -151,6 +151,62 @@ try {
   }
   await page.selectOption("#benchmark-kind", "applications");
   await page.locator("#application-results").waitFor();
+  const replayPath = "assets/shovey-replay-linux.json";
+  const replay = JSON.parse(readFileSync(join(site, replayPath)));
+  const game = JSON.parse(
+    readFileSync(join(site, index.suites.shovey.platforms.linux.report))
+  );
+  const day = (date) =>
+    new Date(date).toLocaleDateString("en-GB", {
+      dateStyle: "medium",
+      timeZone: "UTC"
+    });
+  assert.ok((await page.textContent("#platform-note")).includes(day(game.measured)));
+  assert.ok(
+    (await page.textContent("#replay-scope")).includes(day(replay.measured_date))
+  );
+  assert.equal(await page.getAttribute("#replay-raw", "href"), `/${replayPath}`);
+  const replayValues = await page
+    .locator("#replay-times tr")
+    .evaluateAll((rows) =>
+      rows.map((r) => [...r.cells].slice(1).map((cell) => Number(cell.textContent)))
+    );
+  assert.deepEqual(
+    replayValues,
+    replay.measurement.columns.map((column, i) =>
+      ["candidate", "love"].map((side) => {
+        const sorted = replay.rounds
+          .map(
+            (round) =>
+              round.samples.find((sample) => sample.participant === side).cpu_ms[i]
+          )
+          .sort((a, b) => a - b);
+        const mid = Math.floor(sorted.length / 2);
+        const value =
+          sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+        assert.equal(value, replay.summary.median_cpu_ms[side][column]);
+        return Number(value.toFixed(3));
+      })
+    )
+  );
+  for (const theme of ["light", "dark"]) {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.waitForFunction(
+      (value) => document.documentElement.dataset.theme === value,
+      theme
+    );
+    for (const width of [1280, 390, 320]) {
+      await noOverflow(width);
+      if (process.env.ZIRAN_BENCHMARK_SCREENSHOTS) {
+        await page.screenshot({
+          path: join(
+            process.env.ZIRAN_BENCHMARK_SCREENSHOTS,
+            `shovey-${theme}-${width}.png`
+          )
+        });
+      }
+    }
+  }
   await page.selectOption("#application", "gui");
   await page.locator("#paired").waitFor();
   assert.equal(
@@ -161,9 +217,51 @@ try {
     )
   );
   assert.ok(await page.isHidden("#comparison"));
+  assert.ok(await page.isHidden("#game-replay"));
   for (const width of [1280, 390, 320]) {
     await noOverflow(width);
   }
+  const shovey = `${url}?compare=shovey&kind=applications#game-replay`;
+  await page.goto(shovey);
+  await page.locator("#game-replay").waitFor();
+  assert.ok(await page.locator("#replay-link").isVisible());
+  async function rejectReplay(change, reason) {
+    const corrupt = structuredClone(replay);
+    change(corrupt);
+    await page.route(`**/${replayPath}`, (route) => route.fulfill({ json: corrupt }));
+    await page.reload();
+    await page
+      .locator("#status")
+      .filter({ hasText: `${reason} Shovey CPU replay` })
+      .waitFor();
+    assert.ok(await page.isHidden("#game-replay"));
+    await page.unroute(`**/${replayPath}`);
+  }
+  await rejectReplay((data) => {
+    data.status = "verified";
+  }, "Invalid");
+  await rejectReplay((data) => {
+    data.environment.jit_active_verified = false;
+  }, "Invalid");
+  await rejectReplay((data) => {
+    data.environment.stock_love_package = "11.4-1";
+  }, "Invalid");
+  await rejectReplay((data) => {
+    data.rounds[0].samples[0].state_sha256 =
+      data.replay.state_sha256.slice(0, 10) + "0".repeat(54);
+  }, "Mismatched");
+  await rejectReplay((data) => {
+    const round = data.rounds[1];
+    round.order.reverse();
+    round.samples.reverse();
+  }, "Mismatched");
+  await rejectReplay((data) => {
+    data.rounds.length = data.measurement.rounds = 3;
+  }, "Mismatched");
+  await rejectReplay((data) => {
+    data.rounds.pop();
+    data.measurement.rounds--;
+  }, "Invalid");
   await page.goto(`${url}?compare=cleverwasm&platform=android`);
   await page.locator("#status").filter({ hasText: "No paired report" }).waitFor();
   assert.ok(await page.isHidden("#comparison"));

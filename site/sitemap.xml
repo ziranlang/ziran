@@ -241,6 +241,7 @@
   <url><loc>https://ziran-lang.org/docs</loc></url>
   <url><loc>https://ziran-lang.org/docs/architecture</loc></url>
   <url><loc>https://ziran-lang.org/docs/c99</loc></url>
+  <url><loc>https://ziran-lang.org/docs/cli</loc></url>
   <url><loc>https://ziran-lang.org/docs/compiler-cache</loc></url>
   <url><loc>https://ziran-lang.org/docs/data-formats</loc></url>
   <url><loc>https://ziran-lang.org/docs/distribution</loc></url>
@@ -254,5 +255,6 @@
   <url><loc>https://ziran-lang.org/docs/typescript</loc></url>
   <url><loc>https://ziran-lang.org/docs/ui-components</loc></url>
   <url><loc>https://ziran-lang.org/docs/vision</loc></url>
+  <url><loc>https://ziran-lang.org/docs/web</loc></url>
   <url><loc>https://ziran-lang.org/docs/windows</loc></url>
 </urlset>

@@ -14,8 +14,8 @@
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=044f5893b8d1" />
-    <link rel="stylesheet" href="assets/benchmarks.css?v=fae0fc7a4e8b" />
-    <script defer src="assets/benchmarks.js?v=b8e30eab4644"></script>
+    <link rel="stylesheet" href="assets/benchmarks.css?v=9a6796f3a3ff" />
+    <script defer src="assets/benchmarks.js?v=bd390f3691d3"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=f59475ff7be2"></script>
   </head>
@@ -99,13 +99,21 @@
       <div class="benchmark-controls" aria-label="Benchmark selection" hidden>
         <label>Benchmarks<select id="benchmark-kind"></select></label>
         <label id="framework-label">Compare<select id="framework"></select></label>
-        <label id="application-label" hidden>Application<select id="application"></select></label>
-        <label id="platform-label" hidden>Platform<select id="platform"></select></label>
-        <label id="pair-metric-label" hidden>Measure<select id="pair-metric"></select></label>
-        <label id="statistic-label" hidden>Statistic<select id="statistic">
-          <option value="median">Median</option>
-          <option value="p95">95th percentile</option>
-        </select></label>
+        <label id="application-label" hidden
+          >Application<select id="application"></select
+        ></label>
+        <label id="platform-label" hidden
+          >Platform<select id="platform"></select
+        ></label>
+        <label id="pair-metric-label" hidden
+          >Measure<select id="pair-metric"></select
+        ></label>
+        <label id="statistic-label" hidden
+          >Statistic<select id="statistic">
+            <option value="median">Median</option>
+            <option value="p95">95th percentile</option>
+          </select></label
+        >
       </div>
       <p id="status" role="status"></p>
       <noscript>Enable JavaScript to explore the measured comparisons.</noscript>
@@ -113,8 +121,14 @@
         <h1 id="paired-title"></h1>
         <p id="paired-context" class="muted"></p>
         <div id="paired-table"></div>
-        <p class="links"><a id="paired-download" download>Raw samples ↓</a><a href="#paired-method" id="paired-method-link">Method</a></p>
-        <details id="paired-method"><summary>Method and environment</summary><div id="paired-notes"></div></details>
+        <p class="links">
+          <a id="paired-download" download>Raw samples ↓</a
+          ><a href="#paired-method" id="paired-method-link">Method</a>
+        </p>
+        <details id="paired-method">
+          <summary>Method and environment</summary>
+          <div id="paired-notes"></div>
+        </details>
       </section>
       <div id="comparison" role="region" aria-labelledby="comparison-title" hidden>
         <div class="hero">
@@ -129,6 +143,7 @@
             <p id="intro">Same Lua. Verified results.</p>
             <div id="game-result" hidden aria-live="polite"></div>
             <p class="links">
+              <a href="#game-replay" id="replay-link" hidden>Game logic</a>
               <a href="#game-details" id="game-link" hidden>All measurements</a>
               <a href="#game-timeline" id="timeline-link" hidden>Frames &amp; moves</a>
               <a href="#game-campaign" id="campaign-link" hidden>176 levels</a>
@@ -251,6 +266,30 @@
           </div>
         </section>
         <section id="application-results" aria-label="Performance by metric" hidden>
+          <section id="game-replay" aria-labelledby="replay-title" hidden>
+            <h2 id="replay-title">Game logic · 176 boards</h2>
+            <p id="replay-scope" class="muted"></p>
+            <div class="replay-grid">
+              <div id="replay-summary"></div>
+              <table aria-label="Median CPU time in milliseconds">
+                <thead>
+                  <tr>
+                    <th scope="col">Phase</th>
+                    <th scope="col" class="zx">Ziran (ms)</th>
+                    <th scope="col" class="love">LÖVE (ms)</th>
+                  </tr>
+                </thead>
+                <tbody id="replay-times"></tbody>
+              </table>
+            </div>
+            <p class="muted">
+              <span id="replay-method"></span>
+              <a id="replay-raw" href="/assets/shovey-replay-linux.json" download
+                >Replay samples ↓</a
+              >
+            </p>
+          </section>
+          <h2 id="rendered-title">Full game · Classic 1</h2>
           <p id="rendered-costs"></p>
           <div id="game-metrics" class="game-grid"></div>
           <h2 id="gameplay-title">Gameplay · medians</h2>

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Show Shovey’s game logic replay alongside the full-game comparison, with
+  separate clocks, dates and downloads. Verify each gallery preview and the
+  LÖVE and terminal examples in all four languages before publishing.
+
 - Keep Shovey’s local packages fixed across the scored and instrumented
   benchmark runs. Omit private checkout paths from the function profile.
 

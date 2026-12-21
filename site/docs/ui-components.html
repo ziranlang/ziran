@@ -354,6 +354,20 @@ return (
             Structural changes use normal reconciliation. Changes outside this subtree
             still require the ordinary update result.
           </p>
+          <p>
+            A callback may return <code>{nextFrame: time + delay}</code> when it
+            promises that no work is needed before that absolute monotonic timestamp.
+            Combine <code>nextFrame</code> with <code>bindings</code>,
+            <code>textRow</code> or another retained update when publishing work too.
+            Every rendered callback must supply a future deadline before a visible
+            player can sleep. A missing or expired deadline keeps display cadence. Ready
+            native tasks, motion, input and deferred editor reconciliation can wake it
+            sooner. Use the callback's millisecond clock, never wall time. A normal
+            rebuild or removal discards the mounted callback's promise. Replacing a
+            callback through retained bindings also discards its previous promise. Keep
+            animation and pending audio/transfer pumps at display cadence unless their
+            own deadline is known.
+          </p>
           <pre><code class="language-tsx">let started: number | undefined;
 let elapsed = 0;
 const duration = 30000;

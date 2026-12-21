@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="Web development" />
+    <title>Web development — Ziran docs</title>
+    <link rel="canonical" href="https://ziran-lang.org/docs/web" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="../styles.css?v=f747ff90f05d" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Web development — Ziran docs" />
+    <meta name="twitter:card" content="summary" />
+    <script defer src="../site.js?v=8436dbe8f38c"></script>
+    <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html" aria-current="page">Docs</a>
+          <a href="../zx.html">Specification</a>
+          <a href="../coverage.html">Coverage</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a href="../showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="article-layout">
+      <div class="article-head">
+        <p class="eyebrow">Documentation</p>
+        <h1 id="web-development">Web development</h1>
+        <p>Web development</p>
+      </div>
+      <div class="article-grid">
+        <article class="article-body">
+          <h2 id="serve-a-project-locally">Serve a project locally</h2>
+          <pre><code>./ziran server public
+./ziran server examples/counter.tsx --port 4180
+./ziran server build/site.zx
+</code></pre>
+          <p>
+            Open <code>http://127.0.0.1:4173/</code> for the default port. Omit the path
+            to use the current directory. Pass an explicit entry file if the directory
+            has several entries. The server requires Python 3.11 or newer and the
+            dependencies of the Ziran web target. It serves only the temporary web build
+            on loopback.
+          </p>
+          <p>
+            Saving a source file rebuilds the project. Linked CSS changes update in
+            place on HTML sites. Other changes reload the page. Compiler errors appear
+            in the browser and clear on the next successful build. Press Ctrl+C to stop.
+          </p>
+          <p>
+            For a local API, pass <code>--api path/to/handler.py</code>. The module
+            exports <code>handle(method, path, body)</code> and returns
+            <code>(status, result)</code>. The server strips <code>/api</code> from the
+            path and decodes the JSON body before calling the handler. It passes
+            <code>application/octet-stream</code> uploads as bytes (up to 50 MiB).
+            Return bytes for a binary download or a generator for server-sent events.
+            Each yield sends one JSON event. Yield <code>None</code> for a keepalive
+            comment. Editing the API or a local Python helper reloads the handler
+            without reloading the page.
+          </p>
+          <h2 id="round-trip-a-website-through-zx">Round-trip a website through ZX</h2>
+          <pre><code>./ziran build public/index.html -o build/site.zx
+./ziran build build/site.zx --target web -o exported/index
+</code></pre>
+          <p>
+            Serve <code>exported/</code> as the web root. The first command uses the
+            directory of <code>index.html</code> as the source root. It collects linked
+            local pages, stylesheets, fonts, media and web manifest assets. It compiles
+            local JavaScript files, inline scripts and HTML event handlers to ZX
+            functions with the same compiler and linker used for TypeScript. The image
+            contains the linked modules and public files, so the second command works
+            without the source tree.
+          </p>
+          <p>
+            The web target writes HTML and assets at their public URLs. It reserves
+            <code>/_zx/</code> for the browser runtime, compiled code and script entry
+            points. The browser schedules the script tags and supplies the DOM. The ZX
+            runtime runs page code, shares classic globals within a document and
+            evaluates each module once. The native view renders the static layout. Use a
+            separate output folder so the build can manage its own files.
+          </p>
+          <p>
+            Local <code>.js</code> and <code>.mjs</code> modules can import each other
+            in a cycle. Functions are available before evaluation, and reading a lexical
+            binding before its declaration runs raises <code>ReferenceError</code>.
+            Static namespace imports and <code>import()</code> share live exports in the
+            browser.
+          </p>
+          <p>
+            A <code>.js</code> or <code>.jsx</code> entry can use JSX and import the
+            same modules as a TSX entry. The live examples for
+            <a href="https://ziran-lang.org/examples/react">React</a>,
+            <a href="https://ziran-lang.org/mui">Material UI</a> and the other
+            frameworks include a JavaScript source next to TypeScript, Lua and C.
+          </p>
+          <p>
+            The compiler packages local <code>import()</code> targets as ZX. The
+            expression <code>import(`./locales/${language}.js`)</code> selects matching
+            files under <code>locales/</code> at build time and evaluates the requested
+            module on first use. A fully computed path such as
+            <code>import(userSelection)</code> can include every <code>.js</code> and
+            <code>.mjs</code> module under the public root. Keep private code and build
+            outputs outside that root. Discovery skips hidden entries, symlinks,
+            <code>node_modules</code>, <code>/_zx/</code> and classic script tags. A
+            computed URL outside the packaged modules rejects with
+            <code>TypeError</code>. Remote scripts and runtime source compilation are
+            unsupported.
+          </p>
+          <p>
+            Server routes, external services and assets addressed only by computed URLs
+            remain the site's responsibility. Rebuild earlier website images from HTML
+            to compile their scripts. A standalone <code>.js</code> entry can also be
+            built to ZX and exported with <code>--target web</code> for use in an
+            existing document.
+          </p>
+          <p>
+            The
+            <a href="https://ziran-lang.org/coverage/javascript"
+              >JavaScript coverage report</a
+            >
+            shows a sample of Test262 cases across the ZX interpreter, native
+            executables and the portable interpreter. See
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/README.md#javascript--test262"
+              >how the sample is selected</a
+            >.
+          </p>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-top">
+        <a class="brand" href="../index.html"
+          ><img
+            class="brand-icon"
+            src="../assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        >
+        <nav aria-label="Footer">
+          <a href="../get-started.html">Get started</a
+          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
+          ><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a
+          ><a href="../index.html#support">Support</a
+          ><a href="../showcase.html">Showcase</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p>A language for useful software.</p>
+        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
+      </div>
+    </footer>
+  </body>
+</html>

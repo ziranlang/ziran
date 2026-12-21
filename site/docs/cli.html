@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="Command line and runners" />
+    <title>Command line and runners — Ziran docs</title>
+    <link rel="canonical" href="https://ziran-lang.org/docs/cli" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="../styles.css?v=f747ff90f05d" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Command line and runners — Ziran docs" />
+    <meta name="twitter:card" content="summary" />
+    <script defer src="../site.js?v=8436dbe8f38c"></script>
+    <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html" aria-current="page">Docs</a>
+          <a href="../zx.html">Specification</a>
+          <a href="../coverage.html">Coverage</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a href="../showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="article-layout">
+      <div class="article-head">
+        <p class="eyebrow">Documentation</p>
+        <h1 id="command-line-and-runners">Command line and runners</h1>
+        <p>Command line and runners</p>
+      </div>
+      <div class="article-grid">
+        <article class="article-body">
+          <p>
+            Run the examples from the root of a Ziran checkout. See the
+            <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/README.md"
+              >quick start</a
+            >
+            for the build requirements and <a href="packaging.html">packaging</a> for
+            web and Android builds.
+          </p>
+          <h2 id="run-a-project">Run a project</h2>
+          <p>
+            <code>ziran .</code> is shorthand for <code>ziran run .</code>.
+            <code>ziran run</code>, <code>zx run .</code> and
+            <code>zx run path/to/app</code> select the project's
+            <code>[package] entry</code>, <code>[app] source</code> or a named
+            <code>[entries]</code> source (directory name, <code>main</code> or the only
+            entry). Pass arguments with <code>zx run -- args</code>.
+          </p>
+          <p>
+            Without a declared entry, <code>run</code> looks for <code>main</code>,
+            <code>app</code>, then <code>index</code> in the project root and
+            <code>src/</code> for each name. It recognizes Lua, C, TypeScript, TSX,
+            JavaScript, Python, Java and HTML. If two extensions match, specify the
+            source explicitly. When <code>ziran.toml</code> is missing, running a
+            directory creates an <code>[entries]</code> table for the discovered file.
+            Running a file directly leaves the project unchanged.
+          </p>
+          <h2 id="build-and-inspect-an-image">Build and inspect an image</h2>
+          <pre><code class="language-sh">./ziran check examples/greetings/main.ts
+./ziran build examples/greetings/main.ts -o build/greetings.zx
+./ziran inspect build/greetings.zx
+./ziran run build/greetings.zx
+</code></pre>
+          <p>
+            A Lua build writes only the <code>name.zx</code> image. A TypeScript library
+            build also writes a <code>.zx.d.ts</code> interface.
+          </p>
+          <pre><code>./ziran build examples/greetings/functions.ts -o build/functions.zx
+./ziran inspect build/functions.zx
+</code></pre>
+          <h2 id="compile-to-native-code">Compile to native code</h2>
+          <pre><code class="language-sh">./ziran build build/greetings.zx --target native -o build/greetings
+./build/greetings
+</code></pre>
+          <p>
+            Native builds need Clang with opaque pointer support
+            (<code>ZIRAN_CLANG</code>). Inspect the IR with
+            <code>./ziran emit-native build/greetings.zx -o build/greetings.ll</code>.
+          </p>
+          <p>
+            On POSIX hosts, native builds share compiled C runtime and provider objects
+            in the SDK's managed cache. Each build preprocesses its current sources and
+            headers; only matching preprocessed content, compiler tools and flags reuse
+            an object. Program code still compiles at <code>-O2</code>, and each
+            executable links separately. Set <code>ZIRAN_BUILD_JOBS=2</code> to limit C
+            compilation to two jobs. An explicit <code>make -jN</code> also limits the
+            build helpers. <code>ZIRAN_BUILD_TIMINGS=1</code> reports the number of
+            compiled/reused C units and compilation/link times.
+          </p>
+          <h2 id="runners">Runners</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Build</th>
+                <th>Output in <code>build/</code></th>
+                <th>Host</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>make runner</code></td>
+                <td><code>ziran-run</code> + <code>zx-*.so</code></td>
+                <td>Linux console, libraries and X11 views</td>
+              </tr>
+              <tr>
+                <td><code>make runner-core</code></td>
+                <td><code>zx-core</code></td>
+                <td>POSIX console and library host, no display</td>
+              </tr>
+              <tr>
+                <td><code>make runner-portable</code></td>
+                <td><code>libzx.a</code></td>
+                <td>C11 interpreter and launch API for custom hosts</td>
+              </tr>
+              <tr>
+                <td><code>make runner-windows</code></td>
+                <td><code>ziran-run.exe</code></td>
+                <td>Windows x64, cross-built with MinGW</td>
+              </tr>
+              <tr>
+                <td><code>make runner-web</code></td>
+                <td><code>zx-runner.html</code> + host files</td>
+                <td>HTTP host for <code>zx-runner.html?image=greetings.zx</code></td>
+              </tr>
+              <tr>
+                <td><code>make runner-android</code></td>
+                <td><code>zx-runner.apk</code></td>
+                <td>Android document picker, console and Canvas views</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            <code>--exports</code> lists a library's public names.
+            <code>--call twice '[21]' image.zx</code> calls an export with JSON
+            arguments. Provider profiles select services at build time
+            (<code>RUNNER_PROFILE=path/to/app.zx</code>). Runners execute program code
+            with the capabilities of the selected host.
+          </p>
+          <h2 id="install-the-cli-and-prepare-previews">
+            Install the CLI and prepare previews
+          </h2>
+          <p>
+            Run <code>make install-cli</code> to install <code>ziran</code> and
+            <code>zx</code> in <code>~/.local/bin</code>.
+          </p>
+          <p>
+            For LÖVE development, run <code>make install-cli native-host</code> with the
+            native libraries installed. This builds
+            <code>build/ziran-native.pack</code> alongside the SDK. <code>run</code> and
+            <code>package</code> load matching libraries directly from this archive when
+            the user cache is empty, without starting Python or a C compiler. Each game
+            still compiles its own ZX image. A provider with changed inputs builds from
+            source. Run <code>make native-host</code> to refresh the SDK archive.
+          </p>
+          <p>
+            VS Code Play shares the browser host between previews with matching
+            providers and tools. Run <code>make preview-host</code> with the web SDK
+            installed to create <code>build/ziran-preview.pack</code>. The first preview
+            can then use the optimized LÖVE WebAssembly host even with an empty user
+            cache. Browser-only changes rebuild JavaScript while reusing WebAssembly
+            when the provider configuration, native sources, included headers and
+            toolchain still match. Without a matching native host, Play builds one with
+            optimizations disabled to shorten compilation. Each preview build compiles
+            the project's own ZX image.
+          </p>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-top">
+        <a class="brand" href="../index.html"
+          ><img
+            class="brand-icon"
+            src="../assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        >
+        <nav aria-label="Footer">
+          <a href="../get-started.html">Get started</a
+          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
+          ><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a
+          ><a href="../index.html#support">Support</a
+          ><a href="../showcase.html">Showcase</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p>A language for useful software.</p>
+        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
+      </div>
+    </footer>
+  </body>
+</html>

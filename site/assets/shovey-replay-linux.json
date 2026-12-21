@@ -1,0 +1,416 @@
+{
+  "schema_version": 1,
+  "id": "shovey-replay-linux",
+  "status": "report-only",
+  "measured_date": "2026-12-21",
+  "scope": "Matched CPU replay of the Lua ASCII field lookup change, separate from the rendered launch-to-exit comparison.",
+  "replay": {
+    "boards": 176,
+    "actions": 25792,
+    "state_sha256": "1674c46aa3e001604793afad79ffdfe2c41945b07429e57a1174e53c132d405a",
+    "state_serialization": "176 board lines joined by LF with a trailing LF",
+    "state_verification": "Every run asserted board and action counts and the complete state digest after checking the outcome of every board.",
+    "board_output_retained": false
+  },
+  "build": {
+    "candidate_revision": "6f58cd1e02154c50207ab01ac159e89d359d3377",
+    "compiler_source_revision": "6f58cd1e02154c50207ab01ac159e89d359d3377",
+    "native_functions": 914,
+    "image_sha256": "3648101df1e3c2cd3c20461244524f15ea012efbb940f28bd94260beb9a8d669",
+    "baseline_image_sha256": "4348294b3e39d4311478c0463405de577724caf3deeed2b117524f9b39728815",
+    "executables_retained": false,
+    "baseline_executable_sha256": "6c74250be5cd844d402f6248d0c9e10782e119c0bec3d54f71b7981d8088cde7",
+    "candidate_executable_sha256": "3360a65b3e0a8d3b0f72a8e1b9ae47c629acc3204cd0a597df1f6315142bfebd",
+    "baseline_compiler_sha256": "d2ea26d5f171d420222c80ba0a94d5c53fecd67376997e08b9865a627389587b",
+    "candidate_compiler_sha256": "181c1baa7881680f300b927deb8f00f5432c72726c4da324bdff6c3450151b66",
+    "function_partition": {
+      "c_module": 785,
+      "game_lua": 127,
+      "harness_lua": 2
+    },
+    "baseline_revision_context": "The baseline used Lua ff01105c4b122cebb3c34ad7ecb2ff08382d2171 and the Lua lowering in compiler 2fd5ceb366921b001a82932a851cf446e87ca195. Its 913 native functions comprised 784 C module, 127 game and 2 harness bodies.",
+    "revision_attribution": "The measured sources match the Lua lowering in compiler 6f58cd1e02154c50207ab01ac159e89d359d3377 and Lua module 2da2d86561ca075ba5b18c1ff9b6fb5d8aa115a7. Both builds used a shared working tree with other pending changes. Artifact hashes identify those builds."
+  },
+  "environment": {
+    "platform": "linux",
+    "architecture": "amd64",
+    "cpu_affinity": [
+      4
+    ],
+    "cpu_model": null,
+    "stock_love_package": "11.5-3",
+    "stock_luajit_package": "2.1.0+openresty20251030-1",
+    "stock_luajit_version": "LuaJIT 2.1.1761786044",
+    "jit_active_verified": true,
+    "input_files": "The six game and campaign file hashes matched on the measurement host before and after the run.",
+    "jit_evidence": "The stock archive asserted jit.status() in every run. All six runs printed the LuaJIT version."
+  },
+  "measurement": {
+    "unit": "ms",
+    "metric": "replay_cpu_time",
+    "columns": [
+      "decode",
+      "setup",
+      "actions",
+      "save",
+      "total"
+    ],
+    "total": "Sum of the four phase times printed for that run, rounded to three decimals.",
+    "clock": "The harness multiplies os.clock() process CPU seconds by 1000 and prints three decimal places.",
+    "phase_definitions": {
+      "decode": "ReadCampaign(text), after file read",
+      "setup": "Per-board level selection, game creation, ShoveyLoad and ShoveyLevelSolution",
+      "actions": "string.sub, replay.action and changed-action count",
+      "save": "Win assertion and ShoveySave"
+    },
+    "definition_source": "The measurement command checked the compiled harness source and stock archive by SHA-256. Both harnesses use the same phase boundaries.",
+    "excluded": "File read, checkpoint printing, process startup and teardown outside phase spans",
+    "rounds": 6,
+    "aggregation": "Independent medians for each column and participant, followed by ratios. Lower CPU time is better.",
+    "order_note": "All six permutations in measurement order. Each participant occupied each position twice across six rounds."
+  },
+  "provenance": {
+    "evidence": "The six-round measurement output has SHA-256 e6c913d421ae4e70ec8c0bfcb8e9b0f81068c0efd62b71f10a57a84af4bc9943. The measurement command has SHA-256 912eff3c718f2c09761bbfe307d89f77dcbde7d35d68dddf0c44934f0f3c7a2d.",
+    "harness_sha256": "b5d54464a3869bf0fcaf6fe3bbf39b8fac7c70a08d32262fa8def479ab78d498",
+    "samples_sha256": "00eec2169d24257fb95e2a7a68f8d0260c5dd2dcc42165db8f50d472ecef789a",
+    "input_sha256": {
+      "actions_lua": "b5d54464a3869bf0fcaf6fe3bbf39b8fac7c70a08d32262fa8def479ab78d498",
+      "keysite_lua": "efb399f29858b7472118b1ee6dd94aaaeff882a5ecd42d7ef3ffba30303a9254",
+      "stock_conf_lua": "64ed525438b9be8ebcfeff0e7e80358f4f4a94f99ccc979238a52c1860ab0a3d",
+      "stock_archive": "e0c175dcce3325ca8f7402608aae1724569ff8b2301970c8e5186df5d5b05861",
+      "approved_json": "d8637a1ea178e60ef537f99f503d3baf78473c7ddb3c9a49cc2e8f5a99fc61d8",
+      "engine_lua": "c10b77a4c22bcf4c5169cce741f4632831ec71d0f02249e31998ea3c78f09265",
+      "rules_lua": "6fe47b9ae70684e0163bcc1636f27bc0b60259e947f47959730561a78efcb9e6",
+      "levels_lua": "967d6e2309c87b5d8ad67be909eeefbb55dd2a51db0d5569b700bdbae60819db",
+      "json_lua": "425096bca30c0647caa97ead8b30e4c070014aaf0601898e8983515a8f30d9ae",
+      "level_replay_lua": "c30e89387534940402b926e26b2dd0354f95bde516ff6f9ea611c9681c3699ce",
+      "stock_love_deb": "2d652875bbfaf3950b6954bb7349bf69230cbac5958305ff5769ef81a1d3756c",
+      "stock_modplug_deb": "7a5fc9da729e52b3062cbbbd1ad5d2174e6a4f0d88572d28b145bbe4641fa442",
+      "stock_luajit_deb": "ff202bebd520b2cca0d1f507d10dc7ed7cdb771b2c6f92de59f7a36ab630433f"
+    },
+    "stock_executable_sha256": "2c135e52393bff271a58895291de5cd8599eef9241825b0d53f871c8e4643c02",
+    "verification": "The command verified native function symbols and embedded images, matched the input hashes and checked every state digest. The stock executable digest identifies the L\u00d6VE ELF. The archive digest covers the harness and configuration.",
+    "limitations": [
+      "Original native executables, images, stock installation and per-board output were discarded. The receipt retains digests and timings.",
+      "The receipt records CPU affinity without a processor model. Package hashes identify the downloaded dependencies, but individual shared library files were not hashed.",
+      "These CPU spans exclude rendering, startup and shutdown. They cannot establish the full-game performance target."
+    ]
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "order": [
+        "candidate",
+        "baseline",
+        "love"
+      ],
+      "samples": [
+        {
+          "participant": "candidate",
+          "cpu_ms": [
+            649.052,
+            1177.868,
+            8570.659,
+            1320.846,
+            11718.425
+          ],
+          "state_digest_prefix": "1674c46aa3",
+          "state_sha256": "1674c46aa3e001604793afad79ffdfe2c41945b07429e57a1174e53c132d405a"
+        },
+        {
+          "participant": "baseline",
+          "cpu_ms": [
+            654.378,
+            1713.922,
+            9815.921,
+            1884.86,
+            14069.081
+          ],
+          "state_digest_prefix": "1674c46aa3",
+          "state_sha256": "1674c46aa3e001604793afad79ffdfe2c41945b07429e57a1174e53c132d405a"
+        },
+        {
+          "participant": "love",
+          "cpu_ms": [
+            16.01,
+            17.541,
+            64.924,
+            18.32,
+            116.795
+          ],
+          "state_digest_prefix": "1674c46aa3",
+          "state_sha256": "1674c46aa3e001604793afad79ffdfe2c41945b07429e57a1174e53c132d405a"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "order": [
+        "love",
+        "baseline",
+        "candidate"
+      ],
+      "samples": [
+        {
+          "participant": "love",
+          "cpu_ms": [
+            13.639,
+            17.448,
+            64.648,
+            17.178,
+            112.913
+          ],
+          "state_digest_prefix": "1674c46aa3",
+          "state_sha256": "1674c46aa3e001604793afad79ffdfe2c41945b07429e57a1174e53c132d405a"
+        },
+        {
+          "participant": "baseline",
+          "cpu_ms": [
+            651.37,
+            1714.435,
+            9892.344,
+            1880.908,
+            14139.057
+          ],
+          "state_digest_prefix": "1674c46aa3",
+          "state_sha256": "1674c46aa3e001604793afad79ffdfe2c41945b07429e57a1174e53c132d405a"
+        },
+        {
+          "participant": "candidate",
+          "cpu_ms": [
+            626.798,
+            1163.946,
+            8587.002,
+            1314.659,
+            11692.405
+          ],
+          "state_digest_prefix": "1674c46aa3",
+          "state_sha256": "1674c46aa3e001604793afad79ffdfe2c41945b07429e57a1174e53c132d405a"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "order": [
+        "baseline",
+        "love",
+        "candidate"
+      ],
+      "samples": [
+        {
+          "participant": "baseline",
+          "cpu_ms": [
+            650.217,
+            1703.794,
+            9821.238,
+            1877.171,
+            14052.42
+          ],
+          "state_digest_prefix": "1674c46aa3",
+          "state_sha256": "1674c46aa3e001604793afad79ffdfe2c41945b07429e57a1174e53c132d405a"
+        },
+        {
+          "participant": "love",
+          "cpu_ms": [
+            13.491,
+            17.957,
+            68.473,
+            18.72,
+            118.641
+          ],
+          "state_digest_prefix": "1674c46aa3",
+          "state_sha256": "1674c46aa3e001604793afad79ffdfe2c41945b07429e57a1174e53c132d405a"
+        },
+        {
+          "participant": "candidate",
+          "cpu_ms": [
+            629.533,
+            1161.1,
+            8542.778,
+            1310.787,
+            11644.198
+          ],
+          "state_digest_prefix": "1674c46aa3",
+          "state_sha256": "1674c46aa3e001604793afad79ffdfe2c41945b07429e57a1174e53c132d405a"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "order": [
+        "candidate",
+        "love",
+        "baseline"
+      ],
+      "samples": [
+        {
+          "participant": "candidate",
+          "cpu_ms": [
+            633.191,
+            1168.868,
+            8556.801,
+            1318.571,
+            11677.431
+          ],
+          "state_digest_prefix": "1674c46aa3",
+          "state_sha256": "1674c46aa3e001604793afad79ffdfe2c41945b07429e57a1174e53c132d405a"
+        },
+        {
+          "participant": "love",
+          "cpu_ms": [
+            14.625,
+            18.417,
+            65.904,
+            16.723,
+            115.669
+          ],
+          "state_digest_prefix": "1674c46aa3",
+          "state_sha256": "1674c46aa3e001604793afad79ffdfe2c41945b07429e57a1174e53c132d405a"
+        },
+        {
+          "participant": "baseline",
+          "cpu_ms": [
+            689.716,
+            1779.625,
+            10130.284,
+            1959.842,
+            14559.467
+          ],
+          "state_digest_prefix": "1674c46aa3",
+          "state_sha256": "1674c46aa3e001604793afad79ffdfe2c41945b07429e57a1174e53c132d405a"
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "order": [
+        "love",
+        "candidate",
+        "baseline"
+      ],
+      "samples": [
+        {
+          "participant": "love",
+          "cpu_ms": [
+            14.656,
+            17.574,
+            57.974,
+            18.181,
+            108.385
+          ],
+          "state_digest_prefix": "1674c46aa3",
+          "state_sha256": "1674c46aa3e001604793afad79ffdfe2c41945b07429e57a1174e53c132d405a"
+        },
+        {
+          "participant": "candidate",
+          "cpu_ms": [
+            630.0,
+            1209.888,
+            8905.978,
+            1368.254,
+            12114.12
+          ],
+          "state_digest_prefix": "1674c46aa3",
+          "state_sha256": "1674c46aa3e001604793afad79ffdfe2c41945b07429e57a1174e53c132d405a"
+        },
+        {
+          "participant": "baseline",
+          "cpu_ms": [
+            642.84,
+            1783.951,
+            10205.488,
+            1982.915,
+            14615.194
+          ],
+          "state_digest_prefix": "1674c46aa3",
+          "state_sha256": "1674c46aa3e001604793afad79ffdfe2c41945b07429e57a1174e53c132d405a"
+        }
+      ]
+    },
+    {
+      "round": 6,
+      "order": [
+        "baseline",
+        "candidate",
+        "love"
+      ],
+      "samples": [
+        {
+          "participant": "baseline",
+          "cpu_ms": [
+            694.15,
+            1783.355,
+            10250.928,
+            1960.336,
+            14688.769
+          ],
+          "state_digest_prefix": "1674c46aa3",
+          "state_sha256": "1674c46aa3e001604793afad79ffdfe2c41945b07429e57a1174e53c132d405a"
+        },
+        {
+          "participant": "candidate",
+          "cpu_ms": [
+            657.042,
+            1216.892,
+            8940.512,
+            1370.981,
+            12185.427
+          ],
+          "state_digest_prefix": "1674c46aa3",
+          "state_sha256": "1674c46aa3e001604793afad79ffdfe2c41945b07429e57a1174e53c132d405a"
+        },
+        {
+          "participant": "love",
+          "cpu_ms": [
+            14.694,
+            19.58,
+            66.177,
+            17.992,
+            118.443
+          ],
+          "state_digest_prefix": "1674c46aa3",
+          "state_sha256": "1674c46aa3e001604793afad79ffdfe2c41945b07429e57a1174e53c132d405a"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "median_cpu_ms": {
+      "baseline": {
+        "decode": 652.874,
+        "setup": 1747.03,
+        "actions": 10011.313999999998,
+        "save": 1922.351,
+        "total": 14349.262
+      },
+      "candidate": {
+        "decode": 631.5955,
+        "setup": 1173.368,
+        "actions": 8578.8305,
+        "save": 1319.7085,
+        "total": 11705.415
+      },
+      "love": {
+        "decode": 14.6405,
+        "setup": 17.765500000000003,
+        "actions": 65.414,
+        "save": 18.0865,
+        "total": 116.232
+      }
+    },
+    "candidate_over_love": {
+      "decode": 43.140295754926406,
+      "setup": 66.04756409895583,
+      "actions": 131.14670406946524,
+      "save": 72.96649434661211,
+      "total": 100.70733532934132
+    },
+    "candidate_reduction_percent": {
+      "decode": 3.2592046857433443,
+      "setup": 32.83641379941958,
+      "actions": 14.308646197691921,
+      "save": 31.349243712516607,
+      "total": 18.42496847573066
+    }
+  }
+}

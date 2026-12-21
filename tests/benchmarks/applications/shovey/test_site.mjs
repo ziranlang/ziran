@@ -15,6 +15,7 @@ const target = live ? "live" : canonical ? "canonical" : "staged";
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const raw = readFileSync(join(evidence, "shovey-benchmarks-linux.json"));
 const phaseRaw = readFileSync(join(evidence, "shovey-phases-linux.json"));
+const replayRaw = readFileSync(join(site, "assets/shovey-replay-linux.json"));
 const data = JSON.parse(raw);
 const phases = JSON.parse(phaseRaw);
 assert.equal(phases.report_sha256, digest(raw));
@@ -73,7 +74,7 @@ if (!live) {
 const origin = live
   ? "https://ziran-lang.org"
   : `http://127.0.0.1:${server.address().port}`;
-const url = `${origin}/benchmarks?platform=linux&kind=applications&compare=shovey`;
+const url = `${origin}/benchmarks?compare=shovey&kind=applications`;
 const errors = [];
 const checks = [];
 try {
@@ -100,6 +101,24 @@ try {
   assert.equal(await page.locator("#application-metrics > details").count(), 26);
   assert.equal(await page.locator("#game-profile .pairs button").count(), 7);
   assert.equal(await page.locator("#campaign-level option").count(), 176);
+  assert.equal(await page.locator("#replay-times tr").count(), 5);
+  assert.ok(await page.isVisible("#game-replay"));
+  const replay = JSON.parse(replayRaw);
+  const times = await page
+    .locator("#replay-times tr")
+    .evaluateAll((rows) =>
+      rows.map((row) => [...row.cells].slice(1).map((cell) => cell.textContent))
+    );
+  assert.deepEqual(
+    times,
+    replay.measurement.columns.map((phase) =>
+      ["candidate", "love"].map((side) =>
+        replay.summary.median_cpu_ms[side][phase].toFixed(3)
+      )
+    )
+  );
+  assert.match(await page.textContent("#replay-scope"), /25,792 actions/);
+  assert.match(await page.textContent("#game-result"), /Game logic · 176 boards/);
   assert.equal(
     await page.locator("#application-metrics th.zx").first().textContent(),
     "Ziran"
@@ -163,7 +182,8 @@ try {
   }
   for (const [selector, bytes, name] of [
     ["#raw", raw, "scored"],
-    ["#phase-raw", phaseRaw, "phases"]
+    ["#phase-raw", phaseRaw, "phases"],
+    ["#replay-raw", replayRaw, "replay"]
   ]) {
     if (selector === "#phase-raw") {
       await page.locator("#phase-comparison").evaluate((el) => (el.open = true));
@@ -187,6 +207,7 @@ try {
         published: live,
         report_sha256: digest(raw),
         phases_sha256: digest(phaseRaw),
+        replay_sha256: digest(replayRaw),
         checks,
         downloads: true,
         errors

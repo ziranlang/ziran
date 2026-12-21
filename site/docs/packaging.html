@@ -127,6 +127,13 @@
             upgrading an existing installation.
           </p>
           <p>
+            Native sources compile in parallel, four at a time unless
+            <code>ZIRAN_ANDROID_JOBS</code> sets the number. Each compiled object is
+            kept in the project's <code>build/objects</code> cache under a key of the
+            compiler, its options and the preprocessed source, so later builds recompile
+            only changed sources. The compiler cache retention bounds these objects.
+          </p>
+          <p>
             Direct and F-Droid builds support
             <code>ZIRAN_ANDROID_COMPRESSION=maximum</code>, which uses
             <code>7z</code> for stronger compression of the app image, DEX and native

@@ -529,6 +529,11 @@ dd {
   margin: 1.2rem 0;
   line-height: 1.12;
 }
+#game-result .race + .race {
+  border-top: 1px solid var(--line);
+  margin-top: 1rem;
+  padding-top: 1rem;
+}
 #game-profile h2,
 .race figcaption,
 .pair-note {
@@ -654,9 +659,42 @@ dd {
   font-weight: 650;
 }
 #game-history,
+#game-replay,
 #game-campaign,
 #game-timeline {
   scroll-margin-top: 5rem;
+}
+.replay-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: center;
+  gap: 1.5rem;
+  border-block: 1px solid var(--line);
+  padding: 1rem 0;
+}
+.replay-grid table {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+  font-size: clamp(0.75rem, 2.5vw, 0.9rem);
+}
+.replay-grid th,
+.replay-grid td {
+  text-align: right;
+  padding: 0.42rem 0 0.42rem 0.4rem;
+}
+.replay-grid th:first-child {
+  text-align: left;
+  padding-left: 0;
+}
+.replay-grid tbody tr {
+  border-top: 1px solid var(--line);
+}
+.replay-grid tbody tr:last-child {
+  font-weight: 700;
+}
+#replay-summary p {
+  margin-bottom: 0;
 }
 #campaign-charts > div {
   min-width: 0;
@@ -932,5 +970,10 @@ dd {
   }
   .benchmark-controls label {
     min-width: 0;
+  }
+}
+@media (max-width: 360px) {
+  .benchmark-controls {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

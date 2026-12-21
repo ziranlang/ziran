@@ -284,11 +284,30 @@ function example(source, library, lang, css) {
     }
     return host(name, props, content);
   }
+  function stringExpression(n) {
+    if (ts.isParenthesizedExpression(n)) {
+      return stringExpression(n.expression);
+    }
+    return (
+      ts.isStringLiteral(n) ||
+      ts.isTemplateExpression(n) ||
+      (ts.isIdentifier(n) && types.get(n.text) === "string") ||
+      textSum(n)
+    );
+  }
+  // C's zx_join requires strings, including for dynamically typed Values.
+  // Convert only after evaluating a numeric subexpression such as (a + b).
+  function stringPart(n) {
+    const code = expr(n);
+    return stringExpression(n) ? code : `zx_text(${code})`;
+  }
   function textSum(n) {
     return (
       ts.isBinaryExpression(n) &&
       n.operatorToken.kind === K.PlusToken &&
-      (ts.isStringLiteral(n.left) || ts.isStringLiteral(n.right))
+      (c
+        ? stringExpression(n.left) || stringExpression(n.right)
+        : ts.isStringLiteral(n.left) || ts.isStringLiteral(n.right))
     );
   }
   function binary(n) {
@@ -299,7 +318,7 @@ function example(source, library, lang, css) {
         parts.unshift(n.right);
         n = n.left;
       }
-      return `zx_join(${join([n, ...parts].map(expr))})`;
+      return `zx_join(${join([n, ...parts].map(stringPart))})`;
     }
     const a = expr(n.left),
       b = expr(n.right);
@@ -391,7 +410,7 @@ function example(source, library, lang, css) {
       if (c) {
         const parts = n.head.text ? [literal(n.head.text)] : [];
         for (const part of n.templateSpans) {
-          parts.push(expr(part.expression));
+          parts.push(stringPart(part.expression));
           if (part.literal.text) {
             parts.push(literal(part.literal.text));
           }

@@ -447,6 +447,13 @@ function compare(row, data, other, statistic) {
   };
 }
 
+function measurementDay(value) {
+  return new Date(value).toLocaleDateString("en-GB", {
+    dateStyle: "medium",
+    timeZone: "UTC"
+  });
+}
+
 function measurementDate(value) {
   return `Measured ${new Date(value).toLocaleString("en-GB", {
     day: "numeric",
@@ -1604,6 +1611,129 @@ function gameTimeline(runs, selectPair) {
 
 const sha = (s) => typeof s === "string" && /^[0-9a-f]{64}$/.test(s);
 
+// The CPU replay has its own inputs and clock. Its totals never enter gameScore.
+function showReplay(report) {
+  const { replay, measurement, rounds, build, measured_date: date } = report;
+  const columns = ["decode", "setup", "actions", "save", "total"];
+  const samples = { candidate: [], love: [], baseline: [] };
+  if (
+    report.id !== "shovey-replay-linux" ||
+    report.status !== "report-only" ||
+    report.schema_version !== 1 ||
+    report.environment?.platform !== "linux" ||
+    report.environment.jit_active_verified !== true ||
+    !/^11\.5(?:-\d+)?$/.test(report.environment.stock_love_package) ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    !Number.isFinite(Date.parse(date)) ||
+    new Date(date).toISOString().slice(0, 10) !== date ||
+    replay?.boards !== 176 ||
+    replay.actions !== 25792 ||
+    !sha(replay.state_sha256) ||
+    !sha(build?.image_sha256) ||
+    !Number.isSafeInteger(build.native_functions) ||
+    build.native_functions < 1 ||
+    measurement?.metric !== "replay_cpu_time" ||
+    measurement.unit !== "ms" ||
+    JSON.stringify(measurement.columns) !== JSON.stringify(columns) ||
+    !Array.isArray(rounds) ||
+    rounds.length !== measurement.rounds ||
+    rounds.length < 3 ||
+    rounds.length % 3 !== 0
+  ) {
+    throw new Error("Invalid Shovey CPU replay");
+  }
+  for (const [i, run] of rounds.entries()) {
+    if (
+      run.round !== i + 1 ||
+      !Array.isArray(run.samples) ||
+      run.samples.length !== 3 ||
+      !Array.isArray(run.order) ||
+      run.order.length !== 3 ||
+      new Set(run.order).size !== 3
+    ) {
+      throw new Error("Incomplete Shovey CPU replay");
+    }
+    for (const [j, sample] of run.samples.entries()) {
+      const { participant, cpu_ms: values } = sample;
+      if (
+        !Object.hasOwn(samples, participant) ||
+        run.order[j] !== participant ||
+        sample.state_sha256 !== replay.state_sha256 ||
+        sample.state_digest_prefix !== replay.state_sha256.slice(0, 10) ||
+        !Array.isArray(values) ||
+        values.length !== columns.length ||
+        !values.every((n) => Number.isFinite(n) && n > 0) ||
+        Math.abs(values.slice(0, 4).reduce((a, b) => a + b) - values[4]) > 0.0021
+      ) {
+        throw new Error("Mismatched Shovey CPU replay");
+      }
+      samples[participant].push(values);
+    }
+  }
+  // A complete six-round rotation uses every permutation once. A final
+  // three-round rotation must place each participant in each position once.
+  for (let i = 0; i < rounds.length; i += 6) {
+    const orders = rounds.slice(i, i + 6).map((run) => run.order);
+    if (new Set(orders.map((order) => order.join(","))).size !== orders.length) {
+      throw new Error("Mismatched Shovey CPU replay");
+    }
+    if (orders.length === 3) {
+      for (let j = 0; j < 3; j++) {
+        if (new Set(orders.map((order) => order[j])).size !== 3) {
+          throw new Error("Mismatched Shovey CPU replay");
+        }
+      }
+    }
+  }
+  const phases = ["Decode", "Set up", "Play moves", "Save state", "Total"];
+  const medians = columns.map((column, index) => {
+    const times = {};
+    for (const [key, rows] of Object.entries(samples)) {
+      const time = median(rows.map((row) => row[index]));
+      if (time !== report.summary?.median_cpu_ms?.[key]?.[column]) {
+        throw new Error("Inconsistent Shovey CPU median");
+      }
+      times[key] = time;
+    }
+    return { zx: times.candidate, love: times.love };
+  });
+  const table = byId("replay-times");
+  table.replaceChildren();
+  for (const [i, times] of medians.entries()) {
+    const row = table.insertRow();
+    const label = element("th", phases[i]);
+    label.scope = "row";
+    row.append(label);
+    for (const side of ["zx", "love"]) {
+      row.append(element("td", times[side].toFixed(3), side));
+    }
+  }
+  const total = medians.at(-1);
+  const day = measurementDay(date);
+  byId("replay-scope").textContent =
+    `${day} · Median CPU time for ${replay.actions.toLocaleString("en-US")} actions. ` +
+    `All runs matched the final boards. This test excludes startup, drawing and file I/O.`;
+  const moves = medians[2];
+  byId("replay-summary").replaceChildren(
+    raceBars(
+      "Average CPU time per action",
+      moves,
+      (ms) => `${((1000 * ms) / replay.actions).toFixed(2)} µs`,
+      false
+    ),
+    element(
+      "p",
+      `Playing the moves took ${Math.round((100 * moves.zx) / total.zx)}% of Ziran’s measured CPU time. ` +
+        `Across all four phases, Ziran used ${(total.zx / total.love).toFixed(2)}× as much CPU time as LÖVE.`
+    )
+  );
+  byId("replay-method").textContent =
+    `${rounds.length} rounds on Linux · ${build.native_functions} native functions in Ziran · LÖVE 11.5. ` +
+    `Each total is the median of whole replays.`;
+  byId("game-replay").hidden = byId("replay-link").hidden = false;
+  return { day, total, boards: replay.boards };
+}
+
 // The instrumented replay is a separate experiment. Match the exact scored
 // report, harness and output before comparing any of its intervals.
 function showCampaignPhases(data, phases, reportHash) {
@@ -1820,7 +1950,7 @@ function gameBreakdown(runs) {
   };
 }
 
-function showGameProfile(data, format) {
+function showGameProfile(data, format, replay) {
   const runs = data.scenarios[0].runs;
   const pairs = runs.zx.length;
   const game = data.validation.checks.end_state;
@@ -1866,7 +1996,10 @@ function showGameProfile(data, format) {
   const result = byId("game-result");
   const seconds = (us) => `${(us / 1e6).toFixed(3)} s`;
   const samples = metrics.get("process_ms");
-  result.replaceChildren(verdict, raceBars("Median game time", times, seconds, false));
+  result.replaceChildren(
+    verdict,
+    raceBars("Launch to exit · median", times, seconds, false)
+  );
   const graph = byId("game-profile");
   const ceiling = Math.max(...samples.zx, ...samples.love);
   const bars = element("div", "", "pairs");
@@ -1967,21 +2100,23 @@ function showGameProfile(data, format) {
     }
   }
   byId("intro").textContent =
-    `Classic ${game.level} · ${game.moves} moves · ${game.frames} frames`;
+    `Full game · ${measurementDay(data.measured)} · Classic ${game.level} · ${game.moves} moves`;
   const stock = data.participants.love;
   const version = stock.version.replace(/^LOVE /, "LÖVE ").split(" (")[0];
   byId("platform-note").textContent =
-    `${measurementDate(data.measured)} · Linux · ${format} AOT vs ${version} + LuaJIT`;
+    `Full game · ${measurementDate(data.measured)} · Linux · ${format} AOT vs ${version} + LuaJIT`;
+  byId("rendered-title").textContent = `Full game · Classic ${game.level}`;
   const totalWrites = (run) => run.moves_ms.reduce((sum, move) => sum + move.write, 0);
   const writes = engines.map((key) => median(runs[key].map(totalWrites)));
   const remaining = engines.map((key) =>
     median(runs[key].map((run) => 1000 * run.seconds - totalWrites(run)))
   );
   result.append(
-    element(
-      "p",
-      `Save writes took ${displayTime(writes[0])} in Ziran and ${displayTime(writes[1])} in LÖVE. Subtracting them from each run gives a ${(remaining[1] / remaining[0]).toFixed(2)}× LÖVE to Ziran time ratio. The headline includes writes.`,
-      "muted"
+    raceBars(
+      `Game logic · ${replay.boards} boards · ${replay.day} · CPU time`,
+      replay.total,
+      (ms) => `${(ms / 1000).toFixed(3)} s`,
+      false
     )
   );
   // Add the two non-overlapping parsers within each run before taking the
@@ -2043,7 +2178,7 @@ function showGameProfile(data, format) {
   result.hidden = graph.hidden = false;
 }
 
-function showApplication(data, reportHash) {
+function showApplication(data, reportHash, replay) {
   if (
     data.validation?.passed !== true ||
     data.validation?.comparisonComputed !== true ||
@@ -2055,7 +2190,11 @@ function showApplication(data, reportHash) {
   ) {
     throw new Error("Invalid application measurement");
   }
-  showGameProfile(data, reportHash === archivedShovey ? "ZX04" : "ZX01");
+  showGameProfile(
+    data,
+    reportHash === archivedShovey ? "ZX04" : "ZX01",
+    showReplay(replay)
+  );
   for (const metric of data.metrics) {
     const details = element("details");
     const summary = element("summary");
@@ -2144,11 +2283,16 @@ async function fetchReport(path, signal, id) {
     verifyCleverReport(data, reportHash);
     return { data, reportHash };
   }
-  const diagnostic = await fetch(byId("phase-raw").href, { cache: "no-cache", signal });
-  if (!diagnostic.ok) {
-    throw new Error(`Campaign breakdown HTTP ${diagnostic.status}`);
-  }
-  return { data, phases: await diagnostic.json(), reportHash };
+  const [phases, replay] = await Promise.all(
+    ["phase-raw", "replay-raw"].map(async (link) => {
+      const report = await fetch(byId(link).href, { cache: "no-cache", signal });
+      if (!report.ok) {
+        throw new Error(`Shovey ${link} HTTP ${report.status}`);
+      }
+      return report.json();
+    })
+  );
+  return { data, phases, replay, reportHash };
 }
 
 async function select(id, platform, kind) {
@@ -2162,6 +2306,7 @@ async function select(id, platform, kind) {
   byId("game-link").hidden = true;
   byId("timeline-link").hidden = true;
   byId("campaign-link").hidden = true;
+  byId("game-replay").hidden = byId("replay-link").hidden = true;
   byId("workload-statistics").hidden = kind === "applications";
 
   const { key, title, intro } = suites[id];
@@ -2217,7 +2362,7 @@ async function select(id, platform, kind) {
     }
     const path = record.report;
     const loaded = await fetchReport(path, signal, id);
-    const { phases, reportHash, data } = loaded;
+    const { phases, replay, reportHash, data } = loaded;
     if (signal.aborted) {
       return;
     }
@@ -2246,7 +2391,7 @@ async function select(id, platform, kind) {
       `${platformTitle}${data.platform?.execution === "browser" ? " · Browser execution" : ""} · ${data.device || data.platform?.device || data.cpu || data.host?.cpu || "See run details below"}`;
     if (kind === "applications") {
       showCampaignPhases(data, phases, reportHash);
-      showApplication(data, reportHash);
+      showApplication(data, reportHash, replay);
     } else {
       show(data, key);
     }
@@ -2262,7 +2407,7 @@ async function select(id, platform, kind) {
       section.scrollIntoView();
     } else if (
       kind === "applications" &&
-      ["#game-timeline", "#game-campaign"].includes(location.hash)
+      ["#game-timeline", "#game-campaign", "#game-replay"].includes(location.hash)
     ) {
       byId(location.hash.slice(1)).scrollIntoView();
     }

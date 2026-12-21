@@ -530,7 +530,7 @@
             <div
               class="preview"
               data-view="react"
-              data-runtime="/assets/framework-runtime/react-tsx-gallery.js?v=0dcfb01f9698"
+              data-runtime="/assets/framework-runtime/react-tsx-gallery.js?v=518c2eb80fc2"
               data-title="React"
             >
               <span role="status">Loading preview…</span>
@@ -752,7 +752,7 @@ static Value poll(void) {
   Value coffee = zx_call(REACT(useState), 0);
   double total = count(tea) + count(coffee);
   int percent = total ? (int)(100 * count(tea) / total + 0.5) : 50;
-  Value fill = zx_join(&quot;background:#148268;width:&quot;, percent, &quot;%&quot;);
+  Value fill = zx_join(&quot;background:#148268;width:&quot;, zx_text(percent), &quot;%&quot;);
   Value bar = element(
       &quot;div&quot;,
       zx_props(&quot;style&quot;, &quot;display:flex;height:14px;border-radius:7px;overflow:hidden;&quot;
@@ -804,7 +804,7 @@ Value zx_view(void) {
             <div
               class="preview"
               data-view="Showcase"
-              data-runtime="/assets/mui-runtime/mui-gallery.js?v=8f839fe4d04b"
+              data-runtime="/assets/mui-runtime/mui-gallery.js?v=90aa770efc1e"
               data-title="MUI"
             >
               <span role="status">Loading preview…</span>
@@ -1058,7 +1058,7 @@ Value zx_view(void) {
             <div
               class="preview"
               data-view="Wave"
-              data-runtime="/assets/cui-runtime/cui-gallery.js?v=956a4f18b1ee"
+              data-runtime="/assets/cui-runtime/cui-gallery.js?v=76df5fc6cd83"
               data-title="CUI"
             >
               <span role="status">Loading preview…</span>
@@ -1312,7 +1312,7 @@ Value zx_view(void) {
             <div
               class="preview"
               data-view="three"
-              data-runtime="/assets/framework-runtime/three-tsx-gallery.js?v=4790639342f3"
+              data-runtime="/assets/framework-runtime/three-tsx-gallery.js?v=350e97efd1e3"
               data-title="Three.js"
             >
               <span role="status">Loading preview…</span>
@@ -1614,7 +1614,7 @@ Value zx_view(void) {
             <div
               class="preview"
               data-view="love"
-              data-runtime="/assets/framework-runtime/love-ts-gallery.js?v=f742a7dfb4e5"
+              data-runtime="/assets/framework-runtime/love-ts-gallery.js?v=072a93d67897"
               data-title="LÖVE"
             >
               <span role="status">Loading preview…</span>
@@ -1887,7 +1887,7 @@ int main(void) {
             <div
               class="preview"
               data-view="xterm"
-              data-runtime="/assets/framework-runtime/xterm-tsx-gallery.js?v=99f0cf54d44c"
+              data-runtime="/assets/framework-runtime/xterm-tsx-gallery.js?v=3969eb4f526b"
               data-title="xterm.js"
             >
               <span role="status">Loading preview…</span>
@@ -2202,7 +2202,7 @@ static void history(Value terminal) {
   Value writeln = zx_get(terminal, &quot;writeln&quot;);
   zx_call(writeln, &quot;&quot;);
   for (int i = 1; i &lt;= 18; i++) {
-    zx_call(writeln, zx_join(&quot;History line &quot;, i));
+    zx_call(writeln, zx_join(&quot;History line &quot;, zx_text(i)));
   }
   zx_call(zx_get(terminal, &quot;write&quot;), prompt);
 }
@@ -2292,7 +2292,7 @@ Value zx_view(void) {
             <div
               class="preview"
               data-view="raylib"
-              data-runtime="/assets/framework-runtime/raylib-ts-gallery.js?v=07898f32a0e1"
+              data-runtime="/assets/framework-runtime/raylib-ts-gallery.js?v=04c4e9a5ae7f"
               data-title="raylib"
             >
               <span role="status">Loading preview…</span>
@@ -2487,7 +2487,7 @@ def sample(step):
             <div
               class="preview"
               data-view="raygui"
-              data-runtime="/assets/framework-runtime/raygui-ts-gallery.js?v=4b7bb4bdcf8a"
+              data-runtime="/assets/framework-runtime/raygui-ts-gallery.js?v=11b7a5212334"
               data-title="raygui"
             >
               <span role="status">Loading preview…</span>

@@ -208,6 +208,12 @@ first paint. The site theme and exported Material UI theme are independent.
   report and performance plan. Keep Python and Tk on the Python page.
   [Shovey's full-game runner](../tests/benchmarks/applications/shovey/README.md)
   records startup, frame pacing, callback timings, peak RSS and package sizes.
+  The [game logic replay](../tests/benchmarks/applications/shovey/REPLAY.md)
+  has a separate measurement date, clock and download. The site build checks its
+  raw samples before publishing comparisons. Run `python3 -B scripts/site_benchmarks.py --check`
+  to validate the reports without writing the assets and
+  `node tests/benchmarks/test_comparisons.mjs` to check the displayed medians.
+  Only the seven rendered pairs determine the launch-to-exit result.
   Failed rows stay in the source report. They cannot appear as comparison options.
 - `zx.html` embeds the illustrated guide, reader and technical reference from
   the pinned [zx-spec](../spec/zx-spec) repository. Change the guide, diagrams
@@ -232,7 +238,9 @@ first paint. The site theme and exported Material UI theme are independent.
   `site/mui.html`, `site/mui/`, `site/assets/mui-runtime/`, `site/cui.html`,
   `site/cui/`, `site/assets/cui-runtime/`, `site/examples/` and
   `site/assets/framework-runtime/` in the upload.
-  These outputs are ignored by Git.
+  These outputs are ignored by Git. The build requires all eight previews to
+  start. It also checks the moving LÖVE scene and terminal prompt in all four
+  language tabs before updating the chooser.
 - `python3 scripts/site_links.py` verifies that every local href/src names a
   file in `site/` and every fragment names an id on its target page.
 - `npm run format:check` covers changed JS/CSS.

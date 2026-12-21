@@ -172,18 +172,6 @@
     },
     {
       "rule": "conversion-policy",
-      "path": "src/zx/errors.h",
-      "statements": {
-        "2b520239606de27c2d2c40e91114dfe008d0e201bbf96e6eb2235917eef4bb5d": 1,
-        "4bf2865c988b97af5ab4002f395b82fb9c8b36c09593ab10798b6f34b1965baf": 1,
-        "66e0051ab3be258fc7924b895931b8b1cbc29c696bbbfc9477d2f458f76d255a": 1,
-        "6a7c3e6bd627e97d31f13f13289f894bc9c1fcc03c74fc3c98aab5c135987a44": 1,
-        "866e294c35806230938c6a66c75a6d14b3ea340d5659579be809dc90d623251b": 1,
-        "87262a74ab1ddfc8913308531fb0c5b7ea0ebe647fd5aaa533d89a9dd96012b2": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
       "path": "src/zx/function_members.h",
       "statements": {
         "0a96b1760090d092a7a3cd9c98ee28d549af35553bf7897c8eb4697a4eb2a739": 1,
@@ -242,15 +230,6 @@
       "statements": {
         "0b83db49422647dc80e0726321186b77090aa6a46380699c78837e7aef3f176a": 1,
         "dc6488e64798ef838a8050322ba4b289f37b1e772c1dbdab2f36f024304280d1": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
-      "path": "src/zx/symbols.h",
-      "statements": {
-        "1494025c7ef3c073391c191662bd4155e5c4f99a6d3bf9f66d5c2c40203e94f4": 1,
-        "4e306247a6ad5856e8586f4385a1a8bc3a93aba42d64fca9bc237c8636bc8459": 1,
-        "aa588bf638217c013fadac94b355af91df4d1fe31213693ced8e4f099a959bfd": 1
       }
     },
     {

@@ -44,7 +44,7 @@ static ZxValue transfer_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue type = transfer_type(r, args[add ? 1 : 0]);
   size_t index = 0;
   while (index < items.heap->length &&
-         !zx_truth(zx_binary(r, 6, field(r, items.heap->items[index], "type"), type))) {
+         !zx_same_value(field(r, items.heap->items[index], "type"), type)) {
     index++;
   }
   if (!strcmp(op, "clearData")) {

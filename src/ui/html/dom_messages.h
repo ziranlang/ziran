@@ -94,8 +94,7 @@ static ZxValue post_message(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     int match = text && !strcmp(text, "*");
     if (!match) {
       match = !doc->isolated &&
-              zx_truth(zx_binary(r, 6, destination,
-                                 !text || !strcmp(text, "/") ? origin : to));
+              zx_same_value(destination, !text || !strcmp(text, "/") ? origin : to);
     }
     free(text);
     if (!match) {

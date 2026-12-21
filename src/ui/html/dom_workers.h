@@ -357,8 +357,8 @@ static ZxValue worker_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   for (size_t i = 0; shared && i < registry.heap->length; i++) {
     WorkerRealm *item = zx_userdata_data(registry.heap->items[i], &worker_class);
     if (!item->closed && item->module == module &&
-        zx_truth(zx_binary(r, 6, item->url, url)) &&
-        zx_truth(zx_binary(r, 6, item->name, name))) {
+        zx_same_value(item->url, url) &&
+        zx_same_value(item->name, name)) {
       w = item;
       break;
     }

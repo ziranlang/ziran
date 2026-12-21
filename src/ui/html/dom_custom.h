@@ -95,7 +95,7 @@ static void custom_upgrade(ZxRuntime *r, Node *node, ZxValue registry) {
   ZxValue *def = ctor.heap->items;
   if (autonomous != (def[CE_BASE].type == ZX_NULL) ||
       (!autonomous &&
-       !zx_truth(zx_binary(r, 6, def[CE_BASE], zx_utf8(r, node->html.name))))) {
+       !zx_same_value(def[CE_BASE], zx_utf8(r, node->html.name)))) {
     return;
   }
   node->definition = ctor;
@@ -111,7 +111,7 @@ static void custom_upgrade(ZxRuntime *r, Node *node, ZxValue registry) {
     for (const HtmlAttribute *a = node->html.attributes; a; a = a->next) {
       ZxValue key = zx_utf8(r, a->name);
       for (size_t i = 0; i < def[CE_OBSERVED].heap->length; i++) {
-        if (zx_truth(zx_binary(r, 6, key, def[CE_OBSERVED].heap->items[i]))) {
+        if (zx_same_value(key, def[CE_OBSERVED].heap->items[i])) {
           push(r, initial, key);
           push(r, initial, zx_utf8(r, a->value));
           break;
@@ -344,7 +344,7 @@ static ZxValue registry_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (base.type == ZX_VOID) {
     base = zx_null();
   }
-  if (!zx_truth(zx_binary(r, 6, base, def[CE_BASE]))) {
+  if (!zx_same_value(base, def[CE_BASE])) {
     dom_exception(r, "NotSupportedError", "customized element base does not match");
   }
   ZxValue observed = field(r, args[1], "observedAttributes");
@@ -418,7 +418,7 @@ static ZxValue state_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue key = zx_text(r, args[0]);
   size_t index = 0;
   while (index < states.heap->length &&
-         !zx_truth(zx_binary(r, 6, states.heap->items[index], key))) {
+         !zx_same_value(states.heap->items[index], key)) {
     index++;
   }
   int found = index < states.heap->length;
@@ -581,8 +581,8 @@ static ZxValue custom_method(ZxRuntime *r, Node *node, const char *method,
       dom_exception(r, "NotSupportedError", "cannot attach shadow root");
     }
     ZxValue mode = field(r, args[0], "mode");
-    node->shadow_closed = zx_truth(zx_binary(r, 6, mode, zx_utf8(r, "closed")));
-    if (!node->shadow_closed && !zx_truth(zx_binary(r, 6, mode, zx_utf8(r, "open")))) {
+    node->shadow_closed = zx_same_value(mode, zx_utf8(r, "closed"));
+    if (!node->shadow_closed && !zx_same_value(mode, zx_utf8(r, "open"))) {
       dom_exception(r, "TypeError", "invalid shadow mode");
     }
     Node *root = allocate_node(r, HTML_DOCUMENT_FRAGMENT);

@@ -40,8 +40,8 @@ static ZxValue broadcast_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     ZxValue *to = recipient.heap->items;
     Node *doc = unwrap(to[BC_DOCUMENT]);
     if (recipient.heap == channel.heap ||
-        !zx_truth(zx_binary(r, 6, to[BC_NAME], state[BC_NAME])) ||
-        !zx_truth(zx_binary(r, 6, to[BC_ORIGIN], state[BC_ORIGIN])) ||
+        !zx_same_value(to[BC_NAME], state[BC_NAME]) ||
+        !zx_same_value(to[BC_ORIGIN], state[BC_ORIGIN]) ||
         (doc != owner && (doc->opaque_origin || owner->opaque_origin))) {
       continue;
     }

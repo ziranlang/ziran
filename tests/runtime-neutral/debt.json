@@ -136,85 +136,6 @@
     },
     {
       "rule": "conversion-policy",
-      "path": "src/ui/html/dom.c",
-      "statements": {
-        "0a4f7da238eed439172056fbc4a03d365e008603f8cea5ce292ba494f6aecb96": 1,
-        "b43ba6604bb3f44cd4b27d457905564a2e52d9c2f48763c18ba9002bf0a9eaa4": 1,
-        "f0948fe549ef1c1d7ee8ff71a9f2a29ad56da63fa0742a63fe2f0d53310a9ebb": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
-      "path": "src/ui/html/dom_blob.h",
-      "statements": {
-        "2613d2719817629baabbe5b613cd231656e575a7bcd4596f2024f31aebe99b5d": 1,
-        "2e641e96c85f6aee78373875be1c9107e7c3029ba36a43213f454c1191a6b8f6": 1,
-        "9a498df2da1b97e1f97c806fc40f016d5ce34dd0281a61959b3ddd8079aa7c29": 1,
-        "b84d1e4db05800ea31a47a2e4e1e784f8ddedae22c4666fc1c24ec807c09b6ac": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
-      "path": "src/ui/html/dom_canvas_pixels.h",
-      "statements": {
-        "b0fe5c4d97f9bd38d29319a9ebd462c98645ee16a439c8804c2423ca7a8cd914": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
-      "path": "src/ui/html/dom_channels.h",
-      "statements": {
-        "9ab800687a85843e5860442dabe17aff71265d97172ef0c4c91f6c5dce3c6309": 1,
-        "aacac7d6747dd691f62ea0388b787642b26beeb058949c3523c460f92dd032f6": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
-      "path": "src/ui/html/dom_controls.h",
-      "statements": {
-        "47eb2d9e98ffab01090dbc9993b8bf8c44122919cacef1a05a560e53adb27c29": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
-      "path": "src/ui/html/dom_cookies.h",
-      "statements": {
-        "210929ea72a2dd09c20631f9e86164436bd055538fe3fdb6e06214074dbfcac1": 1,
-        "42d59c47806417723e7cc01dcdd03f67aca0fb45b4323e02b5d0cd340e273b75": 1,
-        "4f176d233420fcd0235535c4ae024b75e2283a0e34212325a7c4cc5202c5bd32": 1,
-        "c4d9f30a1121a68aa0c8bc3f7975d3c7a72f1e13aa525f1e304158fdb426dba9": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
-      "path": "src/ui/html/dom_custom.h",
-      "statements": {
-        "00e7e9dc4546f54218425b65f4fdcac85e26f45006b9ed563fbb9debae7fefb7": 1,
-        "3145bf6f5edfc2e1a601a204da41b4d557218f6e84d6dd6346846dab1b56de30": 1,
-        "8564c174e9ab7d0c27e1e06f19d92b10bc2cb81d88c45101c60e95a0fd80a0c1": 1,
-        "9c118e9cce5f7b951e0a00c9d778f6215353b2b8a26ba14fd1d1cb059527b560": 1,
-        "bf7cce03f58d68c1f889ee9930b3b0e5cbed6460df968a714d80ed8481f975ef": 1,
-        "ed2615a4fd794e152438b412bdc6ee327585e35d43b661bba3d12482031f7ed3": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
-      "path": "src/ui/html/dom_editing.h",
-      "statements": {
-        "19001c531e500febfd44ac420eb262b8595e7ede6cc0be6586fb2ed9aac7e3f2": 1,
-        "c87ac1e0f95c44a247fc0a17360a9a6b5c77e117b9a7e901c8cbd96e246a59f6": 1,
-        "d00a20af7ce876edaef75ac26c8d82c23c3b76f58b837bb0d175f4b167dba696": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
-      "path": "src/ui/html/dom_event_target.h",
-      "statements": {
-        "715746800e6424d53ceec7f946eda23e331944b055243fa4f24856002b9bcc39": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
       "path": "src/ui/html/dom_fetch.h",
       "statements": {
         "031e6461bd95ac6b1e852ac783b7dc8f36cea24d7cc826275cb8c98395572b2b": 1,
@@ -223,57 +144,7 @@
         "a35dfc01e7bd9befc6d82d50b64ac53a3becadf308c0d9934350bebea4e64201": 1,
         "a8f3d5f751eced951fd93893c9f7b895e84952e43776ffcc03b72a2643140c05": 1,
         "acb361562f5246db085c6ce936afdd40ce69084193e4d1eb43d30250238b2b03": 1,
-        "b3933c72114960e26310a5f0f82ba94ab766bf0122533e79cc19c6eb041db440": 1,
-        "bfce5973260b4214bea89a6a52727268598de2eb996946b7fd23432d2d4212cd": 1,
         "c55ab5994c2b21328a216eaca56c8b44cdbce3178827d2816f3f2a2f91a745bd": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
-      "path": "src/ui/html/dom_form_data.h",
-      "statements": {
-        "1cf973dd2f2d56edcad21d14857dc9704750b48c32479918d8755d59ed5d3911": 1,
-        "1df866d28297b0296077d60a45a4901eb8c0448381afbe358e692bfe6d2f5b3a": 1,
-        "4db03d8514fcee776678ffec1a19783b44e3bde9240fcf9b330cfaea98f0a9f7": 1,
-        "7c7dc48180fe3eb46c8f7fa2b58559f6a3c4fb0fab29873f10779bde65cf14dc": 1,
-        "bad0b5ad59208d8afba49787cb0667ec25541f92769bf13ffca48c0b0f028ca6": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
-      "path": "src/ui/html/dom_history.h",
-      "statements": {
-        "7da9d7c2b9705cbc3476bb4875043f2bae5cfd7cce6334403abcf192d52612f3": 2
-      }
-    },
-    {
-      "rule": "conversion-policy",
-      "path": "src/ui/html/dom_image.h",
-      "statements": {
-        "ac1e943a9dfbddbc2c6ef61a745514e1b82dcc55082dfb6d4501d9872e28ad96": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
-      "path": "src/ui/html/dom_markup.h",
-      "statements": {
-        "528f4344c7d2fcd7af2867c042fa21022e6bb361d2e8d922bf5f9f6d35cd8c84": 1,
-        "a955ea6d18b2a1ca0b055afd521302a91761c10ffac104bdb1dbc7c727dc62d4": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
-      "path": "src/ui/html/dom_messages.h",
-      "statements": {
-        "b15c94ff36e05087f627f99948c7c87736017a760558e15938bc857eee7d2945": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
-      "path": "src/ui/html/dom_navigation.h",
-      "statements": {
-        "960c7099a43353d862ffd4cb78d2153e866250326381d05d05ccd5fc685f873b": 1,
-        "e1392142a725753de43a8f980e90f85dd382b31d2dbd053a691c17584053763a": 1
       }
     },
     {
@@ -282,65 +153,6 @@
       "statements": {
         "34a0c57e75f2d8cad63fdc015d7e6370599ea7ccd6df27431b4864fa603b9f6b": 1,
         "fcaf135247bea5bd3d618ee624e9e86acd46fbb7bcbf2c184542bbe020abbda3": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
-      "path": "src/ui/html/dom_sanitize.h",
-      "statements": {
-        "0219411545e9140befd7d358062e66d054fff33414eb456fa3e24908f30afc61": 1,
-        "8c2648834bf13fe715d376256406f2cc7272f9a1ef60d172801ddc799c790a22": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
-      "path": "src/ui/html/dom_storage.h",
-      "statements": {
-        "b373b2f9fd73eac5c2853c582bfd134cb2ddf4920342ae87b9cdca1be6baa9a2": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
-      "path": "src/ui/html/dom_stream.h",
-      "statements": {
-        "083d6641384bf5175650c9d7232db6f550ddab1eb2af62506260458ae0344cc9": 1,
-        "b43fa2c0ce0fed8122253902d25fe396bff61ee3cd73d19a02b7f07e6d934b95": 1,
-        "fc455750ca3d117eb47b45d634f03d0477204d0cd811da0a2b3d9888ccd65967": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
-      "path": "src/ui/html/dom_style.h",
-      "statements": {
-        "1035e35f79f25e9dca1849509a0501c55c2d4fe49ca434f3173889a743669234": 1,
-        "58884e1f366875d6e9c45505ae598f859b17d89d34599b8c45879a097f32a655": 1,
-        "6e9777cdcbebc140e7772c45d44ee5f0297634fec4995a285ccf930638c6055b": 1,
-        "afe9fd41339c71b96fffaadc8186402383285db3ba522486bfbb8308b7a05996": 1,
-        "e06cebc73aed2d11b285295415dfaea9b0abc31fe95cd475a20eb133049ad537": 1,
-        "fa7cc00979578c1436febae4084ab58d5dd6f6448836e937c83872564835dd0e": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
-      "path": "src/ui/html/dom_transfer.h",
-      "statements": {
-        "659634685661981a883bed0c5b2b861a074b002d9603982dd639af14cab4b6d2": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
-      "path": "src/ui/html/dom_url.h",
-      "statements": {
-        "6bfc483072d7f1326ec2bccb9c4ae90ce63928f992ce57935e63d7b9a582b0ed": 1,
-        "d264d2bda2dcf72ee791005dc4a6aa0274ddc646146b544e936b762f642e991a": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
-      "path": "src/ui/html/dom_workers.h",
-      "statements": {
-        "5398a6137ec6e0abe7778419b75562f9c7603ff460c96b6f142ae02f73cef150": 1,
-        "8667ed759ac8618665558d7abd5e6208eba1ab9d5764dc89fb14c2ac52f65a72": 1
       }
     },
     {

@@ -654,8 +654,7 @@ static Node *network_document(ZxRuntime *r, Node *owner, const char *src, int po
     free(address);
   }
   char *options = popup ? NULL : http_header(&reply, "X-Frame-Options");
-  int cross = !zx_truth(zx_binary(r, 6, url_part(r, document_url(r, owner), "origin"),
-                                  url_part(r, url, "origin")));
+  int cross = !zx_same_value(url_part(r, document_url(r, owner), "origin"), url_part(r, url, "origin"));
   if (options &&
       (!strcasecmp(options, "deny") || (cross && !strcasecmp(options, "sameorigin")))) {
     ok = 0;
@@ -711,8 +710,7 @@ static ZxValue network_image(ZxRuntime *r, const char *url) {
   int ok = http_request(&reply, url, NULL) && reply.status >= 200 && reply.status < 300;
   char *type = http_header(&reply, "Content-Type"),
        *policy = http_header(&reply, "Cross-Origin-Resource-Policy");
-  int same = zx_truth(zx_binary(r, 6, url_part(r, document_url(r, doc), "origin"),
-                                url_part(r, zx_utf8(r, url), "origin")));
+  int same = zx_same_value(url_part(r, document_url(r, doc), "origin"), url_part(r, zx_utf8(r, url), "origin"));
   if (!same && (doc->require_corp || policy) &&
       (!policy || strcasecmp(policy, "cross-origin"))) {
     ok = 0;

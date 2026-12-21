@@ -2,8 +2,14 @@
 
 ## [Unreleased]
 
+- Avoid clearing compiled call frames twice. Check that compiled calls follow
+  a changed function binding and release their code when the guest closes.
+
 - Provide Lua os and io through their portable library entries and declared
   host operations, with interpreter, native and portable coverage.
+
+- Include packaged foreground artwork in the first Linux frame while keeping
+  later image decoding asynchronous.
 
 - Reuse native runtime and provider objects after checking current sources,
   headers, compiler and options. Bound independent Lua test builds without

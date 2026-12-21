@@ -122,8 +122,8 @@ static void call(ZxRuntime *r, ZxValue fn, unsigned consumer, unsigned root, dou
          result.number == expected(consumer, root, n, replaced));
 }
 
-/* Inspect the actual loaded image before any compilation or mutation. An
-   exported leaf must survive frontend private-helper inlining as a live call. */
+/* Inspect the actual loaded image before any compilation or mutation. The
+   mutable currentLeaf binding must survive numeric inlining as a live call. */
 static int calls_binding(const ZxRuntime *r, uint32_t id, uint32_t module,
                          uint32_t slot) {
   const ZxFunction *f = r->program.functions + id;
@@ -207,9 +207,9 @@ int main(int argc, char **argv) {
     for (uint32_t s = 0; s < module->slots; ++s) {
       ZxValue value = module->globals[s];
       if (value.type == ZX_FUNCTION && value.heap->builtin == ZX_HEAP_CLOSURE &&
-          value.heap->function == leaf_id) {
+          value.heap->function == leaf_id && calls_binding(r, roots[0], m, s) &&
+          calls_binding(r, roots[1], m, s)) {
         assert(!binding);
-        assert(calls_binding(r, roots[0], m, s) && calls_binding(r, roots[1], m, s));
         binding = module->globals + s;
       }
     }

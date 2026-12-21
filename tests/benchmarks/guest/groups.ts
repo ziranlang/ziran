@@ -2,6 +2,13 @@ export function leaf(n: number): number {
   return (n * 3 + 1) * 2 - 5;
 }
 
+// A real mutable binding keeps the call indirect under numeric inlining.
+export let currentLeaf = leaf;
+
+export function replaceLeaf(next: (n: number) => number): void {
+  currentLeaf = next;
+}
+
 export function alternate(n: number): number {
   return (n * 5 + 7) * 3 + 2;
 }
@@ -14,7 +21,7 @@ export function rootA(n: number): number {
   if (n < 0) {
     return total;
   }
-  return leaf(n) + total + 11;
+  return currentLeaf(n) + total + 11;
 }
 
 export function rootB(n: number): number {
@@ -25,5 +32,5 @@ export function rootB(n: number): number {
   if (n < 0) {
     return total;
   }
-  return leaf(n) * 2 + total + 19;
+  return currentLeaf(n) * 2 + total + 19;
 }

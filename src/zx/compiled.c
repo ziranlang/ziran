@@ -271,12 +271,30 @@ int zx_ir_scalar_leaf(Invocation *parent, uint32_t id) {
   return 1;
 }
 
+/* Set the fields a body reads besides its frame. Each entry writes the frame
+   whole, so zero-initializing the complete invocation on every call, frame
+   included, only adds a block clear to the call path. */
+static inline void invocation_start(Invocation *ctx, ZxRuntime *r,
+                                    const ZxValue *arguments, size_t length) {
+  ctx->runtime = r;
+  ctx->arguments = arguments;
+  ctx->length = length;
+  ctx->declined = 0;
+  ctx->final_iterations = 0;
+  ctx->misses = 0;
+  ctx->span = NULL;
+#ifdef ZIRAN_GUEST_LLVM
+  ctx->guest = NULL;
+  ctx->guest_owner = 0;
+#endif
+}
+
 void zx_ir_scalar_enter(Invocation *parent, Invocation *ctx, const ZxValue *closure,
                         ZxValue **registers, ZxValue **locals, const ZxValue *arguments,
                         uint32_t id) {
   ZxRuntime *r = parent->runtime;
   const ZxFunction *fn = &r->program.functions[id];
-  *ctx = (Invocation){.runtime = r, .arguments = arguments, .length = fn->arity};
+  invocation_start(ctx, r, arguments, fn->arity);
 #ifdef ZIRAN_GUEST_LLVM
   ctx->guest = parent->guest;
   ctx->guest_owner = parent->guest_owner;
@@ -325,7 +343,7 @@ static void direct_enter(Invocation *parent, Invocation *ctx, ZxValue closure,
                          ZxValue **registers, ZxValue **locals) {
   ZxRuntime *r = parent->runtime;
   const ZxFunction *fn = &r->program.functions[id];
-  *ctx = (Invocation){.runtime = r, .arguments = arguments, .length = count};
+  invocation_start(ctx, r, arguments, count);
 #ifdef ZIRAN_GUEST_LLVM
   ctx->guest = parent->guest;
   ctx->guest_owner = parent->guest_owner;
@@ -381,7 +399,8 @@ static ZxValue invoke(Body body, ZxRuntime *r, ZxValue closure, const ZxValue *a
                       size_t argc, int guest_entry) {
   uint32_t id = closure.heap->function;
   const ZxFunction *fn = &r->program.functions[id];
-  Invocation ctx = {.runtime = r, .arguments = args, .length = argc};
+  Invocation ctx;
+  invocation_start(&ctx, r, args, argc);
 #ifdef ZIRAN_GUEST_LLVM
   if (guest_entry) {
     ctx.guest = zx_guest_state(r);

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Retain exact-image Linux startup and native frame samples for Diary and
+  Printer, plus production local edit, save and reopen evidence and failures.
+
 - Use the Lua compatibility module in guest isolation and the Shovey LuaJIT
   comparison bridge. Verify distinct table keys and production bridge strings,
   table round trips and callbacks without retired runtime Lua APIs.

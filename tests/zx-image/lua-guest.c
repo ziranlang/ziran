@@ -1,30 +1,41 @@
-#include "zx/runtime.h"
+#include "../../modules/lua/native.h"
 #include <assert.h>
 #include <stdio.h>
 
-void zx_lua_register(ZxRuntime *, void *);
-
-static void open_lua(ZxRuntime *r) {
-  assert(!r->frontend && !r->error_text);
-  ZxValue fn = zx_native(r, zx_utf8(r, "lua.open"));
-  ZxValue globals = zx_call(r, fn, NULL, 0);
-  assert(globals.type == ZX_TABLE && r->frontend && r->error_text);
+static void check(ZxRuntime *r, double expected) {
+  ZxValue globals = zlua_globals(r);
+  assert(zlua_is_table(globals) && !r->frontend && !r->error_text);
+  ZxValue value = zlua_table_get(globals, zx_utf8(r, "isolated"));
+  assert(value.type == ZX_NUMBER && value.number == expected);
 }
 
-int main(void) {
-  static ZxRuntime host, guest, plain;
-  zx_lua_register(&host, NULL);
-  zx_lua_register(&plain, NULL);
-  /* Merely linking the provider must leave the caller's conventions intact. */
-  int linked = zx_link_guest_grant(&guest, &host, "lua");
-  assert(linked && !host.frontend && !plain.frontend);
-  open_lua(&guest);
-  assert(!host.frontend && !plain.frontend);
-  open_lua(&host);
-  assert(!plain.frontend && !plain.error_text);
+int main(int argc, char **argv) {
+  assert(argc == 2);
+  FILE *file = fopen(argv[1], "rb");
+  assert(file && !fseek(file, 0, SEEK_END));
+  long size = ftell(file);
+  assert(size > 0 && !fseek(file, 0, SEEK_SET));
+  unsigned char *bytes = malloc((size_t)size);
+  assert(bytes && fread(bytes, 1, (size_t)size, file) == (size_t)size);
+  assert(!fclose(file));
+  ZxRuntime host = {0}, guest = {0}, plain = {0};
+  zx_load(&host, bytes, (size_t)size);
+  zx_load(&guest, bytes, (size_t)size);
+  zx_load(&plain, bytes, (size_t)size);
+  free(bytes);
+  zx_initialize(&host);
+  zx_initialize(&guest);
+  check(&host, 1);
+  check(&guest, 1);
+  zlua_table_set(&host, zlua_globals(&host), zx_utf8(&host, "isolated"), zx_number(42));
+  check(&host, 42);
+  check(&guest, 1);
   zx_dispose(&host);
-  assert(guest.frontend && !plain.frontend);
+  check(&guest, 1);
+  zx_initialize(&plain);
+  check(&plain, 1);
   zx_dispose(&guest);
+  check(&plain, 1);
   zx_dispose(&plain);
-  puts("PASS host and guest lua.open isolation");
+  puts("PASS host and guest Lua module state isolation");
 }

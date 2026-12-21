@@ -47,6 +47,22 @@ static void zx_module_init(void) {
   }
   check(count == 209);
   check(zxv_table_length(table) == 0);
+  zx_value keys = zxv_array();
+  double identity = zxv_value_id(table);
+  check(identity != 0);
+  for (unsigned i = 0; i < 64; i++) {
+    zx_value item = zxv_table_new(zxv_number(0), zxv_number(0));
+    check(zxv_value_id(item) != 0 && zxv_value_id(item) != identity);
+    zxv_set(keys, zxv_number(i), item);
+    zxv_table_set(table, item, zxv_number(i + 1));
+  }
+  for (unsigned i = 0; i < 64; i++) {
+    zx_value item = zxv_get(keys, zxv_number(i));
+    check(zxv_as_number(zxv_table_get(table, item)) == i + 1);
+    zxv_table_set(table, item, undefined());
+    check(is_nothing(zxv_table_get(table, item)));
+  }
+  check(zxv_value_id(table) == identity);
   zx_value meta = zxv_table_new(zxv_number(0), zxv_number(0));
   zxv_value_set_meta(table, meta);
   check(zxv_same(zxv_value_meta(table), meta));

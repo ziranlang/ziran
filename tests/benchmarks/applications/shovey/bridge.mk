@@ -13,4 +13,4 @@ shovey-bridge:
 	python3 tools/compiler-cache.py "$(PROJECT_CACHE)/shovey-bridge" "$(BRIDGE)" $(CC) \
 	  $(ZX_VIEW_FLAGS) $(ZX_RUN_FLAGS) -fPIC -shared -Isrc $(LUAJIT_CFLAGS) \
 	  -- tests/benchmarks/applications/shovey/bridge.c $(filter-out src/zx/main.c,$(ZX_RUN_SRCS)) $(ZX_UI_HOST) \
-	  --link $(shell pkg-config --libs libxml-2.0 $(ZX_VIEW_PACKAGES)) -lm -ldl
+	  --link $(ZX_VIEW_LIBS)

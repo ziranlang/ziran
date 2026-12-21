@@ -2,6 +2,7 @@
  * benchmark process loads one image. The VM roots exported objects and
  * closures (including the catalog lookup) for the lifetime of that run. */
 #include "zx/runner.h"
+#include "../../../../modules/lua/native.h"
 #include <lauxlib.h>
 #include <lua.h>
 #include <stdlib.h>
@@ -38,7 +39,7 @@ static ZxValue read_value(lua_State *L, int index) {
   case LUA_TSTRING: {
     size_t size;
     const char *bytes = lua_tolstring(L, index, &size);
-    return zx_lua_string(&vm, bytes, size);
+    return zx_byte_string(&vm, bytes, size);
   }
   case LUA_TFUNCTION: {
     lua_pushvalue(L, index);
@@ -51,18 +52,22 @@ static ZxValue read_value(lua_State *L, int index) {
       int handle = lua_tointeger(L, -1);
       lua_pop(L, 2);
       if (handle) {
-        return zx_table_get(vm.root, zx_number(handle));
+        return zx_get(&vm, vm.root, zx_number(handle));
       }
     }
-    ZxValue table = zx_table(&vm, 0, 8);
+    ZxValue values[] = {zlua_table(&vm, 0, 8), zx_void(), zx_void()};
+    ZxRoots roots = {vm.roots, values, 3};
+    vm.roots = &roots;
     int at = index < 0 ? lua_gettop(L) + index + 1 : index;
     lua_pushnil(L);
     while (lua_next(L, at)) {
-      ZxValue key = read_value(L, -2);
-      zx_table_set(&vm, table, key, read_value(L, -1));
+      values[1] = read_value(L, -2);
+      values[2] = read_value(L, -1);
+      zlua_table_set(&vm, values[0], values[1], values[2]);
       lua_pop(L, 1);
     }
-    return table;
+    vm.roots = roots.parent;
+    return values[0];
   }
   default:
     luaL_error(L, "unsupported provider argument %s", luaL_typename(L, index));
@@ -71,21 +76,25 @@ static ZxValue read_value(lua_State *L, int index) {
 }
 
 static ZxValue target(lua_State *L) {
-  return zx_table_get(vm.root, zx_number(lua_tointeger(L, lua_upvalueindex(1))));
+  return zx_get(&vm, vm.root, zx_number(lua_tointeger(L, lua_upvalueindex(1))));
 }
 
 static int invoke(lua_State *L) {
   int count = lua_gettop(L);
   ZxValue args[count + 1];
+  memset(args, 0, sizeof args);
+  ZxRoots roots = {vm.roots, args, (size_t)count};
+  vm.roots = &roots;
   for (int i = 0; i < count; ++i) {
     args[i] = read_value(L, i + 1);
   }
-  push_value(L, zx_lua_call(&vm, 0, target(L), args, count));
+  push_value(L, zlua_call(&vm, 0, target(L), args, count));
+  vm.roots = roots.parent;
   return 1;
 }
 
 static int member(lua_State *L) {
-  push_value(L, zx_lua_index(&vm, target(L), read_value(L, 2)));
+  push_value(L, zlua_index(&vm, target(L), read_value(L, 2)));
   // Reuse each bound method on subsequent frames.
   lua_pushvalue(L, 2);
   lua_pushvalue(L, -2);
@@ -113,14 +122,13 @@ static void push_value(lua_State *L, ZxValue value) {
     break;
   }
   case ZX_FUNCTION:
-    zx_table_set(&vm, vm.root, zx_number(++handles), value);
+    zx_set(&vm, vm.root, zx_number(++handles), value);
     lua_pushinteger(L, handles);
     lua_pushcclosure(L, invoke, 1);
     break;
   case ZX_OBJECT:
-  case ZX_TABLE:
   case ZX_ARRAY:
-    zx_table_set(&vm, vm.root, zx_number(++handles), value);
+    zx_set(&vm, vm.root, zx_number(++handles), value);
     lua_newtable(L);
     lua_newtable(L);
     lua_pushinteger(L, handles);
@@ -150,9 +158,9 @@ int luaopen_shovey(lua_State *L) {
   zx_host_prepare(&vm);
   zx_run_providers_prepare(&vm, providers);
   zx_initialize(&vm);
-  vm.root = zx_table(&vm, 32, 0);
-  ZxValue modules = zx_table_get_text(&vm, zx_lua_globals(&vm), "SHOVEY_PROVIDERS");
-  if (modules.type != ZX_TABLE) {
+  vm.root = zx_array(&vm, NULL, 0);
+  ZxValue modules = zlua_table_get(zlua_globals(&vm), zx_utf8(&vm, "SHOVEY_PROVIDERS"));
+  if (!zlua_is_table(modules)) {
     return luaL_error(L, "provider image did not initialize");
   }
   push_value(L, modules);

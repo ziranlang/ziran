@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { chromium, type Page } from "playwright-core";
+import { compilerBuild } from "../compiler.ts";
 
 export const root = path.resolve(import.meta.dirname, "../../..");
 export const target = "http://127.0.0.1/";
@@ -59,11 +60,11 @@ export function launchBrowser(env: NodeJS.ProcessEnv) {
 
 export function compileWeb(input: string, dir: string, env: NodeJS.ProcessEnv) {
   execFileSync(
-    path.join(root, "build/ziran-compile"),
+    path.join(compilerBuild, "ziran-compile"),
     ["build", input, "--target", "web", "-o", path.join(dir, "view")],
     {
       cwd: root,
-      env: { ...env, ZIRAN_ROOT: root, BUILD_DIR: path.join(root, "build") },
+      env: { ...env, ZIRAN_ROOT: root, BUILD_DIR: compilerBuild },
       stdio: "pipe",
       /* A full emcc web build needs well over 30 s whenever other lanes are
          building alongside; the timeout only bounds the wait, not the test. */

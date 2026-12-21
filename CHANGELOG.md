@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Preserve generic C99 signatures across portable binary imports, including
+  React hook state tuples. Keep UI coverage builds in the selected BUILD_DIR
+  and add exact-image Linux/Android collectors with raw startup/frame samples.
+  Expose opt-in Linux native render timing without changing frame scheduling.
+
 - Submit Android scenes published by input before running deferred native frame
   work; preserve subsequent animation captures and service updates. Verify the
   production scheduler against a 1664 ms frame stall at 60, 90 and 120 Hz.

@@ -1,10 +1,12 @@
 #include "gpu_view.h"
 #include "../../runtime/threading.h"
 #include "../../ui/damage.h"
+#include <inttypes.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 struct X11GpuView {
   ZxExecutor *executor;
@@ -21,9 +23,17 @@ struct X11GpuView {
   pthread_mutex_t lock;
   GpuScene *pending, **discard;
   size_t discards, discard_capacity;
-  int queued, force, failed;
+  int queued, force, failed, timing;
   char error[256];
 };
+
+static uint64_t timing_now(void) {
+  struct timespec time;
+  if (clock_gettime(CLOCK_MONOTONIC, &time)) {
+    return 0;
+  }
+  return (uint64_t)time.tv_sec * UINT64_C(1000000000) + (uint64_t)time.tv_nsec;
+}
 
 static void take_discards(X11GpuView *view, GpuScene ***scenes, size_t *count) {
   *scenes = view->discard;
@@ -63,6 +73,7 @@ static void open_render(void *payload) {
 
 static void draw_render(void *payload) {
   X11GpuView *view = payload;
+  uint64_t started = view->timing ? timing_now() : 0;
   GpuScene **discard;
   size_t discards;
   pthread_mutex_lock(&view->lock);
@@ -110,6 +121,11 @@ static void draw_render(void *payload) {
     view->failed = 1;
     snprintf(view->error, sizeof view->error, "%s", error);
     pthread_mutex_unlock(&view->lock);
+  }
+  if (view->timing && result) {
+    uint64_t completed = timing_now();
+    fprintf(stderr, "ZX_FRAME\t%" PRIu64 "\t%" PRIu64 "\t%d\n", started, completed,
+            result);
   }
 }
 
@@ -167,6 +183,8 @@ X11GpuView *x11_gpu_view_open(const char *display, Window window,
   }
   view->render_close = render_close;
   view->window = window;
+  const char *timing = getenv("ZIRAN_FRAME_TIMING");
+  view->timing = timing && !strcmp(timing, "1");
   pthread_mutex_init(&view->lock, NULL);
   view->display = strdup(display);
   if (!view->display) {

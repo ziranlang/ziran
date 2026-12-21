@@ -39,3 +39,26 @@ export function executionCounts(results: { backends?: Record<string, string> }[]
     })
   );
 }
+
+// Declaration checks can reject an invalid API, but accepting a declaration
+// alone is no evidence that the corresponding object exists at runtime.
+export function featureStatus(
+  suite: string,
+  id: string,
+  cases: { status: string; backends?: Record<string, string> }[]
+) {
+  if (cases.some((row) => row.status === "fail")) {
+    return "fail";
+  }
+  if (!cases.length || cases.some((row) => row.status !== "pass")) {
+    return "untested";
+  }
+  if (
+    suite === "typescript" &&
+    id.startsWith("library/") &&
+    !cases.some((row) => row.backends?.zx === "pass")
+  ) {
+    return "untested";
+  }
+  return "pass";
+}

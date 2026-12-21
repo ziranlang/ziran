@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { backendCounts, executionCounts } from "./scoring.ts";
+import { backendCounts, executionCounts, featureStatus } from "./scoring.ts";
 
 test("only observed backend passes receive passing credit", () => {
   const results = ["pass", "fail", "unresolved", "skip", "unknown", ""].map(
@@ -43,4 +43,22 @@ test("compiler and native build errors do not inflate runner attempts", () => {
     unresolved: 1
   });
   assert.equal(counts.portable.failed, 1);
+});
+
+test("only direct execution earns runtime API credit", () => {
+  const check = { status: "pass", backends: { reference: "pass", ziran: "pass" } };
+  const execution = { status: "pass", backends: { zx: "pass" } };
+  const id = "library/console.log";
+  assert.equal(featureStatus("javascript", id, []), "untested");
+  assert.equal(featureStatus("typescript", id, [check]), "untested");
+  assert.equal(featureStatus("typescript", "syntax/Identifier", [check]), "pass");
+  assert.equal(featureStatus("typescript", id, [check, execution]), "pass");
+  assert.equal(
+    featureStatus("javascript", id, [execution, { status: "unresolved" }]),
+    "untested"
+  );
+  assert.equal(
+    featureStatus("javascript", id, [execution, { status: "fail" }]),
+    "fail"
+  );
 });

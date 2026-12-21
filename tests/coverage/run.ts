@@ -60,7 +60,7 @@ import { cases as backgroundCases } from "./css/background.ts";
 import { cases as cornerCases } from "./css/corner.ts";
 import { cases as borderCases } from "./css/border.ts";
 import { cases as gridCases } from "./css/grid.ts";
-import { backendCounts } from "./scoring.ts";
+import { backendCounts, featureStatus } from "./scoring.ts";
 import { publish } from "./publish.ts";
 
 type Feature = {
@@ -1218,25 +1218,25 @@ try {
       measurement?: unknown;
     };
     const ids = new Set(reference.features.map((feature) => feature.id));
+    const byFeature = new Map<string, Result[]>();
     const caseIds = new Set<string>();
     for (const result of results) {
       if (!result.id || caseIds.has(result.id)) {
         throw Error(`Empty or duplicate ${name} case ID: ${result.id}`);
       }
       caseIds.add(result.id);
+      const group = byFeature.get(result.feature) ?? [];
+      group.push(result);
+      byFeature.set(result.feature, group);
       if (!ids.has(result.feature)) {
         throw Error(`Case ${result.id} refers to absent feature ${result.feature}`);
       }
     }
     const features = reference.features.map((feature) => {
-      const cases = results.filter((result) => result.feature === feature.id);
+      const cases = byFeature.get(feature.id) ?? [];
       return {
         ...feature,
-        status: cases.some((result) => result.status !== "unresolved")
-          ? cases.every((result) => result.status === "pass")
-            ? "pass"
-            : "fail"
-          : "untested",
+        status: featureStatus(name, feature.id, cases),
         cases: cases.map((result) => result.id)
       };
     });
@@ -1318,14 +1318,16 @@ try {
             sampling: {
               seed: javascriptSeed,
               limit: javascriptLimit,
-              selected: results.length,
-              eligible: features.length,
+              selected: results.filter((r) => r.feature.startsWith("test/")).length,
+              eligible: features.filter(
+                (f) => f.id.startsWith("test/") && f.category !== "Outside adapter"
+              ).length,
               excluded_files: reference.excluded.reduce(
                 (sum, item) => sum + (item.count ?? 0),
                 0
               ),
               metric:
-                "Test262 files eligible for the strict SameValue adapter; not ECMAScript features"
+                "Strict SameValue sample within the full Test262 and global API inventory"
             }
           }
         : {}),

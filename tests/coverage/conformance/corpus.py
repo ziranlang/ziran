@@ -56,7 +56,7 @@ def typescript(name, source):
     return None
 
 
-def sample(key, seed, limit, harness):
+def sample(key, seed, limit, harness, *, files=None):
     spec = SOURCES[key]
     url = f"https://codeload.github.com/{spec['repo']}/tar.gz/{spec['revision']}"
     filtered = Counter()
@@ -73,6 +73,8 @@ def sample(key, seed, limit, harness):
             if not (name.startswith('test/' if js else 'tests/cases/conformance/')
                     and name.endswith('.js' if js else '.ts')):
                 continue
+            if files is not None:
+                files.append(name)
             if entry.size > 16384:
                 filtered['Larger than 16 KiB'] += 1
                 continue

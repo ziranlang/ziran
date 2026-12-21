@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -79,17 +80,15 @@ function visit(name: string) {
   const add = (name: string, node: ts.Node) => {
     const feature = {
       id: `library/${name}`,
-      category: "library",
+      category:
+        name.startsWith("console.") || name === "console"
+          ? "Console"
+          : filename.startsWith("lib.dom")
+            ? "Web APIs"
+            : "library",
       name,
       url: `${blob}/internal/bundled/libs/${filename}#L${parsed.getLineAndCharacterOfPosition(node.getStart(parsed)).line + 1}`
     };
-    if (ts.getJSDocDeprecatedTag(node)) {
-      excluded.push({
-        ...feature,
-        reason: "Deprecated in current TypeScript declarations"
-      });
-      return;
-    }
     features.set(feature.id, feature);
   };
   function declarations(statements: ts.NodeArray<ts.Statement>, prefix = "") {
@@ -98,9 +97,16 @@ function visit(name: string) {
         for (const member of statement.members) {
           if (
             member.name &&
-            (ts.isIdentifier(member.name) || ts.isStringLiteral(member.name))
+            (ts.isIdentifier(member.name) ||
+              ts.isStringLiteral(member.name) ||
+              ts.isComputedPropertyName(member.name))
           ) {
-            add(`${prefix}${statement.name.text}.${member.name.text}`, member);
+            const owner =
+              statement.name.text === "Console" ? "console" : statement.name.text;
+            const key = ts.isComputedPropertyName(member.name)
+              ? member.name.getText(parsed)
+              : member.name.text;
+            add(`${prefix}${owner}.${key}`, member);
           }
         }
       } else if (ts.isFunctionDeclaration(statement) && statement.name) {
@@ -108,7 +114,15 @@ function visit(name: string) {
       } else if (ts.isVariableStatement(statement)) {
         for (const declaration of statement.declarationList.declarations) {
           if (ts.isIdentifier(declaration.name)) {
-            add(prefix + declaration.name.text, declaration);
+            const owner = prefix + declaration.name.text;
+            add(owner, declaration);
+            if (declaration.type && ts.isTypeLiteralNode(declaration.type)) {
+              for (const member of declaration.type.members) {
+                if (member.name) {
+                  add(`${owner}.${member.name.getText(parsed)}`, member);
+                }
+              }
+            }
           }
         }
       } else if (
@@ -124,10 +138,30 @@ function visit(name: string) {
 }
 
 visit("esnext");
+visit("dom");
+visit("dom.iterable");
+visit("dom.asynciterable");
 const hash = createHash("sha256");
 hash.update(JSON.stringify(SyntaxKind));
 for (const [name, text] of [...files].sort(([a], [b]) => a.localeCompare(b))) {
   hash.update(name + "\n" + text);
+}
+const corpus = JSON.parse(
+  execFileSync("python3", [path.join(here, "files.py")], {
+    encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024
+  })
+);
+if (corpus.revision !== revision) {
+  throw Error("Inconsistent TypeScript pins");
+}
+for (const id of corpus.files) {
+  features.set(id, {
+    id,
+    name: id.slice("tests/cases/conformance/".length),
+    category: "Conformance files",
+    url: `https://github.com/microsoft/TypeScript/blob/${revision}/${id}`
+  });
 }
 fs.writeFileSync(
   path.join(here, "inventory.json"),
@@ -137,13 +171,14 @@ fs.writeFileSync(
       suite: "typescript",
       sources: [
         {
-          name: "TypeScript AST and ESNext standard library",
+          name: "TypeScript AST, ESNext and DOM declarations",
           version: metadata.version,
           url: archive,
           sha256: hash.digest("hex"),
           license: "Apache-2.0",
           definitions: source
-        }
+        },
+        corpus.source
       ],
       features: [...features.values()].sort((a, b) => a.id.localeCompare(b.id)),
       excluded

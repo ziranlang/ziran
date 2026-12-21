@@ -1,4 +1,4 @@
-"""Index every case eligible for the shared strict SameValue Test262 adapter."""
+"""Index all Test262 files and shared ESNext and DOM declarations."""
 
 import argparse
 import json
@@ -10,26 +10,31 @@ sys.path.insert(0, str(HERE.parent / 'conformance'))
 from corpus import SOURCES, sample
 
 
-def inventory(profile):
+def inventory(profile, files):
+    declarations = json.loads((HERE.parent / 'typescript/inventory.json').read_text())
+    eligible = {item['id'] for item in profile['cases']}
+    if len(set(files)) != len(eligible) + sum(profile['excluded'].values()):
+        raise ValueError('Test262 inventory does not partition the archive')
     pin = SOURCES['test262']
     url = f"https://github.com/{pin['repo']}/blob/{pin['revision']}/"
     return {
         '$schema': '../inventory.schema.json',
         'suite': 'javascript',
         'sources': [{
-            'name': 'Test262 strict SameValue profile (test files, not language features)',
+            'name': 'Test262 JavaScript files',
             'version': pin['revision'],
             'url': f"https://codeload.github.com/{pin['repo']}/tar.gz/{pin['revision']}",
             'definitions': url + 'test/',
             'sha256': pin['archive'],
             'license': 'BSD-3-Clause',
-        }],
+        }, declarations['sources'][0]],
         'features': [{
-            'id': item['id'],
-            'category': '/'.join(item['id'].split('/')[1:3]),
-            'name': item['id'].removeprefix('test/'),
-            'url': url + item['id'],
-        } for item in sorted(profile['cases'], key=lambda item: item['id'])],
+            'id': name,
+            'category': '/'.join(name.split('/')[1:3]) if name in eligible else 'Outside adapter',
+            'name': name.removeprefix('test/'),
+            'url': url + name,
+        } for name in sorted(files)] + [row for row in declarations['features']
+                                        if row['id'].startswith('library/')],
         'excluded': [{
             'id': f'excluded-{i}',
             'category': 'Adapter exclusions',
@@ -50,7 +55,8 @@ if __name__ == '__main__':
     if args.limit < 1 or not 0 <= args.seed <= 0xffffffff:
         parser.error('Use a positive limit and an unsigned 32-bit seed')
     harness = {}
-    profile = sample('test262', args.seed, args.limit if args.sample else None, harness)
+    files = []
+    profile = sample('test262', args.seed, args.limit if args.sample else None, harness, files=files)
     if len(harness) != 2:
         raise ValueError('Missing Test262 harness')
     if args.sample:
@@ -58,5 +64,5 @@ if __name__ == '__main__':
             parser.error('Write sampled source outside the checkout')
         args.sample.write_text(json.dumps({**profile, 'harness': harness}))
     else:
-        (HERE / 'inventory.json').write_text(json.dumps(inventory(profile), indent=2) + '\n')
+        (HERE / 'inventory.json').write_text(json.dumps(inventory(profile, files), indent=2) + '\n')
         print(f"Indexed {profile['eligible']} eligible Test262 files; {sum(profile['excluded'].values())} excluded")

@@ -11,7 +11,7 @@ import { prepareReference, type Result } from "../conformance/adapter.ts";
 
 type Inventory = {
   sources: { version: string; sha256: string }[];
-  features: { id: string }[];
+  features: { id: string; category: string }[];
   excluded: { reason?: string; count?: number }[];
 };
 
@@ -95,7 +95,10 @@ export async function javascript(
   );
   const corpus = JSON.parse(fs.readFileSync(corpusPath, "utf8"));
   if (
-    corpus.eligible !== reference.features.length ||
+    corpus.eligible !==
+      reference.features.filter(
+        (f) => f.id.startsWith("test/") && f.category !== "Outside adapter"
+      ).length ||
     corpus.cases.length !== Math.min(limit, corpus.eligible) ||
     JSON.stringify(
       Object.fromEntries(

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Record native build output, CPU time, memory samples and artifact hashes in
+  a streamed benchmark journal. Reject source drift, failed commands and stale
+  outputs, and preserve the original two-ABI Diary build reference.
+
 - Cache native SDK and module objects independently of executable service
   preludes, and schedule native workers within CPU and memory budgets.
 

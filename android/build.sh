@@ -342,6 +342,64 @@ if [ -z "$RES" ] && grep -Fq 'android:icon="@drawable/icon"' "$MANIFEST"; then
     ./ziran icons "$PROJECT/assets/icon.png" -o "$RES"
 fi
 
+# Native objects compile in parallel and are reused across builds. The key
+# covers the compiler, every option and the preprocessed source (the input
+# itself for LLVM IR), with this build's temporary folder replaced by the
+# fixed name its prefix map records, so any changed header rebuilds.
+JOBS=${ZIRAN_ANDROID_JOBS:-$(nproc)}
+case "$JOBS" in
+    ''|*[!0-9]*|0) echo 'ZIRAN_ANDROID_JOBS must be a positive number' >&2; exit 1 ;;
+esac
+if [ "$JOBS" -gt 4 ] && [ -z "${ZIRAN_ANDROID_JOBS:-}" ]; then
+    JOBS=4
+fi
+OBJECT_CACHE=$PROJECT_CACHE/build/objects
+mkdir -p "$OBJECT_CACHE"
+object_hash() {
+    source=$1
+    shift
+    {
+        printf '%s\n' "$compiler_id" "$@"
+        case "$source" in
+            *.ll) cat "$source" ;;
+            *) "$@" -E "$source" ;;
+        esac
+    } | sed "s|$BUILD|/ziran-android-build|g" | sha256sum
+}
+compile_object() {
+    target=$1
+    source=$2
+    shift 2
+    key=$(object_hash "$source" "$@") || return 1
+    cached=$OBJECT_CACHE/${key%% *}.o
+    if cp "$cached" "$target" 2>/dev/null; then
+        touch "$cached"
+        return 0
+    fi
+    "$@" -c "$source" -o "$target" || return 1
+    cp "$target" "$cached.$$" && mv "$cached.$$" "$cached"
+}
+# Each job takes a token from the pool and returns it when it ends.
+start_object() {
+    read -r _ <&3
+    (
+        cd "$1"
+        shift
+        if ! compile_object "$@"; then
+            : >"$1.failed"
+        fi
+        echo >&3
+    ) &
+}
+finish_objects() {
+    wait
+    for failed in "$out"/*.failed; do
+        [ -e "$failed" ] || continue
+        echo "native compilation failed for $abi" >&2
+        exit 1
+    done
+}
+
 # Prefix maps cover headers and __FILE__, but ThinLTO also hashes LLVM's
 # source_filename. Give Clang a relative input from each source tree and
 # give the linker stable object names in the original source order. Cached
@@ -381,19 +439,18 @@ compile_source() {
     object_count=$((object_count + 1))
     objects="$objects $object_count.o"
     if [ "$source" = "$BUILD/app.ll" ]; then
-        "$TOOLCHAIN/$cc" $LTO_FLAGS -Wno-override-module "$@" -c "$source" -o "$out/$object_count.o"
+        start_object "$ZIRAN_ROOT" "$out/$object_count.o" "$source" \
+            "$TOOLCHAIN/$cc" $LTO_FLAGS -Wno-override-module "$@"
         return
     fi
-    (
-        cd "$root"
+    start_object "$root" "$out/$object_count.o" "${source#"$root"/}" \
         "$TOOLCHAIN/$cc" $CFLAGS -ffile-compilation-dir=. \
-            "-ffile-prefix-map=$ZIRAN_ROOT=." "-ffile-prefix-map=$PROJECT=/ziran-android-project" \
-            "-ffile-prefix-map=$BUILD=/ziran-android-build" "-ffile-prefix-map=$SQLITE=/ziran-android-sqlite" \
-            "-ffile-prefix-map=$NDK=/ziran-android-ndk" \
-            -I"$ZIRAN_ROOT/src" -I"$NDK/sources/android/native_app_glue" -I"$ZIRAN_ROOT/modules/host" \
-            -include "$BUILD/android-exports.h" -include "$BUILD/services.h" \
-            ${SQLITE_SOURCE:+-I"$SQLITE"} "$@" -c "${source#"$root"/}" -o "$out/$object_count.o"
-    )
+        "-ffile-prefix-map=$ZIRAN_ROOT=." "-ffile-prefix-map=$PROJECT=/ziran-android-project" \
+        "-ffile-prefix-map=$BUILD=/ziran-android-build" "-ffile-prefix-map=$SQLITE=/ziran-android-sqlite" \
+        "-ffile-prefix-map=$NDK=/ziran-android-ndk" \
+        -I"$ZIRAN_ROOT/src" -I"$NDK/sources/android/native_app_glue" -I"$ZIRAN_ROOT/modules/host" \
+        -include "$BUILD/android-exports.h" -include "$BUILD/services.h" \
+        ${SQLITE_SOURCE:+-I"$SQLITE"} "$@"
 }
 
 ABIS=${ZIRAN_ANDROID_ABIS:-armeabi-v7a arm64-v8a}
@@ -490,6 +547,15 @@ for abi in $ABIS; do
     done
     object_count=0
     objects=
+    compiler_id=$("$TOOLCHAIN/$cc" --version)
+    rm -f "$BUILD/jobs"
+    mkfifo "$BUILD/jobs"
+    exec 3<>"$BUILD/jobs"
+    job=0
+    while [ "$job" -lt "$JOBS" ]; do
+        echo >&3
+        job=$((job + 1))
+    done
     for source in "$APP_SOURCE" $SOURCES; do
         compile_source "$source" "$@"
     done
@@ -502,6 +568,8 @@ for abi in $ABIS; do
     if [ -n "$GLUE" ]; then
         compile_source "$GLUE" "$@"
     fi
+    finish_objects
+    exec 3>&-
     # Keep optimized ThinLTO objects across builds; LLVM keys them by inputs
     # and compiler options, so changed sources still rebuild normally.
     lto_cache=$PROJECT_CACHE/thinlto/$abi

@@ -110,8 +110,9 @@ def live_frameworks() -> set[str]:
             raise SystemExit(f'preview render check failed: {check.stderr.strip() or check.stdout.strip()}')
         ready = {line.split()[1] for line in check.stdout.splitlines() if line.startswith('READY ')}
         live = {name for name, (_, page) in PREVIEW_PAGES.items() if page in ready}
-        if not live:
-            raise SystemExit('no preview page rendered; refusing to build the chooser')
+        missing = sorted(PREVIEW_PAGES.keys() - live)
+        if missing:
+            raise SystemExit('Preview failed for ' + ', '.join(missing) + '\n' + check.stderr.strip())
         return live
     finally:
         server.terminate()

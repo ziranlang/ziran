@@ -7,6 +7,8 @@ import json
 import math
 from pathlib import Path
 from statistics import median
+import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'site/assets'
@@ -106,6 +108,10 @@ def generate(source):
 
 
 def build(check=False):
+    # Validate the independent CPU replay before publishing any comparison.
+    # Share the importer’s checks for sample hashes, rotation and medians.
+    subprocess.run([sys.executable, '-B', ROOT / 'tests/benchmarks/applications/shovey/replay.py',
+                    'validate', ASSETS / 'shovey-replay-linux.json'], check=True)
     data = generate(SOURCE)
     text = json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2) + '\n'
     if check:

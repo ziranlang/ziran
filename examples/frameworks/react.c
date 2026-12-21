@@ -25,7 +25,7 @@ static Value poll(void) {
   Value coffee = zx_call(REACT(useState), 0);
   double total = count(tea) + count(coffee);
   int percent = total ? (int)(100 * count(tea) / total + 0.5) : 50;
-  Value fill = zx_join("background:#148268;width:", percent, "%");
+  Value fill = zx_join("background:#148268;width:", zx_text(percent), "%");
   Value bar = element(
       "div",
       zx_props("style", "display:flex;height:14px;border-radius:7px;overflow:hidden;"

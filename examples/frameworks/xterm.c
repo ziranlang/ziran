@@ -20,7 +20,7 @@ static void history(Value terminal) {
   Value writeln = zx_get(terminal, "writeln");
   zx_call(writeln, "");
   for (int i = 1; i <= 18; i++) {
-    zx_call(writeln, zx_join("History line ", i));
+    zx_call(writeln, zx_join("History line ", zx_text(i)));
   }
   zx_call(zx_get(terminal, "write"), prompt);
 }

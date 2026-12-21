@@ -39,5 +39,37 @@
         "complete_profile": "/home/wao/.cache/ziran/android-openssl/openssl-3.5.10-arm64-v8a-d8b4574cd1a72410a0a0ef2cbdc1c497713f9ddd77c3752076c6db3ab435f204"
       }
     ]
+  },
+  "current_reader_gate": {
+    "journal": "build-speed.jsonl",
+    "label": "diary-reference-current-compiler-compatibility",
+    "utc": "2026-12-21T18:47:59.695221+00:00",
+    "command": [
+      "build/ziran-compile",
+      "emit-native",
+      "tests/benchmarks/platform-runners/diary-reference.zx",
+      "--functions-only",
+      "-o",
+      "build/diary.ll"
+    ],
+    "sources": [
+      {
+        "path": "/mnt/storage/Projects/ziran/src/compiler",
+        "revision": "80c0ea5e5270ab1b41ed407c9154cdd8bf0a0b3c",
+        "tracked_diff_sha256": "080b5c023163558d39cebbff277a8644a92684074b8b8c41f93e8495fb8db163"
+      }
+    ],
+    "inputs": [
+      {
+        "path": "/mnt/storage/Projects/ziran/tests/benchmarks/platform-runners/diary-reference.zx",
+        "sha256": "647c2df62eb2f89eddc625224cdf88042e896262dc3e42adc6b949e8798e7d8d",
+        "bytes": 5555176
+      }
+    ],
+    "exit_code": 1,
+    "output": "ziran: ZX01 invalid builtin at byte 2874529\n",
+    "sources_stable": true,
+    "inputs_stable": true,
+    "interpretation": "Historical image rejected before LLVM generation after builtin retirement; not a valid matched speedup denominator. Use a frozen current-source full Diary image for control and candidate."
   }
 }

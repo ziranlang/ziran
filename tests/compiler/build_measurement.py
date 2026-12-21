@@ -27,6 +27,8 @@ def main():
         assert records[-1]['exit_code'] == 7
         assert records[-1]['wall_seconds'] >= 0.7
         assert records[-1]['aggregate_rss_peak_bytes'] >= 16 * 1024**2
+        assert records[-1]['largest_child_rss_kib'] >= 16 * 1024
+        assert records[-1]['user_seconds'] > 0 and records[-1]['system_seconds'] >= 0
         assert not records[-1]['inputs_stable'] and not records[-1]['measurement_valid']
         assert records[0]['inputs'][0]['sha256'] != records[-1]['inputs_after'][0]['sha256']
         assert 'child-output' in ''.join(row['text'] for row in records if row['event'] == 'output')
@@ -41,21 +43,38 @@ def main():
         assert result.returncode == 0, result.stderr
         finish = json.loads(journal.read_text().splitlines()[-1])
         assert finish['inputs_stable'] and finish['measurement_valid']
-        artifact = Path(directory) / 'output.bin'
+        cache = Path(directory) / 'cache'
+        cache.mkdir()
+        artifact = cache / 'unit.o'
         artifact.write_bytes(b'existing output')
         command = [sys.executable, str(ROOT / 'tests/benchmarks/platform-runners/build-speed.py'),
-                   '--label', 'fresh-output-test', '--output', str(journal), '--artifact', str(artifact), '--',
+                   '--label', 'fresh-output-test', '--output', str(journal), '--artifact', str(artifact),
+                   '--cache', str(cache), '--cache', str(Path(directory) / 'absent-cache'), '--',
                    sys.executable, '-c', 'pass']
         result = subprocess.run(command, capture_output=True, text=True)
         assert result.returncode == 1, 'a successful command leaving an old artifact must be rejected'
         finish = json.loads(journal.read_text().splitlines()[-1])
         assert not finish['artifacts'][0]['fresh'] and not finish['measurement_valid']
-        command[-1] = 'import pathlib; pathlib.Path(' + repr(str(artifact)) + ').write_bytes(b"fresh output")'
+        start = next(row for row in reversed([json.loads(line) for line in journal.read_text().splitlines()])
+                     if row['event'] == 'start')
+        assert start['caches_before'] == finish['caches_after']
+        assert start['caches_before'][0]['files'] == 1
+        assert start['caches_before'][0]['bytes'] == len(b'existing output')
+        assert not start['caches_before'][1]['exists']
+        command[-1] = ('import pathlib; p=pathlib.Path(' + repr(str(artifact)) + '); '
+                       'p.write_bytes(b"fresh output"); p.with_suffix(".lock").touch()')
         result = subprocess.run(command, capture_output=True, text=True)
         assert result.returncode == 0, result.stderr
         finish = json.loads(journal.read_text().splitlines()[-1])
         assert finish['artifacts'][0]['fresh'] and finish['measurement_valid']
-    print('PASS build measurement: streamed output, real allocation, elapsed time, child status, source-drift and stale-output rejection')
+        after = finish['caches_after'][0]
+        assert after['files'] == 2 and after['files_by_suffix'] == {'.lock': 1, '.o': 1}
+        assert after['bytes'] == len(b'fresh output')
+        assert after['allocated_bytes'] >= after['bytes']
+        assert after['names_sha256'] != start['caches_before'][0]['names_sha256']
+        assert not finish['caches_after'][1]['exists']
+    print('PASS build measurement: streamed output, real allocation, elapsed time, child status, '
+          'source-drift and stale-output rejection, real cache snapshots')
 
 
 if __name__ == '__main__':

@@ -3,20 +3,47 @@
   "host": "omega",
   "platform": "Linux-7.2.12+deb13-amd64-x86_64-with-glibc2.41",
   "arch": "x86_64",
-  "verified_at": "2026-12-21T13:33:30+00:00",
-  "image_sha256": "0aebd32a7de43d7bb47dc8572fd12d25466d04701490d94cf6b174ab5f8b2919",
-  "runner_sha256": "47e39f7571cac5fbae9d997189d884104b7f01ade3f73d0ee418ccc2f4e97f79",
-  "command_id": "58f02ae8e7956ad4838af7b7ec79fe1e37e2",
+  "verified_at": "2026-12-21T14:32:45.356470+00:00",
+  "image_sha256": "fa847e4722adc80e4a1bd8d9363c2fffa560ab9db17a8f7c3d637f21c95c5f15",
+  "distribution": "direct",
+  "runner_sha256": "a54a821f69034c695d61e96996f627aa23f32913d694403d943469ae80d4e5da",
+  "command_id": "2e5110f03c88bb632f2d6190750dff91c2ed",
   "command_exit_code": 0,
+  "build_command_id": "127e73ae01da35944a22b80de95780ee9d56",
   "workload": "Production private workspace: blank sheet/PDF, local card editing, explicit saved-entry request preserving edits, short and phone layouts",
   "blank_pdf_text_raw": "\f",
-  "blank_pdf_info_raw": "Title:           Page layout\nProducer:        cairo 1.18.4 (https://cairographics.org)\nCreationDate:    Mon Dec 21 10:31:11 2026 -03\nCustom Metadata: no\nMetadata Stream: no\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           1\nEncrypted:       no\nPage size:       420.945 x 595.276 pts (A5)\nPage rot:        0\nFile size:       1064 bytes\nOptimized:       no\nPDF version:     1.7\n",
-  "edited_pdf_text_raw": "Local paper stays mine\n\fLocal paper stays mine\n\f",
+  "blank_pdf_info_raw": "Title:           Page layout\nProducer:        cairo 1.18.4 (https://cairographics.org)\nCreationDate:    Mon Dec 21 11:29:52 2026 -03\nCustom Metadata: no\nMetadata Stream: no\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           1\nEncrypted:       no\nPage size:       420.945 x 595.276 pts (A5)\nPage rot:        0\nFile size:       1064 bytes\nOptimized:       no\nPDF version:     1.7\n",
+  "edited_pdf_text_raw": "Local paper stays mine\n\n\fLocal paper stays mine\n\n\f",
   "artifacts": {
     "startup-blank.png": "94ddc33e4b2fbf5b49270f96f1e7567d8ff0ee638d03dfe7e5e536af63f089c1",
-    "startup-blank.pdf": "128d6f657fd87dbecc852db87d99f05fc64ae7859c28ece10ce364a8256977fe",
-    "local-edited.pdf": "b566ec9bcc10d3e7d5b34c3b8f4d942fc5f3a7316669411187ddd9d6ca86a366",
-    "local-390.png": "c19ee988db6f8e3dc2fece1707b3c4ce0d2039bfdc837debe16b852fb7d41584"
+    "startup-blank.pdf": "02f4def70f520beaf0c00cca37225b19a65d7149efc3aa51fe55daa56fe3716e",
+    "local-edited.pdf": "a542e72de5f815baf005ee04ff0ffeb0b8fdfdb6e630c4bdde94b353ca658253",
+    "local-390.png": "a2d13ada8fe2b3516eb361c3bc2bf600b6cf48d3bde589bf96b7285e669c1d59"
   },
-  "process_output_raw": ""
+  "process_output_raw": "",
+  "cleanup": "Harness terminates app after successful assertions; no clean app exit claim. Private X server is terminated and reaped.",
+  "prior_attempts": [
+    {
+      "passed": true,
+      "host": "omega",
+      "platform": "Linux-7.2.12+deb13-amd64-x86_64-with-glibc2.41",
+      "arch": "x86_64",
+      "verified_at": "2026-12-21T13:33:30+00:00",
+      "image_sha256": "0aebd32a7de43d7bb47dc8572fd12d25466d04701490d94cf6b174ab5f8b2919",
+      "runner_sha256": "47e39f7571cac5fbae9d997189d884104b7f01ade3f73d0ee418ccc2f4e97f79",
+      "command_id": "58f02ae8e7956ad4838af7b7ec79fe1e37e2",
+      "command_exit_code": 0,
+      "workload": "Production private workspace: blank sheet/PDF, local card editing, explicit saved-entry request preserving edits, short and phone layouts",
+      "blank_pdf_text_raw": "\f",
+      "blank_pdf_info_raw": "Title:           Page layout\nProducer:        cairo 1.18.4 (https://cairographics.org)\nCreationDate:    Mon Dec 21 10:31:11 2026 -03\nCustom Metadata: no\nMetadata Stream: no\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           1\nEncrypted:       no\nPage size:       420.945 x 595.276 pts (A5)\nPage rot:        0\nFile size:       1064 bytes\nOptimized:       no\nPDF version:     1.7\n",
+      "edited_pdf_text_raw": "Local paper stays mine\n\fLocal paper stays mine\n\f",
+      "artifacts": {
+        "startup-blank.png": "94ddc33e4b2fbf5b49270f96f1e7567d8ff0ee638d03dfe7e5e536af63f089c1",
+        "startup-blank.pdf": "128d6f657fd87dbecc852db87d99f05fc64ae7859c28ece10ce364a8256977fe",
+        "local-edited.pdf": "b566ec9bcc10d3e7d5b34c3b8f4d942fc5f3a7316669411187ddd9d6ca86a366",
+        "local-390.png": "c19ee988db6f8e3dc2fece1707b3c4ce0d2039bfdc837debe16b852fb7d41584"
+      },
+      "process_output_raw": ""
+    }
+  ]
 }

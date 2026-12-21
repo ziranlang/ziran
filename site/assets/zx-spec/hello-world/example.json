@@ -1,0 +1,5096 @@
+{
+  "format": 1,
+  "title": "Hello World · console",
+  "description": "Prints “Hello World” to the console without opening a window.",
+  "source": "https://git.waozi.xyz/ziran/ziran/src/commit/fcbb627af5a21ecedb2b8039888f828993b1fe99/examples/hello-world",
+  "variants": [
+    {
+      "key": "typescript",
+      "language": "TypeScript",
+      "file": "typescript.zx",
+      "bytes": 284,
+      "sha256": "1475c9689dc68b099c2452ecdc95261c919c631f4de3f532943f135ea9e76c36",
+      "source": {
+        "name": "main.ts",
+        "url": "https://git.waozi.xyz/ziran/ziran/src/commit/fcbb627af5a21ecedb2b8039888f828993b1fe99/examples/hello-world/main.ts",
+        "text": "import { print } from \"ziran\";\n\nprint(\"Hello World\");\n"
+      },
+      "modules": [
+        "main.ts"
+      ],
+      "functions": 1,
+      "tables": [
+        {
+          "table": "Header",
+          "offset": 0,
+          "bytes": 16
+        },
+        {
+          "table": "Text",
+          "offset": 16,
+          "bytes": 88
+        },
+        {
+          "table": "Bytes",
+          "offset": 104,
+          "bytes": 60
+        },
+        {
+          "table": "Signatures",
+          "offset": 164,
+          "bytes": 16
+        },
+        {
+          "table": "Imports",
+          "offset": 180,
+          "bytes": 4
+        },
+        {
+          "table": "Modules",
+          "offset": 184,
+          "bytes": 24
+        },
+        {
+          "table": "Functions",
+          "offset": 208,
+          "bytes": 48
+        },
+        {
+          "table": "Resources",
+          "offset": 256,
+          "bytes": 12
+        },
+        {
+          "table": "Entry",
+          "offset": 268,
+          "bytes": 12
+        },
+        {
+          "table": "Locations",
+          "offset": 280,
+          "bytes": 4
+        }
+      ],
+      "fields": [
+        {
+          "offset": 0,
+          "bytes": 4,
+          "table": "Header",
+          "field": "Header · magic",
+          "hex": "5a583031",
+          "meaning": "ZX01"
+        },
+        {
+          "offset": 4,
+          "bytes": 4,
+          "table": "Header",
+          "field": "Header · revision",
+          "hex": "01000000",
+          "meaning": "revision 1"
+        },
+        {
+          "offset": 8,
+          "bytes": 4,
+          "table": "Header",
+          "field": "Header · total bytes",
+          "hex": "1c010000",
+          "meaning": "284 bytes"
+        },
+        {
+          "offset": 12,
+          "bytes": 4,
+          "table": "Header",
+          "field": "Header · features",
+          "hex": "07000000",
+          "meaning": "features 7"
+        },
+        {
+          "offset": 16,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · count",
+          "hex": "04000000",
+          "meaning": "4 strings"
+        },
+        {
+          "offset": 20,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · units",
+          "hex": "0e000000",
+          "meaning": "7 units · ASCII"
+        },
+        {
+          "offset": 24,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "6d61696e",
+          "meaning": "“main”"
+        },
+        {
+          "offset": 28,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "2e747300",
+          "meaning": "“.ts” + zero padding"
+        },
+        {
+          "offset": 32,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · units",
+          "hex": "0c000000",
+          "meaning": "6 units · ASCII"
+        },
+        {
+          "offset": 36,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "3c696e69",
+          "meaning": "“<ini”"
+        },
+        {
+          "offset": 40,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "743e0000",
+          "meaning": "“t>” + zero padding"
+        },
+        {
+          "offset": 44,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · units",
+          "hex": "16000000",
+          "meaning": "11 units · ASCII"
+        },
+        {
+          "offset": 48,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "48656c6c",
+          "meaning": "“Hell”"
+        },
+        {
+          "offset": 52,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "6f20576f",
+          "meaning": "“o Wo”"
+        },
+        {
+          "offset": 56,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "726c6400",
+          "meaning": "“rld” + zero padding"
+        },
+        {
+          "offset": 60,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · units",
+          "hex": "4e000000",
+          "meaning": "39 units · ASCII"
+        },
+        {
+          "offset": 64,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "6170706c",
+          "meaning": "“appl”"
+        },
+        {
+          "offset": 68,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "69636174",
+          "meaning": "“icat”"
+        },
+        {
+          "offset": 72,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "696f6e2f",
+          "meaning": "“ion/”"
+        },
+        {
+          "offset": 76,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "766e642e",
+          "meaning": "“vnd.”"
+        },
+        {
+          "offset": 80,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "7a697261",
+          "meaning": "“zira”"
+        },
+        {
+          "offset": 84,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "6e2e6469",
+          "meaning": "“n.di”"
+        },
+        {
+          "offset": 88,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "73747269",
+          "meaning": "“stri”"
+        },
+        {
+          "offset": 92,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "62757469",
+          "meaning": "“buti”"
+        },
+        {
+          "offset": 96,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "6f6e2b6a",
+          "meaning": "“on+j”"
+        },
+        {
+          "offset": 100,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "736f6e00",
+          "meaning": "“son” + zero padding"
+        },
+        {
+          "offset": 104,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · count",
+          "hex": "01000000",
+          "meaning": "1 blob"
+        },
+        {
+          "offset": 108,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · length",
+          "hex": "31000000",
+          "meaning": "49 bytes"
+        },
+        {
+          "offset": 112,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "7b227665",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 116,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "7273696f",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 120,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "6e223a31",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 124,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "2c226564",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 128,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "6974696f",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 132,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "6e223a22",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 136,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "756e6b6e",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 140,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "6f776e22",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 144,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "2c227761",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 148,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "6c745061",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 152,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "79223a66",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 156,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "616c7365",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 160,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "7d000000",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 164,
+          "bytes": 4,
+          "table": "Signatures",
+          "field": "Signatures · count",
+          "hex": "01000000",
+          "meaning": "1 signature"
+        },
+        {
+          "offset": 168,
+          "bytes": 4,
+          "table": "Signatures",
+          "field": "Signatures · parameters",
+          "hex": "00000000",
+          "meaning": "0 params"
+        },
+        {
+          "offset": 172,
+          "bytes": 4,
+          "table": "Signatures",
+          "field": "Signatures · result",
+          "hex": "00000000",
+          "meaning": "→ void"
+        },
+        {
+          "offset": 176,
+          "bytes": 4,
+          "table": "Signatures",
+          "field": "Signatures · convention",
+          "hex": "00000000",
+          "meaning": "convention 0"
+        },
+        {
+          "offset": 180,
+          "bytes": 4,
+          "table": "Imports",
+          "field": "Imports · count",
+          "hex": "00000000",
+          "meaning": "0 imports"
+        },
+        {
+          "offset": 184,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · count",
+          "hex": "01000000",
+          "meaning": "1 module"
+        },
+        {
+          "offset": 188,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · identity",
+          "hex": "00000000",
+          "meaning": "identity “main.ts”"
+        },
+        {
+          "offset": 192,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · initializer",
+          "hex": "00000000",
+          "meaning": "init fn 0"
+        },
+        {
+          "offset": 196,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · dependencies",
+          "hex": "00000000",
+          "meaning": "0 deps"
+        },
+        {
+          "offset": 200,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · globals",
+          "hex": "00000000",
+          "meaning": "0 globals"
+        },
+        {
+          "offset": 204,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · exports",
+          "hex": "00000000",
+          "meaning": "0 exports"
+        },
+        {
+          "offset": 208,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · count",
+          "hex": "01000000",
+          "meaning": "1 function"
+        },
+        {
+          "offset": 212,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · byte length",
+          "hex": "28000000",
+          "meaning": "40 bytes"
+        },
+        {
+          "offset": 216,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · owner",
+          "hex": "00000000",
+          "meaning": "module 0"
+        },
+        {
+          "offset": 220,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · name",
+          "hex": "01000000",
+          "meaning": "name “<init>”"
+        },
+        {
+          "offset": 224,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · signature",
+          "hex": "00000000",
+          "meaning": "() → void"
+        },
+        {
+          "offset": 228,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · captures",
+          "hex": "00000000",
+          "meaning": "0 captures"
+        },
+        {
+          "offset": 232,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · blocks",
+          "hex": "01000000",
+          "meaning": "1 block"
+        },
+        {
+          "offset": 236,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · block params",
+          "hex": "00",
+          "meaning": "block params count byte 0"
+        },
+        {
+          "offset": 237,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · instructions",
+          "hex": "05",
+          "meaning": "instructions count byte 5"
+        },
+        {
+          "offset": 238,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "2984",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 240,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "18",
+          "meaning": "stored 24"
+        },
+        {
+          "offset": 241,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 242,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "8244",
+          "meaning": "text.const"
+        },
+        {
+          "offset": 244,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "02",
+          "meaning": "stored 2"
+        },
+        {
+          "offset": 245,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "0644",
+          "meaning": "box"
+        },
+        {
+          "offset": 247,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "01",
+          "meaning": "stored 1"
+        },
+        {
+          "offset": 248,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "29c4",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 250,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · extended count",
+          "hex": "03",
+          "meaning": "count byte 3"
+        },
+        {
+          "offset": 251,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "11",
+          "meaning": "stored 17"
+        },
+        {
+          "offset": 252,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 253,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "02",
+          "meaning": "stored 2"
+        },
+        {
+          "offset": 254,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "5200",
+          "meaning": "return"
+        },
+        {
+          "offset": 256,
+          "bytes": 4,
+          "table": "Resources",
+          "field": "Resources · count",
+          "hex": "01000000",
+          "meaning": "1 resource"
+        },
+        {
+          "offset": 260,
+          "bytes": 4,
+          "table": "Resources",
+          "field": "Resources · mime",
+          "hex": "03000000",
+          "meaning": "“application/vnd.ziran.distribution+json”"
+        },
+        {
+          "offset": 264,
+          "bytes": 4,
+          "table": "Resources",
+          "field": "Resources · payload",
+          "hex": "00000000",
+          "meaning": "blob 0"
+        },
+        {
+          "offset": 268,
+          "bytes": 4,
+          "table": "Entry",
+          "field": "Entry · root",
+          "hex": "00000000",
+          "meaning": "root module 0"
+        },
+        {
+          "offset": 272,
+          "bytes": 4,
+          "table": "Entry",
+          "field": "Entry · program",
+          "hex": "ffffffff",
+          "meaning": "program none"
+        },
+        {
+          "offset": 276,
+          "bytes": 4,
+          "table": "Entry",
+          "field": "Entry · view",
+          "hex": "ffffffff",
+          "meaning": "view none"
+        },
+        {
+          "offset": 280,
+          "bytes": 4,
+          "table": "Locations",
+          "field": "Locations · count",
+          "hex": "00000000",
+          "meaning": "0 locations"
+        }
+      ]
+    },
+    {
+      "key": "javascript",
+      "language": "JavaScript",
+      "file": "javascript.zx",
+      "bytes": 284,
+      "sha256": "7b8fcb2663e53ea954e43cbd7a24f1acab3d0b0ecd1cf243c95c8387c045e6d4",
+      "source": {
+        "name": "main.js",
+        "url": "https://git.waozi.xyz/ziran/ziran/src/commit/fcbb627af5a21ecedb2b8039888f828993b1fe99/examples/hello-world/main.js",
+        "text": "import { print } from \"ziran\";\n\nprint(\"Hello World\");\n"
+      },
+      "modules": [
+        "main.js"
+      ],
+      "functions": 1,
+      "tables": [
+        {
+          "table": "Header",
+          "offset": 0,
+          "bytes": 16
+        },
+        {
+          "table": "Text",
+          "offset": 16,
+          "bytes": 88
+        },
+        {
+          "table": "Bytes",
+          "offset": 104,
+          "bytes": 60
+        },
+        {
+          "table": "Signatures",
+          "offset": 164,
+          "bytes": 16
+        },
+        {
+          "table": "Imports",
+          "offset": 180,
+          "bytes": 4
+        },
+        {
+          "table": "Modules",
+          "offset": 184,
+          "bytes": 24
+        },
+        {
+          "table": "Functions",
+          "offset": 208,
+          "bytes": 48
+        },
+        {
+          "table": "Resources",
+          "offset": 256,
+          "bytes": 12
+        },
+        {
+          "table": "Entry",
+          "offset": 268,
+          "bytes": 12
+        },
+        {
+          "table": "Locations",
+          "offset": 280,
+          "bytes": 4
+        }
+      ],
+      "fields": [
+        {
+          "offset": 0,
+          "bytes": 4,
+          "table": "Header",
+          "field": "Header · magic",
+          "hex": "5a583031",
+          "meaning": "ZX01"
+        },
+        {
+          "offset": 4,
+          "bytes": 4,
+          "table": "Header",
+          "field": "Header · revision",
+          "hex": "01000000",
+          "meaning": "revision 1"
+        },
+        {
+          "offset": 8,
+          "bytes": 4,
+          "table": "Header",
+          "field": "Header · total bytes",
+          "hex": "1c010000",
+          "meaning": "284 bytes"
+        },
+        {
+          "offset": 12,
+          "bytes": 4,
+          "table": "Header",
+          "field": "Header · features",
+          "hex": "07000000",
+          "meaning": "features 7"
+        },
+        {
+          "offset": 16,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · count",
+          "hex": "04000000",
+          "meaning": "4 strings"
+        },
+        {
+          "offset": 20,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · units",
+          "hex": "0e000000",
+          "meaning": "7 units · ASCII"
+        },
+        {
+          "offset": 24,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "6d61696e",
+          "meaning": "“main”"
+        },
+        {
+          "offset": 28,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "2e6a7300",
+          "meaning": "“.js” + zero padding"
+        },
+        {
+          "offset": 32,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · units",
+          "hex": "0c000000",
+          "meaning": "6 units · ASCII"
+        },
+        {
+          "offset": 36,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "3c696e69",
+          "meaning": "“<ini”"
+        },
+        {
+          "offset": 40,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "743e0000",
+          "meaning": "“t>” + zero padding"
+        },
+        {
+          "offset": 44,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · units",
+          "hex": "16000000",
+          "meaning": "11 units · ASCII"
+        },
+        {
+          "offset": 48,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "48656c6c",
+          "meaning": "“Hell”"
+        },
+        {
+          "offset": 52,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "6f20576f",
+          "meaning": "“o Wo”"
+        },
+        {
+          "offset": 56,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "726c6400",
+          "meaning": "“rld” + zero padding"
+        },
+        {
+          "offset": 60,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · units",
+          "hex": "4e000000",
+          "meaning": "39 units · ASCII"
+        },
+        {
+          "offset": 64,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "6170706c",
+          "meaning": "“appl”"
+        },
+        {
+          "offset": 68,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "69636174",
+          "meaning": "“icat”"
+        },
+        {
+          "offset": 72,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "696f6e2f",
+          "meaning": "“ion/”"
+        },
+        {
+          "offset": 76,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "766e642e",
+          "meaning": "“vnd.”"
+        },
+        {
+          "offset": 80,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "7a697261",
+          "meaning": "“zira”"
+        },
+        {
+          "offset": 84,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "6e2e6469",
+          "meaning": "“n.di”"
+        },
+        {
+          "offset": 88,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "73747269",
+          "meaning": "“stri”"
+        },
+        {
+          "offset": 92,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "62757469",
+          "meaning": "“buti”"
+        },
+        {
+          "offset": 96,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "6f6e2b6a",
+          "meaning": "“on+j”"
+        },
+        {
+          "offset": 100,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "736f6e00",
+          "meaning": "“son” + zero padding"
+        },
+        {
+          "offset": 104,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · count",
+          "hex": "01000000",
+          "meaning": "1 blob"
+        },
+        {
+          "offset": 108,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · length",
+          "hex": "31000000",
+          "meaning": "49 bytes"
+        },
+        {
+          "offset": 112,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "7b227665",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 116,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "7273696f",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 120,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "6e223a31",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 124,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "2c226564",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 128,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "6974696f",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 132,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "6e223a22",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 136,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "756e6b6e",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 140,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "6f776e22",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 144,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "2c227761",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 148,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "6c745061",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 152,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "79223a66",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 156,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "616c7365",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 160,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "7d000000",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 164,
+          "bytes": 4,
+          "table": "Signatures",
+          "field": "Signatures · count",
+          "hex": "01000000",
+          "meaning": "1 signature"
+        },
+        {
+          "offset": 168,
+          "bytes": 4,
+          "table": "Signatures",
+          "field": "Signatures · parameters",
+          "hex": "00000000",
+          "meaning": "0 params"
+        },
+        {
+          "offset": 172,
+          "bytes": 4,
+          "table": "Signatures",
+          "field": "Signatures · result",
+          "hex": "00000000",
+          "meaning": "→ void"
+        },
+        {
+          "offset": 176,
+          "bytes": 4,
+          "table": "Signatures",
+          "field": "Signatures · convention",
+          "hex": "00000000",
+          "meaning": "convention 0"
+        },
+        {
+          "offset": 180,
+          "bytes": 4,
+          "table": "Imports",
+          "field": "Imports · count",
+          "hex": "00000000",
+          "meaning": "0 imports"
+        },
+        {
+          "offset": 184,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · count",
+          "hex": "01000000",
+          "meaning": "1 module"
+        },
+        {
+          "offset": 188,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · identity",
+          "hex": "00000000",
+          "meaning": "identity “main.js”"
+        },
+        {
+          "offset": 192,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · initializer",
+          "hex": "00000000",
+          "meaning": "init fn 0"
+        },
+        {
+          "offset": 196,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · dependencies",
+          "hex": "00000000",
+          "meaning": "0 deps"
+        },
+        {
+          "offset": 200,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · globals",
+          "hex": "00000000",
+          "meaning": "0 globals"
+        },
+        {
+          "offset": 204,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · exports",
+          "hex": "00000000",
+          "meaning": "0 exports"
+        },
+        {
+          "offset": 208,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · count",
+          "hex": "01000000",
+          "meaning": "1 function"
+        },
+        {
+          "offset": 212,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · byte length",
+          "hex": "28000000",
+          "meaning": "40 bytes"
+        },
+        {
+          "offset": 216,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · owner",
+          "hex": "00000000",
+          "meaning": "module 0"
+        },
+        {
+          "offset": 220,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · name",
+          "hex": "01000000",
+          "meaning": "name “<init>”"
+        },
+        {
+          "offset": 224,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · signature",
+          "hex": "00000000",
+          "meaning": "() → void"
+        },
+        {
+          "offset": 228,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · captures",
+          "hex": "00000000",
+          "meaning": "0 captures"
+        },
+        {
+          "offset": 232,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · blocks",
+          "hex": "01000000",
+          "meaning": "1 block"
+        },
+        {
+          "offset": 236,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · block params",
+          "hex": "00",
+          "meaning": "block params count byte 0"
+        },
+        {
+          "offset": 237,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · instructions",
+          "hex": "05",
+          "meaning": "instructions count byte 5"
+        },
+        {
+          "offset": 238,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "2984",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 240,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "18",
+          "meaning": "stored 24"
+        },
+        {
+          "offset": 241,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 242,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "8244",
+          "meaning": "text.const"
+        },
+        {
+          "offset": 244,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "02",
+          "meaning": "stored 2"
+        },
+        {
+          "offset": 245,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "0644",
+          "meaning": "box"
+        },
+        {
+          "offset": 247,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "01",
+          "meaning": "stored 1"
+        },
+        {
+          "offset": 248,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "29c4",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 250,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · extended count",
+          "hex": "03",
+          "meaning": "count byte 3"
+        },
+        {
+          "offset": 251,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "11",
+          "meaning": "stored 17"
+        },
+        {
+          "offset": 252,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 253,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "02",
+          "meaning": "stored 2"
+        },
+        {
+          "offset": 254,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "5200",
+          "meaning": "return"
+        },
+        {
+          "offset": 256,
+          "bytes": 4,
+          "table": "Resources",
+          "field": "Resources · count",
+          "hex": "01000000",
+          "meaning": "1 resource"
+        },
+        {
+          "offset": 260,
+          "bytes": 4,
+          "table": "Resources",
+          "field": "Resources · mime",
+          "hex": "03000000",
+          "meaning": "“application/vnd.ziran.distribution+json”"
+        },
+        {
+          "offset": 264,
+          "bytes": 4,
+          "table": "Resources",
+          "field": "Resources · payload",
+          "hex": "00000000",
+          "meaning": "blob 0"
+        },
+        {
+          "offset": 268,
+          "bytes": 4,
+          "table": "Entry",
+          "field": "Entry · root",
+          "hex": "00000000",
+          "meaning": "root module 0"
+        },
+        {
+          "offset": 272,
+          "bytes": 4,
+          "table": "Entry",
+          "field": "Entry · program",
+          "hex": "ffffffff",
+          "meaning": "program none"
+        },
+        {
+          "offset": 276,
+          "bytes": 4,
+          "table": "Entry",
+          "field": "Entry · view",
+          "hex": "ffffffff",
+          "meaning": "view none"
+        },
+        {
+          "offset": 280,
+          "bytes": 4,
+          "table": "Locations",
+          "field": "Locations · count",
+          "hex": "00000000",
+          "meaning": "0 locations"
+        }
+      ],
+      "differs": [
+        "Text"
+      ]
+    },
+    {
+      "key": "lua",
+      "language": "Lua",
+      "file": "lua.zx",
+      "bytes": 276312,
+      "sha256": "b4cfb7757d865736f1a89f361c15e9c26c0fbe6e0c1687612fd457da93c51722",
+      "source": {
+        "name": "main.lua",
+        "url": "https://git.waozi.xyz/ziran/ziran/src/commit/fcbb627af5a21ecedb2b8039888f828993b1fe99/examples/hello-world/main.lua",
+        "text": "print(\"Hello World\")\n"
+      },
+      "modules": [
+        "package://ziran/lua/state.c",
+        "package://ziran/lua/lua.c",
+        "package://ziran/lua/base.c",
+        "package://ziran/lua/string.c",
+        "main.lua"
+      ],
+      "functions": 292,
+      "tables": [
+        {
+          "table": "Header",
+          "offset": 0,
+          "bytes": 16
+        },
+        {
+          "table": "Text",
+          "offset": 16,
+          "bytes": 9348
+        },
+        {
+          "table": "Bytes",
+          "offset": 9364,
+          "bytes": 60
+        },
+        {
+          "table": "Signatures",
+          "offset": 9424,
+          "bytes": 1636
+        },
+        {
+          "table": "Descriptors",
+          "offset": 11060,
+          "bytes": 44
+        },
+        {
+          "table": "Imports",
+          "offset": 11104,
+          "bytes": 4
+        },
+        {
+          "table": "Modules",
+          "offset": 11108,
+          "bytes": 1068
+        },
+        {
+          "table": "Functions",
+          "offset": 12176,
+          "bytes": 264108
+        },
+        {
+          "table": "Resources",
+          "offset": 276284,
+          "bytes": 12
+        },
+        {
+          "table": "Entry",
+          "offset": 276296,
+          "bytes": 12
+        },
+        {
+          "table": "Locations",
+          "offset": 276308,
+          "bytes": 4
+        }
+      ],
+      "differs": [
+        "Header",
+        "Text",
+        "Signatures",
+        "Descriptors",
+        "Modules",
+        "Functions",
+        "Resources",
+        "Entry"
+      ]
+    },
+    {
+      "key": "python",
+      "language": "Python",
+      "file": "python.zx",
+      "bytes": 280228,
+      "sha256": "81accb3982e9ffc05a788a8702bd897fe279e57ead087515726885a5bd56472f",
+      "source": {
+        "name": "main.py",
+        "url": "https://git.waozi.xyz/ziran/ziran/src/commit/fcbb627af5a21ecedb2b8039888f828993b1fe99/examples/hello-world/main.py",
+        "text": "print(\"Hello World\")\n"
+      },
+      "modules": [
+        "package://ziran/python/dictionary.c",
+        "package://ziran/python/exception_registry.c",
+        "package://ziran/python/floats.c",
+        "package://ziran/python/string_methods.c",
+        "package://ziran/python/system.c",
+        "package://ziran/javascript/object.c",
+        "package://ziran/javascript/reflect.c",
+        "main.py"
+      ],
+      "functions": 495,
+      "tables": [
+        {
+          "table": "Header",
+          "offset": 0,
+          "bytes": 16
+        },
+        {
+          "table": "Text",
+          "offset": 16,
+          "bytes": 22072
+        },
+        {
+          "table": "Bytes",
+          "offset": 22088,
+          "bytes": 60
+        },
+        {
+          "table": "Signatures",
+          "offset": 22148,
+          "bytes": 1588
+        },
+        {
+          "table": "Descriptors",
+          "offset": 23736,
+          "bytes": 76
+        },
+        {
+          "table": "Imports",
+          "offset": 23812,
+          "bytes": 4
+        },
+        {
+          "table": "Modules",
+          "offset": 23816,
+          "bytes": 1364
+        },
+        {
+          "table": "Functions",
+          "offset": 25180,
+          "bytes": 255020
+        },
+        {
+          "table": "Resources",
+          "offset": 280200,
+          "bytes": 12
+        },
+        {
+          "table": "Entry",
+          "offset": 280212,
+          "bytes": 12
+        },
+        {
+          "table": "Locations",
+          "offset": 280224,
+          "bytes": 4
+        }
+      ],
+      "differs": [
+        "Header",
+        "Text",
+        "Signatures",
+        "Descriptors",
+        "Modules",
+        "Functions",
+        "Resources",
+        "Entry"
+      ]
+    },
+    {
+      "key": "java",
+      "language": "Java",
+      "file": "java.zx",
+      "bytes": 1020,
+      "sha256": "b31886c18eb62eec95e9103e76241a2c3d3cd51c1f248c37c6b988c9cf485c1b",
+      "source": {
+        "name": "Main.java",
+        "url": "https://git.waozi.xyz/ziran/ziran/src/commit/fcbb627af5a21ecedb2b8039888f828993b1fe99/examples/hello-world/Main.java",
+        "text": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Hello World\");\n    }\n}\n"
+      },
+      "modules": [
+        "Main.java"
+      ],
+      "functions": 5,
+      "tables": [
+        {
+          "table": "Header",
+          "offset": 0,
+          "bytes": 16
+        },
+        {
+          "table": "Text",
+          "offset": 16,
+          "bytes": 192
+        },
+        {
+          "table": "Bytes",
+          "offset": 208,
+          "bytes": 60
+        },
+        {
+          "table": "Signatures",
+          "offset": 268,
+          "bytes": 64
+        },
+        {
+          "table": "Descriptors",
+          "offset": 332,
+          "bytes": 140
+        },
+        {
+          "table": "Imports",
+          "offset": 472,
+          "bytes": 4
+        },
+        {
+          "table": "Modules",
+          "offset": 476,
+          "bytes": 60
+        },
+        {
+          "table": "Functions",
+          "offset": 536,
+          "bytes": 456
+        },
+        {
+          "table": "Resources",
+          "offset": 992,
+          "bytes": 12
+        },
+        {
+          "table": "Entry",
+          "offset": 1004,
+          "bytes": 12
+        },
+        {
+          "table": "Locations",
+          "offset": 1016,
+          "bytes": 4
+        }
+      ],
+      "fields": [
+        {
+          "offset": 0,
+          "bytes": 4,
+          "table": "Header",
+          "field": "Header · magic",
+          "hex": "5a583031",
+          "meaning": "ZX01"
+        },
+        {
+          "offset": 4,
+          "bytes": 4,
+          "table": "Header",
+          "field": "Header · revision",
+          "hex": "02000000",
+          "meaning": "revision 2"
+        },
+        {
+          "offset": 8,
+          "bytes": 4,
+          "table": "Header",
+          "field": "Header · total bytes",
+          "hex": "fc030000",
+          "meaning": "1020 bytes"
+        },
+        {
+          "offset": 12,
+          "bytes": 4,
+          "table": "Header",
+          "field": "Header · features",
+          "hex": "07000000",
+          "meaning": "features 7"
+        },
+        {
+          "offset": 16,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · count",
+          "hex": "0d000000",
+          "meaning": "13 strings"
+        },
+        {
+          "offset": 20,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · units",
+          "hex": "12000000",
+          "meaning": "9 units · ASCII"
+        },
+        {
+          "offset": 24,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "4d61696e",
+          "meaning": "“Main”"
+        },
+        {
+          "offset": 28,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "2e6a6176",
+          "meaning": "“.jav”"
+        },
+        {
+          "offset": 32,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "61000000",
+          "meaning": "“a” + zero padding"
+        },
+        {
+          "offset": 36,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · units",
+          "hex": "08000000",
+          "meaning": "4 units · ASCII"
+        },
+        {
+          "offset": 40,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "6d61696e",
+          "meaning": "“main”"
+        },
+        {
+          "offset": 44,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · units",
+          "hex": "08000000",
+          "meaning": "4 units · ASCII"
+        },
+        {
+          "offset": 48,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "4d61696e",
+          "meaning": "“Main”"
+        },
+        {
+          "offset": 52,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · units",
+          "hex": "0c000000",
+          "meaning": "6 units · ASCII"
+        },
+        {
+          "offset": 56,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "3c696e69",
+          "meaning": "“<ini”"
+        },
+        {
+          "offset": 60,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "743e0000",
+          "meaning": "“t>” + zero padding"
+        },
+        {
+          "offset": 64,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · units",
+          "hex": "00000000",
+          "meaning": "0 units · ASCII"
+        },
+        {
+          "offset": 68,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · units",
+          "hex": "06000000",
+          "meaning": "3 units · ASCII"
+        },
+        {
+          "offset": 72,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "61646400",
+          "meaning": "“add” + zero padding"
+        },
+        {
+          "offset": 76,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · units",
+          "hex": "1a000000",
+          "meaning": "13 units · ASCII"
+        },
+        {
+          "offset": 80,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "5b5b6a61",
+          "meaning": "“[[ja”"
+        },
+        {
+          "offset": 84,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "76613a4d",
+          "meaning": "“va:M”"
+        },
+        {
+          "offset": 88,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "61696e5d",
+          "meaning": "“ain]”"
+        },
+        {
+          "offset": 92,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "5d000000",
+          "meaning": "“]” + zero padding"
+        },
+        {
+          "offset": 96,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · units",
+          "hex": "1a000000",
+          "meaning": "13 units · ASCII"
+        },
+        {
+          "offset": 100,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "40406861",
+          "meaning": "“@@ha”"
+        },
+        {
+          "offset": 104,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "73496e73",
+          "meaning": "“sIns”"
+        },
+        {
+          "offset": 108,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "74616e63",
+          "meaning": "“tanc”"
+        },
+        {
+          "offset": 112,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "65000000",
+          "meaning": "“e” + zero padding"
+        },
+        {
+          "offset": 116,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · units",
+          "hex": "10000000",
+          "meaning": "8 units · ASCII"
+        },
+        {
+          "offset": 120,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "3c6c616d",
+          "meaning": "“<lam”"
+        },
+        {
+          "offset": 124,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "6264613e",
+          "meaning": "“bda>”"
+        },
+        {
+          "offset": 128,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · units",
+          "hex": "06000000",
+          "meaning": "3 units · ASCII"
+        },
+        {
+          "offset": 132,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "68617300",
+          "meaning": "“has” + zero padding"
+        },
+        {
+          "offset": 136,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · units",
+          "hex": "0a000000",
+          "meaning": "5 units · ASCII"
+        },
+        {
+          "offset": 140,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "76616c75",
+          "meaning": "“valu”"
+        },
+        {
+          "offset": 144,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "65000000",
+          "meaning": "“e” + zero padding"
+        },
+        {
+          "offset": 148,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · units",
+          "hex": "16000000",
+          "meaning": "11 units · ASCII"
+        },
+        {
+          "offset": 152,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "48656c6c",
+          "meaning": "“Hell”"
+        },
+        {
+          "offset": 156,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "6f20576f",
+          "meaning": "“o Wo”"
+        },
+        {
+          "offset": 160,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "726c6400",
+          "meaning": "“rld” + zero padding"
+        },
+        {
+          "offset": 164,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · units",
+          "hex": "4e000000",
+          "meaning": "39 units · ASCII"
+        },
+        {
+          "offset": 168,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "6170706c",
+          "meaning": "“appl”"
+        },
+        {
+          "offset": 172,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "69636174",
+          "meaning": "“icat”"
+        },
+        {
+          "offset": 176,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "696f6e2f",
+          "meaning": "“ion/”"
+        },
+        {
+          "offset": 180,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "766e642e",
+          "meaning": "“vnd.”"
+        },
+        {
+          "offset": 184,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "7a697261",
+          "meaning": "“zira”"
+        },
+        {
+          "offset": 188,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "6e2e6469",
+          "meaning": "“n.di”"
+        },
+        {
+          "offset": 192,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "73747269",
+          "meaning": "“stri”"
+        },
+        {
+          "offset": 196,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "62757469",
+          "meaning": "“buti”"
+        },
+        {
+          "offset": 200,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "6f6e2b6a",
+          "meaning": "“on+j”"
+        },
+        {
+          "offset": 204,
+          "bytes": 4,
+          "table": "Text",
+          "field": "Text · ASCII",
+          "hex": "736f6e00",
+          "meaning": "“son” + zero padding"
+        },
+        {
+          "offset": 208,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · count",
+          "hex": "01000000",
+          "meaning": "1 blob"
+        },
+        {
+          "offset": 212,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · length",
+          "hex": "31000000",
+          "meaning": "49 bytes"
+        },
+        {
+          "offset": 216,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "7b227665",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 220,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "7273696f",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 224,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "6e223a31",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 228,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "2c226564",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 232,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "6974696f",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 236,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "6e223a22",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 240,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "756e6b6e",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 244,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "6f776e22",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 248,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "2c227761",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 252,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "6c745061",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 256,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "79223a66",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 260,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "616c7365",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 264,
+          "bytes": 4,
+          "table": "Bytes",
+          "field": "Bytes · payload",
+          "hex": "7d000000",
+          "meaning": "bytes"
+        },
+        {
+          "offset": 268,
+          "bytes": 4,
+          "table": "Signatures",
+          "field": "Signatures · count",
+          "hex": "04000000",
+          "meaning": "4 signatures"
+        },
+        {
+          "offset": 272,
+          "bytes": 4,
+          "table": "Signatures",
+          "field": "Signatures · parameters",
+          "hex": "00000000",
+          "meaning": "0 params"
+        },
+        {
+          "offset": 276,
+          "bytes": 4,
+          "table": "Signatures",
+          "field": "Signatures · result",
+          "hex": "00000000",
+          "meaning": "→ void"
+        },
+        {
+          "offset": 280,
+          "bytes": 4,
+          "table": "Signatures",
+          "field": "Signatures · convention",
+          "hex": "00000000",
+          "meaning": "convention 0"
+        },
+        {
+          "offset": 284,
+          "bytes": 4,
+          "table": "Signatures",
+          "field": "Signatures · parameters",
+          "hex": "00000000",
+          "meaning": "0 params"
+        },
+        {
+          "offset": 288,
+          "bytes": 4,
+          "table": "Signatures",
+          "field": "Signatures · result",
+          "hex": "08000000",
+          "meaning": "→ dyn"
+        },
+        {
+          "offset": 292,
+          "bytes": 4,
+          "table": "Signatures",
+          "field": "Signatures · convention",
+          "hex": "00000000",
+          "meaning": "convention 0"
+        },
+        {
+          "offset": 296,
+          "bytes": 4,
+          "table": "Signatures",
+          "field": "Signatures · parameters",
+          "hex": "01000000",
+          "meaning": "1 param"
+        },
+        {
+          "offset": 300,
+          "bytes": 4,
+          "table": "Signatures",
+          "field": "Signatures · type",
+          "hex": "08000000",
+          "meaning": "dyn"
+        },
+        {
+          "offset": 304,
+          "bytes": 4,
+          "table": "Signatures",
+          "field": "Signatures · result",
+          "hex": "01000000",
+          "meaning": "→ bool"
+        },
+        {
+          "offset": 308,
+          "bytes": 4,
+          "table": "Signatures",
+          "field": "Signatures · convention",
+          "hex": "00000000",
+          "meaning": "convention 0"
+        },
+        {
+          "offset": 312,
+          "bytes": 4,
+          "table": "Signatures",
+          "field": "Signatures · parameters",
+          "hex": "02000000",
+          "meaning": "2 params"
+        },
+        {
+          "offset": 316,
+          "bytes": 4,
+          "table": "Signatures",
+          "field": "Signatures · type",
+          "hex": "08000000",
+          "meaning": "dyn"
+        },
+        {
+          "offset": 320,
+          "bytes": 4,
+          "table": "Signatures",
+          "field": "Signatures · type",
+          "hex": "0f000000",
+          "meaning": "array"
+        },
+        {
+          "offset": 324,
+          "bytes": 4,
+          "table": "Signatures",
+          "field": "Signatures · result",
+          "hex": "08000000",
+          "meaning": "→ dyn"
+        },
+        {
+          "offset": 328,
+          "bytes": 4,
+          "table": "Signatures",
+          "field": "Signatures · convention",
+          "hex": "00000000",
+          "meaning": "convention 0"
+        },
+        {
+          "offset": 332,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · count",
+          "hex": "09000000",
+          "meaning": "9 records"
+        },
+        {
+          "offset": 336,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "00000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 340,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "00000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 344,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "03000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 348,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "00000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 352,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "00000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 356,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "00000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 360,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "00000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 364,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "02000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 368,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "02000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 372,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "ffffffff",
+          "meaning": "type word"
+        },
+        {
+          "offset": 376,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "01000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 380,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "06000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 384,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "06000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 388,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "00000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 392,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "00000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 396,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "03000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 400,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "01000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 404,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "0e000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 408,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "03000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 412,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "01000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 416,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "10000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 420,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "00000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 424,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "00000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 428,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "02000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 432,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "ffffffff",
+          "meaning": "type word"
+        },
+        {
+          "offset": 436,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "01000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 440,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "01000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 444,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "12000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 448,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "00000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 452,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "03000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 456,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "00000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 460,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "08000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 464,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "20000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 468,
+          "bytes": 4,
+          "table": "Descriptors",
+          "field": "Descriptors · record",
+          "hex": "17000000",
+          "meaning": "type word"
+        },
+        {
+          "offset": 472,
+          "bytes": 4,
+          "table": "Imports",
+          "field": "Imports · count",
+          "hex": "00000000",
+          "meaning": "0 imports"
+        },
+        {
+          "offset": 476,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · count",
+          "hex": "01000000",
+          "meaning": "1 module"
+        },
+        {
+          "offset": 480,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · identity",
+          "hex": "00000000",
+          "meaning": "identity “Main.java”"
+        },
+        {
+          "offset": 484,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · initializer",
+          "hex": "00000000",
+          "meaning": "init fn 0"
+        },
+        {
+          "offset": 488,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · dependencies",
+          "hex": "00000000",
+          "meaning": "0 deps"
+        },
+        {
+          "offset": 492,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · globals",
+          "hex": "03000000",
+          "meaning": "3 globals"
+        },
+        {
+          "offset": 496,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · type",
+          "hex": "08000000",
+          "meaning": "dyn"
+        },
+        {
+          "offset": 500,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · type",
+          "hex": "08000000",
+          "meaning": "dyn"
+        },
+        {
+          "offset": 504,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · type",
+          "hex": "08000000",
+          "meaning": "dyn"
+        },
+        {
+          "offset": 508,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · exports",
+          "hex": "02000000",
+          "meaning": "2 exports"
+        },
+        {
+          "offset": 512,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · name",
+          "hex": "01000000",
+          "meaning": "“main”"
+        },
+        {
+          "offset": 516,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · slot",
+          "hex": "02000000",
+          "meaning": "slot 2"
+        },
+        {
+          "offset": 520,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · descriptor",
+          "hex": "02000000",
+          "meaning": "descriptor word 2"
+        },
+        {
+          "offset": 524,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · name",
+          "hex": "02000000",
+          "meaning": "“Main”"
+        },
+        {
+          "offset": 528,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · slot",
+          "hex": "00000000",
+          "meaning": "slot 0"
+        },
+        {
+          "offset": 532,
+          "bytes": 4,
+          "table": "Modules",
+          "field": "Modules · descriptor",
+          "hex": "1d000000",
+          "meaning": "descriptor word 29"
+        },
+        {
+          "offset": 536,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · count",
+          "hex": "05000000",
+          "meaning": "5 functions"
+        },
+        {
+          "offset": 540,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · byte length",
+          "hex": "a8000000",
+          "meaning": "168 bytes"
+        },
+        {
+          "offset": 544,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · owner",
+          "hex": "00000000",
+          "meaning": "module 0"
+        },
+        {
+          "offset": 548,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · name",
+          "hex": "03000000",
+          "meaning": "name “<init>”"
+        },
+        {
+          "offset": 552,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · signature",
+          "hex": "00000000",
+          "meaning": "() → void"
+        },
+        {
+          "offset": 556,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · captures",
+          "hex": "00000000",
+          "meaning": "0 captures"
+        },
+        {
+          "offset": 560,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · blocks",
+          "hex": "01000000",
+          "meaning": "1 block"
+        },
+        {
+          "offset": 564,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · block params",
+          "hex": "00",
+          "meaning": "block params count byte 0"
+        },
+        {
+          "offset": 565,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · instructions",
+          "hex": "20",
+          "meaning": "instructions count byte 32"
+        },
+        {
+          "offset": 566,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "a445",
+          "meaning": "closure"
+        },
+        {
+          "offset": 568,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "01",
+          "meaning": "stored 1"
+        },
+        {
+          "offset": 569,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "0644",
+          "meaning": "box"
+        },
+        {
+          "offset": 571,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 572,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "1fc0",
+          "meaning": "global.set"
+        },
+        {
+          "offset": 574,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · extended count",
+          "hex": "03",
+          "meaning": "count byte 3"
+        },
+        {
+          "offset": 575,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 576,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "02",
+          "meaning": "stored 2"
+        },
+        {
+          "offset": 577,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "01",
+          "meaning": "stored 1"
+        },
+        {
+          "offset": 578,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "a445",
+          "meaning": "closure"
+        },
+        {
+          "offset": 580,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "02",
+          "meaning": "stored 2"
+        },
+        {
+          "offset": 581,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "0644",
+          "meaning": "box"
+        },
+        {
+          "offset": 583,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "02",
+          "meaning": "stored 2"
+        },
+        {
+          "offset": 584,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "1fc0",
+          "meaning": "global.set"
+        },
+        {
+          "offset": 586,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · extended count",
+          "hex": "03",
+          "meaning": "count byte 3"
+        },
+        {
+          "offset": 587,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 588,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 589,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "03",
+          "meaning": "stored 3"
+        },
+        {
+          "offset": 590,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "2984",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 592,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "18",
+          "meaning": "stored 24"
+        },
+        {
+          "offset": 593,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "6c",
+          "meaning": "stored 108"
+        },
+        {
+          "offset": 594,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "2944",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 596,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "14",
+          "meaning": "stored 20"
+        },
+        {
+          "offset": 597,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "2994",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 599,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "1800",
+          "meaning": "stored 24"
+        },
+        {
+          "offset": 601,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "0101",
+          "meaning": "stored 257"
+        },
+        {
+          "offset": 603,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "29c4",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 605,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · extended count",
+          "hex": "05",
+          "meaning": "count byte 5"
+        },
+        {
+          "offset": 606,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "11",
+          "meaning": "stored 17"
+        },
+        {
+          "offset": 607,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "06",
+          "meaning": "stored 6"
+        },
+        {
+          "offset": 608,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "04",
+          "meaning": "stored 4"
+        },
+        {
+          "offset": 609,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "05",
+          "meaning": "stored 5"
+        },
+        {
+          "offset": 610,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "04",
+          "meaning": "stored 4"
+        },
+        {
+          "offset": 611,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "1fc0",
+          "meaning": "global.set"
+        },
+        {
+          "offset": 613,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · extended count",
+          "hex": "03",
+          "meaning": "count byte 3"
+        },
+        {
+          "offset": 614,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 615,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "01",
+          "meaning": "stored 1"
+        },
+        {
+          "offset": 616,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "07",
+          "meaning": "stored 7"
+        },
+        {
+          "offset": 617,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "2984",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 619,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "18",
+          "meaning": "stored 24"
+        },
+        {
+          "offset": 620,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "94",
+          "meaning": "stored 148"
+        },
+        {
+          "offset": 621,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "1e84",
+          "meaning": "global.get"
+        },
+        {
+          "offset": 623,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 624,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 625,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "8244",
+          "meaning": "text.const"
+        },
+        {
+          "offset": 627,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "07",
+          "meaning": "stored 7"
+        },
+        {
+          "offset": 628,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "0644",
+          "meaning": "box"
+        },
+        {
+          "offset": 630,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "0a",
+          "meaning": "stored 10"
+        },
+        {
+          "offset": 631,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "a445",
+          "meaning": "closure"
+        },
+        {
+          "offset": 633,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "03",
+          "meaning": "stored 3"
+        },
+        {
+          "offset": 634,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "0644",
+          "meaning": "box"
+        },
+        {
+          "offset": 636,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "0c",
+          "meaning": "stored 12"
+        },
+        {
+          "offset": 637,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "29c4",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 639,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · extended count",
+          "hex": "03",
+          "meaning": "count byte 3"
+        },
+        {
+          "offset": 640,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "15",
+          "meaning": "stored 21"
+        },
+        {
+          "offset": 641,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "0a",
+          "meaning": "stored 10"
+        },
+        {
+          "offset": 642,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "0d",
+          "meaning": "stored 13"
+        },
+        {
+          "offset": 643,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "29c4",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 645,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · extended count",
+          "hex": "05",
+          "meaning": "count byte 5"
+        },
+        {
+          "offset": 646,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "11",
+          "meaning": "stored 17"
+        },
+        {
+          "offset": 647,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "08",
+          "meaning": "stored 8"
+        },
+        {
+          "offset": 648,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "09",
+          "meaning": "stored 9"
+        },
+        {
+          "offset": 649,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "0b",
+          "meaning": "stored 11"
+        },
+        {
+          "offset": 650,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "0e",
+          "meaning": "stored 14"
+        },
+        {
+          "offset": 651,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "1e84",
+          "meaning": "global.get"
+        },
+        {
+          "offset": 653,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 654,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 655,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "8244",
+          "meaning": "text.const"
+        },
+        {
+          "offset": 657,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "01",
+          "meaning": "stored 1"
+        },
+        {
+          "offset": 658,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "0644",
+          "meaning": "box"
+        },
+        {
+          "offset": 660,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "11",
+          "meaning": "stored 17"
+        },
+        {
+          "offset": 661,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "a445",
+          "meaning": "closure"
+        },
+        {
+          "offset": 663,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "04",
+          "meaning": "stored 4"
+        },
+        {
+          "offset": 664,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "0644",
+          "meaning": "box"
+        },
+        {
+          "offset": 666,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "13",
+          "meaning": "stored 19"
+        },
+        {
+          "offset": 667,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "2984",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 669,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "18",
+          "meaning": "stored 24"
+        },
+        {
+          "offset": 670,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "b9",
+          "meaning": "stored 185"
+        },
+        {
+          "offset": 671,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "81a3",
+          "meaning": "const"
+        },
+        {
+          "offset": 673,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00000000",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 677,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "0000f03f",
+          "meaning": "stored 1072693248"
+        },
+        {
+          "offset": 681,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "8183",
+          "meaning": "const"
+        },
+        {
+          "offset": 683,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 684,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 685,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "0644",
+          "meaning": "box"
+        },
+        {
+          "offset": 687,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "16",
+          "meaning": "stored 22"
+        },
+        {
+          "offset": 688,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "0644",
+          "meaning": "box"
+        },
+        {
+          "offset": 690,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "17",
+          "meaning": "stored 23"
+        },
+        {
+          "offset": 691,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "29c4",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 693,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · extended count",
+          "hex": "06",
+          "meaning": "count byte 6"
+        },
+        {
+          "offset": 694,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "11",
+          "meaning": "stored 17"
+        },
+        {
+          "offset": 695,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "15",
+          "meaning": "stored 21"
+        },
+        {
+          "offset": 696,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "14",
+          "meaning": "stored 20"
+        },
+        {
+          "offset": 697,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "18",
+          "meaning": "stored 24"
+        },
+        {
+          "offset": 698,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "19",
+          "meaning": "stored 25"
+        },
+        {
+          "offset": 699,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "18",
+          "meaning": "stored 24"
+        },
+        {
+          "offset": 700,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "29c0",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 702,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · extended count",
+          "hex": "04",
+          "meaning": "count byte 4"
+        },
+        {
+          "offset": 703,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "17",
+          "meaning": "stored 23"
+        },
+        {
+          "offset": 704,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "10",
+          "meaning": "stored 16"
+        },
+        {
+          "offset": 705,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "12",
+          "meaning": "stored 18"
+        },
+        {
+          "offset": 706,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "1a",
+          "meaning": "stored 26"
+        },
+        {
+          "offset": 707,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "5200",
+          "meaning": "return"
+        },
+        {
+          "offset": 709,
+          "bytes": 3,
+          "table": "Functions",
+          "field": "Functions · padding",
+          "hex": "000000",
+          "meaning": "zero padding"
+        },
+        {
+          "offset": 712,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · byte length",
+          "hex": "40000000",
+          "meaning": "64 bytes"
+        },
+        {
+          "offset": 716,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · owner",
+          "hex": "00000000",
+          "meaning": "module 0"
+        },
+        {
+          "offset": 720,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · name",
+          "hex": "01000000",
+          "meaning": "name “main”"
+        },
+        {
+          "offset": 724,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · signature",
+          "hex": "01000000",
+          "meaning": "() → dyn"
+        },
+        {
+          "offset": 728,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · captures",
+          "hex": "00000000",
+          "meaning": "0 captures"
+        },
+        {
+          "offset": 732,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · blocks",
+          "hex": "01000000",
+          "meaning": "1 block"
+        },
+        {
+          "offset": 736,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · block params",
+          "hex": "00",
+          "meaning": "block params count byte 0"
+        },
+        {
+          "offset": 737,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · instructions",
+          "hex": "0a",
+          "meaning": "instructions count byte 10"
+        },
+        {
+          "offset": 738,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "0404",
+          "meaning": "undefined"
+        },
+        {
+          "offset": 740,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "1e84",
+          "meaning": "global.get"
+        },
+        {
+          "offset": 742,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 743,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 744,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "8244",
+          "meaning": "text.const"
+        },
+        {
+          "offset": 746,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "01",
+          "meaning": "stored 1"
+        },
+        {
+          "offset": 747,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "0644",
+          "meaning": "box"
+        },
+        {
+          "offset": 749,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "02",
+          "meaning": "stored 2"
+        },
+        {
+          "offset": 750,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "29c4",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 752,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · extended count",
+          "hex": "03",
+          "meaning": "count byte 3"
+        },
+        {
+          "offset": 753,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "16",
+          "meaning": "stored 22"
+        },
+        {
+          "offset": 754,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "01",
+          "meaning": "stored 1"
+        },
+        {
+          "offset": 755,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "03",
+          "meaning": "stored 3"
+        },
+        {
+          "offset": 756,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "2944",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 758,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "14",
+          "meaning": "stored 20"
+        },
+        {
+          "offset": 759,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "2984",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 761,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "14",
+          "meaning": "stored 20"
+        },
+        {
+          "offset": 762,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "05",
+          "meaning": "stored 5"
+        },
+        {
+          "offset": 763,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "2994",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 765,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "1800",
+          "meaning": "stored 24"
+        },
+        {
+          "offset": 767,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "0001",
+          "meaning": "stored 256"
+        },
+        {
+          "offset": 769,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "29c4",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 771,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · extended count",
+          "hex": "05",
+          "meaning": "count byte 5"
+        },
+        {
+          "offset": 772,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "11",
+          "meaning": "stored 17"
+        },
+        {
+          "offset": 773,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "07",
+          "meaning": "stored 7"
+        },
+        {
+          "offset": 774,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "04",
+          "meaning": "stored 4"
+        },
+        {
+          "offset": 775,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "01",
+          "meaning": "stored 1"
+        },
+        {
+          "offset": 776,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "06",
+          "meaning": "stored 6"
+        },
+        {
+          "offset": 777,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "5240",
+          "meaning": "return"
+        },
+        {
+          "offset": 779,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 780,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · byte length",
+          "hex": "54000000",
+          "meaning": "84 bytes"
+        },
+        {
+          "offset": 784,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · owner",
+          "hex": "00000000",
+          "meaning": "module 0"
+        },
+        {
+          "offset": 788,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · name",
+          "hex": "04000000",
+          "meaning": "name “”"
+        },
+        {
+          "offset": 792,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · signature",
+          "hex": "01000000",
+          "meaning": "() → dyn"
+        },
+        {
+          "offset": 796,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · captures",
+          "hex": "00000000",
+          "meaning": "0 captures"
+        },
+        {
+          "offset": 800,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · blocks",
+          "hex": "01000000",
+          "meaning": "1 block"
+        },
+        {
+          "offset": 804,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · block params",
+          "hex": "00",
+          "meaning": "block params count byte 0"
+        },
+        {
+          "offset": 805,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · instructions",
+          "hex": "0e",
+          "meaning": "instructions count byte 14"
+        },
+        {
+          "offset": 806,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "2944",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 808,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "15",
+          "meaning": "stored 21"
+        },
+        {
+          "offset": 809,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "1e84",
+          "meaning": "global.get"
+        },
+        {
+          "offset": 811,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 812,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "01",
+          "meaning": "stored 1"
+        },
+        {
+          "offset": 813,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "8244",
+          "meaning": "text.const"
+        },
+        {
+          "offset": 815,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "05",
+          "meaning": "stored 5"
+        },
+        {
+          "offset": 816,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "0644",
+          "meaning": "box"
+        },
+        {
+          "offset": 818,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "02",
+          "meaning": "stored 2"
+        },
+        {
+          "offset": 819,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "29c4",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 821,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · extended count",
+          "hex": "03",
+          "meaning": "count byte 3"
+        },
+        {
+          "offset": 822,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "16",
+          "meaning": "stored 22"
+        },
+        {
+          "offset": 823,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "01",
+          "meaning": "stored 1"
+        },
+        {
+          "offset": 824,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "03",
+          "meaning": "stored 3"
+        },
+        {
+          "offset": 825,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "2984",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 827,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "14",
+          "meaning": "stored 20"
+        },
+        {
+          "offset": 828,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 829,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "2994",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 831,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "1800",
+          "meaning": "stored 24"
+        },
+        {
+          "offset": 833,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "0001",
+          "meaning": "stored 256"
+        },
+        {
+          "offset": 835,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "29c4",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 837,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · extended count",
+          "hex": "05",
+          "meaning": "count byte 5"
+        },
+        {
+          "offset": 838,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "11",
+          "meaning": "stored 17"
+        },
+        {
+          "offset": 839,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "06",
+          "meaning": "stored 6"
+        },
+        {
+          "offset": 840,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "04",
+          "meaning": "stored 4"
+        },
+        {
+          "offset": 841,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "01",
+          "meaning": "stored 1"
+        },
+        {
+          "offset": 842,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "05",
+          "meaning": "stored 5"
+        },
+        {
+          "offset": 843,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "8244",
+          "meaning": "text.const"
+        },
+        {
+          "offset": 845,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "06",
+          "meaning": "stored 6"
+        },
+        {
+          "offset": 846,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "0644",
+          "meaning": "box"
+        },
+        {
+          "offset": 848,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "08",
+          "meaning": "stored 8"
+        },
+        {
+          "offset": 849,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "8140",
+          "meaning": "const"
+        },
+        {
+          "offset": 851,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "01",
+          "meaning": "stored 1"
+        },
+        {
+          "offset": 852,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "0644",
+          "meaning": "box"
+        },
+        {
+          "offset": 854,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "0a",
+          "meaning": "stored 10"
+        },
+        {
+          "offset": 855,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "29c0",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 857,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · extended count",
+          "hex": "04",
+          "meaning": "count byte 4"
+        },
+        {
+          "offset": 858,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "17",
+          "meaning": "stored 23"
+        },
+        {
+          "offset": 859,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 860,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "09",
+          "meaning": "stored 9"
+        },
+        {
+          "offset": 861,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "0b",
+          "meaning": "stored 11"
+        },
+        {
+          "offset": 862,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "5240",
+          "meaning": "return"
+        },
+        {
+          "offset": 864,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 865,
+          "bytes": 3,
+          "table": "Functions",
+          "field": "Functions · padding",
+          "hex": "000000",
+          "meaning": "zero padding"
+        },
+        {
+          "offset": 868,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · byte length",
+          "hex": "40000000",
+          "meaning": "64 bytes"
+        },
+        {
+          "offset": 872,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · owner",
+          "hex": "00000000",
+          "meaning": "module 0"
+        },
+        {
+          "offset": 876,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · name",
+          "hex": "08000000",
+          "meaning": "name “<lambda>”"
+        },
+        {
+          "offset": 880,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · signature",
+          "hex": "02000000",
+          "meaning": "(dyn) → bool"
+        },
+        {
+          "offset": 884,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · captures",
+          "hex": "00000000",
+          "meaning": "0 captures"
+        },
+        {
+          "offset": 888,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · blocks",
+          "hex": "01000000",
+          "meaning": "1 block"
+        },
+        {
+          "offset": 892,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · block params",
+          "hex": "01",
+          "meaning": "block params count byte 1"
+        },
+        {
+          "offset": 893,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · type",
+          "hex": "08",
+          "meaning": "dyn"
+        },
+        {
+          "offset": 894,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · instructions",
+          "hex": "09",
+          "meaning": "instructions count byte 9"
+        },
+        {
+          "offset": 895,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "1e84",
+          "meaning": "global.get"
+        },
+        {
+          "offset": 897,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 898,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "01",
+          "meaning": "stored 1"
+        },
+        {
+          "offset": 899,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "8244",
+          "meaning": "text.const"
+        },
+        {
+          "offset": 901,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "09",
+          "meaning": "stored 9"
+        },
+        {
+          "offset": 902,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "0644",
+          "meaning": "box"
+        },
+        {
+          "offset": 904,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "02",
+          "meaning": "stored 2"
+        },
+        {
+          "offset": 905,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "29c4",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 907,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · extended count",
+          "hex": "03",
+          "meaning": "count byte 3"
+        },
+        {
+          "offset": 908,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "16",
+          "meaning": "stored 22"
+        },
+        {
+          "offset": 909,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "01",
+          "meaning": "stored 1"
+        },
+        {
+          "offset": 910,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "03",
+          "meaning": "stored 3"
+        },
+        {
+          "offset": 911,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "2984",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 913,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "14",
+          "meaning": "stored 20"
+        },
+        {
+          "offset": 914,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 915,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "2994",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 917,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "1800",
+          "meaning": "stored 24"
+        },
+        {
+          "offset": 919,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "0001",
+          "meaning": "stored 256"
+        },
+        {
+          "offset": 921,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "29c4",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 923,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · extended count",
+          "hex": "05",
+          "meaning": "count byte 5"
+        },
+        {
+          "offset": 924,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "11",
+          "meaning": "stored 17"
+        },
+        {
+          "offset": 925,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "06",
+          "meaning": "stored 6"
+        },
+        {
+          "offset": 926,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "04",
+          "meaning": "stored 4"
+        },
+        {
+          "offset": 927,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "01",
+          "meaning": "stored 1"
+        },
+        {
+          "offset": 928,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "05",
+          "meaning": "stored 5"
+        },
+        {
+          "offset": 929,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "8740",
+          "meaning": "unbox"
+        },
+        {
+          "offset": 931,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "07",
+          "meaning": "stored 7"
+        },
+        {
+          "offset": 932,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "5240",
+          "meaning": "return"
+        },
+        {
+          "offset": 934,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "08",
+          "meaning": "stored 8"
+        },
+        {
+          "offset": 935,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · padding",
+          "hex": "00",
+          "meaning": "zero padding"
+        },
+        {
+          "offset": 936,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · byte length",
+          "hex": "34000000",
+          "meaning": "52 bytes"
+        },
+        {
+          "offset": 940,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · owner",
+          "hex": "00000000",
+          "meaning": "module 0"
+        },
+        {
+          "offset": 944,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · name",
+          "hex": "08000000",
+          "meaning": "name “<lambda>”"
+        },
+        {
+          "offset": 948,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · signature",
+          "hex": "03000000",
+          "meaning": "(dyn, array) → dyn"
+        },
+        {
+          "offset": 952,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · captures",
+          "hex": "00000000",
+          "meaning": "0 captures"
+        },
+        {
+          "offset": 956,
+          "bytes": 4,
+          "table": "Functions",
+          "field": "Functions · blocks",
+          "hex": "01000000",
+          "meaning": "1 block"
+        },
+        {
+          "offset": 960,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · block params",
+          "hex": "02",
+          "meaning": "block params count byte 2"
+        },
+        {
+          "offset": 961,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · type",
+          "hex": "08",
+          "meaning": "dyn"
+        },
+        {
+          "offset": 962,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · type",
+          "hex": "0f",
+          "meaning": "array"
+        },
+        {
+          "offset": 963,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · instructions",
+          "hex": "08",
+          "meaning": "instructions count byte 8"
+        },
+        {
+          "offset": 964,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "0404",
+          "meaning": "undefined"
+        },
+        {
+          "offset": 966,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "0644",
+          "meaning": "box"
+        },
+        {
+          "offset": 968,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "01",
+          "meaning": "stored 1"
+        },
+        {
+          "offset": 969,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "0644",
+          "meaning": "box"
+        },
+        {
+          "offset": 971,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "01",
+          "meaning": "stored 1"
+        },
+        {
+          "offset": 972,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "2984",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 974,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "18",
+          "meaning": "stored 24"
+        },
+        {
+          "offset": 975,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 976,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "8244",
+          "meaning": "text.const"
+        },
+        {
+          "offset": 978,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "0b",
+          "meaning": "stored 11"
+        },
+        {
+          "offset": 979,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "0644",
+          "meaning": "box"
+        },
+        {
+          "offset": 981,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "06",
+          "meaning": "stored 6"
+        },
+        {
+          "offset": 982,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "29c4",
+          "meaning": "intrinsic"
+        },
+        {
+          "offset": 984,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · extended count",
+          "hex": "03",
+          "meaning": "count byte 3"
+        },
+        {
+          "offset": 985,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "11",
+          "meaning": "stored 17"
+        },
+        {
+          "offset": 986,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "05",
+          "meaning": "stored 5"
+        },
+        {
+          "offset": 987,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "07",
+          "meaning": "stored 7"
+        },
+        {
+          "offset": 988,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "5240",
+          "meaning": "return"
+        },
+        {
+          "offset": 990,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "02",
+          "meaning": "stored 2"
+        },
+        {
+          "offset": 991,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · padding",
+          "hex": "00",
+          "meaning": "zero padding"
+        },
+        {
+          "offset": 992,
+          "bytes": 4,
+          "table": "Resources",
+          "field": "Resources · count",
+          "hex": "01000000",
+          "meaning": "1 resource"
+        },
+        {
+          "offset": 996,
+          "bytes": 4,
+          "table": "Resources",
+          "field": "Resources · mime",
+          "hex": "0c000000",
+          "meaning": "“application/vnd.ziran.distribution+json”"
+        },
+        {
+          "offset": 1000,
+          "bytes": 4,
+          "table": "Resources",
+          "field": "Resources · payload",
+          "hex": "00000000",
+          "meaning": "blob 0"
+        },
+        {
+          "offset": 1004,
+          "bytes": 4,
+          "table": "Entry",
+          "field": "Entry · root",
+          "hex": "00000000",
+          "meaning": "root module 0"
+        },
+        {
+          "offset": 1008,
+          "bytes": 4,
+          "table": "Entry",
+          "field": "Entry · program",
+          "hex": "02000000",
+          "meaning": "program slot 2"
+        },
+        {
+          "offset": 1012,
+          "bytes": 4,
+          "table": "Entry",
+          "field": "Entry · view",
+          "hex": "ffffffff",
+          "meaning": "view none"
+        },
+        {
+          "offset": 1016,
+          "bytes": 4,
+          "table": "Locations",
+          "field": "Locations · count",
+          "hex": "00000000",
+          "meaning": "0 locations"
+        }
+      ],
+      "differs": [
+        "Header",
+        "Text",
+        "Signatures",
+        "Descriptors",
+        "Modules",
+        "Functions",
+        "Resources",
+        "Entry"
+      ]
+    },
+    {
+      "key": "c",
+      "language": "C",
+      "file": "c.zx",
+      "bytes": 3100,
+      "sha256": "fd1b4d71c075263a955a214c8cffc5a1c86dc9ae64f200e03f3dde1208a36ffb",
+      "source": {
+        "name": "main.c",
+        "url": "https://git.waozi.xyz/ziran/ziran/src/commit/fcbb627af5a21ecedb2b8039888f828993b1fe99/examples/hello-world/main.c",
+        "text": "#include <stdio.h>\n\nint main(void) {\n  puts(\"Hello World\");\n  return 0;\n}\n"
+      },
+      "modules": [
+        "main.c"
+      ],
+      "functions": 12,
+      "tables": [
+        {
+          "table": "Header",
+          "offset": 0,
+          "bytes": 16
+        },
+        {
+          "table": "Text",
+          "offset": 16,
+          "bytes": 224
+        },
+        {
+          "table": "Bytes",
+          "offset": 240,
+          "bytes": 60
+        },
+        {
+          "table": "Signatures",
+          "offset": 300,
+          "bytes": 88
+        },
+        {
+          "table": "Descriptors",
+          "offset": 388,
+          "bytes": 28
+        },
+        {
+          "table": "Imports",
+          "offset": 416,
+          "bytes": 4
+        },
+        {
+          "table": "Modules",
+          "offset": 420,
+          "bytes": 60
+        },
+        {
+          "table": "Functions",
+          "offset": 480,
+          "bytes": 2592
+        },
+        {
+          "table": "Resources",
+          "offset": 3072,
+          "bytes": 12
+        },
+        {
+          "table": "Entry",
+          "offset": 3084,
+          "bytes": 12
+        },
+        {
+          "table": "Locations",
+          "offset": 3096,
+          "bytes": 4
+        }
+      ],
+      "differs": [
+        "Header",
+        "Text",
+        "Signatures",
+        "Descriptors",
+        "Modules",
+        "Functions",
+        "Resources",
+        "Entry"
+      ]
+    }
+  ]
+}

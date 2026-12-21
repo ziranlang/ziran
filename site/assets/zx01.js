@@ -241,10 +241,11 @@
   const explorers = [];
   for (const lab of document.querySelectorAll(".zx-lab")) {
     const example = lab.closest("[data-example]");
+    const variant = lab.closest("[data-variant]");
     const fields = [...lab.querySelectorAll("li")];
     const panel = lab.querySelector(".zx-step");
     const [back, next] = panel.querySelectorAll("button");
-    const map = example.querySelector(".zx-map");
+    const map = (variant ?? example).querySelector(".zx-map");
     const stripes = [...map.querySelectorAll("[data-offset]")];
     let current = 0;
     function select(index) {
@@ -356,17 +357,35 @@
     panel.hidden = false;
     lab.classList.add("is-ready");
     select(0);
-    explorers.push({ example, fields, select, lab });
+    explorers.push({ fields, select, lab });
   }
+  // One example shows at a time, and one language within it. Each choice is
+  // its own address, such as #explore/hello-world/lua.
   const chooser = document.getElementById("zx-example");
-  function chooseExample(id) {
-    chooser.value = id;
-    for (const view of explorers) {
-      view.example.hidden = view.example.id !== id;
+  const examples = [...document.querySelectorAll("#explore [data-example]")];
+  function chooseVariant(example, variant) {
+    const variants = [...example.querySelectorAll("[data-variant]")];
+    const shown = variant ?? variants.find((item) => !item.hidden) ?? variants[0];
+    for (const item of variants) {
+      item.hidden = variants.length > 1 && item !== shown;
     }
-    document.querySelector('.zx-contents a[href="#walk"]').textContent = document
-      .getElementById(id)
-      .querySelector("h2").textContent;
+    for (const link of example.querySelectorAll(".zx-languages a")) {
+      if (link.hash.slice(1) === shown?.id) {
+        link.setAttribute("aria-current", "page");
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    }
+  }
+  function chooseExample(id, variant) {
+    chooser.value = id;
+    for (const example of examples) {
+      example.hidden = example.id !== id;
+    }
+    const example = document.getElementById(id);
+    chooseVariant(example, variant);
+    document.querySelector('.zx-contents a[href="#explore"]').textContent =
+      example.querySelector("h2").textContent;
   }
   chooser.parentElement.hidden = false;
   chooser.addEventListener("change", () => {
@@ -434,8 +453,8 @@
   });
 
   // Keep the two long technical chapters scannable. The print source stays expanded.
-  for (const book of document.querySelectorAll(
-    "#image, #reference, #audit, #integration"
+  for (const book of ["rules", "reference", "appendix", "appendix/integration"].map((id) =>
+    document.getElementById(id)
   )) {
     for (const heading of book.querySelectorAll(":scope > h3")) {
       const details = document.createElement("details");
@@ -646,7 +665,7 @@
   enableStorageChart();
   const studies = [
     [comparison.firstElementChild, "Machines"],
-    [document.getElementById("compare-real-apps"), "Real apps"]
+    [document.getElementById("compare/real-apps"), "Real apps"]
   ];
   const studyLinks = make("nav", "zx-study-links");
   studyLinks.setAttribute("aria-label", "Compare ZX01");
@@ -656,8 +675,9 @@
     const link = make("a", "", title);
     link.href = i ? `#${heading.id}` : "#compare";
     studyLinks.append(link);
+    // Print editions name each route with hyphens, such as compare-real-apps.
     if (i) {
-      view.dataset.editionKey = heading.id;
+      view.dataset.editionKey = heading.id.replaceAll("/", "-");
     }
     view.setAttribute("aria-labelledby", heading.id);
     heading.before(view);
@@ -671,8 +691,8 @@
     const heading = document.getElementById(link.hash.slice(1));
     const section = document.createElement("section");
     section.className = "zx-match";
-    if (heading.id.startsWith("compare-zx01-and-")) {
-      section.dataset.editionKey = heading.id;
+    if (heading.id.startsWith("compare/zx01-and-")) {
+      section.dataset.editionKey = heading.id.replaceAll("/", "-");
     }
     section.setAttribute("aria-labelledby", heading.id);
     heading.before(section);
@@ -723,11 +743,12 @@
     if (topic) {
       topic.open = true;
     }
-    const explorer = explorers.find((view) => view.example.contains(target));
-    if (explorer) {
-      chooseExample(explorer.example.id);
+    const example = examples.find((item) => item.contains(target));
+    if (example) {
+      chooseExample(example.id, target.closest("[data-variant]"));
     }
-    if (explorer?.fields.includes(target)) {
+    const explorer = explorers.find((view) => view.fields.includes(target));
+    if (explorer) {
       const { fields, select, lab } = explorer;
       select(fields.indexOf(target));
       target.querySelector("a").focus({ preventScroll: true });
@@ -742,6 +763,10 @@
         studies.some(([heading]) => heading === target)
       ) {
         window.scrollTo(0, 0);
+      } else if (target.matches("[data-variant]")) {
+        // Keep the language tabs in view above the chosen language.
+        const languages = target.parentElement.querySelector(".zx-languages");
+        (languages ?? target).scrollIntoView({ block: "start" });
       } else {
         target.scrollIntoView({ block: "start" });
       }

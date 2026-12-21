@@ -17,10 +17,23 @@
   background: var(--site-surface);
 }
 .zx-example-map {
-  flex-wrap: wrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
-.zx-example-map a {
-  flex: 1 1 90px;
+/* Every table keeps its place in one row, sized by its fields or bytes.
+ * Labels set the minimum width; a narrow screen scrolls the map. */
+.zx-example-map > * {
+  flex: var(--words) 1 0;
+  min-width: max-content;
+}
+.zx-example-map .zx-stripes {
+  contain: inline-size;
+}
+.zx-example-map .zx-dense {
+  gap: 0;
+}
+.zx-example-map .zx-dense i:nth-child(even) {
+  background: color-mix(in srgb, var(--tone) 52%, var(--site-bg));
 }
 .zx01 {
   max-width: 1060px;
@@ -890,7 +903,7 @@
     width: 44px;
   }
   .zx-index:not([open]) summary span,
-  .zx-route a[href="#layout"] {
+  .zx-route a[href="#appendix/sdk-layout"] {
     display: none;
   }
   .zx-route {
@@ -1538,7 +1551,7 @@
     border-top: 3px solid var(--site-accent);
   }
   .zx-book :is(h2, h3, h4),
-  #walk :is(h2, h3) {
+  #explore :is(h2, h3) {
     line-height: 1.25;
     text-wrap: balance;
   }
@@ -1547,7 +1560,7 @@
     letter-spacing: -0.03em;
   }
   .zx-book h3,
-  #execution h3 {
+  .zx-loads h3 {
     margin: 2em 0 0.6em;
     font-size: 1.35em;
   }
@@ -1557,11 +1570,11 @@
     white-space: pre-wrap;
   }
   .zx-book a,
-  #walk a {
+  #explore a {
     text-underline-offset: 0.18em;
   }
-  #walk > p,
-  #execution > p {
+  #explore > p,
+  .zx-loads > p {
     max-width: 70ch;
   }
   .zx-execution {
@@ -1725,10 +1738,10 @@
   .zx-lab li {
     padding: 0.25em 0;
   }
-  #execution {
+  .zx-loads {
     break-inside: avoid;
   }
-  #walk {
+  #explore {
     break-before: page;
   }
 }
@@ -2028,7 +2041,8 @@
   .zx-tools:has([open]) #zx-print {
     display: none;
   }
-  .zx01 [id] {
+  .zx01 [id],
+  .zx-languages {
     scroll-margin-top: 7rem;
   }
   .zx01 .zx-topic > summary h3 {
@@ -2546,6 +2560,105 @@
   }
 }
 
-.zx-map.zx-example-map a {
-  flex: 1 1 90px;
+.zx-map.zx-example-map > * {
+  flex: var(--words) 1 0;
+  min-width: max-content;
+}
+
+/* One example in several languages: a summary table, then one language at a time. */
+.zx-map > span {
+  display: grid;
+  white-space: nowrap;
+  gap: 0.45rem;
+  text-align: center;
+  color: var(--site-ink);
+  --tone: var(--site-accent);
+}
+.zx-map > span:nth-child(2) {
+  --tone: light-dark(#3768a2, #8fc1ff);
+}
+.zx-map > span:nth-child(3) {
+  --tone: light-dark(#966013, #edbd66);
+}
+.zx-map > span:nth-child(4) {
+  --tone: light-dark(#7854ac, #c9adff);
+}
+.zx-map > span:nth-child(5) {
+  --tone: light-dark(#a6454e, #ff9da4);
+}
+.zx-languages-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+  font-size: 0.95rem;
+}
+.zx-languages-table :is(td, th) {
+  padding: 0.45em 0.65em;
+  border-bottom: 1px solid var(--site-line);
+  text-align: left;
+  white-space: nowrap;
+}
+.zx-languages-table td:last-child {
+  white-space: normal;
+  min-width: 16rem;
+}
+.zx-languages-table td:nth-child(n + 3):not(:last-child) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.zx-languages-table thead th {
+  color: var(--site-muted);
+  font-weight: 600;
+}
+.zx-languages {
+  scroll-margin-top: 6rem;
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 0 clamp(0.75rem, 3vw, 1.35rem);
+  margin: 1.2rem 0 0.4rem;
+  border-bottom: 1px solid var(--site-line);
+  font:
+    600 0.94rem/1.35 system-ui,
+    sans-serif;
+}
+.zx-languages a {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  color: var(--site-muted);
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+.zx-languages a:is([aria-current], :hover) {
+  color: var(--site-accent);
+  border-color: currentColor;
+}
+.zx-variant > h3 {
+  margin: 1.4rem 0 0.6rem;
+  font-size: 1.15rem;
+}
+.zx-variant .zx-source {
+  margin: 0 0 0.6rem;
+  white-space: pre;
+}
+.zx-modules code {
+  overflow-wrap: anywhere;
+}
+@media print {
+  .zx-secondary {
+    display: none;
+  }
+  /* Paper has no sideways scrolling: wrap instead of shrinking the page. */
+  .zx-example-map {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .zx-languages-table :is(td, th) {
+    white-space: normal;
+  }
+  .zx-languages-table td:last-child {
+    min-width: 0;
+  }
 }

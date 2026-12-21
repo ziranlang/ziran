@@ -25,10 +25,8 @@
     "library": "examples/library.zx",
     "layout": "examples/library-layout.json",
     "add_block": "examples/add-block.bin",
-    "hello-world": "examples/hello-world.zx",
-    "hello-world_layout": "examples/hello-world-layout.json",
-    "hello": "examples/hello.zx",
-    "hello_layout": "examples/hello-layout.json"
+    "hello-world": "examples/hello-world/example.json",
+    "hello-window": "examples/hello-window/example.json"
   },
   "build": "make -j1 reader",
   "verify": "make -j1 check-reader"

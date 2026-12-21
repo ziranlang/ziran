@@ -91,15 +91,27 @@ COMPILER_GLOBS := src/compiler/*/*.h src/compiler/*/*/*.h src/compiler/frontends
 COMPILER_FIXED_HEADERS := $(COMPILER_LIST) src/compiler/codegen/encode.h src/platform/compat.h $(HTML_DOCUMENT_HEADERS) src/compiler/frontends/typescript/library.inc src/elements.h src/zx/run_config.h
 COMPILER_HEADERS := $(wildcard $(COMPILER_GLOBS)) $(COMPILER_FIXED_HEADERS)
 COMPILER_FLAGS := -std=gnu11 -O2 -Wall -Wextra -DZIRAN_NATIVE -Isrc
-# The Java frontend publishes its host parser as a standalone archive. Keep the
-# complete source inventory for Windows and dependency reporting.
-CLI_COMPILER_SRCS := $(filter-out src/compiler/frontends/java/parser.c,$(COMPILER_SRCS))
-JAVA_FRONTEND_ROOT := src/compiler/frontends/java
-JAVA_FRONTEND_SDK := .
-JAVA_FRONTEND_BUILD := $(BUILD_DIR)
-JAVA_FRONTEND_CACHE := $(PROJECT_CACHE)
+# Frontend packages publish their host units as archives rebuilt from these
+# sources and headers. Keep the complete source inventory for Windows and
+# dependency reporting. Each archive precedes the packages it imports from:
+# Java and Python import parsers from the TypeScript archive.
+FRONTEND_PACKAGES := java c99 lua python typescript
+FRONTEND_CACHE := $(PROJECT_CACHE)/frontends/$(shell printf '%s' '$(abspath $(BUILD_DIR))' | sha256sum | cut -c1-16)
+JAVA_FRONTEND_CACHE := $(FRONTEND_CACHE)
+C99_FRONTEND_CACHE := $(FRONTEND_CACHE)
+PYTHON_FRONTEND_CACHE := $(FRONTEND_CACHE)
+LUA_FRONTEND_CACHE := $(FRONTEND_CACHE)
+TYPESCRIPT_FRONTEND_CACHE := $(FRONTEND_CACHE)
 JAVA_FRONTEND_FLAGS := $(COMPILER_FLAGS)
-include $(JAVA_FRONTEND_ROOT)/frontend.mk
+C99_FRONTEND_FLAGS := $(COMPILER_FLAGS)
+PYTHON_FRONTEND_FLAGS := $(COMPILER_FLAGS)
+LUA_FRONTEND_FLAGS := $(COMPILER_FLAGS)
+TYPESCRIPT_FRONTEND_FLAGS := $(COMPILER_FLAGS)
+FRONTEND_MAKEFILES := $(FRONTEND_PACKAGES:%=src/compiler/frontends/%/frontend.mk)
+include $(FRONTEND_MAKEFILES)
+FRONTEND_ARCHIVES := $(JAVA_FRONTEND_ARCHIVE) $(C99_FRONTEND_ARCHIVE) $(LUA_FRONTEND_ARCHIVE) $(PYTHON_FRONTEND_ARCHIVE) $(TYPESCRIPT_FRONTEND_ARCHIVE)
+FRONTEND_HOST_SRCS := src/compiler/frontends/java/parser.c $(C99_FRONTEND_SOURCES) $(LUA_FRONTEND_SOURCES) $(PYTHON_FRONTEND_SOURCES) $(TYPESCRIPT_FRONTEND_SOURCES)
+CLI_COMPILER_SRCS := $(filter-out $(FRONTEND_HOST_SRCS),$(COMPILER_SRCS))
 $(BUILD_DIR)/ziran-icons: src/compiler/tools/icons.c
 	@mkdir -p $(BUILD_DIR)
 	$(CC) -std=c99 -O2 -Wall -Wextra $(shell pkg-config --cflags libpng) -o $@ $< $(shell pkg-config --libs libpng)
@@ -108,16 +120,16 @@ $(BUILD_DIR)/ziran-android-crypto: src/compiler/tools/android_crypto/main.c src/
 	@mkdir -p $(BUILD_DIR)
 	$(CC) -std=c99 -O2 -Wall -Wextra -o $@ src/compiler/tools/android_crypto/main.c src/compiler/tools/android_crypto/profile.c
 
-CLI_COMPILER_INPUTS := $(COMPILER_SRCS) $(COMPILER_FIXED_HEADERS) $(HOST_HEADERS) $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py $(JAVA_FRONTEND_ROOT)/frontend.mk
+CLI_COMPILER_INPUTS := $(COMPILER_SRCS) $(COMPILER_FIXED_HEADERS) $(HOST_HEADERS) $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py $(FRONTEND_MAKEFILES)
 # Keep patterns in the compiler so a new header is visible before the next build.
 # Expand the runner list at recipe time, after both targets have been declared.
 CLI_CHECK_FLAGS = '-DZIRAN_COMPILER_INPUTS="$(sort $(CLI_COMPILER_INPUTS) $(COMPILER_GLOBS))"' '-DZIRAN_RUNNER_INPUTS="$(sort $(CLI_RUNNER_INPUTS) $(RUNNER_GLOBS))"'
-$(BUILD_DIR)/ziran-compile: $(CLI_COMPILER_INPUTS) $(wildcard $(COMPILER_GLOBS)) $(JAVA_FRONTEND_ARCHIVE) | ziran-compiler-mode
+$(BUILD_DIR)/ziran-compile: $(CLI_COMPILER_INPUTS) $(wildcard $(COMPILER_GLOBS)) $(FRONTEND_ARCHIVES) | ziran-compiler-mode
 	@mkdir -p $(BUILD_DIR)
 	# Concurrent inspect-html calls must never see a half-linked compiler.
 	@set -e; output=$$(mktemp "$(@D)/.ziran-compile.XXXXXXXX"); \
 	trap 'rm -f "$$output"' EXIT; \
-	python3 tools/compiler-cache.py "$(PROJECT_CACHE)/compiler" "$$output" $(CC) $(COMPILER_FLAGS) $(CLI_CHECK_FLAGS) -- $(CLI_COMPILER_SRCS) $(ZX_CORE) --link $(JAVA_FRONTEND_ARCHIVE) -lm; \
+	python3 tools/compiler-cache.py "$(PROJECT_CACHE)/compiler" "$$output" $(CC) $(COMPILER_FLAGS) $(CLI_CHECK_FLAGS) -- $(CLI_COMPILER_SRCS) $(ZX_CORE) --link $(FRONTEND_ARCHIVES) -lm; \
 	chmod u+x "$$output"; \
 	mv -f "$$output" "$@"
 

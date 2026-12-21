@@ -8,7 +8,12 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_desktopActivity =
+      zx_import("../../../../modules/desktop/desktop.ts", "desktopActivity");
+  zx_set(api, "desktopActivity", v_desktopActivity);
+  zxv_export("desktopActivity", v_desktopActivity);
   Value v_desktopArtwork =
       zx_import("../../../../modules/desktop/desktop.ts", "desktopArtwork");
   zx_set(api, "desktopArtwork", v_desktopArtwork);

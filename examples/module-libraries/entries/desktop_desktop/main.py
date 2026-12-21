@@ -5,6 +5,12 @@ def add(a, b):
     return a + b
 
 def runExample():
+    assert m.desktopCapabilities().activity == True, "m.desktopCapabilities().activity"
+    activity = m.desktopActivity()
+    assert activity.ok == True, "activity.ok"
+    assert m._isUndefined(activity.idleMs) == False, "is_undefined(activity.idleMs)"
+    assert m._isUndefined(activity.elapsedMs) == False, "is_undefined(activity.elapsedMs)"
+    assert m._isUndefined(activity.awakeMs) == False, "is_undefined(activity.awakeMs)"
     assert m.desktopCapabilities().volumes == True, "m.desktopCapabilities().volumes"
     volumes = m.desktopVolumes(_record("op", "volumes"))
     assert volumes.ok == True, "volumes.ok"

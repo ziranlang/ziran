@@ -5,6 +5,22 @@ import * as m from "../../../../modules/desktop/desktop.ts";
 const add = (a, b) => a + b;
 
 export function main() {
+  if (!(m.desktopCapabilities().activity == true)) {
+    throw new Error("m.desktopCapabilities().activity");
+  }
+  const activity = m.desktopActivity();
+  if (!(activity.ok == true)) {
+    throw new Error("activity.ok");
+  }
+  if (!((typeof activity.idleMs == "undefined") == false)) {
+    throw new Error("is_undefined(activity.idleMs)");
+  }
+  if (!((typeof activity.elapsedMs == "undefined") == false)) {
+    throw new Error("is_undefined(activity.elapsedMs)");
+  }
+  if (!((typeof activity.awakeMs == "undefined") == false)) {
+    throw new Error("is_undefined(activity.awakeMs)");
+  }
   if (!(m.desktopCapabilities().volumes == true)) {
     throw new Error("m.desktopCapabilities().volumes");
   }

@@ -1,6 +1,19 @@
 """Temporary in-memory identities, private documents and local protocol checks."""
 
 CASES = {
+    'mesh/local': [
+        ('m.localNodePolicy(\'{"node_id":"' + 'c' * 64 + '","known_nodes":[]}\', "' + 'c' * 64 + '", ["photos", "entity"])', True),
+        ('m.localNodePolicy(\'{"node_id":"' + 'c' * 64 + '","known_nodes":[{"sync":{"direction":"push","apps":["entity"]}}]}\', "' + 'c' * 64 + '", ["photos", "entity"])', False),
+        ('m.localNodePolicy("null", "' + 'c' * 64 + '", ["photos", "entity"])', False),
+    ],
+    'mesh/revocation': [
+        ('options = fixture("mesh-inputs.ts", "options")', None),
+        ('body = m.buildDeviceRevocationBody({"accountId": options.accountId, "appId": "zx-example", "deviceId": options.device.keyId, "nonce": "' + 'c' * 64 + '", "expiresAt": 1301}, options.sign)', None),
+        ('is_undefined(body)', False),
+        ('length(body) != 0', True),
+        ('is_undefined(m.buildDeviceRevocationBody({"accountId": options.accountId, "appId": "zx-example", "deviceId": options.device.keyId, "nonce": "invalid", "expiresAt": 1301}, options.sign))', True),
+        ('options.release()', None),
+    ],
     'mesh/device': [
         ('provider = fixture("mesh-inputs.ts", "provider")', None),
         ('created = m.createDevice(provider)', None),

@@ -1,0 +1,29 @@
+resume-yield -> 10 2 3 4 10 10 10 4 string:done string:q string:r
+counts -> 5 1 4 3 4 1
+returns -> 5 boolean:true 1 string:two nil:nil 4
+status -> 1 string:suspended running normal suspended suspended dead
+resume-dead -> 2 boolean:false string:cannot resume dead coroutine
+resume-running -> 3 boolean:true boolean:false string:cannot resume running coroutine
+resume-normal -> 4 boolean:true boolean:true boolean:false string:cannot resume running coroutine
+error-string -> 3 boolean:false string:main.lua:112: attempt to index local 'x' (a nil value) string:dead
+error-call -> 2 boolean:false string:main.lua:119: boom
+error-object -> 2 boolean:false boolean:true
+error-after-yield -> 5 boolean:true 1 boolean:false string:late string:dead
+wrap -> 4 10 8 string:end string:z
+wrap-error -> 2 boolean:false string:main.lua:156: main.lua:153: inside
+wrap-error-object -> 2 boolean:false boolean:true
+wrap-dead -> 2 boolean:false string:main.lua:173: cannot resume dead coroutine
+yield-outside-direct !! 1 string:attempt to yield across C-call boundary
+yield-outside !! 1 string:main.lua:180: attempt to yield across C-call boundary
+yield-across-pcall -> 4 string:from pcall boolean:true boolean:true string:back
+yield-in-callback -> 2 string:3,1,2 string:30,10,20
+running -> 3 nil:nil boolean:true boolean:false
+isyieldable -> 2 boolean:true boolean:true
+closures -> 3 1 2 2
+generator -> 2 5050 820
+types -> 2 string:thread boolean:true
+create-number !! 1 string:bad argument #1 to '?' (function expected, got number)
+create-none !! 1 string:bad argument #1 to '?' (function expected, got no value)
+resume-number !! 1 string:bad argument #1 to '?' (coroutine expected)
+status-nil !! 1 string:bad argument #1 to '?' (coroutine expected)
+wrap-number !! 1 string:bad argument #1 to '?' (function expected, got number)

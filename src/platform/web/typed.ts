@@ -283,7 +283,9 @@ const Memory = {
   Utf8: 12,
   TextBytes: 13,
   Array: 14,
-  Bytes: 15
+  Bytes: 15,
+  Units: 16,
+  UnitData: 17
 } as const;
 
 function sizeClass(bytes: number) {
@@ -497,7 +499,8 @@ export class LinearMemory {
     }
   }
 
-  // a, b and c are i32 except a text value for Utf8 and a byte string for Data.
+  // a, b and c are i32 except a text value for Utf8, a byte string for Data
+  // and a string for UnitData.
   operation(op: number, a: unknown, b: unknown, c: unknown): unknown {
     const x = a as number,
       y = b as number,
@@ -575,6 +578,36 @@ export class LinearMemory {
           text += String.fromCharCode(...run.subarray(i, i + 8192));
         }
         return text;
+      }
+      case Memory.Units: {
+        if (x > this.bytes.length || y > (this.bytes.length - x) / 2) {
+          throw Error("invalid memory operation");
+        }
+        let text = "";
+        for (let i = 0; i < y; i += 8192) {
+          const units = new Array(Math.min(8192, y - i));
+          for (let j = 0; j < units.length; j++) {
+            const at = x + 2 * (i + j);
+            units[j] = this.bytes[at] | (this.bytes[at + 1] << 8);
+          }
+          text += String.fromCharCode(...units);
+        }
+        return text;
+      }
+      case Memory.UnitData: {
+        if (typeof b !== "string") {
+          throw Error("unit data requires a string");
+        }
+        const count = Math.min(b.length, z);
+        if (x > this.bytes.length || count > (this.bytes.length - x) / 2) {
+          throw Error("invalid memory operation");
+        }
+        for (let i = 0; i < count; i++) {
+          const unit = b.charCodeAt(i);
+          this.bytes[x + 2 * i] = unit & 255;
+          this.bytes[x + 2 * i + 1] = unit >>> 8;
+        }
+        return b.length;
       }
       default:
         throw Error("invalid memory operation");

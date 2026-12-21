@@ -1,4 +1,5 @@
 import { ASYNC_RESULT, OP, type ZxFunction, type ZxProgram } from "../../zx/format.ts";
+import { VALUE_BUILTIN } from "../../zx/opcodes.ts";
 import { blocks, type Label } from "./flow.ts";
 
 function label({ kind, pc }: Label) {
@@ -18,7 +19,7 @@ const typeOf = 19; // typeof
 const isArray = 20; // Array.isArray
 const objectKeys = 21; // Object.keys
 const imul = 77; // ZX_BUILTIN_IMUL
-const reflectApply = 168; // ZX_BUILTIN_REFLECT_APPLY
+const callThis = VALUE_BUILTIN.CALL_THIS;
 const isWord = (n: number) => Number.isInteger(n) && n >= 0 && n <= 0xffffffff;
 const operators = [
   "+",
@@ -364,7 +365,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
           kind = "objectKeys";
         } else if (b === imul) {
           kind = "imul";
-        } else if (b === reflectApply) {
+        } else if (b === callThis) {
           expression = "apply";
           kind = "apply";
         }
@@ -456,7 +457,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
       case OP.ARRAY: {
         const literal = `[${instruction.slice(2).map(reg)}]`;
         expression = `array(${literal})`;
-        // A method call passes a fresh argument list to Reflect.apply. Its
+        // A method call passes a fresh argument list to CALL_THIS. Its
         // own indexed elements are the only observable part if no successor
         // reads the list. Keep the guest prototype for every escaping array.
         const builtin = code[pc + 1],
@@ -464,7 +465,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
         if (
           a < fn.registers &&
           builtin?.[0] === OP.BUILTIN &&
-          builtin[2] === reflectApply &&
+          builtin[2] === callThis &&
           builtin[1] !== a &&
           call?.[0] === OP.CALL &&
           call.length === 6 &&
@@ -532,7 +533,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
       op === OP.UNDEFINED ||
       op === OP.NULL ||
       op === OP.BOOLEAN ||
-      (op === OP.BUILTIN && b === reflectApply) ||
+      (op === OP.BUILTIN && b === callThis) ||
       (op === OP.MOVE && constants.has(b)) ||
       (op === OP.LOCAL_GET && !cells.has(b) && !mutable.has(b));
     const intrinsic = op === OP.BUILTIN && !!kind;
@@ -645,7 +646,7 @@ export function compileBundle(program: ZxProgram) {
   }
   const source = [
     `function(vm, binary, get, set, valueType, missing, method, spread, unary){`,
-    `const compiled=Object.create(null),globals=vm.globals,strings=vm.program.strings,apply=vm.builtin(${reflectApply});`,
+    `const compiled=Object.create(null),globals=vm.globals,strings=vm.program.strings,apply=vm.builtin(${callThis});`,
     // Each factory belongs to one runtime. Keep checks and numeric array
     // access in small, shared functions instead of repeating them at each use.
     `const objectPrototype=vm.objectPrototype,isArray=vm.builtin(${isArray}),objectKeys=vm.builtin(${objectKeys});`,

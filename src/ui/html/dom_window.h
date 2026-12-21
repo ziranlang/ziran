@@ -193,7 +193,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
       doc->self.heap == host_state(r).heap->items[0].heap
           ? zx_function_constructor(r)
           : zx_native_closure(r, function_constructor, &doc->self, 1));
-  init_reflection(r, fields, doc->window);
+  init_host_constructors(r, fields, doc->window);
   init_storage(r, doc, fields, "localStorage");
   init_storage(r, doc, fields, "sessionStorage");
 }

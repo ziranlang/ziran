@@ -37,7 +37,6 @@ import { CompatibilityModuleUnavailable } from "./execution.ts";
 import {
   DataView,
   bufferConstructor,
-  f16round,
   numericViews,
   numericViewConstructors,
   setViewIndex,
@@ -197,47 +196,6 @@ function randomUnit() {
   const words = crypto.getRandomValues(new Uint32Array(2));
   return (words[1] * 2 ** 21 + (words[0] >>> 11)) * 2 ** -53;
 }
-
-// Indexed by the ZX builtin IDs. Share the table across calls and runtimes.
-const mathBuiltins: Record<number, (...args: number[]) => number> = {
-  5: Math.floor,
-  6: Math.ceil,
-  7: Math.trunc,
-  8: Math.abs,
-  9: Math.sqrt,
-  10: Math.min,
-  11: Math.max,
-  30: Math.sin,
-  31: Math.cos,
-  33: Math.tan,
-  34: Math.asin,
-  35: Math.acos,
-  36: Math.atan,
-  37: Math.atan2,
-  38: (x, y) =>
-    Math.abs(x) === 1 && !Number.isFinite(y) && !Number.isNaN(y) ? 1 : Math.pow(x, y),
-  39: Math.exp,
-  40: Math.log,
-  41: Math.log2,
-  42: Math.log10,
-  43: Math.round,
-  44: Math.sign,
-  45: Math.cbrt,
-  46: Math.hypot,
-  66: Math.acosh,
-  67: Math.asinh,
-  68: Math.atanh,
-  69: Math.clz32,
-  70: Math.cosh,
-  71: Math.expm1,
-  72: Math.fround,
-  73: f16round,
-  74: Math.log1p,
-  75: Math.sinh,
-  76: Math.tanh,
-  77: Math.imul,
-  78: randomUnit
-};
 
 // Keep browser File objects in the host. Portable code sees only paths, and
 // a provider in the same VM can redeem each path once, even on a later frame.
@@ -1961,18 +1919,36 @@ export class Runtime {
           return registerPromiseRealm(
             installRealmResources(this.createRealm(), ZxPromise)
           );
+        case 78:
+          if (args.length) {
+            throw Error("numeric primitive requires numbers and valid arity");
+          }
+          return randomUnit();
         default: {
-          const math = mathBuiltins[id];
-          const reduction = id === 10 || id === 11 || id === 46;
-          const arity = id === 78 ? 0 : id === 37 || id === 38 || id === 77 ? 2 : 1;
+          // Typed numeric primitives use the engine's dispatch and C99 math
+          // core from the image reader, so results match the native engine.
+          const numeric = this.program.numeric;
+          if (!numeric) {
+            throw Error(
+              "numeric primitives require an image decoded by the ZX01 reader"
+            );
+          }
+          const shape = numeric.shape(id);
           if (
-            !math ||
-            (!reduction && args.length !== arity) ||
+            !shape ||
+            (shape < 3 && args.length !== shape) ||
             args.some((a) => typeof a !== "number")
           ) {
             throw Error("numeric primitive requires numbers and valid arity");
           }
-          return math(...args);
+          if (shape < 3) {
+            return numeric.apply(id, args[0], shape === 2 ? args[1] : 0);
+          }
+          let result = numeric.start(id);
+          for (const value of args) {
+            result = numeric.apply(id, result, value);
+          }
+          return result;
         }
       }
     };

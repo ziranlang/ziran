@@ -20,7 +20,6 @@ const stringUnit = String.prototype.charCodeAt;
 const stringIterator = String.prototype[Symbol.iterator];
 const stringIteratorSample = apply(stringIterator, "", []);
 const stringNext = Object.getPrototypeOf(stringIteratorSample).next;
-const imul = Math.imul;
 
 type Options = {
   isProxy: (value: object) => boolean;
@@ -131,7 +130,9 @@ export function mappingProtocol(options: Options) {
           i++;
         }
       }
-      result = imul(result ^ code, 16777619) >>> 0;
+      // FNV prime 16777619 = 2^24 + 403; the sum is an exact integer.
+      const mixed = result ^ code;
+      result = ((mixed << 24) + mixed * 403) >>> 0;
     }
     return result;
   }

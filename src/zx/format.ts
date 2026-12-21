@@ -1,4 +1,4 @@
-import { readGraph } from "./reader.ts";
+import { readGraph, type NumericCore } from "./reader.ts";
 import { schema } from "./opcodes.ts";
 
 export { schema };
@@ -53,6 +53,8 @@ export interface ZxProgram {
   root: number;
   entry: number;
   view: number;
+  // Present on decoded images: the reader's numeric core for script runtimes.
+  numeric?: NumericCore;
 }
 
 export const OP = Object.fromEntries(schema.map(([name, id]) => [name, id]));
@@ -128,7 +130,7 @@ export function decode(
   }
   // tools/web/reader.c constructs this private view only after the shared
   // verifier has checked the graph, imports, branch targets and operands.
-  const { memory, start } = readGraph(image);
+  const { memory, start, numeric } = readGraph(image);
   const words = new Uint32Array(memory);
   const bytes = new Uint8Array(memory);
   let at = start / 4;
@@ -217,5 +219,5 @@ export function decode(
   if (bindings) {
     bindings.library = Boolean(word());
   }
-  return { strings, modules, functions, resources, root, entry, view };
+  return { strings, modules, functions, resources, root, entry, view, numeric };
 }

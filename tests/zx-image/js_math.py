@@ -43,6 +43,10 @@ def main(artifacts=None):
         run('build/ziran-compile', 'build', 'tests/zx-image/js-math-consumer.ts', '-o', image, env=env)
         scalar = work / 'scalars.zx'
         run('build/ziran-compile', 'build', 'tests/zx-image/math-scalars.c', '-o', scalar, env=env)
+        # The portable libm compiled by the Ziran C frontend must match the
+        # host-compiled engine bit for bit, on the core and script runtimes.
+        libm = work / 'libm.zx'
+        run('build/ziran-compile', 'build', 'modules/math/tests/libm.c', '-o', libm, env=env)
         executable = work / 'math-native'
         run('build/ziran-compile', 'build', image, '--target', 'native', '-o', executable, env=env)
         assert (ROOT / 'build/zx-reader.wasm').exists(), \
@@ -82,6 +86,11 @@ for(const host of [undefined, ()=>{{throw Error("HOST SUM MUST NOT RUN")}}]) {{
 if(process.argv[3]) {{
  const p=decode(fs.readFileSync(process.argv[3])); const r=new Runtime(p); await r.start();
 }}
+if(process.argv[4]) {{
+ const out=[]; const p=decode(fs.readFileSync(process.argv[4]));
+ await new Runtime(p,{{write:text=>out.push(text)}}).start();
+ if(!out.join("").includes("PASS portable libm")) throw Error("script runtime libm: "+out.join(""));
+}}
 console.log("PASS Math adapter realms and typed numeric ABI");
 ''')
         bundle = work / 'consumer.mjs'
@@ -98,8 +107,9 @@ console.log("PASS Math adapter realms and typed numeric ABI");
             return
         assert run('build/zx-core', image, env=env).strip() == '43'
         assert run('build/zx-core', scalar, env=env).strip() == '43'
+        assert run('build/zx-core', libm, env=env).strip() == 'PASS portable libm: 22 functions, exact bits'
         assert run(executable, env=env).strip() == '43'
-        run('node', bundle, image, scalar, env=env)
+        run('node', bundle, image, scalar, libm, env=env)
         browser = run('node', 'tests/zx-image/js_math_browser.mjs', work, 'math', env=env).strip()
         assert run('build/zx-core', work / 'empty.zx', env=env).strip() == '43'
     print('PASS portable JS Math: conversions/defaults/metadata/receivers, exact sum/iterator errors/limit; TS declarations; core/native AOT/Node fresh realms; Chromium ' + browser)

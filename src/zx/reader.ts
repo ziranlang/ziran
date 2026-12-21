@@ -33,6 +33,16 @@ interface GraphReader {
   _initialize(): void;
   malloc(size: number): number;
   read_graph(bytes: number, size: number): number;
+  zx_numeric_shape(id: number): number;
+  zx_numeric_start(id: number): number;
+  zx_numeric_apply(id: number, x: number, y: number): number;
+}
+
+// Typed numeric builtins through the engine's own dispatch and C99 math core.
+export interface NumericCore {
+  shape(id: number): number;
+  start(id: number): number;
+  apply(id: number, x: number, y: number): number;
 }
 
 export function readGraph(bytes: Uint8Array) {
@@ -86,5 +96,10 @@ export function readGraph(bytes: Uint8Array) {
   }
   new Uint8Array(wasm.memory.buffer, at, bytes.length).set(bytes);
   const start = wasm.read_graph(at, bytes.length);
-  return { memory: wasm.memory.buffer, start };
+  const numeric: NumericCore = {
+    shape: wasm.zx_numeric_shape,
+    start: wasm.zx_numeric_start,
+    apply: wasm.zx_numeric_apply
+  };
+  return { memory: wasm.memory.buffer, start, numeric };
 }

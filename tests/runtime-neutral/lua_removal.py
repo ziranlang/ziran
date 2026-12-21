@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify that Lua source builds into self-contained ZX01 and Linux executables."""
 import argparse
+from decimal import Decimal
 import hashlib
 import json
 import os
@@ -92,7 +93,9 @@ def main():
         assert not any(m['id'].endswith('.lua') or '/lua/' in m['id']
                        for m in c_modules), c_modules
         result = run(runner, '--call', 'probe', '[21]', image)
-        assert result.stdout.strip() == '42', result.stdout
+        # --call writes JSON. The host codec spells 42 as 4.2e1. Compare the
+        # exact number so a quoted string or a rounded near miss still fails.
+        assert json.loads(result.stdout, parse_float=Decimal) == 42, result.stdout
         executable = folder / 'probe'
         run(compiler, 'build', image, '--target', 'native', '-o', executable)
         source.unlink()

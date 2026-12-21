@@ -14,6 +14,7 @@ const failure = signal(
 const undo = signal(false);
 const dialog = signal(false);
 const taps = signal(0);
+const dark = signal(false);
 const watched = [
   "saved",
   "failed",
@@ -21,6 +22,7 @@ const watched = [
   "saved-close",
   "failed-close",
   "undo-action",
+  "undo-close",
   "page",
   "save",
   "fail",
@@ -28,7 +30,8 @@ const watched = [
   "delete",
   "open",
   "ok",
-  "reset"
+  "reset",
+  "dark"
 ];
 let last = "";
 
@@ -50,7 +53,11 @@ function report(): boolean {
 
 export default (
   <window title="Toast check" w={800} h={600}>
-    <main className="mui mui-light" style="padding-top:200px" onFrame={report}>
+    <main
+      className={dark.value ? "mui mui-dark" : "mui mui-light"}
+      style="padding-top:200px"
+      onFrame={report}
+    >
       <button
         id="page"
         onClick={() => {
@@ -98,6 +105,14 @@ export default (
         }}
       >
         Dialog
+      </button>
+      <button
+        id="dark"
+        onClick={() => {
+          dark.value = !dark.value;
+        }}
+      >
+        Dark
       </button>
       <Dialog
         id="dialog"

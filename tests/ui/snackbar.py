@@ -67,6 +67,18 @@ class Window:
             subprocess.run(['import', '-window', self.id, str(Path(directory) / name)],
                            env=self.env, check=True)
 
+    def contrast(self, name):
+        """Hover a button and compare its lightest and darkest pixels."""
+        x, y, width, height = self.state()[name]
+        self.tool('mousemove', '--window', self.id, str(int(x + 3)), str(int(y + height / 2)))
+        time.sleep(0.4)
+        area = f'{int(width) - 8}x{int(height) - 8}+{int(x) + 4}+{int(y) + 4}'
+        levels = subprocess.run(['import', '-window', self.id, '-crop', area, '-colorspace',
+                                 'Gray', '-format', '%[fx:minima] %[fx:maxima]', 'info:-'],
+                                env=self.env, capture_output=True, text=True, check=True).stdout
+        low, high = map(float, levels.split()[-2:])
+        return (max(low, high) + 0.05) / (min(low, high) + 0.05), levels
+
     def close(self):
         self.process.terminate()
         self.process.wait(10)
@@ -114,6 +126,12 @@ def check(image, display, size, shots):
             window.until(lambda: 'failed' not in window.state())
             window.click('delete')
             window.until(lambda: 'undo-action' in window.state())
+            for scheme in ('light', 'dark'):
+                for name in ('undo-action', 'undo-close'):
+                    ratio, levels = window.contrast(name)
+                    assert ratio > 2.5, (scheme, name, levels)
+                window.shot(shots, f'hover-{scheme}-{size[0]}.png')
+                window.click('dark')
             window.click('undo-action')
             window.until(lambda: window.state()['taps'] == 101 and 'undo' not in window.state())
             # A toast opened from a dialog sits above it and can be dismissed.

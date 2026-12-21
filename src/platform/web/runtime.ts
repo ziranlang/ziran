@@ -912,7 +912,12 @@ export class Runtime {
       VALUE_BUILTIN.SET_FRAME_LOCAL,
       VALUE_BUILTIN.GC_COLLECT,
       VALUE_BUILTIN.GC_COUNT,
-      VALUE_BUILTIN.GC_AUTOMATIC
+      VALUE_BUILTIN.GC_AUTOMATIC,
+      VALUE_BUILTIN.FIBER_NEW,
+      VALUE_BUILTIN.FIBER_RESUME,
+      VALUE_BUILTIN.FIBER_YIELD,
+      VALUE_BUILTIN.FIBER_STATE,
+      VALUE_BUILTIN.FIBER_CURRENT
     ].includes(id);
     if (
       !Number.isInteger(id) ||
@@ -1294,6 +1299,12 @@ export class Runtime {
         case VALUE_BUILTIN.GC_COUNT:
         case VALUE_BUILTIN.GC_AUTOMATIC:
           throw Error("the collector is not controllable in this runner");
+        case VALUE_BUILTIN.FIBER_NEW:
+        case VALUE_BUILTIN.FIBER_RESUME:
+        case VALUE_BUILTIN.FIBER_YIELD:
+        case VALUE_BUILTIN.FIBER_STATE:
+        case VALUE_BUILTIN.FIBER_CURRENT:
+          throw Error("fibers are not available in this runner");
         case 0:
           let line = "";
           for (let i = 0; i < args.length; i++) {

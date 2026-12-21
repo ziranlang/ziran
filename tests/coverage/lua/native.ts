@@ -153,9 +153,9 @@ async function build(images: string[], directory: string, optimization: Optimiza
   // The checked-in Makefile supplies the same core used by the production host.
   const makefile = fs.readFileSync(path.join(root, "Makefile"), "utf8");
   const core = [
-    ...makefile.matchAll(/^ZX_(?:CORE|POSIX_HOST)\s*(?::=|\+=)\s*(.+)$/gm)
+    ...makefile.matchAll(/^ZX_(?:CORE|POSIX_HOST|JSON_HOST)\s*(?::=|\+=)\s*(.+)$/gm)
   ].flatMap((match) => match[1].trim().split(/\s+/));
-  if (!core.length || core.some((source) => !/^src\/[\w/]+\.c$/.test(source))) {
+  if (!core.length || core.some((source) => !/^(?:src|modules)\/[\w/]+\.c$/.test(source))) {
     throw Error("cannot resolve the production native runtime sources");
   }
   const cc = process.env.CC ?? "cc";

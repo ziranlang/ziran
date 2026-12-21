@@ -74,7 +74,7 @@ def prepare_guest(fs):
 
 
 def sources(*, native=True):
-    units = re.findall(r'^ZX_(?:CORE|POSIX_HOST) (?:\+|:)= (.+)$',
+    units = re.findall(r'^ZX_(?:CORE|POSIX_HOST|JSON_HOST) (?:\+|:)= (.+)$',
                        (ROOT / 'Makefile').read_text(), re.M)
     if not units:
         raise ValueError('Missing ZX runtime source list')

@@ -156,7 +156,7 @@ def main():
     provider = json.loads((ROOT / 'modules/gnumeric/native.json').read_text())['native']
     flags = shlex.split(subprocess.check_output(['pkg-config', '--cflags', '--libs', *provider['packages']], env=env, text=True))
     makefile = (ROOT / 'Makefile').read_text()
-    sources = [p for match in re.finditer(r'^ZX_(?:CORE|POSIX_HOST)\s*(?::=|\+=)\s*(.+)$', makefile, re.M) for p in match[1].split()]
+    sources = [p for match in re.finditer(r'^ZX_(?:CORE|POSIX_HOST|JSON_HOST)\s*(?::=|\+=)\s*(.+)$', makefile, re.M) for p in match[1].split()]
     sources += ['src/zx/execute.c', *('modules/gnumeric/' + p for p in provider['sources']), 'tests/workbook/probe.c']
     with tempfile.TemporaryDirectory(prefix='ziran-workbook-') as temporary:
         directory = Path(temporary)

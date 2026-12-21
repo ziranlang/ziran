@@ -5,10 +5,12 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+LUA_API = re.compile(r'\b(?:(?:lua|luaL|luaJIT|luaopen|lj)_\w+|ziran_lua_compiler_register)\b')
 
 
 def run(*args, ok=True, root=ROOT):
@@ -22,11 +24,15 @@ def run(*args, ok=True, root=ROOT):
 
 def check_standalone(binary, *args, empty, expected):
     # Do not inherit PATH, LUA_PATH, loader overrides, or a usable SDK root.
-    # The compiler can use the checkout. Neither execution path should need it.
+    # The compiler can use the checkout. Execution should be independent of it.
     dynamic = run('readelf', '--dynamic', binary).stdout
     assert not re.search(r'\bNEEDED\b.*\[liblua', dynamic, re.I), dynamic
-    imports = run('nm', '-D', '--undefined-only', binary).stdout
-    assert not re.search(r'\b(?:lua|luaL|luaJIT)_\w+', imports), imports
+    # The dynamic table also covers stripped runners. Inspect local symbols
+    # where present so a statically linked interpreter cannot pass by accident.
+    for flags in (('-D',), ()):
+        symbols = run('nm', *flags, '--format=posix', binary).stdout
+        unexpected = [line for line in symbols.splitlines() if LUA_API.match(line)]
+        assert not unexpected, (binary, unexpected)
     result = subprocess.run([binary, *args], cwd=empty, text=True,
                             env={'HOME': str(empty), 'PATH': str(empty),
                                  'ZIRAN_ROOT': str(empty)},
@@ -40,9 +46,10 @@ def main():
     parser.add_argument('--build-dir', type=Path, required=True)
     args = parser.parse_args()
     build = args.build_dir.resolve()
-    compiler, runner = build / 'ziran-compile', build / 'ziran-run'
-    symbols = run('nm', '-g', build / 'libzx.a').stdout
+    compiler, runner, core = (build / name for name in ('ziran-compile', 'ziran-run', 'zx-core'))
+    symbols = run('nm', build / 'libzx.a').stdout
     assert not re.search(r'\b(?:zx_)?lua\w*\b', symbols, re.I), symbols
+    assert not LUA_API.search(symbols), symbols
     with tempfile.TemporaryDirectory() as directory:
         folder = Path(directory)
         source, image = folder / 'probe.c', folder / 'probe.zx'
@@ -71,7 +78,13 @@ def main():
         missing = folder / 'missing-sdk'
         missing.mkdir()
         expected = 'lua-module\t42\tZX\n'
-        check_standalone(runner, image, empty=missing, expected=expected)
+        # The full runner locates optional shared libraries beside itself via
+        # $ORIGIN. Exercise both runners away from the SDK's build directory.
+        for tool in (core, runner):
+            isolated = folder / tool.name
+            shutil.copy2(tool, isolated)
+            check_standalone(isolated, image, empty=missing, expected=expected)
+            isolated.unlink()
         run(compiler, 'build', image, '--target', 'native', '-o', executable)
         image.unlink()
         check_standalone(executable, empty=missing, expected=expected)
@@ -83,7 +96,7 @@ def main():
         run(compiler, 'encode', source, '-o', image)
         result = run(runner, image, ok=False)
         assert result.returncode and 'CompatibilityModuleUnavailable: Lua support lives in ziran/lua' in result.stderr, result.stderr
-    print('PASS: C arithmetic, standalone ZX01 and native execution without Lua, '
+    print('PASS: C arithmetic, isolated core, full runner and native execution without Lua, '
           'missing-module and legacy-native rejection, Lua-free archive')
 
 

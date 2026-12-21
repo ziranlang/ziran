@@ -46,11 +46,14 @@ the strict completion check. The latter intentionally fails while any observed
 debt remains. Neither command runs benchmarks or changes stored evidence.
 
 On Linux, run `python3 tests/runtime-neutral/lua_removal.py --build-dir build`
-after building the compiler, runner and `libzx.a`. This check compiles Lua source,
-deletes the source, runs the saved ZX01 image, builds a native executable from
-that image and deletes the image before running the executable. Both programs
+after building `ziran-compile`, `ziran-run`, `zx-core` and `libzx.a`. This check
+compiles Lua source and deletes it. The core and full runners each run the same
+saved ZX01 image outside the build directory, where they cannot load optional
+libraries beside the SDK runners. The check builds a native executable from
+that image and deletes the image before running the executable. All three runs
 start in an empty directory with no tools or SDK on their search paths. The test
-uses `readelf` and `nm` to check for linked Lua libraries and imported Lua APIs.
+checks linked libraries, dynamic symbols and any available local symbols for
+Lua and LuaJIT APIs and the optional source compiler entry point.
 
 The scanner covers all C/header/instruction and web execution sources, native
 and AOT helper/backend roots, Make-expanded core/portable/runner/header lists,

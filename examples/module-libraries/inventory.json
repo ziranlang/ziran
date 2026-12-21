@@ -29,6 +29,13 @@
     "limitations": "Actual job creation, cancellation, retired IDs and validation are exercised. Completed Argon2 derivation output is not exercised."
   },
   {
+    "module": "argon2id/password",
+    "source": "argon2id/password.c",
+    "package": "ziran/argon2id",
+    "entry": "password",
+    "example": true
+  },
+  {
     "module": "assets/assets",
     "source": "assets/assets.ts",
     "package": "ziran/assets",
@@ -644,6 +651,38 @@
     "package": "ziran/lua",
     "entry": "lua",
     "example": true
+  },
+  {
+    "module": "lua/base",
+    "source": "lua/base.c",
+    "package": "ziran/lua",
+    "entry": "base",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+  },
+  {
+    "module": "lua/bit",
+    "source": "lua/bit.c",
+    "package": "ziran/lua",
+    "entry": "bit",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+  },
+  {
+    "module": "lua/io",
+    "source": "lua/io.c",
+    "package": "ziran/lua",
+    "entry": "io",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+  },
+  {
+    "module": "lua/os",
+    "source": "lua/os.c",
+    "package": "ziran/lua",
+    "entry": "os",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
   },
   {
     "module": "math/math",
@@ -1566,6 +1605,13 @@
     "source": "time/calendar.ts",
     "package": "ziran/time",
     "entry": "calendar",
+    "example": true
+  },
+  {
+    "module": "time/clock",
+    "source": "time/clock.c",
+    "package": "ziran/time",
+    "entry": "clock",
     "example": true
   },
   {

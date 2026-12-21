@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no example authored. U is not a pass or a proven implementation defect.
 
-248 example entries / 250 manifest library entries outside the Python compatibility inventory.
+250 example entries / 256 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -10,6 +10,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/app:protocol` | [app/protocol.ts](../../modules/app/protocol.ts) | P | P | P | P | P | P |
 | `ziran/app:links` | [app/links.c](../../modules/app/links.c) | P | P | P | P | P | P |
 | `ziran/argon2id:derive` | [argon2id/derive.ts](../../modules/argon2id/derive.ts) | P | P | P | P | P | P |
+| `ziran/argon2id:password` | [argon2id/password.c](../../modules/argon2id/password.c) | P | P | P | P | P | P |
 | `ziran/assets:assets` | [assets/assets.ts](../../modules/assets/assets.ts) | P | P | P | P | P | P |
 | `ziran/audio:audio` | [audio/audio.ts](../../modules/audio/audio.ts) | P | P | P | P | P | P |
 | `ziran/audio:recorder` | [audio/recorder.ts](../../modules/audio/recorder.ts) | P | P | P | P | P | P |
@@ -97,6 +98,10 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/love:love` | [love/love.ts](../../modules/love/love.ts) | P | P | P | P | P | P |
 | `ziran/love:ui` | [love/ui.ts](../../modules/love/ui.ts) | P | P | P | P | P | P |
 | `ziran/lua:lua` | [lua/lua.c](../../modules/lua/lua.c) | P | P | P | P | P | P |
+| `ziran/lua:base` | [lua/base.c](../../modules/lua/base.c) | U | U | U | U | U | U |
+| `ziran/lua:bit` | [lua/bit.c](../../modules/lua/bit.c) | U | U | U | U | U | U |
+| `ziran/lua:io` | [lua/io.c](../../modules/lua/io.c) | U | U | U | U | U | U |
+| `ziran/lua:os` | [lua/os.c](../../modules/lua/os.c) | U | U | U | U | U | U |
 | `ziran/math:math` | [math/math.ts](../../modules/math/math.ts) | P | P | P | P | P | P |
 | `ziran/math:range` | [math/range.c](../../modules/math/range.c) | P | P | P | P | P | P |
 | `ziran/mesh:account` | [mesh/account.ts](../../modules/mesh/account.ts) | P | P | P | P | P | P |
@@ -228,6 +233,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/three:three` | [three/three.ts](../../modules/three/three.ts) | P | P | P | P | P | P |
 | `ziran/three:fiber` | [three/fiber.tsx](../../modules/three/fiber.tsx) | P | P | P | P | P | P |
 | `ziran/time:calendar` | [time/calendar.ts](../../modules/time/calendar.ts) | P | P | P | P | P | P |
+| `ziran/time:clock` | [time/clock.c](../../modules/time/clock.c) | P | P | P | P | P | P |
 | `ziran/time:duration` | [time/duration.ts](../../modules/time/duration.ts) | P | P | P | P | P | P |
 | `ziran/time:month` | [time/month.ts](../../modules/time/month.ts) | P | P | P | P | P | P |
 | `ziran/time:picker` | [time/picker.ts](../../modules/time/picker.ts) | P | P | P | P | P | P |
@@ -257,6 +263,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 248}; ts {'passed': 248}; js {'passed': 248}; lua {'passed': 248}; c99 {'passed': 248}; java {'passed': 248}.
+Per frontend: python {'passed': 250}; ts {'passed': 250}; js {'passed': 250}; lua {'passed': 250}; c99 {'passed': 250}; java {'passed': 250}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

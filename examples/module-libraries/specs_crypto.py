@@ -83,6 +83,10 @@ CASES['argon2id/derive'] = [
     ('m.poll(job.id).error', 'unknown'),
     ('m.start([], [], {"memoryKiB": 0, "passes": 1, "lanes": 1, "length": 16}).error', 'request'),
 ]
+CASES['argon2id/password'] = [
+    # Public libsodium 1.0.18 PHC fixture, including an astral UTF-8 character.
+    ('then_equal(m.verify([112,117,98,108,105,99,32,102,105,120,116,117,114,101,32,240,159,152,128], "$argon2id$v=19$m=64,t=2,p=1$AAECAwQFBgcICQoLDA0ODw$xWUM9I8daKPS8QkzzroLbTfUxpKxo2c6V3uUIfNJ0o0"), True)', None),
+]
 CASES['bytes/array'] = [
     ('m.validBytes([0, 127, 255])', True), ('m.validBytes([])', True),
     ('m.validBytes([256])', False), ('m.validBytes([-1])', False),

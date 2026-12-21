@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Expose monotonic time and typed password verification. Check both alongside
+  SQLite and process operations in Python, TypeScript, JavaScript, Lua, C99 and Java.
+
 - Preserve the resolved type of a promise through ZX01 exports, imports and
   generated declarations. Check the same descriptors in the SDK, standalone
   reader and browser, and regenerate the matching reference and print editions.

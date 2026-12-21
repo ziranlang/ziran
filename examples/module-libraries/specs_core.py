@@ -141,6 +141,7 @@ CASES = {
     'text/markdown': [('lines = m.markdownLines("# Title\\nplain **bold**")', None), ('lines[0].kind', 'heading'), ('lines[0].level', 1), ('lines[1].spans[1].style', 'strong')],
     'text/marked': [('m.parseInline("**ZX**")', '<strong>ZX</strong>')],
     'time/calendar': [('m.lastDayOfMonth(2024, 2)', 29), ('m.calendarDate(m.dayOrdinal(20240229))', 20240229)],
+    'time/clock': [('before = m.monotonicMilliseconds()', None), ('before >= 0', True), ('m.monotonicMilliseconds() >= before', True)],
     'time/duration': [('m.durationText(3661)', '1h 01m')],
     'time/month': [('m.monthStart(20240229, 1)', 20240301), ('grid = m.monthGrid(20240229, 0, 1)', None), ('grid.days', 29), ('grid.month', 2)],
     'time/rfc3339': [('m.parseRfc3339("1970-01-01T01:00:00+01:00")', 0), ('m.parseRfc3339("1970-01-01T00:00:01.234Z")', 1234)],

@@ -48,6 +48,15 @@ def render(node, lang):
     callback = callbacks.expression(node, lang, CALLBACKS, render)
     if callback is not None:
         return callback
+    if isinstance(node, ast.Compare) and len(node.ops) == 1 and isinstance(node.ops[0], (ast.Lt, ast.LtE, ast.Gt, ast.GtE)):
+        # Numeric assertions stay in each frontend, including Java unboxing.
+        left, right = render(node.left, lang), render(node.comparators[0], lang)
+        operator = {ast.Lt: '<', ast.LtE: '<=', ast.Gt: '>', ast.GtE: '>='}[type(node.ops[0])]
+        if lang == 'c99':
+            return f'zx_bool(zx_number({left}) {operator} zx_number({right}))'
+        if lang == 'java':
+            return f'((double) ({left}) {operator} (double) ({right}))'
+        return f'({left} {operator} {right})'
     if isinstance(node, ast.Compare) and len(node.ops) == 1 and isinstance(node.ops[0], (ast.Eq, ast.NotEq)):
         left, right = render(node.left, lang), render(node.comparators[0], lang)
         negate = isinstance(node.ops[0], ast.NotEq)

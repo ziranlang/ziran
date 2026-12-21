@@ -775,6 +775,7 @@ static int clip_path_parse(Style *style, const char *v) {
 typedef struct {
   char name[64];
   char value[512];
+  unsigned hash;
 } Var;
 
 typedef struct {
@@ -827,10 +828,30 @@ static void record_change(int index, int added) {
   }
 }
 
+/* A name hash turns the per-set linear scans into one comparison. strcmp
+ * still confirms equality, so hashes only affect speed. */
+static unsigned var_hash(const char *name) {
+  unsigned hash = 2166136261u;
+  for (; *name; name++) {
+    hash = (hash ^ (unsigned char)*name) * 16777619u;
+  }
+  return hash;
+}
+
+static void var_copy(char *dst, size_t cap, const char *src) {
+  size_t n = strlen(src);
+  if (n >= cap) {
+    n = cap - 1;
+  }
+  memcpy(dst, src, n);
+  dst[n] = 0;
+}
+
 void css_variable(const char *name, const char *value) {
+  unsigned hash = var_hash(name);
   int at = -1;
   for (int i = 0; i < nvars; i++) {
-    if (!strcmp(vars[i].name, name)) {
+    if (vars[i].hash == hash && !strcmp(vars[i].name, name)) {
       at = i;
       break;
     }
@@ -846,13 +867,15 @@ void css_variable(const char *name, const char *value) {
   } else {
     record_change(at, 0);
   }
-  snprintf(vars[at].name, sizeof vars[at].name, "%s", name);
-  snprintf(vars[at].value, sizeof vars[at].value, "%s", value);
+  var_copy(vars[at].name, sizeof vars[at].name, name);
+  var_copy(vars[at].value, sizeof vars[at].value, value);
+  vars[at].hash = hash;
 }
 
 static int find_var(const char *name) {
+  unsigned hash = var_hash(name);
   for (int i = nvars - 1; i >= 0; i--) {
-    if (strcmp(vars[i].name, name) == 0) {
+    if (vars[i].hash == hash && strcmp(vars[i].name, name) == 0) {
       return i;
     }
   }

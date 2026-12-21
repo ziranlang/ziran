@@ -19,7 +19,10 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 FORBIDDEN = re.compile(
     r"^lib(?:X\w*|xcb[\w-]*|wayland[\w-]*|EGL|GL\w*|GLES\w*|"
-    r"gtk[\w-]*|gdk[\w-]*|xkbcommon[\w-]*|input|evdev|SDL\w*)[.-]"
+    r"gtk[\w-]*|gdk[\w-]*|xkbcommon[\w-]*|input|evdev|SDL\w*|"
+    r"vulkan[\w-]*|Qt[\w-]*|qt[\w-]*|wx[\w-]*|fltk[\w-]*|"
+    r"cairo[\w-]*|pango[\w-]*|fontconfig|freetype|pixman[\w-]*|"
+    r"drm[\w-]*|gbm|OpenGL|glapi)[.-]"
 )
 SSH = ["ssh", "-o", "BatchMode=yes", "-o", "IdentityAgent=none",
        "-o", "ControlPath=none"]
@@ -42,6 +45,13 @@ def run(args, **kwargs):
 def digest(path):
     with path.open("rb") as source:
         return hashlib.file_digest(source, "sha256").hexdigest()
+
+
+def required_temp_root():
+    value = os.environ.get("TMPDIR")
+    if not value or not Path(value).is_dir() or not os.access(value, os.W_OK):
+        raise RuntimeError("TMPDIR must name an existing writable temporary directory")
+    return Path(value)
 
 
 def closure(roots):
@@ -101,7 +111,10 @@ try:
     for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY',
                 'DBUS_SESSION_BUS_ADDRESS', 'LD_PRELOAD'):
         env.pop(key, None)
-    loader = next(root.glob('ld-linux-*.so.*'))
+    loaders = list(root.glob('ld-linux-*.so.*'))
+    if len(loaders) != 1:
+        raise RuntimeError('Expected exactly one bundled ld-linux ELF loader; found ' + str(len(loaders)))
+    loader = loaders[0]
     for _ in range(2):
         command = [str(loader),'--library-path',str(root),str(root/'ziran-run'),str(root/'image.zx')]
         p = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True, timeout=30)
@@ -155,7 +168,7 @@ def main():
                     env=env, text=True, timeout=30)
         report["omega"] = {"stdout": local.stdout, "stderr": local.stderr, "returncode": local.returncode}
         assert local.stdout == args.expected, repr(local.stdout)
-        candidate = run([*SSH, args.host, 'mktemp -d "${TMPDIR:-/tmp}/ziran-headless.XXXXXXXX"'], text=True).stdout.strip()
+        candidate = run([*SSH, args.host, 'mktemp -d "${TMPDIR:?TMPDIR must name the remote temporary directory}/ziran-headless.XXXXXXXX"'], text=True).stdout.strip()
         assert re.fullmatch(r"/[\w/.-]+/ziran-headless\.[A-Za-z0-9]+", candidate), candidate
         remote = candidate
         report["remote_directory"] = remote

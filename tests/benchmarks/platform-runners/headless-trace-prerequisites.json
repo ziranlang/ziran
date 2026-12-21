@@ -1,0 +1,50 @@
+{
+  "assignment": "s169-platform-headless-acceptance-method-20261221",
+  "body_sha256": "9f5a42fade8711558e541781393a60a6320560d0a2d4cb8587a5d32ebbe885e8",
+  "method": "recursive ELF NEEDED closure plus strace openat/open/execve and glibc LD_DEBUG=libs,files",
+  "revised_assignment": "s169-platform-strace-installed-20261221",
+  "revised_body_sha256": "4c7c68d06a63f89b5eae8c26d638ccac68243ffca1bb2aff35e1af206a63e846",
+  "strace_superseded": false,
+  "proof_status": "not run; awaiting combined-slot grant",
+  "host_rejections": {
+    "build": {
+      "receipt": "headless-build-host.json",
+      "display_input_library_entries": 96,
+      "independently_checked": true
+    },
+    "mesh_vps": {
+      "source": "coordinator assignment s169-platform-headless-acceptance-method-20261221",
+      "reason": "production host; libX11.so.6 present; 666 MB free",
+      "independently_checked": false
+    }
+  },
+  "strace_discovery": {
+    "desktop_run_id": "1b0f9d6c8b2393e867891089e4b08b69a914",
+    "result": "strace: None"
+  },
+  "strace_install_attempt": {
+    "desktop_run_id": "1fc0229c149243dc2a17075449e0f2539796",
+    "command": "sudo -n apt-get install --no-install-recommends -y strace",
+    "returncode": 1,
+    "output": "sudo: The \"no new privileges\" flag is set, which prevents sudo from running as root.\nsudo: If sudo is running in a container, you may need to adjust the container configuration to disable the flag.\n",
+    "installed": false,
+    "security_settings_changed": false
+  },
+  "build_started": false,
+  "important_md_headless_sentence_removed": false,
+  "owner_installed_strace": {
+    "source": "coordinator s169-platform-strace-installed-20261221",
+    "path": "/usr/bin/strace",
+    "version": "6.13",
+    "desktop_run_receipt": "1baa8865a7ed5dd23c86499f6655caedb685",
+    "independently_rechecked": true,
+    "local_version_receipt": "e4541617a2540abca3aa3891e97468aa5990"
+  },
+  "preparation_checks": {
+    "receipt": "e4541617a2540abca3aa3891e97468aa5990",
+    "format": "passed",
+    "python_syntax": "passed",
+    "loader_and_failed_open_parser_self_checks": "passed",
+    "actual_image_proof": "not run"
+  }
+}

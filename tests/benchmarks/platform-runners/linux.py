@@ -39,6 +39,9 @@ def main():
     parser.add_argument("--profile", action="store_true",
                         help="Diagnostic run with entered app/module body traces")
     args = parser.parse_args()
+    temp_root = os.environ.get("TMPDIR")
+    if not temp_root or not Path(temp_root).is_dir() or not os.access(temp_root, os.W_OK):
+        raise RuntimeError("TMPDIR must name an existing writable temporary directory")
     if args.runs < 1 or not 1 <= args.seconds <= 30:
         parser.error("Use at least one run and a 1–30 second frame window")
     config_path = args.config.resolve()
@@ -77,7 +80,7 @@ def main():
             process = None
             connection = None
             try:
-                with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as temporary:
+                with tempfile.TemporaryDirectory(dir=temp_root) as temporary:
                     work = Path(temporary)
                     env = dict(os.environ, DISPLAY=private.display_name,
                                HARMONY_DESKTOP_RECOVERY="0", LIBGL_ALWAYS_SOFTWARE="1",

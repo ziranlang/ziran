@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Honor private build directories in runtime-policy and strict-neutral checks.
+  Record the remaining strict policy findings and read-only Diary update
+  prerequisites separately from successful application measurements.
+
 - Measure exact-image Clock and Printer Android startup and native render costs
   on the Moto, verify actual local interaction and reopening, and retain Diary
   installation failure without changing its installed service or drafts.

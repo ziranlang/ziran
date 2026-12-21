@@ -1,0 +1,27 @@
+{
+  "checked_at": "2026-12-21T15:26:44+00:00",
+  "physical_serial": "ZE2223BQZT",
+  "installed_package": "xyz.waozi.diary",
+  "installed_version_code": 9,
+  "built_package": "org.ziranlang.platform.diary",
+  "built_version_code": 7,
+  "installed": {
+    "apk_sha256": "150c93e7dacf48403fd6eb72fb27415d81a4620c4325257f889b225eed48e48c",
+    "certificate_sha256": [
+      "6d524c753f045bc4b8d841f81420f164074d0481c131f1c7eb5c595b515519c5"
+    ],
+    "signature_verified": true
+  },
+  "previous_test_build": {
+    "apk_sha256": "d2273d0fe4492a1ae921e3bb44a91ce50bdb6d4756a005c36c531990a0f7a8b9",
+    "certificate_sha256": [
+      "6d524c753f045bc4b8d841f81420f164074d0481c131f1c7eb5c595b515519c5"
+    ],
+    "signature_verified": true
+  },
+  "signers_match": true,
+  "scope": "Read-only installed APK/signer inventory only; no launch, install, update, data clear, uninstall or application-data read. Temporary binary APK removed after inspection. A fresh canonical package build must use a compatible signer and non-downgraded version; this does not authorize another device window.",
+  "command_id": "0e7a5f84c785f78ff02319dd60582ef39bb1",
+  "inventory_command_id": "7e19df5a45a74a059159ea0360ed8490040d",
+  "devices_collected_at": "2026-12-21T15:25:46+00:00"
+}

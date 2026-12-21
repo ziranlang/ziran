@@ -1,0 +1,37 @@
+{
+  "checked_at": "2026-12-21T15:25:54+00:00",
+  "command_id": "b5eb4cdf892e3f31801893322df4335dc950",
+  "command": "env BUILD_DIR=/mnt/storage/Projects/ziran/build/platform-runners MAKEFLAGS=-j1 npm run check:runtime-neutral",
+  "exit_code": 1,
+  "strict_passed": false,
+  "observations": 764,
+  "new_observations": 0,
+  "resolved_observations": 0,
+  "inspected_files": 943,
+  "expanded_build_lists": 6,
+  "archive": "build/platform-runners/libzx.a",
+  "archive_sha256": "b7bd139842943c390ec9b819b5246cc1744b5bb51e7eb26bc2a5c1e41ae9a3f2",
+  "selected_output_raw": "Inspected 943 source/header/backend files, 6 expanded build lists and linked archive.\nINCOMPLETE: 764 language-policy observations (0 new); 0 prior observations resolved.\nFAIL: language-neutral runtime requirement is not satisfied.\n",
+  "initial_attempt": {
+    "command_id": "c961b720ce095cb4c0e0b6f336d45438be76",
+    "exit_code": 1,
+    "observations": 764,
+    "limitation": "The original npm command hardcoded shared build/libzx.a despite private BUILD_DIR; the private archive result above replaces this as build-specific evidence."
+  },
+  "policy_check": {
+    "command_id": "c74e5c89dc2933d9f980f46a9cd7d12f850d",
+    "exit_code": 0,
+    "self_tests": 19,
+    "decimal_vectors": 25752,
+    "hex_vectors": 51780,
+    "selected_output_raw": "Inspected 943 source/header/backend files, 6 expanded build lists and linked archive.\nINCOMPLETE: 764 language-policy observations (0 new); 0 prior observations resolved.\nPASS: no new observed debt; this is NOT runtime conformance.\n"
+  },
+  "source_identity_scope": "Shared current working tree was not frozen. SDK HEAD before initial check was0dac354c03c9a013a66416b0afe7bfe0e3c6765b; post-private-policy inspection was8c67596a8c9836b420959a3408b59a025fb20b97. The fresh private archive and gate input digests below identify inspected artifacts; this is conservative gate evidence, not proof of arbitrary semantics.",
+  "gate_inputs_sha256": {
+    "tests/runtime-neutral/check.py": "b588994157b813e56ea5a6e2f2aee6b6a4da737117280044ff651610918faff1",
+    "tests/runtime-neutral/debt.json": "c200d4d019ceca8c3e4884e3db1aece3d3c588fe0897c2191d12aafeab2d621f",
+    "zx-runtime/portable.mk": "a470a0a8ce8c03b912284a73ec66297c5120e6d46e809ec3a73e23fcc5e66e40",
+    "package.json": "ae7ed4260cba72db88b7c73ef072fcaeb826758e664378b3579705b9e6a64399"
+  },
+  "gate_inputs_digest_scope": "Post-check inspection digests in a shared working tree; not a frozen source snapshot."
+}

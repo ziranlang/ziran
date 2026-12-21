@@ -97,7 +97,7 @@ ZxGuest *zx_guest_open(ZxRuntime *r, const char *digest) {
   size_t size = sizeof(ZxGuest);
 #ifdef ZIRAN_GUEST_LLVM
   /* Bound profile storage independently of image size. Extra functions and
-     dynamic loadstring bodies are counted but never queued. */
+     dynamically linked bodies are counted but never queued. */
   uint32_t count = r->program.function_count;
   if (count > 65536) {
     count = 65536;

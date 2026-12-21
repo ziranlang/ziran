@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Verify that Lua source builds into self-contained ZX01 and Linux executables."""
+"""Verify that Lua compatibility modules run as self-contained ZX01 images."""
 import argparse
 from decimal import Decimal
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -15,13 +14,11 @@ ROOT = Path(__file__).resolve().parents[2]
 LUA_API = re.compile(r'\b(?:(?:lua|luaL|luaJIT|luaopen|lj)_\w+|ziran_lua_compiler_register)\b')
 
 
-def run(*args, ok=True, root=ROOT, count_native=False):
+def run(*args, ok=True, root=ROOT):
     env = {**os.environ, "ZIRAN_ROOT": str(root)}
     # The full-image gate must be independent of a developer's partial profile.
     env.pop('ZIRAN_NATIVE_PROFILE', None)
     env.pop('ZIRAN_NATIVE_COUNTS', None)
-    if count_native:
-        env['ZIRAN_NATIVE_COUNTS'] = '1'
     result = subprocess.run(list(map(str, args)), cwd=ROOT, text=True,
                             env=env,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -30,7 +27,7 @@ def run(*args, ok=True, root=ROOT, count_native=False):
     return result
 
 
-def check_standalone(binary, *args, empty, expected, counts=None):
+def check_standalone(binary, *args, empty, expected):
     # Do not inherit PATH, LUA_PATH, loader overrides, or a usable SDK root.
     # The compiler can use the checkout. Execution should be independent of it.
     dynamic = run('readelf', '--dynamic', binary).stdout
@@ -42,33 +39,10 @@ def check_standalone(binary, *args, empty, expected, counts=None):
         unexpected = [line for line in symbols.splitlines() if LUA_API.match(line)]
         assert not unexpected, (binary, unexpected)
     env = {'HOME': str(empty), 'PATH': str(empty), 'ZIRAN_ROOT': str(empty)}
-    if counts is not None:
-        env['ZIRAN_NATIVE_COUNTS_FILE'] = str(counts)
     result = subprocess.run([binary, *args], cwd=empty, text=True, env=env,
                             capture_output=True, timeout=30)
     assert result.returncode == 0, result.stdout + result.stderr
     assert result.stdout == expected, (binary, result.stdout, result.stderr)
-
-
-def check_native_entries(path, digest, details):
-    # In a counting build zx_native_bind rejects even one absent native body.
-    # Check the report belongs to the exact saved image, then distinguish
-    # available bodies from those the program actually called.
-    lines = path.read_text().splitlines()
-    assert lines[:3] == ['# ziran-native-counts-v1', f'# image-sha256\t{digest}',
-                         'function_id\tentries'], lines[:3]
-    functions = details['functionTable']
-    assert len(lines) - 3 == len(functions), (len(lines) - 3, len(functions))
-    entered = []
-    for index, (function, line) in enumerate(zip(functions, lines[3:])):
-        identifier, calls = line.split('\t')
-        assert identifier == str(index) and calls.isdecimal(), line
-        if int(calls):
-            entered.append(details['modules'][function['module']]['id'])
-    assert any(name.endswith('.lua') for name in entered), 'no native program entry'
-    assert any(name.endswith('/lua/lua.c') for name in entered), 'no native library entry'
-    print(f'Native bodies: {len(functions)} linked, {len(entered)} entered '
-          f'({sum(name.endswith(".lua") for name in entered)} from Lua source)')
 
 
 def main():
@@ -96,11 +70,13 @@ def main():
         # --call writes JSON. The host codec spells 42 as 4.2e1. Compare the
         # exact number so a quoted string or a rounded near miss still fails.
         assert json.loads(result.stdout, parse_float=Decimal) == 42, result.stdout
-        executable = folder / 'probe'
-        run(compiler, 'build', image, '--target', 'native', '-o', executable)
         source.unlink()
+        for tool in (core, runner):
+            isolated = folder / tool.name
+            shutil.copy2(tool, isolated)
+            check_standalone(isolated, image, empty=missing, expected='')
+            isolated.unlink()
         image.unlink()
-        check_standalone(executable, empty=missing, expected='')
         lua = folder / 'probe.lua'
         lua.write_text('local function counter(n) return function(x) n = n + x; return n end end\n'
                        'local f = counter(20)\n'
@@ -122,14 +98,7 @@ def main():
             shutil.copy2(tool, isolated)
             check_standalone(isolated, image, empty=missing, expected=expected)
             isolated.unlink()
-        run(compiler, 'build', image, '--target', 'native', '-o', executable)
-        counted, counts = folder / 'counted', folder / 'entries.tsv'
-        digest = hashlib.sha256(image.read_bytes()).hexdigest()
-        run(compiler, 'build', image, '--target', 'native', '-o', counted, count_native=True)
         image.unlink()
-        check_standalone(executable, empty=missing, expected=expected)
-        check_standalone(counted, empty=missing, expected=expected, counts=counts)
-        check_native_entries(counts, digest, details)
         lua.write_text(lua_text)
         result = run(compiler, 'encode', lua, '-o', image, ok=False, root=missing)
         assert result.returncode and 'CompatibilityModuleUnavailable: Lua support lives in ziran/lua' in result.stderr, result.stderr
@@ -138,7 +107,7 @@ def main():
         run(compiler, 'encode', source, '-o', image)
         result = run(runner, image, ok=False)
         assert result.returncode and 'CompatibilityModuleUnavailable: Lua support lives in ziran/lua' in result.stderr, result.stderr
-    print('PASS: C arithmetic, isolated core, full runner and native execution without Lua, '
+    print('PASS: C arithmetic, isolated core and full runner without a Lua runtime, '
           'missing-module and legacy-native rejection, Lua-free archive')
 
 

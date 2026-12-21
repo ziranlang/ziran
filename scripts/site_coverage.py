@@ -1432,7 +1432,7 @@ def explorer(name, suite, measured, *, label=None, units=None):
       <div class="toolbar">
         <label>Find a feature<input id="{name}-query" type="search" placeholder="Feature, definition or case ID" /></label>
         <label>Category<select id="{name}-category"><option value="all">All categories</option>{options}</select></label>
-        <label>Evidence state<select id="{name}-state"><option value="all">All states</option><option value="pass">Passing cases</option><option value="fail">Failing cases</option><option value="untested">Untested</option></select></label>
+        <label>Evidence state<select id="{name}-state"><option value="all">All states</option><option value="pass">Passed</option><option value="fail">Failing</option><option value="untested">Untested</option></select></label>
         {depth}
         <label>Case result<select id="{name}-outcome"><option value="all">All results</option><option value="pass">Passed</option><option value="fail">Failed</option>{outcomes}</select></label>
         <button type="button" id="{name}-reset">Reset</button><output id="{name}-count" aria-live="polite"></output>
@@ -1453,8 +1453,7 @@ def reference_comparison(suite):
     comparable = passed + summary["failed"]
     if not comparable or not summary.get("unresolved"):
         return ""
-    return (f'<p><strong>Reference agreement · {passed:,} / {comparable:,} '
-            f'({100 * passed / comparable:.2f}%).</strong> This compares files with a usable '
+    return (f'<p><strong>Reference agreement · {passed:,} / {comparable:,}.</strong> This compares files with a usable '
             'reference result. The inventory and case pass rate include unresolved files in their totals.</p>')
 
 

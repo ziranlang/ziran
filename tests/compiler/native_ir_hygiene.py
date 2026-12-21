@@ -88,7 +88,7 @@ int main(void) {
 if (sum([4, 6]) !== 10) throw new Error("wrong sum");
 '''
     with tempfile.TemporaryDirectory(prefix="ziran-ir-loops-") as temporary:
-        project = Path(temporary)
+        project = Path(temporary).resolve()
         for name, source in (("mixed.c", mixed), ("dynamic.js", dynamic)):
             (project / name).write_text(source)
             image = name + ".zx"
@@ -112,7 +112,10 @@ def main():
     check_loop_backedges()
 
     with tempfile.TemporaryDirectory(prefix="ziran-ir-hygiene-") as temporary:
-        project = Path(temporary)
+        # The manifest names the modules relative to the project. A TMPDIR
+        # reached through a symlink would make that path climb from the link
+        # while the compiler resolves it from the real directory.
+        project = Path(temporary).resolve()
         (project / "app.ts").write_text(APP)
         sources = "".join(
             f'"ziran/{name}" = {json.dumps(os.path.relpath(ROOT / "modules" / name, project))}\n'

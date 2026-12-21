@@ -245,15 +245,6 @@ export function freeze(
     }
   }
   const includes = path.join(include, "src");
-  const lua =
-    suite === "json"
-      ? JSON.parse(fs.readFileSync(path.join(root, "src/zx/lua/native.json"), "utf8"))
-      : undefined;
-  const luaSources = lua
-    ? [...lua.native.sources, ...lua.native.load.sources].map((file: string) =>
-        path.resolve(root, "src/zx/lua", file)
-      )
-    : [];
   const http =
     suite === "requests"
       ? JSON.parse(
@@ -348,7 +339,6 @@ export function freeze(
     run,
     includes,
     [
-      ...luaSources,
       ...httpSources,
       ...audioSources,
       ...windowSources,
@@ -381,7 +371,7 @@ export function freeze(
     compiler,
     includes,
     runtime,
-    audio?.prepare ?? http?.prepare ?? lua?.register,
+    audio?.prepare ?? http?.prepare,
     [...audioLibraries, ...windowLibraries, ...httpLibraries]
   );
   const windowNative = windowService

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Carry sub-pixel Android scroll motion between touch deliveries, so slow drags
+  no longer lose the fraction rounded away in each one.
+
+- Accept only current ZX01 captures in the Shovey and GUI benchmarks. Compare
+  toolchains through an explicit baseline SDK with recorded Git history.
+
 - Add a remote headless-runner proof with recursive ELF dependency receipts,
   same-image output comparison and automatic cleanup. Reject hosts with display
   or input libraries before transferring runtime artifacts.

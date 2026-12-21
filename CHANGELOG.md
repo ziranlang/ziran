@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Explore current compiler console and visual Hello World images in the public
+  ZX reader. Keep comparisons factual, remove design proposals, and synchronize
+  the pinned specification, decoded SDK appendix and all print editions.
+
 - Compile Android native sources in parallel and reuse unchanged objects
   across builds, keyed by compiler, options and preprocessed source.
 

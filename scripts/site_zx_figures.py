@@ -126,14 +126,17 @@ class Image:
     def walk_text(self) -> None:
         for string in range(self.count('Text', NOUNS['Text'])):
             self.strings.append(self.at)
-            units = self.read('Text', 'units', lambda n: plural(n, 'unit'))
-            payload = self.data[self.at:self.at + 2 * units]
-            if payload.decode('utf-16-le', 'surrogatepass') != self.graph['text'][string]:
+            tagged = self.read('Text', 'units', lambda n: f'{n >> 1} units · {"UTF-16" if n & 1 else "ASCII"}')
+            units, width = tagged >> 1, 2 if tagged & 1 else 1
+            encoding = 'utf-16-le' if width == 2 else 'ascii'
+            size = width * units
+            payload = self.data[self.at:self.at + size]
+            if payload.decode(encoding, 'surrogatepass') != self.graph['text'][string]:
                 raise SystemExit(f'{self.name}: text {string} differs from inspect')
-            for first in range(0, units, 2):
-                chunk = payload[2 * first:2 * first + 4].decode('utf-16-le', 'surrogatepass')
-                padded = ' + pad' if first + 2 > units else ''
-                self.read('Text', 'UTF-16', quoted(chunk) + padded)
+            for first in range(0, size, 4):
+                chunk = payload[first:first + 4].decode(encoding, 'surrogatepass')
+                padded = ' + zero padding' if first + 4 > size else ''
+                self.read('Text', 'UTF-16' if width == 2 else 'ASCII', quoted(chunk) + padded)
 
     def walk_bytes(self) -> None:
         for _ in range(self.count('Bytes', NOUNS['Bytes'])):
@@ -200,9 +203,9 @@ class Image:
             self.read('Functions', 'captures', lambda n: plural(n, 'capture'))
             for block in range(self.read('Functions', 'blocks', lambda n: plural(n, 'block'))):
                 details = function['blocks'][block]
-                for parameter in range(self.read('Functions', 'block params', lambda n: plural(n, 'param'))):
-                    self.read('Functions', 'type', details['parameters'][parameter]['type'])
-                count = self.read('Functions', 'instructions', lambda n: plural(n, 'instruction'))
+                for parameter in range(self.read_count('block params')):
+                    self.read('Functions', 'type', details['parameters'][parameter]['type'], 1)
+                count = self.read_count('instructions')
                 for instruction in details['instructions'][:count]:
                     self.walk_instruction(function, instruction)
                 padding = (-self.at) % 4
@@ -210,6 +213,15 @@ class Image:
                     raise SystemExit(f'{self.name}: nonzero block padding')
             if self.at != finish:
                 raise SystemExit(f'{self.name}: incorrect function length')
+
+    def read_count(self, field):
+        value = shift = 0
+        while True:
+            byte = self.read('Functions', field, lambda n: f'{field} count byte {n}', 1)
+            value |= (byte & 127) << shift
+            if not byte & 128:
+                return value
+            shift += 7
 
     def walk_instruction(self, function: dict, instruction: dict) -> None:
         if self.at != instruction['offset']:
@@ -387,7 +399,7 @@ def build(spec: str) -> dict[str, str]:
     match = re.search(r'^## Reference vector\n.*?^```hex\n(.*?)^```', spec, re.MULTILINE | re.DOTALL)
     if not match:
         raise SystemExit('The specification has no reference vector')
-    with tempfile.TemporaryDirectory(dir=ROOT / 'build') as directory:
+    with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
         (work / 'library.zx').write_bytes(bytes.fromhex(''.join(match.group(1).split())))
         (work / 'add.ts').write_text(LIBRARY, encoding='utf-8')

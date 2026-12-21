@@ -1,5 +1,7 @@
 """Optional SDK appendix. All diagrams use decoded output from this SDK."""
 import re
+import json
+import hashlib
 import subprocess
 import tempfile
 from html import escape
@@ -9,6 +11,7 @@ from site_zx_figures import ROOT, Image, compiler, inspect, plural, run
 
 EXAMPLE = ROOT / 'examples/hello.tsx'
 IMPORT_EXAMPLE = ROOT / 'examples/module-libraries/embedded-guest.tsx'
+PUBLIC_SPEC = ROOT / 'spec/zx-spec'
 TABLES = ['Header', 'Text', 'Bytes', 'Signatures', 'Descriptors', 'Imports',
           'Modules', 'Functions', 'Resources', 'Entry', 'Locations']
 # Field that starts a new record inside each table.
@@ -550,17 +553,42 @@ def build_sections(hello: Page, guest: Page,
     ]
 
 
-def appendix(vector):
-    with tempfile.TemporaryDirectory(dir=ROOT / 'build') as directory:
+def explore_images(images, write=False):
+    """Publish the existing decoder's complete field walk, never another schema."""
+    for key, title, description in (
+        ('hello-world', 'Hello World · console', 'Prints “Hello World” to the console without opening a window.'),
+        ('hello', 'Hello World · window', 'Opens the SDK hello window with a “hello world” heading.'),
+    ):
+        image = images[key]
+        layout = {'format': 1, 'file': image.name, 'bytes': len(image.data),
+                  'title': title, 'description': description,
+                  'sha256': hashlib.sha256(image.data).hexdigest(),
+                  'fields': [{'offset': word['offset'], 'bytes': word['size'],
+                              'table': word['table'], 'field': word['table'] + ' · ' + word['field'],
+                              'hex': image.data[word['offset']:word['offset'] + word['size']].hex(),
+                              'meaning': str(word['value'])} for word in image.words]}
+        outputs = {image.name: image.data,
+                   key + '-layout.json': (json.dumps(layout, ensure_ascii=False, indent=2) + '\n').encode()}
+        for name, data in outputs.items():
+            path = PUBLIC_SPEC / 'examples' / name
+            if write:
+                path.write_bytes(data)
+            elif not path.exists() or path.read_bytes() != data:
+                raise SystemExit(f'Stale compiler example: {path}; run scripts/site_zx_examples.py --write-explore')
+
+
+def appendix(vector, write_explore=False):
+    with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
         (work / 'library.zx').write_bytes(vector)
         mutated = bytearray(vector)
         mutated[12:16] = bytes(4)  # The superseded feature word must be rejected.
         (work / 'mutated.zx').write_bytes(bytes(mutated))
         run('encode', EXAMPLE, '-o', work / 'hello.zx')
+        run('encode', PUBLIC_SPEC / 'examples/hello-world.ts', '-o', work / 'hello-world.zx')
         run('encode', IMPORT_EXAMPLE, '-o', work / 'guest.zx')
         images = {}
-        for name in ('library.zx', 'hello.zx', 'guest.zx'):
+        for name in ('library.zx', 'hello.zx', 'hello-world.zx', 'guest.zx'):
             path = work / name
             images[name] = (path.read_bytes(), inspect(path))
         if not images['guest.zx'][1]['graph']['imports']:
@@ -574,9 +602,19 @@ def appendix(vector):
                         '-o', reader], check=True)
         hello = Page('hello.zx', *images['hello.zx'], reader)
         guest = Page('guest.zx', *images['guest.zx'], reader)
+        console = Image('hello-world.zx', *images['hello-world.zx'])
+        explore_images({'hello': hello, 'hello-world': console}, write_explore)
 
     def render(printing):
         return ('<div class="zx01-body"><h2>Inside two SDK examples</h2>'
                 + ''.join(build_sections(hello, guest, print=printing)) + '</div>')
 
     return render, {'assets/hello.zx': hello.data, 'assets/guest.zx': guest.data}
+
+
+if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser(description='Refresh current compiler examples in the public spec')
+    parser.add_argument('--write-explore', action='store_true')
+    args = parser.parse_args()
+    appendix((PUBLIC_SPEC / 'examples/library.zx').read_bytes(), args.write_explore)

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Read value types directly in native code when the argument is copied into
+  a register. Preserve the copy for later uses and respect branch targets.
+
 - Expose monotonic time and typed password verification. Check both alongside
   SQLite and process operations in Python, TypeScript, JavaScript, Lua, C99 and Java.
 

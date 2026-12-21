@@ -23,6 +23,13 @@ update. This proves submission ordering, not physical device presentation time.
 It cannot bypass a slow input handler, raster capture, GPU work, surface handoff
 or a frame that was already executing when input arrived.
 
+`python3 tests/android/presentation-queue.py` extracts the production Android
+`draw`, `executor` and `android_gpu_submit` functions and links the real shared
+executor. With physical presentation held at a condition gate, new submissions
+still return, a newer pending scene replaces the superseded one, and the worker
+presents the latest scene with each retired scene released once. This verifies
+queue ownership and independence without simulating an EGL latency measurement.
+
 The host exposes these Android trace sections when application tracing is
 enabled:
 
@@ -48,10 +55,10 @@ Have the device coordinator collect a bounded Perfetto trace with application
 tracing for that exact package and `gfx`, `view`, `sched`, `freq` and `dalvik`
 events. Preserve the current activity and session: no navigation, input,
 restarts or frame-stat resets are needed for a passive capture. Keep visible
-desktop capture and mouse consent separate. Use the trace sections to separate
-runtime/layout work, scene recording, live-image recording, RenderThread/GPU
-work and collection pauses. Retained display-list playback can occur without
-another `ZX scene paint` section.
+desktop capture and mouse consent separate. Combine the runtime trace section
+with platform thread scheduling, SurfaceFlinger and GPU events. The legacy
+Canvas sections cannot measure the GPU capture path; absence of a paint section
+does not mean that the SurfaceView received no scene.
 
 An existing `dumpsys gfxinfo` aggregate can describe prior activity, but it is
 not a controlled profile of the current exercise. Compare fresh bounded

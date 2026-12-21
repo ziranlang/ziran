@@ -1,0 +1,157 @@
+/* Exercise the real X11 image cache and GPU renderer at the first scene boundary. */
+#include "platform/x11/images.h"
+#include "platform/gpu/renderer.h"
+#include "ui/layout/images.h"
+#include <EGL/egl.h>
+#include <GLES3/gl3.h>
+#include <assert.h>
+#include <poll.h>
+#include <pthread.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static void (*prune_images)(const App *);
+static void (*close_images)(void);
+static int (*collect_images)(void), (*image_descriptor)(void);
+static pthread_t main_thread;
+static pthread_mutex_t gate = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t released = PTHREAD_COND_INITIALIZER;
+static int allowed;
+
+/* Registration seams only: image decoding, scenes, textures and rendering are real. */
+void layout_image_measure_host(int (*measure)(const AppImage *, int *, int *)) {
+  assert(measure);
+}
+
+void x11_image_host(int (*capture)(GpuBuilder *, const AppImage *),
+                    void (*prune)(const App *), int (*prepare)(void),
+                    void (*close)(void), int (*descriptor)(void),
+                    int (*collect)(void)) {
+  assert(capture == x11_image_capture && prepare);
+  prune_images = prune;
+  close_images = close;
+  image_descriptor = descriptor;
+  collect_images = collect;
+}
+
+static unsigned char *later(const AppImage *source, int *w, int *h) {
+  (void)source;
+  assert(!pthread_equal(pthread_self(), main_thread));
+  pthread_mutex_lock(&gate);
+  while (!allowed) {
+    pthread_cond_wait(&released, &gate);
+  }
+  pthread_mutex_unlock(&gate);
+  unsigned char *pixels = malloc(4);
+  assert(pixels);
+  memcpy(pixels, (unsigned char[]){0, 255, 0, 255}, 4);
+  *w = *h = 1;
+  return pixels;
+}
+
+static int capture(void *user, GpuBuilder *builder, const AppImage *image) {
+  (void)user;
+  return x11_image_capture(builder, image);
+}
+
+static void pixel(int x, int r, int g, int b) {
+  unsigned char value[4];
+  glReadPixels(x, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, value);
+  assert(value[0] == r && value[1] == g && value[2] == b && value[3] == 255);
+}
+
+static void draw(GpuRenderer *renderer, App *app, int green) {
+  prune_images(app);
+  char error[256];
+  GpuScene *scene =
+      gpu_scene_capture(app, &(GpuCapture){.image = capture}, error, sizeof error);
+  assert(scene);
+  assert(gpu_renderer_draw(renderer, scene, 0, 1) == 1);
+  pixel(8, 255, 128, 0); /* Foreground is present in the very first rendered scene. */
+  pixel(24, 0, green ? 255 : 0, green ? 0 : 255);
+  assert(glGetError() == GL_NO_ERROR);
+  gpu_scene_destroy(scene);
+}
+
+int main(void) {
+  main_thread = pthread_self();
+  EGLDisplay display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+  EGLint major, minor, count;
+  assert(eglInitialize(display, &major, &minor));
+  assert(eglBindAPI(EGL_OPENGL_ES_API));
+  EGLint attributes[] = {EGL_SURFACE_TYPE,
+                         EGL_PBUFFER_BIT,
+                         EGL_RENDERABLE_TYPE,
+                         EGL_OPENGL_ES3_BIT,
+                         EGL_RED_SIZE,
+                         8,
+                         EGL_GREEN_SIZE,
+                         8,
+                         EGL_BLUE_SIZE,
+                         8,
+                         EGL_ALPHA_SIZE,
+                         8,
+                         EGL_NONE};
+  EGLConfig config;
+  assert(eglChooseConfig(display, attributes, &config, 1, &count) && count);
+  EGLint context_attributes[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
+  EGLint surface_attributes[] = {EGL_WIDTH, 32, EGL_HEIGHT, 32, EGL_NONE};
+  EGLContext context =
+      eglCreateContext(display, config, EGL_NO_CONTEXT, context_attributes);
+  EGLSurface surface = eglCreatePbufferSurface(display, config, surface_attributes);
+  assert(eglMakeCurrent(display, surface, surface, context));
+  x11_image_decoder("image/x-later-test", later);
+  static const unsigned char foreground[] = {1, 0, 0, 0, 1, 0, 0, 0, 255, 128, 0, 255};
+  static const unsigned char background_later[] = {1};
+  for (int cycle = 0; cycle < 2; cycle++) {
+    allowed = 0;
+    x11_images_prepare();
+    App *app = calloc(1, sizeof *app);
+    assert(app);
+    app->w = app->h = 32;
+    app->bg = 0x0000ff;
+    app->nimage = app->npaint = 1;
+    app->image[0] = (AppImage){.resource = 0,
+                               .bytes = foreground,
+                               .length = sizeof foreground,
+                               .mime = "image/x-ziran-rgba",
+                               .w = 16,
+                               .h = 32};
+    app->paint[0] = (AppPaint){.kind = PaintImage, .index = 0};
+    char error[256];
+    GpuRenderer *renderer = gpu_renderer_create(NULL, error, sizeof error);
+    assert(renderer);
+    draw(renderer, app, 0);
+    assert(eglSwapBuffers(display, surface));
+    assert(image_descriptor() == -1); /* No startup decode was queued. */
+    app->nimage = app->npaint = 2;
+    app->image[1] = (AppImage){.resource = 1,
+                               .bytes = background_later,
+                               .length = sizeof background_later,
+                               .mime = "image/x-later-test",
+                               .x = 16,
+                               .w = 16,
+                               .h = 32};
+    app->paint[1] = (AppPaint){.kind = PaintImage, .index = 1};
+    draw(renderer, app, 0); /* Must return while the later decoder is gated. */
+    pthread_mutex_lock(&gate);
+    allowed = 1;
+    pthread_cond_signal(&released);
+    pthread_mutex_unlock(&gate);
+    struct pollfd ready = {.fd = image_descriptor(), .events = POLLIN};
+    assert(ready.fd >= 0 && poll(&ready, 1, 5000) == 1);
+    assert(collect_images() == 1);
+    draw(renderer, app, 1);
+    gpu_renderer_destroy(renderer);
+    close_images();
+    free(app);
+  }
+  eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+  eglDestroySurface(display, surface);
+  eglDestroyContext(display, context);
+  eglTerminate(display);
+  puts("PASS first presented artwork; later decoding stays asynchronous; reopen resets "
+       "startup");
+  return 0;
+}

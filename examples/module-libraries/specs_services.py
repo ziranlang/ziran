@@ -150,32 +150,7 @@ for _entry in ('device', 'recovery'):
 CASES.update({'mesh/keys': [("m.publicId('000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f')",
                 '0305c2e8771f9da8bdea86947336b21ff9475fa343831b72edcc36c8e6396a8a'),
                ('is_undefined(m.publicId("5a58"))', True)],
- 'mesh/record': [("metadata = {'account_id': "
-                  "'4a1b3e74813dd07620d955bfd7adc758e3205424bdaf0823b422053b059cefdf', 'app_id': "
-                  "'sdk.notes', 'collection': 'private.notes', 'id': 'one', 'schema': 'notes.v1'}",
-                  None),
-                 ("header = {'account_id': "
-                  "'4a1b3e74813dd07620d955bfd7adc758e3205424bdaf0823b422053b059cefdf', 'app_id': "
-                  "'sdk.notes', 'collection': 'private.notes', 'id': 'one', 'schema': 'notes.v1', "
-                  "'key_id': 'example-key'}",
-                  None),
-                 ('key = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, '
-                  '20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]',
-                  None),
-                 ('nonce = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, '
-                  '20, 21, 22, 23]',
-                  None),
-                 ('m.recordAAD(metadata)',
-                  '{"account_id":"4a1b3e74813dd07620d955bfd7adc758e3205424bdaf0823b422053b059cefdf","app_id":"sdk.notes","collection":"private.notes","id":"one","schema":"notes.v1"}'),
-                 ('encoded = m.sealRecordV1(header, key, nonce, [90, 88, 33])', None),
-                 ('opened = m.openRecordV1(metadata, key, encoded)', None),
-                 ('opened.plaintext[1]', 88),
-                 ('opened.nonce[23]', 23),
-                 ('opened.key_id', 'example-key'),
-                 ('second = m.sealRecordV2(header, key, nonce, [90, 88, 33])', None),
-                 ('decoded = m.openRecordV2(metadata, key, second, 1024)', None),
-                 ('decoded.plaintext[2]', 33),
-                 ('decoded.schema', 'notes.v1')]})
+ })
 
 FIXTURES = {
     "app/links": ["modules/app/links-core.c", "modules/app/links-installed.c", "modules/app/links.types.d.ts", "modules/app/links.ts", "modules/rpc/reply.c", "src/zx/json.c"],

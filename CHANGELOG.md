@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Move Entity record encryption, seed derivation and account backups into waozi/entity; retain portable Mesh wire APIs.
+
 - Read value types directly in native code when the argument is copied into
   a register. Preserve the copy for later uses and respect branch targets.
 

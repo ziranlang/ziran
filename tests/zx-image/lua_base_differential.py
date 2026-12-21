@@ -91,6 +91,75 @@ case("error-level-0", function() error("plain", 0) end)
 case("error-number", function() error(7) end)
 case("pcall-error-nil", function() return pcall(error) end)
 
+-- Protected message handlers preserve values and inspect the failing frames.
+case("xpcall-success-pack", function()
+  local calls = 0
+  local function handler() calls = calls + 1 end
+  local function body() return 1, nil, 3, nil end
+  local ok, a, b, c, d = xpcall(body, handler)
+  return ok, a, b, c, d, calls, select("#", xpcall(body, handler))
+end)
+case("xpcall-empty", function() return xpcall(function() end, function() end) end)
+case("xpcall-extra-arguments", function()
+  return xpcall(function(...) return select("#", ...), ... end,
+                function(e) return e end, 3, nil, 5, nil)
+end)
+case("xpcall-error-identity", function()
+  local token = {}
+  local ok, value = xpcall(function() error(token) end, function(e)
+    collectgarbage("collect")
+    return e
+  end)
+  return ok, value == token
+end)
+case("xpcall-handler-first-result", function()
+  return xpcall(function() error(8) end, function(e) return e + 1, 10 end)
+end)
+case("xpcall-handler-one-result", function()
+  return xpcall(function() error(8, 0) end, function(e) return e + 1, 10 end)
+end)
+case("xpcall-nested-value", function()
+  return xpcall(function()
+    return xpcall(function() error(11, 0) end, function(e) return e * 2 end)
+  end, function(e) return e end)
+end)
+case("xpcall-handler-empty", function()
+  return xpcall(function() error(nil) end, function() end)
+end)
+case("xpcall-handler-failure", function()
+  local calls = 0
+  local ok, value = xpcall(function() error("body", 0) end, function()
+    calls = calls + 1
+    error("handler", 0)
+  end)
+  return ok, value, calls
+end)
+case("xpcall-callable-body", function()
+  local callable = setmetatable({}, {__call = function(_, x) return x + 2 end})
+  return xpcall(callable, function(e) return e end, 5)
+end)
+case("xpcall-invalid-handler", function() local r = xpcall(function() end, 3) return r end)
+case("xpcall-missing-handler", function() local r = xpcall(function() end) return r end)
+case("xpcall-nested", function()
+  return xpcall(function()
+    return xpcall(function() error(11) end, function(e) return e * 2 end)
+  end, function(e) return e end)
+end)
+case("xpcall-before-unwind", function()
+  -- Only the failing frame runs in this environment.
+  local marker = {error = error}
+  local broken = setfenv(function() error("body", 0) end, marker)
+  return xpcall(broken, function(e)
+    local found = false
+    for level = 1, 30 do
+      local ok, env = pcall(getfenv, level)
+      if ok and env == marker then found = true end
+    end
+    collectgarbage("collect")
+    return e .. ":" .. tostring(found)
+  end)
+end)
+
 for _, text in ipairs(out) do
   print(text)
 end

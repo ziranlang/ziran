@@ -57,22 +57,17 @@ On Linux, run `python3 tests/runtime-neutral/lua_removal.py --build-dir build`
 after building `ziran-compile`, `ziran-run`, `zx-core`, `libzx.a`, `zx-modules.so`
 and `zx-data.so` together. The legacy binding test exercises the runner with
 its current providers, so a stale provider fails the ABI check. A C arithmetic
-program verifies that unrelated images link no Lua code and run independently
-after removal of the source and image. The next probe compiles Lua source and
-deletes it. The core and full runners each run the same
-saved ZX01 image outside the build directory, where they cannot load optional
-libraries beside the SDK runners. The check builds a normal native executable
-and a second executable with native entry counts from that image. It deletes
-the image before running either executable. All runs start in an empty directory
-with no tools or SDK on their search paths. The test
-checks linked libraries, dynamic symbols and any available local symbols for
-Lua and LuaJIT APIs and the optional source compiler entry point.
-
-The counting build rejects a missing native body at binding time. The test
-matches the recorded image digest and every function ID against the saved
-image. It requires calls into code compiled from both the Lua program and its
-C99 library. The linked count includes unused functions. The entered count
-includes only functions with at least one recorded call during this probe.
+program verifies that unrelated images link no Lua code. After source deletion,
+the core and full runners each execute that image in an empty directory without
+tools or an SDK on their search paths. The next probe compiles Lua source through
+the compatibility module, deletes the source and repeats those isolated runner
+checks with the saved ZX01 image. The runners are copied outside the build
+directory, where they cannot load optional libraries beside the SDK runners.
+The test checks linked libraries, dynamic symbols and any available local
+symbols for Lua and LuaJIT APIs and the optional source compiler entry point.
+It inspects the current runtime archive and verifies named errors for a missing
+compatibility module and legacy Lua native bindings. This functional boundary
+check requires no per-application LLVM compilation.
 
 The scanner covers all C/header/instruction and web execution sources, native
 and AOT helper/backend roots, Make-expanded core/portable/runner/header lists,
@@ -108,7 +103,7 @@ from a clean name search, a baseline, a build or API registration alone.
 | Interpreter and values | `src/zx/value.c`, `properties.h`, `reflection.h`, `object_ops.h`, `array_methods.h`, `function_members.h`, `symbols.h`, `iterators.h` implement language coercion, prototype lookup and builtin APIs | JavaScript compatibility module and frontend lowering |
 | Instruction metadata/native/AOT | `instructions.def`, `guard_ids.h`, `guarded.h`, `scalar_trace.h`, `trace_batch.h`, `trace_reduce.h`, `trace_llvm.h`, compiler native/LLVM helpers retain language selectors or calls | Neutral typed primitives only; optimization must preserve explicit module calls and effects |
 | Python tracing | Python emits explicit compatibility calls for arithmetic, truth, reductions, append, indexing and binding. Readers reject retired selectors `0..16` and `18..36`; selector `17` remains the iterator hint. Automatic numeric/BigInt representation conversion has been removed from trace execution. | Run `python3 tests/zx-image/python-strings.py` with fresh compiler/core binaries to compare saved core, portable and native execution with CPython, including repeated sites, NaN truth, widening, hooks and list identity. Internal bounded numeric trace steps remain shared; JavaScript trace and iterator policy are still outstanding debt. |
-| Lua model and execution | `lua_removal.py` checks standalone ZX01 and native execution, missing compiler dependencies and rejection of legacy native calls. Full application coverage remains open. | The Lua frontend and ordinary linked Ziran functions own language behavior. Shared operations require an independent contract. |
+| Lua model and execution | `lua_removal.py` checks standalone ZX01 execution on core and full runners, missing compiler dependencies and rejection of legacy native calls. Full application coverage remains open. | The Lua frontend and ordinary linked Ziran functions own language behavior. Shared operations require an independent contract. |
 | Browser | `src/platform/web/runtime.ts`, `semantics.ts`, mapping/property/collection/regexp/promise helpers implement JavaScript API and operator policy | Same compatibility implementation and shared C99 cores as native; browser host provider only for host I/O |
 | Other frontends | Conditional frontend identities in runtime/backend dispatch, imports or value coercion in numeric algorithms | Frontend lowering and explicit adapters for Java, C and every other frontend; no silent exemptions |
 

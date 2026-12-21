@@ -27,3 +27,17 @@ assert-none !! bad argument #1 to 'assert' (value expected)
 error-level-0 !! plain
 error-number !! 7
 pcall-error-nil -> 2 boolean:false nil:nil
+xpcall-success-pack -> 7 boolean:true 1 nil:nil 3 nil:nil 0 5
+xpcall-empty -> 1 boolean:true
+xpcall-extra-arguments -> 6 boolean:true 4 3 nil:nil 5 nil:nil
+xpcall-error-identity -> 2 boolean:false boolean:true
+xpcall-handler-first-result -> 2 boolean:false string:error in error handling
+xpcall-handler-one-result -> 2 boolean:false 9
+xpcall-nested-value -> 3 boolean:true boolean:false 22
+xpcall-handler-empty -> 2 boolean:false nil:nil
+xpcall-handler-failure -> 3 boolean:false string:error in error handling 1
+xpcall-callable-body -> 2 boolean:true 7
+xpcall-invalid-handler !! bad argument #2 to 'xpcall' (function expected, got number)
+xpcall-missing-handler !! bad argument #2 to 'xpcall' (function expected, got no value)
+xpcall-nested -> 3 boolean:true boolean:false string:error in error handling
+xpcall-before-unwind -> 2 boolean:false string:body:true

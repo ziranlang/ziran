@@ -966,7 +966,8 @@ export class Runtime {
       VALUE_BUILTIN.FIBER_RESUME,
       VALUE_BUILTIN.FIBER_YIELD,
       VALUE_BUILTIN.FIBER_STATE,
-      VALUE_BUILTIN.FIBER_CURRENT
+      VALUE_BUILTIN.FIBER_CURRENT,
+      VALUE_BUILTIN.HANDLE_CALL
     ].includes(id);
     if (
       !Number.isInteger(id) ||
@@ -1327,6 +1328,13 @@ export class Runtime {
         }
         // This runner keeps no ZX frames, captures or source
         // records to reflect on.
+        case VALUE_BUILTIN.HANDLE_CALL: {
+          const error = new Error(
+            "HANDLE_CALL requires the shared C engine; this web runner does not include it"
+          );
+          error.name = "SharedEngineRequired";
+          throw error;
+        }
         case VALUE_BUILTIN.FRAME_AT:
         case VALUE_BUILTIN.FUNCTION_INFO:
         case VALUE_BUILTIN.FUNCTION_LINES:
@@ -2020,7 +2028,8 @@ export class Runtime {
           : id === VALUE_BUILTIN.SAME_VALUE ||
               id === VALUE_BUILTIN.PROPERTY_HAS ||
               id === VALUE_BUILTIN.PROPERTY_DELETE ||
-              id === VALUE_BUILTIN.PARENT_SET
+              id === VALUE_BUILTIN.PARENT_SET ||
+              id === VALUE_BUILTIN.HANDLE_CALL
             ? 2
             : [
                   3, 18, 26, 27, 47, 48, 50, 51, 52, 53, 56, 61, 63, 78, 86, 87, 90, 191

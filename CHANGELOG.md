@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Add the neutral HANDLE_CALL operation and Lua `xpcall`. A handler sees the
+  failing frames on native, core and C Wasm hosts; a web runner without the
+  shared C engine stops with `SharedEngineRequired`. Check saved Lua images on
+  the core and full runners without requiring clang.
+
 - Pin `audio 1423093`: Android 9 no longer plays only the first sound of a
   process.
 

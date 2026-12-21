@@ -134,7 +134,8 @@ export const VALUE_BUILTIN = {
   FIBER_RESUME: 264,
   FIBER_YIELD: 265,
   FIBER_STATE: 266,
-  FIBER_CURRENT: 267
+  FIBER_CURRENT: 267,
+  HANDLE_CALL: 268
 } as const;
 
 export const ZX01 = {

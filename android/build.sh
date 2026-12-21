@@ -35,7 +35,23 @@ case "$COMPRESSION" in
 esac
 APP=${1:-examples/two-counters/main.tsx}
 RUNNER=${ZIRAN_ANDROID_RUNNER:-0}
+case "$RUNNER" in
+    0|1) ;;
+    *) echo 'ZIRAN_ANDROID_RUNNER must be 0 or 1' >&2; exit 1 ;;
+esac
+EXECUTION=${ZIRAN_ANDROID_EXECUTION:-aot}
 if [ "$RUNNER" = 1 ]; then
+    EXECUTION=${ZIRAN_ANDROID_EXECUTION:-runner}
+fi
+case "$EXECUTION" in
+    aot|runner) ;;
+    *) echo 'ZIRAN_ANDROID_EXECUTION must be aot or runner' >&2; exit 1 ;;
+esac
+if [ "$RUNNER" = 1 ]; then
+    if [ "$EXECUTION" != runner ]; then
+        echo 'The document runner requires ZIRAN_ANDROID_EXECUTION=runner' >&2
+        exit 1
+    fi
     ZIRAN_ANDROID_PACKAGE=org.ziranlang.runner
     ZIRAN_ANDROID_MANIFEST=android/runner/AndroidManifest.xml
 fi
@@ -44,19 +60,41 @@ PROJECT=$(dirname "$(realpath "$APP")")
 while [ ! -f "$PROJECT/ziran.toml" ] && [ ! -e "$PROJECT/.git" ]; do
     parent=$(dirname "$PROJECT")
     if [ "$parent" = "$PROJECT" ]; then
-        PROJECT=$(dirname "$(realpath "$APP")")
-        break
+        echo "Android build requires an owning ziran.toml or Git repository for $APP" >&2
+        exit 1
     fi
     PROJECT=$parent
 done
 CACHE_HOME=${XDG_CACHE_HOME:-$HOME/.cache}
-case "$CACHE_HOME" in /*) ;; *) CACHE_HOME=$HOME/.cache ;; esac
+case "$CACHE_HOME" in
+    /*) ;;
+    *) echo 'XDG_CACHE_HOME must be an absolute path' >&2; exit 1 ;;
+esac
 project_key=$(printf '%s' "$PROJECT" | sha256sum)
 PROJECT_CACHE=$CACHE_HOME/ziran/projects/${project_key%% *}
-BUILD_BASE=${ZIRAN_ANDROID_BUILD:-$PROJECT_CACHE/build}
-mkdir -p "$BUILD_BASE"
-BUILD_BASE=$(realpath "$BUILD_BASE")
-BUILD=$(mktemp -d "$BUILD_BASE/android-XXXXXXXX")
+# Use one Android target directory inside the owning project's normal build/.
+# Keep its lock outside staging so regeneration cannot replace a held lock.
+prepare_build_directory() {
+    BUILD=$(realpath -m "$PROJECT/build/android")
+    if [ -n "${ZIRAN_ANDROID_BUILD:-}" ] &&
+       [ "$(realpath -m "$ZIRAN_ANDROID_BUILD")" != "$BUILD" ]; then
+        echo "Android builds use $BUILD; remove ZIRAN_ANDROID_BUILD" >&2
+        return 1
+    fi
+    mkdir -p "$PROJECT/build" "$BUILD"
+    exec 7>"$PROJECT/build/.android-build.lock"
+    flock 7 || return 1
+    # A previous ABI selection or failed job must not contribute stale libraries,
+    # symbols or failure sentinels to the next invocation. Other build targets
+    # and the project's final images/APKs remain outside this staging directory.
+    # Play packaging copies Java sources exclusively; regenerate its source
+    # tree while preserving Gradle's normal incremental outputs.
+    for directory in assets libs symbols apk classes dex launcher-res manifest-tree gplay/src; do
+        rm -rf "$BUILD/$directory"
+    done
+    rm -f "$BUILD/app.ll" "$BUILD/units.list" "$BUILD"/module-*.ll "$BUILD"/bindings-*.ll
+}
+prepare_build_directory
 ENTRY=$(basename "$APP")
 ENTRY=${ENTRY%.*}
 APK=${ZIRAN_ANDROID_APK:-$PROJECT/build/$ENTRY.apk}
@@ -160,14 +198,19 @@ case "$image_format" in
 esac
 USES_THREE=0
 make -s "$COMPILER_BUILD/ziran-compile"
-if [ "$RUNNER" = 1 ]; then
-    # The profile selects providers only. All instructions come from the opened image.
+if [ "$EXECUTION" = runner ]; then
+    # Providers are native and cached; app instructions stay in the portable image.
     CFLAGS="$CFLAGS -DZIRAN_ANDROID_RUNNER"
+    if [ "$RUNNER" != 1 ]; then
+        CFLAGS="$CFLAGS -DZIRAN_ANDROID_APP_RUNNER"
+    fi
     APP_SOURCE=src/zx/launch.c
 else
     APP_SOURCE=$BUILD/app.ll
     CFLAGS="$CFLAGS -DZIRAN_NATIVE"
-    "$COMPILER_BUILD/ziran-compile" emit-native "$IMAGE" --functions-only -o "$BUILD/app.ll"
+    "$COMPILER_BUILD/ziran-compile" emit-native "$IMAGE" --functions-only --units -o "$BUILD"
+fi
+if [ "$RUNNER" != 1 ]; then
     cp "$IMAGE" "$BUILD/assets/app.zx"
 fi
 if [ -n "${ZIRAN_ANDROID_RECEIPT:-}" ]; then
@@ -247,7 +290,8 @@ LDFLAGS="${LDFLAGS:-} -lEGL -lGLESv3"
 ACTIVITY=com.ziran.app.ZxActivity
 if [ "$RUNNER" = 1 ]; then
     ACTIVITY=com.ziran.app.RunnerActivity
-else
+fi
+if [ "$EXECUTION" = aot ]; then
     SOURCES="$SOURCES src/zx/compiled.c"
 fi
 # Development only. A pinned guest starts in the portable executor in either
@@ -272,7 +316,7 @@ if [ -n "$GUEST_LLVM" ] || [ "$GUEST_PROFILE" != 0 ]; then
     fi
 fi
 MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/ZxManifest.xml}
-if [ "$RUNNER" != 1 ] && grep -q '^; ZIRAN_UI_3D$' "$BUILD/app.ll"; then
+if [ "$RUNNER" != 1 ] && grep -q '^#define ZIRAN_APP_UI_3D 1$' "$BUILD/services.h"; then
     USES_THREE=1
     SOURCES="$SOURCES modules/three/renderer.c modules/three/surface.c modules/three/png.c modules/three/android.c"
     LDFLAGS="$LDFLAGS -lEGL -lGLESv3"
@@ -305,7 +349,7 @@ esac
 # Other hosts leave scalar data unavailable instead of linking an unused store.
 SQLITE_SOURCE=
 NEEDS_SQLITE=0
-if [ "$RUNNER" = 1 ] || grep -q '^; ZIRAN_SCALAR_DATA$' "$BUILD/app.ll"; then
+if [ "$RUNNER" = 1 ] || grep -q '^#define ZIRAN_APP_SCALAR_DATA 1$' "$BUILD/services.h"; then
     NEEDS_SQLITE=1
     SOURCES="$SOURCES src/platform/posix/data.c"
 else
@@ -498,18 +542,14 @@ compile_source() {
     if [ -n "$GLUE" ] && [ "$source" = "$GLUE" ]; then
         set -- "$@" -include "$BUILD/android-exports.h"
     fi
-    # Very large generated functions can take minutes in the ARM ThinLTO
-    # optimizer. Development builds can compile just this unit directly.
-    if [ "$source" = "$BUILD/app.ll" ] && [ "${ZIRAN_ANDROID_DEBUG_APP:-0}" = 1 ]; then
-        set -- "$@" -O0 -fno-lto
-    fi
     object_count=$((object_count + 1))
     objects="$objects $object_count.o"
-    if [ "$source" = "$BUILD/app.ll" ]; then
+    case "$source" in "$BUILD/"*.ll)
         start_object "$ZIRAN_ROOT" "$out/$object_count.o" "$source" \
             "$TOOLCHAIN/$cc" $LTO_FLAGS -Wno-override-module "$@"
         return
-    fi
+        ;;
+    esac
     start_object "$root" "$out/$object_count.o" "${source#"$root"/}" \
         "$TOOLCHAIN/$cc" $CFLAGS -ffile-compilation-dir=. \
         "-ffile-prefix-map=$ZIRAN_ROOT=." "-ffile-prefix-map=$PROJECT=/ziran-android-project" \
@@ -588,7 +628,7 @@ build_abi() (
             size_flags="$size_flags -Wl,-mllvm,-enable-machine-outliner=never"
         fi
         # Sharing heap checks shrinks ARM64 code but costs space with Thumb-2.
-        if [ "$abi" = arm64-v8a ] && [ "$RUNNER" != 1 ]; then
+        if [ "$abi" = arm64-v8a ] && [ "$EXECUTION" = aot ]; then
             compile_flags=-DZIRAN_COMPACT_NATIVE
         fi
         # ARMv7 supports Thumb-2 throughout the Android ABI. Keep the ISA
@@ -648,7 +688,14 @@ build_abi() (
         echo >&3
         job=$((job + 1))
     done
-    for source in "$APP_SOURCE" $SOURCES; do
+    if [ "$EXECUTION" = runner ]; then
+        compile_source "$APP_SOURCE" "$@"
+    else
+        while IFS= read -r unit; do
+            compile_source "$BUILD/$unit" "$@"
+        done <"$BUILD/units.list"
+    fi
+    for source in $SOURCES; do
         compile_source "$source" "$@"
     done
     while IFS= read -r source; do
@@ -670,7 +717,7 @@ build_abi() (
     (
         cd "$out"
         "$TOOLCHAIN/$cc" $LTO_FLAGS $size_flags $LDFLAGS -shared -Wl,-soname,libziran.so \
-            -Wl,--build-id=sha1,--gc-sections,--exclude-libs,ALL,--thinlto-jobs="$abi_jobs" \
+            -Wl,--build-id=sha1,--gc-sections,--exclude-libs,ALL,--threads="$abi_jobs",--thinlto-jobs="$abi_jobs" \
             -Wl,--thinlto-cache-dir="$lto_cache" \
             -Wl,--thinlto-cache-policy=cache_size_bytes=512m:prune_after=168h \
             -Wl,--version-script="$BUILD/android-exports.map" \
@@ -733,7 +780,6 @@ done
 if [ "$EDITION" = gplay ]; then
     package=$(sh android/gplay.sh "$BUILD" "$SDK" "$MANIFEST" "$RES" \
         "$TARGET_SDK" "$VERSION_CODE" "$VERSION_NAME" "$SIGNING" "$OUTPUT" "${ZIRAN_ANDROID_PACKAGE:-}" "$BUNDLE")
-    rm -rf "$BUILD"
     echo "built $OUTPUT"
     install_apk "$package"
     exit 0
@@ -829,7 +875,6 @@ fi
 
 if [ "$SIGNING" = unsigned ]; then
     cp "$BUILD/ziran-aligned.apk" "$APK"
-    rm -rf "$BUILD"
     echo "built unsigned $APK"
     exit 0
 fi
@@ -849,7 +894,6 @@ fi
     --out "$APK" "$BUILD/ziran-aligned.apk"
 
 "$BT/apksigner" verify "$APK"
-rm -rf "$BUILD"
 echo "built $APK"
 
 install_apk "${ZIRAN_ANDROID_PACKAGE:-org.ziranlang.app}"

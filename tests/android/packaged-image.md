@@ -2,13 +2,16 @@
 
 Run `make -j1 build/libzx.a build/ziran-compile`, then
 `python3 tests/android/packaged-image.py` through `desktop_run` in the canonical
-Ziran checkout. This builds a small generated LLVM fixture and links the actual
-host loading helper, native binder and runtime. It does not build an APK.
-The asset-manager double unmaps its buffer at close, before binding and running
-the fixture, to detect accidental borrowing beyond the eager load.
+Ziran checkout. This builds a small portable fixture and links the actual
+host loading helper and runtime. It does not emit app LLVM or build an APK.
+The asset-manager double unmaps its buffer at close, before running the fixture,
+to detect accidental borrowing beyond the eager load.
+Use `--execution aot` for the explicit compiler-landing correctness gate, which
+emits LLVM and checks real native binding and interpreter execution.
 Pass `--ndk /path/to/android-ndk` to also compile the complete host into API 21
-ARM64 and ARMv7 objects with timing disabled, timing enabled, and runner mode.
-The object-symbol checks confirm no clock/log calls remain when disabled.
+ARM64 and ARMv7 objects in AOT, timed AOT, bundled-app runner and document-runner
+modes. Symbol checks confirm only AOT calls native binding, both packaged modes
+load assets, and no clock/log calls remain when disabled.
 
 `AAsset_getBuffer` borrows Android's asset storage until `AAsset_close`.
 Android may itself allocate/decompress compressed assets; this change removes
@@ -23,7 +26,8 @@ the borrowed asset is closed then, before native binding. No asset or Java
 manager reference needs to survive to runtime disposal with this eager path.
 
 For device measurements, set `ZIRAN_ANDROID_STARTUP_TIMING=1` when running
-`android/build.sh` on a packaged app. The Android host emits five
+`android/build.sh` with `ZIRAN_ANDROID_EXECUTION=aot` on a packaged app.
+The Android host emits five
 `ZXStartup` info log records: `asset_buffer`, `image_validate_decode`,
 `native_bind`, `host_prepare`, and `initialize`, each with `phase_ms` and
 `total_ms` from the start of native runtime initialization. Disabled builds

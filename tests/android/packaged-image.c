@@ -50,6 +50,7 @@ static void AAsset_close(AAsset *asset) {
   asset->closed = 1;
 }
 
+#ifndef ZIRAN_ANDROID_RUNNER
 static void bind_checked(ZxRuntime *r) {
   assert(manager.asset.closed);
   for (uint32_t i = 0; i < r->program.function_count; ++i) {
@@ -60,6 +61,7 @@ static void bind_checked(ZxRuntime *r) {
 }
 
 #define zx_native_bind bind_checked
+#endif
 #define STARTUP_MARK(phase) ((void)0)
 #include "packaged-image-helper.h"
 #undef zx_native_bind
@@ -102,7 +104,11 @@ int main(int argc, char **argv) {
       return 0;
     }
     load_packaged_image(&r, &manager);
+#ifdef ZIRAN_ANDROID_RUNNER
+    assert(!bound && manager.asset.closed);
+#else
     assert(bound == repeat + 1 && manager.asset.closed);
+#endif
     if (!strcmp(manager.mode, "resource")) {
       assert(r.program.resource_count == 1);
       assert(!strcmp(r.program.resources[0].mime, "application/octet-stream"));
@@ -123,7 +129,11 @@ int main(int argc, char **argv) {
     zx_dispose(&r);
     zx_dispose(&r);
   }
+#ifdef ZIRAN_ANDROID_RUNNER
+  puts("PASS packaged runner: unmapped asset, portable execution, repeated disposal");
+#else
   puts("PASS packaged image: unmapped asset, real native binding, AOT/interpreter, "
        "repeated disposal");
+#endif
   return 0;
 }

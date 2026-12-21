@@ -56,6 +56,10 @@ Run it as described in [the headless check](../../headless/README.md).
 `headless-build-host.json` records the separate SSH-host proof, including failed
 host prerequisites. Its current failure means display-free execution remains
 unverified; historical desktop dependency checks do not supersede it.
+The replacement link/runtime audit is `tests/headless/trace.py`, which retains
+`headless-trace.json` with parsed glibc loader evidence in the granted slot.
+Temporary loader logs are deleted after hashing and auditing.
+It is prepared, not yet verified; see the headless README for prerequisites.
 
 `android.py` installs a development APK and measures repeated fresh process
 launches with warm filesystem caches. Resolve the endpoint and physical serial
@@ -76,7 +80,10 @@ python3 tests/benchmarks/platform-runners/android.py \
 ```
 
 Build the development APK with `ZIRAN_ANDROID_FRAME_TIMING=1` and
-`ZIRAN_ANDROID_STARTUP_TIMING=1`. The collector verifies both the image inside
+`ZIRAN_ANDROID_STARTUP_TIMING=1` and explicit `ZIRAN_ANDROID_EXECUTION=aot`.
+Functional device checks use bundled runner execution instead; see
+[Android execution modes](../../../android/performance.md).
+The collector verifies both the image inside
 the APK and the installed APK's digest. It retains raw `am start -W`, native
 startup phases, `ZX_FRAME` logcat and `gfxinfo framestats` output for each launch. Native frame cost is render-thread wall time through
 EGL present submission. It excludes app/layout work, render queue wait and

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Focused packaged-host check. Build libzx.a and ziran-compile first; no APK."""
+"""Packaged portable-host check; --execution aot is the explicit AOT binding gate."""
 from pathlib import Path
 import argparse
 import os
@@ -22,6 +22,8 @@ def run(*args, success=True):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--ndk', type=Path, help='Also compile the complete host with this NDK')
+    parser.add_argument('--execution', choices=('runner', 'aot'), default='runner',
+                        help='App execution mode; AOT explicitly checks LLVM bindings')
     args = parser.parse_args()
     host = (ROOT / 'src/platform/android/zx_host.c').read_text()
     helper = re.search(r'static void load_packaged_image\(.*?\n}', host, re.S).group()
@@ -35,11 +37,16 @@ def main():
         image, ir, obj, consumer = (work / name for name in
                                    ('probe.zx', 'probe.ll', 'probe.o', 'consumer'))
         run('build/ziran-compile', 'build', source, '-o', image)
-        run('build/ziran-compile', 'emit-native', image, '-o', ir)
-        run(os.environ.get('CLANG', 'clang'), '-c', '-O1', ir, '-o', obj)
+        native_inputs = []
+        defines = ['-DZIRAN_ANDROID_RUNNER', '-DZIRAN_ANDROID_APP_RUNNER']
+        if args.execution == 'aot':
+            run('build/ziran-compile', 'emit-native', image, '-o', ir)
+            run(os.environ.get('CLANG', 'clang'), '-c', '-O1', ir, '-o', obj)
+            native_inputs = ['src/zx/compiled.c', obj]
+            defines = ['-DZIRAN_NATIVE']
         run(os.environ.get('CC', 'cc'), '-std=gnu11', '-O1', '-Isrc', '-Isrc/zx',
-            '-I' + str(work), 'tests/android/packaged-image.c', 'src/zx/compiled.c',
-            'src/zx/context.c', obj, 'build/libzx.a', '-lm', '-o', consumer)
+            '-I' + str(work), *defines, 'tests/android/packaged-image.c',
+            'src/zx/context.c', *native_inputs, 'build/libzx.a', '-lm', '-o', consumer)
         print(run(consumer, image, 'valid').stdout.strip())
         for mode in ('missing', 'short', 'large', 'null'):
             result = run(consumer, image, mode, success=False)
@@ -51,11 +58,12 @@ def main():
         texts = struct.unpack_from('<I', data, 16)[0]
         at = 20
         for _ in range(texts):
-            length = struct.unpack_from('<I', data, at)[0]
-            at += 4 + ((length * 2 + 3) & ~3)
+            tagged = struct.unpack_from('<I', data, at)[0]
+            size = (tagged >> 1) * (2 if tagged & 1 else 1)
+            at += 4 + ((size + 3) & ~3)
         assert struct.unpack_from('<I', data, at)[0] == 0
-        mime = 'application/octet-stream'.encode('utf-16le')
-        text = struct.pack('<I', len(mime) // 2) + mime
+        mime = b'application/octet-stream'
+        text = struct.pack('<I', len(mime) << 1) + mime
         text += bytes((-len(text)) % 4)
         blob = struct.pack('<II', 1, 5) + b'asset' + bytes(3)
         resource = struct.pack('<III', 1, texts, 0)
@@ -94,6 +102,7 @@ def main():
                 for mode, defines in (
                         ('packaged', ['-DZIRAN_NATIVE']),
                         ('timed', ['-DZIRAN_NATIVE', '-DZIRAN_ANDROID_STARTUP_TIMING=1']),
+                        ('app-runner', ['-DZIRAN_ANDROID_RUNNER', '-DZIRAN_ANDROID_APP_RUNNER']),
                         ('runner', ['-DZIRAN_ANDROID_RUNNER', '-DZIRAN_ANDROID_STARTUP_TIMING=1'])):
                     native = work / (target + '-' + mode + '.o')
                     run(tools / (target + '-clang'), '-std=gnu11', '-O1',
@@ -102,7 +111,9 @@ def main():
                     symbols = run(tools / 'llvm-nm', '-u', native).stdout
                     assert ('__android_log_print' in symbols) == (mode == 'timed')
                     assert ('clock_gettime' in symbols) == (mode == 'timed')
-            print('PASS NDK API 21 ARM64/ARMv7: packaged, timed, runner objects; timing absent when disabled')
+                    assert ('zx_native_bind' in symbols) == (mode in ('packaged', 'timed'))
+                    assert ('AAsset_getBuffer' in symbols) == (mode != 'runner')
+            print('PASS NDK API 21 ARM64/ARMv7: packaged, timed, app/document runner objects')
 
 
 if __name__ == '__main__':

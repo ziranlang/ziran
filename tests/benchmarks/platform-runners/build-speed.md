@@ -1,9 +1,47 @@
 # Diary native build speed
 
-The target is a standard optimized Diary Android build for `armeabi-v7a` and
-`arm64-v8a` in about 4–5 minutes after an app-only code change, with a large cold
-build reduction. Full Diary before/after results are pending the shared host
-window. The focused checks below do not establish the 10× target.
+The standard full-optimization Diary Android build now measures **13.9–15.5×
+faster after real app-only changes** in a source-stable ABBA comparison on
+21 December 2026. Both `armeabi-v7a` and `arm64-v8a`, `-Os`, ThinLTO, the real
+app package and the exact corresponding portable image remain enabled.
+`ZIRAN_ANDROID_DEBUG_APP=0` was explicit in every AOT arm.
+
+| Matched input | Original pipeline | Bounded module pipeline | Ratio |
+| --- | ---: | ---: | ---: |
+| Base Diary image, first module-cache population | 325.050 s | 69.168 s | 4.70× |
+| App-only edit 1, A1 then B1 | 373.783 s | 24.150 s | 15.48× |
+| App-only edit 2, B2 then A2 | 347.537 s | 24.951 s | 13.93× |
+
+The first module build compiled 542 of 543 objects per ABI. Edit 1 reused
+541/543 and edit 2 reused 540/543. Their LLVM inventories retain respectively
+375/377 and 374/377 byte-identical units; changes are confined to the app body,
+its bindings and the image table. The base image's maximum function/block
+sizes fell from 111,722/91,247 LLVM lines to 1,130/924 across the entire emitted
+manifest. App-edit process RSS peaks fell from about 1.41 GiB to 0.47–0.51 GiB.
+
+These are warm installed dependency-profile measurements. The first module arm
+populated new native object keys; existing unrelated native and ThinLTO entries
+were retained. **No fully empty dependency-cache result is claimed.** The
+historical 46-minute run below is not used in these ratios. Generator, cache,
+scheduler and linker changes are measured together, not attributed separately.
+
+Each APK was freshly produced. Its packaged image was checked byte-for-byte
+against the corresponding input, and both ELF ABI machines were checked. Host
+execution and real NDK link fixtures passed; device behavior is a separate
+platform-lane gate. These captures do not establish release or installation.
+The separate portable functional runner took 33.430 s with cold relevant native
+objects; it is not part of the AOT speedup claim.
+
+Raw timing, source/input identities, cache inventories, output, CPU and memory
+samples remain in `build-speed.jsonl`. The machine summary is in
+`build-speed-reference.json`, with the complete module digest comparison in
+`diary-native-units.json`. Android app sources were restored immediately after
+producing each distinct Boolean-equivalent edit image.
+
+A full Linux Diary control exposed an older pinned `device-secret` provider
+calling retired JSON functions. That failed capture is retained as
+`diary-linux-aot-control`; it is not a successful build or Linux speed result.
+The owning dependency pin must be corrected before a matched Linux Diary pair.
 
 ## Reference
 
@@ -29,10 +67,11 @@ OpenSSL ABI profiles both waited in `locks_lock_inode_wait` while the global
 archive/build lock was held for 0.3 seconds. That check diagnoses contention;
 its elapsed time is not an app build measurement.
 
-## Matched current-source comparison
+## Measurement recipe and preserved control
 
-The coordinated Diary update will generate one full-featured canonical image
-from current sources and freeze its digest. Use those exact bytes for committed
+The captures freeze the full-featured canonical Diary image
+`9e0e549455f7b2d5d596fad3271be5634612803cce85aef1db5b031f21c2f52d`.
+Use those exact bytes for
 pipeline and draft builds, with full optimization and both ABIs. Record the
 committed pipeline's original serial settings separately from its default job
 settings. Measure cold builds and a real app-only edit; distinguish an unchanged
@@ -48,6 +87,7 @@ env ZIRAN_ANDROID_MANIFEST=../waozi/diary/android/AndroidManifest.xml \
     ZIRAN_ANDROID_PACKAGE=xyz.waozi.diary ZIRAN_ANDROID_VERSION_CODE=10 \
     ZIRAN_ANDROID_APK=../waozi/diary/build/diary.apk \
     ZIRAN_ANDROID_SIGNING=debug ZIRAN_ANDROID_EDITION=standard \
+    ZIRAN_ANDROID_EXECUTION=aot \
     ZIRAN_ANDROID_OPTIMIZATION=-Os \
     ZIRAN_ANDROID_ABIS='armeabi-v7a arm64-v8a' \
     android/build.sh build ../waozi/diary/build/diary.zx
@@ -55,10 +95,26 @@ env ZIRAN_ANDROID_MANIFEST=../waozi/diary/android/AndroidManifest.xml \
 
 The SDK stages Diary's launcher icon without extra wrapper assets. Preserve the
 existing signing key. Hand the exact APK path, digest and raw build journal to
-the platform lane for its certificate comparison and data-preserving update;
-stop on an identity mismatch. This measurement lane does not install it. An
+the platform lane. Measurement APKs built from reversible source states are
+not installation candidates; the platform lane must build committed sources
+and compare certificates before a data-preserving update. This measurement lane does not install it. An
 actual exclusive slot grant is still required before generating the image,
 reversing owned hunks or starting any build.
+
+The owner's single-build-folder rule applies to every measured arm. Android
+staging uses the owning project's stable `build/android` directory under its
+project lock; immutable object, dependency and ThinLTO caches remain in the
+existing project cache. Keep this directory correction in both the control and
+candidate rather than recreating the retired per-invocation cache build trees.
+Verify staging reuse, stale ABI cleanup and preservation of final app artifacts
+with `tests/android/build-directory.py` before the first application arm.
+
+Measure the same Diary image with explicit `ZIRAN_ANDROID_EXECUTION=runner` as
+a separate functional-test APK arm. Preserve the real app identity, signer,
+version, assets and both ABIs. Record native-object and dependency cache states
+and verify that no app LLVM was emitted. This comparison measures test build
+latency; it does not replace the full-optimization AOT 10× objective or its
+same-mode control and app-edit measurements.
 
 Keep compiler, runtime, NDK and app inputs fixed when comparing scheduler/cache
 changes. A generator or dependency-build implementation comparison must identify
@@ -122,6 +178,9 @@ image; an existing APK's presence is insufficient.
 
 ## Focused checks
 
+The entries below retain the development sequence and its intermediate failures.
+The completed Diary comparison at the top supersedes pending timing statements.
+
 - `tests/android/object-cache.py`: real NDK ARMv7 and ARM64 ThinLTO cache reuse,
   flag/header/ABI/compiler invalidation, independent fresh-codegen comparisons,
   remapped dependency headers, preserved runtime strings/unmapped debug paths,
@@ -154,22 +213,22 @@ module-unit suite above in 17.827 seconds, with a sampled aggregate process RSS
 peak of 231,882,752 bytes and largest child RSS of 126,360 KiB. The intentional
 invalid-LLVM diagnostic verifies that compilation failures preserve the previous
 output. This is a synthetic correctness run, not an application speedup result.
-Normal Android and Linux callers stay unchanged pending the separate full Diary
-module-unit arm. The matched cold, warm and app-only-change measurements also
-cover Entity and desktop Linux in the coordinated integration window.
+The initial fixture landing kept Android and Linux callers unchanged pending the
+Diary module-unit arm. Both production callers now use module units. Diary
+Android measurements are complete above; Linux Diary timing remains blocked by
+its dependency pin, and no Entity timing result is claimed here.
 
-A separate production-emitter counterexample confirms the typed path remains
-unbounded: 2,305 typed operations emit a 4,627-line function and a 4,614-line
+An earlier production-emitter counterexample exposed an unbounded typed path: 2,305 typed operations emit a 4,627-line function and a 4,614-line
 block; 10,005 operations emit a 20,027-line function and a 20,014-line block.
 The reference JSON retains both structural samples and their command receipt.
 This does not establish build cost: the fixture's repeated moves may optimize
-away. It establishes that the current managed splitter cannot prove a bound
-for all generated functions. Typed-preserving splitting is still pending.
+away. It showed that the initial managed splitter did not bound every generated
+function. The bounded typed emitter subsequently passed the integrated gates.
 
 A full-ThinLTO backend check exposed an additional invalidation source: every
 dependency imported constants from the single image-wide binding module. An
 app constant edit preserved dependency bitcode but recreated all three backend
-entries (cold/edit/unchanged: 3/3/0). The unapplied per-module binding candidate
+entries (cold/edit/unchanged: 3/3/0). The subsequently integrated per-module binding candidate
 passes optimized execution and backend reuse checks: Linux creates 5/2/0 new
 entries and each Android ABI creates 6/3/0. NDK llvm-nm identifies the unchanged
 dependency backend only in the cold link. More binding units, plus Android's
@@ -186,16 +245,15 @@ direct-call fixture passed optimized execution and both NDK links while emitting
 an 8,528-line helper and an 8,449-line block. The generator extension must budget
 actual emitted size, including arguments/prologues, and bound dispatcher code.
 
-The scalar leaf fast path is a third independent unbounded emitter: 10,005
+The original scalar leaf fast path was a third independent unbounded emitter: 10,005
 operations produce a 10,024-line scalar function with a 9,999-line leaf block,
 even with managed splitting present. The source-stable structural-only receipt
-is recorded in the reference JSON and raw journal. Oversized scalar leaves need
-bounded unboxed lowering while the existing small-leaf fast path stays intact.
+is recorded in the reference JSON and raw journal. Bounded unboxed lowering now handles oversized scalar leaves while preserving
+the small-leaf fast path.
 
-The full Diary function/block-size, behavior and timing gates remain pending
-the new canonical image and shared build slot. Keep full optimization and ThinLTO;
-remove the large-function development optimization bypass only after those
-production gates pass.
+The completed Diary structural and build timing gates are recorded above, with
+full optimization and ThinLTO and the large-function bypass removed. Device
+behavior remains a separate platform-lane gate.
 
 The compact-dispatch and portable-stream candidate passed its scalar and managed
 optimized execution/link checks with stable inputs. Completed dense ARMv7-only
@@ -210,4 +268,5 @@ Avoid choosing tiny regions solely to satisfy an arbitrary structural assertion.
 A combined binding/bounded-generator fixture command passed all execution and
 backend assertions, but its capture rejected timing because compiler HEAD
 advanced during the run. The new 4,096-argument cross-unit case was added after
-that run and remains pending the final integrated generator check.
+that run and passed the final integrated generator check (desktop receipt
+`30d71db357e4162f18c9b42f479e0505685f`).

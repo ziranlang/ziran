@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Keep floating controls above Android text fields during typing and use the
+  same rounded window boundaries for drawing and touch.
+- Batch repeated numeric table scans through verified calls and branches,
+  preserving early exits, bounds and live function bindings.
+
 - Move Entity record encryption, seed derivation and account backups into waozi/entity; retain portable Mesh wire APIs.
 
 - Read value types directly in native code when the argument is copied into

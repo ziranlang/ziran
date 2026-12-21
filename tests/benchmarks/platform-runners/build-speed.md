@@ -43,6 +43,12 @@ calling retired JSON functions. That failed capture is retained as
 `diary-linux-aot-control`; it is not a successful build or Linux speed result.
 The owning dependency pin must be corrected before a matched Linux Diary pair.
 
+The final normal Android caller built successfully, reused all 543 objects per
+ABI and packaged the exact base image with both ELF machines. Its timing
+capture (`diary-aot-normal-caller-final`, receipt
+`2f25a81a665663d4acdb6ffe3af042573ccf`) was rejected because unrelated SDK
+sources changed during the run; it contributes no speedup measurement.
+
 ## Reference
 
 [build-speed-reference.json](build-speed-reference.json) retains the original

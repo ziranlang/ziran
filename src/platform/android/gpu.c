@@ -25,6 +25,7 @@ static struct {
   EGLSurface idle, surface;
   GpuRenderer *renderer;
   int ages, width, height;
+  int presented_width, presented_height;
   PFNEGLSWAPBUFFERSWITHDAMAGEKHRPROC swap_damage;
   PFNEGLSETDAMAGEREGIONKHRPROC set_damage;
 } gpu = {.life = PTHREAD_MUTEX_INITIALIZER, .lock = PTHREAD_MUTEX_INITIALIZER};
@@ -36,6 +37,9 @@ static _Noreturn void fail(const char *message) {
 }
 
 static void release_window(int lost) {
+  pthread_mutex_lock(&gpu.lock);
+  gpu.presented_width = gpu.presented_height = 0;
+  pthread_mutex_unlock(&gpu.lock);
   if (gpu.surface != EGL_NO_SURFACE) {
     if (lost) {
       eglMakeCurrent(gpu.display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
@@ -202,6 +206,12 @@ static int present(int force) {
           ? gpu.swap_damage(gpu.display, gpu.surface,
                             (const EGLint[]){rect[0], rect[1], rect[2], rect[3]}, 1)
           : eglSwapBuffers(gpu.display, gpu.surface);
+  if (shown) {
+    pthread_mutex_lock(&gpu.lock);
+    gpu.presented_width = width;
+    gpu.presented_height = height;
+    pthread_mutex_unlock(&gpu.lock);
+  }
   if (!shown) {
     if (eglGetError() != EGL_CONTEXT_LOST) {
       fail("cannot present the GLES3 surface");
@@ -294,6 +304,14 @@ void android_gpu_submit(GpuScene *scene) {
     fail("render executor rejected a frame");
   }
   pthread_mutex_unlock(&gpu.life);
+}
+
+int android_gpu_presented(int width, int height) {
+  pthread_mutex_lock(&gpu.lock);
+  int ready = width > 0 && height > 0 && gpu.presented_width == width &&
+              gpu.presented_height == height;
+  pthread_mutex_unlock(&gpu.lock);
+  return ready;
 }
 
 void android_gpu_stop(void) {

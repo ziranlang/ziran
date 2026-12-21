@@ -3069,6 +3069,14 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeGpuSurface(JNIEnv *en
   android_gpu_surface(env, surface);
 }
 
+/* Read-only presentation state; callable by the UI thread during launch. */
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeGpuPresented(
+    JNIEnv *env, jobject self, jint width, jint height) {
+  (void)env;
+  (void)self;
+  return android_gpu_presented(width, height) ? JNI_TRUE : JNI_FALSE;
+}
+
 JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeGpuCapture(JNIEnv *env,
                                                                       jobject self,
                                                                       jint width,

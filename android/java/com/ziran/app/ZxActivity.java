@@ -121,6 +121,7 @@ public class ZxActivity extends ResultActivity {
     private native void runtimeGuestMemoryPressure();
     private native void nativeGpuSurface(android.view.Surface surface);
     private native int nativeGpuCapture(int width, int height);
+    private native boolean nativeGpuPresented(int width, int height);
     private Bitmap gpuBitmap;
     private final Canvas gpuCanvas = new Canvas();
     public Bitmap gpuTarget(int width, int height) {
@@ -536,6 +537,8 @@ public class ZxActivity extends ResultActivity {
             return insets;
         });
         setContentView(root);
+        configureSystemBars();
+        root.requestApplyInsets();
         try {
             nativeStart();
             started = true;
@@ -2329,6 +2332,25 @@ public class ZxActivity extends ResultActivity {
         private final android.view.SurfaceView gpuSurface =
             new android.view.SurfaceView(ZxActivity.this);
         private volatile int gpuWidth, gpuHeight;
+        private final View launchCover = new View(ZxActivity.this);
+        private boolean awaitingPresentation = true;
+        private final Runnable reveal = new Runnable() {
+            @Override
+            public void run() {
+                if (!attached || !awaitingPresentation)
+                    return;
+                if (nativeGpuPresented(getWidth(), getHeight())) {
+                    awaitingPresentation = false;
+                    removeView(launchCover);
+                    android.util.Log.i("ZXStartup",
+                        "first presented viewport " + getWidth() + "x" + getHeight()
+                            + " density "
+                            + getResources().getDisplayMetrics().density);
+                } else {
+                    postOnAnimation(this);
+                }
+            }
+        };
         final RuntimeFrames frames = new RuntimeFrames();
 
         final class RuntimeFrames implements Choreographer.FrameCallback {
@@ -2396,11 +2418,21 @@ public class ZxActivity extends ResultActivity {
                 pending = delayed = false;
                 if (!visible)
                     return;
+                int width = gpuWidth, height = gpuHeight;
+                if (width <= 0 || height <= 0) {
+                    schedule(0);
+                    return;
+                }
+                // Use one measured, inset size for both layout and GPU capture,
+                // even when this callback races a UI-thread resize delivery.
+                float density = getResources().getDisplayMetrics().density;
+                runtimeViewport(SceneViewport.extent(width, density),
+                    SceneViewport.extent(height, density));
                 int change = advanceFrame(frameTimeNanos / 1_000_000.0);
                 boolean capture = dirty || change != 0;
                 boolean layout = sync || (change != 0 && change != FRAME_PIXELS);
                 dirty = sync = false;
-                int background = capture ? nativeGpuCapture(gpuWidth, gpuHeight) : -1;
+                int background = capture ? nativeGpuCapture(width, height) : -1;
                 if (capture)
                     unchanged = 0;
                 else if (unchanged < Integer.MAX_VALUE)
@@ -2459,6 +2491,12 @@ public class ZxActivity extends ResultActivity {
             gpuSurface.getHolder().addCallback(this);
             gpuSurface.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             addView(gpuSurface);
+            android.content.res.TypedArray launch =
+                obtainStyledAttributes(new int[] {android.R.attr.windowBackground});
+            launchCover.setBackground(launch.getDrawable(0));
+            launch.recycle();
+            launchCover.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            addView(launchCover);
         }
 
         @Override
@@ -2467,18 +2505,22 @@ public class ZxActivity extends ResultActivity {
             gpuWidth = right - left;
             gpuHeight = bottom - top;
             gpuSurface.layout(0, 0, gpuWidth, gpuHeight);
+            launchCover.layout(0, 0, gpuWidth, gpuHeight);
         }
 
         @Override
         protected void onAttachedToWindow() {
             super.onAttachedToWindow();
             attached = true;
+            if (awaitingPresentation)
+                postOnAnimation(reveal);
             updateVisibility();
         }
 
         @Override
         protected void onDetachedFromWindow() {
             attached = false;
+            removeCallbacks(reveal);
             updateVisibility();
             super.onDetachedFromWindow();
         }

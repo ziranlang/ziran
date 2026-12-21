@@ -37,12 +37,11 @@
     Each ring shows the percentage passed. Green means passed, red means failing and
     gray means untested. TypeScript counts syntax, API entries and conformance files.
     A successful type check alone leaves runtime APIs untested. React Native and
-    React DOM check public names against C99 exports. A matching name alone says nothing
-    about runtime behavior.
+    React DOM check public names against C99 exports. Missing exports fail. Exposed names and declarations without behavior checks stay untested.
   </p>
   <p>
     The <a href="/coverage/javascript">JavaScript report</a> counts all Test262
-    files plus ESNext and DOM APIs. Files outside the adapter stay untested. Open a case to compare the SameValue assertion counts from ZX, native and
+    files plus ECMA-262, ESNext and DOM APIs. Files outside the adapter stay untested. Open a case to compare the SameValue assertion counts from ZX, native and
     portable web. The inventory counts a file as passing only when all three agree with
     the reference. Files without a usable reference remain unresolved even if all three
     backends completed the assertions. Unsampled files remain untested. The
@@ -105,7 +104,7 @@
     the
     <a href="https://www.iana.org/assignments/media-types/text/tab-separated-values"
       >IANA TSV registration</a
-    >. The shared CSV module parses and writes these profiles directly.
+    >. Grammar rules and media type parameters count separately from fixture comparisons.
   </p>
   <p>
     <a href="/coverage/gnumeric">Gnumeric XML</a>, <a href="/coverage/ods">ODS</a> and
@@ -113,7 +112,7 @@
     inventory links to the Gnumeric v10 schema, OpenDocument 1.2 clauses or ECMA-376
     fifth edition. A ZX client imports independently authored files. Separate readers
     inspect XML and package entries exported from new documents. Each property counts
-    once per direction. XLSX export remains untested.
+    once per direction. Named schema declarations count separately. XLSX export remains untested.
   </p>
   <p>
     The <a href="/coverage/marked">Marked suite</a> compares the C, TypeScript and Lua

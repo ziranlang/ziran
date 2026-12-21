@@ -73,6 +73,31 @@ def main():
         assert after['allocated_bytes'] >= after['bytes']
         assert after['names_sha256'] != start['caches_before'][0]['names_sha256']
         assert not finish['caches_after'][1]['exists']
+        # A tracked journal is an intentional write by the collector itself.
+        # Exclude only that file, while still rejecting actual source edits.
+        repository = Path(directory) / 'repository'
+        repository.mkdir()
+        tracked = repository / 'source.txt'
+        tracked.write_text('original')
+        tracked_journal = repository / 'measurements.jsonl'
+        tracked_journal.write_text('')
+        subprocess.run(['git', 'init', '-q', '--initial-branch=master', str(repository)], check=True)
+        subprocess.run(['git', '-C', str(repository), 'add', '.'], check=True)
+        subprocess.run(['git', '-C', str(repository), '-c', 'user.name=Waozi',
+                        '-c', 'user.email=waozi@proton.me', 'commit', '-qm', 'Fixture'], check=True)
+        command = [sys.executable, str(ROOT / 'tests/benchmarks/platform-runners/build-speed.py'),
+                   '--label', 'tracked-journal-test', '--output', str(tracked_journal),
+                   '--source', str(repository), '--', sys.executable, '-c', 'pass']
+        result = subprocess.run(command, capture_output=True, text=True)
+        assert result.returncode == 0, 'collector journal writes must not invalidate stable sources'
+        finish = json.loads(tracked_journal.read_text().splitlines()[-1])
+        assert finish['sources_stable'] and finish['measurement_valid']
+        assert finish['sources_after'][0]['excluded_journal'] == 'measurements.jsonl'
+        command[-1] = 'import pathlib; pathlib.Path(' + repr(str(tracked)) + ').write_text("changed")'
+        result = subprocess.run(command, capture_output=True, text=True)
+        assert result.returncode == 1, 'real tracked source drift must still be rejected'
+        finish = json.loads(tracked_journal.read_text().splitlines()[-1])
+        assert not finish['sources_stable'] and not finish['measurement_valid']
     print('PASS build measurement: streamed output, real allocation, elapsed time, child status, '
           'source-drift and stale-output rejection, real cache snapshots')
 

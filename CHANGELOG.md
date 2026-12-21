@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Exclude the build collector's own tracked journal from its source fingerprint
+  while continuing to reject real source drift and stale build outputs.
+
 - Expose native Android text fields to system autofill, apply credentials through portable input events, and commit only on an explicit successful form submission.
 
 - Compute the scalar math functions with ziran/math's portable libm on every

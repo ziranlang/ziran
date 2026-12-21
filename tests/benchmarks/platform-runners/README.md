@@ -53,6 +53,9 @@ optimality claim is established by these results.
 
 `headless.json` records the most recent headless gate, including build failures.
 Run it as described in [the headless check](../../headless/README.md).
+`headless-build-host.json` records the separate SSH-host proof, including failed
+host prerequisites. Its current failure means display-free execution remains
+unverified; historical desktop dependency checks do not supersede it.
 
 `android.py` installs a development APK and measures repeated fresh process
 launches with warm filesystem caches. Resolve the endpoint and physical serial

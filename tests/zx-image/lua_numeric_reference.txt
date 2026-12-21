@@ -1,0 +1,20 @@
+numeric	-0.5
+dynamic	-0.5
+effectful	6
+nested	4
+nested	6
+nested	9
+nested	12
+nested	16
+nested	20
+special	-0	0	nan	-inf	-0	-0	0	0
+mutable	7	-6
+assigned-loop	10
+assigned-loop	10
+captured-loop	11
+captured-loop	11
+metamethod	add	neg
+order	8	ab
+module-ops	1	8	12	-7
+coerced-loop	3
+coerced-loop	6

@@ -852,6 +852,7 @@ typedef struct {
   int cursor, w, h;
   unsigned long background;
   char *title;
+  int resize;
 } WindowState;
 
 static void apply_window(const WindowState *state) {
@@ -877,7 +878,7 @@ static void apply_window(const WindowState *state) {
   if (state->title) {
     set_title(state->title);
   }
-  if (state->w != x11.w || state->h != x11.h) {
+  if (state->resize && (state->w != x11.w || state->h != x11.h)) {
     if (embed_parent == None) {
       XResizeWindow(x11.d, x11.win, (unsigned)state->w, (unsigned)state->h);
     }
@@ -1079,7 +1080,7 @@ static void open_display(void *payload) {
                     XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&pid, 1);
   }
   XMapWindow(x11.d, x11.win);
-  WindowState state = {a->cursor, a->w, a->h, a->bg, (char *)a->title};
+  WindowState state = {a->cursor, a->w, a->h, a->bg, (char *)a->title, 1};
   apply_window(&state);
   XSync(x11.d, False);
   snprintf(request->display, sizeof request->display, "%s", DisplayString(x11.d));
@@ -1182,11 +1183,14 @@ int platform_apply(const App *a) {
     free(app.title);
     app.title = kept;
   }
+  /* Metadata can wait in the X thread queue while the owner resizes the
+     window. Only an explicit size change may overwrite its newer geometry. */
+  int resize = a->w != app.w || a->h != app.h;
   app.cursor = a->cursor;
   app.w = a->w;
   app.h = a->h;
   app.background = a->bg;
-  *state = (WindowState){a->cursor, a->w, a->h, a->bg, title};
+  *state = (WindowState){a->cursor, a->w, a->h, a->bg, title, resize};
   post(update_window, state);
   return 0;
 }

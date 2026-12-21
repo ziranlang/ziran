@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Preserve the user's Linux window size when queued cursor, title or background
+  updates arrive after a resize, preventing repeated resize jumps in Studio.
+
 - Update the desktop module so break reminders can read idle time. Pin the
   editor fix for blank paragraphs and Windows line endings across UI modules.
 

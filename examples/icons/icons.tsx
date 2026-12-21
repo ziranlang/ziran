@@ -1,8 +1,8 @@
-import { Icon } from "ziran/icons/icon";
-import { icons } from "ziran/icons/catalog";
+import { Icon } from "../../modules/icons/icon";
+import { icons } from "../../modules/icons/catalog";
 
-export default (
-  <window title="Ziran icons" w={640} h={720}>
+export function Screen() {
+  return (
     <main padding={16}>
       <h1>Icons</h1>
       {icons.map((item) => (
@@ -14,5 +14,11 @@ export default (
         </div>
       ))}
     </main>
+  );
+}
+
+export default (
+  <window title="Ziran icons" w={640} h={720}>
+    <Screen />
   </window>
 );

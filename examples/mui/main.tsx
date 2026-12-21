@@ -52,8 +52,8 @@ const brand = createTheme({
   typography: { h4: { size: 32, weight: 500 } }
 })!;
 
-export default (
-  <window title="Material UI" w={960} h={800} bg="#fafafa">
+export function Screen() {
+  return (
     <main
       id="mui-showcase"
       style={branded.value ? brand.style : ""}
@@ -495,5 +495,11 @@ export default (
         </Dialog>
       </section>
     </main>
+  );
+}
+
+export default (
+  <window title="Material UI" w={960} h={800} bg="#fafafa">
+    <Screen />
   </window>
 );

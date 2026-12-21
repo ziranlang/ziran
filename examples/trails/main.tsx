@@ -113,7 +113,7 @@ function Landscape(props: { index: number }) {
   );
 }
 
-function Guide() {
+export function Guide() {
   const [index, select] = useState(0);
   const [saved, update] = useState([false, false, false]);
   const [settings, showSettings] = useState(false);

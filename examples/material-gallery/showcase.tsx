@@ -1,3 +1,4 @@
+import "./showcase.css";
 import { useState } from "ziran/react";
 import {
   Alert,

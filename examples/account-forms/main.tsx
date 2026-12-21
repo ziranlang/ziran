@@ -51,8 +51,8 @@ function submit() {
   }
 }
 
-export default (
-  <window title="Account forms cookbook" w={1000} h={820} bg="#edf1f4">
+export function Screen() {
+  return (
     <main className={dark.value ? "mui mui-dark account-demo" : "mui account-demo"}>
       <nav className="demo-nav" aria-label="Cookbook screens">
         <div className="demo-links">
@@ -438,5 +438,11 @@ export default (
         </p>
       </div>
     </main>
+  );
+}
+
+export default (
+  <window title="Account forms cookbook" w={1000} h={820} bg="#edf1f4">
+    <Screen />
   </window>
 );

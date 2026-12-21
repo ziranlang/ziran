@@ -734,27 +734,6 @@
     "example": true
   },
   {
-    "module": "mesh/backup",
-    "source": "mesh/backup.ts",
-    "package": "ziran/mesh",
-    "entry": "backup",
-    "example": true
-  },
-  {
-    "module": "mesh/backup-operation",
-    "source": "mesh/backup-operation.ts",
-    "package": "ziran/mesh",
-    "entry": "backup-operation",
-    "example": true
-  },
-  {
-    "module": "mesh/backup-online",
-    "source": "mesh/backup-online.ts",
-    "package": "ziran/mesh",
-    "entry": "backup-online",
-    "example": true
-  },
-  {
     "module": "mesh/blob",
     "source": "mesh/blob.ts",
     "package": "ziran/mesh",
@@ -773,13 +752,6 @@
     "source": "mesh/device.ts",
     "package": "ziran/mesh",
     "entry": "device",
-    "example": true
-  },
-  {
-    "module": "mesh/entity",
-    "source": "mesh/entity.ts",
-    "package": "ziran/mesh",
-    "entry": "entity",
     "example": true
   },
   {
@@ -832,20 +804,6 @@
     "example": true
   },
   {
-    "module": "mesh/passphrase",
-    "source": "mesh/passphrase.ts",
-    "package": "ziran/mesh",
-    "entry": "passphrase",
-    "example": true
-  },
-  {
-    "module": "mesh/record",
-    "source": "mesh/record.ts",
-    "package": "ziran/mesh",
-    "entry": "record",
-    "example": true
-  },
-  {
     "module": "mesh/records",
     "source": "mesh/records.ts",
     "package": "ziran/mesh",
@@ -885,13 +843,6 @@
     "source": "mesh/rewards-http.ts",
     "package": "ziran/mesh",
     "entry": "rewards-http",
-    "example": true
-  },
-  {
-    "module": "mesh/seed",
-    "source": "mesh/seed.ts",
-    "package": "ziran/mesh",
-    "entry": "seed",
     "example": true
   },
   {

@@ -148,12 +148,7 @@ CASES = {
         ('m.wholeJson("{}")', True),
         ('m.wholeJson("{} trailing")', False),
     ],
-    'mesh/passphrase': [
-        ('m.validPasswordText("SDK example passphrase")', True),
-        ('m.validPasswordText("")', False),
-        ('m.newBackupPassword("SDK example passphrase 42")', True),
-        ('m.newBackupPassword("short")', False),
-    ],
+
     'mesh/release': [
         ('m.versionValid("1.2.3")', True),
         ('m.versionValid("bad version")', False),
@@ -165,12 +160,7 @@ CASES = {
         ('m.rewardNameValid("daily")', True),
         ('m.rewardNameValid("bad/name")', False),
     ],
-    'mesh/entity': [
-        ('m.entityKindValid("notes")', True),
-        ('m.entityKindValid("bad/name")', False),
-        ('m.entityRecordCollection("notes")', 'private.entity.v1.notes'),
-        ('m.entityRecordKind("private.entity.v1.notes")', 'notes'),
-    ],
+
     'mesh/social': [
         ('m.normalizeFriendTarget(" @SDK_Notes ")', '@sdk_notes'),
         ('m.normalizeFriendTarget("SDK_Notes")', '@sdk_notes'),
@@ -179,12 +169,7 @@ CASES = {
         ('m.eventUrl("https://ziran-lang.org")', 'wss://ziran-lang.org/api/v1/sync/ws'),
         ('m.eventUrl("http://localhost:8080")', 'ws://localhost:8080/api/v1/sync/ws'),
     ],
-    'mesh/backup-operation': [
-        ('operation = m.failedBackup("Password must contain a digit")', None),
-        ('operation.poll().state', 'error'),
-        ('operation.poll().error', 'Password must contain a digit'),
-        ('operation.cancel().state', 'error'),
-    ],
+
     'mesh/storage': [
         ('settings = m.clearSessionSettings()', None),
         ('settings.sync_auth_token', ''),
@@ -256,16 +241,7 @@ for _key in ('http/text', 'server/server'):
 
 # Public deterministic byte vectors; expected HKDF/SHA-256 values use
 # independent RFC 5869 / SHA-256 calculations, never private key material.
-CASES.update({'mesh/backup': [('keys = m.recoveryKeys([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, '
-                  '16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, '
-                  '36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, '
-                  '56, 57, 58, 59, 60, 61, 62, 63])',
-                  None),
-                 ('keys.seal[0]', 0),
-                 ('keys.seal[31]', 31),
-                 ('keys.proof', '15e98ebd125513272b06a7c72113579f2f3536a709a8e633617480129e408032'),
-                 ('keys.verifier',
-                  '4fab5d8e679d36a9bfccce1df2ef9e1bd6ef5cd3f7c47f49f2a84b7e9f34dd6f')],
+CASES.update({
  'mesh/events': [('m.eventUrl("https://ziran-lang.org")', 'wss://ziran-lang.org/api/v1/sync/ws'),
                  ('event = m.parseRemoteEvent(\'{"type": "sync_changed", "user_id_hash": '
                   '"00c890ef20309f03a932e6120d5a8d2a1508adbf9a39a8c00629b16a9415f07f", '
@@ -274,18 +250,7 @@ CASES.update({'mesh/backup': [('keys = m.recoveryKeys([0, 1, 2, 3, 4, 5, 6, 7, 8
                   None),
                  ('event.kind', 'changed'),
                  ('event.serverVersion', 7)],
- 'mesh/seed': [('seed = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, '
-                '21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]',
-                None),
-               ('deriveEntityMasterKey = m.deriveEntityMasterKey(seed)', None),
-               ('deriveEntityMasterKey[0]', 22),
-               ('deriveEntityMasterKey[31]', 171),
-               ('deriveAppKey = m.deriveAppKey(seed, "sdk.notes", "records")', None),
-               ('deriveAppKey[0]', 124),
-               ('deriveAppKey[31]', 74),
-               ('deriveDeviceSeed = m.deriveDeviceSeed(seed, "sdk-device")', None),
-               ('deriveDeviceSeed[0]', 47),
-               ('deriveDeviceSeed[31]', 246)],
+
  'mesh/session': [('m.acceptLogin(401, "{}", 100).state', 'error'),
                   ('m.acceptLogin(401, "{}", 100).code', 7),
                   ('m.acceptLogin(200, "{}", 100).code', 3)],

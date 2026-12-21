@@ -20,7 +20,7 @@ address. Reading it snapshots the two words. Operations on the result can
 read those words directly. Calls, returns and addressable storage keep their
 existing representations.
 
-The [shared compiler](../../../src/compiler/zx03.c) can then discard an object
+The [shared compiler](../../../src/compiler/codegen/zx01.c) can then discard an object
 when its fields have already been evaluated and the result has no reader.
 A first prototype kept every allocation whose register number appeared on
 any control-flow edge in the function. That rule retained objects in loops

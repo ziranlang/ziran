@@ -1,10 +1,8 @@
 # GUI application benchmarks
 
-Per-application performance of real Ziran apps on the Linux native renderer
-compared against the same apps built from a fixed baseline toolchain and
-against their own web builds in headless Chromium. The suite answers "is the
-renderer getting faster" with full applications — layout, text, input and
-animation under scripted interaction — instead of synthetic kernels.
+The suite runs the same apps on the Linux native renderer and in headless
+Chromium. It measures layout, text, input and animation under scripted
+interaction. An optional paired run compares two ZX01 toolchains.
 
 ## Applications
 
@@ -16,9 +14,7 @@ script to run.
 
 ## What is measured
 
-For each app, the current tree (`current`) and a pinned baseline toolchain
-(`baseline`, commit d78951a817b7edc2060c60016397f9f3c6de4970 extracted under
-`build/gui/baseline`):
+Each native run measures the following quantities.
 
 - cold start to first frame — launch to the first visible content change;
 - frame cadence during the scripted phases (p50/p90/p99 of intervals between
@@ -57,9 +53,9 @@ start, latency and CPU, and read frame cadence per leg on its own terms.
 From the repository root, through the managed project command service, one
 heavy run at a time under the shared benchmark lock:
 
-    flock /tmp/zx04-perf.aI5Mzl3l/bench.lock \
+    flock "${lock:?set the shared benchmark lock path}" \
       python3 tests/benchmarks/gui/run.py --sessions 8 \
-      --variants current,baseline,web --output build/gui/report.json
+      --variants current,web --output build/gui/report.json
 
 Quick self-check with one native counter session and two measured web visits
 
@@ -69,9 +65,13 @@ The suite exits nonzero when any requested build or session failed, so
 scripted runs surface partial captures instead of reporting success; the
 report JSON always carries the failing steps with their compiler output.
 
-Everything is interleaved so thermal or background drift hits both variants
-alike: per app the harness alternates current/baseline session pairs, all
-pinned to the shared benchmark CPU (`taskset -c 31`). Each session gets a
+For an explicit comparison, select `--variants current,baseline,web` and
+pass `--baseline-root` with the path to a clean ZX01 SDK with Git history.
+The report records its revision. Each compiler must produce a ZX01 image
+before the harness packages it. The default run uses the current SDK alone.
+
+The harness alternates native sessions between paired toolchains and pins
+all sessions to the shared benchmark CPU (`taskset -c 31`). Each session gets a
 private Xvfb display and a throwaway HOME, with the desktop session
 variables cleared, so no run touches the real desktop or another session's
 state. App logs land in `build/gui/work/logs/`. Project-folder apps (Diary,
@@ -98,5 +98,5 @@ execution mode of the other ZX suites and of `ziran run`.
 - `web.mjs` — the Chromium leg, invoked by `run.py` per app.
 
 Results are recorded per commit under `tests/benchmarks/suites/` and published to
-ziran-lang.org/benchmarks, where each app shows current against baseline and
+ziran-lang.org/benchmarks, where each app shows the available native measurements and
 the web build.

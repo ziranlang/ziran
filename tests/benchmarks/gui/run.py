@@ -1,6 +1,6 @@
 """GUI application benchmarks on the Linux native renderer and the web build.
 
-Per app the suite measures, for the current tree and a fixed baseline toolchain:
+Per app the suite measures, for the current tree and an optional ZX01 baseline:
 
 - cold start to first frame (launch to the first visible content change);
 - steady frame cadence (p50/p90/p99 of intervals between visible content
@@ -22,7 +22,7 @@ checkout's build/ scratch; nothing inside an application repository is written.
 
 Usage (from the repository root, through the managed project command service):
 
-  flock /tmp/zx04-perf.aI5Mzl3l/bench.lock python3 -B \
+  flock "${lock:?set the shared benchmark lock path}" python3 -B \
     tests/benchmarks/gui/run.py --sessions 8 --output build/gui/report.json
 
   python3 -B tests/benchmarks/gui/run.py --check          # one native session and two web visits
@@ -42,20 +42,8 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
-BASELINE_ROOT = os.path.join(ROOT, "build", "gui", "baseline")
 SCRATCH = os.path.join(ROOT, "build", "gui")
-LOCK = "/tmp/zx04-perf.aI5Mzl3l/bench.lock"
 
-
-def _baseline_commit():
-    try:
-        return subprocess.check_output(
-            ["git", "-C", ROOT, "rev-parse", "d78951a81"], text=True).strip()
-    except subprocess.CalledProcessError:
-        return "d78951a81"
-
-
-BASELINE_COMMIT = _baseline_commit()
 
 sys.path.insert(0, HERE)
 from session import MEASURED_CPU, Session, Xvfb  # noqa: E402
@@ -120,17 +108,11 @@ def package_native(app, variant, chain, image, work):
     return record
 
 
-def toolchain(variant):
+def toolchain(variant, root):
     """The UI host binary and the build wrapper for a variant. Builds and
     packages go through the wrapper, which is untimed; sessions launch the
     packaged copy of the host directly so no launch rebuild check can leak
     into a timed run."""
-    if variant == "current":
-        root = ROOT
-    elif variant == "baseline":
-        root = BASELINE_ROOT
-    else:
-        raise ValueError(variant)
     host = os.path.join(root, "build", "ziran-ui")
     ziran = os.path.join(root, "ziran")
     if not os.path.exists(host):
@@ -141,14 +123,13 @@ def toolchain(variant):
     return {"host": host, "ziran": ziran, "root": root, "host_sha256": digest}
 
 
-def build_native(app, variant, work):
+def build_native(app, variant, work, chain):
     """Build one app's zx image with the variant's compiler.
 
     Single-file sources build with -o into the harness scratch; project
     folders refuse -o and write each entry into their own ignored build/
     folder, so the harness reads build/<app id>.zx from there.
     """
-    chain = toolchain(variant)
     source = os.path.normpath(os.path.join(ROOT, app["source"]))
     cwd = os.path.normpath(os.path.join(ROOT, app["cwd"]))
     started = time.monotonic()
@@ -179,6 +160,10 @@ def build_native(app, variant, work):
                            "seconds": round(time.monotonic() - started, 3),
                            "reason": reason(result)})
             return record
+    with open(image, "rb") as stream:
+        if stream.read(4) != b"ZX01":
+            record.update(returncode=1, reason="Compiler did not produce a ZX01 image")
+            return record
     record.update({
         "image": image,
         "seconds": round(time.monotonic() - started, 3),
@@ -196,7 +181,7 @@ def build_native(app, variant, work):
 
 def build_web(app, work):
     started = time.monotonic()
-    chain = toolchain("current")
+    chain = toolchain("current", ROOT)
     source = os.path.normpath(os.path.join(ROOT, app["source"]))
     cwd = os.path.normpath(os.path.join(ROOT, app["cwd"]))
     if app["source"] == ".":
@@ -610,7 +595,6 @@ def _latency(session, input_t):
 # ---------------------------------------------------------------- session --
 
 def run_native_session(app, variant, launch, work, seq):
-    chain = toolchain(variant)
     log_path = os.path.join(work, "logs", f"{app['id']}-{variant}-{seq}.log")
     display_index = Xvfb.free_index()
     session = Session(app, variant,
@@ -733,8 +717,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apps", default="", help="comma-separated app ids")
     parser.add_argument("--sessions", type=int, default=8)
-    parser.add_argument("--variants", default="current,baseline",
+    parser.add_argument("--variants", default="current,web",
                         help="comma-separated: current,baseline,web")
+    parser.add_argument("--baseline-root", help="explicit ZX01 comparison SDK with Git provenance")
     parser.add_argument("--output", default=os.path.join(SCRATCH, "report.json"))
     parser.add_argument("--check", action="store_true",
                         help="one quick counter session, no baseline, no files")
@@ -755,6 +740,20 @@ def main():
         parser.error("unknown GUI variants: " + ", ".join(sorted(unknown)))
     if args.check:
         apps = apps[:1]
+    if ("baseline" in variants) != bool(args.baseline_root):
+        parser.error("select the baseline variant and --baseline-root together")
+    chains = {}
+    if "baseline" in variants:
+        base = os.path.realpath(args.baseline_root)
+        if base == os.path.realpath(ROOT) or not os.path.isdir(os.path.join(base, ".git")):
+            parser.error("--baseline-root must identify a distinct SDK with Git provenance")
+        baseline_commit = subprocess.check_output(
+            ["git", "-C", base, "rev-parse", "--verify", "HEAD"], text=True).strip()
+        if subprocess.check_output(["git", "-C", base, "status", "--porcelain"]):
+            parser.error("the comparison SDK must have a clean working tree")
+        chains["baseline"] = toolchain("baseline", base)
+    if "current" in variants:
+        chains["current"] = toolchain("current", ROOT)
 
     work = os.path.join(SCRATCH, "work")
     os.makedirs(os.path.join(work, "images"), exist_ok=True)
@@ -771,23 +770,25 @@ def main():
             "kernel": platform.release(),
         },
         "measured_cpu": MEASURED_CPU,
-        "baseline": {"commit": BASELINE_COMMIT},
         "current": {"commit": git("rev-parse", "HEAD")},
         "builds": {},
         "apps": {},
         "failures": [],
     }
 
+    if "baseline" in variants:
+        report["baseline"] = {"commit": baseline_commit}
+
     # Build everything first; a failed build records a failure and no timing.
     for app in apps:
         entry = {}
         if "current" in variants or args.check:
-            entry["current"] = build_native(app, "current", work)
+            entry["current"] = build_native(app, "current", work, chains["current"])
             if entry["current"].get("reason"):
                 report["failures"].append(
                     {"app": app["id"], "step": f"build current", "reason": entry["current"]["reason"]})
         if "baseline" in variants:
-            entry["baseline"] = build_native(app, "baseline", work)
+            entry["baseline"] = build_native(app, "baseline", work, chains["baseline"])
             if entry["baseline"].get("reason"):
                 report["failures"].append(
                     {"app": app["id"], "step": "build baseline", "reason": entry["baseline"]["reason"]})
@@ -800,10 +801,8 @@ def main():
 
     # Timed sessions under the shared lock, alternating variants per pair.
     report["hosts"] = {}
-    for variant in ("current", "baseline"):
-        if variant in variants:
-            chain = toolchain(variant)
-            report["hosts"][variant] = {"path": chain["host"], "sha256": chain["host_sha256"]}
+    for variant, chain in chains.items():
+        report["hosts"][variant] = {"path": chain["host"], "sha256": chain["host_sha256"]}
     timed = []
     for app in apps:
         app_entry = {"native": {}, "failures": []}
@@ -812,7 +811,7 @@ def main():
                          builds.get(v, {}).get("returncode") == 0 and
                          builds[v].get("image") and builds[v].get("launch")]
         seq = 0
-        pairs = 1 if args.check else max(1, args.sessions // 2)
+        pairs = 1 if args.check else max(1, args.sessions // max(1, len(pair_variants)))
         for pair in range(pairs):
             order = pair_variants if pair % 2 == 0 else list(reversed(pair_variants))
             for variant in order:

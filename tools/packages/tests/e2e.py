@@ -345,8 +345,11 @@ def check_image_headers(directory):
     try:
         write_text(path, json.dumps(staged))
         zxpm("verify", "--staged", directory, "--ziran", ZIRAN)
-        for invalid in (b"ZX03" + data[4:], data[:4] + (3).to_bytes(4, "little") + data[8:],
-                        data[:-1], data[:12] + (1).to_bytes(4, "little") + data[16:], data[:4]):
+        invalid_headers = [b"ZX03" + data[4:], data[:4] + (3).to_bytes(4, "little") + data[8:],
+                           data[:-1], data[:4]]
+        invalid_headers.extend(data[:12] + features.to_bytes(4, "little") + data[16:]
+                               for features in (*range(7), 8, 15, 0xffffffff))
+        for invalid in invalid_headers:
             with open(image, "wb") as handle:
                 handle.write(invalid)
             staged["entries"]["array"]["sha256"] = hashlib.sha256(invalid).hexdigest()

@@ -251,7 +251,7 @@ def check_image_header(package, path):
     magic, revision, stored, flags = struct.unpack("<4sIII", header)
     if (magic != pkg_manifest.IMAGE_FORMAT.encode("ascii")
             or revision not in pkg_manifest.IMAGE_REVISIONS
-            or stored != size or flags != 0):
+            or stored != size or flags != pkg_manifest.IMAGE_FEATURES):
         raise CommandError("%s: invalid %s image header in %s" % (
             package["name"], pkg_manifest.IMAGE_FORMAT, os.path.basename(path)))
 

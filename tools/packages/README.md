@@ -39,7 +39,7 @@ Each module repository root carries a `zx-package.json`:
   `service.json` are host files, never entries.
 - Every public image must use ZX01. The optional `imageFormat` field accepts
   only `"ZX01"` and requires at least one public entry. Build, publish, update
-  and verify check the magic, version, file length and reserved header word
+  and verify check the magic, version, file length and required feature word
   even when the field is absent.
 - `dependencies` are peer packages: `"latest"`, a pinned full commit, or a
   pinned build (`<commit>+<toolchain>`), which selects one immutable build

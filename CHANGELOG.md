@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Use the shared compact block and exact-text ZX01 contract in the compiler,
+  runtime and browser reader. Check metadata boundaries across all consumers
+  and reject obsolete feature masks. Bound inspector value storage for
+  byte-sized block parameters.
+
 - Present the current ZX01 format, app sizes and decoding behavior in the
   public comparison and print editions, without superseded design studies.
 - Keep the Android keyboard connected when Enter or Backspace splits or joins

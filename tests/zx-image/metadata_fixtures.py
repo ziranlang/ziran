@@ -1,0 +1,1 @@
+../../spec/zx-spec/tests/metadata_fixtures.py

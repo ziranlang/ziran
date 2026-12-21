@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Compute the scalar math functions with ziran/math's portable libm on every
+  target. The web runner's Math dispatch table is deleted; its reader runs
+  the same numeric core as native, and the runtime-policy ledger drops from
+  633 to 599 observations.
+
 - Record cache state and build-specific CPU and memory measurements for native
   builds. Retain generator checks and the historical Diary image rejection
   separately from matched application build timings.

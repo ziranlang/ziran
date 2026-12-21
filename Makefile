@@ -66,7 +66,7 @@ ZX_HEADERS += modules/crypto/sha256.h modules/json/host.h
 ZX_HEADERS += src/zx/mapping.h src/platform/image.h src/platform/image_file.h
 ZX_HEADERS += src/platform/posix/linux.h src/platform/posix/linux_syscalls.h src/platform/posix/tk.h src/platform/window.h src/zx/host_bindings.h
 ZX_HEADERS += src/zx/string_methods.h src/zx/string_case.h modules/text/case.h modules/text/unicode_lower.h modules/text/unicode_upper.h
-ZX_HEADERS += modules/math/random.h modules/math/scalar.h modules/math/decimal.h modules/math/bigint.h modules/math/digits.h modules/text/pattern.h modules/time/gregorian.h modules/time/zone.h modules/bytes/ieee754.h modules/json/lex.h
+ZX_HEADERS += modules/math/random.h modules/math/scalar.h modules/math/libm.h modules/math/decimal.h modules/math/bigint.h modules/math/digits.h modules/text/pattern.h modules/time/gregorian.h modules/time/zone.h modules/bytes/ieee754.h modules/json/lex.h
 ZX_HEADERS += src/zx/small_heap.h src/zx/packed_leaf.h
 ZX_HEADERS += src/zx/wire.h src/zx/descriptors.h src/zx/ssa.h src/zx/capabilities.h
 ZX_HEADERS += src/zx/signatures.h src/zx/intrinsics01.h src/zx/builtin_ids.h
@@ -383,4 +383,5 @@ $(BUILD_DIR)/zx-reader.wasm: tools/web/reader.c src/zx/load.c src/zx/value.c src
 	@mkdir -p $(@D)
 	EMCC_CORES=1 $(EMCC) -Oz -Isrc -ffunction-sections -fdata-sections --no-entry \
 		-sSTANDALONE_WASM -sALLOW_MEMORY_GROWTH -sFILESYSTEM=0 \
-		-sEXPORTED_FUNCTIONS=_malloc,_read_graph $(filter %.c,$^) -o $@
+		-sEXPORTED_FUNCTIONS=_malloc,_read_graph,_zx_numeric_shape,_zx_numeric_start,_zx_numeric_apply \
+		$(filter %.c,$^) -o $@

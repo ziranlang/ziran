@@ -3,11 +3,15 @@ package com.ziran.app;
 import static org.junit.Assert.*;
 import static org.robolectric.util.ReflectionHelpers.*;
 
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.text.Layout;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
+import android.view.View;
 import android.view.View.MeasureSpec;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
@@ -40,6 +44,152 @@ public class LongEditorTest {
     private Host host;
     private EditText editor;
     private InputConnection ime;
+
+    private String[] overlays(String text, String transform, String... surfaces) {
+        String[] in = Arrays.copyOf(
+            field("diary-entry-text", text, 0, 0, 0, 0, 180), 41 + surfaces.length);
+        in[40] = transform;
+        in[7] = "4800"; // Content-sized editor; its parent owns viewport scrolling.
+        System.arraycopy(surfaces, 0, in, 41, surfaces.length);
+        return in;
+    }
+
+    private void overlayFrame(String[] in, int revision) {
+        callInstanceMethod(host, "applyEditor", ClassParameter.from(String[].class, in),
+            ClassParameter.from(int.class, revision));
+        layout();
+    }
+
+    private static final String PANEL =
+        "40,40,120,100,30,30,30,30,30,30,30,30,1,0,0,0,1,0";
+
+    private int delivered;
+    private void sceneReceiver() {
+        delivered = 0;
+        View scene = new View(host);
+        scene.setBackgroundColor(Color.GREEN);
+        scene.setOnTouchListener((v, event) -> {
+            delivered++;
+            return true;
+        });
+        host.box.addView(scene, 0, new FrameLayout.LayoutParams(-1, -1));
+        overlayFrame(overlays(PASTE, ""), revision());
+        editor.setBackgroundColor(Color.RED);
+        editor.scrollTo(0, 0);
+        assertEquals(Color.RED, pixel(210, 90));
+    }
+
+    private int pixel(int x, int y) {
+        Bitmap image = Bitmap.createBitmap(390, 400, Bitmap.Config.ARGB_8888);
+        try {
+            host.box.draw(new Canvas(image));
+            return image.getPixel(x, y);
+        } finally {
+            image.recycle();
+        }
+    }
+
+    private int inkUnderPanel() {
+        Bitmap image = Bitmap.createBitmap(390, 400, Bitmap.Config.ARGB_8888);
+        try {
+            host.box.draw(new Canvas(image));
+            int count = 0;
+            for (int y = 65; y < 115; y++) {
+                for (int x = 75; x < 125; x++) {
+                    int color = image.getPixel(x, y);
+                    if (color != Color.RED && color != Color.GREEN)
+                        count++;
+                }
+            }
+            return count;
+        } finally {
+            image.recycle();
+        }
+    }
+
+    @Test
+    public void newlyTypedGlyphsStayUnderPlayer() {
+        sceneReceiver();
+        assertTrue(ime.setSelection(0, editor.length()));
+        assertTrue(ime.commitText("WWWWWWWWWWWWWWWWWWWWWWWWWWWW\n".repeat(8), 1));
+        layout();
+        assertTrue("real newly typed glyphs must be drawn", inkUnderPanel() > 0);
+        String text = editor.getText().toString();
+        overlayFrame(overlays(text, "", PANEL), revision());
+        assertEquals(0, inkUnderPanel());
+        assertTrue(ime.commitText("x", 1));
+        assertEquals(0, inkUnderPanel());
+        assertEquals(text + "x", editor.getText().toString());
+    }
+
+    private void tap(int x, int y) {
+        for (int action : new int[] {MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+            MotionEvent e = MotionEvent.obtain(100, 120, action, x, y, 0);
+            e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+            try {
+                assertTrue(host.box.dispatchTouchEvent(e));
+            } finally {
+                e.recycle();
+            }
+        }
+    }
+
+    @Test
+    public void overlayPixelsAndTouchUseRoundedTransformedWindowGeometry() {
+        sceneReceiver();
+        // Rotate the upper surface by 90 degrees and translate it. The editor
+        // has its own translation, which must not also move the cutout.
+        String rotated = PANEL.replace("1,0,0,0,1,0", "0,-1,230,1,0,0");
+        overlayFrame(overlays(PASTE, "1,0,10,0,1,0", rotated), revision());
+        assertEquals(Color.GREEN, pixel(140, 90));
+        assertEquals(Color.RED, pixel(189, 41)); // rounded corner is outside
+        assertEquals(Color.RED, pixel(210, 90));
+        tap(140, 90);
+        assertEquals(2, delivered);
+        tap(189, 41);
+        assertEquals(2, delivered);
+        assertEquals(PASTE, editor.getText().toString());
+    }
+
+    @Test
+    public void movingAndDismissingOverlayDuringImeKeepsDraftAndSelection() {
+        sceneReceiver();
+        overlayFrame(overlays(PASTE, "", PANEL), revision());
+        ime.setSelection(MID, MID);
+        int stale = revision();
+        assertTrue(ime.setComposingText("draft", 1));
+        String draft = editor.getText().toString();
+        int anchor = editor.getSelectionStart(), caret = editor.getSelectionEnd();
+        Object params = editor.getLayoutParams();
+        Object path = getField(getField(host, "editorLayer"), "overlayLayout");
+        overlayFrame(overlays(PASTE, "", PANEL), stale);
+        assertSame(path, getField(getField(host, "editorLayer"), "overlayLayout"));
+        assertEquals(Color.GREEN, pixel(140, 90));
+        String moved = PANEL.replace("1,0,0,0,1,0", "1,0,170,0,1,0");
+        overlayFrame(overlays(PASTE, "", moved), stale);
+        assertEquals(Color.RED, pixel(140, 90));
+        assertEquals(Color.GREEN, pixel(270, 90));
+        tap(270, 90);
+        assertEquals(2, delivered);
+        // Dismissal is scene state, independent of text acknowledgment.
+        overlayFrame(overlays(PASTE, ""), stale);
+        assertEquals(Color.RED, pixel(270, 90));
+        assertSame(params, editor.getLayoutParams());
+        assertEquals(draft, editor.getText().toString());
+        assertEquals(anchor, editor.getSelectionStart());
+        assertEquals(caret, editor.getSelectionEnd());
+        assertEquals(MID, BaseInputConnection.getComposingSpanStart(editor.getText()));
+        assertEquals(
+            MID + 5, BaseInputConnection.getComposingSpanEnd(editor.getText()));
+        ime.finishComposingText();
+        assertTrue(ime.setSelection(MID + 4, MID + 1));
+        overlayFrame(overlays(draft, "", PANEL), revision());
+        assertEquals(MID + 4, editor.getSelectionStart());
+        assertEquals(MID + 1, editor.getSelectionEnd());
+        ime.commitText("X", 1);
+        assertEquals(draft.substring(0, MID + 1) + "X" + draft.substring(MID + 4),
+            editor.getText().toString());
+    }
 
     // Control runtime delivery independently from the framework input connection.
     // Only the JNI boundary and its dispatcher are replaced.

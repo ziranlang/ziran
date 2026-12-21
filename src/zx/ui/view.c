@@ -47,6 +47,32 @@ static int publish_scroll(ScrollBox *box, int layout) {
   return 1;
 }
 
+static int input_overlay_node(size_t layer) {
+  if (!zx_ui.bundle || layer >= zx_ui.popovers.count) {
+    return -1;
+  }
+  int node = zx_ui.popovers.layers[layer].node;
+  return node >= 0 && node < zx_ui.bundle->nnode ? node : -1;
+}
+
+size_t zx_ui_input_overlay_count(void) {
+  size_t count = 0;
+  for (size_t i = zx_ui.popovers.first_above_editor; i < zx_ui.popovers.count; i++) {
+    count += input_overlay_node(i) >= 0;
+  }
+  return count;
+}
+
+int zx_ui_input_overlay(size_t index) {
+  for (size_t i = zx_ui.popovers.first_above_editor; i < zx_ui.popovers.count; i++) {
+    int node = input_overlay_node(i);
+    if (node >= 0 && index-- == 0) {
+      return node;
+    }
+  }
+  return -1;
+}
+
 unsigned long zx_ui_update_count(void) {
   return update_count;
 }
@@ -293,13 +319,9 @@ static void update_frame(double time, enum Refresh refresh) {
       zx_ui.scroll_y = zx_ui.scroll_max;
     }
     ui_dialog_layout(&zx_ui.dialogs, zx_ui.bundle, zx_ui.scroll_y, reveal_dialog);
-    /* Keep an active field below popovers without blurring it or losing selection.
-     * An editor inside a popover belongs above that popover's own background. */
-    int below_popovers = zx_ui.bundle->scene.npaint;
     ui_popover_layout(&zx_ui.popovers, &zx_ui.dialogs, zx_ui.bundle, zx_ui.scroll_y,
-                      reveal_popover);
-    zx_ui.bundle->scene.editor.paint_after =
-        in_popover ? zx_ui.bundle->scene.npaint : below_popovers;
+                      reveal_popover,
+                      focused ? (int)(focused - zx_ui.bundle->node) : -1);
     ui_scroll_commit(&zx_ui.scrolling);
     int bounds_changed =
         ui_bounds_commit(&zx_ui.measurements, zx_ui.bundle, zx_ui.scroll_y);
@@ -328,9 +350,8 @@ static void update_frame(double time, enum Refresh refresh) {
   ui_dialog_focus_paint(&zx_ui.dialogs, zx_ui.bundle);
   if (zx_ui.dialogs.count) {
     DialogLayer *last = &zx_ui.dialogs.layers[zx_ui.dialogs.count - 1];
-    zx_ui.dialogs.ring_paint =
-        zx_ui.bundle->scene.npaint == last->paint_to.paint + 1 &&
-        zx_ui.bundle->scene.nrect == last->paint_to.rect + 1;
+    zx_ui.dialogs.ring_paint = zx_ui.bundle->scene.npaint == last->paint_to.paint + 1 &&
+                               zx_ui.bundle->scene.nrect == last->paint_to.rect + 1;
   } else {
     zx_ui.dialogs.ring_paint = 0;
   }
@@ -617,7 +638,8 @@ static void scroll_target(int hit, int x, int y, int px, int py, int handled) {
   } else if (!handled && layer && before != layer->scroll) {
     /* A wheel tick the dialog layer consumed translates its recorded paint
      * range in place instead of rebuilding the scene. */
-    saved = retain_dialog_scroll(&zx_ui.dialogs.layers[zx_ui.dialogs.count - 1], before);
+    saved =
+        retain_dialog_scroll(&zx_ui.dialogs.layers[zx_ui.dialogs.count - 1], before);
   }
   if (!saved) {
     if (!handled && scrollport_moved) {

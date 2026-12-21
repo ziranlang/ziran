@@ -655,6 +655,41 @@ void zx_ui_input_paint(void) {
   }
 }
 
+int zx_ui_autofill_field(int at) {
+  if (at < 0 || at >= zx_ui.bundle->nnode || !ui_dialog_allows(zx_ui.bundle, at)) {
+    return 0;
+  }
+  Node *node = &zx_ui.bundle->node[at];
+  if ((!select_tag(node, "input") && !select_tag(node, "textarea")) ||
+      choice_kind(node) || range_kind(node) ||
+      ui_form_submit_button(zx_ui.bundle, at) || zx_ui_node_flag(node, SEM_DISABLED) ||
+      zx_ui_node_flag(node, SEM_READONLY) || zx_ui_node_flag(node, SEM_ARIA_DISABLED) ||
+      !strcmp(zx_ui_node_string(node, SEM_AUTOCOMPLETE), "off")) {
+    return 0;
+  }
+  for (int i = 0; i < zx_ui.bundle->scene.nbutton; i++) {
+    const AppButton *button = &zx_ui.bundle->scene.button[i];
+    if (button->kind == 3 && button->arg == at) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+int zx_ui_autofill(const char *id, ZxValue value) {
+  int at = ui_node_find(zx_ui.bundle, id);
+  if (!zx_ui_autofill_field(at) || value.type != ZX_STRING ||
+      value.heap->length > input_maximum(&zx_ui.bundle->node[at])) {
+    return 0;
+  }
+  ZxRoots guard = {zx_ui.runtime->roots, &value, 1};
+  zx_ui.runtime->roots = &guard;
+  zx_ui_input_focus(at);
+  zx_ui_text(value);
+  zx_ui.runtime->roots = guard.parent;
+  return 1;
+}
+
 void zx_ui_text(ZxValue value) {
   zx_ui_text_selection(value, -1, -1);
 }

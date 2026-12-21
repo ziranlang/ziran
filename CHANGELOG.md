@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Expose native Android text fields to system autofill, apply credentials through portable input events, and commit only on an explicit successful form submission.
+
 - Compute the scalar math functions with ziran/math's portable libm on every
   target. The web runner's Math dispatch table is deleted; its reader runs
   the same numeric core as native, and the runtime-policy ledger drops from

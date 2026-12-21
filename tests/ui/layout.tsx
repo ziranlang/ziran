@@ -156,8 +156,9 @@ export default (
       />
       <form
         id="signup"
-        onSubmit={() => {
+        onSubmit={(event: { submitted: () => void }) => {
           submits.value++;
+          event.submitted();
         }}
       >
         <input id="email" type="email" name="email" required />

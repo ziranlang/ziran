@@ -237,6 +237,25 @@ static int form_invalid_control(int form) {
   return -1;
 }
 
+void zx_ui_form_submitted(void) {
+  zx_ui.form_submission++;
+  zx_ui.refresh_pending = 1;
+}
+
+unsigned zx_ui_form_submission(void) {
+  return zx_ui.form_submission;
+}
+
+static ZxValue submit_success(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                              size_t count) {
+  (void)r;
+  (void)self;
+  (void)args;
+  (void)count;
+  zx_ui_form_submitted();
+  return zx_void();
+}
+
 static ZxValue submit_noop(ZxRuntime *r, ZxValue self, const ZxValue *args,
                            size_t count) {
   (void)r;
@@ -261,15 +280,18 @@ static void submit_form(int form) {
   }
   Node *node = &zx_ui.bundle->node[form];
   if (node->submit_event != 0xffff) {
-    ZxValue roots[] = {zx_void(), zx_void(), zx_void(), zx_void()};
-    ZxRoots guard = {zx_ui.runtime->roots, roots, 4};
+    ZxValue roots[] = {zx_void(), zx_void(), zx_void(),
+                       zx_void(), zx_void(), zx_void()};
+    ZxRoots guard = {zx_ui.runtime->roots, roots, 6};
     zx_ui.runtime->roots = &guard;
     roots[0] = zx_native_closure(zx_ui.runtime, submit_noop, NULL, 0);
     roots[1] = zx_utf8(zx_ui.runtime, "preventDefault");
     roots[2] = zx_utf8(zx_ui.runtime, "stopPropagation");
-    ZxValue keys[] = {roots[1], roots[2]};
-    ZxValue values[] = {roots[0], roots[0]};
-    roots[3] = zx_object(zx_ui.runtime, keys, values, 2);
+    roots[4] = zx_utf8(zx_ui.runtime, "submitted");
+    roots[5] = zx_native_closure(zx_ui.runtime, submit_success, NULL, 0);
+    ZxValue keys[] = {roots[1], roots[2], roots[4]};
+    ZxValue values[] = {roots[0], roots[0], roots[5]};
+    roots[3] = zx_object(zx_ui.runtime, keys, values, 3);
     zx_event_call(zx_ui.runtime, zx_ui.events.heap->items[node->submit_event],
                   roots[3]);
     zx_ui.runtime->roots = guard.parent;

@@ -183,6 +183,7 @@ int main(int argc, char **argv) {
   assert(!strcmp(select_string(find("note"), SEM_VALUE), "Draft two"));
 
   zx_ui_activate((int)(find("send") - zx_ui.bundle->node));
+  assert(zx_ui_form_submission() == 0);
   assert(strstr(find("submits")->text, "Submits 0"));
   assert(zx_ui_input_node() == find("email"));
   zx_ui_input_insert("incomplete");
@@ -192,6 +193,12 @@ int main(int argc, char **argv) {
   zx_ui_text_selection(zx_utf8(&runtime, "test@ziran-lang.org"), 19, 19);
   zx_ui_key(0xff0d, "");
   assert(strstr(find("submits")->text, "Submits 1"));
+  assert(zx_ui_form_submission() == 1);
+
+  assert(zx_ui_autofill("name", zx_utf8(&runtime, "Filled name")));
+  assert(!strcmp(select_string(find("name"), SEM_VALUE), "Filled name"));
+  assert(!zx_ui_autofill("send", zx_utf8(&runtime, "not editable")));
+  assert(!zx_ui_autofill("missing-field", zx_utf8(&runtime, "stale")));
 
   zx_ui_close();
   zx_dispose(&runtime);

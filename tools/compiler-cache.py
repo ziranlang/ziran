@@ -314,6 +314,86 @@ def native(cache, plan):
                   f"link={time.monotonic() - prepared:.3f}s", file=sys.stderr)
 
 
+def native_units(cache, plan):
+    """Cache immutable module bitcode, then optimize the complete app with ThinLTO.
+
+    The relocatable result preserves the existing native host/provider linker
+    contract. Binding constants and cross-module calls remain visible to the
+    optimizing link; splitting emission must not disable cross-module analysis.
+    """
+    compiler, directory, output = plan
+    directory = Path(directory)
+    files = (directory / 'units.list').read_text().splitlines()
+    if not files or files[0] != 'app.ll' or len(files) != len(set(files)) or any(
+            name != 'app.ll' and not re.fullmatch(r'(?:module|bindings)-[0-9a-f]{64}\.ll', name)
+            for name in files):
+        raise ValueError('invalid native LLVM unit manifest')
+    tool = shutil.which(compiler[0])
+    if tool is None:
+        raise FileNotFoundError(compiler[0])
+    tool = Path(tool).resolve(strict=True)
+    linker_name = run([*compiler, '-print-prog-name=ld.lld'], check=True,
+                      stdout=subprocess.PIPE).stdout.decode().strip()
+    linker = shutil.which(linker_name)
+    if linker is None:
+        raise FileNotFoundError(linker_name)
+    # LLD selects its flavor from argv[0]; retain ld.lld's symlink name while
+    # hashing the actual executable bytes behind it.
+    linker = Path(linker).absolute()
+    configuration = json.dumps(['native-llvm-1', compiler, str(tool), checksum(tool)],
+                               sort_keys=True).encode()
+    started = time.monotonic()
+    cache.mkdir(parents=True, exist_ok=True)
+    workers = min(len(files), worker_limit())
+    with tempfile.TemporaryDirectory(dir=cache) as temporary:
+        tmp = Path(temporary)
+        env = dict(os.environ, TMPDIR=str(tmp.resolve()))
+
+        def compile_one(item):
+            position, name = item
+            source = directory / name
+            key = hashlib.sha256(configuration + checksum(source).encode()).hexdigest()
+            obj = cache / (key + '.bc')
+            receipt = obj.with_suffix('.sha256')
+            with ExitStack() as stack:
+                lock_file(stack, obj.with_suffix('.lock'))
+                if (obj.is_file() and receipt.is_file() and
+                        receipt.read_text() == checksum(obj)):
+                    os.utime(obj, None)
+                    return position, str(obj), True
+                staged = tmp / (str(position) + '.bc')
+                run([*compiler, '-flto=thin', '-c', str(source), '-o', str(staged)],
+                    check=True, env=env)
+                stamp = staged.with_suffix('.sha256')
+                stamp.write_text(checksum(staged))
+                os.replace(staged, obj)
+                os.replace(stamp, receipt)
+            return position, str(obj), False
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+            ordered = sorted(enumerate(files),
+                             key=lambda item: (directory / item[1]).stat().st_size,
+                             reverse=True)
+            compiled = sorted(pool.map(compile_one, ordered))
+        prepared = time.monotonic()
+        # Key backend storage by the actual linker binary. LLVM also hashes all
+        # imported definitions/options; cached objects never replace that check.
+        lto = cache / ('thinlto-' + checksum(linker))
+        lto.mkdir(exist_ok=True)
+        staged = tmp / 'app.o'
+        run([*compiler, '-flto=thin', '-fuse-ld=' + str(linker), '-nostdlib', '-r',
+             '-Wl,--threads=' + str(workers),
+             '-Wl,--thinlto-jobs=' + str(workers),
+             '-Wl,--thinlto-cache-dir=' + str(lto.resolve()),
+             '-Wl,--thinlto-cache-policy=cache_size_bytes=512m:prune_after=168h',
+             *[obj for _, obj, _ in compiled], '-o', str(staged)], check=True, env=env)
+        os.replace(staged, output)
+        if os.environ.get('ZIRAN_BUILD_TIMINGS') == '1':
+            print(f'native-llvm: units={len(files)} reused={sum(hit for _, _, hit in compiled)} '
+                  f'jobs={workers} compile={prepared - started:.3f}s '
+                  f'link={time.monotonic() - prepared:.3f}s', file=sys.stderr)
+
+
 def link(group, output, flags):
     # Providers and the runner expose symbols looked up dynamically at runtime.
     inputs = [group.archive]
@@ -438,6 +518,8 @@ def main():
         providers(Path(sys.argv[2]), json.loads(Path(sys.argv[3]).read_text()))
     elif sys.argv[1] == "--native":
         native(Path(sys.argv[2]), json.loads(Path(sys.argv[3]).read_text()))
+    elif sys.argv[1] == "--llvm-units":
+        native_units(Path(sys.argv[2]), json.loads(Path(sys.argv[3]).read_text()))
     else:
         split = sys.argv.index("--")
         sources = sys.argv[split + 1:]

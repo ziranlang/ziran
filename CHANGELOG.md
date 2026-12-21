@@ -30,6 +30,13 @@
 - Exclude the build collector's own tracked journal from its source fingerprint
   while continuing to reject real source drift and stale build outputs.
 
+- Add content-addressed native LLVM bitcode caching with a complete ThinLTO
+  relocatable link, managed workers and atomic output publication. Keep module
+  emission explicit until matched application-build verification is complete.
+  Check function and block maxima across every emitted module unit.
+  Separate each module's image bindings so app literal edits preserve unchanged
+  dependency ThinLTO backend entries.
+
 - Expose native Android text fields to system autofill, apply credentials through portable input events, and commit only on an explicit successful form submission.
 
 - Compute the scalar math functions with ziran/math's portable libm on every

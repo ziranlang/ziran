@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Preserve generic Map constructor and get types, contextual nested Maps and
+  narrowing after imported never-returning calls in the TypeScript checker.
+
 - Retain exact-image Linux startup and native frame samples for Diary and
   Printer, plus production local edit, save and reopen evidence and failures.
 

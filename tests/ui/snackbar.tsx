@@ -5,9 +5,6 @@ import "ziran/mui/palette.css";
 import "ziran/mui/foundation.css";
 import "ziran/mui/typography.css";
 import "ziran/mui/controls.css";
-import "ziran/mui/surfaces.css";
-import "ziran/mui/navigation.css";
-import "ziran/mui/platform.css";
 
 const saved = signal(false);
 const failed = signal(false);

@@ -1,0 +1,12 @@
+( 256 zero-initialized 16-bit slots in fresh VM RAM at 8000..81ff. )
+|0000 @sum $2 @i $2
+|0100
+;rounds LDA2 #0000 EQU2 ;print-sum JCN2
+@loop
+.i LDZ2 .i LDZ2 #00ff AND2 #10 SFT2 #8000 ADD2 STA2
+.i LDZ2 #0007 MUL2 #00ff AND2 #10 SFT2 #8000 ADD2 LDA2
+.sum LDZ2 ADD2 .sum STZ2
+.i LDZ2 INC2 DUP2 .i STZ2 ;rounds LDA2 LTH2 ;loop JCN2
+;print-sum JMP2
+~uxn-output.tal
+@rounds 0000

@@ -1,0 +1,10 @@
+( Each iteration adds i * 17 + 3, with intrinsic 16-bit wrap. )
+|0000 @sum $2 @i $2
+|0100
+;rounds LDA2 #0000 EQU2 ;print-sum JCN2
+@loop
+.i LDZ2 #0011 MUL2 #0003 ADD2 .sum LDZ2 ADD2 .sum STZ2
+.i LDZ2 INC2 DUP2 .i STZ2 ;rounds LDA2 LTH2 ;loop JCN2
+;print-sum JMP2
+~uxn-output.tal
+@rounds 0000

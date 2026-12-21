@@ -1,0 +1,685 @@
+{
+  "measured": "2026-12-21T20:04:19-0300",
+  "passed": true,
+  "method": "recursive ELF NEEDED plus strace openat/open/execve and glibc LD_DEBUG=libs,files",
+  "assignment": "s169-platform-strace-installed-20261221",
+  "host_rejections": {
+    "build": {
+      "receipt": "headless-build-host.json",
+      "status": "display libraries present"
+    },
+    "mesh_vps": {
+      "source": "coordinator s169-platform-headless-acceptance-method-20261221",
+      "status": "rejected; production, libX11.so.6 present, 666 MB free",
+      "independently_rechecked": false
+    }
+  },
+  "runs": [
+    {
+      "mode": "normal",
+      "image": "console",
+      "process": 1,
+      "command": [
+        "/mnt/storage/Projects/ziran/build/ziran-run",
+        "/mnt/storage/Projects/ziran/build/headless-console.zx"
+      ],
+      "returncode": 0,
+      "stdout": "Hello World\n",
+      "stderr": ""
+    },
+    {
+      "mode": "normal",
+      "image": "console",
+      "process": 2,
+      "command": [
+        "/mnt/storage/Projects/ziran/build/ziran-run",
+        "/mnt/storage/Projects/ziran/build/headless-console.zx"
+      ],
+      "returncode": 0,
+      "stdout": "Hello World\n",
+      "stderr": ""
+    },
+    {
+      "mode": "traced",
+      "image": "console",
+      "process": 1,
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-s",
+        "4096",
+        "-e",
+        "trace=openat,open,execve",
+        "-o",
+        "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/2b0785fb1fa1ae390db2edfa2eed4ef5092e/tmp/ziran-headless-data-_d7l6dtj/syscalls-1",
+        "-E",
+        "LD_DEBUG=libs,files",
+        "-E",
+        "LD_DEBUG_OUTPUT=/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/2b0785fb1fa1ae390db2edfa2eed4ef5092e/tmp/ziran-headless-data-_d7l6dtj/ld-1",
+        "/mnt/storage/Projects/ziran/build/ziran-run",
+        "/mnt/storage/Projects/ziran/build/headless-console.zx"
+      ],
+      "returncode": 0,
+      "stdout": "Hello World\n",
+      "stderr": "",
+      "loader_environment": {
+        "LD_DEBUG": "libs,files",
+        "LD_DEBUG_OUTPUT": "$TMPDIR/ld"
+      },
+      "trace": {
+        "logs": [
+          {
+            "name": "ld-1.2750099",
+            "sha256": "f64ed749ace230aab65cb1e831dbce3c6e64aad39518cbcd506b3a16bbad7ecf",
+            "bytes": 3925
+          }
+        ],
+        "lines": 95,
+        "library_searches": 5,
+        "attempted_libraries": [
+          "/lib/x86_64-linux-gnu/libc.so.6",
+          "/lib/x86_64-linux-gnu/liblzma.so.5",
+          "/lib/x86_64-linux-gnu/libm.so.6",
+          "/lib/x86_64-linux-gnu/libxml2.so.2",
+          "/lib/x86_64-linux-gnu/libz.so.1",
+          "/lib64/ld-linux-x86-64.so.2",
+          "libc.so.6",
+          "liblzma.so.5",
+          "libm.so.6",
+          "libxml2.so.2",
+          "libz.so.1"
+        ],
+        "provider_names": [],
+        "forbidden_attempts": []
+      },
+      "syscalls": {
+        "sha256": "393d9670aa1cc7049079fb16cca237b3c63c50f41c1e2755eae01160b4124746",
+        "bytes": 1020,
+        "syscalls": 9,
+        "attempted_libraries": [
+          "/lib/x86_64-linux-gnu/libc.so.6",
+          "/lib/x86_64-linux-gnu/liblzma.so.5",
+          "/lib/x86_64-linux-gnu/libm.so.6",
+          "/lib/x86_64-linux-gnu/libxml2.so.2",
+          "/lib/x86_64-linux-gnu/libz.so.1"
+        ],
+        "forbidden_attempts": []
+      }
+    },
+    {
+      "mode": "traced",
+      "image": "console",
+      "process": 2,
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-s",
+        "4096",
+        "-e",
+        "trace=openat,open,execve",
+        "-o",
+        "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/2b0785fb1fa1ae390db2edfa2eed4ef5092e/tmp/ziran-headless-data-_d7l6dtj/syscalls-2",
+        "-E",
+        "LD_DEBUG=libs,files",
+        "-E",
+        "LD_DEBUG_OUTPUT=/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/2b0785fb1fa1ae390db2edfa2eed4ef5092e/tmp/ziran-headless-data-_d7l6dtj/ld-2",
+        "/mnt/storage/Projects/ziran/build/ziran-run",
+        "/mnt/storage/Projects/ziran/build/headless-console.zx"
+      ],
+      "returncode": 0,
+      "stdout": "Hello World\n",
+      "stderr": "",
+      "loader_environment": {
+        "LD_DEBUG": "libs,files",
+        "LD_DEBUG_OUTPUT": "$TMPDIR/ld"
+      },
+      "trace": {
+        "logs": [
+          {
+            "name": "ld-2.2750114",
+            "sha256": "c4ed6d634520df00fa70d9daec55c4d083569546b735f1e9b5a9d749b0179bd3",
+            "bytes": 3925
+          }
+        ],
+        "lines": 95,
+        "library_searches": 5,
+        "attempted_libraries": [
+          "/lib/x86_64-linux-gnu/libc.so.6",
+          "/lib/x86_64-linux-gnu/liblzma.so.5",
+          "/lib/x86_64-linux-gnu/libm.so.6",
+          "/lib/x86_64-linux-gnu/libxml2.so.2",
+          "/lib/x86_64-linux-gnu/libz.so.1",
+          "/lib64/ld-linux-x86-64.so.2",
+          "libc.so.6",
+          "liblzma.so.5",
+          "libm.so.6",
+          "libxml2.so.2",
+          "libz.so.1"
+        ],
+        "provider_names": [],
+        "forbidden_attempts": []
+      },
+      "syscalls": {
+        "sha256": "76e440c24a12cfa0449a97bb900dd184c0e370ea8b6dee9de2ca040c0e1fa0c8",
+        "bytes": 1020,
+        "syscalls": 9,
+        "attempted_libraries": [
+          "/lib/x86_64-linux-gnu/libc.so.6",
+          "/lib/x86_64-linux-gnu/liblzma.so.5",
+          "/lib/x86_64-linux-gnu/libm.so.6",
+          "/lib/x86_64-linux-gnu/libxml2.so.2",
+          "/lib/x86_64-linux-gnu/libz.so.1"
+        ],
+        "forbidden_attempts": []
+      }
+    },
+    {
+      "mode": "normal",
+      "image": "data",
+      "process": 1,
+      "command": [
+        "/mnt/storage/Projects/ziran/build/ziran-run",
+        "/mnt/storage/Projects/ziran/build/headless-data.zx"
+      ],
+      "returncode": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "mode": "normal",
+      "image": "data",
+      "process": 2,
+      "command": [
+        "/mnt/storage/Projects/ziran/build/ziran-run",
+        "/mnt/storage/Projects/ziran/build/headless-data.zx"
+      ],
+      "returncode": 0,
+      "stdout": "2\n",
+      "stderr": ""
+    },
+    {
+      "mode": "traced",
+      "image": "data",
+      "process": 1,
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-s",
+        "4096",
+        "-e",
+        "trace=openat,open,execve",
+        "-o",
+        "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/2b0785fb1fa1ae390db2edfa2eed4ef5092e/tmp/ziran-headless-data-0_obku1z/syscalls-1",
+        "-E",
+        "LD_DEBUG=libs,files",
+        "-E",
+        "LD_DEBUG_OUTPUT=/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/2b0785fb1fa1ae390db2edfa2eed4ef5092e/tmp/ziran-headless-data-0_obku1z/ld-1",
+        "/mnt/storage/Projects/ziran/build/ziran-run",
+        "/mnt/storage/Projects/ziran/build/headless-data.zx"
+      ],
+      "returncode": 0,
+      "stdout": "1\n",
+      "stderr": "",
+      "loader_environment": {
+        "LD_DEBUG": "libs,files",
+        "LD_DEBUG_OUTPUT": "$TMPDIR/ld"
+      },
+      "trace": {
+        "logs": [
+          {
+            "name": "ld-1.2750149",
+            "sha256": "9efd8c7ae97dcdb9ce201cba683bf049d5d12df53f39756d1a01d59dc9071536",
+            "bytes": 6071
+          }
+        ],
+        "lines": 132,
+        "library_searches": 6,
+        "attempted_libraries": [
+          "$ORIGIN/zx-data.so",
+          "/home/wao/.local/sqlite3/lib/glibc-hwcaps/x86-64-v2/libsqlite3.so",
+          "/home/wao/.local/sqlite3/lib/glibc-hwcaps/x86-64-v3/libsqlite3.so",
+          "/home/wao/.local/sqlite3/lib/glibc-hwcaps/x86-64-v4/libsqlite3.so",
+          "/home/wao/.local/sqlite3/lib/libsqlite3.so",
+          "/lib/x86_64-linux-gnu/libc.so.6",
+          "/lib/x86_64-linux-gnu/liblzma.so.5",
+          "/lib/x86_64-linux-gnu/libm.so.6",
+          "/lib/x86_64-linux-gnu/libxml2.so.2",
+          "/lib/x86_64-linux-gnu/libz.so.1",
+          "/lib64/ld-linux-x86-64.so.2",
+          "/mnt/storage/Projects/ziran/build/zx-data.so",
+          "libc.so.6",
+          "liblzma.so.5",
+          "libm.so.6",
+          "libsqlite3.so",
+          "libxml2.so.2",
+          "libz.so.1"
+        ],
+        "provider_names": [
+          "zx-data.so"
+        ],
+        "forbidden_attempts": []
+      },
+      "syscalls": {
+        "sha256": "10819c1fa64fc67bcad8bf747218ff497ad284690dc02441f8bacbad0238cdb6",
+        "bytes": 3414,
+        "syscalls": 22,
+        "attempted_libraries": [
+          "/home/wao/.local/sqlite3/lib/glibc-hwcaps/x86-64-v2/libsqlite3.so",
+          "/home/wao/.local/sqlite3/lib/glibc-hwcaps/x86-64-v3/libsqlite3.so",
+          "/home/wao/.local/sqlite3/lib/glibc-hwcaps/x86-64-v4/libsqlite3.so",
+          "/home/wao/.local/sqlite3/lib/libsqlite3.so",
+          "/lib/x86_64-linux-gnu/libc.so.6",
+          "/lib/x86_64-linux-gnu/liblzma.so.5",
+          "/lib/x86_64-linux-gnu/libm.so.6",
+          "/lib/x86_64-linux-gnu/libxml2.so.2",
+          "/lib/x86_64-linux-gnu/libz.so.1",
+          "/mnt/storage/Projects/ziran/build/zx-data.so"
+        ],
+        "forbidden_attempts": []
+      }
+    },
+    {
+      "mode": "traced",
+      "image": "data",
+      "process": 2,
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-s",
+        "4096",
+        "-e",
+        "trace=openat,open,execve",
+        "-o",
+        "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/2b0785fb1fa1ae390db2edfa2eed4ef5092e/tmp/ziran-headless-data-0_obku1z/syscalls-2",
+        "-E",
+        "LD_DEBUG=libs,files",
+        "-E",
+        "LD_DEBUG_OUTPUT=/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/2b0785fb1fa1ae390db2edfa2eed4ef5092e/tmp/ziran-headless-data-0_obku1z/ld-2",
+        "/mnt/storage/Projects/ziran/build/ziran-run",
+        "/mnt/storage/Projects/ziran/build/headless-data.zx"
+      ],
+      "returncode": 0,
+      "stdout": "2\n",
+      "stderr": "",
+      "loader_environment": {
+        "LD_DEBUG": "libs,files",
+        "LD_DEBUG_OUTPUT": "$TMPDIR/ld"
+      },
+      "trace": {
+        "logs": [
+          {
+            "name": "ld-2.2750177",
+            "sha256": "503c510080105a0e8e6ebc18bd202f7f24b5b005b957dc4d6203022e100beb86",
+            "bytes": 6071
+          }
+        ],
+        "lines": 132,
+        "library_searches": 6,
+        "attempted_libraries": [
+          "$ORIGIN/zx-data.so",
+          "/home/wao/.local/sqlite3/lib/glibc-hwcaps/x86-64-v2/libsqlite3.so",
+          "/home/wao/.local/sqlite3/lib/glibc-hwcaps/x86-64-v3/libsqlite3.so",
+          "/home/wao/.local/sqlite3/lib/glibc-hwcaps/x86-64-v4/libsqlite3.so",
+          "/home/wao/.local/sqlite3/lib/libsqlite3.so",
+          "/lib/x86_64-linux-gnu/libc.so.6",
+          "/lib/x86_64-linux-gnu/liblzma.so.5",
+          "/lib/x86_64-linux-gnu/libm.so.6",
+          "/lib/x86_64-linux-gnu/libxml2.so.2",
+          "/lib/x86_64-linux-gnu/libz.so.1",
+          "/lib64/ld-linux-x86-64.so.2",
+          "/mnt/storage/Projects/ziran/build/zx-data.so",
+          "libc.so.6",
+          "liblzma.so.5",
+          "libm.so.6",
+          "libsqlite3.so",
+          "libxml2.so.2",
+          "libz.so.1"
+        ],
+        "provider_names": [
+          "zx-data.so"
+        ],
+        "forbidden_attempts": []
+      },
+      "syscalls": {
+        "sha256": "d964246a19dad89dfa1877e5a027d45ad93c5f72f1176cabc04544b9a8935de0",
+        "bytes": 2756,
+        "syscalls": 19,
+        "attempted_libraries": [
+          "/home/wao/.local/sqlite3/lib/glibc-hwcaps/x86-64-v2/libsqlite3.so",
+          "/home/wao/.local/sqlite3/lib/glibc-hwcaps/x86-64-v3/libsqlite3.so",
+          "/home/wao/.local/sqlite3/lib/glibc-hwcaps/x86-64-v4/libsqlite3.so",
+          "/home/wao/.local/sqlite3/lib/libsqlite3.so",
+          "/lib/x86_64-linux-gnu/libc.so.6",
+          "/lib/x86_64-linux-gnu/liblzma.so.5",
+          "/lib/x86_64-linux-gnu/libm.so.6",
+          "/lib/x86_64-linux-gnu/libxml2.so.2",
+          "/lib/x86_64-linux-gnu/libz.so.1",
+          "/mnt/storage/Projects/ziran/build/zx-data.so"
+        ],
+        "forbidden_attempts": []
+      }
+    }
+  ],
+  "revision": "1d302ea76e51136f60eeb2ab78e4b93f58cc3a9c",
+  "source_revisions": {
+    "src/compiler": "dfff22cd7070ae8322de31f33a7cc5dfc378183b",
+    "zx-runtime": "8cf4eb726a2d2786401f98e065659203d55175c3",
+    "spec/zx-spec": "2df76e49d8fd0215003ab91969bdc438fd7eccc3"
+  },
+  "uncommitted_shared_compiler_paths": {
+    "CHANGELOG.md": "663d95feef5b2c9cb2b9326dc2bcb3e286aaa4b209822dc5a4bbe6f2ec22838a",
+    "codegen/inline_number.h": "8a3f475fddc702048ad3be0bdcab2912f51dbd9ddbcf2fc76766e7332b3f71e1",
+    "codegen/lower.c": "65c91c064caa0fcd22ad6af946bf8e5f452120121742fee82be40583b79c03db",
+    "codegen/zx01.c": "fd252c5b4d4b1998823f09faf6c6e3bbce2bb5a0126d37a0817c0843f34e1ecd",
+    "driver/run_image.c": "7c1ca4ffc9351c05052165f865886696c2bc9fa8308271cff8c6ef767f5714aa",
+    "tools/android_crypto/main.c": "58ed6b1abec8bf390262e2876f1c293ed502f4ec88e8255a15b3c53a8ccfa9d3"
+  },
+  "freshness": {
+    "command": [
+      "make",
+      "-q",
+      "-o",
+      "ziran-compiler-mode",
+      "BUILD_DIR=/mnt/storage/Projects/ziran/build",
+      "/mnt/storage/Projects/ziran/build/ziran-run",
+      "/mnt/storage/Projects/ziran/build/zx-data.so",
+      "/mnt/storage/Projects/ziran/build/ziran-compile"
+    ],
+    "returncode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "inputs": {
+    "console": {
+      "image": "/mnt/storage/Projects/ziran/build/headless-console.zx",
+      "sha256": "14fccef11e0e92b1bff689fb784f3f9f614404c40f321c4f05e3df8ce9b93984",
+      "source": "examples/hello-world/main.ts",
+      "source_sha256": "c479db5ea26965387423ca438bb977d0b4788d5901efcef52f69871e4c1048c5"
+    },
+    "data": {
+      "image": "/mnt/storage/Projects/ziran/build/headless-data.zx",
+      "sha256": "b2c2c94f37e47730460f5d00754f4483a570ea328fe28cca3e02acb9c57112ad",
+      "source": "tests/headless/data.ts",
+      "source_sha256": "c971f35f0ed214fd28c5695bbbdcecc87df832255326aa8b3a4b7e09c221627c"
+    }
+  },
+  "artifacts": {
+    "/mnt/storage/Projects/ziran/build/ziran-run": "597181a49e197ab81b7c27999fd722c7ee3dd80da62253f1fdab93ac130d5cc9",
+    "/mnt/storage/Projects/ziran/build/zx-data.so": "1f88cf17c69ad050084849bd74309080c003782e6d448885ab40a715fc62e5ec",
+    "/mnt/storage/Projects/ziran/build/ziran-compile": "50422003c94d748948dc5e52287e0b03242a7f73cd57fda0199b0659ab33c4b7"
+  },
+  "dependencies": {
+    "/mnt/storage/Projects/ziran/build/zx-data.so": {
+      "sha256": "1f88cf17c69ad050084849bd74309080c003782e6d448885ab40a715fc62e5ec",
+      "needed": [
+        "libsqlite3.so",
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "readelf_dynamic": "\nDynamic section at offset 0x3dd0 contains 27 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [libsqlite3.so]\n 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\n 0x000000000000001d (RUNPATH)            Library runpath: [/home/wao/.local/sqlite3/lib]\n 0x000000000000000c (INIT)               0x1000\n 0x000000000000000d (FINI)               0x1e10\n 0x0000000000000019 (INIT_ARRAY)         0x3dc0\n 0x000000000000001b (INIT_ARRAYSZ)       8 (bytes)\n 0x000000000000001a (FINI_ARRAY)         0x3dc8\n 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)\n 0x000000006ffffef5 (GNU_HASH)           0x260\n 0x0000000000000005 (STRTAB)             0x720\n 0x0000000000000006 (SYMTAB)             0x2a0\n 0x000000000000000a (STRSZ)              682 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000000000003 (PLTGOT)             0x3fe8\n 0x0000000000000002 (PLTRELSZ)           960 (bytes)\n 0x0000000000000014 (PLTREL)             RELA\n 0x0000000000000017 (JMPREL)             0xb30\n 0x0000000000000007 (RELA)               0xa70\n 0x0000000000000008 (RELASZ)             192 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffe (VERNEED)            0xa30\n 0x000000006fffffff (VERNEEDNUM)         2\n 0x000000006ffffff0 (VERSYM)             0x9ca\n 0x000000006ffffff9 (RELACOUNT)          3\n 0x0000000000000000 (NULL)               0x0\n",
+      "ldd": "\tlinux-vdso.so.1 (0x00007fe4547b8000)\n\tlibsqlite3.so => /home/wao/.local/sqlite3/lib/libsqlite3.so (0x00007fe4546a1000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007fe454589000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007fe454395000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007fe4547ba000)\n",
+      "resolved": {
+        "libsqlite3.so": "/home/wao/.local/sqlite3/lib/libsqlite3.so",
+        "libm.so.6": "/lib/x86_64-linux-gnu/libm.so.6",
+        "libc.so.6": "/lib/x86_64-linux-gnu/libc.so.6",
+        "ld-linux-x86-64.so.2": "/lib64/ld-linux-x86-64.so.2"
+      }
+    },
+    "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": {
+      "sha256": "8642358c60bdf4579911381070c69cc7b1a447809b73d483ce799c4421609d21",
+      "needed": [],
+      "readelf_dynamic": "\nDynamic section at offset 0x35e58 contains 19 entries:\n  Tag        Type                         Name/Value\n 0x000000000000000e (SONAME)             Library soname: [ld-linux-x86-64.so.2]\n 0x0000000000000004 (HASH)               0x260\n 0x000000006ffffef5 (GNU_HASH)           0x398\n 0x0000000000000005 (STRTAB)             0x8a0\n 0x0000000000000006 (SYMTAB)             0x4f8\n 0x000000000000000a (STRSZ)              689 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000000000007 (RELA)               0xc90\n 0x0000000000000008 (RELASZ)             24 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffc (VERDEF)             0xba0\n 0x000000006ffffffd (VERDEFNUM)          7\n 0x000000000000001e (FLAGS)              BIND_NOW\n 0x000000006ffffffb (FLAGS_1)            Flags: NOW\n 0x000000006ffffff0 (VERSYM)             0xb52\n 0x0000000000000024 (RELR)               0xca8\n 0x0000000000000023 (RELRSZ)             40 (bytes)\n 0x0000000000000025 (RELRENT)            8 (bytes)\n 0x0000000000000000 (NULL)               0x0\n",
+      "ldd": "\tstatically linked\n",
+      "resolved": {}
+    },
+    "/usr/lib/x86_64-linux-gnu/libc.so.6": {
+      "sha256": "cc7377e8816cefadbb4ee083f5387f67a4a883d90bc273160842a6ac075af662",
+      "needed": [
+        "ld-linux-x86-64.so.2"
+      ],
+      "readelf_dynamic": "\nDynamic section at offset 0x1e3940 contains 31 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]\n 0x000000000000000e (SONAME)             Library soname: [libc.so.6]\n 0x0000000000000019 (INIT_ARRAY)         0x1e1bc8\n 0x000000000000001b (INIT_ARRAYSZ)       24 (bytes)\n 0x0000000000000004 (HASH)               0x3d0\n 0x000000006ffffef5 (GNU_HASH)           0x4528\n 0x0000000000000005 (STRTAB)             0x1be80\n 0x0000000000000006 (SYMTAB)             0x9610\n 0x000000000000000a (STRSZ)              35011 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000070000000 (DT_X86_64_PLT)      0x28000\n 0x0000000070000001 (DT_X86_64_PLTSZ)    0x3d0\n 0x0000000070000003 (DT_X86_64_PLTENT)   0x10\n 0x0000000000000003 (PLTGOT)             0x1e4b80\n 0x0000000000000002 (PLTRELSZ)           1440 (bytes)\n 0x0000000000000014 (PLTREL)             RELA\n 0x0000000000000017 (JMPREL)             0x26e90\n 0x0000000000000007 (RELA)               0x26650\n 0x0000000000000008 (RELASZ)             2112 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffc (VERDEF)             0x25ff8\n 0x000000006ffffffd (VERDEFNUM)          44\n 0x000000000000001e (FLAGS)              BIND_NOW STATIC_TLS\n 0x000000006ffffffb (FLAGS_1)            Flags: NOW\n 0x000000006ffffffe (VERNEED)            0x26600\n 0x000000006fffffff (VERNEEDNUM)         1\n 0x000000006ffffff0 (VERSYM)             0x24744\n 0x0000000000000024 (RELR)               0x27430\n 0x0000000000000023 (RELRSZ)             280 (bytes)\n 0x0000000000000025 (RELRENT)            8 (bytes)\n 0x0000000000000000 (NULL)               0x0\n",
+      "ldd": "\t/lib64/ld-linux-x86-64.so.2 (0x00007f35fe8cf000)\n\tlinux-vdso.so.1 (0x00007f35fe8cd000)\n",
+      "resolved": {
+        "ld-linux-x86-64.so.2": "/lib64/ld-linux-x86-64.so.2"
+      }
+    },
+    "/usr/lib/x86_64-linux-gnu/libm.so.6": {
+      "sha256": "6d567d53e895273ca14a1f9dc164fc6c8d39aed2f60aa46a733c2784228915f3",
+      "needed": [
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "readelf_dynamic": "\nDynamic section at offset 0xedbe0 contains 36 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\n 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]\n 0x000000000000000e (SONAME)             Library soname: [libm.so.6]\n 0x000000000000000c (INIT)               0x11000\n 0x000000000000000d (FINI)               0x8ddc8\n 0x0000000000000019 (INIT_ARRAY)         0xeebd0\n 0x000000000000001b (INIT_ARRAYSZ)       8 (bytes)\n 0x000000000000001a (FINI_ARRAY)         0xeebd8\n 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)\n 0x0000000000000004 (HASH)               0x328\n 0x000000006ffffef5 (GNU_HASH)           0x2758\n 0x0000000000000005 (STRTAB)             0xca80\n 0x0000000000000006 (SYMTAB)             0x4f38\n 0x000000000000000a (STRSZ)              11061 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000070000000 (DT_X86_64_PLT)      0x11020\n 0x0000000070000001 (DT_X86_64_PLTSZ)    0x260\n 0x0000000070000003 (DT_X86_64_PLTENT)   0x10\n 0x0000000000000003 (PLTGOT)             0xeee70\n 0x0000000000000002 (PLTRELSZ)           888 (bytes)\n 0x0000000000000014 (PLTREL)             RELA\n 0x0000000000000017 (JMPREL)             0x10410\n 0x0000000000000007 (RELA)               0x10320\n 0x0000000000000008 (RELASZ)             240 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffc (VERDEF)             0x10000\n 0x000000006ffffffd (VERDEFNUM)          19\n 0x000000000000001e (FLAGS)              BIND_NOW STATIC_TLS\n 0x000000006ffffffb (FLAGS_1)            Flags: NOW\n 0x000000006ffffffe (VERNEED)            0x102a0\n 0x000000006fffffff (VERNEEDNUM)         2\n 0x000000006ffffff0 (VERSYM)             0xf5b6\n 0x0000000000000024 (RELR)               0x10788\n 0x0000000000000023 (RELRSZ)             24 (bytes)\n 0x0000000000000025 (RELRENT)            8 (bytes)\n 0x0000000000000000 (NULL)               0x0\n",
+      "ldd": "\tlinux-vdso.so.1 (0x00007f827e8fe000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f827e5ea000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007f827e900000)\n",
+      "resolved": {
+        "libc.so.6": "/lib/x86_64-linux-gnu/libc.so.6",
+        "ld-linux-x86-64.so.2": "/lib64/ld-linux-x86-64.so.2"
+      }
+    },
+    "/home/wao/.local/sqlite3/lib/libsqlite3.so.3.50.4": {
+      "sha256": "bb39b15b4587cad56269b5ab5d1d7c4add0f98a53004a23c438407c9acfd0657",
+      "needed": [
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "readelf_dynamic": "\nDynamic section at offset 0x104db8 contains 26 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\n 0x000000000000001d (RUNPATH)            Library runpath: [/home/wao/.local/sqlite3/lib]\n 0x000000000000000c (INIT)               0xf000\n 0x000000000000000d (FINI)               0xdafd4\n 0x0000000000000019 (INIT_ARRAY)         0x1027f0\n 0x000000000000001b (INIT_ARRAYSZ)       8 (bytes)\n 0x000000000000001a (FINI_ARRAY)         0x1027f8\n 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)\n 0x000000006ffffef5 (GNU_HASH)           0x260\n 0x0000000000000005 (STRTAB)             0x2da8\n 0x0000000000000006 (SYMTAB)             0xbd0\n 0x000000000000000a (STRSZ)              6527 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000000000003 (PLTGOT)             0x104fe8\n 0x0000000000000002 (PLTRELSZ)           4104 (bytes)\n 0x0000000000000014 (PLTREL)             RELA\n 0x0000000000000017 (JMPREL)             0xdab8\n 0x0000000000000007 (RELA)               0x4aa0\n 0x0000000000000008 (RELASZ)             36888 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffe (VERNEED)            0x4a00\n 0x000000006fffffff (VERNEEDNUM)         2\n 0x000000006ffffff0 (VERSYM)             0x4728\n 0x000000006ffffff9 (RELACOUNT)          1226\n 0x0000000000000000 (NULL)               0x0\n",
+      "ldd": "\tlinux-vdso.so.1 (0x00007f5ce12fd000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007f5ce10d3000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f5ce0edf000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007f5ce12ff000)\n",
+      "resolved": {
+        "libm.so.6": "/lib/x86_64-linux-gnu/libm.so.6",
+        "libc.so.6": "/lib/x86_64-linux-gnu/libc.so.6",
+        "ld-linux-x86-64.so.2": "/lib64/ld-linux-x86-64.so.2"
+      }
+    },
+    "/mnt/storage/Projects/ziran/build/ziran-run": {
+      "sha256": "597181a49e197ab81b7c27999fd722c7ee3dd80da62253f1fdab93ac130d5cc9",
+      "needed": [
+        "libxml2.so.2",
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "readelf_dynamic": "\nDynamic section at offset 0x24ad98 contains 28 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [libxml2.so.2]\n 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\n 0x000000000000000c (INIT)               0x2f000\n 0x000000000000000d (FINI)               0x1b1eb8\n 0x0000000000000019 (INIT_ARRAY)         0x233b40\n 0x000000000000001b (INIT_ARRAYSZ)       16 (bytes)\n 0x000000000000001a (FINI_ARRAY)         0x233b50\n 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)\n 0x000000006ffffef5 (GNU_HASH)           0x3e8\n 0x0000000000000005 (STRTAB)             0x64c8\n 0x0000000000000006 (SYMTAB)             0x1758\n 0x000000000000000a (STRSZ)              14100 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000000000015 (DEBUG)              0x0\n 0x0000000000000003 (PLTGOT)             0x24bfe8\n 0x0000000000000002 (PLTRELSZ)           5544 (bytes)\n 0x0000000000000014 (PLTREL)             RELA\n 0x0000000000000017 (JMPREL)             0x2d6a0\n 0x0000000000000007 (RELA)               0xa3f0\n 0x0000000000000008 (RELASZ)             144048 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffb (FLAGS_1)            Flags: PIE\n 0x000000006ffffffe (VERNEED)            0xa250\n 0x000000006fffffff (VERNEEDNUM)         3\n 0x000000006ffffff0 (VERSYM)             0x9bdc\n 0x000000006ffffff9 (RELACOUNT)          5974\n 0x0000000000000000 (NULL)               0x0\n",
+      "ldd": "\tlinux-vdso.so.1 (0x00007f6fc86dd000)\n\tlibxml2.so.2 => /lib/x86_64-linux-gnu/libxml2.so.2 (0x00007f6fc8048000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007f6fc85bd000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f6fc7e54000)\n\tlibz.so.1 => /lib/x86_64-linux-gnu/libz.so.1 (0x00007f6fc859d000)\n\tliblzma.so.5 => /lib/x86_64-linux-gnu/liblzma.so.5 (0x00007f6fc856a000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007f6fc86df000)\n",
+      "resolved": {
+        "libxml2.so.2": "/lib/x86_64-linux-gnu/libxml2.so.2",
+        "libm.so.6": "/lib/x86_64-linux-gnu/libm.so.6",
+        "libc.so.6": "/lib/x86_64-linux-gnu/libc.so.6",
+        "libz.so.1": "/lib/x86_64-linux-gnu/libz.so.1",
+        "liblzma.so.5": "/lib/x86_64-linux-gnu/liblzma.so.5",
+        "ld-linux-x86-64.so.2": "/lib64/ld-linux-x86-64.so.2"
+      }
+    },
+    "/usr/lib/x86_64-linux-gnu/liblzma.so.5.8.1": {
+      "sha256": "7ca392e92ebb94b6f8ee094cbd5243185e4452377b94acc657f7ba8c8f9dda2c",
+      "needed": [
+        "libc.so.6"
+      ],
+      "readelf_dynamic": "\nDynamic section at offset 0x2fae0 contains 29 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\n 0x000000000000000e (SONAME)             Library soname: [liblzma.so.5]\n 0x000000000000000c (INIT)               0x4000\n 0x000000000000000d (FINI)               0x2271c\n 0x0000000000000019 (INIT_ARRAY)         0x2f2e0\n 0x000000000000001b (INIT_ARRAYSZ)       24 (bytes)\n 0x000000000000001a (FINI_ARRAY)         0x2f2f8\n 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)\n 0x000000006ffffef5 (GNU_HASH)           0x260\n 0x0000000000000005 (STRTAB)             0x15c0\n 0x0000000000000006 (SYMTAB)             0x678\n 0x000000000000000a (STRSZ)              3129 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000000000003 (PLTGOT)             0x2fcf0\n 0x0000000000000002 (PLTRELSZ)           2064 (bytes)\n 0x0000000000000014 (PLTREL)             RELA\n 0x0000000000000017 (JMPREL)             0x30a8\n 0x0000000000000007 (RELA)               0x24f0\n 0x0000000000000008 (RELASZ)             3000 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffc (VERDEF)             0x2340\n 0x000000006ffffffd (VERDEFNUM)          8\n 0x000000000000001e (FLAGS)              BIND_NOW\n 0x000000006ffffffb (FLAGS_1)            Flags: NOW\n 0x000000006ffffffe (VERNEED)            0x2450\n 0x000000006fffffff (VERNEEDNUM)         1\n 0x000000006ffffff0 (VERSYM)             0x21fa\n 0x000000006ffffff9 (RELACOUNT)          121\n 0x0000000000000000 (NULL)               0x0\n",
+      "ldd": "\tlinux-vdso.so.1 (0x00007fb4da6f4000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007fb4da49f000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007fb4da6f6000)\n",
+      "resolved": {
+        "libc.so.6": "/lib/x86_64-linux-gnu/libc.so.6",
+        "ld-linux-x86-64.so.2": "/lib64/ld-linux-x86-64.so.2"
+      }
+    },
+    "/usr/lib/x86_64-linux-gnu/libz.so.1.3.1": {
+      "sha256": "6c13931760210e8b391b63a337dfe4071346c4ad6e3827694edb7b6989bb16dd",
+      "needed": [
+        "libc.so.6"
+      ],
+      "readelf_dynamic": "\nDynamic section at offset 0x1ddd0 contains 27 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\n 0x000000000000000e (SONAME)             Library soname: [libz.so.1]\n 0x000000000000000c (INIT)               0x3000\n 0x000000000000000d (FINI)               0x160c4\n 0x0000000000000019 (INIT_ARRAY)         0x1ec50\n 0x000000000000001b (INIT_ARRAYSZ)       8 (bytes)\n 0x000000000000001a (FINI_ARRAY)         0x1ec58\n 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)\n 0x000000006ffffef5 (GNU_HASH)           0x260\n 0x0000000000000005 (STRTAB)             0x11c8\n 0x0000000000000006 (SYMTAB)             0x610\n 0x000000000000000a (STRSZ)              1497 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000000000003 (PLTGOT)             0x1efe8\n 0x0000000000000002 (PLTRELSZ)           1152 (bytes)\n 0x0000000000000014 (PLTREL)             RELA\n 0x0000000000000017 (JMPREL)             0x1e30\n 0x0000000000000007 (RELA)               0x1b00\n 0x0000000000000008 (RELASZ)             816 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffc (VERDEF)             0x18a0\n 0x000000006ffffffd (VERDEFNUM)          15\n 0x000000006ffffffe (VERNEED)            0x1ab0\n 0x000000006fffffff (VERNEEDNUM)         1\n 0x000000006ffffff0 (VERSYM)             0x17a2\n 0x000000006ffffff9 (RELACOUNT)          30\n 0x0000000000000000 (NULL)               0x0\n",
+      "ldd": "\tlinux-vdso.so.1 (0x00007f13471a3000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f1346f5f000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007f13471a5000)\n",
+      "resolved": {
+        "libc.so.6": "/lib/x86_64-linux-gnu/libc.so.6",
+        "ld-linux-x86-64.so.2": "/lib64/ld-linux-x86-64.so.2"
+      }
+    },
+    "/usr/lib/x86_64-linux-gnu/libxml2.so.2.9.14": {
+      "sha256": "8f2643af68a9eba917929046806dabd1848867068d0eee0f6799288a8e886963",
+      "needed": [
+        "libz.so.1",
+        "liblzma.so.5",
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "readelf_dynamic": "\nDynamic section at offset 0x1b5548 contains 32 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [libz.so.1]\n 0x0000000000000001 (NEEDED)             Shared library: [liblzma.so.5]\n 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\n 0x000000000000000e (SONAME)             Library soname: [libxml2.so.2]\n 0x000000000000000c (INIT)               0x2f000\n 0x000000000000000d (FINI)               0x155a50\n 0x0000000000000019 (INIT_ARRAY)         0x1ad628\n 0x000000000000001b (INIT_ARRAYSZ)       8 (bytes)\n 0x000000000000001a (FINI_ARRAY)         0x1ad630\n 0x000000000000001c (FINI_ARRAYSZ)       16 (bytes)\n 0x000000006ffffef5 (GNU_HASH)           0x260\n 0x0000000000000005 (STRTAB)             0xe9d0\n 0x0000000000000006 (SYMTAB)             0x3678\n 0x000000000000000a (STRSZ)              37073 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000000000003 (PLTGOT)             0x1b5788\n 0x0000000000000002 (PLTRELSZ)           4464 (bytes)\n 0x0000000000000014 (PLTREL)             RELA\n 0x0000000000000017 (JMPREL)             0x2dbe0\n 0x0000000000000007 (RELA)               0x19108\n 0x0000000000000008 (RELASZ)             84696 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffc (VERDEF)             0x18998\n 0x000000006ffffffd (VERDEFNUM)          44\n 0x000000000000001e (FLAGS)              BIND_NOW\n 0x000000006ffffffb (FLAGS_1)            Flags: NOW\n 0x000000006ffffffe (VERNEED)            0x18fb8\n 0x000000006fffffff (VERNEEDNUM)         4\n 0x000000006ffffff0 (VERSYM)             0x17aa2\n 0x000000006ffffff9 (RELACOUNT)          3444\n 0x0000000000000000 (NULL)               0x0\n",
+      "ldd": "\tlinux-vdso.so.1 (0x00007ff83833a000)\n\tlibz.so.1 => /lib/x86_64-linux-gnu/libz.so.1 (0x00007ff838132000)\n\tliblzma.so.5 => /lib/x86_64-linux-gnu/liblzma.so.5 (0x00007ff838101000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007ff838011000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007ff837e1d000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007ff83833c000)\n",
+      "resolved": {
+        "libz.so.1": "/lib/x86_64-linux-gnu/libz.so.1",
+        "liblzma.so.5": "/lib/x86_64-linux-gnu/liblzma.so.5",
+        "libm.so.6": "/lib/x86_64-linux-gnu/libm.so.6",
+        "libc.so.6": "/lib/x86_64-linux-gnu/libc.so.6",
+        "ld-linux-x86-64.so.2": "/lib64/ld-linux-x86-64.so.2"
+      }
+    }
+  },
+  "dynamic_dependencies": {
+    "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": {
+      "sha256": "8642358c60bdf4579911381070c69cc7b1a447809b73d483ce799c4421609d21",
+      "needed": [],
+      "readelf_dynamic": "\nDynamic section at offset 0x35e58 contains 19 entries:\n  Tag        Type                         Name/Value\n 0x000000000000000e (SONAME)             Library soname: [ld-linux-x86-64.so.2]\n 0x0000000000000004 (HASH)               0x260\n 0x000000006ffffef5 (GNU_HASH)           0x398\n 0x0000000000000005 (STRTAB)             0x8a0\n 0x0000000000000006 (SYMTAB)             0x4f8\n 0x000000000000000a (STRSZ)              689 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000000000007 (RELA)               0xc90\n 0x0000000000000008 (RELASZ)             24 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffc (VERDEF)             0xba0\n 0x000000006ffffffd (VERDEFNUM)          7\n 0x000000000000001e (FLAGS)              BIND_NOW\n 0x000000006ffffffb (FLAGS_1)            Flags: NOW\n 0x000000006ffffff0 (VERSYM)             0xb52\n 0x0000000000000024 (RELR)               0xca8\n 0x0000000000000023 (RELRSZ)             40 (bytes)\n 0x0000000000000025 (RELRENT)            8 (bytes)\n 0x0000000000000000 (NULL)               0x0\n",
+      "ldd": "\tstatically linked\n",
+      "resolved": {}
+    },
+    "/usr/lib/x86_64-linux-gnu/libm.so.6": {
+      "sha256": "6d567d53e895273ca14a1f9dc164fc6c8d39aed2f60aa46a733c2784228915f3",
+      "needed": [
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "readelf_dynamic": "\nDynamic section at offset 0xedbe0 contains 36 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\n 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]\n 0x000000000000000e (SONAME)             Library soname: [libm.so.6]\n 0x000000000000000c (INIT)               0x11000\n 0x000000000000000d (FINI)               0x8ddc8\n 0x0000000000000019 (INIT_ARRAY)         0xeebd0\n 0x000000000000001b (INIT_ARRAYSZ)       8 (bytes)\n 0x000000000000001a (FINI_ARRAY)         0xeebd8\n 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)\n 0x0000000000000004 (HASH)               0x328\n 0x000000006ffffef5 (GNU_HASH)           0x2758\n 0x0000000000000005 (STRTAB)             0xca80\n 0x0000000000000006 (SYMTAB)             0x4f38\n 0x000000000000000a (STRSZ)              11061 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000070000000 (DT_X86_64_PLT)      0x11020\n 0x0000000070000001 (DT_X86_64_PLTSZ)    0x260\n 0x0000000070000003 (DT_X86_64_PLTENT)   0x10\n 0x0000000000000003 (PLTGOT)             0xeee70\n 0x0000000000000002 (PLTRELSZ)           888 (bytes)\n 0x0000000000000014 (PLTREL)             RELA\n 0x0000000000000017 (JMPREL)             0x10410\n 0x0000000000000007 (RELA)               0x10320\n 0x0000000000000008 (RELASZ)             240 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffc (VERDEF)             0x10000\n 0x000000006ffffffd (VERDEFNUM)          19\n 0x000000000000001e (FLAGS)              BIND_NOW STATIC_TLS\n 0x000000006ffffffb (FLAGS_1)            Flags: NOW\n 0x000000006ffffffe (VERNEED)            0x102a0\n 0x000000006fffffff (VERNEEDNUM)         2\n 0x000000006ffffff0 (VERSYM)             0xf5b6\n 0x0000000000000024 (RELR)               0x10788\n 0x0000000000000023 (RELRSZ)             24 (bytes)\n 0x0000000000000025 (RELRENT)            8 (bytes)\n 0x0000000000000000 (NULL)               0x0\n",
+      "ldd": "\tlinux-vdso.so.1 (0x00007f6dc0054000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f6dbfd40000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007f6dc0056000)\n",
+      "resolved": {
+        "libc.so.6": "/lib/x86_64-linux-gnu/libc.so.6",
+        "ld-linux-x86-64.so.2": "/lib64/ld-linux-x86-64.so.2"
+      }
+    },
+    "/usr/lib/x86_64-linux-gnu/libc.so.6": {
+      "sha256": "cc7377e8816cefadbb4ee083f5387f67a4a883d90bc273160842a6ac075af662",
+      "needed": [
+        "ld-linux-x86-64.so.2"
+      ],
+      "readelf_dynamic": "\nDynamic section at offset 0x1e3940 contains 31 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]\n 0x000000000000000e (SONAME)             Library soname: [libc.so.6]\n 0x0000000000000019 (INIT_ARRAY)         0x1e1bc8\n 0x000000000000001b (INIT_ARRAYSZ)       24 (bytes)\n 0x0000000000000004 (HASH)               0x3d0\n 0x000000006ffffef5 (GNU_HASH)           0x4528\n 0x0000000000000005 (STRTAB)             0x1be80\n 0x0000000000000006 (SYMTAB)             0x9610\n 0x000000000000000a (STRSZ)              35011 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000070000000 (DT_X86_64_PLT)      0x28000\n 0x0000000070000001 (DT_X86_64_PLTSZ)    0x3d0\n 0x0000000070000003 (DT_X86_64_PLTENT)   0x10\n 0x0000000000000003 (PLTGOT)             0x1e4b80\n 0x0000000000000002 (PLTRELSZ)           1440 (bytes)\n 0x0000000000000014 (PLTREL)             RELA\n 0x0000000000000017 (JMPREL)             0x26e90\n 0x0000000000000007 (RELA)               0x26650\n 0x0000000000000008 (RELASZ)             2112 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffc (VERDEF)             0x25ff8\n 0x000000006ffffffd (VERDEFNUM)          44\n 0x000000000000001e (FLAGS)              BIND_NOW STATIC_TLS\n 0x000000006ffffffb (FLAGS_1)            Flags: NOW\n 0x000000006ffffffe (VERNEED)            0x26600\n 0x000000006fffffff (VERNEEDNUM)         1\n 0x000000006ffffff0 (VERSYM)             0x24744\n 0x0000000000000024 (RELR)               0x27430\n 0x0000000000000023 (RELRSZ)             280 (bytes)\n 0x0000000000000025 (RELRENT)            8 (bytes)\n 0x0000000000000000 (NULL)               0x0\n",
+      "ldd": "\t/lib64/ld-linux-x86-64.so.2 (0x00007fc320505000)\n\tlinux-vdso.so.1 (0x00007fc320503000)\n",
+      "resolved": {
+        "ld-linux-x86-64.so.2": "/lib64/ld-linux-x86-64.so.2"
+      }
+    },
+    "/home/wao/.local/sqlite3/lib/libsqlite3.so.3.50.4": {
+      "sha256": "bb39b15b4587cad56269b5ab5d1d7c4add0f98a53004a23c438407c9acfd0657",
+      "needed": [
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "readelf_dynamic": "\nDynamic section at offset 0x104db8 contains 26 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\n 0x000000000000001d (RUNPATH)            Library runpath: [/home/wao/.local/sqlite3/lib]\n 0x000000000000000c (INIT)               0xf000\n 0x000000000000000d (FINI)               0xdafd4\n 0x0000000000000019 (INIT_ARRAY)         0x1027f0\n 0x000000000000001b (INIT_ARRAYSZ)       8 (bytes)\n 0x000000000000001a (FINI_ARRAY)         0x1027f8\n 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)\n 0x000000006ffffef5 (GNU_HASH)           0x260\n 0x0000000000000005 (STRTAB)             0x2da8\n 0x0000000000000006 (SYMTAB)             0xbd0\n 0x000000000000000a (STRSZ)              6527 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000000000003 (PLTGOT)             0x104fe8\n 0x0000000000000002 (PLTRELSZ)           4104 (bytes)\n 0x0000000000000014 (PLTREL)             RELA\n 0x0000000000000017 (JMPREL)             0xdab8\n 0x0000000000000007 (RELA)               0x4aa0\n 0x0000000000000008 (RELASZ)             36888 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffe (VERNEED)            0x4a00\n 0x000000006fffffff (VERNEEDNUM)         2\n 0x000000006ffffff0 (VERSYM)             0x4728\n 0x000000006ffffff9 (RELACOUNT)          1226\n 0x0000000000000000 (NULL)               0x0\n",
+      "ldd": "\tlinux-vdso.so.1 (0x00007f9f03f46000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007f9f03d1c000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f9f03b28000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007f9f03f48000)\n",
+      "resolved": {
+        "libm.so.6": "/lib/x86_64-linux-gnu/libm.so.6",
+        "libc.so.6": "/lib/x86_64-linux-gnu/libc.so.6",
+        "ld-linux-x86-64.so.2": "/lib64/ld-linux-x86-64.so.2"
+      }
+    },
+    "/usr/lib/x86_64-linux-gnu/libz.so.1.3.1": {
+      "sha256": "6c13931760210e8b391b63a337dfe4071346c4ad6e3827694edb7b6989bb16dd",
+      "needed": [
+        "libc.so.6"
+      ],
+      "readelf_dynamic": "\nDynamic section at offset 0x1ddd0 contains 27 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\n 0x000000000000000e (SONAME)             Library soname: [libz.so.1]\n 0x000000000000000c (INIT)               0x3000\n 0x000000000000000d (FINI)               0x160c4\n 0x0000000000000019 (INIT_ARRAY)         0x1ec50\n 0x000000000000001b (INIT_ARRAYSZ)       8 (bytes)\n 0x000000000000001a (FINI_ARRAY)         0x1ec58\n 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)\n 0x000000006ffffef5 (GNU_HASH)           0x260\n 0x0000000000000005 (STRTAB)             0x11c8\n 0x0000000000000006 (SYMTAB)             0x610\n 0x000000000000000a (STRSZ)              1497 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000000000003 (PLTGOT)             0x1efe8\n 0x0000000000000002 (PLTRELSZ)           1152 (bytes)\n 0x0000000000000014 (PLTREL)             RELA\n 0x0000000000000017 (JMPREL)             0x1e30\n 0x0000000000000007 (RELA)               0x1b00\n 0x0000000000000008 (RELASZ)             816 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffc (VERDEF)             0x18a0\n 0x000000006ffffffd (VERDEFNUM)          15\n 0x000000006ffffffe (VERNEED)            0x1ab0\n 0x000000006fffffff (VERNEEDNUM)         1\n 0x000000006ffffff0 (VERSYM)             0x17a2\n 0x000000006ffffff9 (RELACOUNT)          30\n 0x0000000000000000 (NULL)               0x0\n",
+      "ldd": "\tlinux-vdso.so.1 (0x00007f3c02293000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f3c0204f000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007f3c02295000)\n",
+      "resolved": {
+        "libc.so.6": "/lib/x86_64-linux-gnu/libc.so.6",
+        "ld-linux-x86-64.so.2": "/lib64/ld-linux-x86-64.so.2"
+      }
+    },
+    "/usr/lib/x86_64-linux-gnu/liblzma.so.5.8.1": {
+      "sha256": "7ca392e92ebb94b6f8ee094cbd5243185e4452377b94acc657f7ba8c8f9dda2c",
+      "needed": [
+        "libc.so.6"
+      ],
+      "readelf_dynamic": "\nDynamic section at offset 0x2fae0 contains 29 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\n 0x000000000000000e (SONAME)             Library soname: [liblzma.so.5]\n 0x000000000000000c (INIT)               0x4000\n 0x000000000000000d (FINI)               0x2271c\n 0x0000000000000019 (INIT_ARRAY)         0x2f2e0\n 0x000000000000001b (INIT_ARRAYSZ)       24 (bytes)\n 0x000000000000001a (FINI_ARRAY)         0x2f2f8\n 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)\n 0x000000006ffffef5 (GNU_HASH)           0x260\n 0x0000000000000005 (STRTAB)             0x15c0\n 0x0000000000000006 (SYMTAB)             0x678\n 0x000000000000000a (STRSZ)              3129 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000000000003 (PLTGOT)             0x2fcf0\n 0x0000000000000002 (PLTRELSZ)           2064 (bytes)\n 0x0000000000000014 (PLTREL)             RELA\n 0x0000000000000017 (JMPREL)             0x30a8\n 0x0000000000000007 (RELA)               0x24f0\n 0x0000000000000008 (RELASZ)             3000 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffc (VERDEF)             0x2340\n 0x000000006ffffffd (VERDEFNUM)          8\n 0x000000000000001e (FLAGS)              BIND_NOW\n 0x000000006ffffffb (FLAGS_1)            Flags: NOW\n 0x000000006ffffffe (VERNEED)            0x2450\n 0x000000006fffffff (VERNEEDNUM)         1\n 0x000000006ffffff0 (VERSYM)             0x21fa\n 0x000000006ffffff9 (RELACOUNT)          121\n 0x0000000000000000 (NULL)               0x0\n",
+      "ldd": "\tlinux-vdso.so.1 (0x00007fef91663000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007fef9140e000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007fef91665000)\n",
+      "resolved": {
+        "libc.so.6": "/lib/x86_64-linux-gnu/libc.so.6",
+        "ld-linux-x86-64.so.2": "/lib64/ld-linux-x86-64.so.2"
+      }
+    },
+    "/mnt/storage/Projects/ziran/build/zx-data.so": {
+      "sha256": "1f88cf17c69ad050084849bd74309080c003782e6d448885ab40a715fc62e5ec",
+      "needed": [
+        "libsqlite3.so",
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "readelf_dynamic": "\nDynamic section at offset 0x3dd0 contains 27 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [libsqlite3.so]\n 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\n 0x000000000000001d (RUNPATH)            Library runpath: [/home/wao/.local/sqlite3/lib]\n 0x000000000000000c (INIT)               0x1000\n 0x000000000000000d (FINI)               0x1e10\n 0x0000000000000019 (INIT_ARRAY)         0x3dc0\n 0x000000000000001b (INIT_ARRAYSZ)       8 (bytes)\n 0x000000000000001a (FINI_ARRAY)         0x3dc8\n 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)\n 0x000000006ffffef5 (GNU_HASH)           0x260\n 0x0000000000000005 (STRTAB)             0x720\n 0x0000000000000006 (SYMTAB)             0x2a0\n 0x000000000000000a (STRSZ)              682 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000000000003 (PLTGOT)             0x3fe8\n 0x0000000000000002 (PLTRELSZ)           960 (bytes)\n 0x0000000000000014 (PLTREL)             RELA\n 0x0000000000000017 (JMPREL)             0xb30\n 0x0000000000000007 (RELA)               0xa70\n 0x0000000000000008 (RELASZ)             192 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffe (VERNEED)            0xa30\n 0x000000006fffffff (VERNEEDNUM)         2\n 0x000000006ffffff0 (VERSYM)             0x9ca\n 0x000000006ffffff9 (RELACOUNT)          3\n 0x0000000000000000 (NULL)               0x0\n",
+      "ldd": "\tlinux-vdso.so.1 (0x00007f01c68c1000)\n\tlibsqlite3.so => /home/wao/.local/sqlite3/lib/libsqlite3.so (0x00007f01c67aa000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007f01c6692000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f01c649e000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007f01c68c3000)\n",
+      "resolved": {
+        "libsqlite3.so": "/home/wao/.local/sqlite3/lib/libsqlite3.so",
+        "libm.so.6": "/lib/x86_64-linux-gnu/libm.so.6",
+        "libc.so.6": "/lib/x86_64-linux-gnu/libc.so.6",
+        "ld-linux-x86-64.so.2": "/lib64/ld-linux-x86-64.so.2"
+      }
+    },
+    "/usr/lib/x86_64-linux-gnu/libxml2.so.2.9.14": {
+      "sha256": "8f2643af68a9eba917929046806dabd1848867068d0eee0f6799288a8e886963",
+      "needed": [
+        "libz.so.1",
+        "liblzma.so.5",
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "readelf_dynamic": "\nDynamic section at offset 0x1b5548 contains 32 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [libz.so.1]\n 0x0000000000000001 (NEEDED)             Shared library: [liblzma.so.5]\n 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\n 0x000000000000000e (SONAME)             Library soname: [libxml2.so.2]\n 0x000000000000000c (INIT)               0x2f000\n 0x000000000000000d (FINI)               0x155a50\n 0x0000000000000019 (INIT_ARRAY)         0x1ad628\n 0x000000000000001b (INIT_ARRAYSZ)       8 (bytes)\n 0x000000000000001a (FINI_ARRAY)         0x1ad630\n 0x000000000000001c (FINI_ARRAYSZ)       16 (bytes)\n 0x000000006ffffef5 (GNU_HASH)           0x260\n 0x0000000000000005 (STRTAB)             0xe9d0\n 0x0000000000000006 (SYMTAB)             0x3678\n 0x000000000000000a (STRSZ)              37073 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000000000003 (PLTGOT)             0x1b5788\n 0x0000000000000002 (PLTRELSZ)           4464 (bytes)\n 0x0000000000000014 (PLTREL)             RELA\n 0x0000000000000017 (JMPREL)             0x2dbe0\n 0x0000000000000007 (RELA)               0x19108\n 0x0000000000000008 (RELASZ)             84696 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffc (VERDEF)             0x18998\n 0x000000006ffffffd (VERDEFNUM)          44\n 0x000000000000001e (FLAGS)              BIND_NOW\n 0x000000006ffffffb (FLAGS_1)            Flags: NOW\n 0x000000006ffffffe (VERNEED)            0x18fb8\n 0x000000006fffffff (VERNEEDNUM)         4\n 0x000000006ffffff0 (VERSYM)             0x17aa2\n 0x000000006ffffff9 (RELACOUNT)          3444\n 0x0000000000000000 (NULL)               0x0\n",
+      "ldd": "\tlinux-vdso.so.1 (0x00007f512fe6e000)\n\tlibz.so.1 => /lib/x86_64-linux-gnu/libz.so.1 (0x00007f512fc66000)\n\tliblzma.so.5 => /lib/x86_64-linux-gnu/liblzma.so.5 (0x00007f512fc35000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007f512fb45000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f512f951000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007f512fe70000)\n",
+      "resolved": {
+        "libz.so.1": "/lib/x86_64-linux-gnu/libz.so.1",
+        "liblzma.so.5": "/lib/x86_64-linux-gnu/liblzma.so.5",
+        "libm.so.6": "/lib/x86_64-linux-gnu/libm.so.6",
+        "libc.so.6": "/lib/x86_64-linux-gnu/libc.so.6",
+        "ld-linux-x86-64.so.2": "/lib64/ld-linux-x86-64.so.2"
+      }
+    }
+  },
+  "temporary_profiles_and_logs_removed": true,
+  "prior_attempts": [
+    {
+      "measured": "2026-12-21T20:03:46-0300",
+      "passed": false,
+      "method": "recursive ELF NEEDED plus strace openat/open/execve and glibc LD_DEBUG=libs,files",
+      "assignment": "s169-platform-strace-installed-20261221",
+      "host_rejections": {
+        "build": {
+          "receipt": "headless-build-host.json",
+          "status": "display libraries present"
+        },
+        "mesh_vps": {
+          "source": "coordinator s169-platform-headless-acceptance-method-20261221",
+          "status": "rejected; production, libX11.so.6 present, 666 MB free",
+          "independently_rechecked": false
+        }
+      },
+      "runs": [],
+      "revision": "1d302ea76e51136f60eeb2ab78e4b93f58cc3a9c",
+      "source_revisions": {
+        "src/compiler": "dfff22cd7070ae8322de31f33a7cc5dfc378183b",
+        "zx-runtime": "8cf4eb726a2d2786401f98e065659203d55175c3",
+        "spec/zx-spec": "2df76e49d8fd0215003ab91969bdc438fd7eccc3"
+      },
+      "uncommitted_shared_compiler_paths": {
+        "CHANGELOG.md": "663d95feef5b2c9cb2b9326dc2bcb3e286aaa4b209822dc5a4bbe6f2ec22838a",
+        "codegen/inline_number.h": "8a3f475fddc702048ad3be0bdcab2912f51dbd9ddbcf2fc76766e7332b3f71e1",
+        "codegen/lower.c": "65c91c064caa0fcd22ad6af946bf8e5f452120121742fee82be40583b79c03db",
+        "codegen/zx01.c": "fd252c5b4d4b1998823f09faf6c6e3bbce2bb5a0126d37a0817c0843f34e1ecd",
+        "driver/run_image.c": "7c1ca4ffc9351c05052165f865886696c2bc9fa8308271cff8c6ef767f5714aa",
+        "tools/android_crypto/main.c": "58ed6b1abec8bf390262e2876f1c293ed502f4ec88e8255a15b3c53a8ccfa9d3"
+      },
+      "freshness": {
+        "returncode": 1,
+        "stdout": "",
+        "stderr": ""
+      },
+      "error": "Current-tree outputs stale: rebuild in the granted slot",
+      "temporary_profiles_and_logs_removed": true
+    }
+  ]
+}

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Verify current headless hosts with recursive ELF dependencies, syscall and
+  loader traces, matching normal output and persistent SQLite data. Require
+  explicit temporary roots in remote and platform collectors.
+
 - Check out the package publisher's full core history from a persistent bare
   mirror in the runner cache, fetching only new objects. A damaged mirror or a
   missing commit stops the job with a named error. Run the core and

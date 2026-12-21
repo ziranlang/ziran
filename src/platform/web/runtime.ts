@@ -391,6 +391,26 @@ for (const name of ["replace", "replaceAll", "search"]) {
 
 declare const __ZIRAN_INCLUDE_NUMERIC__: boolean;
 
+// Match the native value ABI for host-backed collection handles.
+function userdataClass(value: unknown) {
+  if (typeof value === "symbol") {
+    return "Symbol";
+  }
+  if (typeof value === "bigint") {
+    return "BigInt";
+  }
+  if (typeof value !== "object" || !value || delegates.has(value)) {
+    return undefined;
+  }
+  if (value instanceof Map) {
+    return "Map";
+  }
+  if (value instanceof Set) {
+    return "Set";
+  }
+  return undefined;
+}
+
 export class Runtime {
   // Raw C memory, created on first use and owned by this runtime.
   private linear?: LinearMemory;
@@ -527,6 +547,7 @@ export class Runtime {
   ) => { x: number; y: number; width: number; height: number } | undefined;
   focus?: (id: string, caret?: number) => void;
   write: (text: string, kind?: "line" | "stream") => void;
+  writeError?: (text: string) => void;
   now: () => number;
   readData: (
     namespace: string,
@@ -539,6 +560,7 @@ export class Runtime {
     host: {
       createRealm?: () => object;
       write?: Runtime["write"];
+      writeError?: Runtime["writeError"];
       now?: () => number;
       readData?: Runtime["readData"];
       writeData?: Runtime["writeData"];
@@ -722,7 +744,20 @@ export class Runtime {
     this.image = host.image;
     this.globals = program.modules.map((m) => storage(m.slots));
     this.depth = 0;
-    this.write = host.write ?? ((text) => console.log(text));
+    this.write =
+      host.write ??
+      ((text, kind) => {
+        if (kind === "stream") {
+          this.stdoutLine += text;
+          if (text !== "\n") {
+            return;
+          }
+          text = this.stdoutLine.slice(0, -1);
+          this.stdoutLine = "";
+        }
+        console.log(text);
+      });
+    this.writeError = host.writeError;
     this.now = host.now ?? (() => Date.now() / 1000);
     this.readData =
       host.readData ??
@@ -829,6 +864,9 @@ export class Runtime {
     return value;
   }
 
+  private stdoutLine = "";
+  private stderrLine = "";
+  private errorDecoder = new TextDecoder("utf-8", { ignoreBOM: true });
   private streamDecoder = new TextDecoder("utf-8", { ignoreBOM: true });
 
   // Stream byte I/O is separate from print(), which formats a line of text.
@@ -849,18 +887,29 @@ export class Runtime {
     ) {
       throw Error("invalid C stream or byte");
     }
-    if (stream === 2) {
-      if (typeof process === "undefined") {
-        throw Error("standard error requires a command-line host");
-      }
+    if (stream === 2 && !this.writeError && typeof process !== "undefined") {
       if (byte !== -1) {
         process.stderr.write(Uint8Array.of(byte));
       }
     } else if (byte !== -1) {
-      const text = this.streamDecoder.decode(Uint8Array.of(byte), { stream: true });
-      if (text) {
+      const decoder = stream === 2 ? this.errorDecoder : this.streamDecoder;
+      const text = decoder.decode(Uint8Array.of(byte), { stream: true });
+      if (text && stream === 1) {
         this.write(text, "stream");
+      } else if (text && this.writeError) {
+        this.writeError(text);
+      } else if (text === "\n") {
+        console.error(this.stderrLine);
+        this.stderrLine = "";
+      } else {
+        this.stderrLine += text;
       }
+    } else if (stream === 2 && this.stderrLine) {
+      console.error(this.stderrLine);
+      this.stderrLine = "";
+    } else if (stream === 1 && this.stdoutLine) {
+      console.log(this.stdoutLine);
+      this.stdoutLine = "";
     }
     return byte === -1 ? 0 : byte;
   }
@@ -1069,7 +1118,8 @@ export class Runtime {
         case VALUE_BUILTIN.EXOTIC_STATE:
           return delegateStates.get(Object(args[0]));
         case VALUE_BUILTIN.EXOTIC_REVOKE: {
-          const revoke = args.length === 1 ? delegateRevokers.get(Object(args[0])) : undefined;
+          const revoke =
+            args.length === 1 ? delegateRevokers.get(Object(args[0])) : undefined;
           if (!revoke) {
             throw Error("revocation requires a delegating object");
           }
@@ -1099,15 +1149,9 @@ export class Runtime {
           return functionShape(receiving, name, length);
         }
         case VALUE_BUILTIN.VALUE_TYPE:
-          return typeof args[0] === "symbol" || typeof args[0] === "bigint"
-            ? 9
-            : valueType(args[0]);
+          return userdataClass(args[0]) ? 9 : valueType(args[0]);
         case VALUE_BUILTIN.USERDATA_CLASS:
-          return typeof args[0] === "symbol"
-            ? "Symbol"
-            : typeof args[0] === "bigint"
-              ? "BigInt"
-              : undefined;
+          return userdataClass(args[0]);
         // Neutral string storage: no conversion or property lookup.
         // Storage lengths only: a guest proxy or an overridden view getter
         // never runs. Views read their length through the intrinsic slots.

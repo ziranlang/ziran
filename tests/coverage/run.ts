@@ -23,6 +23,7 @@ import { freeze } from "./freeze.ts";
 import { cases as luaCases } from "./lua/cases.ts";
 import { luaOracle } from "./lua/oracle.ts";
 import { nativeBatch as luaNativeBatch } from "./lua/native.ts";
+import { consoleCases } from "./console.ts";
 import { javascript } from "./javascript/run.ts";
 import { python } from "./python/run.ts";
 import { runPyLibSuite } from "./pylibs/run.ts";
@@ -848,6 +849,7 @@ async function typescript(reference: Inventory): Promise<Result[]> {
         : {})
     });
   }
+  results.push(...consoleCases("ts", directory, env, compiler, runner));
   const observations = [
     ...probes.programs.map(({ id }) => [id, expected[id]]),
     ...probes.rejections.map(({ id, diagnostic }) => [id, diagnostic]),

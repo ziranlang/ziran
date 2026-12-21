@@ -3,7 +3,13 @@
 FIXTURES = {name: ['examples/module-libraries/javascript-realm.ts']
             for name in ('javascript/math', 'javascript/object')}
 
+FIXTURES['javascript/console'] = ['examples/module-libraries/javascript-console.ts']
+
 CASES = {
+    'javascript/console': [
+        ('m.getConsole() == fixture("javascript-console.ts", "consoleNamespace")', True),
+        ('m.formatConsole(fixture("javascript-console.ts", "consoleInput"))', "answer: { x: [ 1, 'two' ] }"),
+    ],
     'javascript/math': [
         ('namespace = fixture("javascript-realm.ts", "mathNamespace")', None),
         ('m.getMath() == namespace', True),

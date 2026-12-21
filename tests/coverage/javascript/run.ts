@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { Worker } from "node:worker_threads";
 import { availableParallelism } from "node:os";
+import { consoleCases } from "../console.ts";
 import { commands } from "./commands.ts";
 import { freezeWorker } from "../freeze.ts";
 import { freezeNativeRuntime } from "../native.ts";
@@ -226,6 +227,7 @@ export async function javascript(
   } finally {
     await Promise.all(workers.map((task) => task.terminate()));
   }
+  results.push(...consoleCases("js", scratch, env, compiler, runner));
   if (!isDeepStrictEqual(frozen, fingerprint())) {
     throw Error("Frozen JavaScript artifacts changed during measurement");
   }

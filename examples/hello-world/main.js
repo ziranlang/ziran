@@ -1,3 +1,1 @@
-import { print } from "ziran";
-
-print("Hello World");
+console.log("Hello World");

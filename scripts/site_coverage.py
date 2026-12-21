@@ -68,15 +68,15 @@ SUITES = {
 }
 
 SUITES.update({
-    'commonmark': ('CommonMark', 'CommonMark 0.31.2 examples', 'Official specification examples compare the neutral Markdown core with exact specification HTML. Failures include serialization differences as well as behavior gaps; they do not all indicate different document semantics. Every example remains visible. This measures example behavior, not every prose requirement. Marked API expectations remain separate.'),
-    'gfm': ('GFM', 'GFM 0.29-gfm published examples', 'All 677 examples from the published GFM 0.29-gfm specification compare exact HTML through the neutral Markdown core, using the upstream per-example extension protocol. This covers the complete published example corpus, not every prose requirement, one uniform all-extensions configuration or GitHub sanitization. Default-profile and mixed-document reference differences remain <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/MARKDOWN.md">separate evidence with recorded limits</a>.'),
-    'csv': ('CSV', 'RFC 4180 selected constraints', 'Selected RFC 4180 section 2 ASCII ABNF and equal-width validation checks use independent fields and legal output bytes. API-only empty-input and roundtrip conventions earn no conformance credit. This is a strict selected profile of an Informational RFC, not full specification coverage; header semantics, MIME parameters and charset handling are unmeasured.'),
-    'tsv': ('TSV', 'IANA TSV selected constraints', 'Selected record and field checks against the IANA text/tab-separated-values registration: header plus records, literal text, tabs as separators and equal field counts. Quoted CSV dialect behavior earns no standard credit. MIME parameters, encoding and a complete grammar inventory remain unmeasured.'),
-    'gnumeric': ('Gnumeric XML', 'Gnumeric XML · selected checks',
+    'commonmark': ('CommonMark', 'CommonMark 0.31.2 sections and examples', 'Official specification examples compare the neutral Markdown core with exact specification HTML. Failures include serialization differences as well as behavior gaps; they do not all indicate different document semantics. Every example remains visible. This measures example behavior, not every prose requirement. Marked API expectations remain separate.'),
+    'gfm': ('GFM', 'GFM sections and examples', 'All 677 examples from the published GFM 0.29-gfm specification compare exact HTML through the neutral Markdown core, using the upstream per-example extension protocol. This covers the complete published example corpus, not every prose requirement, one uniform all-extensions configuration or GitHub sanitization. Default-profile and mixed-document reference differences remain <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/MARKDOWN.md">separate evidence with recorded limits</a>.'),
+    'csv': ('CSV', 'RFC 4180 rules and checks', 'Selected RFC 4180 section 2 ASCII ABNF and equal-width validation checks use independent fields and legal output bytes. API-only empty-input and roundtrip conventions earn no conformance credit. This is a strict selected profile of an Informational RFC, not full specification coverage; header semantics, MIME parameters and charset handling are unmeasured.'),
+    'tsv': ('TSV', 'IANA TSV rules and checks', 'Selected record and field checks against the IANA text/tab-separated-values registration: header plus records, literal text, tabs as separators and equal field counts. Quoted CSV dialect behavior earns no standard credit. MIME parameters, encoding and a complete grammar inventory remain unmeasured.'),
+    'gnumeric': ('Gnumeric XML', 'Gnumeric XML · schema and checks',
                  'The project schema defines sheet names, typed cells, styles, merged ranges and row visibility. Import checks read an independently authored v10 document. Export checks inspect the compressed XML and sheet index of a new document. Charts, objects and full schema coverage remain unmeasured.'),
-    'ods': ('ODS', 'ODS · selected checks',
-            'OpenDocument 1.2 Parts 1–3 define the spreadsheet, formula and package checks. Import uses an independently authored document. Export checks inspect a new document’s content, styles, MIME stream and manifest. This profile omits charts, encryption and most OpenFormula functions.'),
-    'xlsx': ('XLSX', 'XLSX · selected checks',
+    'ods': ('ODS', 'ODS · schema and checks',
+            'OpenDocument 1.2 Parts 1–3 define the spreadsheet, formula and package checks. Import uses an independently authored document. Export checks inspect a new document’s content, styles, MIME stream and manifest. Named schema declarations count separately from file checks. The examples leave charts, encryption and most OpenFormula functions untested.'),
+    'xlsx': ('XLSX', 'XLSX · schema and checks',
              'Import uses a Transitional SpreadsheetML package. Feature links identify clauses in ECMA-376 Part 1. Parts 2 and 4 supply the packaging and Transitional schemas. Strict OOXML, drawings and most formulas remain unmeasured.'),
 })
 
@@ -810,7 +810,7 @@ def card(name, suite, *, detail=False, heading=2):
     counts = catalog_counts(name, suite)
     scope = {'c': 'TC3 · Clauses 5–7', 'python': 'Syntax & APIs', 'javascript': 'Test262 and APIs'}
     if name in SPREADSHEET_FORMATS:
-        scope[name] = 'Selected import checks' if name == 'xlsx' else 'Selected import and export checks'
+        scope[name] = 'Schema and file checks'
     return scorecard(name, 'Inventory' if detail else label, counts,
                      reference=suite_reference(name, suite),
                      url=None if detail else f'/coverage/{name}', heading=heading,
@@ -1405,7 +1405,7 @@ def explorer(name, suite, measured, *, label=None, units=None):
     label = label or SUITES[name][0]
     units = units or ("Test262 files and API entries" if name == "javascript" else "inventory features")
     if name == "cui":
-        units = "bindings and upstream functions"
+        units = "bindings and header declarations"
     if name == "three":
         units = "exports and members"
     if name in {"raylib", "raygui"}:
@@ -1413,7 +1413,7 @@ def explorer(name, suite, measured, *, label=None, units=None):
     if name in {"json", "xml"}:
         units = "grammar productions"
     if name in SPREADSHEET_FORMATS:
-        units = "selected format checks"
+        units = "schema entries and checks"
     if name in PY_LIB_SUITES:
         units = "public names"
     if name == "direct2d":
@@ -1749,7 +1749,7 @@ def section(name, suite, measured):
     unresolved = f'; {s["unresolved"]} unresolved' if s.get("unresolved") else ""
     units = "Test262 files and API entries" if name == "javascript" else "inventory features"
     if name == "cui":
-        units = "bindings and upstream functions"
+        units = "bindings and header declarations"
     if name == "three":
         units = "exports and members"
     if name in {"raylib", "raygui"}:
@@ -1757,7 +1757,7 @@ def section(name, suite, measured):
     if name in {"json", "xml"}:
         units = "grammar productions"
     if name in SPREADSHEET_FORMATS:
-        units = "selected format checks"
+        units = "schema entries and checks"
     if name in PY_LIB_SUITES:
         units = "public names"
     if name == "direct2d":
@@ -1801,7 +1801,7 @@ def section(name, suite, measured):
         direction = ('Import only. The service has no XLSX writer. Export checks remain untested.'
                      if name == 'xlsx' else 'Import and export are measured separately.')
         version, url = inventory_reference(name, suite)
-        format_scope = (f'<p>These checks cover selected properties from <a href="{escape(url)}">{escape(version)}</a> '
+        format_scope = (f'<p>The inventory combines schema declarations and file checks from <a href="{escape(url)}">{escape(version)}</a> '
                         f'on the Linux libspreadsheet service. {direction}</p>')
     if name in {'csv', 'tsv', 'commonmark', 'gfm', *SPREADSHEET_FORMATS}:
         format_execution = ('<p>' + escape(measured.get('execution', 'Inventory only; no behavior executed')) + '</p>'
@@ -1814,7 +1814,7 @@ def section(name, suite, measured):
           <h1 id="{name}-title">{title}</h1>
           {validation.provenance(suite, measured)}
           <p><strong>{passed:,} / {s['features']:,} {units} passed.</strong> {failed:,} failing · {untested:,} untested.</p>
-          {format_scope}<nav class="report-links" aria-label="{label} evidence">
+          <nav class="report-links" aria-label="{label} evidence">
             <a href="#{name}-features">Search inventory</a>
             <a href="#{name}-failures">Inventory failures ({s['failed']:,})</a>
             {consumer_links(name)}
@@ -1824,7 +1824,7 @@ def section(name, suite, measured):
           <details><summary>Measurement details</summary>
             <p>{description}</p>
             <p>{s['passed']:,} / {s['cases']:,} cases passed, {s['failed']:,} failed{unresolved}.</p>
-            {format_execution}
+            {format_scope}{format_execution}
             {javascript_assertions(suite)}{reference_comparison(suite)}
             {evidence_ui.depth(name, suite, measured)}{evidence_ui.overview(name, suite, measured)}
             {sampling}

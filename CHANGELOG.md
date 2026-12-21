@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep earlier headless build and linking attempts when refreshing their raw
+  evidence.
+
 - Add the native Android input timing helper and offline event/capture collector.
   Bound uptime conversion uncertainty and retain superseded or incomplete
   captures; verify correlation and the disabled helper without device actions.

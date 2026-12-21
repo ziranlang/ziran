@@ -38,11 +38,38 @@ committed pipeline's original serial settings separately from its default job
 settings. Measure cold builds and a real app-only edit; distinguish an unchanged
 repeat from that edit. Share the initial cold APK build with the update lane.
 
+For that shared control/update build, call the SDK Android script directly on
+the frozen `../waozi/diary/build/diary.zx`. The Diary wrapper rebuilds the image
+and currently defaults to version code 7, below the installed version 9. The
+agreed control APK uses these inputs, with worker settings recorded separately:
+
+```sh
+env ZIRAN_ANDROID_MANIFEST=../waozi/diary/android/AndroidManifest.xml \
+    ZIRAN_ANDROID_PACKAGE=xyz.waozi.diary ZIRAN_ANDROID_VERSION_CODE=10 \
+    ZIRAN_ANDROID_APK=../waozi/diary/build/diary.apk \
+    ZIRAN_ANDROID_SIGNING=debug ZIRAN_ANDROID_EDITION=standard \
+    ZIRAN_ANDROID_OPTIMIZATION=-Os \
+    ZIRAN_ANDROID_ABIS='armeabi-v7a arm64-v8a' \
+    android/build.sh build ../waozi/diary/build/diary.zx
+```
+
+The SDK stages Diary's launcher icon without extra wrapper assets. Preserve the
+existing signing key. Hand the exact APK path, digest and raw build journal to
+the platform lane for its certificate comparison and data-preserving update;
+stop on an identity mismatch. This measurement lane does not install it. An
+actual exclusive slot grant is still required before generating the image,
+reversing owned hunks or starting any build.
+
 Keep compiler, runtime, NDK and app inputs fixed when comparing scheduler/cache
 changes. A generator or dependency-build implementation comparison must identify
 its changed source separately. Record actual cold/warm states for native
 objects, dependency profiles and ThinLTO, including any coordinated cache clearing.
 Verify both native libraries, portable image identity, behavior and Linux builds.
+Measure generated LLVM function and block maxima with
+`python3 src/compiler/tools/native-ir-size.py app.ll` for the monolithic arm,
+and `python3 src/compiler/tools/native-ir-size.py --units BUILD_DIRECTORY` for
+the module arm. The module scan reads the entire emitted manifest; inspecting
+only its binding `app.ll` would omit the actual function bodies.
 Do not infer a measured 10× gain from the incompatible historical image or from
 different worker settings alone.
 
@@ -107,7 +134,14 @@ image; an existing APK's presence is insufficient.
   dependency reuse across service-prelude changes and managed CPU/memory limits.
 - `tests/compiler/build_measurement.py`: real output/allocation capture, child
   failures, stale-output rejection, rejection of changed inputs and acceptance
-  of stable inputs.
+  of stable inputs. A tracked output journal is explicitly excluded from source
+  fingerprints; an unrelated tracked source edit still invalidates the capture.
+- `tests/compiler/native_units.py`: production module emission with unchanged
+  dependency LLVM across image-index relocation, dependency/flag invalidation,
+  corrupt-bitcode repair, failed compilation preserving output, scalar and
+  managed direct calls, typed globals, bounded regions and duplicate identities.
+  Execute native full-ThinLTO links and link both actual NDK ABIs; compare cache
+  hits with fresh compilation byte-for-byte.
 
 The source-stable `generator-regions-production-flags` journal record passed
 x86 execution at `-O2` and `-Os`, with and without ThinLTO, and real NDK ARMv7
@@ -115,7 +149,65 @@ and ARM64 API 21 shared links at `-Os` with ThinLTO. The synthetic input has
 19 regions, a largest function of 422 LLVM lines and a largest block of 387.
 These are correctness gates, not Diary build timings.
 
+The source-stable `native-module-units-production-flags` record passes the
+module-unit suite above in 17.827 seconds, with a sampled aggregate process RSS
+peak of 231,882,752 bytes and largest child RSS of 126,360 KiB. The intentional
+invalid-LLVM diagnostic verifies that compilation failures preserve the previous
+output. This is a synthetic correctness run, not an application speedup result.
+Normal Android and Linux callers stay unchanged pending the separate full Diary
+module-unit arm. The matched cold, warm and app-only-change measurements also
+cover Entity and desktop Linux in the coordinated integration window.
+
+A separate production-emitter counterexample confirms the typed path remains
+unbounded: 2,305 typed operations emit a 4,627-line function and a 4,614-line
+block; 10,005 operations emit a 20,027-line function and a 20,014-line block.
+The reference JSON retains both structural samples and their command receipt.
+This does not establish build cost: the fixture's repeated moves may optimize
+away. It establishes that the current managed splitter cannot prove a bound
+for all generated functions. Typed-preserving splitting is still pending.
+
+A full-ThinLTO backend check exposed an additional invalidation source: every
+dependency imported constants from the single image-wide binding module. An
+app constant edit preserved dependency bitcode but recreated all three backend
+entries (cold/edit/unchanged: 3/3/0). The unapplied per-module binding candidate
+passes optimized execution and backend reuse checks: Linux creates 5/2/0 new
+entries and each Android ABI creates 6/3/0. NDK llvm-nm identifies the unchanged
+dependency backend only in the cold link. More binding units, plus Android's
+runtime unit, explain the cold counts. These are correctness checks rather than
+build timings. Image-index relocation can still alter module bindings; this
+does not establish backend reuse for every app edit. The reference JSON records
+the control and full candidate-suite receipts and exact unapplied patch hashes.
+The source-stable journal capture of that suite took 31.502 seconds, with a
+sampled aggregate process RSS peak of 236,711,936 bytes. This measures the
+correctness suite, including compiles and links, rather than a Diary build.
+
+Opcode counts alone also fail to bound expanded typed regions: a 64-argument
+direct-call fixture passed optimized execution and both NDK links while emitting
+an 8,528-line helper and an 8,449-line block. The generator extension must budget
+actual emitted size, including arguments/prologues, and bound dispatcher code.
+
+The scalar leaf fast path is a third independent unbounded emitter: 10,005
+operations produce a 10,024-line scalar function with a 9,999-line leaf block,
+even with managed splitting present. The source-stable structural-only receipt
+is recorded in the reference JSON and raw journal. Oversized scalar leaves need
+bounded unboxed lowering while the existing small-leaf fast path stays intact.
+
 The full Diary function/block-size, behavior and timing gates remain pending
 the new canonical image and shared build slot. Keep full optimization and ThinLTO;
 remove the large-function development optimization bypass only after those
 production gates pass.
+
+The compact-dispatch and portable-stream candidate passed its scalar and managed
+optimized execution/link checks with stable inputs. Completed dense ARMv7-only
+cap comparisons expose an important tradeoff: the provisional 768-line budget
+took 28.717 seconds to compile/link and produced 2,437,172 bytes; a 2048-line budget
+took 5.963 seconds and produced 154,796 bytes, with a largest function of 1,070
+lines and a largest block of 991.
+These are synthetic full-optimization ThinLTO links, not Diary timings or Android
+execution. The reference JSON retains both cases, patch digests and memory peaks.
+Avoid choosing tiny regions solely to satisfy an arbitrary structural assertion.
+
+A combined binding/bounded-generator fixture command passed all execution and
+backend assertions, but its capture rejected timing because compiler HEAD
+advanced during the run. The new 4,096-argument cross-unit case was added after
+that run and remains pending the final integrated generator check.

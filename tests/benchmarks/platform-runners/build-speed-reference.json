@@ -40,6 +40,18 @@
       }
     ]
   },
+  "shared_control_update_preflight": {
+    "finished_at_unix_seconds": 1797880069,
+    "scope": "Read-only installed Diary and canonical SDK signing certificate comparison; no build or installation.",
+    "package": "xyz.waozi.diary",
+    "installed_version_code": 9,
+    "control_version_code": 10,
+    "canonical_certificate_sha256": "6d524c753f045bc4b8d841f81420f164074d0481c131f1c7eb5c595b515519c5",
+    "installed_certificate_sha256": "6d524c753f045bc4b8d841f81420f164074d0481c131f1c7eb5c595b515519c5",
+    "canonical_certificate_command_id": "def287db119a16470a92b24ed449bf5d5d09",
+    "installed_certificate_command_id": "576d2c583ec8cc2bbe99fa5f34589d1ba6f9",
+    "interpretation": "The first command's obsolete signer-label parser found no digest and asserted. The second command verified the APK and printed the current V3.0 Signer label with the same certificate digest. The platform lane must still compare the final control APK and live installed package before its authorized in-place update."
+  },
   "current_reader_gate": {
     "journal": "build-speed.jsonl",
     "label": "diary-reference-current-compiler-compatibility",
@@ -71,5 +83,238 @@
     "sources_stable": true,
     "inputs_stable": true,
     "interpretation": "Historical image rejected before LLVM generation after builtin retirement; not a valid matched speedup denominator. Use a frozen current-source full Diary image for control and candidate."
+  },
+  "typed_body_size_counterexample": {
+    "command_receipt": "fb17aa3e91b3cceb6a8c835ec72ff117ba18",
+    "exit_code": 0,
+    "scope": "Production LLVM emitter compiled from stdin; module fixture extended with typed MOVE operations between a typed global read/arithmetic and return. No shared compiler source or build outputs changed.",
+    "samples": [
+      {
+        "zx_operations": 2305,
+        "llvm_bytes": 172113,
+        "units": 3,
+        "functions": 14,
+        "maximum_function_lines": 4627,
+        "maximum_block_lines": 4614
+      },
+      {
+        "zx_operations": 10005,
+        "llvm_bytes": 688031,
+        "units": 3,
+        "functions": 14,
+        "maximum_function_lines": 20027,
+        "maximum_block_lines": 20014
+      }
+    ],
+    "interpretation": "The managed-region draft does not bound the proven typed emitter. Structural counterexample only; not an application build timing or speedup measurement. Typed-preserving splitting remains required."
+  },
+  "native_module_unit_correctness": {
+    "journal_label": "native-module-units-production-flags",
+    "command_receipt": "5808263e16767fe439347a5a970908fae0fe",
+    "exit_code": 0,
+    "wall_seconds": 17.82686436997028,
+    "aggregate_rss_peak_bytes": 231882752,
+    "largest_child_rss_kib": 126360,
+    "sources_stable": true,
+    "inputs_stable": true,
+    "measurement_valid": true,
+    "optimization": "-Os with full ThinLTO; actual NDK ARMv7 and ARM64 shared links",
+    "interpretation": "Synthetic correctness gates only: stable dependency LLVM across image relocation, changed-code/flags invalidation, cache repair and failure preservation, direct/scalar/typed/bounded-region execution, and production cache hits equal freshly compiled bitcode. No matched full Diary speedup measured yet."
+  },
+  "native_module_backend_invalidation": {
+    "control_command_receipt": "a6ff43cc357ae5bf5bd6d9c0c389ce6ba3b1",
+    "candidate_command_receipt": "a431e4f573febe910dd3a2e988c2bc19c261",
+    "candidate_exit_code": 0,
+    "scope": "Production emitter and SDK suite with unapplied source patches evaluated in memory; C sources passed through stdin. Actual optimized Linux execution and NDK 28.2 ARMv7/ARM64 API21 full ThinLTO shared links. Shared llvm.c and build/ unchanged.",
+    "control_linux_new_backend_entries_cold_app_edit_warm": [
+      3,
+      3,
+      0
+    ],
+    "candidate_linux_new_backend_entries_cold_app_edit_warm": [
+      5,
+      2,
+      0
+    ],
+    "candidate_android_new_backend_entries_cold_app_edit_warm": {
+      "armeabi-v7a": [
+        6,
+        3,
+        0
+      ],
+      "arm64-v8a": [
+        6,
+        3,
+        0
+      ]
+    },
+    "candidate_dependency_backend_rebuilt_cold_app_edit_warm": [
+      true,
+      false,
+      false
+    ],
+    "android_backend_identification": "Actual NDK llvm-nm --defined-only on newly created llvmcache-* files identifies stable dependency function symbol prefix; not only cache file counts.",
+    "patches": [
+      {
+        "path": "/home/wao/plans/ziran-build-speed/module-binding-partition-compiler.patch",
+        "sha256": "8666ca551eec9fb2d2d95562f6bfcf0f59fef02fee94591cf5215bcae76ff534"
+      },
+      {
+        "path": "/home/wao/plans/ziran-build-speed/module-binding-partition-sdk.patch",
+        "sha256": "db93fd9dd9ba11391a66f9057751c5d7da2ca8104526de608d17262091c3fc55"
+      }
+    ],
+    "interpretation": "Image-wide binding constants caused all backend misses even with unchanged dependency LLVM. Per-module bindings isolate an app constant edit. Extra binding units and runtime account for different cold counts. Image-index relocation still changes corresponding bindings; no claim of backend reuse for every edit. Synthetic correctness evidence only, not Diary build timing or speedup. Initial expanded-suite receipt fd33ef6712a3dae7e604cceda3e8c7a70585 failed because the cold Android test inherited earlier frontend cache entries; isolated test cache fixed before the successful receipt.",
+    "journal_label": "native-module-binding-partition-production-flags",
+    "measured_command_receipt": "1e4d69851700423cfe185df629db28e435dd",
+    "wall_seconds": 31.501784351014066,
+    "aggregate_rss_peak_bytes": 236711936,
+    "managed_memory_peak_bytes": 85635072,
+    "largest_child_rss_kib": 128516,
+    "sources_stable": true,
+    "inputs_stable": true,
+    "measurement_valid": true
+  },
+  "scalar_leaf_size_counterexample": {
+    "journal_label": "scalar-regions-control-10005-structure",
+    "command_receipt": "5831520b6f335c57d1eaa33b9b2f3cda3918",
+    "exit_code": 0,
+    "zx_operations": 10005,
+    "llvm_bytes": 9348774,
+    "functions": 171,
+    "maximum_function": {
+      "name": "scalar_zx_0",
+      "lines": 10024
+    },
+    "maximum_block": {
+      "function": "scalar_zx_0",
+      "block": "leaf_body",
+      "lines": 9999
+    },
+    "sources_stable": true,
+    "inputs_stable": true,
+    "measurement_valid": true,
+    "interpretation": "Structural production-emitter counterexample with existing managed-region draft and no unapplied typed extension. Proven-pure scalar leaves remain unbounded independently of typed and managed bodies. No backend execution, Diary timing or speedup claim."
+  },
+  "bounded_generator_compact_checks": {
+    "status": "Unapplied generator patch; shared llvm.c and ordinary callers unchanged.",
+    "scope": "Production generator compiled from stdin, compact unsigned pc-to-region maps and portable host_tmpfile capture. Scalar/managed cases execute optimized Linux matrix and link actual NDK ARMv7/ARM64; dense cap cases are ARMv7-only optimized ThinLTO links, not Android execution.",
+    "cases": [
+      {
+        "journal_label": "scalar-regions-compact-2305",
+        "bytes": 2605037,
+        "functions": 166,
+        "maximum_function": {
+          "name": "zx_region_0_48",
+          "lines": 518
+        },
+        "maximum_block": {
+          "function": "zx_region_0_48",
+          "block": "L48",
+          "lines": 507
+        },
+        "armv7_compile_link_seconds": 0.360115,
+        "library_bytes": {
+          "armv7a-linux-androideabi21": 63912,
+          "aarch64-linux-android21": 72952
+        },
+        "exit_code": 0,
+        "wall_seconds": 4.59219044999918,
+        "aggregate_rss_peak_bytes": 230547456,
+        "managed_memory_peak_bytes": 74911744,
+        "measurement_valid": true,
+        "sources_stable": true,
+        "inputs_stable": true,
+        "patch_sha256": "1fa2641ec7313669a513072410b204388d4e486b4b45ef94217129112a3164de"
+      },
+      {
+        "journal_label": "managed-regions-compact-copy-limits",
+        "bytes": 409344,
+        "functions": 34,
+        "maximum_function": {
+          "name": "zx_region_9_465",
+          "lines": 311
+        },
+        "maximum_block": {
+          "function": "zx_region_9_279",
+          "block": "L279",
+          "lines": 280
+        },
+        "armv7_compile_link_seconds": 0.190754,
+        "library_bytes": {
+          "armv7a-linux-androideabi21": 33812,
+          "aarch64-linux-android21": 36672
+        },
+        "exit_code": 0,
+        "wall_seconds": 3.384466955962125,
+        "aggregate_rss_peak_bytes": 231530496,
+        "managed_memory_peak_bytes": 73547776,
+        "measurement_valid": true,
+        "sources_stable": true,
+        "inputs_stable": true,
+        "patch_sha256": "1fa2641ec7313669a513072410b204388d4e486b4b45ef94217129112a3164de"
+      },
+      {
+        "journal_label": "typed-regions-compact-cap768-armv7",
+        "bytes": 10314604,
+        "functions": 651,
+        "maximum_function": {
+          "name": "zx_region_9_typed_67",
+          "lines": 410
+        },
+        "maximum_block": {
+          "function": "zx_region_9_typed_67",
+          "block": "L67",
+          "lines": 331
+        },
+        "armv7_compile_link_seconds": 28.717038,
+        "library_bytes": {
+          "armv7a-linux-androideabi21": 2437172
+        },
+        "exit_code": 0,
+        "wall_seconds": 31.244509722979274,
+        "aggregate_rss_peak_bytes": 517853184,
+        "managed_memory_peak_bytes": 524304384,
+        "measurement_valid": true,
+        "sources_stable": true,
+        "inputs_stable": true,
+        "patch_sha256": "1fa2641ec7313669a513072410b204388d4e486b4b45ef94217129112a3164de"
+      },
+      {
+        "journal_label": "typed-regions-compact-cap2048-armv7",
+        "bytes": 8924096,
+        "functions": 326,
+        "maximum_function": {
+          "name": "zx_region_9_typed_76",
+          "lines": 1070
+        },
+        "maximum_block": {
+          "function": "zx_region_9_typed_76",
+          "block": "L76",
+          "lines": 991
+        },
+        "armv7_compile_link_seconds": 5.963055,
+        "library_bytes": {
+          "armv7a-linux-androideabi21": 154796
+        },
+        "exit_code": 0,
+        "wall_seconds": 8.215631409024354,
+        "aggregate_rss_peak_bytes": 231129088,
+        "managed_memory_peak_bytes": 117383168,
+        "measurement_valid": true,
+        "sources_stable": true,
+        "inputs_stable": true,
+        "patch_sha256": "1fa2641ec7313669a513072410b204388d4e486b4b45ef94217129112a3164de"
+      }
+    ],
+    "interpretation": "Synthetic evidence only. The provisional 768-line budget costs more on the dense fixture than 2048 (28.717 versus 5.963 seconds ARMv7 compile/link); retain this regression and choose the integration budget using these results and current Diary gates. No application speedup or runtime-equivalence claim from link-only cap comparisons."
+  },
+  "combined_binding_bounded_check": {
+    "journal_label": "native-module-binding-bounded-integration",
+    "command_receipt": "28bed2cb62261b8a8a66d9420e785072e383",
+    "command_exit_code": 0,
+    "capture_exit_code": 1,
+    "measurement_valid": false,
+    "interpretation": "All combined Linux execution and real NDK ARMv7/ARM64 invalidation/cache/backend assertions passed. Compiler HEAD advanced from4c943b9 to3ec6ef9 during the command, so capture rejected timing despite stable explicit patch/test inputs. The new4096-argument cross-unit case was added afterward and remains unrun."
   }
 }

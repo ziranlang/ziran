@@ -3,6 +3,7 @@
 #include "heap.h"
 #include "guarded.h"
 #include "native_abi.h"
+#include "opcodes.h"
 #include "typed.h"
 #include <stdlib.h>
 #include <stdio.h>
@@ -47,6 +48,15 @@ extern const char zx_image_digest[];
   ZxValue name[ZX_COUNT(name) ? ZX_COUNT(name) : 1];                                   \
   for (size_t i = 0; i < ZX_COUNT(name); i++)                                          \
   name[i] = read(a[(first) + i * (step)])
+
+/* These operations only copy rooted values or update source metadata. As
+   with native register moves, they cannot grow the heap or call user code.
+   Keep polls on every other helper, call entry and loop backedge. */
+static inline int needs_poll(unsigned op) {
+  return op != ZX_OP_LINE && op != ZX_OP_STRING && op != ZX_OP_GLOBAL_GET &&
+         op != ZX_OP_CAPTURE_GET;
+}
+
 #define ZX_COMPILED_OPS
 #define ZX_INSTRUCTION(name, number, operands, ...)                                    \
   void zx_op_##name(Invocation *ctx, const uint32_t *a, uint32_t count) {              \
@@ -55,7 +65,9 @@ extern const char zx_image_digest[];
     (void)closure;                                                                     \
     (void)a;                                                                           \
     (void)count;                                                                       \
-    zx_heap_safepoint(r);                                                              \
+    if (needs_poll(ZX_OP_##name)) {                                                    \
+      zx_heap_safepoint(r);                                                            \
+    }                                                                                  \
     __VA_ARGS__                                                                        \
   }
 #include "instructions.def"

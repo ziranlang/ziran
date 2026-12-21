@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Skip redundant heap checks when native code records a source line or reads
+  a literal, global or captured value. Keep checks at allocations, calls and
+  loop backedges.
+
 - Skip redundant style calculations on unchanged branches during retained
   frame updates. Keep structural selectors, inherited styles and stylesheet
   changes in sync with full rendering.

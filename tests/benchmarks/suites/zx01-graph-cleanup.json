@@ -1,0 +1,110 @@
+[
+  {
+    "app": "explorer",
+    "sha256": "7660e2fa340f06a48f83ceb4a79583f9819f809108e7a77ce9af6f818bb43dd1",
+    "before": {
+      "blocks": 8632,
+      "parameters": 4821,
+      "instructions": 55063,
+      "block_fields": 22090,
+      "terminator_operands": 31411,
+      "instruction_bytes": 260914,
+      "padding": 13184
+    },
+    "after": {
+      "blocks": 8632,
+      "parameters": 4821,
+      "instructions": 55063,
+      "block_fields": 22090,
+      "terminator_operands": 31411,
+      "instruction_bytes": 260914,
+      "padding": 13184
+    }
+  },
+  {
+    "app": "kanban",
+    "sha256": "5d4b0cc5854534e0078711a135c1ce594aad2807002329b1f0fdbeec7d165c4a",
+    "before": {
+      "blocks": 44361,
+      "parameters": 36676,
+      "instructions": 235401,
+      "block_fields": 125407,
+      "terminator_operands": 241168,
+      "instruction_bytes": 1361115,
+      "padding": 63046
+    },
+    "after": {
+      "blocks": 44361,
+      "parameters": 36676,
+      "instructions": 235401,
+      "block_fields": 125407,
+      "terminator_operands": 241168,
+      "instruction_bytes": 1361115,
+      "padding": 63046
+    }
+  },
+  {
+    "app": "terminal",
+    "sha256": "a155aac689e7f31ec1c0a397aa37b29ea4b20e60702b7597ee041c40bb27047b",
+    "before": {
+      "blocks": 23396,
+      "parameters": 25985,
+      "instructions": 120084,
+      "block_fields": 72783,
+      "terminator_operands": 134485,
+      "instruction_bytes": 685542,
+      "padding": 33199
+    },
+    "after": {
+      "blocks": 23396,
+      "parameters": 25985,
+      "instructions": 120084,
+      "block_fields": 72783,
+      "terminator_operands": 134485,
+      "instruction_bytes": 685542,
+      "padding": 33199
+    }
+  },
+  {
+    "app": "workbook",
+    "sha256": "ffb332b3177dadc74e90a53f3893375c4c09f3f231357bda61a05fc0dace0e60",
+    "before": {
+      "blocks": 9777,
+      "parameters": 6137,
+      "instructions": 65294,
+      "block_fields": 25700,
+      "terminator_operands": 34658,
+      "instruction_bytes": 310345,
+      "padding": 14695
+    },
+    "after": {
+      "blocks": 9777,
+      "parameters": 6137,
+      "instructions": 65294,
+      "block_fields": 25700,
+      "terminator_operands": 34658,
+      "instruction_bytes": 310345,
+      "padding": 14695
+    }
+  },
+  {
+    "total_before": {
+      "blocks": 86166,
+      "parameters": 73619,
+      "instructions": 475842,
+      "block_fields": 245980,
+      "terminator_operands": 441722,
+      "instruction_bytes": 2617916,
+      "padding": 124124
+    },
+    "total_after": {
+      "blocks": 86166,
+      "parameters": 73619,
+      "instructions": 475842,
+      "block_fields": 245980,
+      "terminator_operands": 441722,
+      "instruction_bytes": 2617916,
+      "padding": 124124
+    }
+  }
+]

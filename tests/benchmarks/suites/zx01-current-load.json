@@ -1,0 +1,6816 @@
+{
+  "sdk": "da3f243a2882d3d32ddedeb15547c8a486a0af9c",
+  "gitlinks": "+acd19cf14bc623726733d5cd51522023a08fd65d spec/zx-spec (heads/master)\n 8a8ccebddbf76e740d8b8a468b30fa09a83620c7 src/compiler (heads/master)\n c75faf3df53cbaa37c0e395ed093698eb45b0483 zx-runtime (heads/master)\n",
+  "cpu": 0,
+  "pairs": 32,
+  "runtime_file": {
+    "bytes": 934296,
+    "gzip_9": 426255,
+    "sha256": "0ef9c8822ec0e993d293f916d3f654ba4eb6d146653afa489bfc916f93fc37a5"
+  },
+  "probe_source_sha256": "2373690f218d393b39d1c06c3ac7ee4d7c293fc6c1d5631e32ac9b69d2dd2e63",
+  "images": {
+    "explorer": {
+      "bytes": 465868,
+      "gzip_9": 202363,
+      "sha256": "7660e2fa340f06a48f83ceb4a79583f9819f809108e7a77ce9af6f818bb43dd1"
+    },
+    "kanban": {
+      "bytes": 1812436,
+      "gzip_9": 761164,
+      "sha256": "5d4b0cc5854534e0078711a135c1ce594aad2807002329b1f0fdbeec7d165c4a"
+    },
+    "terminal": {
+      "bytes": 850556,
+      "gzip_9": 403190,
+      "sha256": "a155aac689e7f31ec1c0a397aa37b29ea4b20e60702b7597ee041c40bb27047b"
+    },
+    "workbook": {
+      "bytes": 467680,
+      "gzip_9": 208434,
+      "sha256": "ffb332b3177dadc74e90a53f3893375c4c09f3f231357bda61a05fc0dace0e60"
+    },
+    "startup": {
+      "bytes": 4400,
+      "gzip_9": 2347,
+      "sha256": "cef8836b6d5b21846ac06aab7600ed3c8a93a4d31c2db157bce7a7cd7c17335f"
+    },
+    "workload": {
+      "bytes": 4408,
+      "gzip_9": 2353,
+      "sha256": "570b2f959e499a634a2fe0024c46746db1d5f83294ee184257d9cf83472fd39c"
+    }
+  },
+  "samples": [
+    {
+      "pair": 0,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 6284153,
+      "peak_kib": 4760
+    },
+    {
+      "pair": 0,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 7257354,
+      "peak_kib": 4808
+    },
+    {
+      "pair": 0,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1084962,
+      "peak_kib": 3616
+    },
+    {
+      "pair": 0,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1368472,
+      "peak_kib": 3624
+    },
+    {
+      "pair": 0,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 26415383,
+      "peak_kib": 14880
+    },
+    {
+      "pair": 0,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 22869956,
+      "peak_kib": 14752
+    },
+    {
+      "pair": 0,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 9051688,
+      "peak_kib": 10232
+    },
+    {
+      "pair": 0,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 6858104,
+      "peak_kib": 10300
+    },
+    {
+      "pair": 0,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 9968030,
+      "peak_kib": 8224
+    },
+    {
+      "pair": 0,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 10872012,
+      "peak_kib": 8168
+    },
+    {
+      "pair": 0,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1784634,
+      "peak_kib": 5000
+    },
+    {
+      "pair": 0,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 3272856,
+      "peak_kib": 4784
+    },
+    {
+      "pair": 0,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5135730,
+      "peak_kib": 4888
+    },
+    {
+      "pair": 0,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5670122,
+      "peak_kib": 4756
+    },
+    {
+      "pair": 0,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 596301,
+      "peak_kib": 3516
+    },
+    {
+      "pair": 0,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1137963,
+      "peak_kib": 3572
+    },
+    {
+      "pair": 0,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 87680,
+      "peak_kib": 2500,
+      "execution_ns": 39010,
+      "total_ns": 126690
+    },
+    {
+      "pair": 0,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 801191,
+      "peak_kib": 2636,
+      "execution_ns": 114761,
+      "total_ns": 915952
+    },
+    {
+      "pair": 0,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 34280,
+      "peak_kib": 2528,
+      "execution_ns": 90160,
+      "total_ns": 124440
+    },
+    {
+      "pair": 0,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 362421,
+      "peak_kib": 2816,
+      "execution_ns": 103840,
+      "total_ns": 466261
+    },
+    {
+      "pair": 0,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 85240,
+      "peak_kib": 2644,
+      "execution_ns": 3660568,
+      "total_ns": 3745808
+    },
+    {
+      "pair": 0,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 187221,
+      "peak_kib": 2576,
+      "execution_ns": 3557597,
+      "total_ns": 3744818
+    },
+    {
+      "pair": 0,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 59320,
+      "peak_kib": 2636,
+      "execution_ns": 3646648,
+      "total_ns": 3705968
+    },
+    {
+      "pair": 0,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 203700,
+      "peak_kib": 2684,
+      "execution_ns": 3652508,
+      "total_ns": 3856208
+    },
+    {
+      "pair": 1,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 6634994,
+      "peak_kib": 4584
+    },
+    {
+      "pair": 1,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 4443559,
+      "peak_kib": 4816
+    },
+    {
+      "pair": 1,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1824933,
+      "peak_kib": 3636
+    },
+    {
+      "pair": 1,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 724851,
+      "peak_kib": 3652
+    },
+    {
+      "pair": 1,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 20147270,
+      "peak_kib": 14848
+    },
+    {
+      "pair": 1,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 19264958,
+      "peak_kib": 14836
+    },
+    {
+      "pair": 1,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 8834437,
+      "peak_kib": 10116
+    },
+    {
+      "pair": 1,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 5949132,
+      "peak_kib": 10256
+    },
+    {
+      "pair": 1,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 10578172,
+      "peak_kib": 8048
+    },
+    {
+      "pair": 1,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 9974600,
+      "peak_kib": 8100
+    },
+    {
+      "pair": 1,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 3974258,
+      "peak_kib": 4968
+    },
+    {
+      "pair": 1,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1744954,
+      "peak_kib": 5160
+    },
+    {
+      "pair": 1,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 6194633,
+      "peak_kib": 5024
+    },
+    {
+      "pair": 1,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5469381,
+      "peak_kib": 4828
+    },
+    {
+      "pair": 1,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1274773,
+      "peak_kib": 3568
+    },
+    {
+      "pair": 1,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 751952,
+      "peak_kib": 3552
+    },
+    {
+      "pair": 1,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 196451,
+      "peak_kib": 2676,
+      "execution_ns": 51810,
+      "total_ns": 248261
+    },
+    {
+      "pair": 1,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 88390,
+      "peak_kib": 2576,
+      "execution_ns": 42970,
+      "total_ns": 131360
+    },
+    {
+      "pair": 1,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 294951,
+      "peak_kib": 2744,
+      "execution_ns": 103960,
+      "total_ns": 398911
+    },
+    {
+      "pair": 1,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 36590,
+      "peak_kib": 2724,
+      "execution_ns": 87950,
+      "total_ns": 124540
+    },
+    {
+      "pair": 1,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 171280,
+      "peak_kib": 2788,
+      "execution_ns": 3580207,
+      "total_ns": 3751487
+    },
+    {
+      "pair": 1,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 138551,
+      "peak_kib": 2572,
+      "execution_ns": 4801969,
+      "total_ns": 4940520
+    },
+    {
+      "pair": 1,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 476861,
+      "peak_kib": 2612,
+      "execution_ns": 3574186,
+      "total_ns": 4051047
+    },
+    {
+      "pair": 1,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 36900,
+      "peak_kib": 2672,
+      "execution_ns": 3592658,
+      "total_ns": 3629558
+    },
+    {
+      "pair": 2,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 4593569,
+      "peak_kib": 4856
+    },
+    {
+      "pair": 2,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5090210,
+      "peak_kib": 4844
+    },
+    {
+      "pair": 2,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 752231,
+      "peak_kib": 3612
+    },
+    {
+      "pair": 2,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1021742,
+      "peak_kib": 3676
+    },
+    {
+      "pair": 2,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 19391069,
+      "peak_kib": 14740
+    },
+    {
+      "pair": 2,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 20421841,
+      "peak_kib": 14896
+    },
+    {
+      "pair": 2,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 6053742,
+      "peak_kib": 10148
+    },
+    {
+      "pair": 2,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 6688874,
+      "peak_kib": 10160
+    },
+    {
+      "pair": 2,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 11270203,
+      "peak_kib": 8120
+    },
+    {
+      "pair": 2,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 13733658,
+      "peak_kib": 7992
+    },
+    {
+      "pair": 2,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1779004,
+      "peak_kib": 5096
+    },
+    {
+      "pair": 2,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 2335235,
+      "peak_kib": 4912
+    },
+    {
+      "pair": 2,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5415811,
+      "peak_kib": 4928
+    },
+    {
+      "pair": 2,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5256861,
+      "peak_kib": 4928
+    },
+    {
+      "pair": 2,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 604991,
+      "peak_kib": 3480
+    },
+    {
+      "pair": 2,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 804161,
+      "peak_kib": 3512
+    },
+    {
+      "pair": 2,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 86740,
+      "peak_kib": 2568,
+      "execution_ns": 40181,
+      "total_ns": 126921
+    },
+    {
+      "pair": 2,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 266260,
+      "peak_kib": 2660,
+      "execution_ns": 48460,
+      "total_ns": 314720
+    },
+    {
+      "pair": 2,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 36160,
+      "peak_kib": 2904,
+      "execution_ns": 89580,
+      "total_ns": 125740
+    },
+    {
+      "pair": 2,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 525801,
+      "peak_kib": 2832,
+      "execution_ns": 94470,
+      "total_ns": 620271
+    },
+    {
+      "pair": 2,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 86520,
+      "peak_kib": 2732,
+      "execution_ns": 3528317,
+      "total_ns": 3614837
+    },
+    {
+      "pair": 2,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 205300,
+      "peak_kib": 2792,
+      "execution_ns": 3532517,
+      "total_ns": 3737817
+    },
+    {
+      "pair": 2,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 37590,
+      "peak_kib": 2604,
+      "execution_ns": 5009450,
+      "total_ns": 5047040
+    },
+    {
+      "pair": 2,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 332810,
+      "peak_kib": 2756,
+      "execution_ns": 4558989,
+      "total_ns": 4891799
+    },
+    {
+      "pair": 3,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 6397183,
+      "peak_kib": 4760
+    },
+    {
+      "pair": 3,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5552652,
+      "peak_kib": 4636
+    },
+    {
+      "pair": 3,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1678674,
+      "peak_kib": 3704
+    },
+    {
+      "pair": 3,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 966722,
+      "peak_kib": 3484
+    },
+    {
+      "pair": 3,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 25312851,
+      "peak_kib": 14784
+    },
+    {
+      "pair": 3,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 18959988,
+      "peak_kib": 14680
+    },
+    {
+      "pair": 3,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 8028297,
+      "peak_kib": 10076
+    },
+    {
+      "pair": 3,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 6137252,
+      "peak_kib": 10192
+    },
+    {
+      "pair": 3,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 10715562,
+      "peak_kib": 8020
+    },
+    {
+      "pair": 3,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 10397611,
+      "peak_kib": 8152
+    },
+    {
+      "pair": 3,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 4077488,
+      "peak_kib": 4920
+    },
+    {
+      "pair": 3,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1809424,
+      "peak_kib": 5140
+    },
+    {
+      "pair": 3,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 6319952,
+      "peak_kib": 4764
+    },
+    {
+      "pair": 3,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5092790,
+      "peak_kib": 5016
+    },
+    {
+      "pair": 3,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1808663,
+      "peak_kib": 3524
+    },
+    {
+      "pair": 3,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 590501,
+      "peak_kib": 3444
+    },
+    {
+      "pair": 3,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 352611,
+      "peak_kib": 2732,
+      "execution_ns": 52970,
+      "total_ns": 405581
+    },
+    {
+      "pair": 3,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 87680,
+      "peak_kib": 2596,
+      "execution_ns": 32390,
+      "total_ns": 120070
+    },
+    {
+      "pair": 3,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 257981,
+      "peak_kib": 2532,
+      "execution_ns": 93080,
+      "total_ns": 351061
+    },
+    {
+      "pair": 3,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 37120,
+      "peak_kib": 2724,
+      "execution_ns": 83310,
+      "total_ns": 120430
+    },
+    {
+      "pair": 3,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 159160,
+      "peak_kib": 2644,
+      "execution_ns": 3523148,
+      "total_ns": 3682308
+    },
+    {
+      "pair": 3,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 87520,
+      "peak_kib": 2708,
+      "execution_ns": 3499917,
+      "total_ns": 3587437
+    },
+    {
+      "pair": 3,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 471831,
+      "peak_kib": 2748,
+      "execution_ns": 3694877,
+      "total_ns": 4166708
+    },
+    {
+      "pair": 3,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 36120,
+      "peak_kib": 2692,
+      "execution_ns": 3585307,
+      "total_ns": 3621427
+    },
+    {
+      "pair": 4,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 4745710,
+      "peak_kib": 4528
+    },
+    {
+      "pair": 4,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 4836820,
+      "peak_kib": 4576
+    },
+    {
+      "pair": 4,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 732452,
+      "peak_kib": 3620
+    },
+    {
+      "pair": 4,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1717324,
+      "peak_kib": 3584
+    },
+    {
+      "pair": 4,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 20535491,
+      "peak_kib": 14848
+    },
+    {
+      "pair": 4,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 23045777,
+      "peak_kib": 14984
+    },
+    {
+      "pair": 4,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 6259852,
+      "peak_kib": 10160
+    },
+    {
+      "pair": 4,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 8247547,
+      "peak_kib": 10152
+    },
+    {
+      "pair": 4,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 9978360,
+      "peak_kib": 8140
+    },
+    {
+      "pair": 4,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 11224122,
+      "peak_kib": 8208
+    },
+    {
+      "pair": 4,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1767504,
+      "peak_kib": 4796
+    },
+    {
+      "pair": 4,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 3183707,
+      "peak_kib": 4848
+    },
+    {
+      "pair": 4,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5782942,
+      "peak_kib": 5076
+    },
+    {
+      "pair": 4,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5706352,
+      "peak_kib": 4988
+    },
+    {
+      "pair": 4,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 593321,
+      "peak_kib": 3596
+    },
+    {
+      "pair": 4,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1621623,
+      "peak_kib": 3544
+    },
+    {
+      "pair": 4,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 86990,
+      "peak_kib": 2780,
+      "execution_ns": 39870,
+      "total_ns": 126860
+    },
+    {
+      "pair": 4,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 177211,
+      "peak_kib": 2732,
+      "execution_ns": 44990,
+      "total_ns": 222201
+    },
+    {
+      "pair": 4,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 35890,
+      "peak_kib": 2736,
+      "execution_ns": 82750,
+      "total_ns": 118640
+    },
+    {
+      "pair": 4,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 87410,
+      "peak_kib": 2784,
+      "execution_ns": 90600,
+      "total_ns": 178010
+    },
+    {
+      "pair": 4,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 86811,
+      "peak_kib": 2504,
+      "execution_ns": 3483107,
+      "total_ns": 3569918
+    },
+    {
+      "pair": 4,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 531611,
+      "peak_kib": 2648,
+      "execution_ns": 3637127,
+      "total_ns": 4168738
+    },
+    {
+      "pair": 4,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 35930,
+      "peak_kib": 2828,
+      "execution_ns": 3582667,
+      "total_ns": 3618597
+    },
+    {
+      "pair": 4,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 355041,
+      "peak_kib": 2832,
+      "execution_ns": 3574967,
+      "total_ns": 3930008
+    },
+    {
+      "pair": 5,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5790262,
+      "peak_kib": 4708
+    },
+    {
+      "pair": 5,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 4379389,
+      "peak_kib": 4824
+    },
+    {
+      "pair": 5,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1347272,
+      "peak_kib": 3584
+    },
+    {
+      "pair": 5,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 716562,
+      "peak_kib": 3672
+    },
+    {
+      "pair": 5,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 20459941,
+      "peak_kib": 14800
+    },
+    {
+      "pair": 5,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 18936188,
+      "peak_kib": 14704
+    },
+    {
+      "pair": 5,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 10788711,
+      "peak_kib": 10188
+    },
+    {
+      "pair": 5,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 5508291,
+      "peak_kib": 10324
+    },
+    {
+      "pair": 5,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 11246802,
+      "peak_kib": 8232
+    },
+    {
+      "pair": 5,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 10836441,
+      "peak_kib": 8144
+    },
+    {
+      "pair": 5,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 4005278,
+      "peak_kib": 4860
+    },
+    {
+      "pair": 5,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1770763,
+      "peak_kib": 4992
+    },
+    {
+      "pair": 5,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5492691,
+      "peak_kib": 5032
+    },
+    {
+      "pair": 5,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5168161,
+      "peak_kib": 5040
+    },
+    {
+      "pair": 5,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1219412,
+      "peak_kib": 3524
+    },
+    {
+      "pair": 5,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 581981,
+      "peak_kib": 3512
+    },
+    {
+      "pair": 5,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 532941,
+      "peak_kib": 2776,
+      "execution_ns": 49400,
+      "total_ns": 582341
+    },
+    {
+      "pair": 5,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 86430,
+      "peak_kib": 2784,
+      "execution_ns": 35830,
+      "total_ns": 122260
+    },
+    {
+      "pair": 5,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 500981,
+      "peak_kib": 2636,
+      "execution_ns": 90170,
+      "total_ns": 591151
+    },
+    {
+      "pair": 5,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 35650,
+      "peak_kib": 2748,
+      "execution_ns": 81690,
+      "total_ns": 117340
+    },
+    {
+      "pair": 5,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 397601,
+      "peak_kib": 2568,
+      "execution_ns": 3575517,
+      "total_ns": 3973118
+    },
+    {
+      "pair": 5,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 114390,
+      "peak_kib": 2620,
+      "execution_ns": 3640017,
+      "total_ns": 3754407
+    },
+    {
+      "pair": 5,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 269701,
+      "peak_kib": 2756,
+      "execution_ns": 3525047,
+      "total_ns": 3794748
+    },
+    {
+      "pair": 5,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 35970,
+      "peak_kib": 2716,
+      "execution_ns": 3543597,
+      "total_ns": 3579567
+    },
+    {
+      "pair": 6,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5921402,
+      "peak_kib": 4704
+    },
+    {
+      "pair": 6,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5301740,
+      "peak_kib": 4800
+    },
+    {
+      "pair": 6,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 724452,
+      "peak_kib": 3620
+    },
+    {
+      "pair": 6,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1381863,
+      "peak_kib": 3660
+    },
+    {
+      "pair": 6,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 19777680,
+      "peak_kib": 14880
+    },
+    {
+      "pair": 6,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 19623360,
+      "peak_kib": 14756
+    },
+    {
+      "pair": 6,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 5603111,
+      "peak_kib": 10232
+    },
+    {
+      "pair": 6,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 9168958,
+      "peak_kib": 10056
+    },
+    {
+      "pair": 6,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 13473147,
+      "peak_kib": 8224
+    },
+    {
+      "pair": 6,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 11604432,
+      "peak_kib": 8096
+    },
+    {
+      "pair": 6,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 2719745,
+      "peak_kib": 5148
+    },
+    {
+      "pair": 6,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 3725547,
+      "peak_kib": 5068
+    },
+    {
+      "pair": 6,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5075880,
+      "peak_kib": 4976
+    },
+    {
+      "pair": 6,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5565431,
+      "peak_kib": 4860
+    },
+    {
+      "pair": 6,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 679831,
+      "peak_kib": 3588
+    },
+    {
+      "pair": 6,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 850702,
+      "peak_kib": 3508
+    },
+    {
+      "pair": 6,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 88070,
+      "peak_kib": 2772,
+      "execution_ns": 40060,
+      "total_ns": 128130
+    },
+    {
+      "pair": 6,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 169781,
+      "peak_kib": 2756,
+      "execution_ns": 44380,
+      "total_ns": 214161
+    },
+    {
+      "pair": 6,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 36090,
+      "peak_kib": 2672,
+      "execution_ns": 85280,
+      "total_ns": 121370
+    },
+    {
+      "pair": 6,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 532691,
+      "peak_kib": 2724,
+      "execution_ns": 126241,
+      "total_ns": 658932
+    },
+    {
+      "pair": 6,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 87980,
+      "peak_kib": 2668,
+      "execution_ns": 3640427,
+      "total_ns": 3728407
+    },
+    {
+      "pair": 6,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 527921,
+      "peak_kib": 2544,
+      "execution_ns": 3463087,
+      "total_ns": 3991008
+    },
+    {
+      "pair": 6,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 35760,
+      "peak_kib": 2660,
+      "execution_ns": 3571167,
+      "total_ns": 3606927
+    },
+    {
+      "pair": 6,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 261341,
+      "peak_kib": 2768,
+      "execution_ns": 3568107,
+      "total_ns": 3829448
+    },
+    {
+      "pair": 7,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 4768300,
+      "peak_kib": 4620
+    },
+    {
+      "pair": 7,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 4519439,
+      "peak_kib": 4836
+    },
+    {
+      "pair": 7,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 3045346,
+      "peak_kib": 3692
+    },
+    {
+      "pair": 7,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 722792,
+      "peak_kib": 3564
+    },
+    {
+      "pair": 7,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 20723572,
+      "peak_kib": 14760
+    },
+    {
+      "pair": 7,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 19616140,
+      "peak_kib": 15020
+    },
+    {
+      "pair": 7,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 7527815,
+      "peak_kib": 10248
+    },
+    {
+      "pair": 7,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 5668592,
+      "peak_kib": 10204
+    },
+    {
+      "pair": 7,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 10343590,
+      "peak_kib": 8124
+    },
+    {
+      "pair": 7,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 10182010,
+      "peak_kib": 8124
+    },
+    {
+      "pair": 7,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 2649506,
+      "peak_kib": 4944
+    },
+    {
+      "pair": 7,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1939284,
+      "peak_kib": 5072
+    },
+    {
+      "pair": 7,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5465071,
+      "peak_kib": 5048
+    },
+    {
+      "pair": 7,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5138421,
+      "peak_kib": 4740
+    },
+    {
+      "pair": 7,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1578203,
+      "peak_kib": 3648
+    },
+    {
+      "pair": 7,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 613011,
+      "peak_kib": 3668
+    },
+    {
+      "pair": 7,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 330970,
+      "peak_kib": 2608,
+      "execution_ns": 53610,
+      "total_ns": 384580
+    },
+    {
+      "pair": 7,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 89391,
+      "peak_kib": 2608,
+      "execution_ns": 37030,
+      "total_ns": 126421
+    },
+    {
+      "pair": 7,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 257670,
+      "peak_kib": 2800,
+      "execution_ns": 98340,
+      "total_ns": 356010
+    },
+    {
+      "pair": 7,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 39100,
+      "peak_kib": 2676,
+      "execution_ns": 98030,
+      "total_ns": 137130
+    },
+    {
+      "pair": 7,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 195491,
+      "peak_kib": 2792,
+      "execution_ns": 5544861,
+      "total_ns": 5740352
+    },
+    {
+      "pair": 7,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 87740,
+      "peak_kib": 2656,
+      "execution_ns": 3514347,
+      "total_ns": 3602087
+    },
+    {
+      "pair": 7,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 511021,
+      "peak_kib": 2764,
+      "execution_ns": 3559247,
+      "total_ns": 4070268
+    },
+    {
+      "pair": 7,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 37131,
+      "peak_kib": 2832,
+      "execution_ns": 3704447,
+      "total_ns": 3741578
+    },
+    {
+      "pair": 8,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 4564099,
+      "peak_kib": 4868
+    },
+    {
+      "pair": 8,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5118640,
+      "peak_kib": 4800
+    },
+    {
+      "pair": 8,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 733971,
+      "peak_kib": 3700
+    },
+    {
+      "pair": 8,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1052322,
+      "peak_kib": 3560
+    },
+    {
+      "pair": 8,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 19952690,
+      "peak_kib": 14916
+    },
+    {
+      "pair": 8,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 21765804,
+      "peak_kib": 14784
+    },
+    {
+      "pair": 8,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 5616351,
+      "peak_kib": 10264
+    },
+    {
+      "pair": 8,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 8527937,
+      "peak_kib": 10120
+    },
+    {
+      "pair": 8,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 10277409,
+      "peak_kib": 8184
+    },
+    {
+      "pair": 8,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 10824382,
+      "peak_kib": 8092
+    },
+    {
+      "pair": 8,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 2056874,
+      "peak_kib": 4784
+    },
+    {
+      "pair": 8,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 2774055,
+      "peak_kib": 5056
+    },
+    {
+      "pair": 8,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5147560,
+      "peak_kib": 4888
+    },
+    {
+      "pair": 8,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 6515843,
+      "peak_kib": 4748
+    },
+    {
+      "pair": 8,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 607792,
+      "peak_kib": 3536
+    },
+    {
+      "pair": 8,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1326612,
+      "peak_kib": 3612
+    },
+    {
+      "pair": 8,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 90910,
+      "peak_kib": 2632,
+      "execution_ns": 44780,
+      "total_ns": 135690
+    },
+    {
+      "pair": 8,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 428011,
+      "peak_kib": 2788,
+      "execution_ns": 142400,
+      "total_ns": 570411
+    },
+    {
+      "pair": 8,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 51850,
+      "peak_kib": 2592,
+      "execution_ns": 183630,
+      "total_ns": 235480
+    },
+    {
+      "pair": 8,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 95770,
+      "peak_kib": 2808,
+      "execution_ns": 100630,
+      "total_ns": 196400
+    },
+    {
+      "pair": 8,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 86021,
+      "peak_kib": 2716,
+      "execution_ns": 3518207,
+      "total_ns": 3604228
+    },
+    {
+      "pair": 8,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 449120,
+      "peak_kib": 2788,
+      "execution_ns": 3502458,
+      "total_ns": 3951578
+    },
+    {
+      "pair": 8,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 36400,
+      "peak_kib": 2748,
+      "execution_ns": 5364210,
+      "total_ns": 5400610
+    },
+    {
+      "pair": 8,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 324070,
+      "peak_kib": 2704,
+      "execution_ns": 3539847,
+      "total_ns": 3863917
+    },
+    {
+      "pair": 9,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 4989730,
+      "peak_kib": 4492
+    },
+    {
+      "pair": 9,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5989842,
+      "peak_kib": 4632
+    },
+    {
+      "pair": 9,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1507483,
+      "peak_kib": 3624
+    },
+    {
+      "pair": 9,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 781152,
+      "peak_kib": 3556
+    },
+    {
+      "pair": 9,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 24673370,
+      "peak_kib": 14752
+    },
+    {
+      "pair": 9,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 19782219,
+      "peak_kib": 14800
+    },
+    {
+      "pair": 9,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 9757370,
+      "peak_kib": 10108
+    },
+    {
+      "pair": 9,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 7189953,
+      "peak_kib": 10140
+    },
+    {
+      "pair": 9,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 10658601,
+      "peak_kib": 8152
+    },
+    {
+      "pair": 9,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 10510961,
+      "peak_kib": 8196
+    },
+    {
+      "pair": 9,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 3595608,
+      "peak_kib": 4892
+    },
+    {
+      "pair": 9,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 2008334,
+      "peak_kib": 4824
+    },
+    {
+      "pair": 9,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5384031,
+      "peak_kib": 4752
+    },
+    {
+      "pair": 9,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5222770,
+      "peak_kib": 5056
+    },
+    {
+      "pair": 9,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1520253,
+      "peak_kib": 3564
+    },
+    {
+      "pair": 9,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 675871,
+      "peak_kib": 3644
+    },
+    {
+      "pair": 9,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 173970,
+      "peak_kib": 2704,
+      "execution_ns": 58250,
+      "total_ns": 232220
+    },
+    {
+      "pair": 9,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 87190,
+      "peak_kib": 2720,
+      "execution_ns": 38190,
+      "total_ns": 125380
+    },
+    {
+      "pair": 9,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 85571,
+      "peak_kib": 2672,
+      "execution_ns": 99430,
+      "total_ns": 185001
+    },
+    {
+      "pair": 9,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 38070,
+      "peak_kib": 2676,
+      "execution_ns": 85570,
+      "total_ns": 123640
+    },
+    {
+      "pair": 9,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 192880,
+      "peak_kib": 2716,
+      "execution_ns": 3732758,
+      "total_ns": 3925638
+    },
+    {
+      "pair": 9,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 93080,
+      "peak_kib": 2780,
+      "execution_ns": 3538897,
+      "total_ns": 3631977
+    },
+    {
+      "pair": 9,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 462451,
+      "peak_kib": 2680,
+      "execution_ns": 3560237,
+      "total_ns": 4022688
+    },
+    {
+      "pair": 9,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 60980,
+      "peak_kib": 2760,
+      "execution_ns": 3928538,
+      "total_ns": 3989518
+    },
+    {
+      "pair": 10,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 4481299,
+      "peak_kib": 4760
+    },
+    {
+      "pair": 10,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 6404362,
+      "peak_kib": 4800
+    },
+    {
+      "pair": 10,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 721171,
+      "peak_kib": 3652
+    },
+    {
+      "pair": 10,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 930612,
+      "peak_kib": 3668
+    },
+    {
+      "pair": 10,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 19934440,
+      "peak_kib": 14832
+    },
+    {
+      "pair": 10,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 20433802,
+      "peak_kib": 14736
+    },
+    {
+      "pair": 10,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 5607291,
+      "peak_kib": 10108
+    },
+    {
+      "pair": 10,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 8855987,
+      "peak_kib": 10112
+    },
+    {
+      "pair": 10,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 14339389,
+      "peak_kib": 8200
+    },
+    {
+      "pair": 10,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 11244553,
+      "peak_kib": 8188
+    },
+    {
+      "pair": 10,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 2473355,
+      "peak_kib": 4888
+    },
+    {
+      "pair": 10,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 3466497,
+      "peak_kib": 4912
+    },
+    {
+      "pair": 10,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 7036224,
+      "peak_kib": 5024
+    },
+    {
+      "pair": 10,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 7745445,
+      "peak_kib": 4984
+    },
+    {
+      "pair": 10,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 594141,
+      "peak_kib": 3552
+    },
+    {
+      "pair": 10,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1716914,
+      "peak_kib": 3628
+    },
+    {
+      "pair": 10,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 91960,
+      "peak_kib": 2548,
+      "execution_ns": 53760,
+      "total_ns": 145720
+    },
+    {
+      "pair": 10,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 516361,
+      "peak_kib": 2652,
+      "execution_ns": 48741,
+      "total_ns": 565102
+    },
+    {
+      "pair": 10,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 35610,
+      "peak_kib": 2748,
+      "execution_ns": 86070,
+      "total_ns": 121680
+    },
+    {
+      "pair": 10,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 144801,
+      "peak_kib": 2732,
+      "execution_ns": 100700,
+      "total_ns": 245501
+    },
+    {
+      "pair": 10,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 90280,
+      "peak_kib": 2652,
+      "execution_ns": 3569577,
+      "total_ns": 3659857
+    },
+    {
+      "pair": 10,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 530601,
+      "peak_kib": 2800,
+      "execution_ns": 3603007,
+      "total_ns": 4133608
+    },
+    {
+      "pair": 10,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 38011,
+      "peak_kib": 2644,
+      "execution_ns": 3648367,
+      "total_ns": 3686378
+    },
+    {
+      "pair": 10,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 255060,
+      "peak_kib": 2908,
+      "execution_ns": 3607607,
+      "total_ns": 3862667
+    },
+    {
+      "pair": 11,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5140570,
+      "peak_kib": 4808
+    },
+    {
+      "pair": 11,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 4396628,
+      "peak_kib": 4628
+    },
+    {
+      "pair": 11,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1362023,
+      "peak_kib": 3624
+    },
+    {
+      "pair": 11,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1269883,
+      "peak_kib": 3604
+    },
+    {
+      "pair": 11,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 21166883,
+      "peak_kib": 14988
+    },
+    {
+      "pair": 11,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 19497159,
+      "peak_kib": 14752
+    },
+    {
+      "pair": 11,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 8408006,
+      "peak_kib": 10216
+    },
+    {
+      "pair": 11,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 5659392,
+      "peak_kib": 10148
+    },
+    {
+      "pair": 11,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 12585665,
+      "peak_kib": 8040
+    },
+    {
+      "pair": 11,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 9904490,
+      "peak_kib": 8088
+    },
+    {
+      "pair": 11,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 2543325,
+      "peak_kib": 5000
+    },
+    {
+      "pair": 11,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1795613,
+      "peak_kib": 4796
+    },
+    {
+      "pair": 11,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5625341,
+      "peak_kib": 5016
+    },
+    {
+      "pair": 11,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5140471,
+      "peak_kib": 5092
+    },
+    {
+      "pair": 11,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 982082,
+      "peak_kib": 3572
+    },
+    {
+      "pair": 11,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 579671,
+      "peak_kib": 3532
+    },
+    {
+      "pair": 11,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 170890,
+      "peak_kib": 2656,
+      "execution_ns": 49870,
+      "total_ns": 220760
+    },
+    {
+      "pair": 11,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 87180,
+      "peak_kib": 2816,
+      "execution_ns": 34090,
+      "total_ns": 121270
+    },
+    {
+      "pair": 11,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 141140,
+      "peak_kib": 2772,
+      "execution_ns": 92021,
+      "total_ns": 233161
+    },
+    {
+      "pair": 11,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 35541,
+      "peak_kib": 2580,
+      "execution_ns": 95710,
+      "total_ns": 131251
+    },
+    {
+      "pair": 11,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 518861,
+      "peak_kib": 2716,
+      "execution_ns": 3496037,
+      "total_ns": 4014898
+    },
+    {
+      "pair": 11,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 91960,
+      "peak_kib": 2664,
+      "execution_ns": 3508477,
+      "total_ns": 3600437
+    },
+    {
+      "pair": 11,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 262271,
+      "peak_kib": 2748,
+      "execution_ns": 3737337,
+      "total_ns": 3999608
+    },
+    {
+      "pair": 11,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 40330,
+      "peak_kib": 2724,
+      "execution_ns": 3696788,
+      "total_ns": 3737118
+    },
+    {
+      "pair": 12,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 4585469,
+      "peak_kib": 4776
+    },
+    {
+      "pair": 12,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5397161,
+      "peak_kib": 4800
+    },
+    {
+      "pair": 12,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 737051,
+      "peak_kib": 3596
+    },
+    {
+      "pair": 12,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1216783,
+      "peak_kib": 3652
+    },
+    {
+      "pair": 12,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 20577471,
+      "peak_kib": 14772
+    },
+    {
+      "pair": 12,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 19706570,
+      "peak_kib": 14780
+    },
+    {
+      "pair": 12,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 5658812,
+      "peak_kib": 10152
+    },
+    {
+      "pair": 12,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 9624519,
+      "peak_kib": 10280
+    },
+    {
+      "pair": 12,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 9975359,
+      "peak_kib": 8032
+    },
+    {
+      "pair": 12,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 13628917,
+      "peak_kib": 8160
+    },
+    {
+      "pair": 12,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 2741565,
+      "peak_kib": 5060
+    },
+    {
+      "pair": 12,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 2734985,
+      "peak_kib": 5112
+    },
+    {
+      "pair": 12,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5088811,
+      "peak_kib": 5000
+    },
+    {
+      "pair": 12,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5793382,
+      "peak_kib": 5044
+    },
+    {
+      "pair": 12,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 594401,
+      "peak_kib": 3536
+    },
+    {
+      "pair": 12,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1002052,
+      "peak_kib": 3556
+    },
+    {
+      "pair": 12,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 92430,
+      "peak_kib": 2680,
+      "execution_ns": 51521,
+      "total_ns": 143951
+    },
+    {
+      "pair": 12,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 589871,
+      "peak_kib": 2632,
+      "execution_ns": 51600,
+      "total_ns": 641471
+    },
+    {
+      "pair": 12,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 41000,
+      "peak_kib": 2744,
+      "execution_ns": 92910,
+      "total_ns": 133910
+    },
+    {
+      "pair": 12,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 218300,
+      "peak_kib": 2808,
+      "execution_ns": 101771,
+      "total_ns": 320071
+    },
+    {
+      "pair": 12,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 89220,
+      "peak_kib": 2644,
+      "execution_ns": 4116128,
+      "total_ns": 4205348
+    },
+    {
+      "pair": 12,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 207220,
+      "peak_kib": 2636,
+      "execution_ns": 3513408,
+      "total_ns": 3720628
+    },
+    {
+      "pair": 12,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 36680,
+      "peak_kib": 2772,
+      "execution_ns": 4720759,
+      "total_ns": 4757439
+    },
+    {
+      "pair": 12,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 285211,
+      "peak_kib": 2768,
+      "execution_ns": 5568051,
+      "total_ns": 5853262
+    },
+    {
+      "pair": 13,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 7768005,
+      "peak_kib": 4548
+    },
+    {
+      "pair": 13,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 6790414,
+      "peak_kib": 4856
+    },
+    {
+      "pair": 13,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1526433,
+      "peak_kib": 3620
+    },
+    {
+      "pair": 13,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1079672,
+      "peak_kib": 3728
+    },
+    {
+      "pair": 13,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 26301843,
+      "peak_kib": 14920
+    },
+    {
+      "pair": 13,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 19475499,
+      "peak_kib": 14804
+    },
+    {
+      "pair": 13,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 9559269,
+      "peak_kib": 10224
+    },
+    {
+      "pair": 13,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 8750068,
+      "peak_kib": 10248
+    },
+    {
+      "pair": 13,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 11087781,
+      "peak_kib": 8048
+    },
+    {
+      "pair": 13,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 9950250,
+      "peak_kib": 8096
+    },
+    {
+      "pair": 13,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 4893020,
+      "peak_kib": 5128
+    },
+    {
+      "pair": 13,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1728473,
+      "peak_kib": 5040
+    },
+    {
+      "pair": 13,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 6229953,
+      "peak_kib": 5048
+    },
+    {
+      "pair": 13,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5099711,
+      "peak_kib": 5080
+    },
+    {
+      "pair": 13,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1221013,
+      "peak_kib": 3564
+    },
+    {
+      "pair": 13,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 588881,
+      "peak_kib": 3608
+    },
+    {
+      "pair": 13,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 474811,
+      "peak_kib": 2640,
+      "execution_ns": 91050,
+      "total_ns": 565861
+    },
+    {
+      "pair": 13,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 87840,
+      "peak_kib": 2688,
+      "execution_ns": 35880,
+      "total_ns": 123720
+    },
+    {
+      "pair": 13,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 500631,
+      "peak_kib": 2820,
+      "execution_ns": 100220,
+      "total_ns": 600851
+    },
+    {
+      "pair": 13,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 37220,
+      "peak_kib": 2788,
+      "execution_ns": 82971,
+      "total_ns": 120191
+    },
+    {
+      "pair": 13,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 302510,
+      "peak_kib": 2824,
+      "execution_ns": 3419737,
+      "total_ns": 3722247
+    },
+    {
+      "pair": 13,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 89390,
+      "peak_kib": 2784,
+      "execution_ns": 4298309,
+      "total_ns": 4387699
+    },
+    {
+      "pair": 13,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 419081,
+      "peak_kib": 2604,
+      "execution_ns": 3582727,
+      "total_ns": 4001808
+    },
+    {
+      "pair": 13,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 37750,
+      "peak_kib": 2776,
+      "execution_ns": 3612338,
+      "total_ns": 3650088
+    },
+    {
+      "pair": 14,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 4651859,
+      "peak_kib": 4800
+    },
+    {
+      "pair": 14,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 4930030,
+      "peak_kib": 4568
+    },
+    {
+      "pair": 14,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 732571,
+      "peak_kib": 3636
+    },
+    {
+      "pair": 14,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1982654,
+      "peak_kib": 3596
+    },
+    {
+      "pair": 14,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 20816862,
+      "peak_kib": 14888
+    },
+    {
+      "pair": 14,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 19875950,
+      "peak_kib": 15028
+    },
+    {
+      "pair": 14,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 5604702,
+      "peak_kib": 10204
+    },
+    {
+      "pair": 14,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 6375363,
+      "peak_kib": 10124
+    },
+    {
+      "pair": 14,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 10071261,
+      "peak_kib": 7940
+    },
+    {
+      "pair": 14,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 10691181,
+      "peak_kib": 8200
+    },
+    {
+      "pair": 14,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1800193,
+      "peak_kib": 5112
+    },
+    {
+      "pair": 14,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 4674779,
+      "peak_kib": 5056
+    },
+    {
+      "pair": 14,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5528811,
+      "peak_kib": 4988
+    },
+    {
+      "pair": 14,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5930102,
+      "peak_kib": 5008
+    },
+    {
+      "pair": 14,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 600781,
+      "peak_kib": 3700
+    },
+    {
+      "pair": 14,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 909572,
+      "peak_kib": 3464
+    },
+    {
+      "pair": 14,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 87700,
+      "peak_kib": 2652,
+      "execution_ns": 43050,
+      "total_ns": 130750
+    },
+    {
+      "pair": 14,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 297051,
+      "peak_kib": 2576,
+      "execution_ns": 137950,
+      "total_ns": 435001
+    },
+    {
+      "pair": 14,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 37390,
+      "peak_kib": 2668,
+      "execution_ns": 89870,
+      "total_ns": 127260
+    },
+    {
+      "pair": 14,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 87251,
+      "peak_kib": 2820,
+      "execution_ns": 101400,
+      "total_ns": 188651
+    },
+    {
+      "pair": 14,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 93310,
+      "peak_kib": 2644,
+      "execution_ns": 3601298,
+      "total_ns": 3694608
+    },
+    {
+      "pair": 14,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 197050,
+      "peak_kib": 2608,
+      "execution_ns": 4998871,
+      "total_ns": 5195921
+    },
+    {
+      "pair": 14,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 42310,
+      "peak_kib": 2820,
+      "execution_ns": 3623458,
+      "total_ns": 3665768
+    },
+    {
+      "pair": 14,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 709051,
+      "peak_kib": 2736,
+      "execution_ns": 4176749,
+      "total_ns": 4885800
+    },
+    {
+      "pair": 15,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5669152,
+      "peak_kib": 4808
+    },
+    {
+      "pair": 15,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 4961990,
+      "peak_kib": 4636
+    },
+    {
+      "pair": 15,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1712184,
+      "peak_kib": 3656
+    },
+    {
+      "pair": 15,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 738302,
+      "peak_kib": 3576
+    },
+    {
+      "pair": 15,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 20837142,
+      "peak_kib": 14912
+    },
+    {
+      "pair": 15,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 19263068,
+      "peak_kib": 14844
+    },
+    {
+      "pair": 15,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 7545975,
+      "peak_kib": 10068
+    },
+    {
+      "pair": 15,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 5472631,
+      "peak_kib": 10068
+    },
+    {
+      "pair": 15,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 10532832,
+      "peak_kib": 7984
+    },
+    {
+      "pair": 15,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 10437141,
+      "peak_kib": 8224
+    },
+    {
+      "pair": 15,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 2773676,
+      "peak_kib": 5020
+    },
+    {
+      "pair": 15,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1737093,
+      "peak_kib": 5112
+    },
+    {
+      "pair": 15,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5730562,
+      "peak_kib": 5092
+    },
+    {
+      "pair": 15,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5105280,
+      "peak_kib": 4944
+    },
+    {
+      "pair": 15,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1916493,
+      "peak_kib": 3512
+    },
+    {
+      "pair": 15,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 596841,
+      "peak_kib": 3536
+    },
+    {
+      "pair": 15,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 171781,
+      "peak_kib": 2668,
+      "execution_ns": 53470,
+      "total_ns": 225251
+    },
+    {
+      "pair": 15,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 86170,
+      "peak_kib": 2712,
+      "execution_ns": 38380,
+      "total_ns": 124550
+    },
+    {
+      "pair": 15,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 91630,
+      "peak_kib": 2640,
+      "execution_ns": 97041,
+      "total_ns": 188671
+    },
+    {
+      "pair": 15,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 36890,
+      "peak_kib": 2824,
+      "execution_ns": 87680,
+      "total_ns": 124570
+    },
+    {
+      "pair": 15,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 2955216,
+      "peak_kib": 2692,
+      "execution_ns": 4239548,
+      "total_ns": 7194764
+    },
+    {
+      "pair": 15,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 127201,
+      "peak_kib": 2660,
+      "execution_ns": 3838587,
+      "total_ns": 3965788
+    },
+    {
+      "pair": 15,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 481301,
+      "peak_kib": 2816,
+      "execution_ns": 3880098,
+      "total_ns": 4361399
+    },
+    {
+      "pair": 15,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 38250,
+      "peak_kib": 2744,
+      "execution_ns": 3583127,
+      "total_ns": 3621377
+    },
+    {
+      "pair": 16,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 4527119,
+      "peak_kib": 4768
+    },
+    {
+      "pair": 16,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5902602,
+      "peak_kib": 4540
+    },
+    {
+      "pair": 16,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 926632,
+      "peak_kib": 3656
+    },
+    {
+      "pair": 16,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1207072,
+      "peak_kib": 3704
+    },
+    {
+      "pair": 16,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 23908978,
+      "peak_kib": 14832
+    },
+    {
+      "pair": 16,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 29854560,
+      "peak_kib": 14804
+    },
+    {
+      "pair": 16,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 6086022,
+      "peak_kib": 10284
+    },
+    {
+      "pair": 16,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 7165664,
+      "peak_kib": 10196
+    },
+    {
+      "pair": 16,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 11516543,
+      "peak_kib": 8188
+    },
+    {
+      "pair": 16,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 11538903,
+      "peak_kib": 8096
+    },
+    {
+      "pair": 16,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1835784,
+      "peak_kib": 5056
+    },
+    {
+      "pair": 16,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 3681838,
+      "peak_kib": 5088
+    },
+    {
+      "pair": 16,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5443131,
+      "peak_kib": 4876
+    },
+    {
+      "pair": 16,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 6827214,
+      "peak_kib": 5080
+    },
+    {
+      "pair": 16,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 610201,
+      "peak_kib": 3620
+    },
+    {
+      "pair": 16,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 2042474,
+      "peak_kib": 3464
+    },
+    {
+      "pair": 16,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 97880,
+      "peak_kib": 2608,
+      "execution_ns": 41370,
+      "total_ns": 139250
+    },
+    {
+      "pair": 16,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 468611,
+      "peak_kib": 2720,
+      "execution_ns": 56780,
+      "total_ns": 525391
+    },
+    {
+      "pair": 16,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 35760,
+      "peak_kib": 2744,
+      "execution_ns": 113010,
+      "total_ns": 148770
+    },
+    {
+      "pair": 16,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 254561,
+      "peak_kib": 2816,
+      "execution_ns": 94750,
+      "total_ns": 349311
+    },
+    {
+      "pair": 16,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 86760,
+      "peak_kib": 2572,
+      "execution_ns": 3454547,
+      "total_ns": 3541307
+    },
+    {
+      "pair": 16,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 373161,
+      "peak_kib": 2804,
+      "execution_ns": 3487797,
+      "total_ns": 3860958
+    },
+    {
+      "pair": 16,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 37470,
+      "peak_kib": 2824,
+      "execution_ns": 3651767,
+      "total_ns": 3689237
+    },
+    {
+      "pair": 16,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 135190,
+      "peak_kib": 2684,
+      "execution_ns": 3522847,
+      "total_ns": 3658037
+    },
+    {
+      "pair": 17,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5484211,
+      "peak_kib": 4776
+    },
+    {
+      "pair": 17,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 4447239,
+      "peak_kib": 4620
+    },
+    {
+      "pair": 17,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 2356205,
+      "peak_kib": 3612
+    },
+    {
+      "pair": 17,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 729002,
+      "peak_kib": 3628
+    },
+    {
+      "pair": 17,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 20361311,
+      "peak_kib": 14824
+    },
+    {
+      "pair": 17,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 19650400,
+      "peak_kib": 14776
+    },
+    {
+      "pair": 17,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 8424137,
+      "peak_kib": 10168
+    },
+    {
+      "pair": 17,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 5489241,
+      "peak_kib": 10236
+    },
+    {
+      "pair": 17,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 11046642,
+      "peak_kib": 8284
+    },
+    {
+      "pair": 17,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 10304561,
+      "peak_kib": 8088
+    },
+    {
+      "pair": 17,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 3761578,
+      "peak_kib": 5092
+    },
+    {
+      "pair": 17,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1747804,
+      "peak_kib": 4808
+    },
+    {
+      "pair": 17,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5799652,
+      "peak_kib": 4772
+    },
+    {
+      "pair": 17,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5063920,
+      "peak_kib": 5024
+    },
+    {
+      "pair": 17,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1551953,
+      "peak_kib": 3528
+    },
+    {
+      "pair": 17,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 586372,
+      "peak_kib": 3636
+    },
+    {
+      "pair": 17,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 640711,
+      "peak_kib": 2708,
+      "execution_ns": 50930,
+      "total_ns": 691641
+    },
+    {
+      "pair": 17,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 87230,
+      "peak_kib": 2644,
+      "execution_ns": 36450,
+      "total_ns": 123680
+    },
+    {
+      "pair": 17,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 473601,
+      "peak_kib": 2720,
+      "execution_ns": 97090,
+      "total_ns": 570691
+    },
+    {
+      "pair": 17,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 39380,
+      "peak_kib": 2824,
+      "execution_ns": 98190,
+      "total_ns": 137570
+    },
+    {
+      "pair": 17,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 178520,
+      "peak_kib": 2712,
+      "execution_ns": 4937380,
+      "total_ns": 5115900
+    },
+    {
+      "pair": 17,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 89920,
+      "peak_kib": 2652,
+      "execution_ns": 3536097,
+      "total_ns": 3626017
+    },
+    {
+      "pair": 17,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 491491,
+      "peak_kib": 2680,
+      "execution_ns": 3528597,
+      "total_ns": 4020088
+    },
+    {
+      "pair": 17,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 38610,
+      "peak_kib": 2776,
+      "execution_ns": 3583727,
+      "total_ns": 3622337
+    },
+    {
+      "pair": 18,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5157030,
+      "peak_kib": 4720
+    },
+    {
+      "pair": 18,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 7449565,
+      "peak_kib": 4780
+    },
+    {
+      "pair": 18,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 746802,
+      "peak_kib": 3596
+    },
+    {
+      "pair": 18,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 931962,
+      "peak_kib": 3724
+    },
+    {
+      "pair": 18,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 19598880,
+      "peak_kib": 14788
+    },
+    {
+      "pair": 18,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 19958900,
+      "peak_kib": 14920
+    },
+    {
+      "pair": 18,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 8481107,
+      "peak_kib": 10060
+    },
+    {
+      "pair": 18,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 10239600,
+      "peak_kib": 10104
+    },
+    {
+      "pair": 18,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 13565467,
+      "peak_kib": 8108
+    },
+    {
+      "pair": 18,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 11421453,
+      "peak_kib": 8064
+    },
+    {
+      "pair": 18,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 2426245,
+      "peak_kib": 4868
+    },
+    {
+      "pair": 18,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 2463225,
+      "peak_kib": 4860
+    },
+    {
+      "pair": 18,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5201360,
+      "peak_kib": 5088
+    },
+    {
+      "pair": 18,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5365401,
+      "peak_kib": 5020
+    },
+    {
+      "pair": 18,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 582811,
+      "peak_kib": 3548
+    },
+    {
+      "pair": 18,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 806822,
+      "peak_kib": 3560
+    },
+    {
+      "pair": 18,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 86910,
+      "peak_kib": 2732,
+      "execution_ns": 42250,
+      "total_ns": 129160
+    },
+    {
+      "pair": 18,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 179761,
+      "peak_kib": 2708,
+      "execution_ns": 46690,
+      "total_ns": 226451
+    },
+    {
+      "pair": 18,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 40380,
+      "peak_kib": 2592,
+      "execution_ns": 83210,
+      "total_ns": 123590
+    },
+    {
+      "pair": 18,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 90250,
+      "peak_kib": 2712,
+      "execution_ns": 90110,
+      "total_ns": 180360
+    },
+    {
+      "pair": 18,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 88240,
+      "peak_kib": 2692,
+      "execution_ns": 3930398,
+      "total_ns": 4018638
+    },
+    {
+      "pair": 18,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 168460,
+      "peak_kib": 2664,
+      "execution_ns": 3430057,
+      "total_ns": 3598517
+    },
+    {
+      "pair": 18,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 35030,
+      "peak_kib": 2816,
+      "execution_ns": 3563697,
+      "total_ns": 3598727
+    },
+    {
+      "pair": 18,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 433181,
+      "peak_kib": 2596,
+      "execution_ns": 3560297,
+      "total_ns": 3993478
+    },
+    {
+      "pair": 19,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 4612039,
+      "peak_kib": 4832
+    },
+    {
+      "pair": 19,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 4379189,
+      "peak_kib": 4800
+    },
+    {
+      "pair": 19,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1667254,
+      "peak_kib": 3536
+    },
+    {
+      "pair": 19,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 721981,
+      "peak_kib": 3552
+    },
+    {
+      "pair": 19,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 19852930,
+      "peak_kib": 14736
+    },
+    {
+      "pair": 19,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 19318878,
+      "peak_kib": 14796
+    },
+    {
+      "pair": 19,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 8599807,
+      "peak_kib": 10180
+    },
+    {
+      "pair": 19,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 6111392,
+      "peak_kib": 10292
+    },
+    {
+      "pair": 19,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 11258532,
+      "peak_kib": 8064
+    },
+    {
+      "pair": 19,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 10359381,
+      "peak_kib": 8236
+    },
+    {
+      "pair": 19,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 2945196,
+      "peak_kib": 5100
+    },
+    {
+      "pair": 19,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1883674,
+      "peak_kib": 5136
+    },
+    {
+      "pair": 19,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5392300,
+      "peak_kib": 4792
+    },
+    {
+      "pair": 19,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5237191,
+      "peak_kib": 4944
+    },
+    {
+      "pair": 19,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1275822,
+      "peak_kib": 3612
+    },
+    {
+      "pair": 19,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 617201,
+      "peak_kib": 3644
+    },
+    {
+      "pair": 19,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 178151,
+      "peak_kib": 2816,
+      "execution_ns": 60660,
+      "total_ns": 238811
+    },
+    {
+      "pair": 19,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 88750,
+      "peak_kib": 2716,
+      "execution_ns": 40680,
+      "total_ns": 129430
+    },
+    {
+      "pair": 19,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 105520,
+      "peak_kib": 2592,
+      "execution_ns": 107640,
+      "total_ns": 213160
+    },
+    {
+      "pair": 19,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 35430,
+      "peak_kib": 2588,
+      "execution_ns": 90350,
+      "total_ns": 125780
+    },
+    {
+      "pair": 19,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 880081,
+      "peak_kib": 2728,
+      "execution_ns": 3528947,
+      "total_ns": 4409028
+    },
+    {
+      "pair": 19,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 90710,
+      "peak_kib": 2640,
+      "execution_ns": 3601847,
+      "total_ns": 3692557
+    },
+    {
+      "pair": 19,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 497241,
+      "peak_kib": 2724,
+      "execution_ns": 3785807,
+      "total_ns": 4283048
+    },
+    {
+      "pair": 19,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 39720,
+      "peak_kib": 2772,
+      "execution_ns": 3582927,
+      "total_ns": 3622647
+    },
+    {
+      "pair": 20,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 4797449,
+      "peak_kib": 4568
+    },
+    {
+      "pair": 20,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5245371,
+      "peak_kib": 4568
+    },
+    {
+      "pair": 20,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 824071,
+      "peak_kib": 3632
+    },
+    {
+      "pair": 20,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1005512,
+      "peak_kib": 3504
+    },
+    {
+      "pair": 20,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 20531930,
+      "peak_kib": 14736
+    },
+    {
+      "pair": 20,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 21150943,
+      "peak_kib": 14892
+    },
+    {
+      "pair": 20,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 6539043,
+      "peak_kib": 10176
+    },
+    {
+      "pair": 20,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 7580755,
+      "peak_kib": 10196
+    },
+    {
+      "pair": 20,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 10716021,
+      "peak_kib": 8220
+    },
+    {
+      "pair": 20,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 11451383,
+      "peak_kib": 8176
+    },
+    {
+      "pair": 20,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1960794,
+      "peak_kib": 4948
+    },
+    {
+      "pair": 20,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 2689325,
+      "peak_kib": 4928
+    },
+    {
+      "pair": 20,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5263131,
+      "peak_kib": 4892
+    },
+    {
+      "pair": 20,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 6124893,
+      "peak_kib": 4868
+    },
+    {
+      "pair": 20,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 668651,
+      "peak_kib": 3524
+    },
+    {
+      "pair": 20,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 854581,
+      "peak_kib": 3580
+    },
+    {
+      "pair": 20,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 91380,
+      "peak_kib": 2788,
+      "execution_ns": 50300,
+      "total_ns": 141680
+    },
+    {
+      "pair": 20,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 175060,
+      "peak_kib": 2784,
+      "execution_ns": 53400,
+      "total_ns": 228460
+    },
+    {
+      "pair": 20,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 45380,
+      "peak_kib": 2824,
+      "execution_ns": 92780,
+      "total_ns": 138160
+    },
+    {
+      "pair": 20,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 116510,
+      "peak_kib": 2588,
+      "execution_ns": 131821,
+      "total_ns": 248331
+    },
+    {
+      "pair": 20,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 94410,
+      "peak_kib": 2676,
+      "execution_ns": 3581527,
+      "total_ns": 3675937
+    },
+    {
+      "pair": 20,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 180771,
+      "peak_kib": 2636,
+      "execution_ns": 3565657,
+      "total_ns": 3746428
+    },
+    {
+      "pair": 20,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 37760,
+      "peak_kib": 2832,
+      "execution_ns": 3587917,
+      "total_ns": 3625677
+    },
+    {
+      "pair": 20,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 562191,
+      "peak_kib": 2848,
+      "execution_ns": 3566117,
+      "total_ns": 4128308
+    },
+    {
+      "pair": 21,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 4798249,
+      "peak_kib": 4624
+    },
+    {
+      "pair": 21,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5007430,
+      "peak_kib": 4768
+    },
+    {
+      "pair": 21,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1415903,
+      "peak_kib": 3552
+    },
+    {
+      "pair": 21,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 713092,
+      "peak_kib": 3624
+    },
+    {
+      "pair": 21,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 19365279,
+      "peak_kib": 14804
+    },
+    {
+      "pair": 21,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 18913328,
+      "peak_kib": 14664
+    },
+    {
+      "pair": 21,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 6613912,
+      "peak_kib": 10152
+    },
+    {
+      "pair": 21,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 5454111,
+      "peak_kib": 10060
+    },
+    {
+      "pair": 21,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 10669512,
+      "peak_kib": 8260
+    },
+    {
+      "pair": 21,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 9994490,
+      "peak_kib": 8184
+    },
+    {
+      "pair": 21,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 3676818,
+      "peak_kib": 5100
+    },
+    {
+      "pair": 21,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1756834,
+      "peak_kib": 5016
+    },
+    {
+      "pair": 21,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 6170792,
+      "peak_kib": 4808
+    },
+    {
+      "pair": 21,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5107640,
+      "peak_kib": 5088
+    },
+    {
+      "pair": 21,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1227853,
+      "peak_kib": 3700
+    },
+    {
+      "pair": 21,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 584441,
+      "peak_kib": 3544
+    },
+    {
+      "pair": 21,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 161101,
+      "peak_kib": 2608,
+      "execution_ns": 48780,
+      "total_ns": 209881
+    },
+    {
+      "pair": 21,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 85940,
+      "peak_kib": 2628,
+      "execution_ns": 34030,
+      "total_ns": 119970
+    },
+    {
+      "pair": 21,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 92040,
+      "peak_kib": 2584,
+      "execution_ns": 91730,
+      "total_ns": 183770
+    },
+    {
+      "pair": 21,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 35140,
+      "peak_kib": 2632,
+      "execution_ns": 79350,
+      "total_ns": 114490
+    },
+    {
+      "pair": 21,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 165181,
+      "peak_kib": 2788,
+      "execution_ns": 3476387,
+      "total_ns": 3641568
+    },
+    {
+      "pair": 21,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 87071,
+      "peak_kib": 2788,
+      "execution_ns": 3897437,
+      "total_ns": 3984508
+    },
+    {
+      "pair": 21,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 471401,
+      "peak_kib": 2820,
+      "execution_ns": 4134909,
+      "total_ns": 4606310
+    },
+    {
+      "pair": 21,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 35590,
+      "peak_kib": 2748,
+      "execution_ns": 4781280,
+      "total_ns": 4816870
+    },
+    {
+      "pair": 22,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 6219142,
+      "peak_kib": 4520
+    },
+    {
+      "pair": 22,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 6534353,
+      "peak_kib": 4656
+    },
+    {
+      "pair": 22,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1007412,
+      "peak_kib": 3644
+    },
+    {
+      "pair": 22,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1018952,
+      "peak_kib": 3700
+    },
+    {
+      "pair": 22,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 25814412,
+      "peak_kib": 14740
+    },
+    {
+      "pair": 22,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 20037591,
+      "peak_kib": 14836
+    },
+    {
+      "pair": 22,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 5471071,
+      "peak_kib": 10168
+    },
+    {
+      "pair": 22,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 6559153,
+      "peak_kib": 10148
+    },
+    {
+      "pair": 22,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 10005320,
+      "peak_kib": 8208
+    },
+    {
+      "pair": 22,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 10656752,
+      "peak_kib": 8192
+    },
+    {
+      "pair": 22,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 2089234,
+      "peak_kib": 5104
+    },
+    {
+      "pair": 22,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 3309036,
+      "peak_kib": 5120
+    },
+    {
+      "pair": 22,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5180720,
+      "peak_kib": 5080
+    },
+    {
+      "pair": 22,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5785401,
+      "peak_kib": 4848
+    },
+    {
+      "pair": 22,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 583982,
+      "peak_kib": 3524
+    },
+    {
+      "pair": 22,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 775891,
+      "peak_kib": 3608
+    },
+    {
+      "pair": 22,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 85760,
+      "peak_kib": 2676,
+      "execution_ns": 38911,
+      "total_ns": 124671
+    },
+    {
+      "pair": 22,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 168301,
+      "peak_kib": 2708,
+      "execution_ns": 46960,
+      "total_ns": 215261
+    },
+    {
+      "pair": 22,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 34340,
+      "peak_kib": 2752,
+      "execution_ns": 81770,
+      "total_ns": 116110
+    },
+    {
+      "pair": 22,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 89120,
+      "peak_kib": 2812,
+      "execution_ns": 89760,
+      "total_ns": 178880
+    },
+    {
+      "pair": 22,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 85190,
+      "peak_kib": 2712,
+      "execution_ns": 3486547,
+      "total_ns": 3571737
+    },
+    {
+      "pair": 22,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 171561,
+      "peak_kib": 2712,
+      "execution_ns": 4598219,
+      "total_ns": 4769780
+    },
+    {
+      "pair": 22,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 35520,
+      "peak_kib": 2744,
+      "execution_ns": 3582837,
+      "total_ns": 3618357
+    },
+    {
+      "pair": 22,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 470031,
+      "peak_kib": 2708,
+      "execution_ns": 3685667,
+      "total_ns": 4155698
+    },
+    {
+      "pair": 23,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 4847260,
+      "peak_kib": 4804
+    },
+    {
+      "pair": 23,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 4402209,
+      "peak_kib": 4848
+    },
+    {
+      "pair": 23,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1442703,
+      "peak_kib": 3632
+    },
+    {
+      "pair": 23,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1003142,
+      "peak_kib": 3600
+    },
+    {
+      "pair": 23,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 29451579,
+      "peak_kib": 15016
+    },
+    {
+      "pair": 23,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 19604009,
+      "peak_kib": 14792
+    },
+    {
+      "pair": 23,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 11536173,
+      "peak_kib": 10284
+    },
+    {
+      "pair": 23,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 6047982,
+      "peak_kib": 9984
+    },
+    {
+      "pair": 23,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 10626421,
+      "peak_kib": 8232
+    },
+    {
+      "pair": 23,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 11135072,
+      "peak_kib": 8204
+    },
+    {
+      "pair": 23,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 2786786,
+      "peak_kib": 4860
+    },
+    {
+      "pair": 23,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1779664,
+      "peak_kib": 5144
+    },
+    {
+      "pair": 23,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5650692,
+      "peak_kib": 4828
+    },
+    {
+      "pair": 23,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5094230,
+      "peak_kib": 5016
+    },
+    {
+      "pair": 23,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1224302,
+      "peak_kib": 3608
+    },
+    {
+      "pair": 23,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 609011,
+      "peak_kib": 3604
+    },
+    {
+      "pair": 23,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 171331,
+      "peak_kib": 2664,
+      "execution_ns": 53830,
+      "total_ns": 225161
+    },
+    {
+      "pair": 23,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 88050,
+      "peak_kib": 2716,
+      "execution_ns": 36410,
+      "total_ns": 124460
+    },
+    {
+      "pair": 23,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 92350,
+      "peak_kib": 2812,
+      "execution_ns": 121931,
+      "total_ns": 214281
+    },
+    {
+      "pair": 23,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 49940,
+      "peak_kib": 2676,
+      "execution_ns": 94900,
+      "total_ns": 144840
+    },
+    {
+      "pair": 23,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 172251,
+      "peak_kib": 2548,
+      "execution_ns": 4339248,
+      "total_ns": 4511499
+    },
+    {
+      "pair": 23,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 122571,
+      "peak_kib": 2664,
+      "execution_ns": 4389288,
+      "total_ns": 4511859
+    },
+    {
+      "pair": 23,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 490071,
+      "peak_kib": 2780,
+      "execution_ns": 4475169,
+      "total_ns": 4965240
+    },
+    {
+      "pair": 23,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 51790,
+      "peak_kib": 2720,
+      "execution_ns": 4520749,
+      "total_ns": 4572539
+    },
+    {
+      "pair": 24,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 4925860,
+      "peak_kib": 4816
+    },
+    {
+      "pair": 24,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5069950,
+      "peak_kib": 4808
+    },
+    {
+      "pair": 24,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 752471,
+      "peak_kib": 3736
+    },
+    {
+      "pair": 24,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 955462,
+      "peak_kib": 3652
+    },
+    {
+      "pair": 24,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 18786218,
+      "peak_kib": 14936
+    },
+    {
+      "pair": 24,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 19336959,
+      "peak_kib": 14868
+    },
+    {
+      "pair": 24,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 5992132,
+      "peak_kib": 10356
+    },
+    {
+      "pair": 24,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 7058534,
+      "peak_kib": 10208
+    },
+    {
+      "pair": 24,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 10279780,
+      "peak_kib": 8204
+    },
+    {
+      "pair": 24,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 11219902,
+      "peak_kib": 8160
+    },
+    {
+      "pair": 24,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1782284,
+      "peak_kib": 4812
+    },
+    {
+      "pair": 24,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 2615005,
+      "peak_kib": 4992
+    },
+    {
+      "pair": 24,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5114750,
+      "peak_kib": 5024
+    },
+    {
+      "pair": 24,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5430901,
+      "peak_kib": 5008
+    },
+    {
+      "pair": 24,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 608671,
+      "peak_kib": 3628
+    },
+    {
+      "pair": 24,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 792662,
+      "peak_kib": 3484
+    },
+    {
+      "pair": 24,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 89230,
+      "peak_kib": 2776,
+      "execution_ns": 39340,
+      "total_ns": 128570
+    },
+    {
+      "pair": 24,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 247441,
+      "peak_kib": 2716,
+      "execution_ns": 92770,
+      "total_ns": 340211
+    },
+    {
+      "pair": 24,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 34980,
+      "peak_kib": 2616,
+      "execution_ns": 94320,
+      "total_ns": 129300
+    },
+    {
+      "pair": 24,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 87161,
+      "peak_kib": 2832,
+      "execution_ns": 93120,
+      "total_ns": 180281
+    },
+    {
+      "pair": 24,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 85640,
+      "peak_kib": 2640,
+      "execution_ns": 3666557,
+      "total_ns": 3752197
+    },
+    {
+      "pair": 24,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 173201,
+      "peak_kib": 2792,
+      "execution_ns": 3514457,
+      "total_ns": 3687658
+    },
+    {
+      "pair": 24,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 34990,
+      "peak_kib": 2668,
+      "execution_ns": 3630307,
+      "total_ns": 3665297
+    },
+    {
+      "pair": 24,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 654301,
+      "peak_kib": 2748,
+      "execution_ns": 3655958,
+      "total_ns": 4310259
+    },
+    {
+      "pair": 25,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 4737989,
+      "peak_kib": 4792
+    },
+    {
+      "pair": 25,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 4682329,
+      "peak_kib": 4892
+    },
+    {
+      "pair": 25,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1382582,
+      "peak_kib": 3572
+    },
+    {
+      "pair": 25,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 719531,
+      "peak_kib": 3628
+    },
+    {
+      "pair": 25,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 20037531,
+      "peak_kib": 14752
+    },
+    {
+      "pair": 25,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 21210213,
+      "peak_kib": 14864
+    },
+    {
+      "pair": 25,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 7919555,
+      "peak_kib": 10272
+    },
+    {
+      "pair": 25,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 5506201,
+      "peak_kib": 10248
+    },
+    {
+      "pair": 25,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 11088023,
+      "peak_kib": 8236
+    },
+    {
+      "pair": 25,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 10152100,
+      "peak_kib": 8232
+    },
+    {
+      "pair": 25,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 2916456,
+      "peak_kib": 5032
+    },
+    {
+      "pair": 25,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1816573,
+      "peak_kib": 5088
+    },
+    {
+      "pair": 25,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5314001,
+      "peak_kib": 4928
+    },
+    {
+      "pair": 25,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5118320,
+      "peak_kib": 5048
+    },
+    {
+      "pair": 25,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1242192,
+      "peak_kib": 3524
+    },
+    {
+      "pair": 25,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 591221,
+      "peak_kib": 3580
+    },
+    {
+      "pair": 25,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 184941,
+      "peak_kib": 2648,
+      "execution_ns": 53620,
+      "total_ns": 238561
+    },
+    {
+      "pair": 25,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 86620,
+      "peak_kib": 2824,
+      "execution_ns": 38890,
+      "total_ns": 125510
+    },
+    {
+      "pair": 25,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 86800,
+      "peak_kib": 2680,
+      "execution_ns": 94350,
+      "total_ns": 181150
+    },
+    {
+      "pair": 25,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 37230,
+      "peak_kib": 2744,
+      "execution_ns": 88910,
+      "total_ns": 126140
+    },
+    {
+      "pair": 25,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 178421,
+      "peak_kib": 2640,
+      "execution_ns": 3463307,
+      "total_ns": 3641728
+    },
+    {
+      "pair": 25,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 87890,
+      "peak_kib": 2548,
+      "execution_ns": 3538617,
+      "total_ns": 3626507
+    },
+    {
+      "pair": 25,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 731602,
+      "peak_kib": 2608,
+      "execution_ns": 3615987,
+      "total_ns": 4347589
+    },
+    {
+      "pair": 25,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 37080,
+      "peak_kib": 2676,
+      "execution_ns": 3582727,
+      "total_ns": 3619807
+    },
+    {
+      "pair": 26,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 4527719,
+      "peak_kib": 4824
+    },
+    {
+      "pair": 26,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5752031,
+      "peak_kib": 4612
+    },
+    {
+      "pair": 26,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 748661,
+      "peak_kib": 3592
+    },
+    {
+      "pair": 26,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1316523,
+      "peak_kib": 3756
+    },
+    {
+      "pair": 26,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 21114173,
+      "peak_kib": 14904
+    },
+    {
+      "pair": 26,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 20465241,
+      "peak_kib": 14992
+    },
+    {
+      "pair": 26,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 5648031,
+      "peak_kib": 10168
+    },
+    {
+      "pair": 26,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 8242637,
+      "peak_kib": 10176
+    },
+    {
+      "pair": 26,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 12011524,
+      "peak_kib": 8128
+    },
+    {
+      "pair": 26,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 10992642,
+      "peak_kib": 8304
+    },
+    {
+      "pair": 26,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1843814,
+      "peak_kib": 5116
+    },
+    {
+      "pair": 26,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 4648400,
+      "peak_kib": 4984
+    },
+    {
+      "pair": 26,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5984821,
+      "peak_kib": 4824
+    },
+    {
+      "pair": 26,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5700421,
+      "peak_kib": 5024
+    },
+    {
+      "pair": 26,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 629101,
+      "peak_kib": 3552
+    },
+    {
+      "pair": 26,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 765672,
+      "peak_kib": 3588
+    },
+    {
+      "pair": 26,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 116270,
+      "peak_kib": 2712,
+      "execution_ns": 61330,
+      "total_ns": 177600
+    },
+    {
+      "pair": 26,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 166600,
+      "peak_kib": 2680,
+      "execution_ns": 46050,
+      "total_ns": 212650
+    },
+    {
+      "pair": 26,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 35600,
+      "peak_kib": 2632,
+      "execution_ns": 82340,
+      "total_ns": 117940
+    },
+    {
+      "pair": 26,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 89090,
+      "peak_kib": 2748,
+      "execution_ns": 92221,
+      "total_ns": 181311
+    },
+    {
+      "pair": 26,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 87310,
+      "peak_kib": 2712,
+      "execution_ns": 3984628,
+      "total_ns": 4071938
+    },
+    {
+      "pair": 26,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 168950,
+      "peak_kib": 2780,
+      "execution_ns": 3789278,
+      "total_ns": 3958228
+    },
+    {
+      "pair": 26,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 36130,
+      "peak_kib": 2744,
+      "execution_ns": 4091058,
+      "total_ns": 4127188
+    },
+    {
+      "pair": 26,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 470341,
+      "peak_kib": 2688,
+      "execution_ns": 3578437,
+      "total_ns": 4048778
+    },
+    {
+      "pair": 27,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5111080,
+      "peak_kib": 4528
+    },
+    {
+      "pair": 27,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 4534389,
+      "peak_kib": 4588
+    },
+    {
+      "pair": 27,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1359213,
+      "peak_kib": 3640
+    },
+    {
+      "pair": 27,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 729562,
+      "peak_kib": 3728
+    },
+    {
+      "pair": 27,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 19316859,
+      "peak_kib": 14760
+    },
+    {
+      "pair": 27,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 20072051,
+      "peak_kib": 14748
+    },
+    {
+      "pair": 27,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 9657540,
+      "peak_kib": 10132
+    },
+    {
+      "pair": 27,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 6021512,
+      "peak_kib": 10192
+    },
+    {
+      "pair": 27,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 10660332,
+      "peak_kib": 8144
+    },
+    {
+      "pair": 27,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 10044300,
+      "peak_kib": 8220
+    },
+    {
+      "pair": 27,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 2934266,
+      "peak_kib": 5076
+    },
+    {
+      "pair": 27,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 2209115,
+      "peak_kib": 4820
+    },
+    {
+      "pair": 27,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5705252,
+      "peak_kib": 4920
+    },
+    {
+      "pair": 27,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5111510,
+      "peak_kib": 5024
+    },
+    {
+      "pair": 27,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1204982,
+      "peak_kib": 3640
+    },
+    {
+      "pair": 27,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 582371,
+      "peak_kib": 3484
+    },
+    {
+      "pair": 27,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 166821,
+      "peak_kib": 2556,
+      "execution_ns": 50150,
+      "total_ns": 216971
+    },
+    {
+      "pair": 27,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 88410,
+      "peak_kib": 2660,
+      "execution_ns": 54630,
+      "total_ns": 143040
+    },
+    {
+      "pair": 27,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 90090,
+      "peak_kib": 2664,
+      "execution_ns": 91390,
+      "total_ns": 181480
+    },
+    {
+      "pair": 27,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 35560,
+      "peak_kib": 2772,
+      "execution_ns": 79621,
+      "total_ns": 115181
+    },
+    {
+      "pair": 27,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 172541,
+      "peak_kib": 2720,
+      "execution_ns": 3522497,
+      "total_ns": 3695038
+    },
+    {
+      "pair": 27,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 118040,
+      "peak_kib": 2696,
+      "execution_ns": 3874408,
+      "total_ns": 3992448
+    },
+    {
+      "pair": 27,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 502951,
+      "peak_kib": 2644,
+      "execution_ns": 3514927,
+      "total_ns": 4017878
+    },
+    {
+      "pair": 27,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 36030,
+      "peak_kib": 2680,
+      "execution_ns": 3598347,
+      "total_ns": 3634377
+    },
+    {
+      "pair": 28,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 4394559,
+      "peak_kib": 4752
+    },
+    {
+      "pair": 28,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5330370,
+      "peak_kib": 4788
+    },
+    {
+      "pair": 28,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 715671,
+      "peak_kib": 3736
+    },
+    {
+      "pair": 28,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 950432,
+      "peak_kib": 3760
+    },
+    {
+      "pair": 28,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 20487300,
+      "peak_kib": 14960
+    },
+    {
+      "pair": 28,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 20416271,
+      "peak_kib": 14912
+    },
+    {
+      "pair": 28,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 5512531,
+      "peak_kib": 10204
+    },
+    {
+      "pair": 28,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 7376735,
+      "peak_kib": 10240
+    },
+    {
+      "pair": 28,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 10976263,
+      "peak_kib": 7992
+    },
+    {
+      "pair": 28,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 10663531,
+      "peak_kib": 8092
+    },
+    {
+      "pair": 28,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1831864,
+      "peak_kib": 5084
+    },
+    {
+      "pair": 28,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 2317605,
+      "peak_kib": 5016
+    },
+    {
+      "pair": 28,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5103030,
+      "peak_kib": 4936
+    },
+    {
+      "pair": 28,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5811141,
+      "peak_kib": 5000
+    },
+    {
+      "pair": 28,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 585441,
+      "peak_kib": 3564
+    },
+    {
+      "pair": 28,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 799352,
+      "peak_kib": 3632
+    },
+    {
+      "pair": 28,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 87790,
+      "peak_kib": 2592,
+      "execution_ns": 38340,
+      "total_ns": 126130
+    },
+    {
+      "pair": 28,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 179180,
+      "peak_kib": 2752,
+      "execution_ns": 43780,
+      "total_ns": 222960
+    },
+    {
+      "pair": 28,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 34840,
+      "peak_kib": 2684,
+      "execution_ns": 84210,
+      "total_ns": 119050
+    },
+    {
+      "pair": 28,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 91451,
+      "peak_kib": 2892,
+      "execution_ns": 91960,
+      "total_ns": 183411
+    },
+    {
+      "pair": 28,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 107510,
+      "peak_kib": 2564,
+      "execution_ns": 3546717,
+      "total_ns": 3654227
+    },
+    {
+      "pair": 28,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 165370,
+      "peak_kib": 2700,
+      "execution_ns": 3495047,
+      "total_ns": 3660417
+    },
+    {
+      "pair": 28,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 34690,
+      "peak_kib": 2604,
+      "execution_ns": 3547337,
+      "total_ns": 3582027
+    },
+    {
+      "pair": 28,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 477121,
+      "peak_kib": 2740,
+      "execution_ns": 3933918,
+      "total_ns": 4411039
+    },
+    {
+      "pair": 29,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 4907400,
+      "peak_kib": 4796
+    },
+    {
+      "pair": 29,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 4435199,
+      "peak_kib": 4848
+    },
+    {
+      "pair": 29,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 988752,
+      "peak_kib": 3544
+    },
+    {
+      "pair": 29,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 713432,
+      "peak_kib": 3692
+    },
+    {
+      "pair": 29,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 19916560,
+      "peak_kib": 14988
+    },
+    {
+      "pair": 29,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 18861807,
+      "peak_kib": 14856
+    },
+    {
+      "pair": 29,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 10487891,
+      "peak_kib": 10068
+    },
+    {
+      "pair": 29,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 5637881,
+      "peak_kib": 10192
+    },
+    {
+      "pair": 29,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 10337681,
+      "peak_kib": 8120
+    },
+    {
+      "pair": 29,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 10151650,
+      "peak_kib": 8200
+    },
+    {
+      "pair": 29,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 2813696,
+      "peak_kib": 4760
+    },
+    {
+      "pair": 29,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1806494,
+      "peak_kib": 4796
+    },
+    {
+      "pair": 29,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5243180,
+      "peak_kib": 5016
+    },
+    {
+      "pair": 29,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5086500,
+      "peak_kib": 5084
+    },
+    {
+      "pair": 29,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1336142,
+      "peak_kib": 3644
+    },
+    {
+      "pair": 29,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 583901,
+      "peak_kib": 3492
+    },
+    {
+      "pair": 29,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 168671,
+      "peak_kib": 2708,
+      "execution_ns": 52720,
+      "total_ns": 221391
+    },
+    {
+      "pair": 29,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 86540,
+      "peak_kib": 2596,
+      "execution_ns": 35660,
+      "total_ns": 122200
+    },
+    {
+      "pair": 29,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 83910,
+      "peak_kib": 2808,
+      "execution_ns": 92370,
+      "total_ns": 176280
+    },
+    {
+      "pair": 29,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 35940,
+      "peak_kib": 2744,
+      "execution_ns": 79870,
+      "total_ns": 115810
+    },
+    {
+      "pair": 29,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 166681,
+      "peak_kib": 2700,
+      "execution_ns": 3598607,
+      "total_ns": 3765288
+    },
+    {
+      "pair": 29,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 87760,
+      "peak_kib": 2824,
+      "execution_ns": 4901890,
+      "total_ns": 4989650
+    },
+    {
+      "pair": 29,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 516221,
+      "peak_kib": 2688,
+      "execution_ns": 3567607,
+      "total_ns": 4083828
+    },
+    {
+      "pair": 29,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 39330,
+      "peak_kib": 2716,
+      "execution_ns": 3578057,
+      "total_ns": 3617387
+    },
+    {
+      "pair": 30,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 4539909,
+      "peak_kib": 4840
+    },
+    {
+      "pair": 30,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5065530,
+      "peak_kib": 4840
+    },
+    {
+      "pair": 30,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 713171,
+      "peak_kib": 3544
+    },
+    {
+      "pair": 30,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1041282,
+      "peak_kib": 3748
+    },
+    {
+      "pair": 30,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 19106969,
+      "peak_kib": 14808
+    },
+    {
+      "pair": 30,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 19874600,
+      "peak_kib": 14748
+    },
+    {
+      "pair": 30,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 5957233,
+      "peak_kib": 10132
+    },
+    {
+      "pair": 30,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 6884764,
+      "peak_kib": 10256
+    },
+    {
+      "pair": 30,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 10066821,
+      "peak_kib": 8072
+    },
+    {
+      "pair": 30,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 10963242,
+      "peak_kib": 8124
+    },
+    {
+      "pair": 30,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1732024,
+      "peak_kib": 4976
+    },
+    {
+      "pair": 30,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 2328384,
+      "peak_kib": 5148
+    },
+    {
+      "pair": 30,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5086830,
+      "peak_kib": 4892
+    },
+    {
+      "pair": 30,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5329231,
+      "peak_kib": 4764
+    },
+    {
+      "pair": 30,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 589891,
+      "peak_kib": 3436
+    },
+    {
+      "pair": 30,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 795012,
+      "peak_kib": 3508
+    },
+    {
+      "pair": 30,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 85950,
+      "peak_kib": 2708,
+      "execution_ns": 40380,
+      "total_ns": 126330
+    },
+    {
+      "pair": 30,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 229941,
+      "peak_kib": 2624,
+      "execution_ns": 45780,
+      "total_ns": 275721
+    },
+    {
+      "pair": 30,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 36130,
+      "peak_kib": 2636,
+      "execution_ns": 88730,
+      "total_ns": 124860
+    },
+    {
+      "pair": 30,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 87980,
+      "peak_kib": 2820,
+      "execution_ns": 93710,
+      "total_ns": 181690
+    },
+    {
+      "pair": 30,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 85270,
+      "peak_kib": 2568,
+      "execution_ns": 3480727,
+      "total_ns": 3565997
+    },
+    {
+      "pair": 30,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 166751,
+      "peak_kib": 2648,
+      "execution_ns": 3500067,
+      "total_ns": 3666818
+    },
+    {
+      "pair": 30,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 34840,
+      "peak_kib": 2580,
+      "execution_ns": 3574557,
+      "total_ns": 3609397
+    },
+    {
+      "pair": 30,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 663781,
+      "peak_kib": 2860,
+      "execution_ns": 3592308,
+      "total_ns": 4256089
+    },
+    {
+      "pair": 31,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 4742619,
+      "peak_kib": 4632
+    },
+    {
+      "pair": 31,
+      "name": "explorer",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 4528870,
+      "peak_kib": 4656
+    },
+    {
+      "pair": 31,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1469173,
+      "peak_kib": 3544
+    },
+    {
+      "pair": 31,
+      "name": "explorer",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 720772,
+      "peak_kib": 3668
+    },
+    {
+      "pair": 31,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 19518119,
+      "peak_kib": 14800
+    },
+    {
+      "pair": 31,
+      "name": "kanban",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 18686297,
+      "peak_kib": 14720
+    },
+    {
+      "pair": 31,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 7244805,
+      "peak_kib": 10232
+    },
+    {
+      "pair": 31,
+      "name": "kanban",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 5643981,
+      "peak_kib": 10244
+    },
+    {
+      "pair": 31,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 10207490,
+      "peak_kib": 8092
+    },
+    {
+      "pair": 31,
+      "name": "terminal",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 9896210,
+      "peak_kib": 8096
+    },
+    {
+      "pair": 31,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 2752825,
+      "peak_kib": 5024
+    },
+    {
+      "pair": 31,
+      "name": "terminal",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 1733663,
+      "peak_kib": 5104
+    },
+    {
+      "pair": 31,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 5323790,
+      "peak_kib": 5052
+    },
+    {
+      "pair": 31,
+      "name": "workbook",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 5163010,
+      "peak_kib": 5080
+    },
+    {
+      "pair": 31,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 1195493,
+      "peak_kib": 3572
+    },
+    {
+      "pair": 31,
+      "name": "workbook",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 583231,
+      "peak_kib": 3528
+    },
+    {
+      "pair": 31,
+      "name": "startup",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 169641,
+      "peak_kib": 2644,
+      "execution_ns": 52250,
+      "total_ns": 221891
+    },
+    {
+      "pair": 31,
+      "name": "startup",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 87010,
+      "peak_kib": 2700,
+      "execution_ns": 35730,
+      "total_ns": 122740
+    },
+    {
+      "pair": 31,
+      "name": "startup",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 91870,
+      "peak_kib": 2712,
+      "execution_ns": 89730,
+      "total_ns": 181600
+    },
+    {
+      "pair": 31,
+      "name": "startup",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 34660,
+      "peak_kib": 2772,
+      "execution_ns": 80470,
+      "total_ns": 115130
+    },
+    {
+      "pair": 31,
+      "name": "workload",
+      "mode": "eager",
+      "warm": false,
+      "load_ns": 166381,
+      "peak_kib": 2660,
+      "execution_ns": 3505917,
+      "total_ns": 3672298
+    },
+    {
+      "pair": 31,
+      "name": "workload",
+      "mode": "eager",
+      "warm": true,
+      "load_ns": 88980,
+      "peak_kib": 2740,
+      "execution_ns": 3631507,
+      "total_ns": 3720487
+    },
+    {
+      "pair": 31,
+      "name": "workload",
+      "mode": "resident",
+      "warm": false,
+      "load_ns": 648491,
+      "peak_kib": 2788,
+      "execution_ns": 3490147,
+      "total_ns": 4138638
+    },
+    {
+      "pair": 31,
+      "name": "workload",
+      "mode": "resident",
+      "warm": true,
+      "load_ns": 39321,
+      "peak_kib": 2724,
+      "execution_ns": 3545877,
+      "total_ns": 3585198
+    }
+  ],
+  "medians": {
+    "explorer/eager/cold": {
+      "load_ns": 5192970.5,
+      "peak_kib": 4778.0
+    },
+    "explorer/eager/warm": {
+      "load_ns": 4574784.0,
+      "peak_kib": 4768.0
+    },
+    "explorer/resident/cold": {
+      "load_ns": 1365247.5,
+      "peak_kib": 3634.0
+    },
+    "explorer/resident/warm": {
+      "load_ns": 733271.0,
+      "peak_kib": 3626.0
+    },
+    "kanban/eager/cold": {
+      "load_ns": 20419056.0,
+      "peak_kib": 14814.0
+    },
+    "kanban/eager/warm": {
+      "load_ns": 19633270.0,
+      "peak_kib": 14806.0
+    },
+    "kanban/resident/cold": {
+      "load_ns": 8245092.0,
+      "peak_kib": 10172.0
+    },
+    "kanban/resident/warm": {
+      "load_ns": 5663992.0,
+      "peak_kib": 10192.0
+    },
+    "terminal/eager/cold": {
+      "load_ns": 10977942.0,
+      "peak_kib": 8134.0
+    },
+    "terminal/eager/warm": {
+      "load_ns": 10278594.5,
+      "peak_kib": 8168.0
+    },
+    "terminal/resident/cold": {
+      "load_ns": 2939731.0,
+      "peak_kib": 5008.0
+    },
+    "terminal/resident/warm": {
+      "load_ns": 1807959.0,
+      "peak_kib": 5048.0
+    },
+    "workbook/eager/cold": {
+      "load_ns": 5702836.5,
+      "peak_kib": 4986.0
+    },
+    "workbook/eager/warm": {
+      "load_ns": 5139446.0,
+      "peak_kib": 5016.0
+    },
+    "workbook/resident/cold": {
+      "load_ns": 1220212.5,
+      "peak_kib": 3566.0
+    },
+    "workbook/resident/warm": {
+      "load_ns": 594271.0,
+      "peak_kib": 3550.0
+    },
+    "startup/eager/cold": {
+      "load_ns": 182351.0,
+      "peak_kib": 2678.0,
+      "execution_ns": 52030.0,
+      "total_ns": 238686.0
+    },
+    "startup/eager/warm": {
+      "load_ns": 87690.0,
+      "peak_kib": 2684.0,
+      "execution_ns": 39175.0,
+      "total_ns": 126555.5
+    },
+    "startup/resident/cold": {
+      "load_ns": 94060.0,
+      "peak_kib": 2760.0,
+      "execution_ns": 94610.0,
+      "total_ns": 204780.0
+    },
+    "startup/resident/warm": {
+      "load_ns": 36110.0,
+      "peak_kib": 2724.0,
+      "execution_ns": 87815.0,
+      "total_ns": 124490.0
+    },
+    "workload/eager/cold": {
+      "load_ns": 183996.0,
+      "peak_kib": 2706.0,
+      "execution_ns": 3530732.0,
+      "total_ns": 3813123.0
+    },
+    "workload/eager/warm": {
+      "load_ns": 88610.0,
+      "peak_kib": 2662.0,
+      "execution_ns": 3601572.5,
+      "total_ns": 3693582.5
+    },
+    "workload/resident/cold": {
+      "load_ns": 471616.0,
+      "peak_kib": 2744.0,
+      "execution_ns": 3587517.5,
+      "total_ns": 4077048.0
+    },
+    "workload/resident/warm": {
+      "load_ns": 37105.5,
+      "peak_kib": 2734.0,
+      "execution_ns": 3595502.5,
+      "total_ns": 3631967.5
+    }
+  }
+}

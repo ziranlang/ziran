@@ -1,85 +1,53 @@
-# What does the compact image cost to load?
+# Current ZX01 production loading on Linux
 
-This study loads the same twelve graphs in two Linux hosts:
+The [final record](../../suites/zx01-current-load.json) measures the four
+fresh feature-7 app images and the two matched scalar programs through the
+real SDK loading APIs in `probe.c`. It retains all 768 fresh-process samples:
+32 pairs for each input, eager/resident mode and warm/cold input-file pages.
+Every matched program must emit its independently checked expected output.
+App images are loaded without executing their UI.
 
-- **control** is the pinned word-format host from the design study. It is the
-  execution study's SDK `c50d002f4` with compiler `f5c28ba`, and it reads
-  four-byte instruction words with feature word `0`.
-- **production** is built from a committed SDK revision and exactly the
-  runtime, specification, compiler and module revisions it pins. It reads
-  compact instructions with feature word `1`.
+The suite ran on 2026-12-20 in a coordinated quiet window on CPU 0 at SDK
+`da3f243a2`. It records exact image/runtime hashes, the probe-source hash
+and executable footprint. A final hash check confirmed every image was
+unchanged. The probe executable is separate from each portable image;
+its bytes exclude shared libraries.
 
-The control inputs are the design study's word-format images.
-[`recode.c`](recode.c) writes each of them in production bytes with the
-production encoder, `zx01_encode_instruction` in `wire.h`. It leaves the graph
-unchanged. The historical inspector supplies each function's range. All twelve
-results equal the bytes the design study measured, apart from feature word `1`.
-`prepare.py` records that in `inputs.json`.
+| App | Warm eager load, ms | Warm resident load, ms | Eager peak KiB | Resident peak KiB |
+| --- | ---: | ---: | ---: | ---: |
+| Explorer | 4.575 | 0.733 | 4,768 | 3,626 |
+| Kanban | 19.633 | 5.664 | 14,806 | 10,192 |
+| Terminal | 10.279 | 1.808 | 8,168 | 5,048 |
+| Workbook | 5.139 | 0.594 | 5,016 | 3,550 |
 
-`check` verifies every input hash. It loads each input eagerly and as a
-resident image in both hosts. Four workloads must print their recorded output.
-Each host must reject the other's feature word. Both hosts must draw the
-recorded counter label pixels on a private X server.
+| App | Cold eager load, ms | Cold resident load, ms | Eager peak KiB | Resident peak KiB |
+| --- | ---: | ---: | ---: | ---: |
+| Explorer | 5.193 | 1.365 | 4,778 | 3,634 |
+| Kanban | 20.419 | 8.245 | 14,814 | 10,172 |
+| Terminal | 10.978 | 2.940 | 8,134 | 5,008 |
+| Workbook | 5.703 | 1.220 | 4,986 | 3,566 |
 
-## Results
+Each cell is the median of its 32 samples. Load time starts at file opening
+and ends when the selected loading API returns. Resident mode keeps the
+mapping; eager mode retains decoded functions. `VmHWM` is sampled before
+disposal. Matched programs additionally report execution (including host
+preparation and stdout flush) and total time in the raw record.
 
-The timed run has not been recorded yet. A completed `run` writes
-`medians-32.json`. That file will be saved here as `production-results.json`
-and summarized in this section. The checks above passed on 2026-12-20 for SDK
-`4856bf0ef`. That revision pins compiler `ae5eea1`, runtime `b020183` and
-specification `fbbf533`.
+## Reproduce
 
-## How to reproduce
-
-Use the execution study's `prepare` folder and a prior load-study folder, both
-outside the checkout. The prior folder supplies the control host, the
-word-format images and the design study's candidate hashes. A new third folder
-receives the production host and inputs. These commands start at the SDK root.
+Build the current SDK host/compiler first and validate the matched programs
+with the [Uxn suite](../uxn/README.md). Reserve a quiet allowed CPU with the
+coordinator. Run these commands from the canonical SDK checkout; they use
+its normal `build/` and never copy sources or select another runtime.
 
 ```sh
-base=tests/benchmarks/zx01
-execution="$HOME/Recovery/zx01-execution"  # execution.py prepare
-baseline="$HOME/Recovery/zx01-load"        # prior load-study folder
-work="$HOME/Recovery/zx01-production-load"
-python3 -B "$base/load/prepare.py" "$execution" "$baseline" "$work" HEAD
-python3 -B "$base/load/run.py" check "$work"
-env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS \
-  HARMONY_DESKTOP_RECOVERY=0 python3 -B "$base/load/run.py" run "$work" 32
+python3 -B tests/benchmarks/zx01/uxn/run.py
+python3 -B tests/benchmarks/zx01/load/current.py --build
+python3 -B tests/benchmarks/zx01/load/current.py --cpu "$CPU" --pairs 32 \
+  --output tests/benchmarks/suites/zx01-current-load.json
 ```
 
-`prepare.py` archives the named SDK revision, defaulting to `HEAD`. It also
-archives the runtime, specification and compiler gitlinks of that revision. It
-archives the modules that the compiler's `sdk.lock.json` names and the native
-host modules, at the SDK's own gitlinks. Then it builds `probe.c` and
-`ziran-ui` there with the SDK Makefile. It never uses the checkout's `build/`
-directory.
-
-`run` alternates host order and cache state and pins the process to one
-allowed CPU. It starts a fresh process for each sample. Only the input file's
-pages are conditioned and verified by `mincore`, so host binaries and shared
-libraries can stay warm. Load runs from opening the file to the return of the
-selected loading API. Resident mode keeps the mapping. Peak memory is Linux
-`VmHWM` before disposal. The workload `total` excludes process creation.
-Counter `ready` includes process creation and ends at the expected label
-pixels. `click` ends when the new label matches. Each `medians-N.json` entry is
-`[control median, production median, median paired change, lower, upper]`. The
-bounds are pointwise 95% sign-test intervals on the paired change. A positive
-time change means slower. Timings are nanoseconds, and memory is in KiB.
-
-## Design-study candidate, 2026-12-20
-
-The design study measured a benchmark-only patch of the then-current reader
-instead of production. See [candidate-results.json](candidate-results.json),
-and the method at
-[commit `0fc762578`](https://git.waozi.xyz/ziran/ziran/src/commit/0fc762578e5d3e5c94d966b8144f658c8b8b6de9/tests/benchmarks/zx01/load).
-Its inputs were the same bytes behind a rejection marker.
-
-| App, warm image | Eager load, ms | Paired change, ms | Resident load, ms | Paired change, ms | Peak change, eager KiB |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Explorer | 4.82 → 4.97 | +0.19 | 0.86 → 0.69 | −0.19 | −500 |
-| Kanban | 23.02 → 23.53 | +0.90 | 11.16 → 11.07 | +0.01 | −1,652 |
-| Terminal | 13.58 → 14.19 | +0.57 | 2.78 → 2.36 | −0.40 | −1,328 |
-| Workbook | 7.05 → 7.14 | +0.26 | 1.03 → 0.72 | −0.34 | −676 |
-
-Those 32 pairs ran on Linux x86-64 with a Ryzen 9 9950X, GCC 14.2 and
-Python 3.13.5. They describe the patched reader, not the production runtime.
+The driver refuses to overwrite an existing measurement. It alternates warm
+and cold input-page order and checks conditioning with `mincore`. It does
+not flush the global page cache; executable and shared-library pages may
+stay warm.

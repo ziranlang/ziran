@@ -125,22 +125,57 @@ static int textless(const Node *node) {
 }
 
 static int inert(const char *name) {
-  static const char *const blocked[] = {
-      "style",       "src",           "srcset",       "sizes",          "srcdoc",
-      "poster",      "contenteditable", "popover",    "popovertarget",  "command",
-      "commandfor",  "autofocus",     "form",         "formaction",     "action",
-      "method",      "download",      "ping",         "sandbox",        "allow",
-      "accesskey",   "hidden",        "inert",        "open",           "is",
-      "slot",        "nonce",         "integrity",    "crossorigin",    "loading",
-      "decoding",    "fetchpriority", "referrerpolicy", "http-equiv",   "charset",
-      "content",     "value",         "checked",      "selected",       "defaultvalue",
-      "draggable",   "popovertargetaction", "title"};
-  if (!((*name >= 'a' && *name <= 'z') || (*name >= 'A' && *name <= 'Z') || *name == '_')) {
+  static const char *const blocked[] = {"style",
+                                        "src",
+                                        "srcset",
+                                        "sizes",
+                                        "srcdoc",
+                                        "poster",
+                                        "contenteditable",
+                                        "popover",
+                                        "popovertarget",
+                                        "command",
+                                        "commandfor",
+                                        "autofocus",
+                                        "form",
+                                        "formaction",
+                                        "action",
+                                        "method",
+                                        "download",
+                                        "ping",
+                                        "sandbox",
+                                        "allow",
+                                        "accesskey",
+                                        "hidden",
+                                        "inert",
+                                        "open",
+                                        "is",
+                                        "slot",
+                                        "nonce",
+                                        "integrity",
+                                        "crossorigin",
+                                        "loading",
+                                        "decoding",
+                                        "fetchpriority",
+                                        "referrerpolicy",
+                                        "http-equiv",
+                                        "charset",
+                                        "content",
+                                        "value",
+                                        "checked",
+                                        "selected",
+                                        "defaultvalue",
+                                        "draggable",
+                                        "popovertargetaction",
+                                        "title"};
+  if (!((*name >= 'a' && *name <= 'z') || (*name >= 'A' && *name <= 'Z') ||
+        *name == '_')) {
     return 0;
   }
   for (const char *c = name; *c; c++) {
-    if (!((*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9') ||
-          *c == '-' || *c == '_' || *c == '.' || *c == ':')) {
+    if (!((*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') ||
+          (*c >= '0' && *c <= '9') || *c == '-' || *c == '_' || *c == '.' ||
+          *c == ':')) {
       return 0;
     }
   }
@@ -190,7 +225,8 @@ static void segments(const Bundle *b, const A11yNode *a, const Node *s) {
   int next = 0;
   for (int i = 0; i < s->nkids; i++) {
     const Node *kid = &b->node[s->kids[i]];
-    size_t start = kid->inline_offset ? kid->inline_offset - 1 : kid->parent_text_offset;
+    size_t start =
+        kid->inline_offset ? kid->inline_offset - 1 : kid->parent_text_offset;
     if (start < cursor || start > length) {
       start = cursor;
     }
@@ -216,7 +252,8 @@ static void record(const Bundle *b, const A11yNode *a) {
   number(a->source);
   string(s ? ui_elements[s->tag].name : "");
   mark(FIELD);
-  AppClip box = s ? ui_node_window_box(b, a->source) : (AppClip){a->x, a->y, a->w, a->h};
+  AppClip box =
+      s ? ui_node_window_box(b, a->source) : (AppClip){a->x, a->y, a->w, a->h};
   number(box.x);
   number(box.y);
   number(box.w > 0 && box.h > 0 ? box.w : 0);
@@ -423,7 +460,8 @@ EMSCRIPTEN_KEEPALIVE int zx_web_ui_focus(int source) {
   return web_ui_call(focus, args, 1, NULL);
 }
 
-static ZxValue activate(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+ZxValue web_semantic_activate(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                              size_t count) {
   (void)r;
   (void)self;
   (void)count;
@@ -444,7 +482,7 @@ static ZxValue activate(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t 
 
 EMSCRIPTEN_KEEPALIVE int zx_web_ui_activate(int source) {
   ZxValue args[] = {zx_number(source)};
-  return web_ui_call(activate, args, 1, NULL);
+  return web_ui_call(web_semantic_activate, args, 1, NULL);
 }
 
 static ZxValue range(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {

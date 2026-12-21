@@ -1,0 +1,958 @@
+{
+  "uxn": {
+    "uxnasm": {
+      "url": "https://git.sr.ht/~rabbits/uxn/archive/e2ba3392804262c14bab8172f994be23ce2f96aa.tar.gz",
+      "revision": "e2ba3392804262c14bab8172f994be23ce2f96aa",
+      "archive_sha256": "af7980079ff945006290faed244b7e3ce8b20ec81b6959b3482e8b2a912e0d5a",
+      "source_sha256": "3121c110cf27c8747c70b9846d23fec6d2907e856cfca14405f1f43b68940600",
+      "source_member": "archive/uxnasm.c",
+      "flags": [
+        "cc",
+        "-std=c99",
+        "-D_POSIX_C_SOURCE=200809L",
+        "-DNDEBUG",
+        "-Os",
+        "-g0",
+        "-s"
+      ],
+      "binary_sha256": "f90ea37edfcdfded563e5be8bfb658f68253793fe3035904dc3b514a0d970725"
+    },
+    "uxncli": {
+      "url": "https://git.sr.ht/~rabbits/uxncli/archive/8cfc77a7f9d1bfbb2ed74354a5412c9b7f0e21eb.tar.gz",
+      "revision": "8cfc77a7f9d1bfbb2ed74354a5412c9b7f0e21eb",
+      "archive_sha256": "39ddae69f9dac15878a81f816b930afa058197715449112b2ba1bec5ad513ab2",
+      "source_sha256": "f14272cc2075624db0c8923338d0dbbfba7b3453a7f9aedd75ff4f834d7ea493",
+      "source_member": "src/uxncli.c",
+      "flags": [
+        "cc",
+        "-std=c99",
+        "-D_POSIX_C_SOURCE=200809L",
+        "-DNDEBUG",
+        "-Os",
+        "-g0",
+        "-s"
+      ],
+      "binary_sha256": "ca80b595a12b1cff96d2520e43422749dc1c3eb8078c795537d01c55c4a9f93d"
+    }
+  },
+  "sdk": "da3f243a2882d3d32ddedeb15547c8a486a0af9c",
+  "gitlinks": "+acd19cf14bc623726733d5cd51522023a08fd65d spec/zx-spec (heads/master)\n 8a8ccebddbf76e740d8b8a468b30fa09a83620c7 src/compiler (heads/master)\n c75faf3df53cbaa37c0e395ed093698eb45b0483 zx-runtime (heads/master)\n",
+  "platform": "Linux-7.2.12+deb13-amd64-x86_64-with-glibc2.41",
+  "cpu": 0,
+  "pairs": 32,
+  "zlib": "1.3.1",
+  "cc": "cc (Debian 14.2.0-19) 14.2.0",
+  "sources": {
+    "program.tal": "376b4d41d5cddc5cc0c84bf4ddbe49b95b9ad673ab8ceb34d2d0c2c70979778e",
+    "startup.tal": "f5554bd2a3014bfc606bf02ed688f6cd77113dc3228eef8ab9641e5d30586fec",
+    "resource.c": "7a691e403bd9e1bb0a51484c8a46bde6f131d3953e02a904ca38680d83e67e5c",
+    "startup.c": "1a9826d759ff813f4b171b7d3fb7feae9437f430c7e1bca052d20101ececb639",
+    "program.c": "9c797d9179cc467c82d759ccb84329bd7ce326c46623a28cec10354aa7f73c21",
+    "workload.tal": "fb27cd7f496c74971e245cec7c0837576d8da84fd47e0a72d80c8b68b621fe94",
+    "run.py": "98f28801794c95849cd60170d50229bb9cb1ef01bcb3e48695a2db425eb6ddd2"
+  },
+  "cases": {
+    "startup": {
+      "stdout": "00010000\n",
+      "zx": {
+        "bytes": 4400,
+        "gzip_9": 2347,
+        "sha256": "cef8836b6d5b21846ac06aab7600ed3c8a93a4d31c2db157bce7a7cd7c17335f"
+      },
+      "uxn": {
+        "bytes": 161,
+        "gzip_9": 144,
+        "sha256": "1ba81fe721bb19510ab6d84ec72811d10d3d5131dd427e02366bda10232eee38"
+      }
+    },
+    "workload": {
+      "stdout": "6a3c1477\n",
+      "zx": {
+        "bytes": 4408,
+        "gzip_9": 2353,
+        "sha256": "570b2f959e499a634a2fe0024c46746db1d5f83294ee184257d9cf83472fd39c"
+      },
+      "uxn": {
+        "bytes": 163,
+        "gzip_9": 146,
+        "sha256": "17ea7312f048ecf3ca851a1deeed7e6adad04c41862b27d9bc19ea89e177acd0"
+      }
+    }
+  },
+  "runtime_files": {
+    "zx": {
+      "bytes": 934296,
+      "gzip_9": 427295,
+      "sha256": "3cc397f56bcfdcdc124f3ebbf442349290bb980c2fc1d57b272b99333d3bcbdc"
+    },
+    "uxn": {
+      "bytes": 35152,
+      "gzip_9": 13265,
+      "sha256": "ca80b595a12b1cff96d2520e43422749dc1c3eb8078c795537d01c55c4a9f93d"
+    }
+  },
+  "samples": [
+    {
+      "startup": {
+        "uxn": {
+          "launch_exit_ns": 324350,
+          "peak_kib": 1364,
+          "cpu_ns": 212000
+        },
+        "zx": {
+          "launch_exit_ns": 673131,
+          "peak_kib": 2476,
+          "cpu_ns": 581000
+        }
+      },
+      "workload": {
+        "uxn": {
+          "launch_exit_ns": 4425319,
+          "peak_kib": 1192,
+          "cpu_ns": 4314000
+        },
+        "zx": {
+          "launch_exit_ns": 4163118,
+          "peak_kib": 2456,
+          "cpu_ns": 4082000
+        }
+      }
+    },
+    {
+      "startup": {
+        "zx": {
+          "launch_exit_ns": 529991,
+          "peak_kib": 2776,
+          "cpu_ns": 459000
+        },
+        "uxn": {
+          "launch_exit_ns": 312471,
+          "peak_kib": 1352,
+          "cpu_ns": 242000
+        }
+      },
+      "workload": {
+        "zx": {
+          "launch_exit_ns": 5330291,
+          "peak_kib": 2460,
+          "cpu_ns": 5250000
+        },
+        "uxn": {
+          "launch_exit_ns": 3553408,
+          "peak_kib": 1332,
+          "cpu_ns": 3429000
+        }
+      }
+    },
+    {
+      "startup": {
+        "uxn": {
+          "launch_exit_ns": 299250,
+          "peak_kib": 1376,
+          "cpu_ns": 228000
+        },
+        "zx": {
+          "launch_exit_ns": 708502,
+          "peak_kib": 2756,
+          "cpu_ns": 540000
+        }
+      },
+      "workload": {
+        "uxn": {
+          "launch_exit_ns": 3168276,
+          "peak_kib": 1340,
+          "cpu_ns": 3049000
+        },
+        "zx": {
+          "launch_exit_ns": 4062228,
+          "peak_kib": 2620,
+          "cpu_ns": 3973000
+        }
+      }
+    },
+    {
+      "startup": {
+        "zx": {
+          "launch_exit_ns": 705041,
+          "peak_kib": 2456,
+          "cpu_ns": 587000
+        },
+        "uxn": {
+          "launch_exit_ns": 339161,
+          "peak_kib": 1376,
+          "cpu_ns": 254000
+        }
+      },
+      "workload": {
+        "zx": {
+          "launch_exit_ns": 4593069,
+          "peak_kib": 2548,
+          "cpu_ns": 4471000
+        },
+        "uxn": {
+          "launch_exit_ns": 3179057,
+          "peak_kib": 1328,
+          "cpu_ns": 3080000
+        }
+      }
+    },
+    {
+      "startup": {
+        "uxn": {
+          "launch_exit_ns": 377620,
+          "peak_kib": 1380,
+          "cpu_ns": 295000
+        },
+        "zx": {
+          "launch_exit_ns": 674502,
+          "peak_kib": 2568,
+          "cpu_ns": 578000
+        }
+      },
+      "workload": {
+        "uxn": {
+          "launch_exit_ns": 3409866,
+          "peak_kib": 1376,
+          "cpu_ns": 3206000
+        },
+        "zx": {
+          "launch_exit_ns": 4088979,
+          "peak_kib": 2436,
+          "cpu_ns": 4015000
+        }
+      }
+    },
+    {
+      "startup": {
+        "zx": {
+          "launch_exit_ns": 492691,
+          "peak_kib": 2504,
+          "cpu_ns": 420000
+        },
+        "uxn": {
+          "launch_exit_ns": 304400,
+          "peak_kib": 1348,
+          "cpu_ns": 233000
+        }
+      },
+      "workload": {
+        "zx": {
+          "launch_exit_ns": 4667839,
+          "peak_kib": 2464,
+          "cpu_ns": 4592000
+        },
+        "uxn": {
+          "launch_exit_ns": 3141147,
+          "peak_kib": 1320,
+          "cpu_ns": 3053000
+        }
+      }
+    },
+    {
+      "startup": {
+        "uxn": {
+          "launch_exit_ns": 279730,
+          "peak_kib": 1380,
+          "cpu_ns": 214000
+        },
+        "zx": {
+          "launch_exit_ns": 488341,
+          "peak_kib": 2612,
+          "cpu_ns": 415000
+        }
+      },
+      "workload": {
+        "uxn": {
+          "launch_exit_ns": 3467807,
+          "peak_kib": 1328,
+          "cpu_ns": 3361000
+        },
+        "zx": {
+          "launch_exit_ns": 4202668,
+          "peak_kib": 2544,
+          "cpu_ns": 4097000
+        }
+      }
+    },
+    {
+      "startup": {
+        "zx": {
+          "launch_exit_ns": 552681,
+          "peak_kib": 2320,
+          "cpu_ns": 473000
+        },
+        "uxn": {
+          "launch_exit_ns": 291460,
+          "peak_kib": 1340,
+          "cpu_ns": 221000
+        }
+      },
+      "workload": {
+        "zx": {
+          "launch_exit_ns": 5242860,
+          "peak_kib": 2460,
+          "cpu_ns": 5110000
+        },
+        "uxn": {
+          "launch_exit_ns": 3123747,
+          "peak_kib": 1380,
+          "cpu_ns": 3019000
+        }
+      }
+    },
+    {
+      "startup": {
+        "uxn": {
+          "launch_exit_ns": 267381,
+          "peak_kib": 1380,
+          "cpu_ns": 206000
+        },
+        "zx": {
+          "launch_exit_ns": 490281,
+          "peak_kib": 2812,
+          "cpu_ns": 423000
+        }
+      },
+      "workload": {
+        "uxn": {
+          "launch_exit_ns": 3727257,
+          "peak_kib": 1332,
+          "cpu_ns": 3608000
+        },
+        "zx": {
+          "launch_exit_ns": 5167130,
+          "peak_kib": 2492,
+          "cpu_ns": 5012000
+        }
+      }
+    },
+    {
+      "startup": {
+        "zx": {
+          "launch_exit_ns": 470041,
+          "peak_kib": 2812,
+          "cpu_ns": 400000
+        },
+        "uxn": {
+          "launch_exit_ns": 312221,
+          "peak_kib": 1376,
+          "cpu_ns": 238000
+        }
+      },
+      "workload": {
+        "zx": {
+          "launch_exit_ns": 4743889,
+          "peak_kib": 2556,
+          "cpu_ns": 4670000
+        },
+        "uxn": {
+          "launch_exit_ns": 3256727,
+          "peak_kib": 1364,
+          "cpu_ns": 3167000
+        }
+      }
+    },
+    {
+      "startup": {
+        "uxn": {
+          "launch_exit_ns": 263261,
+          "peak_kib": 1328,
+          "cpu_ns": 202000
+        },
+        "zx": {
+          "launch_exit_ns": 488661,
+          "peak_kib": 2500,
+          "cpu_ns": 399000
+        }
+      },
+      "workload": {
+        "uxn": {
+          "launch_exit_ns": 3079337,
+          "peak_kib": 1328,
+          "cpu_ns": 2995000
+        },
+        "zx": {
+          "launch_exit_ns": 4032779,
+          "peak_kib": 2444,
+          "cpu_ns": 3943000
+        }
+      }
+    },
+    {
+      "startup": {
+        "zx": {
+          "launch_exit_ns": 464741,
+          "peak_kib": 2528,
+          "cpu_ns": 394000
+        },
+        "uxn": {
+          "launch_exit_ns": 316181,
+          "peak_kib": 1328,
+          "cpu_ns": 248000
+        }
+      },
+      "workload": {
+        "zx": {
+          "launch_exit_ns": 4221988,
+          "peak_kib": 2476,
+          "cpu_ns": 4135000
+        },
+        "uxn": {
+          "launch_exit_ns": 3266096,
+          "peak_kib": 1380,
+          "cpu_ns": 3125000
+        }
+      }
+    },
+    {
+      "startup": {
+        "uxn": {
+          "launch_exit_ns": 390581,
+          "peak_kib": 1380,
+          "cpu_ns": 290000
+        },
+        "zx": {
+          "launch_exit_ns": 543901,
+          "peak_kib": 2488,
+          "cpu_ns": 466000
+        }
+      },
+      "workload": {
+        "uxn": {
+          "launch_exit_ns": 3142506,
+          "peak_kib": 1380,
+          "cpu_ns": 3044000
+        },
+        "zx": {
+          "launch_exit_ns": 5230510,
+          "peak_kib": 2524,
+          "cpu_ns": 4751000
+        }
+      }
+    },
+    {
+      "startup": {
+        "zx": {
+          "launch_exit_ns": 530031,
+          "peak_kib": 2540,
+          "cpu_ns": 459000
+        },
+        "uxn": {
+          "launch_exit_ns": 309411,
+          "peak_kib": 1364,
+          "cpu_ns": 234000
+        }
+      },
+      "workload": {
+        "zx": {
+          "launch_exit_ns": 4058329,
+          "peak_kib": 2332,
+          "cpu_ns": 3991000
+        },
+        "uxn": {
+          "launch_exit_ns": 3051267,
+          "peak_kib": 1192,
+          "cpu_ns": 2968000
+        }
+      }
+    },
+    {
+      "startup": {
+        "uxn": {
+          "launch_exit_ns": 353671,
+          "peak_kib": 1364,
+          "cpu_ns": 266000
+        },
+        "zx": {
+          "launch_exit_ns": 453161,
+          "peak_kib": 2476,
+          "cpu_ns": 390000
+        }
+      },
+      "workload": {
+        "uxn": {
+          "launch_exit_ns": 3030306,
+          "peak_kib": 1412,
+          "cpu_ns": 2953000
+        },
+        "zx": {
+          "launch_exit_ns": 3928548,
+          "peak_kib": 2748,
+          "cpu_ns": 3861000
+        }
+      }
+    },
+    {
+      "startup": {
+        "zx": {
+          "launch_exit_ns": 445731,
+          "peak_kib": 2460,
+          "cpu_ns": 375000
+        },
+        "uxn": {
+          "launch_exit_ns": 392011,
+          "peak_kib": 1380,
+          "cpu_ns": 290000
+        }
+      },
+      "workload": {
+        "zx": {
+          "launch_exit_ns": 4014228,
+          "peak_kib": 2500,
+          "cpu_ns": 3945000
+        },
+        "uxn": {
+          "launch_exit_ns": 3090196,
+          "peak_kib": 1376,
+          "cpu_ns": 3000000
+        }
+      }
+    },
+    {
+      "startup": {
+        "uxn": {
+          "launch_exit_ns": 278750,
+          "peak_kib": 1412,
+          "cpu_ns": 214000
+        },
+        "zx": {
+          "launch_exit_ns": 444361,
+          "peak_kib": 2568,
+          "cpu_ns": 371000
+        }
+      },
+      "workload": {
+        "uxn": {
+          "launch_exit_ns": 3271826,
+          "peak_kib": 1380,
+          "cpu_ns": 3155000
+        },
+        "zx": {
+          "launch_exit_ns": 4202648,
+          "peak_kib": 2356,
+          "cpu_ns": 4127000
+        }
+      }
+    },
+    {
+      "startup": {
+        "zx": {
+          "launch_exit_ns": 458741,
+          "peak_kib": 2748,
+          "cpu_ns": 390000
+        },
+        "uxn": {
+          "launch_exit_ns": 289030,
+          "peak_kib": 1376,
+          "cpu_ns": 225000
+        }
+      },
+      "workload": {
+        "zx": {
+          "launch_exit_ns": 4054038,
+          "peak_kib": 2500,
+          "cpu_ns": 3925000
+        },
+        "uxn": {
+          "launch_exit_ns": 3096226,
+          "peak_kib": 1344,
+          "cpu_ns": 2999000
+        }
+      }
+    },
+    {
+      "startup": {
+        "uxn": {
+          "launch_exit_ns": 287970,
+          "peak_kib": 1380,
+          "cpu_ns": 224000
+        },
+        "zx": {
+          "launch_exit_ns": 482481,
+          "peak_kib": 2544,
+          "cpu_ns": 417000
+        }
+      },
+      "workload": {
+        "uxn": {
+          "launch_exit_ns": 3142336,
+          "peak_kib": 1380,
+          "cpu_ns": 3051000
+        },
+        "zx": {
+          "launch_exit_ns": 4202418,
+          "peak_kib": 2756,
+          "cpu_ns": 4126000
+        }
+      }
+    },
+    {
+      "startup": {
+        "zx": {
+          "launch_exit_ns": 568231,
+          "peak_kib": 2460,
+          "cpu_ns": 482000
+        },
+        "uxn": {
+          "launch_exit_ns": 330550,
+          "peak_kib": 1332,
+          "cpu_ns": 255000
+        }
+      },
+      "workload": {
+        "zx": {
+          "launch_exit_ns": 4117208,
+          "peak_kib": 2544,
+          "cpu_ns": 3977000
+        },
+        "uxn": {
+          "launch_exit_ns": 3096876,
+          "peak_kib": 1348,
+          "cpu_ns": 2996000
+        }
+      }
+    },
+    {
+      "startup": {
+        "uxn": {
+          "launch_exit_ns": 260960,
+          "peak_kib": 1328,
+          "cpu_ns": 202000
+        },
+        "zx": {
+          "launch_exit_ns": 992632,
+          "peak_kib": 2484,
+          "cpu_ns": 672000
+        }
+      },
+      "workload": {
+        "uxn": {
+          "launch_exit_ns": 3217577,
+          "peak_kib": 1352,
+          "cpu_ns": 3094000
+        },
+        "zx": {
+          "launch_exit_ns": 4105449,
+          "peak_kib": 2816,
+          "cpu_ns": 4026000
+        }
+      }
+    },
+    {
+      "startup": {
+        "zx": {
+          "launch_exit_ns": 477091,
+          "peak_kib": 2460,
+          "cpu_ns": 402000
+        },
+        "uxn": {
+          "launch_exit_ns": 274141,
+          "peak_kib": 1344,
+          "cpu_ns": 210000
+        }
+      },
+      "workload": {
+        "zx": {
+          "launch_exit_ns": 4432709,
+          "peak_kib": 2700,
+          "cpu_ns": 4361000
+        },
+        "uxn": {
+          "launch_exit_ns": 3165716,
+          "peak_kib": 1380,
+          "cpu_ns": 3039000
+        }
+      }
+    },
+    {
+      "startup": {
+        "uxn": {
+          "launch_exit_ns": 262031,
+          "peak_kib": 1412,
+          "cpu_ns": 198000
+        },
+        "zx": {
+          "launch_exit_ns": 413421,
+          "peak_kib": 2620,
+          "cpu_ns": 354000
+        }
+      },
+      "workload": {
+        "uxn": {
+          "launch_exit_ns": 3056976,
+          "peak_kib": 1348,
+          "cpu_ns": 2968000
+        },
+        "zx": {
+          "launch_exit_ns": 4116898,
+          "peak_kib": 2472,
+          "cpu_ns": 4039000
+        }
+      }
+    },
+    {
+      "startup": {
+        "zx": {
+          "launch_exit_ns": 438201,
+          "peak_kib": 2444,
+          "cpu_ns": 370000
+        },
+        "uxn": {
+          "launch_exit_ns": 285201,
+          "peak_kib": 1340,
+          "cpu_ns": 219000
+        }
+      },
+      "workload": {
+        "zx": {
+          "launch_exit_ns": 4094368,
+          "peak_kib": 2812,
+          "cpu_ns": 4027000
+        },
+        "uxn": {
+          "launch_exit_ns": 3964728,
+          "peak_kib": 1344,
+          "cpu_ns": 3257000
+        }
+      }
+    },
+    {
+      "startup": {
+        "uxn": {
+          "launch_exit_ns": 271070,
+          "peak_kib": 1412,
+          "cpu_ns": 205000
+        },
+        "zx": {
+          "launch_exit_ns": 468161,
+          "peak_kib": 2816,
+          "cpu_ns": 401000
+        }
+      },
+      "workload": {
+        "uxn": {
+          "launch_exit_ns": 3072806,
+          "peak_kib": 1328,
+          "cpu_ns": 2986000
+        },
+        "zx": {
+          "launch_exit_ns": 4229019,
+          "peak_kib": 2620,
+          "cpu_ns": 4139000
+        }
+      }
+    },
+    {
+      "startup": {
+        "zx": {
+          "launch_exit_ns": 459661,
+          "peak_kib": 2592,
+          "cpu_ns": 391000
+        },
+        "uxn": {
+          "launch_exit_ns": 268461,
+          "peak_kib": 1340,
+          "cpu_ns": 208000
+        }
+      },
+      "workload": {
+        "zx": {
+          "launch_exit_ns": 5315811,
+          "peak_kib": 2492,
+          "cpu_ns": 5179000
+        },
+        "uxn": {
+          "launch_exit_ns": 4089508,
+          "peak_kib": 1372,
+          "cpu_ns": 3950000
+        }
+      }
+    },
+    {
+      "startup": {
+        "uxn": {
+          "launch_exit_ns": 370381,
+          "peak_kib": 1344,
+          "cpu_ns": 277000
+        },
+        "zx": {
+          "launch_exit_ns": 519081,
+          "peak_kib": 2488,
+          "cpu_ns": 439000
+        }
+      },
+      "workload": {
+        "uxn": {
+          "launch_exit_ns": 3155806,
+          "peak_kib": 1380,
+          "cpu_ns": 3081000
+        },
+        "zx": {
+          "launch_exit_ns": 3951528,
+          "peak_kib": 2444,
+          "cpu_ns": 3878000
+        }
+      }
+    },
+    {
+      "startup": {
+        "zx": {
+          "launch_exit_ns": 629221,
+          "peak_kib": 2508,
+          "cpu_ns": 536000
+        },
+        "uxn": {
+          "launch_exit_ns": 278200,
+          "peak_kib": 1412,
+          "cpu_ns": 218000
+        }
+      },
+      "workload": {
+        "zx": {
+          "launch_exit_ns": 4290079,
+          "peak_kib": 2512,
+          "cpu_ns": 4208000
+        },
+        "uxn": {
+          "launch_exit_ns": 3244727,
+          "peak_kib": 1504,
+          "cpu_ns": 3135000
+        }
+      }
+    },
+    {
+      "startup": {
+        "uxn": {
+          "launch_exit_ns": 276570,
+          "peak_kib": 1352,
+          "cpu_ns": 209000
+        },
+        "zx": {
+          "launch_exit_ns": 465261,
+          "peak_kib": 2752,
+          "cpu_ns": 395000
+        }
+      },
+      "workload": {
+        "uxn": {
+          "launch_exit_ns": 3133106,
+          "peak_kib": 1380,
+          "cpu_ns": 3033000
+        },
+        "zx": {
+          "launch_exit_ns": 3950008,
+          "peak_kib": 2492,
+          "cpu_ns": 3870000
+        }
+      }
+    },
+    {
+      "startup": {
+        "zx": {
+          "launch_exit_ns": 440871,
+          "peak_kib": 2616,
+          "cpu_ns": 374000
+        },
+        "uxn": {
+          "launch_exit_ns": 276731,
+          "peak_kib": 1364,
+          "cpu_ns": 215000
+        }
+      },
+      "workload": {
+        "zx": {
+          "launch_exit_ns": 4053878,
+          "peak_kib": 2484,
+          "cpu_ns": 3981000
+        },
+        "uxn": {
+          "launch_exit_ns": 3112917,
+          "peak_kib": 1348,
+          "cpu_ns": 3022000
+        }
+      }
+    },
+    {
+      "startup": {
+        "uxn": {
+          "launch_exit_ns": 277471,
+          "peak_kib": 1412,
+          "cpu_ns": 213000
+        },
+        "zx": {
+          "launch_exit_ns": 636921,
+          "peak_kib": 2652,
+          "cpu_ns": 561000
+        }
+      },
+      "workload": {
+        "uxn": {
+          "launch_exit_ns": 3917488,
+          "peak_kib": 1376,
+          "cpu_ns": 3849000
+        },
+        "zx": {
+          "launch_exit_ns": 4824210,
+          "peak_kib": 2504,
+          "cpu_ns": 4678000
+        }
+      }
+    },
+    {
+      "startup": {
+        "zx": {
+          "launch_exit_ns": 646931,
+          "peak_kib": 2824,
+          "cpu_ns": 557000
+        },
+        "uxn": {
+          "launch_exit_ns": 316881,
+          "peak_kib": 1328,
+          "cpu_ns": 243000
+        }
+      },
+      "workload": {
+        "zx": {
+          "launch_exit_ns": 3979568,
+          "peak_kib": 2460,
+          "cpu_ns": 3906000
+        },
+        "uxn": {
+          "launch_exit_ns": 3156537,
+          "peak_kib": 1364,
+          "cpu_ns": 3067000
+        }
+      }
+    }
+  ],
+  "medians": {
+    "startup": {
+      "zx": {
+        "launch_exit_ns": 489471.0,
+        "peak_kib": 2542.0,
+        "cpu_ns": 418500.0
+      },
+      "uxn": {
+        "launch_exit_ns": 290245.0,
+        "peak_kib": 1364.0,
+        "cpu_ns": 222500.0
+      }
+    },
+    "workload": {
+      "zx": {
+        "launch_exit_ns": 4182768.0,
+        "peak_kib": 2496.0,
+        "cpu_ns": 4089500.0
+      },
+      "uxn": {
+        "launch_exit_ns": 3161126.5,
+        "peak_kib": 1358.0,
+        "cpu_ns": 3060000.0
+      }
+    }
+  },
+  "paired_execution_increment_ns": {
+    "zx": 3682167.5,
+    "uxn": 2855451.0
+  }
+}

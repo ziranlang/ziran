@@ -479,6 +479,29 @@ EMSCRIPTEN_KEEPALIVE int zx_web_ui_key(unsigned key_code, const char *typed,
   return ok;
 }
 
+/* Enter and Space on a focused semantic proxy reach its key handlers first,
+ * in the same order as zx_ui_key on native hosts. A text control such as a
+ * terminal consumes them. Only an unhandled key activates the proxy. */
+static ZxValue activate_key(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                            size_t count) {
+  (void)count;
+  if (zx_ui_key_event((unsigned long)args[1].number, platform_text_input())) {
+    return zx_void();
+  }
+  return web_semantic_activate(r, self, args, 1);
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_ui_activate_key(int source, unsigned key_code,
+                                                const char *typed, unsigned modifiers) {
+  web.modifiers = modifiers;
+  web.typed = (char *)typed;
+  ZxValue args[] = {zx_number(source), zx_number(key_code)};
+  int ok = web_ui_call(activate_key, args, 2, NULL);
+  web.typed = NULL;
+  web.modifiers = 0;
+  return ok;
+}
+
 static ZxValue scroll(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
   (void)r;
   (void)self;

@@ -74,9 +74,27 @@ from execution time (including host preparation and stdout flush), and
 `VmHWM` before disposal. Published application images are loaded only; the
 matched programs also execute and must produce their expected output.
 The probe executable footprint is recorded separately from image bytes.
-These are current production measurements, independent of the historical
-control/production experiment in `load/run.py`.
 
-Final timed records are pending integrated production sources and a quiet
-reserved CPU. Correctness passed for both actual hosts on 2026-12-20; no
-comparative performance claim is made from that check.
+The final [Uxn record](../../suites/zx01-uxn.json) and
+[current-loader record](../../suites/zx01-current-load.json) contain 32 pairs
+on CPU 0, measured sequentially in a coordinated quiet window on
+2026-12-20, SDK `da3f243a2`. Every sample rechecked output and exit status.
+Input/runtime SHA-256 checks passed after timing. The records retain raw samples,
+source hashes, pinned official Uxn provenance and complete footprints.
+
+| Program | ZX01 launch-to-exit, ms | Uxn launch-to-exit, ms | ZX01 peak KiB | Uxn peak KiB |
+| --- | ---: | ---: | ---: | ---: |
+| Startup | 0.489 | 0.290 | 2,542 | 1,364 |
+| Workload | 4.183 | 3.161 | 2,496 | 1,358 |
+
+The median paired workload-minus-startup difference is
+3.682 ms for ZX01 and
+2.855 ms for Uxn. It estimates
+incremental execution cost; it is not an instrumented execution interval.
+Uxn is smaller and faster in this particular scalar 16-bit workload.
+
+| File | ZX01 bytes | ZX01 gzip -9 | Uxn bytes | Uxn gzip -9 |
+| --- | ---: | ---: | ---: | ---: |
+| Startup program | 4,400 | 2,347 | 161 | 144 |
+| Workload program | 4,408 | 2,353 | 163 | 146 |
+| Runtime executable | 934,296 | 427,295 | 35,152 | 13,265 |

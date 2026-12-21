@@ -26,6 +26,12 @@ export interface SceneModule extends SemanticsModule {
     modifiers: number
   ): number;
   _zx_web_ui_key(key: number, text: number, modifiers: number): number;
+  _zx_web_ui_activate_key(
+    source: number,
+    key: number,
+    text: number,
+    modifiers: number
+  ): number;
   _zx_web_ui_scroll(dx: number, dy: number): number;
   _zx_web_ui_resize(width: number, height: number, density: number): number;
   _zx_web_ui_paste(text: number): number;
@@ -269,8 +275,15 @@ export function mountScene(
         flags & semanticFlags.clickable &&
         !(flags & semanticFlags.disabled)
       ) {
+        // Key handlers see the key before activation, as on native hosts.
         event.preventDefault();
-        input(() => check(wasm._zx_web_ui_activate(at)));
+        input(() =>
+          check(
+            withString(event.key === " " ? " " : "", (pointer) =>
+              wasm._zx_web_ui_activate_key(at, keysym(event), pointer, modifiers(event))
+            )
+          )
+        );
         return;
       }
     }

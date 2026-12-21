@@ -1,8 +1,8 @@
 {
-  "revision": "de8f9c88cb583497489d39be1b8ecab2675c171c",
+  "revision": "1c5a46a4ccda5b153958d462c5d5e9e9699a7903",
   "host": "omega",
-  "measured": "2026-12-21T08:55:51-0300",
-  "working_tree": " M CHANGELOG.md\n M android/java/com/ziran/app/ZxActivity.java\n M docs/c99.md\n M examples/module-libraries/MATRIX.md\n M examples/module-libraries/entries/desktop_desktop/Main.java\n M examples/module-libraries/entries/desktop_desktop/binding.c\n M examples/module-libraries/entries/desktop_desktop/main.c\n M examples/module-libraries/entries/desktop_desktop/main.js\n M examples/module-libraries/entries/desktop_desktop/main.lua\n M examples/module-libraries/entries/desktop_desktop/main.py\n M examples/module-libraries/entries/desktop_desktop/main.ts\n M examples/module-libraries/generate.py\n M examples/module-libraries/inventory.json\n M examples/module-libraries/specs_desktop_services.py\n M examples/module-libraries/specs_documents_extra.py\n M examples/module-libraries/specs_mesh.py\n M examples/module-libraries/verification.json\n m modules/app\n M modules/counter\n m modules/crypto\n M modules/files\n M modules/gdx\n M modules/gnumeric\n M modules/http\n M modules/i18n\n M modules/icons\n M modules/image-folders\n M modules/javascript\n M modules/json\n m modules/love\n M modules/lua\n M modules/mesh\n M modules/mui\n M modules/numpy\n M modules/pillow\n M modules/private-storage\n m modules/process\n m modules/python\n M modules/python-argparse\n M modules/python-binascii\n M modules/python-codecs\n M modules/python-collections\n M modules/python-colorsys\n M modules/python-compression\n M modules/python-contextvars\n M modules/python-csv\n M modules/python-datetime\n M modules/python-difflib\n M modules/python-html\n M modules/python-io\n M modules/python-itertools\n M modules/python-keyword\n M modules/python-pathlib\n M modules/python-random\n M modules/python-re\n M modules/python-shlex\n M modules/python-statistics\n M modules/python-string\n M modules/python-struct\n M modules/python-urllib\n M modules/pyyaml\n M modules/qr\n M modules/raylib\n M modules/react\n M modules/requests\n M modules/scroll\n m modules/statistics\n M modules/storage\n M modules/theme\n M modules/tkinter\n M modules/ui\n M modules/wasm4\n M modules/websocket\n M modules/zip\n M scripts/site_core_docs.py\n M site/assets/benchmarks.js\n M site/benchmarks.html\n M site/ui.html\n M spec/zx-spec\n m src/compiler\n M src/platform/gpu/scene.c\n M src/platform/web/runtime.ts\n M src/platform/web/typed.ts\n M src/ui/css/values.c\n M src/zx/opcodes.ts\n M src/zx/ui/tree.c\n M tests/benchmarks/applications/shovey/run.py\n M tests/benchmarks/applications/shovey/test_capture.py\n M tests/benchmarks/applications/shovey/verify.py\n M tests/benchmarks/cleverwasm/compare.py\n M tests/benchmarks/gui/README.md\n M tests/benchmarks/gui/run.py\n M tests/benchmarks/kryon/catalog.mjs\n M tests/benchmarks/suites/shovey-current-20261219.md\n M tests/benchmarks/suites/wide-locals.md\n M tests/benchmarks/suites/word-loops.md\n M tests/cache_retention.py\n M tools/packages/tests/distribution.py\n M tools/vscode\n M tools/zx-opcodes.py\n M types/ziran-core.d.ts\n m zx-runtime\n?? binary-boundary.bin\n?? examples/module-libraries/entries/mesh_local/\n?? examples/module-libraries/entries/mesh_revocation/\n?? examples/module-libraries/entries/pdf_pdf/\n?? modules/libvterm/\n?? showcase/\n?? tests/benchmarks/platform-runners/README.md\n?? tests/benchmarks/platform-runners/android.py\n?? tests/compiler/bound_entries.c\n?? tests/compiler/bound_entries.py\n?? tests/compiler/generic_types.py\n?? tests/compiler/jsx_dynamic.py\n?? tests/compiler/provider_headers.py\n?? tests/ui/frame_deadline_types.py\n?? tests/ui/frame_deadline_types.tsconfig.json\n?? tests/ui/frame_deadline_types.tsx\n?? tests/zx-image/lua-storage.c\n?? tests/zx-image/lua_env_differential.py\n?? tests/zx-image/lua_env_reference.txt\n?? tests/zx-image/lua_package_differential.py\n?? tests/zx-image/lua_package_reference.txt\n?? tests/zx-image/lua_string_differential.py\n?? tests/zx-image/lua_string_reference.txt\n?? tests/zx-image/lua_table_differential.py\n?? tests/zx-image/lua_table_reference.txt\n?? text-boundary.txt\n?? work/\n",
+  "measured": "2026-12-21T11:39:43-0300",
+  "working_tree": " M CHANGELOG.md\n M android/build.sh\n M android/java/com/ziran/app/ZxActivity.java\n M android/performance.md\n M docs/c99.md\n M examples/module-libraries/MATRIX.md\n M examples/module-libraries/entries/desktop_desktop/Main.java\n M examples/module-libraries/entries/desktop_desktop/binding.c\n M examples/module-libraries/entries/desktop_desktop/main.c\n M examples/module-libraries/entries/desktop_desktop/main.js\n M examples/module-libraries/entries/desktop_desktop/main.lua\n M examples/module-libraries/entries/desktop_desktop/main.py\n M examples/module-libraries/entries/desktop_desktop/main.ts\n M examples/module-libraries/generate.py\n M examples/module-libraries/inventory.json\n M examples/module-libraries/specs_desktop_services.py\n M examples/module-libraries/specs_documents_extra.py\n M examples/module-libraries/specs_mesh.py\n M examples/module-libraries/verification.json\n m modules/app\n M modules/javascript\n M modules/lua\n M modules/python\n m modules/react\n M modules/requests\n M modules/statistics\n M scripts/site_core_docs.py\n M site/assets/benchmarks.css\n M site/assets/benchmarks.js\n M site/benchmarks.html\n M site/ui.html\n m spec/zx-spec\n m src/compiler\n M src/platform/android/gpu.c\n M src/platform/gpu/scene.c\n M src/platform/web/typed.ts\n M src/ui/css/values.c\n M src/zx/ui/tree.c\n M tests/benchmarks/applications/shovey/run.py\n M tests/benchmarks/applications/shovey/test_capture.py\n M tests/benchmarks/applications/shovey/verify.py\n M tests/benchmarks/cleverwasm/compare.py\n M tests/benchmarks/gui/README.md\n M tests/benchmarks/gui/run.py\n M tests/benchmarks/kryon/catalog.mjs\n M tests/benchmarks/platform-runners/README.md\n M tests/benchmarks/platform-runners/android.py\n M tests/benchmarks/suites/shovey-current-20261219.md\n M tests/benchmarks/suites/wide-locals.md\n M tests/benchmarks/suites/word-loops.md\n M tests/cache_retention.py\n M tests/compiler/generic_types.py\n M tests/compiler/promise_descriptors.py\n M tests/coverage/react/components.ts\n M tests/coverage/react/hooks.ts\n M tests/coverage/react/lifecycle.ts\n M tests/headless/run.py\n M tests/zx-image/lua_bit_differential.py\n M tests/zx-image/metadata.ts\n M tests/zx-image/run.py\n M tests/zx-image/web_stack.py\n M tools/packages/tests/distribution.py\n M tools/vscode\n M zx-runtime\n?? binary-boundary.bin\n?? calls.txt\n?? examples/module-libraries/entries/mesh_local/\n?? examples/module-libraries/entries/mesh_revocation/\n?? examples/module-libraries/entries/pdf_pdf/\n?? modules/libvterm/\n?? showcase/\n?? site/assets/shovey-replay-linux.json\n?? tests/benchmarks/applications/shovey/replay.py\n?? tests/benchmarks/applications/shovey/test_replay.py\n?? tests/benchmarks/native-block-shape.py\n?? tests/benchmarks/native-initializers.py\n?? tests/benchmarks/object-model/\n?? tests/benchmarks/platform-runners/android-builds.json\n?? tests/benchmarks/suites/native-block-shape.md\n?? tests/compiler/bound_entries.c\n?? tests/compiler/bound_entries.py\n?? tests/compiler/jsx_dynamic.py\n?? tests/compiler/provider_headers.py\n?? tests/zx-image/js_object_model.py\n?? tests/zx-image/js_proxy.mjs\n?? tests/zx-image/js_proxy_cases.mjs\n?? tests/zx-image/js_proxy_isolated.mjs\n?? tests/zx-image/js_reflect.mjs\n?? tests/zx-image/js_reflect_cases.mjs\n?? tests/zx-image/js_reflect_isolated.mjs\n?? tests/zx-image/js_regexp.mjs\n?? tests/zx-image/js_regexp.py\n?? tests/zx-image/js_regexp_cases.mjs\n?? tests/zx-image/js_regexp_escape.c\n?? tests/zx-image/lua_base_differential.py\n?? tests/zx-image/lua_base_reference.txt\n?? tests/zx-image/lua_coroutine_differential.py\n?? tests/zx-image/lua_coroutine_reference.txt\n?? tests/zx-image/lua_debug_differential.py\n?? tests/zx-image/lua_debug_reference.txt\n?? tests/zx-image/lua_package_differential.py\n?? tests/zx-image/lua_package_reference.txt\n?? text-boundary.txt\n?? work/\n",
   "platform": "Linux-7.2.12+deb13-amd64-x86_64-with-glibc2.41",
   "arch": "x86_64",
   "display_libraries_on_host": {
@@ -32,8 +32,8 @@
         "/mnt/storage/Projects/ziran/build/platform-runners/zx-data.so"
       ],
       "returncode": 0,
-      "seconds": 43.6942426720052,
-      "output": "cc -std=gnu11 -Os -Wall -Wextra -ffunction-sections -fdata-sections -Isrc -s -Wl,--gc-sections -Wl,--as-needed -L/home/wao/.local/sqlite3/lib -Wl,-rpath,/home/wao/.local/sqlite3/lib -o /mnt/storage/Projects/ziran/build/platform-runners/zx-core src/zx/main.c src/zx/launch.c src/zx/execute.c src/zx/value.c src/zx/native.c src/zx/protect.c src/zx/frontend.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/verified.c src/zx/apps.c src/zx/async.c src/zx/fiber.c src/zx/context.c src/pcre2.c src/platform/posix/host.c -lm\n# Concurrent inspect-html calls must never see a half-linked compiler.\ncc -Isrc -I/home/wao/.local/sqlite3/include -std=gnu11 -Os -Wall -Wextra -ffunction-sections -fdata-sections -s -Wl,--gc-sections -Wl,--as-needed -L/home/wao/.local/sqlite3/lib -Wl,-rpath,/home/wao/.local/sqlite3/lib -fPIC -shared -o /mnt/storage/Projects/ziran/build/platform-runners/zx-data.so src/zx/provider_abi.c src/platform/posix/zx_data.c src/platform/posix/data.c -lsqlite3 -lm\n"
+      "seconds": 43.528421360009816,
+      "output": "cc -std=gnu11 -Os -Wall -Wextra -ffunction-sections -fdata-sections -Isrc -s -Wl,--gc-sections -Wl,--as-needed -L/home/wao/.local/sqlite3/lib -Wl,-rpath,/home/wao/.local/sqlite3/lib -o /mnt/storage/Projects/ziran/build/platform-runners/zx-core src/zx/main.c src/zx/launch.c src/zx/execute.c src/zx/value.c src/zx/native.c src/zx/protect.c src/zx/frontend.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/verified.c src/zx/apps.c src/zx/async.c src/zx/fiber.c src/zx/context.c src/pcre2.c modules/json/host.c src/platform/posix/host.c -lm\n# Concurrent inspect-html calls must never see a half-linked compiler.\ncc -Isrc -I/home/wao/.local/sqlite3/include -std=gnu11 -Os -Wall -Wextra -ffunction-sections -fdata-sections -s -Wl,--gc-sections -Wl,--as-needed -L/home/wao/.local/sqlite3/lib -Wl,-rpath,/home/wao/.local/sqlite3/lib -fPIC -shared -o /mnt/storage/Projects/ziran/build/platform-runners/zx-data.so src/zx/provider_abi.c src/platform/posix/zx_data.c src/platform/posix/data.c -lsqlite3 -lm\n"
     },
     {
       "command": [
@@ -41,8 +41,8 @@
         "/mnt/storage/Projects/ziran/build/platform-runners/zx-core"
       ],
       "returncode": 0,
-      "seconds": 0.009409550984855741,
-      "output": "\tlinux-vdso.so.1 (0x00007f16db7d5000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007f16db5d4000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f16db3e0000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007f16db7d7000)\n"
+      "seconds": 0.007685245014727116,
+      "output": "\tlinux-vdso.so.1 (0x00007f28c5121000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007f28c4f1f000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f28c4d2b000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007f28c5123000)\n"
     },
     {
       "command": [
@@ -50,8 +50,8 @@
         "/mnt/storage/Projects/ziran/build/platform-runners/ziran-run"
       ],
       "returncode": 0,
-      "seconds": 0.007092997955624014,
-      "output": "\tlinux-vdso.so.1 (0x00007fa03ad09000)\n\tlibxml2.so.2 => /lib/x86_64-linux-gnu/libxml2.so.2 (0x00007fa03ab21000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007fa03a710000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007fa03a51c000)\n\tlibz.so.1 => /lib/x86_64-linux-gnu/libz.so.1 (0x00007fa03a4fc000)\n\tliblzma.so.5 => /lib/x86_64-linux-gnu/liblzma.so.5 (0x00007fa03a4cb000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007fa03ad0b000)\n"
+      "seconds": 0.007208893017377704,
+      "output": "\tlinux-vdso.so.1 (0x00007f3411bef000)\n\tlibxml2.so.2 => /lib/x86_64-linux-gnu/libxml2.so.2 (0x00007f3411648000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007f3411558000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f3411364000)\n\tlibz.so.1 => /lib/x86_64-linux-gnu/libz.so.1 (0x00007f3411b9f000)\n\tliblzma.so.5 => /lib/x86_64-linux-gnu/liblzma.so.5 (0x00007f3411b6c000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007f3411bf1000)\n"
     },
     {
       "command": [
@@ -59,8 +59,8 @@
         "/mnt/storage/Projects/ziran/build/platform-runners/ziran-compile"
       ],
       "returncode": 0,
-      "seconds": 0.006974058982450515,
-      "output": "\tlinux-vdso.so.1 (0x00007f46df80e000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007f46df110000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f46def1c000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007f46df810000)\n"
+      "seconds": 0.005632526008412242,
+      "output": "\tlinux-vdso.so.1 (0x00007fee88e7c000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007fee88710000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007fee8851c000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007fee88e7e000)\n"
     },
     {
       "command": [
@@ -68,31 +68,131 @@
         "/mnt/storage/Projects/ziran/build/platform-runners/zx-data.so"
       ],
       "returncode": 0,
-      "seconds": 0.0068527680123224854,
-      "output": "\tlinux-vdso.so.1 (0x00007fb365f43000)\n\tlibsqlite3.so => /home/wao/.local/sqlite3/lib/libsqlite3.so (0x00007fb365e2c000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007fb365d14000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007fb365b20000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007fb365f45000)\n"
+      "seconds": 0.009329702996183187,
+      "output": "\tlinux-vdso.so.1 (0x00007fc71488b000)\n\tlibsqlite3.so => /home/wao/.local/sqlite3/lib/libsqlite3.so (0x00007fc714774000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007fc71465c000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007fc714468000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007fc71488d000)\n"
     }
   ],
   "artifacts": [
     {
       "path": "/mnt/storage/Projects/ziran/build/platform-runners/zx-core",
-      "sha256": "ccfc1677c52f03fe1ed92197f17d81a91b0b000b42ae14db1032c3912d3fc4cc",
+      "sha256": "4b5dbc34ba2efc0f387be755f9c592c7b8988422bdea439d4d10e075d6df2b9c",
       "display_dependencies": []
     },
     {
       "path": "/mnt/storage/Projects/ziran/build/platform-runners/ziran-run",
-      "sha256": "f3fe10cf9f653932f6f57b161565bc40cc5d094c66567925d6a57ddb6d6f5981",
+      "sha256": "82738b96424ea501f9c212f4781fc41f0072b6ef333104333e158374f1480ec7",
       "display_dependencies": []
     },
     {
       "path": "/mnt/storage/Projects/ziran/build/platform-runners/ziran-compile",
-      "sha256": "d97995019f67676b593e48b34c4c152722eb676fe88a1c4c12f08dab9e9a8edb",
+      "sha256": "20b65fac711da2d5e4af935f1d617c632656e2fb3da324fbf5f29a6d10d9b810",
       "display_dependencies": []
     },
     {
       "path": "/mnt/storage/Projects/ziran/build/platform-runners/zx-data.so",
-      "sha256": "8c93a557c67adbc828147457b19537c169a69131960820a06c5ee8c01e9d2458",
+      "sha256": "d1f6a926f5382aba75076fbcd7de3cd362edb9592a96d76ca8aa4c4b97055300",
       "display_dependencies": []
     }
   ],
-  "passed": true
+  "passed": true,
+  "prior_attempts": [
+    {
+      "revision": "de8f9c88cb583497489d39be1b8ecab2675c171c",
+      "host": "omega",
+      "measured": "2026-12-21T08:55:51-0300",
+      "working_tree": " M CHANGELOG.md\n M android/java/com/ziran/app/ZxActivity.java\n M docs/c99.md\n M examples/module-libraries/MATRIX.md\n M examples/module-libraries/entries/desktop_desktop/Main.java\n M examples/module-libraries/entries/desktop_desktop/binding.c\n M examples/module-libraries/entries/desktop_desktop/main.c\n M examples/module-libraries/entries/desktop_desktop/main.js\n M examples/module-libraries/entries/desktop_desktop/main.lua\n M examples/module-libraries/entries/desktop_desktop/main.py\n M examples/module-libraries/entries/desktop_desktop/main.ts\n M examples/module-libraries/generate.py\n M examples/module-libraries/inventory.json\n M examples/module-libraries/specs_desktop_services.py\n M examples/module-libraries/specs_documents_extra.py\n M examples/module-libraries/specs_mesh.py\n M examples/module-libraries/verification.json\n m modules/app\n M modules/counter\n m modules/crypto\n M modules/files\n M modules/gdx\n M modules/gnumeric\n M modules/http\n M modules/i18n\n M modules/icons\n M modules/image-folders\n M modules/javascript\n M modules/json\n m modules/love\n M modules/lua\n M modules/mesh\n M modules/mui\n M modules/numpy\n M modules/pillow\n M modules/private-storage\n m modules/process\n m modules/python\n M modules/python-argparse\n M modules/python-binascii\n M modules/python-codecs\n M modules/python-collections\n M modules/python-colorsys\n M modules/python-compression\n M modules/python-contextvars\n M modules/python-csv\n M modules/python-datetime\n M modules/python-difflib\n M modules/python-html\n M modules/python-io\n M modules/python-itertools\n M modules/python-keyword\n M modules/python-pathlib\n M modules/python-random\n M modules/python-re\n M modules/python-shlex\n M modules/python-statistics\n M modules/python-string\n M modules/python-struct\n M modules/python-urllib\n M modules/pyyaml\n M modules/qr\n M modules/raylib\n M modules/react\n M modules/requests\n M modules/scroll\n m modules/statistics\n M modules/storage\n M modules/theme\n M modules/tkinter\n M modules/ui\n M modules/wasm4\n M modules/websocket\n M modules/zip\n M scripts/site_core_docs.py\n M site/assets/benchmarks.js\n M site/benchmarks.html\n M site/ui.html\n M spec/zx-spec\n m src/compiler\n M src/platform/gpu/scene.c\n M src/platform/web/runtime.ts\n M src/platform/web/typed.ts\n M src/ui/css/values.c\n M src/zx/opcodes.ts\n M src/zx/ui/tree.c\n M tests/benchmarks/applications/shovey/run.py\n M tests/benchmarks/applications/shovey/test_capture.py\n M tests/benchmarks/applications/shovey/verify.py\n M tests/benchmarks/cleverwasm/compare.py\n M tests/benchmarks/gui/README.md\n M tests/benchmarks/gui/run.py\n M tests/benchmarks/kryon/catalog.mjs\n M tests/benchmarks/suites/shovey-current-20261219.md\n M tests/benchmarks/suites/wide-locals.md\n M tests/benchmarks/suites/word-loops.md\n M tests/cache_retention.py\n M tools/packages/tests/distribution.py\n M tools/vscode\n M tools/zx-opcodes.py\n M types/ziran-core.d.ts\n m zx-runtime\n?? binary-boundary.bin\n?? examples/module-libraries/entries/mesh_local/\n?? examples/module-libraries/entries/mesh_revocation/\n?? examples/module-libraries/entries/pdf_pdf/\n?? modules/libvterm/\n?? showcase/\n?? tests/benchmarks/platform-runners/README.md\n?? tests/benchmarks/platform-runners/android.py\n?? tests/compiler/bound_entries.c\n?? tests/compiler/bound_entries.py\n?? tests/compiler/generic_types.py\n?? tests/compiler/jsx_dynamic.py\n?? tests/compiler/provider_headers.py\n?? tests/ui/frame_deadline_types.py\n?? tests/ui/frame_deadline_types.tsconfig.json\n?? tests/ui/frame_deadline_types.tsx\n?? tests/zx-image/lua-storage.c\n?? tests/zx-image/lua_env_differential.py\n?? tests/zx-image/lua_env_reference.txt\n?? tests/zx-image/lua_package_differential.py\n?? tests/zx-image/lua_package_reference.txt\n?? tests/zx-image/lua_string_differential.py\n?? tests/zx-image/lua_string_reference.txt\n?? tests/zx-image/lua_table_differential.py\n?? tests/zx-image/lua_table_reference.txt\n?? text-boundary.txt\n?? work/\n",
+      "platform": "Linux-7.2.12+deb13-amd64-x86_64-with-glibc2.41",
+      "arch": "x86_64",
+      "display_libraries_on_host": {
+        "X11": "libX11.so.6",
+        "Xft": "libXft.so.2",
+        "Xrender": "libXrender.so.1",
+        "Xrandr": "libXrandr.so.2",
+        "xcb": "libxcb.so.1",
+        "wayland-client": "libwayland-client.so.0",
+        "wayland-server": "libwayland-server.so.0",
+        "EGL": "libEGL.so.1",
+        "GL": "libGL.so.1",
+        "gtk-3": "libgtk-3.so.0",
+        "gdk-3": "libgdk-3.so.0"
+      },
+      "display_free_host": false,
+      "require_display_free_host": false,
+      "steps": [
+        {
+          "command": [
+            "make",
+            "-j1",
+            "BUILD_DIR=/mnt/storage/Projects/ziran/build/platform-runners",
+            "/mnt/storage/Projects/ziran/build/platform-runners/zx-core",
+            "/mnt/storage/Projects/ziran/build/platform-runners/ziran-run",
+            "/mnt/storage/Projects/ziran/build/platform-runners/ziran-compile",
+            "/mnt/storage/Projects/ziran/build/platform-runners/zx-data.so"
+          ],
+          "returncode": 0,
+          "seconds": 43.6942426720052,
+          "output": "cc -std=gnu11 -Os -Wall -Wextra -ffunction-sections -fdata-sections -Isrc -s -Wl,--gc-sections -Wl,--as-needed -L/home/wao/.local/sqlite3/lib -Wl,-rpath,/home/wao/.local/sqlite3/lib -o /mnt/storage/Projects/ziran/build/platform-runners/zx-core src/zx/main.c src/zx/launch.c src/zx/execute.c src/zx/value.c src/zx/native.c src/zx/protect.c src/zx/frontend.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/verified.c src/zx/apps.c src/zx/async.c src/zx/fiber.c src/zx/context.c src/pcre2.c src/platform/posix/host.c -lm\n# Concurrent inspect-html calls must never see a half-linked compiler.\ncc -Isrc -I/home/wao/.local/sqlite3/include -std=gnu11 -Os -Wall -Wextra -ffunction-sections -fdata-sections -s -Wl,--gc-sections -Wl,--as-needed -L/home/wao/.local/sqlite3/lib -Wl,-rpath,/home/wao/.local/sqlite3/lib -fPIC -shared -o /mnt/storage/Projects/ziran/build/platform-runners/zx-data.so src/zx/provider_abi.c src/platform/posix/zx_data.c src/platform/posix/data.c -lsqlite3 -lm\n"
+        },
+        {
+          "command": [
+            "ldd",
+            "/mnt/storage/Projects/ziran/build/platform-runners/zx-core"
+          ],
+          "returncode": 0,
+          "seconds": 0.009409550984855741,
+          "output": "\tlinux-vdso.so.1 (0x00007f16db7d5000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007f16db5d4000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f16db3e0000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007f16db7d7000)\n"
+        },
+        {
+          "command": [
+            "ldd",
+            "/mnt/storage/Projects/ziran/build/platform-runners/ziran-run"
+          ],
+          "returncode": 0,
+          "seconds": 0.007092997955624014,
+          "output": "\tlinux-vdso.so.1 (0x00007fa03ad09000)\n\tlibxml2.so.2 => /lib/x86_64-linux-gnu/libxml2.so.2 (0x00007fa03ab21000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007fa03a710000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007fa03a51c000)\n\tlibz.so.1 => /lib/x86_64-linux-gnu/libz.so.1 (0x00007fa03a4fc000)\n\tliblzma.so.5 => /lib/x86_64-linux-gnu/liblzma.so.5 (0x00007fa03a4cb000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007fa03ad0b000)\n"
+        },
+        {
+          "command": [
+            "ldd",
+            "/mnt/storage/Projects/ziran/build/platform-runners/ziran-compile"
+          ],
+          "returncode": 0,
+          "seconds": 0.006974058982450515,
+          "output": "\tlinux-vdso.so.1 (0x00007f46df80e000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007f46df110000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f46def1c000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007f46df810000)\n"
+        },
+        {
+          "command": [
+            "ldd",
+            "/mnt/storage/Projects/ziran/build/platform-runners/zx-data.so"
+          ],
+          "returncode": 0,
+          "seconds": 0.0068527680123224854,
+          "output": "\tlinux-vdso.so.1 (0x00007fb365f43000)\n\tlibsqlite3.so => /home/wao/.local/sqlite3/lib/libsqlite3.so (0x00007fb365e2c000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007fb365d14000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007fb365b20000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007fb365f45000)\n"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "/mnt/storage/Projects/ziran/build/platform-runners/zx-core",
+          "sha256": "ccfc1677c52f03fe1ed92197f17d81a91b0b000b42ae14db1032c3912d3fc4cc",
+          "display_dependencies": []
+        },
+        {
+          "path": "/mnt/storage/Projects/ziran/build/platform-runners/ziran-run",
+          "sha256": "f3fe10cf9f653932f6f57b161565bc40cc5d094c66567925d6a57ddb6d6f5981",
+          "display_dependencies": []
+        },
+        {
+          "path": "/mnt/storage/Projects/ziran/build/platform-runners/ziran-compile",
+          "sha256": "d97995019f67676b593e48b34c4c152722eb676fe88a1c4c12f08dab9e9a8edb",
+          "display_dependencies": []
+        },
+        {
+          "path": "/mnt/storage/Projects/ziran/build/platform-runners/zx-data.so",
+          "sha256": "8c93a557c67adbc828147457b19537c169a69131960820a06c5ee8c01e9d2458",
+          "display_dependencies": []
+        }
+      ],
+      "passed": true
+    }
+  ]
 }

@@ -10,6 +10,7 @@ python3 tests/headless/run.py --build-dir build/platform-runners \
 The check freshly resolves/builds the compiler, execution hosts and data provider,
 then checks their transitive `ldd` dependencies. It retains commands, build
 failures, library results, artifact digests and host identity in the report.
+Earlier reports remain in `prior_attempts` when evidence is refreshed.
 Display headers and linker flags belong to view providers, including when a
 headless data provider is built directly.
 

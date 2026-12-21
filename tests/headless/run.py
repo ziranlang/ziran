@@ -57,6 +57,9 @@ def main():
               "display_free_host": not present,
               "require_display_free_host": args.require_display_free_host,
               "steps": [], "artifacts": [], "passed": False}
+    if args.output.exists():
+        previous = json.loads(args.output.read_text())
+        report["prior_attempts"] = previous.pop("prior_attempts", []) + [previous]
     try:
         targets = [str(build / name) for name in
                    ("zx-core", "ziran-run", "ziran-compile", "zx-data.so")]

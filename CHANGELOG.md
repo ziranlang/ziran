@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Benchmark dependent table lookups and updates against LuaJIT. Check the
+  same results on interpreted and native ZX, including deletion, growth and
+  metatable hooks.
+
 - Move Reflect and Proxy out of the engine. The ziran/javascript adapters run
   over strict object operations and delegating objects; the web runner's
   carriers are revocable host proxies, and the runtime-policy ledger drops

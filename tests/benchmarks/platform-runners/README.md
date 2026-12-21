@@ -104,3 +104,15 @@ process output and fails on missing or failed frame samples.
 
 Bind both target reports to the same image digest, retain failures, and verify
 the local editor through actual interaction before marking startup complete.
+
+[Strict runtime-neutral check](runtime-neutral.json) records 764 existing
+language-policy observations, with zero new or resolved observations, against
+a freshly built private portable archive. Strict completion fails. The separate
+policy ratchet and 19 self-tests pass; that is not runtime conformance. Both npm
+commands honor `BUILD_DIR`, so the archive built is the archive inspected.
+
+[Diary update prerequisites](diary-android-update-prerequisites.json) retain
+read-only installed APK and certificate digests. The installed canonical Diary
+version code is 9 and its signer matches the previous development APK. This
+does not install or verify a fresh canonical build; its future update must
+preserve the signer and avoid a version downgrade.

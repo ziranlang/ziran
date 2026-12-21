@@ -49,7 +49,7 @@ function instrument() {
 
 try {
   for (const [source, target] of [
-    ["examples/counter.tsx", stem],
+    ["examples/counter/main.tsx", stem],
     ["tests/gpu_web_timer.tsx", path.join(output, "timer")]
   ]) {
     execFileSync(path.join(root, "ziran"), ["build", source, "--target", "web", "-o", target], {

@@ -4,8 +4,8 @@
     {
       "id": "counter",
       "title": "counter",
-      "cwd": "examples",
-      "source": "examples/counter.tsx",
+      "cwd": "examples/counter",
+      "source": "examples/counter/main.tsx",
       "window": {
         "w": 220,
         "h": 140

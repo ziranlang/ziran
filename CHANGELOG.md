@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Skip redundant style calculations on unchanged branches during retained
+  frame updates. Keep structural selectors, inherited styles and stylesheet
+  changes in sync with full rendering.
+
 - Show Shovey’s game logic replay alongside the full-game comparison, with
   separate clocks, dates and downloads. Verify each gallery preview and the
   LÖVE and terminal examples in all four languages before publishing.

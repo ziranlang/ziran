@@ -1904,6 +1904,44 @@ static void sibling_info(const Bundle *b, const uint16_t *kids, int count) {
   }
 }
 
+/* Both builders style a node as they create it. Once the complete tree is
+ * linked, only structural selectors and inheritance can change those styles.
+ * A new stylesheet or viewport also invalidates nodes outside a binding. */
+static unsigned long styled_revision;
+
+static void finish_tree_styles(Bundle *b, int restyle_all) {
+  sibling_info(b, b->rootkids, b->nrootkids);
+  for (int i = 0; i < b->nnode; i++) {
+    const Node *node = &b->node[i];
+    if (node->nkids) {
+      sibling_info(b, node->kids, node->nkids);
+    }
+  }
+  /* The first pass already styled unrelated branches. Descendants of a
+   * possible target still need inheritance and custom properties. */
+  static unsigned char affected[BUNDLE_MAX_NODE];
+  css_cache_tree(1);
+  body_css.first_child = b->nrootkids ? &retained[b->rootkids[0]].css : NULL;
+  body_css.child_elements = b->nrootkids;
+  body_css.child_count = b->nrootkids;
+  int root_affected = restyle_all || css_structural_target(&html_css) ||
+                      css_structural_target(&body_css);
+  if (root_affected) {
+    compute_document_styles(1);
+  }
+  for (int i = 0; i < b->nnode; i++) {
+    int parent = b->node[i].parent;
+    affected[i] = root_affected || (parent >= 0 && affected[parent]) ||
+                  css_structural_target(&retained[i].css);
+    if (!affected[i]) {
+      continue;
+    }
+    apply_style(i);
+    b->style[b->node[i].style_id] = retained[i].base;
+  }
+  css_cache_tree(0);
+}
+
 /* Move every live arena reference before recycling the other arena. Memoized
  * rows own the other arena and therefore request ordinary reconciliation. */
 static void bindings_storage_advance(void) {
@@ -2046,15 +2084,12 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
       dispose_node(&old->node);
       free((void *)old->input.css.inline_style);
     }
-    sibling_info(b, b->rootkids, b->nrootkids);
-    for (int i = 0; i < nodes; i++) {
-      if (b->node[i].nkids) {
-        sibling_info(b, b->node[i].kids, b->node[i].nkids);
-      }
+    int restyle_all = styled_revision != css_revision();
+    if (restyle_all || css_tree_info_needed()) {
+      finish_tree_styles(b, restyle_all);
     }
-    css_cache_tree(1);
+    styled_revision = css_revision();
     for (int i = 0; i < nodes; i++) {
-      apply_style(i);
       Node *node = &b->node[i];
       int attached = node->inline_object ? 1 : node->inline_offset ? 2 : 0;
       if (attached !=
@@ -2063,7 +2098,6 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
       }
       b->style[b->node[i].style_id] = retained[i].base;
     }
-    css_cache_tree(0);
     ui_scroll_sync(&zx_ui.scrolling, b);
     select_prepare(&zx_ui.dropdown, b);
   } else {
@@ -2184,41 +2218,9 @@ void zx_ui_tree_refresh(void) {
     free(positions[i].id);
   }
   if (css_tree_info_needed()) {
-    /* Count-dependent selectors need the finished sibling counts, so styles
-     * recompute once with the structural fields filled in. */
-    Bundle *b = zx_ui.bundle;
-    sibling_info(b, b->rootkids, b->nrootkids);
-    for (int i = 0; i < b->nnode; i++) {
-      const Node *node = &b->node[i];
-      if (node->nkids) {
-        sibling_info(b, node->kids, node->nkids);
-      }
-    }
-    /* The first pass already styled unrelated branches. Descendants of a
-     * possible target still need inheritance and custom properties. */
-    static unsigned char affected[BUNDLE_MAX_NODE];
-    css_cache_tree(1);
-    body_css.first_child = b->nrootkids ? &retained[b->rootkids[0]].css : NULL;
-    body_css.child_elements = b->nrootkids;
-    body_css.child_count = b->nrootkids;
-    int root_affected = styles_before != zx_ui.stylesheet_count ||
-                        css_structural_target(&html_css) ||
-                        css_structural_target(&body_css);
-    if (root_affected) {
-      compute_document_styles(1);
-    }
-    for (int i = 0; i < b->nnode; i++) {
-      int parent = b->node[i].parent;
-      affected[i] = root_affected || (parent >= 0 && affected[parent]) ||
-                    css_structural_target(&retained[i].css);
-      if (!affected[i]) {
-        continue;
-      }
-      apply_style(i);
-      b->style[b->node[i].style_id] = retained[i].base;
-    }
-    css_cache_tree(0);
+    finish_tree_styles(zx_ui.bundle, styles_before != zx_ui.stylesheet_count);
   }
+  styled_revision = css_revision();
   if (prior_count && !region_count && prior_age < REGION_LIFETIME &&
       styles_before == zx_ui.stylesheet_count) {
     keep_prior_rows();

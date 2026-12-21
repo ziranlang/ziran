@@ -67,6 +67,7 @@ export default () => {
         <aside id="sibling">
           Unchanged producer<span id="relocated"> child</span>
         </aside>
+        <footer id="steady">Outside both frame callbacks</footer>
         <section
           id="second"
           onFrame={(time: number) => {

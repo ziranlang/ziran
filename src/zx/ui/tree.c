@@ -635,12 +635,9 @@ static void rebase_node(Node *node, int offset, int styles, int events) {
 
 /* Keep retained JSX out of the finite event-slot number space. */
 static void binding_roots(int keep_prior) {
-  ZxValue values[] = {zx_ui.events,
-                      binding_values,
-                      region_tokens,
-                      keep_prior ? prior_roots : zx_void(),
-                      ref_state,
-                      transition_watch};
+  ZxValue values[] = {zx_ui.events,  binding_values,
+                      region_tokens, keep_prior ? prior_roots : zx_void(),
+                      ref_state,     transition_watch};
   ZxRoots roots = {zx_ui.runtime->roots, values, 6};
   zx_ui.runtime->roots = &roots;
   zx_ui.runtime->retained = zx_array(zx_ui.runtime, values, 6);
@@ -1231,7 +1228,8 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
       ZxValue on_update =
           zx_get(zx_ui.runtime, transition, zx_utf8(zx_ui.runtime, "onUpdate"));
       if (on_update.type == ZX_FUNCTION) {
-        ZxValue name = zx_get(zx_ui.runtime, transition, zx_utf8(zx_ui.runtime, "name"));
+        ZxValue name =
+            zx_get(zx_ui.runtime, transition, zx_utf8(zx_ui.runtime, "name"));
         zx_ui_transition_watch(id, on_update, name);
       }
     }
@@ -1468,8 +1466,7 @@ static ZxValue element_handle(int id) {
   }
   ZxValue capture[] = {zx_number(id)};
   ZxValue keys[] = {zx_utf8(r, "id"), zx_utf8(r, "value"), zx_utf8(r, "focus")};
-  ZxValue values[] = {zx_utf8(r, name ? name : ""),
-                      zx_utf8(r, value ? value : ""),
+  ZxValue values[] = {zx_utf8(r, name ? name : ""), zx_utf8(r, value ? value : ""),
                       zx_native_closure(r, handle_focus, capture, 1)};
   return zx_object(r, keys, values, 3);
 }
@@ -1485,10 +1482,10 @@ static ZxValue ref_entry(ZxRuntime *r, ZxValue ref) {
       return ref_state.heap->items[i];
     }
   }
-  ZxValue keys[] = {zx_utf8(r, "ref"), zx_utf8(r, "cleanup"), zx_utf8(r, "handle"),
-                    zx_utf8(r, "node"), zx_utf8(r, "key"), zx_utf8(r, "mounted")};
-  ZxValue values[] = {ref, zx_void(), zx_void(), zx_number(-1), zx_number(-1),
-                      zx_boolean(0)};
+  ZxValue keys[] = {zx_utf8(r, "ref"),  zx_utf8(r, "cleanup"), zx_utf8(r, "handle"),
+                    zx_utf8(r, "node"), zx_utf8(r, "key"),     zx_utf8(r, "mounted")};
+  ZxValue values[] = {ref,           zx_void(),     zx_void(),
+                      zx_number(-1), zx_number(-1), zx_boolean(0)};
   ZxValue entry = zx_object(r, keys, values, 6);
   zx_set(r, ref_state, zx_number((double)ref_state.heap->length), entry);
   return entry;
@@ -1622,9 +1619,8 @@ void zx_ui_ref_attach(int id, ZxValue ref) {
     } else {
       same_key = prior_key.type != ZX_STRING && !key_text;
     }
-    int replaced = mounted &&
-                   (prior_node.type != ZX_NUMBER || prior_node.number != id ||
-                    !same_key);
+    int replaced = mounted && (prior_node.type != ZX_NUMBER ||
+                               prior_node.number != id || !same_key);
     if (replaced) {
       /* The keyed element this ref mounted is gone; a different node now
        * carries the same callback, so the old cleanup runs first. */
@@ -1644,8 +1640,7 @@ void zx_ui_ref_attach(int id, ZxValue ref) {
     }
   }
   zx_set(r, entry, zx_utf8(r, "node"), zx_number(id));
-  zx_set(r, entry, zx_utf8(r, "key"),
-         key_text ? zx_utf8(r, key_text) : zx_void());
+  zx_set(r, entry, zx_utf8(r, "key"), key_text ? zx_utf8(r, key_text) : zx_void());
   r->roots = roots.parent;
 }
 
@@ -1662,8 +1657,7 @@ void zx_ui_transition_watch(int id, ZxValue handler, ZxValue name) {
   ZxValue values[] = {zx_number(id), handler,
                       name.type == ZX_STRING ? name : zx_void()};
   ZxValue entry = zx_object(r, keys, values, 3);
-  zx_set(r, transition_watch, zx_number((double)transition_watch.heap->length),
-         entry);
+  zx_set(r, transition_watch, zx_number((double)transition_watch.heap->length), entry);
 }
 
 /* View transitions report the frame's collected types to the onUpdate
@@ -1770,8 +1764,7 @@ ZxValue zx_ui_lookup_element(ZxRuntime *r, const char *query, int by_id) {
   const char *want = query;
   if (!by_id && *query == '#') {
     want = query + 1;
-  } else if (!by_id &&
-             (!*query || strcspn(query, "[.> :#") != strlen(query))) {
+  } else if (!by_id && (!*query || strcspn(query, "[.> :#") != strlen(query))) {
     return zx_null();
   }
   if (!*want) {
@@ -1814,8 +1807,7 @@ void zx_ui_dispatch_image_errors(void) {
   }
   for (int i = 0; i < b->nnode; i++) {
     Node *node = &b->node[i];
-    if (!node->image_failed || node->error_event == 0xffff ||
-        !ui_node_rendered(b, i)) {
+    if (!node->image_failed || node->error_event == 0xffff || !ui_node_rendered(b, i)) {
       continue;
     }
     const char *id = attribute_text(node, SEM_ID);
@@ -2191,8 +2183,8 @@ void zx_ui_tree_refresh(void) {
   if (styles_before != zx_ui.stylesheet_count) {
     restyle_all = 1;
   }
-  if (zx_ui.viewport_w <= 0 && zx_ui.viewport_h <= 0 &&
-      zx_ui.bundle->scene.w > 0 && zx_ui.bundle->scene.h > 0) {
+  if (zx_ui.viewport_w <= 0 && zx_ui.viewport_h <= 0 && zx_ui.bundle->scene.w > 0 &&
+      zx_ui.bundle->scene.h > 0) {
     css_viewport(zx_ui.bundle->scene.w, zx_ui.bundle->scene.h);
     restyle_all = 1;
   }

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Accept ECMAScript regex escapes in TypeScript lookahead and infer required
+  instance members for defaulted constructor parameter properties. Preserve JSX
+  lexical boundaries and honor private build directories in SDK coverage gates.
+
 - Preserve generic C99 signatures across portable binary imports, including
   React hook state tuples. Keep UI coverage builds in the selected BUILD_DIR
   and add exact-image Linux/Android collectors with raw startup/frame samples.

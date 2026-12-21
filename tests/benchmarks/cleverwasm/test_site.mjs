@@ -115,7 +115,8 @@ try {
     return route.fulfill({ path: join(site, path) });
   });
   await page.goto("http://127.0.0.1/benchmarks?compare=cleverwasm&platform=linux");
-  await page.locator("#group-results tr").first().waitFor();
+  await page.locator("#group-results tr").first().waitFor({ state: "attached" });
+  await page.locator("#clever-groups summary").click();
   assert.equal(await page.getAttribute("#raw", "href"), report);
   assert.equal(
     await page.textContent("#suite"),
@@ -133,7 +134,16 @@ try {
       );
     assert.deepEqual(
       table.map(([group]) => group),
-      ["All groups", ...groups]
+      [
+        "All groups",
+        ...Array.from(groups).filter(
+          (key) =>
+            ratios(
+              workloads.filter((row) => row.group === key),
+              metric
+            ).length
+        )
+      ]
     );
     for (const [group, matched, zx, clever, verdict] of table) {
       const rows =
@@ -167,17 +177,14 @@ try {
   assert.equal(await page.locator("#workload-chart .workload-point").count(), matched);
   assert.match(
     await page.textContent("#chart-coverage"),
-    new RegExp(`${matched} plotted of 162 selected`)
+    new RegExp(`${matched} workloads`)
   );
-  for (const key of ["not_remeasured", "unknown"]) {
-    const count = workloads.filter((row) => row.unavailable === key).length;
-    if (count) {
-      assert.match(
-        await page.textContent("#chart-coverage"),
-        new RegExp(`${count} ${key === "unknown" ? "unknown" : "not remeasured"}`)
-      );
-    }
-  }
+  assert.equal(await page.locator("#rows > details").count(), matched);
+  assert.equal(await page.locator('#result option[value="error"]').count(), 0);
+  assert.equal(
+    await page.locator("#clever-unpaired li").count(),
+    workloads.length - matched
+  );
   assert.equal(await page.locator("#aggregate-charts .bar").count(), 0);
   assert.match(await page.textContent(".ratio-reference"), /reference = 1×/);
   const mean = geometricMean(ratios(workloads, "p95"));
@@ -208,7 +215,11 @@ try {
   assert.equal(await page.locator("#workload-chart .workload-point").count(), 0);
   assert.equal(await page.locator("#rows > details").count(), 0);
   await page.fill("#workload-search", "core");
-  assert.equal(await page.locator("#rows > details").count(), 10);
+  const coreCount = ratios(
+    workloads.filter((row) => row.group === "core"),
+    "p95"
+  ).length;
+  assert.equal(await page.locator("#rows > details").count(), coreCount);
   assert.equal(
     await page.locator("#workload-chart .workload-point").count(),
     ratios(
@@ -258,16 +269,14 @@ try {
       }
     }
   }
-  await page.selectOption("#result", "error");
+  assert.equal(await page.locator('#result option[value="error"]').count(), 0);
   const count = () => page.locator("#rows > details").count();
-  assert.equal(await count(), workloads.length - ratios(workloads, "p95").length);
-  assert.equal(await page.locator("#workload-chart .workload-point").count(), 0);
-  assert.match(await page.textContent("#workload-chart"), /No paired measurements/);
+  assert.equal(await count(), matched);
   await page
     .locator("#group-results")
     .getByRole("button", { name: "core", exact: true })
     .click();
-  assert.equal(await count(), 10);
+  assert.equal(await count(), coreCount);
   assert.equal(await page.inputValue("#group"), "core");
   const first = page.locator("#rows > details").first();
   await first.locator(":scope > summary").click();
@@ -283,20 +292,14 @@ try {
   );
   // Old experiment links open the current comparison and remove the retired selector.
   await page.goto("http://127.0.0.1/benchmarks?compare=cleverwasm&report=integer");
-  await page.locator("#group-results tr").first().waitFor();
+  await page.locator("#group-results tr").first().waitFor({ state: "attached" });
+  await page.locator("#clever-groups summary").click();
   assert.equal(new URL(page.url()).searchParams.has("report"), false);
   assert.equal(await page.getAttribute("#raw", "href"), report);
-  await page.selectOption("#platform", "windows");
-  await page.getByText("Not supported on Desktop Windows.", { exact: true }).waitFor();
-  assert.equal(
-    await page.locator("#platform option:checked").textContent(),
-    "Desktop Windows"
-  );
-  await page.selectOption("#platform", "android");
-  await page.getByText(/Not supported on Android/).waitFor();
-  assert.ok(await page.isHidden("#clever-groups"));
-  await page.selectOption("#platform", "linux");
-  await page.locator("#clever-groups").waitFor();
+  assert.deepEqual(await page.locator("#platform option").allTextContents(), [
+    "Desktop Linux"
+  ]);
+  assert.ok(await page.isHidden("#platform-label"));
   await page.selectOption("#framework", "love");
   await page.locator("#rows > details").first().waitFor();
   assert.ok(await page.isHidden("#clever-groups"));
@@ -325,7 +328,8 @@ try {
     times: 1
   });
   await page.goto("http://127.0.0.1/benchmarks?compare=cleverwasm&platform=linux");
-  await page.locator("#group-results tr").first().waitFor();
+  await page.locator("#group-results tr").first().waitFor({ state: "attached" });
+  await page.locator("#clever-groups summary").click();
   const partialMatched = ratios(partial.workloads, "median").length;
   assert.equal(partialMatched, data.matched - 1);
   assert.equal(
@@ -347,14 +351,15 @@ try {
     await page.locator(`#workload-chart [data-workload="${failedTiming.id}"]`).count(),
     0
   );
-  await page.selectOption("#result", "error");
-  const failedDetail = page.locator(
-    `#rows > details[data-workload="${failedTiming.id}"]`
+  assert.equal(await page.locator('#result option[value="error"]').count(), 0);
+  assert.equal(
+    await page.locator(`#rows > details[data-workload="${failedTiming.id}"]`).count(),
+    0
   );
-  await failedDetail.locator(":scope > summary").click();
-  assert.match(await failedDetail.innerText(), /Process timeout/);
+  assert.match(await page.textContent("#clever-unpaired"), /Process timeout/);
   await page.goto("http://127.0.0.1/benchmarks?compare=cleverwasm&platform=linux");
-  await page.locator("#group-results tr").first().waitFor();
+  await page.locator("#group-results tr").first().waitFor({ state: "attached" });
+  await page.locator("#clever-groups summary").click();
   assert.equal(
     await page.locator("#workload-chart .workload-point").count(),
     data.matched

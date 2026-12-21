@@ -11,8 +11,9 @@
    failed launch. */
 typedef struct {
   /* NUL-terminated argument list. argv[0] is the program, resolved through
-     PATH like execvp on POSIX and through the CreateProcess search on
-     Windows. */
+     the child environment's PATH on POSIX (a bare name is not found when the
+     child has no PATH; there is no default search path) and through the
+     CreateProcess search on Windows. */
   const char *const *argv;
   /* Child working directory, or NULL to inherit the parent's. */
   const char *directory;

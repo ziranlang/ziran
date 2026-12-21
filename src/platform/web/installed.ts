@@ -371,11 +371,11 @@ function serviceExportName(id: string): string {
 }
 
 /* One console line per failure, like the native stderr notes. */
-function failure(error: unknown, fallback: string): string {
+function failure(error: unknown, context: string): string {
   if (error instanceof Error) {
     return error.message;
   }
-  return fallback;
+  return `${context}: ${String(error)}`;
 }
 
 /* Re-read every current pointer of the shared store, verify each artifact

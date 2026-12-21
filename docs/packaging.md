@@ -18,6 +18,12 @@ Rebuild previously generated scene images from their original source on the
 current compiler. Keep the package ID, Android application ID and app signing
 identity when upgrading an existing installation.
 
+Native sources compile in parallel, four at a time unless
+`ZIRAN_ANDROID_JOBS` sets the number. Each compiled object is kept in the
+project's `build/objects` cache under a key of the compiler, its options and
+the preprocessed source, so later builds recompile only changed sources.
+The compiler cache retention bounds these objects.
+
 Direct and F-Droid builds support `ZIRAN_ANDROID_COMPRESSION=maximum`, which
 uses `7z` for stronger compression of the app image, DEX and native libraries.
 The default is `ZIRAN_ANDROID_COMPRESSION=standard`.

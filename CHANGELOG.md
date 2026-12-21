@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Compile Android native sources in parallel and reuse unchanged objects
+  across builds, keyed by compiler, options and preprocessed source.
+
 - Verify package images against the current ZX01 feature word, matching the
   compiler and runtime, and reject missing or unsupported feature bits.
 

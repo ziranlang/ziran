@@ -32,6 +32,7 @@ def main():
     reference = '''const print=console.log;
 const clipDateTime=time=>Number.isFinite(time)&&Math.abs(time)<=8640000000000000?Math.trunc(time)+0:NaN;
 const makeUTCDate=Date.UTC;
+const utc=Date.UTC;
 const parseISODateUTC=Date.parse;
 const formatISODate=time=>new Date(time).toISOString();
 '''+source[start:]+'\nmain();'

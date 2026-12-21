@@ -39,6 +39,12 @@ void zx_ui_key(unsigned long key, const char *text);
 int zx_ui_key_event(unsigned long key, const char *text);
 /* A system editor calls this after an unconsumed Enter; textareas return false. */
 int zx_ui_form_enter(void);
+/* Explicit successful submission, after validation/authentication completes. */
+void zx_ui_form_submitted(void);
+unsigned zx_ui_form_submission(void);
+/* System autofill uses the same validation and input event path as typing. */
+int zx_ui_autofill(const char *id, ZxValue value);
+int zx_ui_autofill_field(int index);
 int zx_ui_dismiss(void);
 int zx_ui_back(void);
 void zx_ui_scroll(int pixels);

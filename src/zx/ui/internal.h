@@ -43,6 +43,7 @@ typedef struct {
   /* A handler fired outside the input path left state dirty; the next frame
    * must rebuild before the host may go idle. */
   int refresh_pending;
+  unsigned form_submission;
   unsigned selection_request_token;
   int pending_caret, pending_caret_valid, pending_caret_token;
 

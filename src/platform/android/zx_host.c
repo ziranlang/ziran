@@ -23,6 +23,7 @@
 #include "../../platform.h"
 #include "../../ui/text_input.h"
 #include "../../ui/tree.h"
+#include "../../ui/select.h"
 #include "../../ui/scroll.h"
 #include "../../ui/masks.h"
 #include "../../ui/css/gradient.h"
@@ -1178,6 +1179,72 @@ static jstring editor_overlay(const Bundle *b, int index) {
            node->x, node->y, node->w, node->h, r[0], r[1], r[2], r[3], r[4], r[5], r[6],
            r[7], m[0], m[2], m[4], m[1], m[3], m[5]);
   return java_text(geometry);
+}
+
+/* Flat snapshot: submission serial, focused semantic ID, then nine strings per
+ * field (ID, value, autocomplete, type, hint, x, y, width, height). Scene node
+ * indices are deliberately not identities: reactive renders renumber them. */
+JNIEXPORT jobjectArray JNICALL
+Java_com_ziran_app_ZxActivity_runtimeAutofill(JNIEnv *env, jobject self) {
+  assert_runtime_owner();
+  (void)self;
+  jni = env;
+  Bundle *b = bundle_active();
+  int count = 0;
+  for (int i = 0; b && scene && i < scene->nbutton; i++) {
+    const AppButton *button = &scene->button[i];
+    if (button->kind == 3 && zx_ui_autofill_field(button->arg)) {
+      count++;
+    }
+  }
+  jobjectArray result = (*env)->NewObjectArray(
+      env, 2 + count * 9, (*env)->FindClass(env, "java/lang/String"), NULL);
+  char serial[32];
+  snprintf(serial, sizeof serial, "%u", zx_ui_form_submission());
+  (*env)->SetObjectArrayElement(env, result, 0, java_text(serial));
+  (*env)->SetObjectArrayElement(env, result, 1, java_text(zx_ui_focused_input()));
+  int out = 2;
+  for (int i = 0; b && scene && i < scene->nbutton; i++) {
+    const AppButton *button = &scene->button[i];
+    if (button->kind != 3 || !zx_ui_autofill_field(button->arg)) {
+      continue;
+    }
+    const Node *node = &b->node[button->arg];
+    const char *id = select_string(node, SEM_ID);
+    const char *value = select_string(node, SEM_VALUE);
+    const char *pending = zx_ui_pending_text();
+    if (pending && !strcmp(id, zx_ui_focused_input())) {
+      value = pending;
+    }
+    const char *strings[] = {id, value, select_string(node, SEM_AUTOCOMPLETE),
+                             select_string(node, SEM_TYPE),
+                             select_string(node, SEM_PLACEHOLDER)};
+    for (int j = 0; j < 5; j++) {
+      jstring text = java_text(strings[j]);
+      (*env)->SetObjectArrayElement(env, result, out++, text);
+      (*env)->DeleteLocalRef(env, text);
+    }
+    int bounds[] = {button->x, button->y, button->w, button->h};
+    for (int j = 0; j < 4; j++) {
+      char number[32];
+      snprintf(number, sizeof number, "%d", bounds[j]);
+      jstring text = java_text(number);
+      (*env)->SetObjectArrayElement(env, result, out++, text);
+      (*env)->DeleteLocalRef(env, text);
+    }
+  }
+  return result;
+}
+
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimeAutofillValue(
+    JNIEnv *env, jobject self, jstring id, jstring value) {
+  assert_runtime_owner();
+  (void)self;
+  jni = env;
+  char *identity = zx_to_utf8(&machine, from_java(id));
+  int applied = zx_ui_autofill(identity, from_java(value));
+  free(identity);
+  return applied ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT jobjectArray JNICALL

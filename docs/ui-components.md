@@ -1,5 +1,17 @@
 # Building a screen with TSX and CSS
 
+Native hosts expose editable fields to Android autofill on API 26 and later.
+Give inputs stable `id` values and standard `autocomplete` hints such as
+`username`, `current-password` or `new-password`. Disabled, read-only and
+`autocomplete="off"` controls are excluded.
+
+A form's `onSubmit` event includes `submitted()`. Call it only after the
+operation succeeds, including any asynchronous authentication. Validation,
+clicking Submit, cancellation and closing a dialog do not signal success.
+C99 UI hosts can use the same `zx_ui_form_submitted()` hook. Android commits
+the autofill session on that signal and retains entered values across early
+programmatic clears until submission or cancellation.
+
 Start with the screen closest to the interaction you need. Each example runs
 from the root checkout with `./ziran run examples/NAME/main.tsx`.
 

@@ -54,6 +54,12 @@ declare module "ziran" {
   export function service(name: string): (request: string) => string | undefined;
   /** Bind a provider that accepts ZX values. The name must be a string literal. */
   export function valueService(name: string): (request: unknown) => unknown;
+  export interface FormEvent {
+    preventDefault: () => void;
+    stopPropagation: () => void;
+    /** Signal success after validation and asynchronous work complete. */
+    submitted: () => void;
+  }
   export interface ClickEvent {
     clientX: number;
     clientY: number;
@@ -209,7 +215,7 @@ declare namespace JSX {
       boolean | void | FrameDeadline | (RetainedFrameUpdate & { nextFrame?: number });
     onCancel?: () => void;
     /** Handle form submission without browser navigation. */
-    onSubmit?: () => void;
+    onSubmit?: (event: import("ziran").FormEvent) => void;
     /** Close request from the controlled popover host (Escape or outside pointer). */
     onDismiss?: () => void;
     popover?: "manual";

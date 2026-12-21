@@ -354,6 +354,8 @@ public class ZxActivity extends ResultActivity {
         CheckedRuntime.post(() -> runtimeViewport(width, height));
     }
     private native String[] runtimeInput();
+    private native String[] runtimeAutofill();
+    private native boolean runtimeAutofillValue(String id, String value);
     private native String[] runtimeNode(int id);
     private String[] nativeNode(int id) {
         return CheckedRuntime.call(() -> runtimeNode(id));
@@ -1139,6 +1141,9 @@ public class ZxActivity extends ResultActivity {
     }
 
     private void notifySceneChanged() {
+        if (Build.VERSION.SDK_INT >= 26 && started)
+            view.autofill.update(CheckedRuntime.call(this::runtimeAutofill),
+                getResources().getDisplayMetrics().density);
         // A reactive render can replace or renumber any virtual child.
         if (accessibilityEnabled()) {
             AccessibilityEvent event = AccessibilityEvent.obtain(
@@ -2015,6 +2020,8 @@ public class ZxActivity extends ResultActivity {
                         || e != editor.getText())
                         return;
                     if (!updating && started) {
+                        if (Build.VERSION.SDK_INT >= 26)
+                            view.autofill.changed(focused, e);
                         editorRevision++;
                         if (editorBatch)
                             editorBatchText = true;
@@ -2026,6 +2033,8 @@ public class ZxActivity extends ResultActivity {
                 }
             });
             editorLayer = new EditorLayer();
+            if (Build.VERSION.SDK_INT >= 26)
+                editor.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
             editorLayer.addView(editor);
             root.addView(editorLayer, new FrameLayout.LayoutParams(-1, -1));
         }
@@ -2437,6 +2446,21 @@ public class ZxActivity extends ResultActivity {
 
     private final class SceneView
         extends ViewGroup implements android.view.SurfaceHolder.Callback {
+        private ZxAutofill autofill;
+
+        @Override
+        public void onProvideAutofillVirtualStructure(
+            android.view.ViewStructure structure, int flags) {
+            if (Build.VERSION.SDK_INT >= 26)
+                autofill.provide(structure);
+        }
+
+        @Override
+        public void autofill(
+            android.util.SparseArray<android.view.autofill.AutofillValue> values) {
+            if (Build.VERSION.SDK_INT >= 26)
+                autofill.fill(values);
+        }
         private final android.view.SurfaceView gpuSurface =
             new android.view.SurfaceView(ZxActivity.this);
         private volatile int gpuWidth, gpuHeight;
@@ -2608,6 +2632,17 @@ public class ZxActivity extends ResultActivity {
 
         SceneView() {
             super(ZxActivity.this);
+            if (Build.VERSION.SDK_INT >= 26) {
+                setImportantForAutofill(IMPORTANT_FOR_AUTOFILL_YES);
+                autofill = new ZxAutofill(this, (id, value) -> {
+                    editorRevision++;
+                    textPost = null;
+                    CheckedRuntime.call(() -> runtimeAutofillValue(id, value));
+                    applyEditor(CheckedRuntime.call(ZxActivity.this::runtimeInput),
+                        editorRevision);
+                    CheckedRuntime.post(() -> frames.request(true));
+                });
+            }
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
             gpuSurface.getHolder().addCallback(this);
             gpuSurface.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);

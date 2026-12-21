@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Verify package images against the current ZX01 feature word, matching the
+  compiler and runtime, and reject missing or unsupported feature bits.
+
 - Rebuild all four live app images with the ZX01 format and record exact
   production byte accounting. Save 32-pair real Uxn/ZX01 program comparisons
   and eager/resident loader timings with raw samples and input hashes.

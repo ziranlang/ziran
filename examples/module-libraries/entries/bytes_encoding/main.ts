@@ -5,7 +5,7 @@ import * as m from "ziran/bytes/encoding";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
-  const encoder: any = m.TextEncoder();
+  const encoder: any = new m.TextEncoder();
   if (!((encoder as any).encoding == "utf-8")) {
     throw new Error("encoder.encoding");
   }
@@ -19,7 +19,7 @@ export function main() {
   if (!((encoded as any)[2] == 65)) {
     throw new Error("encoded[2]");
   }
-  const decoder: any = m.TextDecoder("utf-8", { fatal: true });
+  const decoder: any = new m.TextDecoder("utf-8", { fatal: true });
   if (!((decoder as any).decode(encoded, { stream: false }) == "éA")) {
     throw new Error('decoder.decode(encoded, {"stream": False})');
   }

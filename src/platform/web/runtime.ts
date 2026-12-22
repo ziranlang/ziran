@@ -1664,11 +1664,11 @@ export class Runtime {
         case 63:
           return this.currentTask?.promise;
         case 64:
-          if (args.length !== 1 || typeof args[0] !== "function") {
+          if (typeof args[0] !== "function") {
             throw Error("protected call requires a function");
           }
           try {
-            return [true, args[0]()];
+            return [true, args[0](...args.slice(1))];
           } catch (reason) {
             return [false, reason];
           }

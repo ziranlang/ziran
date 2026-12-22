@@ -10,7 +10,6 @@ enum {
   NAV_HANDLERS,
   NAV_STAGE,
   NAV_MANUAL,
-  NAV_ABORT,
   NAV_ENTRY,
   NAV_SLOTS
 };
@@ -25,7 +24,6 @@ static void fail_navigation(ZxRuntime *r, ZxValue operation, ZxValue reason) {
   s[NAV_STAGE] = zx_number(NAV_FINISHED);
   zx_promise_reject(r, field(r, s[NAV_RESULT], "committed"), reason);
   zx_promise_reject(r, field(r, s[NAV_RESULT], "finished"), reason);
-  zx_promise_reject(r, s[NAV_ABORT], reason);
 }
 
 static void abort_navigation(ZxRuntime *r, ZxValue operation) {
@@ -92,13 +90,24 @@ static ZxValue navigation_scroll(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 
 static void advance_navigation(ZxRuntime *, ZxValue);
 
-static ZxValue navigation_continue(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                                   size_t count) {
-  if (zx_truth(fn.heap->items[1])) {
-    advance_navigation(r, fn.heap->items[0]);
-  } else {
-    fail_navigation(r, fn.heap->items[0], count ? args[0] : zx_void());
+/* The state is [operation, results still awaited]. A replaced or failed
+ * navigation is finished already, so late results change nothing. */
+static ZxValue navigation_done(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                               size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue *state = args[0].heap->items;
+  if (!--state[1].number) {
+    advance_navigation(r, state[0]);
   }
+  return zx_void();
+}
+
+static ZxValue navigation_failed(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                 size_t count) {
+  (void)fn;
+  (void)count;
+  fail_navigation(r, args[0].heap->items[0], args[1]);
   return zx_void();
 }
 
@@ -108,8 +117,9 @@ static void navigation_handlers(ZxRuntime *r, ZxValue operation, ZxValue callbac
     advance_navigation(r, operation);
     return;
   }
-  ZxValue live[] = {operation, argument, zx_array(r, NULL, 0)};
-  ZxRoots roots = {r->roots, live, 3};
+  ZxValue live[] = {operation, argument,  zx_array(r, NULL, 0),
+                    zx_void(), zx_void(), zx_void()};
+  ZxRoots roots = {r->roots, live, 6};
   r->roots = &roots;
   for (size_t i = 0; i < callbacks.heap->length; i++) {
     ZxValue value;
@@ -121,15 +131,18 @@ static void navigation_handlers(ZxRuntime *r, ZxValue operation, ZxValue callbac
     }
     push(r, live[2], value);
   }
-  /* Wake the continuation on cancellation even if a user promise never resolves. */
-  ZxValue all = zx_promise_builtin(r, ZX_BUILTIN_PROMISE_ALL, &live[2], 1);
-  ZxValue choices[] = {all, operation.heap->items[NAV_ABORT]};
-  ZxValue list = zx_array(r, choices, 2);
-  ZxValue wait = zx_promise_builtin(r, ZX_BUILTIN_PROMISE_RACE, &list, 1);
-  ZxValue ok[] = {operation, zx_boolean(1)}, fail[] = {operation, zx_boolean(0)};
-  ZxValue reactions[] = {zx_native_closure(r, navigation_continue, ok, 2),
-                         zx_native_closure(r, navigation_continue, fail, 2)};
-  zx_promise_react(r, wait, reactions[0], reactions[1]);
+  live[3] = zx_native_closure(r, navigation_done, NULL, 0);
+  live[4] = zx_native_closure(r, navigation_failed, NULL, 0);
+  ZxValue state[] = {operation, zx_number(1)};
+  live[5] = zx_array(r, state, 2);
+  for (size_t i = 0; i < live[2].heap->length; i++) {
+    if (zx_is_promise(live[2].heap->items[i])) {
+      live[5].heap->items[1].number++;
+      zx_awaitable_react(r, live[2].heap->items[i], live[3], live[4], live[5]);
+    }
+  }
+  /* The navigation goes on in a turn of its own, also without any promise. */
+  zx_async_call(r, live[3], &live[5], 1);
   r->roots = roots.parent;
 }
 
@@ -159,7 +172,6 @@ static void advance_navigation(ZxRuntime *r, ZxValue operation) {
     }
     s[NAV_STAGE] = zx_number(NAV_FINISHED);
     zx_promise_resolve(r, field(r, s[NAV_RESULT], "finished"), s[NAV_ENTRY]);
-    zx_promise_resolve(r, s[NAV_ABORT], zx_void());
   }
 }
 
@@ -182,7 +194,6 @@ static ZxValue navigate_document(ZxRuntime *r, Node *doc, ZxValue active,
                               zx_array(r, NULL, 0),
                               zx_number(NAV_DISPATCH),
                               zx_boolean(0),
-                              zx_promise_new(r),
                               zx_void()};
   ZxValue op = active.heap->items[0] = zx_array(r, state, NAV_SLOTS);
   ZxRoots roots = {r->roots, &op, 1};

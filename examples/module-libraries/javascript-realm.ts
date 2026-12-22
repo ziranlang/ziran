@@ -45,3 +45,23 @@ export function reflectNamespace() {
 export function proxyConstructor() {
   return Proxy;
 }
+
+export function promiseConstructor() {
+  return Promise;
+}
+
+export function fromAsyncFunction() {
+  return Reflect.get(Array, "fromAsync");
+}
+
+export function stackConstructor() {
+  return DisposableStack;
+}
+
+export function asyncStackConstructor() {
+  return AsyncDisposableStack;
+}
+
+export function openPromise() {
+  return new Promise(() => {});
+}

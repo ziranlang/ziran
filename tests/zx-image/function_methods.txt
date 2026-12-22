@@ -1,0 +1,17 @@
+Hello, Ada!
+Hi, Ada?
+Hey, Ada.
+bound greet 1 2
+0 a, Adab
+1 2 true
+5 9
+[object Math]
+function () { [native code] }
+function 1
+2 1
+call false
+apply false
+bind false
+toString false
+15
+TypeError

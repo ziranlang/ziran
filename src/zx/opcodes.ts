@@ -152,7 +152,8 @@ export const VALUE_BUILTIN = {
   TABLE_CHANGES: 279,
   BOXED_VALUE: 280,
   KEY_DESCRIPTION: 281,
-  DIGITS: 282
+  DIGITS: 282,
+  BIND: 283
 } as const;
 
 export const ZX01 = {

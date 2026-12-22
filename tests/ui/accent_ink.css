@@ -1,0 +1,21 @@
+.accent-app {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px;
+}
+/* GTK draws neutral labels on its native buttons; these are painted by the app. */
+.accent-app button.ink {
+  appearance: none;
+  color: var(--mui-tone-ink);
+}
+.accent-app .surface {
+  padding: 6px;
+  background: var(--mui-surface);
+}
+/* Thick strokes leave solid pixels to measure. */
+.accent-app :is(a, button, p) {
+  font-size: 26px;
+  font-weight: 700;
+}

@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Python dictionaries hash and compare keys in `ziran/python`; the engine only hashes text and counts writes to a table. Rebuild older images.
 - A program links one copy of `ziran/host`, also when it is linked from outside the SDK.
 - A control placed directly in a window takes its own row, like any other block.
 - C modules such as gdx, terminal, text and zip give importers their exact TypeScript types; their classes need `new`.

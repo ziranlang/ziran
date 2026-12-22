@@ -44,7 +44,9 @@ export function browserBuiltin(id: number) {
     value.HANDLE_CALL,
     value.RESULT_TYPE,
     value.STATE_SET,
-    value.STATE_GET
+    value.STATE_GET,
+    value.TEXT_HASH,
+    value.TABLE_CHANGES
   ];
-  return id < 198 || available.includes(id);
+  return id < 197 || available.includes(id);
 }

@@ -67,7 +67,7 @@ import {
   asyncDisposeKey
 } from "./resources.ts";
 import { shadowRealmIntrinsic } from "./shadow-realm.ts";
-import { mappingProtocol } from "./mapping.ts";
+import { tableChanges, textHash } from "./tables.ts";
 
 // Guest code can replace WeakMap.prototype methods while the interpreter is
 // creating closures. Keep its function metadata independent of those hooks.
@@ -417,7 +417,6 @@ function userdataClass(value: unknown) {
 export class Runtime {
   // Raw C memory, created on first use and owned by this runtime.
   private linear?: LinearMemory;
-  private mapping?: ReturnType<typeof mappingProtocol>;
   private readonly createRealm?: () => object;
   private shadowRealm?: ReturnType<typeof shadowRealmIntrinsic>;
   private objectPrototype = new Proxy(
@@ -1018,16 +1017,6 @@ export class Runtime {
     if (this.builtins[id]) {
       return this.builtins[id];
     }
-    if (id === 197) {
-      return (this.builtins[id] = this.mapping =
-        mappingProtocol({
-          isProxy: (value) => delegates.has(value),
-          prototypeOf: (value) => this.prototypeOf(value),
-          stringPrototype: this.stringPrototype,
-          objectPrototype: this.objectPrototype,
-          arrayPrototype: this.arrayPrototype
-        }));
-    }
     const { promiseConstructor, ZxPromise } = this.promises;
     // Legacy images and typed calls encode construction and the static
     // receiver in the builtin number. JavaScript uses explicit [[Construct]].
@@ -1103,6 +1092,13 @@ export class Runtime {
           const state = objectStates.get(Object(args[0]));
           return state && state.key === args[1] ? state.value : undefined;
         }
+        case VALUE_BUILTIN.TEXT_HASH:
+          if (args.length !== 1 || typeof args[0] !== "string") {
+            throw Error("a text hash requires a string");
+          }
+          return textHash(args[0]);
+        case VALUE_BUILTIN.TABLE_CHANGES:
+          return tableChanges(args[0]);
         case VALUE_BUILTIN.EXOTIC_REVOKE: {
           const revoke =
             args.length === 1 ? delegateRevokers.get(Object(args[0])) : undefined;

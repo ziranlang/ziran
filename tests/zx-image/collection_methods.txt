@@ -1,0 +1,44 @@
+a,3|b,2#2
+h|e|l|o#4
+1|undefined|2|NaN|0#5
+1,2#1
+k,v#1
+only,#1
+TypeError
+TypeError
+TypeError
+TypeError
+5true
+1TypeError
+1TypeError
+2|4#2
+x,1#1t1true
+TypeError
+0
+get add,open
+2,1,true,9
+1,1,3,3,9,9
+TypeError
+clear,constructor,delete,entries,forEach,get,has,keys,set,size,values
+add,clear,constructor,delete,difference,entries,forEach,has,intersection,isDisjointFrom,isSubsetOf,isSupersetOf,keys,size,symmetricDifference,union,values
+constructor,delete,get,has,set; add,constructor,delete,has; constructor,deref; constructor,register,unregister
+true,true,true,values,keys,2,get
+get size,,false,true,1
+TypeError
+TypeError
+TypeError
+TypeError
+TypeError
+owntrue
+k,l,1,2,k,1;l,2,true,false,false,true,,0
+1
+true
+1
+[object Map Iterator]
+1
+,true,false
+TypeError
+a,1!#1
+a,1#1
+1,2#1
+2|4#2

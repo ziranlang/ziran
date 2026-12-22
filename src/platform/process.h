@@ -38,6 +38,9 @@ typedef struct {
   /* NULL-terminated variable names removed from the child environment only,
      applied after the overlay; the parent environment is never modified. */
   const char *const *unset_environment;
+  /* POSIX process group the child joins before it starts the program, or 0 to
+     stay in the parent's group. Ignored on Windows. */
+  int group;
 } ZiranProcess;
 
 typedef struct {

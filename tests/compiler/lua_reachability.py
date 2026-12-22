@@ -78,6 +78,8 @@ def check(name, source, expected, base=None, math=None):
     names = {fn["name"] for fn in graph["functions"]}
     if name == "constant":
         assert not {"table_entry", "pack_entry"} & names, names
+    if name == "table-string":
+        assert "string_install" not in names, names
     if name == "c-module":
         assert "unused_bound" not in names and {"answer", "factory", "unused"} <= names, names
     if base is not None:

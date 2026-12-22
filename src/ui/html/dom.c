@@ -1,5 +1,6 @@
 #include "dom.h"
 #include "internal.h"
+#include "../../numeric_text.h"
 #include <ctype.h>
 #include <math.h>
 #include <stdlib.h>

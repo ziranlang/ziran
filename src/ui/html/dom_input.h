@@ -121,7 +121,7 @@ static double input_number(const char *text, double missing) {
     return missing;
   }
   char *end;
-  double value = strtod(text, &end);
+  double value = ascii_strtod(text, &end);
   return !*end && isfinite(value) ? value : missing;
 }
 

@@ -26,7 +26,7 @@ static int area_hit(Node *area, double x, double y) {
   while (*coords) {
     coords += strspn(coords, ", \n\r\f\t");
     char *end;
-    double value = strtod(coords, &end);
+    double value = ascii_strtod(coords, &end);
     if (end == coords || !isfinite(value)) {
       break;
     }
@@ -109,7 +109,7 @@ static ClientBox measure_box(ZxRuntime *r, Node *node, double x, double y, doubl
   double available = box.width > 0 ? box.width : width;
   if (element_in(node, "body")) {
     author_style(r, node, NULL, "margin", css);
-    double margin = *css ? strtod(css, NULL) : 8;
+    double margin = *css ? ascii_strtod(css, NULL) : 8;
     if (isfinite(margin)) {
       box.x += margin;
       box.y += margin;

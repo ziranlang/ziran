@@ -21,7 +21,7 @@ static void computed_put(ComputedText *out, const char *text) {
 }
 
 static void computed_number(char *buffer, size_t size, double number) {
-  snprintf(buffer, size, "%.6g", number);
+  ascii_snprintf(buffer, size, "%.6g", number);
 }
 
 static int computed_has_url(const char *value) {
@@ -79,8 +79,8 @@ static int computed_color_token(const char *token, size_t length, char *rgb,
   if (alpha == 255) {
     snprintf(rgb, size, "rgb(%u, %u, %u)", color >> 16, color >> 8 & 255, color & 255);
   } else {
-    snprintf(rgb, size, "rgba(%u, %u, %u, %.3g)", color >> 16, color >> 8 & 255,
-             color & 255, alpha / 255.0);
+    ascii_snprintf(rgb, size, "rgba(%u, %u, %u, %.3g)", color >> 16, color >> 8 & 255,
+                   color & 255, alpha / 255.0);
   }
   return 1;
 }
@@ -219,7 +219,7 @@ static void computed_path(char *value, size_t size) {
       continue;
     }
     char *end;
-    double number = strtod(p, &end);
+    double number = ascii_strtod(p, &end);
     if (end == p) {
       return;
     }
@@ -269,7 +269,7 @@ static int computed_offset(const char *token, size_t length, double extent,
   }
   memcpy(copy, token, length);
   copy[length] = 0;
-  double number = strtod(copy, &unit);
+  double number = ascii_strtod(copy, &unit);
   if (unit == copy) {
     return 0;
   }
@@ -346,7 +346,7 @@ static void computed_position(char *value, size_t size) {
 static double computed_angle(const char *text) {
   const double pi = 3.14159265358979323846;
   char *unit;
-  double number = strtod(text, &unit);
+  double number = ascii_strtod(text, &unit);
   if (!strncmp(unit, "deg", 3)) {
     return number * pi / 180;
   }
@@ -361,7 +361,7 @@ static double computed_angle(const char *text) {
 
 static int computed_length(const char *text, double extent, double *pixels) {
   char *unit;
-  double number = strtod(text, &unit);
+  double number = ascii_strtod(text, &unit);
   if (unit == text) {
     return 0;
   }
@@ -433,8 +433,8 @@ static void computed_transform(char *value, size_t size, double width, double he
       if (count < 1) {
         return;
       }
-      a[0] = strtod(parts[0], NULL);
-      a[1] = count > 1 ? strtod(parts[1], NULL) : a[0];
+      a[0] = ascii_strtod(parts[0], NULL);
+      a[1] = count > 1 ? ascii_strtod(parts[1], NULL) : a[0];
       if (!strcasecmp(name, "scaleX")) {
         t[0] = a[0];
       } else if (!strcasecmp(name, "scaleY")) {
@@ -461,7 +461,7 @@ static void computed_transform(char *value, size_t size, double width, double he
       }
     } else if (!strcasecmp(name, "matrix") && count == 6) {
       for (int i = 0; i < 6; i++) {
-        t[i] = strtod(parts[i], NULL);
+        t[i] = ascii_strtod(parts[i], NULL);
       }
     } else {
       return;
@@ -527,7 +527,7 @@ static int computed_convert(const char *token, size_t length, int flags,
   }
   memcpy(copy, token, length);
   copy[length] = 0;
-  double number = strtod(copy, &unit);
+  double number = ascii_strtod(copy, &unit);
   if (unit == copy) {
     return 0;
   }
@@ -776,7 +776,7 @@ static void computed_serialize(const char *key, char *value, size_t size,
     computed_path(value, size);
   } else if (!strcmp(key, "aspect-ratio")) {
     char *end;
-    strtod(value, &end);
+    ascii_strtod(value, &end);
     if (end != value && !*end) {
       strncat(value, " / 1", size - strlen(value) - 1);
     }

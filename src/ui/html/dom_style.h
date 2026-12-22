@@ -250,7 +250,7 @@ static double element_size(ZxRuntime *r, Node *node, int horizontal, int depth) 
           : NULL;
   if (raw && *raw) {
     char *unit;
-    double size = strtod(raw, &unit);
+    double size = ascii_strtod(raw, &unit);
     if (unit != raw && isfinite(size) && size >= 0) {
       if (!*unit || !strcasecmp(unit, "px")) {
         return size;
@@ -307,7 +307,7 @@ static double element_size(ZxRuntime *r, Node *node, int horizontal, int depth) 
           if (col >= start && end <= start + span) {
             author_style(r, cell, NULL, "width", value);
             char *unit;
-            double pixels = strtod(value, &unit);
+            double pixels = ascii_strtod(value, &unit);
             if (!strcmp(unit, "px") && pixels > 0 && isfinite(pixels)) {
               total += pixels;
             }
@@ -340,7 +340,7 @@ static double computed_font_size(ZxRuntime *r, Node *node, const char *pseudo) {
     size[0] = 0;
     author_style(r, p, p == node ? pseudo : NULL, "font-size", size);
     char *unit;
-    double number = strtod(size, &unit);
+    double number = ascii_strtod(size, &unit);
     if (*size && unit != size && !strcmp(unit, "px")) {
       return number;
     }
@@ -474,7 +474,7 @@ static void computed_font_adjust(ZxRuntime *r, Node *node, const char *pseudo,
   dom_raster_backend();
   cairo_surface_t *surface = raster.image_surface_create(CAIRO_FORMAT_A8, 1, 1);
   cairo_t *cr = raster.create(surface);
-  int bold = !strcasecmp(weight, "bold") || strtod(weight, NULL) >= 600;
+  int bold = !strcasecmp(weight, "bold") || ascii_strtod(weight, NULL) >= 600;
   raster.select_font_face(cr, face,
                           !strcasecmp(style, "italic")        ? CAIRO_FONT_SLANT_ITALIC
                           : !strncasecmp(style, "oblique", 7) ? CAIRO_FONT_SLANT_OBLIQUE
@@ -603,8 +603,8 @@ static ZxValue style_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
         snprintf(value, sizeof value, "rgb(%u, %u, %u)", rgb >> 16, rgb >> 8 & 255,
                  rgb & 255);
       } else {
-        snprintf(value, sizeof value, "rgba(%u, %u, %u, %.3g)", rgb >> 16,
-                 rgb >> 8 & 255, rgb & 255, alpha / 255.0);
+        ascii_snprintf(value, sizeof value, "rgba(%u, %u, %u, %.3g)", rgb >> 16,
+                       rgb >> 8 & 255, rgb & 255, alpha / 255.0);
       }
     }
   }
@@ -616,7 +616,8 @@ static ZxValue style_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     value[strlen(value) - 1] = 0;
     const char *attr = attribute(node, trim(value + 5));
     ZxValue quote = zx_utf8(r, "\"");
-    return zx_join_strings(r, zx_join_strings(r, quote, zx_utf8(r, attr ? attr : "")), quote);
+    return zx_join_strings(r, zx_join_strings(r, quote, zx_utf8(r, attr ? attr : "")),
+                           quote);
   }
   if (token_in("width height", key)) {
     double size = element_size(r, node, !strcmp(key, "width"), 0);

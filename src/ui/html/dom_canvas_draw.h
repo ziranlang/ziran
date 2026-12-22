@@ -99,8 +99,8 @@ static ZxValue canvas_color_string(ZxRuntime *r, CanvasColor color) {
   if (color.alpha == 255) {
     snprintf(result, sizeof result, "#%06x", color.rgb);
   } else {
-    snprintf(result, sizeof result, "rgba(%u, %u, %u, %.3g)", color.rgb >> 16,
-             (color.rgb >> 8) & 255, color.rgb & 255, color.alpha / 255.);
+    ascii_snprintf(result, sizeof result, "rgba(%u, %u, %u, %.3g)", color.rgb >> 16,
+                   (color.rgb >> 8) & 255, color.rgb & 255, color.alpha / 255.);
   }
   return zx_utf8(r, result);
 }

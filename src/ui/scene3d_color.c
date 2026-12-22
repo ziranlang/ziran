@@ -1,5 +1,6 @@
 /* CSS colors accepted by three.js Color: hex, rgb()/hsl() and named keywords. */
 #include "scene3d.h"
+#include "../numeric_text.h"
 
 #include <ctype.h>
 #include <math.h>
@@ -204,7 +205,7 @@ static int parse_components(const char *text, double values[3], int percent[3]) 
       p++;
     }
     char *end;
-    values[i] = strtod(p, &end);
+    values[i] = ascii_strtod(p, &end);
     if (end == p || !isfinite(values[i])) {
       return 0;
     }

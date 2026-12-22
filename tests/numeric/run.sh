@@ -9,4 +9,4 @@ work=$(mktemp -d /tmp/ziran-numeric.XXXXXX)
 trap 'rm -rf "$work"' EXIT
 
 "${CC:-cc}" -std=gnu11 -Wall -Wextra -Isrc -o "$work/locale" tests/numeric/locale.c
-"$work/locale" de_DE.UTF-8 de_DE fr_FR.UTF-8 German_Germany.1252 German
+"$work/locale" de_DE.UTF-8 de_DE fr_FR.UTF-8 es_ES.UTF-8 es_PY.UTF-8 German_Germany.1252 German

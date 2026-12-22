@@ -5,6 +5,7 @@
 #include <math.h>
 
 #include "accessibility.h"
+#include "numeric_text.h"
 #include "ui/tree.h"
 #include "ui/select.h"
 #include "ui/range.h"
@@ -58,7 +59,7 @@ static int sem_number(const Node *n, int key, double *out) {
   }
   if (a->type == SEM_STRING) {
     char *end;
-    *out = strtod(a->str, &end);
+    *out = ascii_strtod(a->str, &end);
     return end != a->str && !*end && isfinite(*out);
   }
   if (a->type != SEM_INT) {
@@ -275,7 +276,7 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
       out->range_max = gauge.max;
       out->range_value = gauge.value;
       if (!out->value) {
-        snprintf(valuepool[out->id], sizeof valuepool[0], "%.17g", gauge.value);
+        ascii_snprintf(valuepool[out->id], sizeof valuepool[0], "%.17g", gauge.value);
         out->value = valuepool[out->id];
       }
     }
@@ -288,7 +289,7 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
       out->range_max = max;
       out->range_value = now;
       if (!out->value) {
-        snprintf(valuepool[out->id], sizeof valuepool[0], "%.17g", now);
+        ascii_snprintf(valuepool[out->id], sizeof valuepool[0], "%.17g", now);
         out->value = valuepool[out->id];
       }
     }

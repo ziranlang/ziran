@@ -175,7 +175,7 @@ static double image_source_size(ZxRuntime *r, Node *doc, const char *sizes) {
       number[-1] = 0;
     }
     char *unit;
-    double size = strtod(number, &unit);
+    double size = ascii_strtod(number, &unit);
     int matches = number == item || media_matches(r, doc, item);
     if (!strcasecmp(unit, "vw")) {
       size *= viewport / 100;
@@ -226,7 +226,7 @@ static ImageCandidate image_candidates(ZxRuntime *r, Node *doc, Node *source) {
       p += strcspn(p, ",");
       if (p > desc) {
         char *unit;
-        density = strtod(desc, &unit);
+        density = ascii_strtod(desc, &unit);
         if (unit == desc || unit >= p || !isfinite(density) || density <= 0 ||
             unit + 1 + strspn(unit + 1, space) != p) {
           continue;
@@ -295,8 +295,7 @@ static ZxValue image_bitmap(ZxRuntime *r, Node *image) {
   }
   ZxValue url = zx_utf8_bytes(r, candidate.url, candidate.length);
   image->image_density = candidate.density;
-  if (image->image_url.type == ZX_STRING &&
-      zx_same_value(image->image_url, url)) {
+  if (image->image_url.type == ZX_STRING && zx_same_value(image->image_url, url)) {
     return image->canvas;
   }
   char *text = zx_to_utf8(r, url);

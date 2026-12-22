@@ -4,6 +4,9 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Give windowless programs their scalar data store in `ziran run` and `ziran package`.
+  `readData` and `writeData` stopped with `data host is unavailable` there.
+
 - Compile Lua into standalone ZX and native programs, with faster numeric code and table access.
 - Move Lua, Reflect, Proxy and JSON out of the engine into modules that programs link only when they use them.
 - Build Android apps ahead of time for all ABIs at once, reusing unchanged native code.

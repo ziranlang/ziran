@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/python-urllib/urllib_parse.c",
-                                  "quote"),
+  if (!zx_equal(zx_call(zx_import("ziran/python-urllib/urllib_parse", "quote"),
                         "c99 rocks", ""),
                 "c99%20rocks")) {
     zxv_print(zx("FAIL urllib.parse: assertion"));

@@ -43,8 +43,8 @@ export function Counter(props) {
     }
   };
   return (
-    <div padding={16}>
-      <p color="#fff" font-size={16}>
+    <div padding={16} color="#fff">
+      <p font-size={16}>
         count: {n.value}
       </p>
       <button onClick={inc}>+1</button>

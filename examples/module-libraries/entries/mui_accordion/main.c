@@ -10,7 +10,7 @@ static Value add(double a, double b) {
 int main(void) {
   Value expanded = zx_call(zx_import("../../state.c", "cell"), zx_bool(0));
   Value section = zx_call(
-      zx_import("../../../../modules/mui/accordion.tsx", "Accordion"),
+      zx_import("ziran/mui/accordion", "Accordion"),
       zx_props("id", "notes", "label",
                zx_get(zx_call(zx_import("../../state.c", "cell"), "Notes"), "read"),
                "expanded", zx_get(expanded, "read"), "onChange",

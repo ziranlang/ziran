@@ -8,8 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value s = zx_call(zx_import("../../../../modules/python/hashlib.c", "sha256"),
-                    zxv_new_bytes(zx_list(97)));
+  Value s =
+      zx_call(zx_import("ziran/python/hashlib", "sha256"), zxv_new_bytes(zx_list(97)));
   zx_method(s, "update", zxv_new_bytes(zx_list(98, 99)));
   if (!zx_equal(zx_method(s, "hexdigest"),
                 "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")) {

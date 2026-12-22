@@ -6,6 +6,7 @@
 #include <limits.h>
 #include <math.h>
 #include <stdbool.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -1185,6 +1186,9 @@ EMSCRIPTEN_KEEPALIVE void zx_web_async_step(void) {
 #endif
 
 EMSCRIPTEN_KEEPALIVE int zx_web_init(int has_view) {
+  /* A page asks for one line at a time. A buffered stream would ask until its
+     buffer is full. */
+  setvbuf(stdin, NULL, _IONBF, 0);
   transient.roots.parent = &retained.roots;
   runtime.roots = &transient.roots;
   runtime.write = write;

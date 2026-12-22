@@ -8,8 +8,9 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_evaluate = zx_import("../../../../modules/formula/integer.ts", "evaluate");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_evaluate = zx_import("ziran/formula/integer", "evaluate");
   zx_set(api, "evaluate", v_evaluate);
   zxv_export("evaluate", v_evaluate);
   zxv_export("Library", api);

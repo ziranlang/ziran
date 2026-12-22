@@ -8,11 +8,9 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value buffer = zx_call(zx_import("../../../../modules/python/buffers.c", "bytearray"),
-                         zx_list(65));
+  Value buffer = zx_call(zx_import("ziran/python/buffers", "bytearray"), zx_list(65));
   zx_method(buffer, "append", 66);
-  Value view =
-      zx_call(zx_import("../../../../modules/python/buffers.c", "memoryview"), buffer);
+  Value view = zx_call(zx_import("ziran/python/buffers", "memoryview"), buffer);
   if (!zx_equal(zx_method(view, "__getitem__", 1), 66)) {
     zxv_print(zx("FAIL builtins.buffers: assertion"));
     return 1;

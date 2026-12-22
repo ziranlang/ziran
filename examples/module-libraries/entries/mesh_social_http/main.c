@@ -9,9 +9,8 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value options = zx_call(zx_import("../../mesh-inputs.ts", "options"));
-  Value request =
-      zx_call(zx_import("../../../../modules/mesh/social-http.ts", "social"), options,
-              zx_props("kind", "friends"));
+  Value request = zx_call(zx_import("ziran/mesh/social-http", "social"), options,
+                          zx_props("kind", "friends"));
   Value result = zx_method(request, "poll");
   if (!zx_equal(zx_get(result, "state"), "error")) {
     zxv_print(zx("FAIL mesh/social-http: assertion"));

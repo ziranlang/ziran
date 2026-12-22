@@ -8,172 +8,161 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/authorization.ts",
-                                  "ownerAuthorizationRoute"),
-                        "/api/v1/authorization/requests"),
-                zx_bool(1))) {
-    zxv_print(zx("FAIL mesh/authorization: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/authorization.ts",
-                                  "ownerAuthorizationRoute"),
-                        "/api/v1/authorization/cancel"),
-                zx_bool(1))) {
-    zxv_print(zx("FAIL mesh/authorization: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/authorization.ts",
-                                  "ownerAuthorizationRoute"),
-                        "/api/v1/authorization/revoke"),
-                zx_bool(1))) {
-    zxv_print(zx("FAIL mesh/authorization: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/authorization.ts",
-                                  "ownerAuthorizationRoute"),
-                        "/api/v1/telegram/account/bind"),
-                zx_bool(1))) {
-    zxv_print(zx("FAIL mesh/authorization: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/authorization.ts",
-                                  "ownerAuthorizationRoute"),
-                        "/api/v1/tokens/purchases/provider-1/intents"),
-                zx_bool(1))) {
-    zxv_print(zx("FAIL mesh/authorization: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/authorization.ts",
-                                  "ownerAuthorizationRoute"),
-                        "/api/v1/tokens/purchases/a/intents"),
-                zx_bool(1))) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/mesh/authorization", "ownerAuthorizationRoute"),
+                  "/api/v1/authorization/requests"),
+          zx_bool(1))) {
     zxv_print(zx("FAIL mesh/authorization: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/mesh/authorization.ts",
-                            "ownerAuthorizationRoute"),
+          zx_call(zx_import("ziran/mesh/authorization", "ownerAuthorizationRoute"),
+                  "/api/v1/authorization/cancel"),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL mesh/authorization: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/mesh/authorization", "ownerAuthorizationRoute"),
+                  "/api/v1/authorization/revoke"),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL mesh/authorization: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/mesh/authorization", "ownerAuthorizationRoute"),
+                  "/api/v1/telegram/account/bind"),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL mesh/authorization: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/mesh/authorization", "ownerAuthorizationRoute"),
+                  "/api/v1/tokens/purchases/provider-1/intents"),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL mesh/authorization: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/mesh/authorization", "ownerAuthorizationRoute"),
+                  "/api/v1/tokens/purchases/a/intents"),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL mesh/authorization: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/mesh/authorization", "ownerAuthorizationRoute"),
                   "/api/v1/tokens/purchases/abcdefghijklmnopqrstuvwxyz012345/intents"),
           zx_bool(1))) {
     zxv_print(zx("FAIL mesh/authorization: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/mesh/authorization.ts",
-                            "ownerAuthorizationRoute"),
+          zx_call(zx_import("ziran/mesh/authorization", "ownerAuthorizationRoute"),
                   "/api/v1/tokens/purchases/abcdefghijklmnopqrstuvwxyz0123456/intents"),
           zx_bool(0))) {
     zxv_print(zx("FAIL mesh/authorization: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/authorization.ts",
-                                  "ownerAuthorizationRoute"),
-                        "/api/v1/tokens/purchases//intents"),
-                zx_bool(0))) {
-    zxv_print(zx("FAIL mesh/authorization: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/authorization.ts",
-                                  "ownerAuthorizationRoute"),
-                        "/api/v1/tokens/purchases/Provider/intents"),
-                zx_bool(0))) {
-    zxv_print(zx("FAIL mesh/authorization: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/authorization.ts",
-                                  "ownerAuthorizationRoute"),
-                        "/api/v1/tokens/purchases/a_b/intents"),
-                zx_bool(0))) {
-    zxv_print(zx("FAIL mesh/authorization: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/authorization.ts",
-                                  "ownerAuthorizationRoute"),
-                        "/api/v1/tokens/purchases/%61/intents"),
-                zx_bool(0))) {
-    zxv_print(zx("FAIL mesh/authorization: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/authorization.ts",
-                                  "ownerAuthorizationRoute"),
-                        "/api/v1/tokens/purchases/a/intents?x=1"),
-                zx_bool(0))) {
-    zxv_print(zx("FAIL mesh/authorization: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/authorization.ts",
-                                  "ownerAuthorizationRoute"),
-                        "/api/v1/tokens/purchases/a/intents/"),
-                zx_bool(0))) {
-    zxv_print(zx("FAIL mesh/authorization: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/authorization.ts",
-                                  "ownerAuthorizationRoute"),
-                        "/api/v1/tokens/purchases/../intents"),
-                zx_bool(0))) {
-    zxv_print(zx("FAIL mesh/authorization: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/authorization.ts",
-                                  "ownerAuthorizationRoute"),
-                        "/api/v1/tokens/purchases/a/orders"),
-                zx_bool(0))) {
-    zxv_print(zx("FAIL mesh/authorization: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/authorization.ts",
-                                  "ownerAuthorizationRoute"),
-                        "https://example.org/api/v1/tokens/purchases/a/intents"),
-                zx_bool(0))) {
-    zxv_print(zx("FAIL mesh/authorization: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/authorization.ts",
-                                  "ownerAuthorizationRoute"),
-                        "/api/v1/tokens/purchases/é/intents"),
-                zx_bool(0))) {
-    zxv_print(zx("FAIL mesh/authorization: assertion"));
-    return 1;
-  };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/mesh/authorization.ts", "identifier"),
-                  "sdk.notes", 1, 64),
-          zx_bool(1))) {
-    zxv_print(zx("FAIL mesh/authorization: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/mesh/authorization.ts", "identifier"),
-                  "bad space", 1, 64),
+          zx_call(zx_import("ziran/mesh/authorization", "ownerAuthorizationRoute"),
+                  "/api/v1/tokens/purchases//intents"),
           zx_bool(0))) {
     zxv_print(zx("FAIL mesh/authorization: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/mesh/authorization.ts", "lowerHex"),
-                  "a0ff", 4),
-          zx_bool(1))) {
-    zxv_print(zx("FAIL mesh/authorization: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/mesh/authorization.ts", "lowerHex"),
-                  "A0FF", 4),
+          zx_call(zx_import("ziran/mesh/authorization", "ownerAuthorizationRoute"),
+                  "/api/v1/tokens/purchases/Provider/intents"),
           zx_bool(0))) {
     zxv_print(zx("FAIL mesh/authorization: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/mesh/authorization.ts", "wholeJson"),
-                  "{}"),
-          zx_bool(1))) {
+          zx_call(zx_import("ziran/mesh/authorization", "ownerAuthorizationRoute"),
+                  "/api/v1/tokens/purchases/a_b/intents"),
+          zx_bool(0))) {
     zxv_print(zx("FAIL mesh/authorization: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/mesh/authorization.ts", "wholeJson"),
-                  "{} trailing"),
+          zx_call(zx_import("ziran/mesh/authorization", "ownerAuthorizationRoute"),
+                  "/api/v1/tokens/purchases/%61/intents"),
+          zx_bool(0))) {
+    zxv_print(zx("FAIL mesh/authorization: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/mesh/authorization", "ownerAuthorizationRoute"),
+                  "/api/v1/tokens/purchases/a/intents?x=1"),
+          zx_bool(0))) {
+    zxv_print(zx("FAIL mesh/authorization: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/mesh/authorization", "ownerAuthorizationRoute"),
+                  "/api/v1/tokens/purchases/a/intents/"),
+          zx_bool(0))) {
+    zxv_print(zx("FAIL mesh/authorization: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/mesh/authorization", "ownerAuthorizationRoute"),
+                  "/api/v1/tokens/purchases/../intents"),
+          zx_bool(0))) {
+    zxv_print(zx("FAIL mesh/authorization: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/mesh/authorization", "ownerAuthorizationRoute"),
+                  "/api/v1/tokens/purchases/a/orders"),
+          zx_bool(0))) {
+    zxv_print(zx("FAIL mesh/authorization: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/mesh/authorization", "ownerAuthorizationRoute"),
+                  "https://example.org/api/v1/tokens/purchases/a/intents"),
+          zx_bool(0))) {
+    zxv_print(zx("FAIL mesh/authorization: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/mesh/authorization", "ownerAuthorizationRoute"),
+                  "/api/v1/tokens/purchases/é/intents"),
+          zx_bool(0))) {
+    zxv_print(zx("FAIL mesh/authorization: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/mesh/authorization", "identifier"),
+                        "sdk.notes", 1, 64),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL mesh/authorization: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/mesh/authorization", "identifier"),
+                        "bad space", 1, 64),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL mesh/authorization: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/mesh/authorization", "lowerHex"), "a0ff", 4),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL mesh/authorization: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/mesh/authorization", "lowerHex"), "A0FF", 4),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL mesh/authorization: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/mesh/authorization", "wholeJson"), "{}"),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL mesh/authorization: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/mesh/authorization", "wholeJson"), "{} trailing"),
           zx_bool(0))) {
     zxv_print(zx("FAIL mesh/authorization: assertion"));
     return 1;

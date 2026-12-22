@@ -9,7 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/crypto/openssl.ts", "openSslDecrypt"),
+          zx_call(zx_import("ziran/crypto/openssl", "openSslDecrypt"),
                   "U2FsdGVkX18AAQIDBAUGB9FivIU3+mkkMeyRSxHJPAYGIiUglLHmoJFWlxApaHw5",
                   "example", 10),
           "SDK crypto example")) {
@@ -17,8 +17,7 @@ int main(void) {
     return 1;
   };
   if (!zx_equal(
-          zx_bool(zx_equal(zx_call(zx_import("../../../../modules/crypto/openssl.ts",
-                                             "openSslDecrypt"),
+          zx_bool(zx_equal(zx_call(zx_import("ziran/crypto/openssl", "openSslDecrypt"),
                                    "invalid", "example", 10),
                            zxv_undefined())),
           zx_bool(1))) {

@@ -8,15 +8,14 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value generated =
-      zx_call(zx_import("../../../../modules/ed25519/keys.ts", "generate"));
+  Value generated = zx_call(zx_import("ziran/ed25519/keys", "generate"));
   if (!zx_equal(zx_get(generated, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL ed25519/keys: assertion"));
     return 1;
   };
   Value keys = zx_get(generated, "keys");
-  Value derived = zx_call(zx_import("../../../../modules/ed25519/keys.ts", "publicKey"),
-                          zx_get(keys, "privateKey"));
+  Value derived =
+      zx_call(zx_import("ziran/ed25519/keys", "publicKey"), zx_get(keys, "privateKey"));
   if (!zx_equal(zx_get(derived, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL ed25519/keys: assertion"));
     return 1;
@@ -27,43 +26,38 @@ int main(void) {
     zxv_print(zx("FAIL ed25519/keys: assertion"));
     return 1;
   };
-  Value signature_result =
-      zx_call(zx_import("../../../../modules/ed25519/keys.ts", "sign"),
-              zx_get(keys, "privateKey"), "SDK example");
+  Value signature_result = zx_call(zx_import("ziran/ed25519/keys", "sign"),
+                                   zx_get(keys, "privateKey"), "SDK example");
   if (!zx_equal(zx_get(signature_result, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL ed25519/keys: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/ed25519/keys.ts", "verify"),
-                         zx_get(derived, "publicKey"), "SDK example",
-                         zx_get(signature_result, "signature")),
-                 "valid"),
-          zx_bool(1))) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/ed25519/keys", "verify"),
+                               zx_get(derived, "publicKey"), "SDK example",
+                               zx_get(signature_result, "signature")),
+                       "valid"),
+                zx_bool(1))) {
     zxv_print(zx("FAIL ed25519/keys: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/ed25519/keys.ts", "verify"),
-                         zx_get(keys, "publicKey"), "altered",
-                         zx_get(signature_result, "signature")),
-                 "valid"),
-          zx_bool(0))) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/ed25519/keys", "verify"),
+                               zx_get(keys, "publicKey"), "altered",
+                               zx_get(signature_result, "signature")),
+                       "valid"),
+                zx_bool(0))) {
     zxv_print(zx("FAIL ed25519/keys: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/ed25519/keys.ts", "publicKey"),
-                         "invalid"),
-                 "ok"),
-          zx_bool(0))) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/ed25519/keys", "publicKey"), "invalid"),
+                       "ok"),
+                zx_bool(0))) {
     zxv_print(zx("FAIL ed25519/keys: assertion"));
     return 1;
   };
   if (!zx_equal(
           zx_get(
               zx_call(
-                  zx_import("../../../../modules/ed25519/keys.ts", "publicKey"),
+                  zx_import("ziran/ed25519/keys", "publicKey"),
                   "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"),
               "publicKey"),
           "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a")) {
@@ -72,7 +66,7 @@ int main(void) {
   };
   if (!zx_equal(
           zx_get(zx_call(
-                     zx_import("../../../../modules/ed25519/keys.ts", "sign"),
+                     zx_import("ziran/ed25519/keys", "sign"),
                      "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
                      ""),
                  "signature"),

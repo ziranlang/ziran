@@ -8,9 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value counter =
-      zx_call(zx_import("../../../../modules/counter/counter.tsx", "Counter"),
-              zx_props("id", "sdk-count", "label", "Copies", "start", 3));
+  Value counter = zx_call(zx_import("ziran/counter/counter", "Counter"),
+                          zx_props("id", "sdk-count", "label", "Copies", "start", 3));
   if (!zx_equal(zx_get(counter, "tag"), "button")) {
     zxv_print(zx("FAIL counter/counter: assertion"));
     return 1;
@@ -38,7 +37,7 @@ int main(void) {
     return 1;
   };
   Value restored =
-      zx_call(zx_import("../../../../modules/counter/counter.tsx", "Counter"),
+      zx_call(zx_import("ziran/counter/counter", "Counter"),
               zx_props("id", "sdk-count", "label", "Restored", "start", 99));
   if (!zx_equal(zx_call(zx_get(zx_get(restored, "children"), 2)), 12)) {
     zxv_print(zx("FAIL counter/counter: assertion"));

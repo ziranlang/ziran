@@ -8,20 +8,16 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value blob = zx_call(zx_import("../../../../modules/python-struct/struct.c", "pack"),
-                       ">HI", 7, 1024);
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/python-struct/struct.c",
-                                         "unpack"),
-                               ">HI", blob),
+  Value blob = zx_call(zx_import("ziran/python-struct/struct", "pack"), ">HI", 7, 1024);
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/python-struct/struct", "unpack"), ">HI",
+                               blob),
                        1),
                 1024)) {
     zxv_print(zx("FAIL struct: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python-struct/struct.c", "calcsize"),
-                  ">HI"),
-          6)) {
+  if (!zx_equal(zx_call(zx_import("ziran/python-struct/struct", "calcsize"), ">HI"),
+                6)) {
     zxv_print(zx("FAIL struct: assertion"));
     return 1;
   };

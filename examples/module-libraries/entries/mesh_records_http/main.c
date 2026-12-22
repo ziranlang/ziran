@@ -9,8 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value options = zx_call(zx_import("../../mesh-inputs.ts", "options"));
-  Value request = zx_call(
-      zx_import("../../../../modules/mesh/records-http.ts", "records"), options);
+  Value request = zx_call(zx_import("ziran/mesh/records-http", "records"), options);
   Value result = zx_method(request, "poll");
   if (!zx_equal(zx_get(result, "state"), "error")) {
     zxv_print(zx("FAIL mesh/records-http: assertion"));

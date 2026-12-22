@@ -10,12 +10,10 @@ static void zx_module_init(void) {
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
   zxv_export("_record",
              zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_bookletPartIndices =
-      zx_import("../../../../modules/print/booklet.ts", "bookletPartIndices");
+  Value v_bookletPartIndices = zx_import("ziran/print/booklet", "bookletPartIndices");
   zx_set(api, "bookletPartIndices", v_bookletPartIndices);
   zxv_export("bookletPartIndices", v_bookletPartIndices);
-  Value v_bookletSides =
-      zx_import("../../../../modules/print/booklet.ts", "bookletSides");
+  Value v_bookletSides = zx_import("ziran/print/booklet", "bookletSides");
   zx_set(api, "bookletSides", v_bookletSides);
   zxv_export("bookletSides", v_bookletSides);
   zxv_export("Library", api);

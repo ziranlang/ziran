@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value value = zx_call(zx_import("../../../../modules/json/patch.ts", "mergePatch"),
+  Value value = zx_call(zx_import("ziran/json/patch", "mergePatch"),
                         zx_props("nested", zx_props("a", 1), "old", 9),
                         zx_props("nested", zx_props("b", 2), "old", zx_null()));
   if (!zx_equal(zx_get(zx_get(value, "nested"), "a"), 1)) {

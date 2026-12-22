@@ -7,8 +7,10 @@ public class Main {
         var p = Library.ArgumentParser("demo");
         p.add_argument("target");
         if (!(Values.equal(p.parse_args(Values.array("build")).target, "build"))) {
-            throw new RuntimeException("p.parse_args([\"build\"]).target");
+            throw new RuntimeException(("p.parse_args([\"build\"]).targ"
+                + "et"));
         };
-        System.out.println("PASS argparse -> modules/python-argparse/argparse.c");
+        System.out.println(("PASS argparse -> modules/pytho"
+            + "n-argparse/argparse.c"));
     }
 }

@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value term = zx_call(zx_import("../../../../modules/terminal/xterm.c", "create"),
+  Value term = zx_call(zx_import("ziran/terminal/xterm", "create"),
                        zx_props("cols", 20, "rows", 3));
   zx_method(term, "write", "ZX terminal");
   if (!zx_equal(
@@ -19,8 +19,7 @@ int main(void) {
     return 1;
   };
   if (!zx_equal(
-          zx_method(zx_import("../../../../modules/terminal/xterm.c", "unicode15"),
-                    "wcwidth", 30028),
+          zx_method(zx_import("ziran/terminal/xterm", "unicode15"), "wcwidth", 30028),
           2)) {
     zxv_print(zx("FAIL terminal/xterm: assertion"));
     return 1;

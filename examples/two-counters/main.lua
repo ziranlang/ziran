@@ -1,5 +1,5 @@
 --!view
-local react = require("../../modules/react")
+local react = require("ziran/react")
 local function element(tag, props, ...)
   return react.createElement(tag, table.torecord(props), table.array(...))
 end
@@ -12,7 +12,7 @@ local function counter(start)
 end
 
 local function counters()
-  return element("main", { padding = 16 }, element("h1", {}, "Counters"), counter(0), counter(10))
+  return element("main", { padding = 16, color = "#fff" }, element("h1", {}, "Counters"), counter(0), counter(10))
 end
 
-return element("window", { title = "Counters", w = 400, h = 240 }, react.createRoot(counters))
+return element("window", { title = "Counters", w = 400, h = 240, bg = "#101010" }, react.createRoot(counters))

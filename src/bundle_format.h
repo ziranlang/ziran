@@ -19,6 +19,8 @@ static inline unsigned long style_background_color(unsigned long rgb, unsigned a
   return (rgb & 0xffffffUL) | (alpha == 255 ? 0 : (unsigned long)(alpha + 1) << 24);
 }
 
+enum { COLOR_SCHEME_LIGHT, COLOR_SCHEME_DARK };
+
 enum { STYLE_NATIVE_NONE, STYLE_NATIVE_AUTO, STYLE_NATIVE_PRIMARY, STYLE_NATIVE_FLAT };
 
 #define BUNDLE_MAX_FONTSTACKS 64
@@ -320,6 +322,7 @@ typedef struct {
   unsigned long fill;
   unsigned char fill_set;
   unsigned char box_sizing;
+  unsigned char color_scheme;
 } Style;
 
 enum {

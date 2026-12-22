@@ -13,7 +13,7 @@ static Value wait_write(Value write) {
         zx_truth(zx_method(write, "conflict"))) {
       return zx_bool(1);
     }
-    zx_call(zx_import("../../../../modules/process/process.ts", "sleep"), zx(10));
+    zx_call(zx_import("ziran/process/process", "sleep"), zx(10));
   }
   return zx_bool(0);
 }
@@ -32,8 +32,7 @@ int main(void) {
     return 1;
   };
   Value identity =
-      zx_call(zx_import("../../../../modules/mesh/client-id.ts", "clientIdentity"),
-              store, source);
+      zx_call(zx_import("ziran/mesh/client-id", "clientIdentity"), store, source);
   Value loaded = zx_method(identity, "poll");
   if (!zx_equal(zx_get(loaded, "state"), "ready")) {
     zxv_print(zx("FAIL mesh/client-id: assertion"));

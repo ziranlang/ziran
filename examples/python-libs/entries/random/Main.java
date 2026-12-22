@@ -14,6 +14,7 @@ public class Main {
         if (!(Values.equal(r.choice(Values.array("only")), "only"))) {
             throw new RuntimeException("r.choice([\"only\"])");
         };
-        System.out.println("PASS random -> modules/python-random/random.c");
+        System.out.println(("PASS random -> modules/python-"
+            + "random/random.c"));
     }
 }

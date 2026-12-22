@@ -7,9 +7,10 @@ public class Main {
         if (!(Values.equal(
                 Values.get(Library.formatter_field_name_split("user.name"), 0),
                 "user"))) {
-            throw new RuntimeException(
-                "Library.formatter_field_name_split(\"user.name\")[0]");
+            throw new RuntimeException(("Library.formatter_field_name_split("
+                + "\"user.name\")[0]"));
         };
-        System.out.println("PASS _string -> modules/python-string/formatter.c");
+        System.out.println(("PASS _string -> modules/python"
+            + "-string/formatter.c"));
     }
 }

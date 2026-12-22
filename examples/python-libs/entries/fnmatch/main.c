@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/python-pathlib/fnmatch.c",
-                                         "filter"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/python-pathlib/fnmatch", "filter"),
                                zx_list("log.txt", "image.png"), "*.txt"),
                        0),
                 "log.txt")) {

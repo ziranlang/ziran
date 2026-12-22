@@ -53,7 +53,7 @@ static Value _callback_5(Value context, Value arguments) {
 
 int main(void) {
   Value d = zx_call(
-      zx_import("../../../../modules/python/dictionary.c", "create"),
+      zx_import("ziran/python/dictionary", "create"),
       zxv_bind(_callback_0, zx_object()), zxv_bind(_callback_1, zx_object()), zx_null(),
       zxv_bind(_callback_2, zx_object()), zxv_bind(_callback_3, zx_object()), zx_null(),
       zxv_bind(_callback_4, zx_object()), zxv_bind(_callback_5, zx_object()));
@@ -87,11 +87,10 @@ int main(void) {
     zxv_print(zx("FAIL builtins.dictionary: assertion"));
     return 1;
   };
-  Value mapping =
-      zx_call(zx_import("../../../../modules/python/dictionary.c", "mapping"), d);
+  Value mapping = zx_call(zx_import("ziran/python/dictionary", "mapping"), d);
   Value alias = zx_call(
-      zx_import("../../../../modules/python/dictionary.c", "adopt"),
-      zx_call(zx_import("../../../../modules/python/dictionary.c", "create"),
+      zx_import("ziran/python/dictionary", "adopt"),
+      zx_call(zx_import("ziran/python/dictionary", "create"),
               zxv_bind(_callback_0, zx_object()), zxv_bind(_callback_1, zx_object()),
               zx_null(), zxv_bind(_callback_2, zx_object()),
               zxv_bind(_callback_3, zx_object()), zx_null(),

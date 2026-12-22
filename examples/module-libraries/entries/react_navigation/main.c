@@ -8,8 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value stack = zx_call(zx_import("../../../../modules/react/navigation.c",
-                                  "createNativeStackNavigator"));
+  Value stack =
+      zx_call(zx_import("ziran/react/navigation", "createNativeStackNavigator"));
   Value home = zx_call(
       zx_import("../../react-inputs.ts", "bind"), zx_get(stack, "Screen"),
       zx_props(
@@ -25,11 +25,11 @@ int main(void) {
               zx_props("initialRouteName", "Home", "children", zx_list(home, details)));
   Value reference = zx_props("current", zx_null());
   Value changed = zx_call(zx_import("../../state.c", "cell"), zx_null());
-  Value root = zx_call(
-      zx_import("../../react-inputs.ts", "mount"),
-      zx_import("../../../../modules/react/navigation.c", "NavigationContainer"),
-      zx_props("ref", reference, "onStateChange", zx_get(changed, "write"), "children",
-               zx_list(navigator)));
+  Value root =
+      zx_call(zx_import("../../react-inputs.ts", "mount"),
+              zx_import("ziran/react/navigation", "NavigationContainer"),
+              zx_props("ref", reference, "onStateChange", zx_get(changed, "write"),
+                       "children", zx_list(navigator)));
   zx_method(root, "render");
   Value nav = zx_get(reference, "current");
   if (!zx_equal(zx_method(nav, "isReady"), zx_bool(1))) {

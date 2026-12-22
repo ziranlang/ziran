@@ -13,15 +13,14 @@ static Value wait_write(Value write) {
         zx_truth(zx_method(write, "conflict"))) {
       return zx_bool(1);
     }
-    zx_call(zx_import("../../../../modules/process/process.ts", "sleep"), zx(10));
+    zx_call(zx_import("ziran/process/process", "sleep"), zx(10));
   }
   return zx_bool(0);
 }
 
 int main(void) {
   Value documents =
-      zx_call(zx_import("../../../../modules/storage/documents.ts", "documents"),
-              "sdk-services");
+      zx_call(zx_import("ziran/storage/documents", "documents"), "sdk-services");
   if (!zx_equal(zx_method(documents, "ready"), zx_bool(1))) {
     zxv_print(zx("FAIL storage/documents: assertion"));
     return 1;

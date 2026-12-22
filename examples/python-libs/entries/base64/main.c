@@ -9,13 +9,10 @@ static Value add(double a, double b) {
 
 int main(void) {
   if (!zx_equal(
-          zx_get(
-              zx_call(zx_import("../../../../modules/python-binascii/base64.c",
-                                "b64decode"),
-                      zx_call(zx_import("../../../../modules/python-binascii/base64.c",
-                                        "b64encode"),
-                              zxv_new_bytes(zx_list(90, 88)))),
-              1),
+          zx_get(zx_call(zx_import("ziran/python-binascii/base64", "b64decode"),
+                         zx_call(zx_import("ziran/python-binascii/base64", "b64encode"),
+                                 zxv_new_bytes(zx_list(90, 88)))),
+                 1),
           88)) {
     zxv_print(zx("FAIL base64: assertion"));
     return 1;

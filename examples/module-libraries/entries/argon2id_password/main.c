@@ -23,7 +23,7 @@ static void then_equal(Value promise, Value expected, Value label) {
 
 int main(void) {
 
-  then_equal(zx_call(zx_import("../../../../modules/argon2id/password.c", "verify"),
+  then_equal(zx_call(zx_import("ziran/argon2id/password", "verify"),
                      zx_list(112, 117, 98, 108, 105, 99, 32, 102, 105, 120, 116, 117,
                              114, 101, 32, 240, 159, 152, 128),
                      "$argon2id$v=19$m=64,t=2,p=1$AAECAwQFBgcICQoLDA0ODw$"

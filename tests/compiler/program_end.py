@@ -21,6 +21,7 @@ CASES = {
     'exit.ts': ('start', 7),
     'exit_code.ts': ('late', 4),
     'coroutine.lua': ('one', 1),
+    'awaited.py': ('start 3 caught bad after', 0),
     'rejected.py': ('start', 1),
     'finished.py': ('[1, 2]', 0),
 }

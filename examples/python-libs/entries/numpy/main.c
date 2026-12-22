@@ -10,17 +10,13 @@ static Value add(double a, double b) {
 int main(void) {
   if (!zx_equal(
           zx_get(
-              zx_get(
-                  zx_method(
-                      zx_call(zx_import("../../../../modules/numpy/numpy.c", "matmul"),
-                              zx_call(zx_import("../../../../modules/numpy/numpy.c",
-                                                "array"),
-                                      zx_list(zx_list(1, 2), zx_list(3, 4))),
-                              zx_call(zx_import("../../../../modules/numpy/numpy.c",
-                                                "array"),
-                                      zx_list(zx_list(2, 0), zx_list(1, 2)))),
-                      "tolist"),
-                  1),
+              zx_get(zx_method(zx_call(zx_import("ziran/numpy/numpy", "matmul"),
+                                       zx_call(zx_import("ziran/numpy/numpy", "array"),
+                                               zx_list(zx_list(1, 2), zx_list(3, 4))),
+                                       zx_call(zx_import("ziran/numpy/numpy", "array"),
+                                               zx_list(zx_list(2, 0), zx_list(1, 2)))),
+                               "tolist"),
+                     1),
               0),
           10)) {
     zxv_print(zx("FAIL numpy: assertion"));

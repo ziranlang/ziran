@@ -10,7 +10,7 @@ static Value add(double a, double b) {
 int main(void) {
   Value width = zx_call(zx_import("../../state.c", "cell"), 360);
   Value chart = zx_call(
-      zx_import("../../../../modules/charts/bars.tsx", "BarChart"),
+      zx_import("ziran/charts/bars", "BarChart"),
       zx_props(
           "id", "bars", "label",
           zx_get(zx_call(zx_import("../../state.c", "cell"), "Week"), "read"), "width",

@@ -1,5 +1,5 @@
 import { signal } from "ziran";
-import { Canvas, DoubleSide } from "../../modules/three/fiber";
+import { Canvas, DoubleSide } from "ziran/three/fiber";
 import icon from "../counter/icon.png";
 
 const time = signal<number>(0);
@@ -58,7 +58,7 @@ function Scene() {
 
 export function Screen() {
   return (
-    <main>
+    <main color="#fff">
       <Scene />
       <p>clicks: {clicks.value}</p>
     </main>

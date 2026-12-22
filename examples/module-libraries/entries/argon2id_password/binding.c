@@ -12,7 +12,7 @@ static void zx_module_init(void) {
              zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
   zx_set(api, "_subscribe", zx_import("../../async-values.c", "subscribe"));
   zxv_export("_subscribe", zx_get(api, "_subscribe"));
-  Value v_verify = zx_import("../../../../modules/argon2id/password.c", "verify");
+  Value v_verify = zx_import("ziran/argon2id/password", "verify");
   zx_set(api, "verify", v_verify);
   zxv_export("verify", v_verify);
   zxv_export("Library", api);

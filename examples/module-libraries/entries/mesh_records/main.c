@@ -11,8 +11,7 @@ int main(void) {
   Value options = zx_call(zx_import("../../mesh-inputs.ts", "options"));
   Value transport = zx_call(zx_import("../../mesh-inputs.ts", "transport"));
   Value request =
-      zx_call(zx_import("../../../../modules/mesh/records.ts", "startRecords"), options,
-              transport);
+      zx_call(zx_import("ziran/mesh/records", "startRecords"), options, transport);
   Value result = zx_method(request, "poll");
   if (!zx_equal(zx_get(result, "state"), "error")) {
     zxv_print(zx("FAIL mesh/records: assertion"));

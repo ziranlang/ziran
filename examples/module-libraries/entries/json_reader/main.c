@@ -8,6 +8,7 @@ static Value add(double a, double b) {
 }
 
 static Value _callback_0(Value context, Value arguments) {
+  (void)context;
   (void)arguments;
   Value text = zx_get(arguments, 0);
   Value integer = zx_get(arguments, 1);
@@ -15,18 +16,21 @@ static Value _callback_0(Value context, Value arguments) {
 }
 
 static Value _callback_1(Value context, Value arguments) {
+  (void)context;
   (void)arguments;
   Value members = zx_get(arguments, 0);
   return members;
 }
 
 static Value _callback_2(Value context, Value arguments) {
+  (void)context;
   (void)arguments;
   Value text = zx_get(arguments, 0);
   return zx_list(text);
 }
 
 static Value _callback_3(Value context, Value arguments) {
+  (void)context;
   (void)arguments;
   Value events = zx_get(context, "events");
   Value text = zx_get(arguments, 0);
@@ -35,6 +39,7 @@ static Value _callback_3(Value context, Value arguments) {
 }
 
 static Value _callback_4(Value context, Value arguments) {
+  (void)context;
   (void)arguments;
   Value objects = zx_get(context, "objects");
   Value members = zx_get(arguments, 0);
@@ -42,6 +47,7 @@ static Value _callback_4(Value context, Value arguments) {
 }
 
 static Value _callback_5(Value context, Value arguments) {
+  (void)context;
   (void)arguments;
   Value text = zx_get(arguments, 0);
   Value integer = zx_get(arguments, 1);
@@ -49,13 +55,15 @@ static Value _callback_5(Value context, Value arguments) {
 }
 
 static Value _callback_6(Value context, Value arguments) {
+  (void)context;
   (void)arguments;
   Value fail_number = zx_get(context, "fail_number");
-  return zx_call(zx_import("../../../../modules/json/reader.c", "read"), "42.",
+  return zx_call(zx_import("ziran/json/reader", "read"), "42.",
                  zx_props("onNumber", fail_number));
 }
 
 static Value _callback_7(Value context, Value arguments) {
+  (void)context;
   (void)arguments;
   Value members = zx_get(arguments, 0);
   return zx_call(zx_import("../../callbacks.c", "raiseValue"),
@@ -63,27 +71,30 @@ static Value _callback_7(Value context, Value arguments) {
 }
 
 static Value _callback_8(Value context, Value arguments) {
+  (void)context;
   (void)arguments;
   Value fail_object = zx_get(context, "fail_object");
-  return zx_call(zx_import("../../../../modules/json/reader.c", "read"), "{\"key\":1}x",
+  return zx_call(zx_import("ziran/json/reader", "read"), "{\"key\":1}x",
                  zx_props("onObject", fail_object));
 }
 
 static Value _callback_9(Value context, Value arguments) {
+  (void)context;
   (void)arguments;
   Value text = zx_get(arguments, 0);
   return zx_call(zx_import("../../callbacks.c", "raiseValue"), text);
 }
 
 static Value _callback_10(Value context, Value arguments) {
+  (void)context;
   (void)arguments;
   Value fail_literal = zx_get(context, "fail_literal");
-  return zx_call(zx_import("../../../../modules/json/reader.c", "read"), "NaN!",
+  return zx_call(zx_import("ziran/json/reader", "read"), "NaN!",
                  zx_props("literals", zx_list("NaN"), "onLiteral", fail_literal));
 }
 
 int main(void) {
-  Value parsed = zx_call(zx_import("../../../../modules/json/reader.c", "read"),
+  Value parsed = zx_call(zx_import("ziran/json/reader", "read"),
                          "{\"a\":[true,false,null,\"café😀\"],\"a\":[42]}");
   if (!zx_equal(zx_get(parsed, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL json/reader: assertion"));
@@ -93,14 +104,13 @@ int main(void) {
     zxv_print(zx("FAIL json/reader: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/reader.c", "read"),
-                               "\"café😀\""),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/json/reader", "read"), "\"café😀\""),
                        "value"),
                 "café😀")) {
     zxv_print(zx("FAIL json/reader: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/reader.c", "read"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/json/reader", "read"),
                                "\"\\u00e9\\ud83d\\ude00\""),
                        "value"),
                 "é😀")) {
@@ -109,29 +119,24 @@ int main(void) {
   };
   if (!zx_equal(
           zx_call(zx_import("../../../python-libs/values.c", "get"),
-                  zx_get(zx_call(zx_import("../../../../modules/json/reader.c", "read"),
-                                 "\"\\uD800\""),
+                  zx_get(zx_call(zx_import("ziran/json/reader", "read"), "\"\\uD800\""),
                          "value"),
                   "length"),
           1)) {
     zxv_print(zx("FAIL json/reader: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/json/reader.c", "read"), "1e2"),
-                 "value"),
-          100)) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/json/reader", "read"), "1e2"), "value"),
+                100)) {
     zxv_print(zx("FAIL json/reader: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/json/reader.c", "read"), "-0"),
-                 "value"),
-          0)) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/json/reader", "read"), "-0"), "value"),
+                0)) {
     zxv_print(zx("FAIL json/reader: assertion"));
     return 1;
   };
-  Value raw = zx_call(zx_import("../../../../modules/json/reader.c", "read"),
+  Value raw = zx_call(zx_import("ziran/json/reader", "read"),
                       "[-0,123456789012345678901,1.25E+02]",
                       zx_props("onNumber", zxv_bind(_callback_0, zx_object())));
   if (!zx_equal(zx_get(zx_get(zx_get(raw, "value"), 0), 0), "-0")) {
@@ -154,7 +159,7 @@ int main(void) {
     zxv_print(zx("FAIL json/reader: assertion"));
     return 1;
   };
-  Value reserved = zx_call(zx_import("../../../../modules/json/reader.c", "read"),
+  Value reserved = zx_call(zx_import("ziran/json/reader", "read"),
                            "{\"__proto__\":1,\"__proto__\":{\"x\":2},\"constructor\":3,"
                            "\"$type\":\"payload\"}");
   if (!zx_equal(zx_get(zx_get(zx_get(reserved, "value"), "__proto__"), "x"), 2)) {
@@ -169,9 +174,9 @@ int main(void) {
     zxv_print(zx("FAIL json/reader: assertion"));
     return 1;
   };
-  Value pairs = zx_call(zx_import("../../../../modules/json/reader.c", "read"),
-                        "{\"x\":1,\"x\":2,\"😀\":{}}",
-                        zx_props("onObject", zxv_bind(_callback_1, zx_object())));
+  Value pairs =
+      zx_call(zx_import("ziran/json/reader", "read"), "{\"x\":1,\"x\":2,\"😀\":{}}",
+              zx_props("onObject", zxv_bind(_callback_1, zx_object())));
   if (!zx_equal(zx_get(zx_get(zx_get(pairs, "value"), 0), 0), "x")) {
     zxv_print(zx("FAIL json/reader: assertion"));
     return 1;
@@ -192,23 +197,20 @@ int main(void) {
     zxv_print(zx("FAIL json/reader: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/json/reader.c", "read"), "NaN"),
-                 "ok"),
-          zx_bool(0))) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/json/reader", "read"), "NaN"), "ok"),
+                zx_bool(0))) {
     zxv_print(zx("FAIL json/reader: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/reader.c", "read"),
-                               "NaN", zx_props("literals", zx_list("NaN"))),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/json/reader", "read"), "NaN",
+                               zx_props("literals", zx_list("NaN"))),
                        "value"),
                 "NaN")) {
     zxv_print(zx("FAIL json/reader: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_get(zx_call(zx_import("../../../../modules/json/reader.c", "read"),
-                                "-Infinity",
+          zx_get(zx_get(zx_call(zx_import("ziran/json/reader", "read"), "-Infinity",
                                 zx_props(
                                     "literals", zx_list("NaN", "Infinity", "-Infinity"),
                                     "onLiteral", zxv_bind(_callback_2, zx_object()))),
@@ -218,15 +220,15 @@ int main(void) {
     zxv_print(zx("FAIL json/reader: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/reader.c", "read"),
-                               "\"line\nfeed\""),
-                       "code"),
-                "control")) {
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/json/reader", "read"), "\"line\nfeed\""),
+                 "code"),
+          "control")) {
     zxv_print(zx("FAIL json/reader: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/reader.c", "read"),
-                               "\"line\nfeed\"", zx_props("allowControls", zx_bool(1))),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/json/reader", "read"), "\"line\nfeed\"",
+                               zx_props("allowControls", zx_bool(1))),
                        "value"),
                 "line\nfeed")) {
     zxv_print(zx("FAIL json/reader: assertion"));
@@ -234,7 +236,7 @@ int main(void) {
   };
   Value events = zx_call(zx_import("../../state.c", "cell"), "");
   Value invalid =
-      zx_call(zx_import("../../../../modules/json/reader.c", "read"), "12e+",
+      zx_call(zx_import("ziran/json/reader", "read"), "12e+",
               zx_props("onNumber", zxv_bind(_callback_3, zx_props("events", events))));
   if (!zx_equal(zx_get(invalid, "code"), "extra")) {
     zxv_print(zx("FAIL json/reader: assertion"));
@@ -250,7 +252,7 @@ int main(void) {
   };
   Value objects = zx_call(zx_import("../../state.c", "cell"), zxv_array());
   Value extra = zx_call(
-      zx_import("../../../../modules/json/reader.c", "read"), "{\"a\":{}}x",
+      zx_import("ziran/json/reader", "read"), "{\"a\":{}}x",
       zx_props("onObject", zxv_bind(_callback_4, zx_props("objects", objects))));
   if (!zx_equal(zx_get(extra, "code"), "extra")) {
     zxv_print(zx("FAIL json/reader: assertion"));
@@ -264,57 +266,48 @@ int main(void) {
     zxv_print(zx("FAIL json/reader: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/reader.c", "read"),
-                               "{\"😀\": 1,}"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/json/reader", "read"), "{\"😀\": 1,}"),
                        "offset"),
                 8)) {
     zxv_print(zx("FAIL json/reader: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/reader.c", "read"),
-                               "\"\\q\""),
-                       "code"),
-                "escape")) {
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/json/reader", "read"), "\"\\q\""), "code"),
+          "escape")) {
     zxv_print(zx("FAIL json/reader: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/reader.c", "read"),
-                               "\"\\u12\""),
-                       "code"),
-                "unicode-escape")) {
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/json/reader", "read"), "\"\\u12\""), "code"),
+          "unicode-escape")) {
     zxv_print(zx("FAIL json/reader: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/reader.c", "read"),
-                               "{\"x\" 1}"),
-                       "code"),
-                "colon")) {
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/json/reader", "read"), "{\"x\" 1}"), "code"),
+          "colon")) {
     zxv_print(zx("FAIL json/reader: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/reader.c", "read"),
-                               "{x:1}"),
-                       "code"),
-                "key")) {
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/json/reader", "read"), "{x:1}"), "code"),
+          "key")) {
     zxv_print(zx("FAIL json/reader: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/reader.c", "read"),
-                               "[1 2]"),
-                       "code"),
-                "comma")) {
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/json/reader", "read"), "[1 2]"), "code"),
+          "comma")) {
     zxv_print(zx("FAIL json/reader: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/reader.c", "read"),
-                               "[1,]"),
-                       "code"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/json/reader", "read"), "[1,]"), "code"),
                 "trailing-array-comma")) {
     zxv_print(zx("FAIL json/reader: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/reader.c", "read"),
-                               "\"unfinished"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/json/reader", "read"), "\"unfinished"),
                        "code"),
                 "string-end")) {
     zxv_print(zx("FAIL json/reader: assertion"));
@@ -358,7 +351,7 @@ int main(void) {
   };
   if (!zx_equal(
           zx_get(zx_call(
-                     zx_import("../../../../modules/json/reader.c", "read"),
+                     zx_import("ziran/json/reader", "read"),
                      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
                      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
                      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
@@ -382,7 +375,7 @@ int main(void) {
   };
   if (!zx_equal(
           zx_get(zx_call(
-                     zx_import("../../../../modules/json/reader.c", "read"),
+                     zx_import("ziran/json/reader", "read"),
                      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
                      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
                      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
@@ -406,7 +399,7 @@ int main(void) {
   };
   if (!zx_equal(
           zx_get(zx_call(
-                     zx_import("../../../../modules/json/reader.c", "read"),
+                     zx_import("ziran/json/reader", "read"),
                      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
                      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
                      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
@@ -430,7 +423,7 @@ int main(void) {
   };
   if (!zx_equal(
           zx_get(zx_call(
-                     zx_import("../../../../modules/json/reader.c", "read"),
+                     zx_import("ziran/json/reader", "read"),
                      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
                      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
                      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["

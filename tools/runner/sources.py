@@ -1,13 +1,22 @@
-"""Source-only provider sets for the two standalone desktop builds."""
+"""Source-only provider sets for the two standalone desktop builds.
+
+sources.py [--packages] TARGET MANIFEST... prints the C files, or the pkg-config
+packages that they need.
+"""
 import json
 from pathlib import Path
 import sys
 
 # make and sh read this list, also on Windows.
 sys.stdout.reconfigure(newline="\n")
-for manifest in map(Path, sys.argv[2:]):
+packages = sys.argv[1] == '--packages'
+name, *manifests = sys.argv[1 + packages:]
+for manifest in map(Path, manifests):
     descriptor = json.loads(manifest.read_text())
-    target = descriptor.get(sys.argv[1], {})
+    target = descriptor.get(name, {})
     for section in (descriptor, target, target.get('load', {})):
+        if packages:
+            print(*section.get('packages', []))
+            continue
         for source in section.get('sources', []):
             print((manifest.parent / source).as_posix())

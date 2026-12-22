@@ -8,17 +8,13 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/mesh/rewards.ts", "rewardNameValid"),
-                  "daily"),
-          zx_bool(1))) {
+  if (!zx_equal(zx_call(zx_import("ziran/mesh/rewards", "rewardNameValid"), "daily"),
+                zx_bool(1))) {
     zxv_print(zx("FAIL mesh/rewards: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/mesh/rewards.ts", "rewardNameValid"),
-                  "bad/name"),
-          zx_bool(0))) {
+  if (!zx_equal(zx_call(zx_import("ziran/mesh/rewards", "rewardNameValid"), "bad/name"),
+                zx_bool(0))) {
     zxv_print(zx("FAIL mesh/rewards: assertion"));
     return 1;
   };

@@ -6,7 +6,8 @@ public class Main {
     public static void main(String[] args) {
         var stream = Library.open("sdk-example.txt", "w+");
         if (!(Values.equal(stream.write("ZX shared file example\n"), 23))) {
-            throw new RuntimeException("stream.write(\"ZX shared file example\\n\")");
+            throw new RuntimeException(("stream.write(\"ZX shared file "
+                + "example\\n\")"));
         };
         if (!(Values.equal(stream.seek(0), 0))) {
             throw new RuntimeException("stream.seek(0)");
@@ -15,6 +16,7 @@ public class Main {
             throw new RuntimeException("stream.read()");
         };
         stream.close();
-        System.out.println("PASS builtins.io -> modules/python/builtin_io.c");
+        System.out.println(("PASS builtins.io -> modules/py"
+            + "thon/builtin_io.c"));
     }
 }

@@ -10,8 +10,7 @@ static Value add(double a, double b) {
 int main(void) {
   Value reflect = zx_call(zx_import("../../javascript-realm.ts", "reflectNamespace"));
   if (!zx_equal(
-          zx_bool(zx_equal(zx_call(zx_import("../../../../modules/javascript/reflect.c",
-                                             "getReflect")),
+          zx_bool(zx_equal(zx_call(zx_import("ziran/javascript/reflect", "getReflect")),
                            reflect)),
           zx_bool(1))) {
     zxv_print(zx("FAIL javascript/reflect: assertion"));

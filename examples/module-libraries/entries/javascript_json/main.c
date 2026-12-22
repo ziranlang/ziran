@@ -8,17 +8,15 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_bool(zx_equal(
-              zx_call(zx_import("../../../../modules/javascript/json.c", "getJSON")),
-              zx_call(zx_import("../../javascript-realm.ts", "jsonNamespace")))),
-          zx_bool(1))) {
+  if (!zx_equal(zx_bool(zx_equal(
+                    zx_call(zx_import("ziran/javascript/json", "getJSON")),
+                    zx_call(zx_import("../../javascript-realm.ts", "jsonNamespace")))),
+                zx_bool(1))) {
     zxv_print(zx("FAIL javascript/json: assertion"));
     return 1;
   };
   Value parsed =
-      zx_call(zx_import("../../../../modules/javascript/json.c", "parseSafe"),
-              "{\"answer\":43}");
+      zx_call(zx_import("ziran/javascript/json", "parseSafe"), "{\"answer\":43}");
   if (!zx_equal(zx_get(parsed, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL javascript/json: assertion"));
     return 1;
@@ -27,8 +25,7 @@ int main(void) {
     zxv_print(zx("FAIL javascript/json: assertion"));
     return 1;
   };
-  Value rejected =
-      zx_call(zx_import("../../../../modules/javascript/json.c", "parseSafe"), "{");
+  Value rejected = zx_call(zx_import("ziran/javascript/json", "parseSafe"), "{");
   if (!zx_equal(zx_get(rejected, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL javascript/json: assertion"));
     return 1;
@@ -37,10 +34,9 @@ int main(void) {
     zxv_print(zx("FAIL javascript/json: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/javascript/json.c", "stringifyValue"),
-                  zx_props("answer", 43)),
-          "{\"answer\":43}")) {
+  if (!zx_equal(zx_call(zx_import("ziran/javascript/json", "stringifyValue"),
+                        zx_props("answer", 43)),
+                "{\"answer\":43}")) {
     zxv_print(zx("FAIL javascript/json: assertion"));
     return 1;
   };

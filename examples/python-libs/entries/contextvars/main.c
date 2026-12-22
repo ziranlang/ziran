@@ -8,9 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value v = zx_call(
-      zx_import("../../../../modules/python-contextvars/contextvars.c", "ContextVar"),
-      "example");
+  Value v = zx_call(zx_import("ziran/python-contextvars/contextvars", "ContextVar"),
+                    "example");
   Value token = zx_method(v, "set", 42);
   if (!zx_equal(zx_method(v, "get"), 42)) {
     zxv_print(zx("FAIL contextvars: assertion"));

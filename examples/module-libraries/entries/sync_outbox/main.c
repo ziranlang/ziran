@@ -8,25 +8,24 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value box = zx_call(zx_import("../../../../modules/sync/outbox.ts", "emptyOutbox"));
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/sync/outbox.ts", "validOutbox"), box),
-          zx_bool(1))) {
+  Value box = zx_call(zx_import("ziran/sync/outbox", "emptyOutbox"));
+  if (!zx_equal(zx_call(zx_import("ziran/sync/outbox", "validOutbox"), box),
+                zx_bool(1))) {
     zxv_print(zx("FAIL sync/outbox: assertion"));
     return 1;
   };
   Value first = zx_call(
-      zx_import("../../../../modules/sync/outbox.ts", "enqueue"), box,
+      zx_import("ziran/sync/outbox", "enqueue"), box,
       zx_list(zx_props("collection", "notes", "id", "one", "document", "first")));
   if (!zx_equal(zx_get(zx_get(zx_get(first, "writes"), 0), "sequence"), 1)) {
     zxv_print(zx("FAIL sync/outbox: assertion"));
     return 1;
   };
   Value edited = zx_call(
-      zx_import("../../../../modules/sync/outbox.ts", "enqueue"), first,
+      zx_import("ziran/sync/outbox", "enqueue"), first,
       zx_list(zx_props("collection", "notes", "id", "one", "document", "edited")));
-  Value stale = zx_call(zx_import("../../../../modules/sync/outbox.ts", "acknowledge"),
-                        edited, zx_list(1));
+  Value stale =
+      zx_call(zx_import("ziran/sync/outbox", "acknowledge"), edited, zx_list(1));
   if (!zx_equal(zx_get(zx_get(zx_get(stale, "writes"), 0), "document"), "edited")) {
     zxv_print(zx("FAIL sync/outbox: assertion"));
     return 1;
@@ -35,15 +34,14 @@ int main(void) {
     zxv_print(zx("FAIL sync/outbox: assertion"));
     return 1;
   };
-  Value done = zx_call(zx_import("../../../../modules/sync/outbox.ts", "acknowledge"),
-                       stale, zx_list(2));
+  Value done =
+      zx_call(zx_import("ziran/sync/outbox", "acknowledge"), stale, zx_list(2));
   if (!zx_equal(zx_get(done, "next"), 3)) {
     zxv_print(zx("FAIL sync/outbox: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/sync/outbox.ts", "validOutbox"), done),
-          zx_bool(1))) {
+  if (!zx_equal(zx_call(zx_import("ziran/sync/outbox", "validOutbox"), done),
+                zx_bool(1))) {
     zxv_print(zx("FAIL sync/outbox: assertion"));
     return 1;
   };

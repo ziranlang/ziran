@@ -11,7 +11,7 @@ int main(void) {
   Value width = zx_call(zx_import("../../state.c", "cell"), 360);
   Value selection = zx_call(zx_import("../../state.c", "cell"), 0);
   Value chart = zx_call(
-      zx_import("../../../../modules/charts/values.tsx", "ValueChart"),
+      zx_import("ziran/charts/values", "ValueChart"),
       zx_props(
           "id", "values", "label",
           zx_get(zx_call(zx_import("../../state.c", "cell"), "Week"), "read"), "width",

@@ -23,10 +23,9 @@ static void then_equal(Value promise, Value expected, Value label) {
 
 int main(void) {
 
-  then_equal(
-      zx_call(zx_import("../../../../modules/process/timers-promises.c", "setTimeout"),
-              5, "timer settled"),
-      zx("timer settled"),
-      zx("PASS process/timers-promises -> modules/process/timers-promises.c"));
+  then_equal(zx_call(zx_import("ziran/process/timers-promises", "setTimeout"), 5,
+                     "timer settled"),
+             zx("timer settled"),
+             zx("PASS process/timers-promises -> modules/process/timers-promises.c"));
   return 0;
 }

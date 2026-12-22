@@ -13,6 +13,7 @@ public class Main {
             throw new RuntimeException("b.cget(\"text\")");
         };
         root.destroy();
-        System.out.println("PASS tkinter.ttk -> modules/tkinter/tkinter_ttk.c");
+        System.out.println(("PASS tkinter.ttk -> modules/tk"
+            + "inter/tkinter_ttk.c"));
     }
 }

@@ -8,25 +8,21 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_import("../../../../modules/tkinter/tkinter_messagebox.c", "OK"),
-                "ok")) {
+  if (!zx_equal(zx_import("ziran/tkinter/tkinter_messagebox", "OK"), "ok")) {
     zxv_print(zx("FAIL tkinter.messagebox: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_import("../../../../modules/tkinter/tkinter_messagebox.c", "CANCEL"),
-                "cancel")) {
+  if (!zx_equal(zx_import("ziran/tkinter/tkinter_messagebox", "CANCEL"), "cancel")) {
     zxv_print(zx("FAIL tkinter.messagebox: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/tkinter/tkinter_messagebox.c",
-                                  "askquestion"),
+  if (!zx_equal(zx_call(zx_import("ziran/tkinter/tkinter_messagebox", "askquestion"),
                         "ZX question", "Choose No to continue."),
                 "no")) {
     zxv_print(zx("FAIL tkinter.messagebox: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/tkinter/tkinter_messagebox.c",
-                                  "askokcancel"),
+  if (!zx_equal(zx_call(zx_import("ziran/tkinter/tkinter_messagebox", "askokcancel"),
                         "ZX confirmation", "Choose Cancel to finish."),
                 zx_bool(0))) {
     zxv_print(zx("FAIL tkinter.messagebox: assertion"));

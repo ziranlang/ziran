@@ -8,16 +8,15 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_cloneElement = zx_import("../../../../modules/react/index.c", "cloneElement");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_cloneElement = zx_import("ziran/react/index", "cloneElement");
   zx_set(api, "cloneElement", v_cloneElement);
   zxv_export("cloneElement", v_cloneElement);
-  Value v_createElement =
-      zx_import("../../../../modules/react/index.c", "createElement");
+  Value v_createElement = zx_import("ziran/react/index", "createElement");
   zx_set(api, "createElement", v_createElement);
   zxv_export("createElement", v_createElement);
-  Value v_isValidElement =
-      zx_import("../../../../modules/react/index.c", "isValidElement");
+  Value v_isValidElement = zx_import("ziran/react/index", "isValidElement");
   zx_set(api, "isValidElement", v_isValidElement);
   zxv_export("isValidElement", v_isValidElement);
   zxv_export("Library", api);

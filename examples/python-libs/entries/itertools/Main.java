@@ -8,8 +8,10 @@ public class Main {
                 Values.get(
                     Values.get(Library.combinations(Values.array(1, 2, 3), 2), 2), 1),
                 3))) {
-            throw new RuntimeException("Library.combinations([1, 2, 3], 2)[2][1]");
+            throw new RuntimeException(("Library.combinations([1, 2, 3], 2)[2"
+                + "][1]"));
         };
-        System.out.println("PASS itertools -> modules/python-itertools/itertools.c");
+        System.out.println(("PASS itertools -> modules/pyth"
+            + "on-itertools/itertools.c"));
     }
 }

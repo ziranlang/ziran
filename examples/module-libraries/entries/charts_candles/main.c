@@ -12,7 +12,7 @@ int main(void) {
   Value selection =
       zx_call(zx_import("../../state.c", "cell"), zx_props("id", "visits", "index", 0));
   Value chart = zx_call(
-      zx_import("../../../../modules/charts/candles.tsx", "CandleChart"),
+      zx_import("ziran/charts/candles", "CandleChart"),
       zx_props(
           "id", "candles", "label",
           zx_get(zx_call(zx_import("../../state.c", "cell"), "Week"), "read"), "width",

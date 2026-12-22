@@ -8,8 +8,9 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_pickerPart = zx_import("../../../../modules/time/picker.ts", "pickerPart");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_pickerPart = zx_import("ziran/time/picker", "pickerPart");
   zx_set(api, "pickerPart", v_pickerPart);
   zxv_export("pickerPart", v_pickerPart);
   zxv_export("Library", api);

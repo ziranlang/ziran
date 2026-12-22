@@ -8,12 +8,11 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_method(zx_call(zx_import("../../../../modules/python-difflib/difflib.c",
-                                      "SequenceMatcher"),
-                            zx_null(), "abcd", "abXY"),
-                    "ratio"),
-          0.5)) {
+  if (!zx_equal(zx_method(zx_call(zx_import("ziran/python-difflib/difflib",
+                                            "SequenceMatcher"),
+                                  zx_null(), "abcd", "abXY"),
+                          "ratio"),
+                0.5)) {
     zxv_print(zx("FAIL difflib: assertion"));
     return 1;
   };

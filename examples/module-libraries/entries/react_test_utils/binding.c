@@ -12,7 +12,7 @@ static void zx_module_init(void) {
              zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
   zx_set(api, "_cell", zx_import("../../state.c", "cell"));
   zxv_export("_cell", zx_get(api, "_cell"));
-  Value v_act = zx_import("../../../../modules/react/test-utils.c", "act");
+  Value v_act = zx_import("ziran/react/test-utils", "act");
   zx_set(api, "act", v_act);
   zxv_export("act", v_act);
   zxv_export("Library", api);

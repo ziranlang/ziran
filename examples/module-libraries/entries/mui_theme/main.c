@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value theme = zx_call(zx_import("../../../../modules/mui/theme.ts", "createTheme"),
+  Value theme = zx_call(zx_import("ziran/mui/theme", "createTheme"),
                         zx_props("mode", "dark", "spacing", 6, "density", "compact",
                                  "palette", zx_props("primary", "#336699")));
   if (!zx_equal(zx_get(theme, "className"), "mui mui-dark mui-compact")) {
@@ -19,14 +19,12 @@ int main(void) {
     zxv_print(zx("FAIL mui/theme: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mui/theme.ts", "spacing"), theme,
-                        1, 2, 3, 4),
+  if (!zx_equal(zx_call(zx_import("ziran/mui/theme", "spacing"), theme, 1, 2, 3, 4),
                 "6px 12px 18px 24px")) {
     zxv_print(zx("FAIL mui/theme: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_bool(zx_equal(zx_call(zx_import("../../../../modules/mui/theme.ts",
-                                                   "createTheme"),
+  if (!zx_equal(zx_bool(zx_equal(zx_call(zx_import("ziran/mui/theme", "createTheme"),
                                          zx_props("spacing", 999)),
                                  zxv_undefined())),
                 zx_bool(1))) {

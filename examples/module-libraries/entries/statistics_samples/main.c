@@ -9,16 +9,13 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value samples = zx_list(1, 2, 3);
-  zx_call(zx_import("../../../../modules/statistics/samples.ts", "appendSample"),
-          samples, 9, 3);
+  zx_call(zx_import("ziran/statistics/samples", "appendSample"), samples, 9, 3);
   if (!zx_equal(zx_get(samples, 0), 2)) {
     zxv_print(zx("FAIL statistics/samples: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/statistics/samples.ts", "average100"),
-                  samples),
-          467)) {
+  if (!zx_equal(zx_call(zx_import("ziran/statistics/samples", "average100"), samples),
+                467)) {
     zxv_print(zx("FAIL statistics/samples: assertion"));
     return 1;
   };

@@ -8,9 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/color/rgb.ts", "rgb"), 255, 0, 128),
-          "#ff0080")) {
+  if (!zx_equal(zx_call(zx_import("ziran/color/rgb", "rgb"), 255, 0, 128), "#ff0080")) {
     zxv_print(zx("FAIL color/rgb: assertion"));
     return 1;
   };

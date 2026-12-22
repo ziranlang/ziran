@@ -8,8 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value stream = zx_call(zx_import("../../../../modules/python/builtin_io.c", "open"),
-                         "sdk-example.txt", "w+");
+  Value stream =
+      zx_call(zx_import("ziran/python/builtin_io", "open"), "sdk-example.txt", "w+");
   if (!zx_equal(zx_method(stream, "write", "ZX shared file example\n"), 23)) {
     zxv_print(zx("FAIL builtins.io: assertion"));
     return 1;

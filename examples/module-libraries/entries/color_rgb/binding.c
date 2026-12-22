@@ -8,8 +8,9 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_rgb = zx_import("../../../../modules/color/rgb.ts", "rgb");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_rgb = zx_import("ziran/color/rgb", "rgb");
   zx_set(api, "rgb", v_rgb);
   zxv_export("rgb", v_rgb);
   zxv_export("Library", api);

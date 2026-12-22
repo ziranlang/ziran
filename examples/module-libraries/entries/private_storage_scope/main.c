@@ -10,9 +10,9 @@ static Value add(double a, double b) {
 int main(void) {
   Value tree = zx_props("desktopDirectory", "sdk-services-private", "browserMount",
                         "sdk-services-private");
-  Value documents = zx_call(
-      zx_import("../../../../modules/private-storage/scope.ts", "privateDocuments"),
-      tree, zx_list("notes"));
+  Value documents =
+      zx_call(zx_import("ziran/private-storage/scope", "privateDocuments"), tree,
+              zx_list("notes"));
   if (!zx_equal(zx_method(documents, "ready"), zx_bool(1))) {
     zxv_print(zx("FAIL private-storage/scope: assertion"));
     return 1;

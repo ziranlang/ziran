@@ -60,9 +60,16 @@ OTHERS = {
     "generatorpy": ("py", 'def g(n):\n    for i in range(n):\n        yield i * 2\nprint(list(g(4)), sum(g(10)), 2 ** 100, 7 // 2, -7 % 3)\n'),
     "typescript": ("ts", 'class A { #n = 1; get twice() { return this.#n * 2; } }\nfunction* g() { yield 1; yield 2; }\nconst m = new Map([["a", 1]]);\nconsole.log(JSON.stringify([...m]), new A().twice, [...g()].join("+"), "a-b".replace(/-/g, "."), `${0.1 + 0.2}`);\n'),
     "asynchronous": ("ts", 'async function f(n: number) { await null; return n + 1; }\nPromise.all([f(1), f(2)]).then((v) => console.log("later", v.join(",")));\nconsole.log("first");\n'),
+    "asyncpython": ("py", (ROOT / "tests/compiler/program_end/awaited.py").read_text()),
     "jsonbuffer": ("ts", 'import { Buffer } from "ziran/bytes/buffer";\nconst text = "é😀";\nconsole.log(JSON.stringify({ text, list: [1, null, "\\u2028"] }), JSON.parse(JSON.stringify(text)) === text);\nconst utf8 = Buffer.from(text, "utf8");\nconsole.log(utf8.length, utf8.toString("hex"), utf8.toString("utf8") === text, utf8.toString("latin1").length, Buffer.from("é", "latin1").toString("hex"));\n'),
     "cprogram": ("c", '#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\nint main(void) {\n  char *p = malloc(16);\n  strcpy(p, "bytes");\n  printf("%s %zu %.3f %x\\n", p, strlen(p), 1.5, 255u);\n  free(p);\n  return 0;\n}\n'),
 }
+
+
+# Programs that wait use the C engine, like those in Lua.
+WAITING = {"asynchronous", "asyncpython"}
+# What a program has to print. The others only have to print the same everywhere.
+OUTPUT = {"asynchronous": "first\nlater 2,3\n", "asyncpython": "start 3\ncaught bad\nafter\n"}
 
 
 def tool(name):
@@ -152,6 +159,8 @@ def check(name, source, lua, work, env=None):
     native = run([tool("ziran-run"), image])
     if native.returncode or not native.stdout:
         return f"native run failed: {native.stdout[-300:]}{native.stderr[-300:]}"
+    if native.stdout != OUTPUT.get(name, native.stdout):
+        return f"printed {native.stdout!r}"
     built = run([tool("ziran-compile"), "build", source, "--target", "web", "-o", page / "index"],
                 env=env or ENVIRONMENT)
     if built.returncode:
@@ -177,7 +186,7 @@ def main():
             source = work / f"{name}.{kind}"
             source.write_text(text)
             if not chosen or name in chosen:
-                jobs.append((name, source, kind == "lua", work))
+                jobs.append((name, source, kind == "lua" or name in WAITING, work))
         # The first build of each executor fills the shared cache.
         with ThreadPoolExecutor(3) as pool:
             results = [(job[0], pool.submit(check, *job)) for job in jobs]

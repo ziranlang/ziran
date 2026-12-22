@@ -10,21 +10,20 @@ static Value add(double a, double b) {
 static Value _callback_0(Value context, Value arguments) {
   (void)context;
   (void)arguments;
-  return zx_call(zx_import("../../../../modules/text/pattern.c", "matchAt"),
-                 zx_list(256), zxv_array());
+  return zx_call(zx_import("ziran/text/pattern", "matchAt"), zx_list(256), zxv_array());
 }
 
 static Value _callback_1(Value context, Value arguments) {
   (void)context;
   (void)arguments;
-  return zx_call(zx_import("../../../../modules/text/pattern.c", "matchAt"),
-                 zxv_array(), zxv_array(), -1);
+  return zx_call(zx_import("ziran/text/pattern", "matchAt"), zxv_array(), zxv_array(),
+                 -1);
 }
 
 int main(void) {
   Value hit =
-      zx_call(zx_import("../../../../modules/text/pattern.c", "matchAt"),
-              zx_list(97, 98, 99, 0, 255), zx_list(40, 37, 97, 43, 41, 37, 122, 46));
+      zx_call(zx_import("ziran/text/pattern", "matchAt"), zx_list(97, 98, 99, 0, 255),
+              zx_list(40, 37, 97, 43, 41, 37, 122, 46));
   if (!zx_equal(zx_get(hit, "matched"), zx_bool(1))) {
     zxv_print(zx("FAIL text/pattern: assertion"));
     return 1;
@@ -45,40 +44,36 @@ int main(void) {
     zxv_print(zx("FAIL text/pattern: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/text/pattern.c", "matchAt"),
-                         zx_list(97), zx_list(98)),
-                 "matched"),
-          zx_bool(0))) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/text/pattern", "matchAt"), zx_list(97),
+                               zx_list(98)),
+                       "matched"),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL text/pattern: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/text/pattern", "matchAt"), zx_list(97),
+                               zx_list(97), 1),
+                       "matched"),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL text/pattern: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/text/pattern", "matchAt"), zxv_array(),
+                               zx_list(37)),
+                       "error"),
+                3)) {
+    zxv_print(zx("FAIL text/pattern: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/text/pattern", "matchAt"),
+                               zx_list(195, 169, 240, 159, 152, 128), zx_list(46, 43)),
+                       "end"),
+                6)) {
     zxv_print(zx("FAIL text/pattern: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/text/pattern.c", "matchAt"),
-                         zx_list(97), zx_list(97), 1),
-                 "matched"),
-          zx_bool(0))) {
-    zxv_print(zx("FAIL text/pattern: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/text/pattern.c", "matchAt"),
-                         zxv_array(), zx_list(37)),
-                 "error"),
-          3)) {
-    zxv_print(zx("FAIL text/pattern: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/text/pattern.c", "matchAt"),
-                         zx_list(195, 169, 240, 159, 152, 128), zx_list(46, 43)),
-                 "end"),
-          6)) {
-    zxv_print(zx("FAIL text/pattern: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/text/pattern.c", "matchAt"),
+          zx_get(zx_call(zx_import("ziran/text/pattern", "matchAt"),
                          zx_list(40, 97, 40, 98, 41, 41), zx_list(37, 98, 40, 41)),
                  "end"),
           6)) {
@@ -86,18 +81,17 @@ int main(void) {
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/text/pattern.c", "matchAt"),
+          zx_get(zx_call(zx_import("ziran/text/pattern", "matchAt"),
                          zx_list(97, 98, 97, 98), zx_list(40, 46, 46, 41, 37, 49)),
                  "end"),
           4)) {
     zxv_print(zx("FAIL text/pattern: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/text/pattern.c", "matchAt"),
-                         zx_list(97), zx_list(37, 102, 91, 37, 97, 93, 46)),
-                 "end"),
-          1)) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/text/pattern", "matchAt"), zx_list(97),
+                               zx_list(37, 102, 91, 37, 97, 93, 46)),
+                       "end"),
+                1)) {
     zxv_print(zx("FAIL text/pattern: assertion"));
     return 1;
   };

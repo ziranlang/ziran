@@ -9,7 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value environment = zx_call(zx_import("../../lua-library.c", "environment"));
-  zx_call(zx_import("../../../../modules/lua/table.c", "open"), environment);
+  zx_call(zx_import("ziran/lua/table", "open"), environment);
   Value concat_member =
       zx_call(zx_import("../../lua-library.c", "member"), "table", "concat");
   Value insert_member =

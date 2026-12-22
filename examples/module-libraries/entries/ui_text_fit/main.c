@@ -11,7 +11,7 @@ int main(void) {
   Value text = zx_call(zx_import("../../state.c", "cell"), "Fitted text");
   Value width = zx_call(zx_import("../../state.c", "cell"), 320);
   Value fit =
-      zx_call(zx_import("../../../../modules/ui/text-fit.tsx", "fitText"), "sdk-fit",
+      zx_call(zx_import("ziran/ui/text-fit", "fitText"), "sdk-fit",
               zx_get(text, "read"), zx_get(width, "read"),
               zx_get(zx_call(zx_import("../../state.c", "cell"), 120), "read"), 20, 18);
   if (!zx_equal(zx_get(zx_get(zx_get(fit, "measurements"), "props"), "aria-hidden"),

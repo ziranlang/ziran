@@ -7,7 +7,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value vector = zx_call(zx_import("../../../../modules/gdx/gdx.c", "Vector2"), 3, 4);
+  Value vector = zx_call(zx_import("ziran/gdx/gdx", "Vector2"), 3, 4);
   if (!zx_equal(zx_method(vector, "len"), 5)) {
     zxv_print(zx("FAIL gdx/gdx: assertion"));
     return 1;
@@ -17,8 +17,7 @@ int main(void) {
     zxv_print(zx("FAIL gdx/gdx: assertion"));
     return 1;
   };
-  Value rectangle =
-      zx_call(zx_import("../../../../modules/gdx/gdx.c", "Rectangle"), 1, 2, 6, 7);
+  Value rectangle = zx_call(zx_import("ziran/gdx/gdx", "Rectangle"), 1, 2, 6, 7);
   if (!zx_equal(zx_method(rectangle, "area"), 42)) {
     zxv_print(zx("FAIL gdx/gdx: assertion"));
     return 1;
@@ -27,7 +26,7 @@ int main(void) {
     zxv_print(zx("FAIL gdx/gdx: assertion"));
     return 1;
   };
-  Value limited = zx_call(zx_import("../../../../modules/gdx/gdx.c", "Vector2"), 0, 4);
+  Value limited = zx_call(zx_import("ziran/gdx/gdx", "Vector2"), 0, 4);
   if (!zx_equal(zx_bool(zx_equal(zx_method(limited, "limit", 2), limited)),
                 zx_bool(1))) {
     zxv_print(zx("FAIL gdx/gdx: assertion"));
@@ -47,8 +46,7 @@ int main(void) {
     return 1;
   };
   if (!zx_equal(zx_method(limited, "isPerpendicular",
-                          zx_call(zx_import("../../../../modules/gdx/gdx.c", "Vector2"),
-                                  0, 3)),
+                          zx_call(zx_import("ziran/gdx/gdx", "Vector2"), 0, 3)),
                 zx_bool(1))) {
     zxv_print(zx("FAIL gdx/gdx: assertion"));
     return 1;
@@ -66,7 +64,7 @@ int main(void) {
     zxv_print(zx("FAIL gdx/gdx: assertion"));
     return 1;
   };
-  Value out = zx_call(zx_import("../../../../modules/gdx/gdx.c", "Vector2"));
+  Value out = zx_call(zx_import("ziran/gdx/gdx", "Vector2"));
   if (!zx_equal(zx_bool(zx_equal(zx_method(rectangle, "getSize", out), out)),
                 zx_bool(1))) {
     zxv_print(zx("FAIL gdx/gdx: assertion"));

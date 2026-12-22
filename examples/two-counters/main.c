@@ -1,6 +1,6 @@
 #include <zx.h>
 
-#define REACT(name) zx_import("../../modules/react", #name)
+#define REACT(name) zx_import("ziran/react", #name)
 #define element(tag, props, children)                                                  \
   zx_call(REACT(createElement), tag, props, children)
 
@@ -23,11 +23,12 @@ static Value counter(int start) {
 static Value counters(void) {
   Value first = counter(0);
   Value second = counter(10);
-  return element("main", zx_props("padding", 16),
+  return element("main", zx_props("padding", 16, "color", "#fff"),
                  zx_list(element("h1", zx_object(), "Counters"), first, second));
 }
 
 Value zx_view(void) {
-  return element("window", zx_props("title", "Counters", "w", 400, "h", 240),
+  return element("window",
+                 zx_props("title", "Counters", "w", 400, "h", 240, "bg", "#101010"),
                  zx_call(REACT(createRoot), counters));
 }

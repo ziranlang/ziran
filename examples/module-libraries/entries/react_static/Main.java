@@ -17,7 +17,7 @@ public class Main {
         Library._subscribe(promise, Values.get(completed, "apply"));
     }
     public static void main(String[] args) {
-        var element = Library._fixture_______modules_react_jsx_runtime_c_jsx(
+        var element = Library._fixture_ziran_react_jsx_runtime_jsx(
             "p", Values.record("children", "static"), "row");
         var rendered = Library.prerender(element);
         then_equal(Library._fixture_react_entries_ts_hasPrelude(rendered), true,

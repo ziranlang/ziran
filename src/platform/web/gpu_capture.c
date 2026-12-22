@@ -275,6 +275,17 @@ static int face(void *user, GpuBuilder *b, int x, int y, int w, int h,
   return ok;
 }
 
+/* The text color for the faces above. A flat button shows the page behind it. */
+unsigned long web_gpu_control_text(AppAppearance appearance, unsigned long color) {
+  if (appearance.kind == AppNativePrimaryButton) {
+    return 0xffffff;
+  }
+  if (appearance.state & CSS_DISABLED) {
+    return 0x6d6d6d;
+  }
+  return appearance.kind == AppNativeFlatButton ? color : 0;
+}
+
 int web_gpu_capture_box(void *user, GpuBuilder *b, const AppRect *r) {
   return face(user, b, r->x, r->y, r->w, r->h, r->appearance);
 }

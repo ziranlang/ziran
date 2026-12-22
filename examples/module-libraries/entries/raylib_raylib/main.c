@@ -8,26 +8,23 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/raylib/raylib.c",
-                                  "CheckCollisionRecs"),
+  if (!zx_equal(zx_call(zx_import("ziran/raylib/raylib", "CheckCollisionRecs"),
                         zx_props("x", 0, "y", 0, "width", 10, "height", 10),
                         zx_props("x", 5, "y", 5, "width", 10, "height", 10)),
                 zx_bool(1))) {
     zxv_print(zx("FAIL raylib/raylib: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/raylib/raylib.c",
-                                  "CheckCollisionRecs"),
+  if (!zx_equal(zx_call(zx_import("ziran/raylib/raylib", "CheckCollisionRecs"),
                         zx_props("x", 0, "y", 0, "width", 2, "height", 2),
                         zx_props("x", 5, "y", 5, "width", 2, "height", 2)),
                 zx_bool(0))) {
     zxv_print(zx("FAIL raylib/raylib: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/raylib/raylib.c", "ColorLerpRGBA"),
-                  4278190335, 65535, 1),
-          65535)) {
+  if (!zx_equal(zx_call(zx_import("ziran/raylib/raylib", "ColorLerpRGBA"), 4278190335,
+                        65535, 1),
+                65535)) {
     zxv_print(zx("FAIL raylib/raylib: assertion"));
     return 1;
   };

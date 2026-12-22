@@ -43,6 +43,8 @@ export function browserBuiltin(id: number) {
     value.EXOTIC_REVOKE,
     value.HANDLE_CALL,
     value.RESULT_TYPE,
+    value.STATE_SET,
+    value.STATE_GET,
     value.BOXED_VALUE,
     value.KEY_DESCRIPTION,
     value.DIGITS

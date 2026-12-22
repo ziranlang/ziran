@@ -9,35 +9,31 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value tone = zx_call(zx_import("../../host-inputs.ts", "toneResource"));
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/audio/audio.ts", "duration"), tone),
-          0.5)) {
+  if (!zx_equal(zx_call(zx_import("ziran/audio/audio", "duration"), tone), 0.5)) {
     zxv_print(zx("FAIL audio/audio: assertion"));
     return 1;
   };
   Value bytes = zx_call(zx_import("../../host-inputs.ts", "toneBytes"));
-  Value load = zx_call(zx_import("../../../../modules/audio/audio.ts", "load"), bytes);
+  Value load = zx_call(zx_import("ziran/audio/audio", "load"), bytes);
   Value loaded = zx_method(load, "poll");
   if (!zx_equal(zx_get(loaded, "state"), "ready")) {
     zxv_print(zx("FAIL audio/audio: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/audio/audio.ts", "duration"),
-                        zx_get(loaded, "sound")),
-                0.5)) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/audio/audio", "duration"), zx_get(loaded, "sound")),
+          0.5)) {
     zxv_print(zx("FAIL audio/audio: assertion"));
     return 1;
   };
-  zx_call(zx_import("../../../../modules/audio/audio.ts", "release"),
-          zx_get(loaded, "sound"));
-  if (!zx_equal(zx_call(zx_import("../../../../modules/audio/audio.ts", "duration"),
-                        zx_get(loaded, "sound")),
-                0)) {
+  zx_call(zx_import("ziran/audio/audio", "release"), zx_get(loaded, "sound"));
+  if (!zx_equal(
+          zx_call(zx_import("ziran/audio/audio", "duration"), zx_get(loaded, "sound")),
+          0)) {
     zxv_print(zx("FAIL audio/audio: assertion"));
     return 1;
   };
-  Value invalid =
-      zx_call(zx_import("../../../../modules/audio/audio.ts", "load"), zxv_array());
+  Value invalid = zx_call(zx_import("ziran/audio/audio", "load"), zxv_array());
   if (!zx_equal(zx_get(zx_method(invalid, "poll"), "state"), "failed")) {
     zxv_print(zx("FAIL audio/audio: assertion"));
     return 1;
@@ -47,9 +43,7 @@ int main(void) {
     zxv_print(zx("FAIL audio/audio: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/audio/audio.ts", "isPlaying"), 0),
-          zx_bool(0))) {
+  if (!zx_equal(zx_call(zx_import("ziran/audio/audio", "isPlaying"), 0), zx_bool(0))) {
     zxv_print(zx("FAIL audio/audio: assertion"));
     return 1;
   };

@@ -9,7 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value environment = zx_call(zx_import("../../lua-library.c", "environment"));
-  zx_call(zx_import("../../../../modules/lua/debug.c", "open"), environment);
+  zx_call(zx_import("ziran/lua/debug", "open"), environment);
   Value traceback_member =
       zx_call(zx_import("../../lua-library.c", "member"), "debug", "traceback");
   zx_call(traceback_member, "failed");

@@ -9,7 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value cursor =
-      zx_call(zx_import("../../../../modules/mesh/sync.ts", "parseRecordCursor"),
+      zx_call(zx_import("ziran/mesh/sync", "parseRecordCursor"),
               "{\"version\": 7, \"collection\": \"notes\", \"id\": \"one\"}");
   if (!zx_equal(zx_get(cursor, "version"), 7)) {
     zxv_print(zx("FAIL mesh/sync: assertion"));
@@ -19,8 +19,7 @@ int main(void) {
     zxv_print(zx("FAIL mesh/sync: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/sync.ts", "cursorAfter"),
-                        cursor, cursor),
+  if (!zx_equal(zx_call(zx_import("ziran/mesh/sync", "cursorAfter"), cursor, cursor),
                 zx_bool(0))) {
     zxv_print(zx("FAIL mesh/sync: assertion"));
     return 1;

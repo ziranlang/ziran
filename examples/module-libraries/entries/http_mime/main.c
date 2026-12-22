@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value db =
-      zx_call(zx_import("../../../../modules/http/mime.c", "createMimeDatabase"));
+  Value db = zx_call(zx_import("ziran/http/mime", "createMimeDatabase"));
   if (!zx_equal(zx_bool(zx_equal(zx_get(zx_method(db, "resolve", "a.txt"), "type"),
                                  zx_null())),
                 zx_bool(1))) {
@@ -92,8 +91,7 @@ int main(void) {
     zxv_print(zx("FAIL http/mime: assertion"));
     return 1;
   };
-  Value other =
-      zx_call(zx_import("../../../../modules/http/mime.c", "createMimeDatabase"));
+  Value other = zx_call(zx_import("ziran/http/mime", "createMimeDatabase"));
   if (!zx_equal(zx_bool(zx_equal(zx_get(zx_method(other, "resolve", "a.txt"), "type"),
                                  zx_null())),
                 zx_bool(1))) {

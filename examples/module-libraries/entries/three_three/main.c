@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value vector =
-      zx_call(zx_import("../../../../modules/three/three.ts", "Vector3"), 3, 4, 0);
+  Value vector = zx_call(zx_import("ziran/three/three", "Vector3"), 3, 4, 0);
   if (!zx_equal(zx_method(vector, "length"), 5)) {
     zxv_print(zx("FAIL three/three: assertion"));
     return 1;
@@ -18,8 +17,7 @@ int main(void) {
     zxv_print(zx("FAIL three/three: assertion"));
     return 1;
   };
-  Value other =
-      zx_call(zx_import("../../../../modules/three/three.ts", "Vector3"), 1, 2, 3);
+  Value other = zx_call(zx_import("ziran/three/three", "Vector3"), 1, 2, 3);
   if (!zx_equal(zx_method(vector, "dot", other), 11)) {
     zxv_print(zx("FAIL three/three: assertion"));
     return 1;
@@ -47,11 +45,8 @@ int main(void) {
     zxv_print(zx("FAIL three/three: assertion"));
     return 1;
   };
-  Value axis =
-      zx_call(zx_import("../../../../modules/three/three.ts", "Vector3"), 1, 0, 0);
-  zx_method(
-      axis, "cross",
-      zx_call(zx_import("../../../../modules/three/three.ts", "Vector3"), 0, 1, 0));
+  Value axis = zx_call(zx_import("ziran/three/three", "Vector3"), 1, 0, 0);
+  zx_method(axis, "cross", zx_call(zx_import("ziran/three/three", "Vector3"), 0, 1, 0));
   if (!zx_equal(zx_get(axis, "x"), 0)) {
     zxv_print(zx("FAIL three/three: assertion"));
     return 1;

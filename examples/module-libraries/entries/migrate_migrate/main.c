@@ -8,23 +8,20 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/migrate/migrate.ts", "readEarlier"),
-                  "sdk-prior-example", "utf8.txt", zx_bool(0)),
-          "ZX previous: café\n")) {
+  if (!zx_equal(zx_call(zx_import("ziran/migrate/migrate", "readEarlier"),
+                        "sdk-prior-example", "utf8.txt", zx_bool(0)),
+                "ZX previous: café\n")) {
+    zxv_print(zx("FAIL migrate/migrate: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/migrate/migrate", "readEarlier"),
+                        "sdk-prior-example", "latin1.txt", zx_bool(1)),
+                "café")) {
     zxv_print(zx("FAIL migrate/migrate: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/migrate/migrate.ts", "readEarlier"),
-                  "sdk-prior-example", "latin1.txt", zx_bool(1)),
-          "café")) {
-    zxv_print(zx("FAIL migrate/migrate: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_bool(zx_equal(zx_call(zx_import("../../../../modules/migrate/migrate.ts",
-                                             "readEarlier"),
+          zx_bool(zx_equal(zx_call(zx_import("ziran/migrate/migrate", "readEarlier"),
                                    "sdk-prior-example", "missing.txt", zx_bool(0)),
                            zxv_undefined())),
           zx_bool(1))) {

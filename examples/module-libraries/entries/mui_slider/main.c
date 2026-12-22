@@ -10,7 +10,7 @@ static Value add(double a, double b) {
 int main(void) {
   Value volume = zx_call(zx_import("../../state.c", "cell"), 50);
   Value slider = zx_call(
-      zx_import("../../../../modules/mui/slider.tsx", "Slider"),
+      zx_import("ziran/mui/slider", "Slider"),
       zx_props("id", "volume", "label",
                zx_get(zx_call(zx_import("../../state.c", "cell"), "Volume"), "read"),
                "value", zx_get(volume, "read"), "onChange", zx_get(volume, "write"),

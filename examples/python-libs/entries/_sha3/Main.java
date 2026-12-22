@@ -7,23 +7,30 @@ public class Main {
         var s = Library.sha3_256(Values.bytes(Values.array(97)));
         s.update(Values.bytes(Values.array(98, 99)));
         if (!(Values.equal(s.hexdigest(),
-                "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532"))) {
+                ("3a985da74fe225b2045c172d6bd390"
+                    + "bd855f086e3e9d525b46bfe2451143"
+                    + "1532")))) {
             throw new RuntimeException("s.hexdigest()");
         };
         var fork = s.copy();
         fork.update(Values.bytes(Values.array(100)));
         if (!(Values.equal(s.hexdigest(),
-                "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532"))) {
+                ("3a985da74fe225b2045c172d6bd390"
+                    + "bd855f086e3e9d525b46bfe2451143"
+                    + "1532")))) {
             throw new RuntimeException("s.hexdigest()");
         };
         var x = Library.shake_128(Values.bytes(Values.array(97, 98, 99)));
         if (!(Values.equal(x.hexdigest(32),
-                "5881092dd818bf5cf8a3ddb793fbcba74097d5c526a6d35f97b83351940f2cc8"))) {
+                ("5881092dd818bf5cf8a3ddb793fbcb"
+                    + "a74097d5c526a6d35f97b83351940f"
+                    + "2cc8")))) {
             throw new RuntimeException("x.hexdigest(32)");
         };
         if (!(Values.equal(Values.get(x.digest(200), 0), 88))) {
             throw new RuntimeException("x.digest(200)[0]");
         };
-        System.out.println("PASS _sha3 -> modules/python/sha3.c");
+        System.out.println(("PASS _sha3 -> modules/python/s"
+            + "ha3.c"));
     }
 }

@@ -24,37 +24,34 @@ static Value _callback_1(Value context, Value arguments) {
 
 int main(void) {
   Value map =
-      zx_call(zx_import("../../../../modules/records/keymap.c", "create"),
+      zx_call(zx_import("ziran/records/keymap", "create"),
               zxv_bind(_callback_0, zx_object()), zxv_bind(_callback_1, zx_object()));
   Value first = zx_props("name", "first", "code", 7);
   Value other = zx_props("name", "other", "code", 7);
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/records/keymap.c", "put"),
-                               map, first, zx_null()),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/records/keymap", "put"), map, first,
+                               zx_null()),
                        "found"),
                 zx_bool(0))) {
     zxv_print(zx("FAIL records/keymap: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/records/keymap.c", "lookup"),
-                         map, first),
-                 "found"),
-          zx_bool(1))) {
-    zxv_print(zx("FAIL records/keymap: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_bool(zx_equal(
-                    zx_get(zx_call(zx_import("../../../../modules/records/keymap.c",
-                                             "lookup"),
-                                   map, first),
-                           "value"),
-                    zx_null())),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/records/keymap", "lookup"), map, first),
+                       "found"),
                 zx_bool(1))) {
     zxv_print(zx("FAIL records/keymap: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/records/keymap.c", "put"),
-                               map, zx_props("name", "first", "code", 7), 31),
+  if (!zx_equal(
+          zx_bool(zx_equal(
+              zx_get(zx_call(zx_import("ziran/records/keymap", "lookup"), map, first),
+                     "value"),
+              zx_null())),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL records/keymap: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/records/keymap", "put"), map,
+                               zx_props("name", "first", "code", 7), 31),
                        "found"),
                 zx_bool(1))) {
     zxv_print(zx("FAIL records/keymap: assertion"));
@@ -62,80 +59,69 @@ int main(void) {
   };
   zx_set(first, "name", "changed");
   zx_set(first, "code", 997);
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/records/keymap.c", "lookup"),
-                         map, zx_props("name", "changed", "code", 7)),
-                 "value"),
-          31)) {
-    zxv_print(zx("FAIL records/keymap: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/records/keymap.c", "put"),
-                               map, other, 19),
-                       "found"),
-                zx_bool(0))) {
-    zxv_print(zx("FAIL records/keymap: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/records/keymap.c", "size"), map),
-                2)) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/records/keymap", "lookup"), map,
+                               zx_props("name", "changed", "code", 7)),
+                       "value"),
+                31)) {
     zxv_print(zx("FAIL records/keymap: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_get(zx_get(zx_call(zx_import("../../../../modules/records/keymap.c",
-                                                 "entries"),
-                                       map),
-                               0),
-                        0),
-                 "name"),
-          "changed")) {
-    zxv_print(zx("FAIL records/keymap: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_get(zx_get(zx_call(zx_import("../../../../modules/records/keymap.c",
-                                                "entries"),
-                                      map),
-                              1),
-                       1),
-                19)) {
-    zxv_print(zx("FAIL records/keymap: assertion"));
-    return 1;
-  };
-  Value copy = zx_call(zx_import("../../../../modules/records/keymap.c", "copy"), map);
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/records/keymap.c", "lookup"),
-                         copy, zx_props("name", "changed", "code", 7)),
-                 "value"),
-          31)) {
-    zxv_print(zx("FAIL records/keymap: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/records/keymap.c", "erase"),
-                         map, zx_props("name", "changed", "code", 7)),
-                 "value"),
-          31)) {
-    zxv_print(zx("FAIL records/keymap: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/records/keymap.c", "lookup"),
-                         map, zx_props("name", "changed", "code", 7)),
+          zx_get(zx_call(zx_import("ziran/records/keymap", "put"), map, other, 19),
                  "found"),
           zx_bool(0))) {
     zxv_print(zx("FAIL records/keymap: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/records/keymap.c", "size"), copy),
-          2)) {
+  if (!zx_equal(zx_call(zx_import("ziran/records/keymap", "size"), map), 2)) {
     zxv_print(zx("FAIL records/keymap: assertion"));
     return 1;
   };
-  zx_call(zx_import("../../../../modules/records/keymap.c", "clear"), map);
-  if (!zx_equal(zx_call(zx_import("../../../../modules/records/keymap.c", "size"), map),
-                0)) {
+  if (!zx_equal(
+          zx_get(
+              zx_get(
+                  zx_get(zx_call(zx_import("ziran/records/keymap", "entries"), map), 0),
+                  0),
+              "name"),
+          "changed")) {
+    zxv_print(zx("FAIL records/keymap: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_get(zx_get(zx_call(zx_import("ziran/records/keymap", "entries"), map), 1),
+                 1),
+          19)) {
+    zxv_print(zx("FAIL records/keymap: assertion"));
+    return 1;
+  };
+  Value copy = zx_call(zx_import("ziran/records/keymap", "copy"), map);
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/records/keymap", "lookup"), copy,
+                               zx_props("name", "changed", "code", 7)),
+                       "value"),
+                31)) {
+    zxv_print(zx("FAIL records/keymap: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/records/keymap", "erase"), map,
+                               zx_props("name", "changed", "code", 7)),
+                       "value"),
+                31)) {
+    zxv_print(zx("FAIL records/keymap: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/records/keymap", "lookup"), map,
+                               zx_props("name", "changed", "code", 7)),
+                       "found"),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL records/keymap: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/records/keymap", "size"), copy), 2)) {
+    zxv_print(zx("FAIL records/keymap: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/records/keymap", "clear"), map);
+  if (!zx_equal(zx_call(zx_import("ziran/records/keymap", "size"), map), 0)) {
     zxv_print(zx("FAIL records/keymap: assertion"));
     return 1;
   };

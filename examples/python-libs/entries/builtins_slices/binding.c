@@ -2,6 +2,6 @@
 
 static void zx_module_init(void) {
   Value api = zx_object();
-  zx_set(api, "slice", zx_import("../../../../modules/python/slices.c", "slice"));
+  zx_set(api, "slice", zx_import("ziran/python/slices", "slice"));
   zxv_export("Library", api);
 }

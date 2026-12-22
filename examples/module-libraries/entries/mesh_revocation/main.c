@@ -10,7 +10,7 @@ static Value add(double a, double b) {
 int main(void) {
   Value options = zx_call(zx_import("../../mesh-inputs.ts", "options"));
   Value body = zx_call(
-      zx_import("../../../../modules/mesh/revocation.ts", "buildDeviceRevocationBody"),
+      zx_import("ziran/mesh/revocation", "buildDeviceRevocationBody"),
       zx_props("accountId", zx_get(options, "accountId"), "appId", "zx-example",
                "deviceId", zx_get(zx_get(options, "device"), "keyId"), "nonce",
                "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
@@ -25,14 +25,14 @@ int main(void) {
     return 1;
   };
   if (!zx_equal(
-          zx_bool(zx_equal(zx_call(zx_import("../../../../modules/mesh/revocation.ts",
-                                             "buildDeviceRevocationBody"),
-                                   zx_props("accountId", zx_get(options, "accountId"),
-                                            "appId", "zx-example", "deviceId",
-                                            zx_get(zx_get(options, "device"), "keyId"),
-                                            "nonce", "invalid", "expiresAt", 1301),
-                                   zx_get(options, "sign")),
-                           zxv_undefined())),
+          zx_bool(zx_equal(
+              zx_call(zx_import("ziran/mesh/revocation", "buildDeviceRevocationBody"),
+                      zx_props("accountId", zx_get(options, "accountId"), "appId",
+                               "zx-example", "deviceId",
+                               zx_get(zx_get(options, "device"), "keyId"), "nonce",
+                               "invalid", "expiresAt", 1301),
+                      zx_get(options, "sign")),
+              zxv_undefined())),
           zx_bool(1))) {
     zxv_print(zx("FAIL mesh/revocation: assertion"));
     return 1;

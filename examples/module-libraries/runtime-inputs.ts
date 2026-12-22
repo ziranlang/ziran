@@ -6,7 +6,7 @@ export function toneResource(): any {
   return tone;
 }
 
-export { isPlaying as voicePlaying } from "../../modules/audio/audio";
+export { isPlaying as voicePlaying } from "ziran/audio/audio";
 
 export function bounds(id: string): any {
   return elementBounds(id);

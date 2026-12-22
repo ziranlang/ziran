@@ -9,9 +9,8 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value network = zx_call(zx_import("../../state.c", "cell"), zx_null());
-  Value unsubscribe =
-      zx_call(zx_import("../../../../modules/react/netinfo.c", "addEventListener"),
-              zx_get(network, "write"));
+  Value unsubscribe = zx_call(zx_import("ziran/react/netinfo", "addEventListener"),
+                              zx_get(network, "write"));
   zx_call(unsubscribe);
   if (!zx_equal(zx_method(zx_list("unknown", "none", "wifi", "cellular", "ethernet",
                                   "bluetooth", "wimax", "vpn", "other"),

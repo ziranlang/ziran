@@ -8,8 +8,9 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_concat = zx_import("../../../../modules/text/concat.c", "concat");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_concat = zx_import("ziran/text/concat", "concat");
   zx_set(api, "concat", v_concat);
   zxv_export("concat", v_concat);
   zxv_export("Library", api);

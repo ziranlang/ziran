@@ -8,8 +8,9 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_rowWindow = zx_import("../../../../modules/ui/virtual-list.tsx", "rowWindow");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_rowWindow = zx_import("ziran/ui/virtual-list", "rowWindow");
   zx_set(api, "rowWindow", v_rowWindow);
   zxv_export("rowWindow", v_rowWindow);
   zxv_export("Library", api);

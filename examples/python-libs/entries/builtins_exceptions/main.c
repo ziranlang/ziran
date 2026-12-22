@@ -8,13 +8,11 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_get(zx_get(zx_method(zx_import("../../../../modules/python/exceptions.c",
-                                            "types"),
-                                  "ValueError", "example"),
-                        "args"),
-                 0),
-          "example")) {
+  if (!zx_equal(zx_get(zx_get(zx_method(zx_import("ziran/python/exceptions", "types"),
+                                        "ValueError", "example"),
+                              "args"),
+                       0),
+                "example")) {
     zxv_print(zx("FAIL builtins.exceptions: assertion"));
     return 1;
   };

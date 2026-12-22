@@ -8,8 +8,9 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_gridRows = zx_import("../../../../modules/ui/grid.ts", "gridRows");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_gridRows = zx_import("ziran/ui/grid", "gridRows");
   zx_set(api, "gridRows", v_gridRows);
   zxv_export("gridRows", v_gridRows);
   zxv_export("Library", api);

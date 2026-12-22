@@ -10,6 +10,7 @@ public class Main {
         if (!(Values.equal(Library.itemgetter(1)(Values.array(3, 7)), 7))) {
             throw new RuntimeException("Library.itemgetter(1)([3, 7])");
         };
-        System.out.println("PASS _operator -> modules/python-itertools/operator.c");
+        System.out.println(("PASS _operator -> modules/pyth"
+            + "on-itertools/operator.c"));
     }
 }

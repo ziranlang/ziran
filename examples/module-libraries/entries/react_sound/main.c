@@ -9,8 +9,8 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value loaded = zx_call(zx_import("../../state.c", "cell"), zx_bool(1));
-  Value sound = zx_call(zx_import("../../../../modules/react/sound.c", "default"),
-                        "missing.wav", "", zx_get(loaded, "write"));
+  Value sound = zx_call(zx_import("ziran/react/sound", "default"), "missing.wav", "",
+                        zx_get(loaded, "write"));
   if (!zx_equal(zx_method(sound, "isLoaded"), zx_bool(0))) {
     zxv_print(zx("FAIL react/sound: assertion"));
     return 1;

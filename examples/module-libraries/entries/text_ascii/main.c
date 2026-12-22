@@ -8,21 +8,17 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/text/ascii.c", "trim"), "  ZX  "),
-          "ZX")) {
+  if (!zx_equal(zx_call(zx_import("ziran/text/ascii", "trim"), "  ZX  "), "ZX")) {
     zxv_print(zx("FAIL text/ascii: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/text/ascii.c", "equalIgnoringCase"),
-                  "Ziran", "ZIRAN"),
+          zx_call(zx_import("ziran/text/ascii", "equalIgnoringCase"), "Ziran", "ZIRAN"),
           zx_bool(1))) {
     zxv_print(zx("FAIL text/ascii: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/text/ascii.c", "integer"), "42"),
-                42)) {
+  if (!zx_equal(zx_call(zx_import("ziran/text/ascii", "integer"), "42"), 42)) {
     zxv_print(zx("FAIL text/ascii: assertion"));
     return 1;
   };

@@ -9,17 +9,13 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value h = zx_list(4, 1, 3);
-  zx_call(zx_import("../../../../modules/python-collections/heapq.c", "heapify"), h);
-  if (!zx_equal(zx_call(zx_import("../../../../modules/python-collections/heapq.c",
-                                  "heappop"),
-                        h),
+  zx_call(zx_import("ziran/python-collections/heapq", "heapify"), h);
+  if (!zx_equal(zx_call(zx_import("ziran/python-collections/heapq", "heappop"), h),
                 1)) {
     zxv_print(zx("FAIL _heapq: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/python-collections/heapq.c",
-                                  "heappop"),
-                        h),
+  if (!zx_equal(zx_call(zx_import("ziran/python-collections/heapq", "heappop"), h),
                 3)) {
     zxv_print(zx("FAIL _heapq: assertion"));
     return 1;

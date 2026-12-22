@@ -9,31 +9,26 @@ static Value add(double a, double b) {
 
 int main(void) {
   if (!zx_equal(
-          zx_bool(zx_equal(
-              zx_call(zx_import("../../../../modules/process/os.ts", "homedir")), "")),
+          zx_bool(zx_equal(zx_call(zx_import("ziran/process/os", "homedir")), "")),
           zx_bool(0))) {
     zxv_print(zx("FAIL process/os: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_bool(zx_equal(zx_length(zx_call(zx_import(
-                                     "../../../../modules/process/os.ts", "homedir"))),
-                                 0)),
+  if (!zx_equal(zx_bool(zx_equal(
+                    zx_length(zx_call(zx_import("ziran/process/os", "homedir"))), 0)),
                 zx_bool(0))) {
     zxv_print(zx("FAIL process/os: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_bool(zx_equal(
-              zx_call(zx_import("../../../../modules/process/os.ts", "hostname")), "")),
+          zx_bool(zx_equal(zx_call(zx_import("ziran/process/os", "hostname")), "")),
           zx_bool(0))) {
     zxv_print(zx("FAIL process/os: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_bool(zx_equal(
-              zx_call(zx_import("../../../../modules/process/os.ts", "hostname")),
-              zx_call(zx_import("../../../../modules/process/os.ts", "hostname")))),
-          zx_bool(1))) {
+  if (!zx_equal(zx_bool(zx_equal(zx_call(zx_import("ziran/process/os", "hostname")),
+                                 zx_call(zx_import("ziran/process/os", "hostname")))),
+                zx_bool(1))) {
     zxv_print(zx("FAIL process/os: assertion"));
     return 1;
   };

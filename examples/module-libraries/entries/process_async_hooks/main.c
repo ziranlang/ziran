@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value context = zx_call(
-      zx_import("../../../../modules/process/async-hooks.c", "AsyncLocalStorage"));
+  Value context = zx_call(zx_import("ziran/process/async-hooks", "AsyncLocalStorage"));
   if (!zx_equal(zx_bool(zx_equal(zx_method(context, "getStore"), zxv_undefined())),
                 zx_bool(1))) {
     zxv_print(zx("FAIL process/async-hooks: assertion"));

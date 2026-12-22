@@ -29,6 +29,16 @@ int layout_out_of_flow(const Style *style);
 int layout_sticky(const Bundle *b, int container);
 void layout_stick(Bundle *b, int container, int top, LayoutMark end);
 
+/* Default colors. Text without a color is black on white, or white on dark gray
+ * where the page declares a dark color-scheme. */
+unsigned long layout_page_text(const Style *style);
+unsigned long layout_page_background(const Style *style);
+/* The color behind TEXT in a field and its list. Without a background of its own,
+ * or with one that the platform's text color can't be read on, it suits the text. */
+unsigned long layout_field_background(const Style *style, unsigned long text);
+/* The platform draws the control and chooses its text color. */
+int layout_themed(const Style *style);
+
 /* Scene construction and placement. */
 void layout_paint(Bundle *b, int kind, int index);
 void layout_add_text(Bundle *b, int x, int y, int size, int font, int weight,

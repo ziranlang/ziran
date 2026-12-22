@@ -9,8 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   if (!zx_equal(
-          zx_method(zx_call(zx_import("../../../../modules/python-datetime/datetime.c",
-                                      "datetime"),
+          zx_method(zx_call(zx_import("ziran/python-datetime/datetime", "datetime"),
                             2026, 12, 14, 15, 0, 0),
                     "isoformat"),
           "2026-12-14T15:00:00")) {

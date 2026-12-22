@@ -6,9 +6,10 @@ public class Main {
     public static void main(String[] args) {
         if (!(Values.equal(
                 Library.SequenceMatcher(null, "abcd", "abXY").ratio(), 0.5))) {
-            throw new RuntimeException(
-                "Library.SequenceMatcher(None, \"abcd\", \"abXY\").ratio()");
+            throw new RuntimeException(("Library.SequenceMatcher(None, \"abcd"
+                + "\", \"abXY\").ratio()"));
         };
-        System.out.println("PASS difflib -> modules/python-difflib/difflib.c");
+        System.out.println(("PASS difflib -> modules/python"
+            + "-difflib/difflib.c"));
     }
 }

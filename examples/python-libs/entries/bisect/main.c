@@ -8,15 +8,13 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/python-collections/bisect.c",
-                                  "bisect_left"),
+  if (!zx_equal(zx_call(zx_import("ziran/python-collections/bisect", "bisect_left"),
                         zx_list(1, 3, 3, 7), 3),
                 1)) {
     zxv_print(zx("FAIL bisect: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/python-collections/bisect.c",
-                                  "bisect_right"),
+  if (!zx_equal(zx_call(zx_import("ziran/python-collections/bisect", "bisect_right"),
                         zx_list(1, 3, 3, 7), 3),
                 3)) {
     zxv_print(zx("FAIL bisect: assertion"));

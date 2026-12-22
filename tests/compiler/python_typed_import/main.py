@@ -1,5 +1,7 @@
 import foreign
+import shapes.area as area
 from foreign import scaled
+from shapes.area import square
 from ziran.time.sky import sunLongitude
 
 assert foreign.scaled(4, 0.25) == 1
@@ -11,4 +13,5 @@ boxed = float(7)
 assert foreign.selectValue(boxed, 0.5) == boxed
 assert foreign.identity(boxed) == boxed
 assert 89.99 < sunLongitude(20240620, 20.85) < 90.01
+assert square(3) == area.square(3) == 9
 print('PASS Python typed imports')

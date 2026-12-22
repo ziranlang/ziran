@@ -8,10 +8,9 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value prepared =
-      zx_method(zx_call(zx_import("../../../../modules/requests/requests.c", "Request"),
-                        "GET", "https://ziran-lang.org/api"),
-                "prepare");
+  Value prepared = zx_method(zx_call(zx_import("ziran/requests/requests", "Request"),
+                                     "GET", "https://ziran-lang.org/api"),
+                             "prepare");
   if (!zx_equal(zx_get(prepared, "method"), "GET")) {
     zxv_print(zx("FAIL requests: assertion"));
     return 1;
@@ -20,14 +19,11 @@ int main(void) {
     zxv_print(zx("FAIL requests: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_import("../../../../modules/requests/requests.c", "codes"), "ok"),
-          200)) {
+  if (!zx_equal(zx_get(zx_import("ziran/requests/requests", "codes"), "ok"), 200)) {
     zxv_print(zx("FAIL requests: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_import("../../../../modules/requests/requests.c", "codes"),
-                       "not_found"),
+  if (!zx_equal(zx_get(zx_import("ziran/requests/requests", "codes"), "not_found"),
                 404)) {
     zxv_print(zx("FAIL requests: assertion"));
     return 1;

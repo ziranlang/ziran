@@ -9,7 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value model = zx_call(
-      zx_import("../../../../modules/gltf/gltf.ts", "inspect"),
+      zx_import("ziran/gltf/gltf", "inspect"),
       zx_list(123, 34, 97, 115, 115, 101, 116, 34, 58, 123, 34, 118, 101, 114, 115, 105,
               111, 110, 34, 58, 34, 50, 46, 48, 34, 125, 44, 34, 110, 111, 100, 101,
               115, 34, 58, 91, 123, 34, 110, 97, 109, 101, 34, 58, 34, 82, 111, 111,

@@ -10,6 +10,7 @@ public class Main {
         if (!(Values.equal(Library.S_IMODE(16877), 493))) {
             throw new RuntimeException("Library.S_IMODE(16877)");
         };
-        System.out.println("PASS stat -> modules/python-pathlib/stat.c");
+        System.out.println(("PASS stat -> modules/python-pa"
+            + "thlib/stat.c"));
     }
 }

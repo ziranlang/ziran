@@ -8,10 +8,10 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value arrow = zx_call(
-      zx_import("../../../../modules/icons/lucide-react.ts", "ArrowRight"),
-      zx_props("size", 48, "color", "#336699", "strokeWidth", 4, "absoluteStrokeWidth",
-               zx_bool(1), "className", "example-arrow"));
+  Value arrow = zx_call(zx_import("ziran/icons/lucide-react", "ArrowRight"),
+                        zx_props("size", 48, "color", "#336699", "strokeWidth", 4,
+                                 "absoluteStrokeWidth", zx_bool(1), "className",
+                                 "example-arrow"));
   if (!zx_equal(zx_get(arrow, "tag"), "svg")) {
     zxv_print(zx("FAIL icons/lucide-react: assertion"));
     return 1;

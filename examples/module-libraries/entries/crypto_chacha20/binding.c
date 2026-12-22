@@ -8,15 +8,15 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_chacha20 = zx_import("../../../../modules/crypto/chacha20.ts", "chacha20");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_chacha20 = zx_import("ziran/crypto/chacha20", "chacha20");
   zx_set(api, "chacha20", v_chacha20);
   zxv_export("chacha20", v_chacha20);
-  Value v_chacha20Block =
-      zx_import("../../../../modules/crypto/chacha20.ts", "chacha20Block");
+  Value v_chacha20Block = zx_import("ziran/crypto/chacha20", "chacha20Block");
   zx_set(api, "chacha20Block", v_chacha20Block);
   zxv_export("chacha20Block", v_chacha20Block);
-  Value v_hchacha20 = zx_import("../../../../modules/crypto/chacha20.ts", "hchacha20");
+  Value v_hchacha20 = zx_import("ziran/crypto/chacha20", "hchacha20");
   zx_set(api, "hchacha20", v_hchacha20);
   zxv_export("hchacha20", v_hchacha20);
   zxv_export("Library", api);

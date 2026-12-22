@@ -8,10 +8,11 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
   zx_set(api, "_cell", zx_import("../../state.c", "cell"));
   zxv_export("_cell", zx_get(api, "_cell"));
-  Value v_pressGesture = zx_import("../../../../modules/ui/press.ts", "pressGesture");
+  Value v_pressGesture = zx_import("ziran/ui/press", "pressGesture");
   zx_set(api, "pressGesture", v_pressGesture);
   zxv_export("pressGesture", v_pressGesture);
   zxv_export("Library", api);

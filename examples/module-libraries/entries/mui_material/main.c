@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value card = zx_call(zx_import("../../../../modules/mui/material.ts", "Card"),
+  Value card = zx_call(zx_import("ziran/mui/material", "Card"),
                        zx_props("id", "example-card", "variant", "outlined", "square",
                                 zx_bool(1), "children", "ZX card"));
   if (!zx_equal(zx_get(card, "tag"), "div")) {
@@ -34,7 +34,7 @@ int main(void) {
     zxv_print(zx("FAIL mui/material: assertion"));
     return 1;
   };
-  Value divider = zx_call(zx_import("../../../../modules/mui/material.ts", "Divider"),
+  Value divider = zx_call(zx_import("ziran/mui/material", "Divider"),
                           zx_props("orientation", "vertical", "flexItem", zx_bool(1)));
   if (!zx_equal(zx_get(divider, "tag"), "div")) {
     zxv_print(zx("FAIL mui/material: assertion"));

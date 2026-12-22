@@ -20,8 +20,7 @@ int main(void) {
       "518d1d4f4f5117f0015d336d82fa123ee5aec0d84b7d24fa6981c4dbfabdc1142ad98ce62ddf17ef"
       "e5b37dfe936f60dfba8cddbd9878d15b0000000049454e44ae426082",
       348, "284808b3a709f28d251483d075bf561a07217bc2009baa81f1c636dc2d6bfd16");
-  Value decoded =
-      zx_call(zx_import("../../../../modules/qr/frame.ts", "decodeImage"), image);
+  Value decoded = zx_call(zx_import("ziran/qr/frame", "decodeImage"), image);
   if (!zx_equal(zx_get(decoded, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL qr/frame: assertion"));
     return 1;
@@ -31,35 +30,29 @@ int main(void) {
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/qr/frame.ts", "decodeImage"),
-                         image),
-                 "text"),
+          zx_get(zx_call(zx_import("ziran/qr/frame", "decodeImage"), image), "text"),
           "ZX library examples: real QR image")) {
     zxv_print(zx("FAIL qr/frame: assertion"));
     return 1;
   };
   zx_call(zx_import("../../image-inputs.ts", "releaseImage"), image);
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/qr/frame.ts", "decodeImage"),
-                         image),
-                 "ok"),
+          zx_get(zx_call(zx_import("ziran/qr/frame", "decodeImage"), image), "ok"),
           zx_bool(0))) {
     zxv_print(zx("FAIL qr/frame: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/qr/frame.ts", "decodeImage"),
-                         zx_props("__ziranImage", 0)),
-                 "ok"),
-          zx_bool(0))) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/qr/frame", "decodeImage"),
+                               zx_props("__ziranImage", 0)),
+                       "ok"),
+                zx_bool(0))) {
     zxv_print(zx("FAIL qr/frame: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/qr/frame.ts", "decodeImage"),
-                         zx_props("__ziranImage", 2147483647)),
-                 "error"),
-          "request")) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/qr/frame", "decodeImage"),
+                               zx_props("__ziranImage", 2147483647)),
+                       "error"),
+                "request")) {
     zxv_print(zx("FAIL qr/frame: assertion"));
     return 1;
   };

@@ -8,8 +8,9 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_Canvas = zx_import("../../../../modules/three/fiber.tsx", "Canvas");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_Canvas = zx_import("ziran/three/fiber", "Canvas");
   zx_set(api, "Canvas", v_Canvas);
   zxv_export("Canvas", v_Canvas);
   zxv_export("Library", api);

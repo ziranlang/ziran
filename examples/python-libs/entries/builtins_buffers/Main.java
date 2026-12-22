@@ -11,6 +11,7 @@ public class Main {
             throw new RuntimeException("view.__getitem__(1)");
         };
         view.release();
-        System.out.println("PASS builtins.buffers -> modules/python/buffers.c");
+        System.out.println(("PASS builtins.buffers -> modul"
+            + "es/python/buffers.c"));
     }
 }

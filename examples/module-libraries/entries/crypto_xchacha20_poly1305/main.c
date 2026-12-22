@@ -9,7 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value sealed =
-      zx_call(zx_import("../../../../modules/crypto/xchacha20-poly1305.ts", "seal"),
+      zx_call(zx_import("ziran/crypto/xchacha20-poly1305", "seal"),
               zx_list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
                       19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31),
               zx_list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
@@ -20,7 +20,7 @@ int main(void) {
     return 1;
   };
   Value plain =
-      zx_call(zx_import("../../../../modules/crypto/xchacha20-poly1305.ts", "open"),
+      zx_call(zx_import("ziran/crypto/xchacha20-poly1305", "open"),
               zx_list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
                       19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31),
               zx_list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
@@ -39,43 +39,39 @@ int main(void) {
     return 1;
   };
   if (!zx_equal(
-          zx_bool(zx_equal(
-              zx_call(
-                  zx_import("../../../../modules/crypto/xchacha20-poly1305.ts", "open"),
-                  zx_list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
-                          18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31),
-                  zx_list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
-                          18, 19, 20, 21, 22, 23),
-                  sealed, zx_list(43)),
-              zxv_undefined())),
+          zx_bool(zx_equal(zx_call(zx_import("ziran/crypto/xchacha20-poly1305", "open"),
+                                   zx_list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
+                                           14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+                                           25, 26, 27, 28, 29, 30, 31),
+                                   zx_list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
+                                           14, 15, 16, 17, 18, 19, 20, 21, 22, 23),
+                                   sealed, zx_list(43)),
+                           zxv_undefined())),
           zx_bool(1))) {
     zxv_print(zx("FAIL crypto/xchacha20-poly1305: assertion"));
     return 1;
   };
   if (!zx_equal(
           zx_bool(zx_equal(
-              zx_call(
-                  zx_import("../../../../modules/crypto/xchacha20-poly1305.ts", "open"),
-                  zx_list(255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
-                          255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
-                          255, 255, 255, 255, 255, 255, 255, 255),
-                  zx_list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
-                          18, 19, 20, 21, 22, 23),
-                  sealed, zx_list(42)),
+              zx_call(zx_import("ziran/crypto/xchacha20-poly1305", "open"),
+                      zx_list(255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+                              255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+                              255, 255, 255, 255, 255, 255, 255, 255, 255, 255),
+                      zx_list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+                              17, 18, 19, 20, 21, 22, 23),
+                      sealed, zx_list(42)),
               zxv_undefined())),
           zx_bool(1))) {
     zxv_print(zx("FAIL crypto/xchacha20-poly1305: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_bool(zx_equal(
-              zx_call(
-                  zx_import("../../../../modules/crypto/xchacha20-poly1305.ts", "seal"),
-                  zxv_array(),
-                  zx_list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
-                          18, 19, 20, 21, 22, 23),
-                  zx_list(97, 98, 99), zx_list(42)),
-              zxv_undefined())),
+          zx_bool(zx_equal(zx_call(zx_import("ziran/crypto/xchacha20-poly1305", "seal"),
+                                   zxv_array(),
+                                   zx_list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
+                                           14, 15, 16, 17, 18, 19, 20, 21, 22, 23),
+                                   zx_list(97, 98, 99), zx_list(42)),
+                           zxv_undefined())),
           zx_bool(1))) {
     zxv_print(zx("FAIL crypto/xchacha20-poly1305: assertion"));
     return 1;

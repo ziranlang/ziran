@@ -9,8 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/pyyaml/yaml.c", "safe_load"),
-                         "count: 42\n"),
+          zx_get(zx_call(zx_import("ziran/pyyaml/yaml", "safe_load"), "count: 42\n"),
                  "count"),
           42)) {
     zxv_print(zx("FAIL yaml: assertion"));

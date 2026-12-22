@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value q = zx_call(zx_import("../../../../modules/python-collections/simple_queue.c",
-                              "SimpleQueue"));
+  Value q = zx_call(zx_import("ziran/python-collections/simple_queue", "SimpleQueue"));
   zx_method(q, "put", 42);
   if (!zx_equal(zx_method(q, "get"), 42)) {
     zxv_print(zx("FAIL _queue: assertion"));

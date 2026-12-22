@@ -8,16 +8,14 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value engine =
-      zx_call(zx_import("../../../../modules/terminal/engine.c", "create"), 3, 12, 20);
-  if (!zx_equal(zx_call(zx_import("../../../../modules/terminal/engine.c", "feed"),
-                        engine, zx_list(65, 66, 67)),
+  Value engine = zx_call(zx_import("ziran/terminal/engine", "create"), 3, 12, 20);
+  if (!zx_equal(zx_call(zx_import("ziran/terminal/engine", "feed"), engine,
+                        zx_list(65, 66, 67)),
                 zx_bool(1))) {
     zxv_print(zx("FAIL terminal/engine: assertion"));
     return 1;
   };
-  Value screen =
-      zx_call(zx_import("../../../../modules/terminal/engine.c", "snapshot"), engine);
+  Value screen = zx_call(zx_import("ziran/terminal/engine", "snapshot"), engine);
   if (!zx_equal(zx_get(screen, "rows"), 3)) {
     zxv_print(zx("FAIL terminal/engine: assertion"));
     return 1;
@@ -42,82 +40,64 @@ int main(void) {
     zxv_print(zx("FAIL terminal/engine: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/terminal/engine.c", "feed"),
-                        engine, zx_list(27, 91, 50, 74, 27, 91, 72, 90)),
+  if (!zx_equal(zx_call(zx_import("ziran/terminal/engine", "feed"), engine,
+                        zx_list(27, 91, 50, 74, 27, 91, 72, 90)),
                 zx_bool(1))) {
     zxv_print(zx("FAIL terminal/engine: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_get(
-              zx_get(
-                  zx_get(
-                      zx_get(zx_get(zx_call(zx_import(
-                                                "../../../../modules/terminal/engine.c",
-                                                "snapshot"),
-                                            engine),
-                                    "lines"),
-                             0),
-                      0),
-                  "chars"),
-              0),
+          zx_get(zx_get(zx_get(zx_get(zx_get(zx_call(zx_import("ziran/terminal/engine",
+                                                               "snapshot"),
+                                                     engine),
+                                             "lines"),
+                                      0),
+                               0),
+                        "chars"),
+                 0),
           90)) {
     zxv_print(zx("FAIL terminal/engine: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/terminal/engine.c", "resize"),
-                        engine, 4, 16),
+  if (!zx_equal(zx_call(zx_import("ziran/terminal/engine", "resize"), engine, 4, 16),
                 zx_bool(1))) {
     zxv_print(zx("FAIL terminal/engine: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/terminal/engine.c", "info"),
-                         engine),
-                 "rows"),
+          zx_get(zx_call(zx_import("ziran/terminal/engine", "info"), engine), "rows"),
           4)) {
     zxv_print(zx("FAIL terminal/engine: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/terminal/engine.c", "info"),
-                         engine),
-                 "columns"),
-          16)) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/terminal/engine", "info"), engine),
+                       "columns"),
+                16)) {
     zxv_print(zx("FAIL terminal/engine: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/terminal/engine.c", "key"),
-                        engine, "Enter", 0),
+  if (!zx_equal(zx_call(zx_import("ziran/terminal/engine", "key"), engine, "Enter", 0),
                 zx_bool(1))) {
     zxv_print(zx("FAIL terminal/engine: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/terminal/engine.c", "output"),
-                         engine),
-                 0),
+          zx_get(zx_call(zx_import("ziran/terminal/engine", "output"), engine), 0),
           13)) {
     zxv_print(zx("FAIL terminal/engine: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(
-              zx_call(zx_import("../../../../modules/terminal/engine.c", "utf8"), "é"),
-              0),
-          195)) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/terminal/engine", "utf8"), "é"), 0),
+                195)) {
     zxv_print(zx("FAIL terminal/engine: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(
-              zx_call(zx_import("../../../../modules/terminal/engine.c", "utf8"), "é"),
-              1),
-          169)) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/terminal/engine", "utf8"), "é"), 1),
+                169)) {
     zxv_print(zx("FAIL terminal/engine: assertion"));
     return 1;
   };
-  zx_call(zx_import("../../../../modules/terminal/engine.c", "close"), engine);
+  zx_call(zx_import("ziran/terminal/engine", "close"), engine);
   zxv_print(zx("PASS terminal/engine -> modules/terminal/engine.c"));
   return 0;
 }

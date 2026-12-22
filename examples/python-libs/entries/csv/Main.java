@@ -8,6 +8,7 @@ public class Main {
         if (!(Values.equal(Values.get(Values.get(rows.next(), "value"), 1), "b,c"))) {
             throw new RuntimeException("next_item(rows)[1]");
         };
-        System.out.println("PASS csv -> modules/python-csv/csv.c");
+        System.out.println(("PASS csv -> modules/python-csv"
+            + "/csv.c"));
     }
 }

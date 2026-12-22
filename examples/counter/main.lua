@@ -6,8 +6,8 @@ end
 
 local function counter()
   local count = react.useState(0)
-  return element("div", { padding = 16 },
-    element("p", { color = "#fff", ["font-size"] = 16 }, "count: " .. count[1]),
+  return element("div", { padding = 16, color = "#fff" },
+    element("p", { ["font-size"] = 16 }, "count: " .. count[1]),
     element("button", { onClick = function() count[2](count[1] + 1) end }, "+1"))
 end
 

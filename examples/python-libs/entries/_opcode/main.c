@@ -8,90 +8,71 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python/opcode.c", "is_valid"), 83),
-          zx_bool(1))) {
+  if (!zx_equal(zx_call(zx_import("ziran/python/opcode", "is_valid"), 83),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL _opcode: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/python/opcode", "is_valid"), 1000),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL _opcode: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/python/opcode", "has_const"), 83),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL _opcode: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/python/opcode", "has_arg"), 83), zx_bool(1))) {
+    zxv_print(zx("FAIL _opcode: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/python/opcode", "has_jump"), 77),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL _opcode: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/python/opcode", "has_local"), 85),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL _opcode: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/python/opcode", "stack_effect"), 83), 1)) {
+    zxv_print(zx("FAIL _opcode: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/python/opcode", "stack_effect"), 48, 3), -5)) {
     zxv_print(zx("FAIL _opcode: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python/opcode.c", "is_valid"), 1000),
-          zx_bool(0))) {
+          zx_get(zx_get(zx_call(zx_import("ziran/python/opcode", "get_nb_ops")), 0), 0),
+          "NB_ADD")) {
     zxv_print(zx("FAIL _opcode: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python/opcode.c", "has_const"), 83),
-          zx_bool(1))) {
+          zx_get(zx_get(zx_call(zx_import("ziran/python/opcode", "get_nb_ops")), 0), 1),
+          "+")) {
     zxv_print(zx("FAIL _opcode: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python/opcode.c", "has_arg"), 83),
-          zx_bool(1))) {
+          zx_get(zx_call(zx_import("ziran/python/opcode", "get_intrinsic1_descs")), 0),
+          "INTRINSIC_1_INVALID")) {
     zxv_print(zx("FAIL _opcode: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python/opcode.c", "has_jump"), 77),
-          zx_bool(1))) {
+          zx_get(zx_call(zx_import("ziran/python/opcode", "get_intrinsic2_descs")), 0),
+          "INTRINSIC_2_INVALID")) {
     zxv_print(zx("FAIL _opcode: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python/opcode.c", "has_local"), 85),
-          zx_bool(1))) {
-    zxv_print(zx("FAIL _opcode: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python/opcode.c", "stack_effect"), 83),
-          1)) {
-    zxv_print(zx("FAIL _opcode: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python/opcode.c", "stack_effect"), 48,
-                  3),
-          -5)) {
-    zxv_print(zx("FAIL _opcode: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_get(zx_get(zx_call(zx_import("../../../../modules/python/opcode.c",
-                                                "get_nb_ops")),
-                              0),
-                       0),
-                "NB_ADD")) {
-    zxv_print(zx("FAIL _opcode: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_get(zx_get(zx_call(zx_import("../../../../modules/python/opcode.c",
-                                                "get_nb_ops")),
-                              0),
-                       1),
-                "+")) {
-    zxv_print(zx("FAIL _opcode: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/python/opcode.c",
-                                         "get_intrinsic1_descs")),
-                       0),
-                "INTRINSIC_1_INVALID")) {
-    zxv_print(zx("FAIL _opcode: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/python/opcode.c",
-                                         "get_intrinsic2_descs")),
-                       0),
-                "INTRINSIC_2_INVALID")) {
-    zxv_print(zx("FAIL _opcode: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_bool(zx_equal(zx_call(zx_import("../../../../modules/python/opcode.c",
-                                             "get_specialization_stats")),
-                           zx_null())),
-          zx_bool(1))) {
+  if (!zx_equal(zx_bool(zx_equal(zx_call(zx_import("ziran/python/opcode",
+                                                   "get_specialization_stats")),
+                                 zx_null())),
+                zx_bool(1))) {
     zxv_print(zx("FAIL _opcode: assertion"));
     return 1;
   };

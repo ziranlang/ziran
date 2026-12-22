@@ -1,4 +1,4 @@
-import { createRoot, useState } from "../../modules/react";
+import { createRoot, useState } from "ziran/react";
 
 function Poll() {
   const [tea, setTea] = useState(0);

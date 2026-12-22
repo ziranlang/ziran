@@ -15,6 +15,7 @@ public class Main {
         if (!(Values.equal(s.closed, true))) {
             throw new RuntimeException("s.closed");
         };
-        System.out.println("PASS io -> modules/python-io/io.c");
+        System.out.println(("PASS io -> modules/python-io/i"
+            + "o.c"));
     }
 }

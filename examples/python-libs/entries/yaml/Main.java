@@ -6,9 +6,10 @@ public class Main {
     public static void main(String[] args) {
         if (!(Values.equal(
                 Values.get(Library.safe_load("count: 42\n"), "count"), 42))) {
-            throw new RuntimeException(
-                "Library.safe_load(\"count: 42\\n\")[\"count\"]");
+            throw new RuntimeException(("Library.safe_load(\"count: 42\\n\")["
+                + "\"count\"]"));
         };
-        System.out.println("PASS yaml -> modules/pyyaml/yaml.c");
+        System.out.println(("PASS yaml -> modules/pyyaml/ya"
+            + "ml.c"));
     }
 }

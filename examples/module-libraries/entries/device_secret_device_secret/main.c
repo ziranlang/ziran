@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/device-secret/device-secret.ts",
-                                  "request"),
+  if (!zx_equal(zx_call(zx_import("ziran/device-secret/device-secret", "request"),
                         "{\"op\":\"kind\"}"),
                 "{\"state\":\"done\",\"value\":\"linux\"}")) {
     zxv_print(zx("FAIL device-secret/device-secret: assertion"));

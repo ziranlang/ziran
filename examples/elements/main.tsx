@@ -1,6 +1,6 @@
 export default (
   <window title="elements" w={360} h={360} bg="#1a1a1a">
-    <div padding={16}>
+    <div padding={16} color="#fff">
       <h1 color="#fff">Elements</h1>
       <p color="#ccc">
         A <strong>paragraph</strong> with <em>inline</em> text and{" "}

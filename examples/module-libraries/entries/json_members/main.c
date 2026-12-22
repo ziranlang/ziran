@@ -9,8 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value members =
-      zx_call(zx_import("../../../../modules/json/members.ts", "objectMembers"),
-              "{\"n\":1e2,\"n\":3}");
+      zx_call(zx_import("ziran/json/members", "objectMembers"), "{\"n\":1e2,\"n\":3}");
   if (!zx_equal(zx_get(zx_get(members, 0), "text"), "1e2")) {
     zxv_print(zx("FAIL json/members: assertion"));
     return 1;
@@ -19,16 +18,14 @@ int main(void) {
     zxv_print(zx("FAIL json/members: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/json/members.ts", "memberText"),
-                        members, "n"),
+  if (!zx_equal(zx_call(zx_import("ziran/json/members", "memberText"), members, "n"),
                 "1e2")) {
     zxv_print(zx("FAIL json/members: assertion"));
     return 1;
   };
   if (!zx_equal(
           zx_bool(zx_equal(
-              zx_call(zx_import("../../../../modules/json/members.ts", "objectMembers"),
-                      "{\"a\":01}"),
+              zx_call(zx_import("ziran/json/members", "objectMembers"), "{\"a\":01}"),
               zxv_undefined())),
           zx_bool(1))) {
     zxv_print(zx("FAIL json/members: assertion"));
@@ -36,34 +33,30 @@ int main(void) {
   };
   if (!zx_equal(
           zx_bool(zx_equal(
-              zx_call(zx_import("../../../../modules/json/members.ts", "objectMembers"),
-                      "{\"a\":NaN}"),
+              zx_call(zx_import("ziran/json/members", "objectMembers"), "{\"a\":NaN}"),
               zxv_undefined())),
           zx_bool(1))) {
     zxv_print(zx("FAIL json/members: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_bool(zx_equal(
-              zx_call(zx_import("../../../../modules/json/members.ts", "objectMembers"),
-                      "{\"a\":\"\\q\"}"),
-              zxv_undefined())),
+          zx_bool(zx_equal(zx_call(zx_import("ziran/json/members", "objectMembers"),
+                                   "{\"a\":\"\\q\"}"),
+                           zxv_undefined())),
           zx_bool(1))) {
     zxv_print(zx("FAIL json/members: assertion"));
     return 1;
   };
   if (!zx_equal(
           zx_bool(zx_equal(
-              zx_call(zx_import("../../../../modules/json/members.ts", "objectMembers"),
-                      "{\"a\":[1,]}"),
+              zx_call(zx_import("ziran/json/members", "objectMembers"), "{\"a\":[1,]}"),
               zxv_undefined())),
           zx_bool(1))) {
     zxv_print(zx("FAIL json/members: assertion"));
     return 1;
   };
   Value unicode =
-      zx_call(zx_import("../../../../modules/json/members.ts", "objectMembers"),
-              "{\"😀\":\"café\"}");
+      zx_call(zx_import("ziran/json/members", "objectMembers"), "{\"😀\":\"café\"}");
   if (!zx_equal(zx_get(zx_get(unicode, 0), "name"), "😀")) {
     zxv_print(zx("FAIL json/members: assertion"));
     return 1;

@@ -9,8 +9,8 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value options = zx_call(zx_import("../../mesh-inputs.ts", "options"));
-  Value request = zx_call(zx_import("../../../../modules/mesh/sync-http.ts", "sync"),
-                          options, zx_null());
+  Value request =
+      zx_call(zx_import("ziran/mesh/sync-http", "sync"), options, zx_null());
   Value result = zx_method(request, "poll");
   if (!zx_equal(zx_get(result, "state"), "error")) {
     zxv_print(zx("FAIL mesh/sync-http: assertion"));

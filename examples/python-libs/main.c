@@ -6,14 +6,14 @@ static Value add(double a, double b) {
   return zx(a + b);
 }
 
-static Value _callback_75_0(Value context, Value arguments) {
+static Value _callback_76_0(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value key = zx_get(arguments, 0);
   return key;
 }
 
-static Value _callback_75_1(Value context, Value arguments) {
+static Value _callback_76_1(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value stored = zx_get(arguments, 0);
@@ -21,28 +21,28 @@ static Value _callback_75_1(Value context, Value arguments) {
   return zx_bool(zx_equal(stored, query));
 }
 
-static Value _callback_75_2(Value context, Value arguments) {
+static Value _callback_76_2(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value value = zx_get(arguments, 0);
   return zx("value");
 }
 
-static Value _callback_75_3(Value context, Value arguments) {
+static Value _callback_76_3(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value value = zx_get(arguments, 0);
   return value;
 }
 
-static Value _callback_75_4(Value context, Value arguments) {
+static Value _callback_76_4(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value source = zx_get(arguments, 0);
   return source;
 }
 
-static Value _callback_75_5(Value context, Value arguments) {
+static Value _callback_76_5(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value source = zx_get(arguments, 0);
@@ -52,7 +52,7 @@ static Value _callback_75_5(Value context, Value arguments) {
 
 int main(void) {
   {
-    Value q = zx_call(zx_import("../../modules/python-collections/queue.c", "Queue"));
+    Value q = zx_call(zx_import("ziran/python-collections/queue", "Queue"));
     zx_method(q, "put", 42);
     if (!zx_equal(zx_method(q, "get"), 42)) {
       zxv_print(zx("FAIL queue: assertion"));
@@ -66,8 +66,8 @@ int main(void) {
   }
 
   {
-    Value q = zx_call(
-        zx_import("../../modules/python-collections/simple_queue.c", "SimpleQueue"));
+    Value q =
+        zx_call(zx_import("ziran/python-collections/simple_queue", "SimpleQueue"));
     zx_method(q, "put", 42);
     if (!zx_equal(zx_method(q, "get"), 42)) {
       zxv_print(zx("FAIL _queue: assertion"));
@@ -81,12 +81,11 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(
-            zx_call(zx_import("../../modules/python-codecs/codecs.c", "decode"),
-                    zx_call(zx_import("../../modules/python-codecs/codecs.c", "encode"),
-                            "café", "utf-8"),
-                    "utf-8"),
-            "café")) {
+    if (!zx_equal(zx_call(zx_import("ziran/python-codecs/codecs", "decode"),
+                          zx_call(zx_import("ziran/python-codecs/codecs", "encode"),
+                                  "café", "utf-8"),
+                          "utf-8"),
+                  "café")) {
       zxv_print(zx("FAIL codecs: assertion"));
       return 1;
     };
@@ -94,12 +93,11 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(
-            zx_call(zx_import("../../modules/python-codecs/codecs.c", "decode"),
-                    zx_call(zx_import("../../modules/python-codecs/codecs.c", "encode"),
-                            "café", "utf-8"),
-                    "utf-8"),
-            "café")) {
+    if (!zx_equal(zx_call(zx_import("ziran/python-codecs/codecs", "decode"),
+                          zx_call(zx_import("ziran/python-codecs/codecs", "encode"),
+                                  "café", "utf-8"),
+                          "utf-8"),
+                  "café")) {
       zxv_print(zx("FAIL _codecs: assertion"));
       return 1;
     };
@@ -107,10 +105,10 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(zx_call(zx_import("../../modules/python-codecs/encodings.c",
-                                    "normalize_encoding"),
-                          "UTF--8"),
-                  "UTF_8")) {
+    if (!zx_equal(
+            zx_call(zx_import("ziran/python-codecs/encodings", "normalize_encoding"),
+                    "UTF--8"),
+            "UTF_8")) {
       zxv_print(zx("FAIL encodings: assertion"));
       return 1;
     };
@@ -118,9 +116,8 @@ int main(void) {
   }
 
   {
-    Value v = zx_call(
-        zx_import("../../modules/python-contextvars/contextvars.c", "ContextVar"),
-        "example");
+    Value v = zx_call(zx_import("ziran/python-contextvars/contextvars", "ContextVar"),
+                      "example");
     Value token = zx_method(v, "set", 42);
     if (!zx_equal(zx_method(v, "get"), 42)) {
       zxv_print(zx("FAIL contextvars: assertion"));
@@ -135,9 +132,8 @@ int main(void) {
   }
 
   {
-    Value v = zx_call(
-        zx_import("../../modules/python-contextvars/contextvars.c", "ContextVar"),
-        "example");
+    Value v = zx_call(zx_import("ziran/python-contextvars/contextvars", "ContextVar"),
+                      "example");
     Value token = zx_method(v, "set", 42);
     if (!zx_equal(zx_method(v, "get"), 42)) {
       zxv_print(zx("FAIL _contextvars: assertion"));
@@ -152,8 +148,7 @@ int main(void) {
   }
 
   {
-    Value s =
-        zx_call(zx_import("../../modules/python-io/io.c", "StringIO"), "alpha\nbeta");
+    Value s = zx_call(zx_import("ziran/python-io/io", "StringIO"), "alpha\nbeta");
     if (!zx_equal(zx_method(s, "readline"), "alpha\n")) {
       zxv_print(zx("FAIL io: assertion"));
       return 1;
@@ -171,8 +166,7 @@ int main(void) {
   }
 
   {
-    Value s =
-        zx_call(zx_import("../../modules/python-io/io.c", "StringIO"), "alpha\nbeta");
+    Value s = zx_call(zx_import("ziran/python-io/io", "StringIO"), "alpha\nbeta");
     if (!zx_equal(zx_method(s, "readline"), "alpha\n")) {
       zxv_print(zx("FAIL _io: assertion"));
       return 1;
@@ -190,7 +184,7 @@ int main(void) {
   }
 
   {
-    Value s = zx_call(zx_import("../../modules/python-io/pyio.c", "BytesIO"),
+    Value s = zx_call(zx_import("ziran/python-io/pyio", "BytesIO"),
                       zxv_new_bytes(zx_list(90, 88)));
     if (!zx_equal(zx_get(zx_method(s, "read"), 1), 88)) {
       zxv_print(zx("FAIL _pyio: assertion"));
@@ -201,15 +195,13 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(
-            zx_call(zx_import("../../modules/python-pathlib/stat.c", "S_ISDIR"), 16877),
-            zx_bool(1))) {
+    if (!zx_equal(zx_call(zx_import("ziran/python-pathlib/stat", "S_ISDIR"), 16877),
+                  zx_bool(1))) {
       zxv_print(zx("FAIL _stat: assertion"));
       return 1;
     };
-    if (!zx_equal(
-            zx_call(zx_import("../../modules/python-pathlib/stat.c", "S_IMODE"), 16877),
-            493)) {
+    if (!zx_equal(zx_call(zx_import("ziran/python-pathlib/stat", "S_IMODE"), 16877),
+                  493)) {
       zxv_print(zx("FAIL _stat: assertion"));
       return 1;
     };
@@ -217,17 +209,14 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(
-            zx_call(zx_import("../../modules/python-datetime/calendar.c", "isleap"),
-                    2024),
-            zx_bool(1))) {
+    if (!zx_equal(zx_call(zx_import("ziran/python-datetime/calendar", "isleap"), 2024),
+                  zx_bool(1))) {
       zxv_print(zx("FAIL calendar: assertion"));
       return 1;
     };
-    if (!zx_equal(
-            zx_call(zx_import("../../modules/python-datetime/calendar.c", "weekday"),
-                    2024, 2, 29),
-            3)) {
+    if (!zx_equal(zx_call(zx_import("ziran/python-datetime/calendar", "weekday"), 2024,
+                          2, 29),
+                  3)) {
       zxv_print(zx("FAIL calendar: assertion"));
       return 1;
     };
@@ -235,15 +224,13 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(
-            zx_call(zx_import("../../modules/python-pathlib/stat.c", "S_ISDIR"), 16877),
-            zx_bool(1))) {
+    if (!zx_equal(zx_call(zx_import("ziran/python-pathlib/stat", "S_ISDIR"), 16877),
+                  zx_bool(1))) {
       zxv_print(zx("FAIL stat: assertion"));
       return 1;
     };
-    if (!zx_equal(
-            zx_call(zx_import("../../modules/python-pathlib/stat.c", "S_IMODE"), 16877),
-            493)) {
+    if (!zx_equal(zx_call(zx_import("ziran/python-pathlib/stat", "S_IMODE"), 16877),
+                  493)) {
       zxv_print(zx("FAIL stat: assertion"));
       return 1;
     };
@@ -251,8 +238,7 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(zx_call(zx_import("../../modules/python-html/html.c", "escape"),
-                          "<ZX & C99>"),
+    if (!zx_equal(zx_call(zx_import("ziran/python-html/html", "escape"), "<ZX & C99>"),
                   "&lt;ZX &amp; C99&gt;")) {
       zxv_print(zx("FAIL html: assertion"));
       return 1;
@@ -262,83 +248,77 @@ int main(void) {
 
   {
     if (!zx_equal(
-            zx_get(zx_import("../../modules/python/compat_pickle.c", "IMPORT_MAPPING"),
-                   "size"),
+            zx_get(zx_import("ziran/python/compat_pickle", "IMPORT_MAPPING"), "size"),
             54)) {
       zxv_print(zx("FAIL _compat_pickle: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_get(zx_import("../../modules/python/compat_pickle.c",
-                                   "REVERSE_IMPORT_MAPPING"),
-                         "size"),
-                  46)) {
+    if (!zx_equal(
+            zx_get(zx_import("ziran/python/compat_pickle", "REVERSE_IMPORT_MAPPING"),
+                   "size"),
+            46)) {
       zxv_print(zx("FAIL _compat_pickle: assertion"));
       return 1;
     };
     if (!zx_equal(
-            zx_get(zx_import("../../modules/python/compat_pickle.c", "NAME_MAPPING"),
-                   "size"),
+            zx_get(zx_import("ziran/python/compat_pickle", "NAME_MAPPING"), "size"),
             88)) {
       zxv_print(zx("FAIL _compat_pickle: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_get(zx_import("../../modules/python/compat_pickle.c",
-                                   "REVERSE_NAME_MAPPING"),
-                         "size"),
-                  112)) {
+    if (!zx_equal(
+            zx_get(zx_import("ziran/python/compat_pickle", "REVERSE_NAME_MAPPING"),
+                   "size"),
+            112)) {
       zxv_print(zx("FAIL _compat_pickle: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_method(zx_import("../../modules/python/compat_pickle.c",
-                                      "IMPORT_MAPPING"),
+    if (!zx_equal(zx_method(zx_import("ziran/python/compat_pickle", "IMPORT_MAPPING"),
                             "get", "StringIO"),
                   "io")) {
       zxv_print(zx("FAIL _compat_pickle: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_method(zx_import("../../modules/python/compat_pickle.c",
-                                      "IMPORT_MAPPING"),
+    if (!zx_equal(zx_method(zx_import("ziran/python/compat_pickle", "IMPORT_MAPPING"),
                             "get", "__builtin__"),
                   "builtins")) {
       zxv_print(zx("FAIL _compat_pickle: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_method(zx_import("../../modules/python/compat_pickle.c",
-                                      "REVERSE_IMPORT_MAPPING"),
-                            "get", "_bz2"),
-                  "bz2")) {
+    if (!zx_equal(
+            zx_method(zx_import("ziran/python/compat_pickle", "REVERSE_IMPORT_MAPPING"),
+                      "get", "_bz2"),
+            "bz2")) {
       zxv_print(zx("FAIL _compat_pickle: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_get(zx_import("../../modules/python/compat_pickle.c",
-                                   "PYTHON2_EXCEPTIONS"),
-                         0),
-                  "ArithmeticError")) {
+    if (!zx_equal(
+            zx_get(zx_import("ziran/python/compat_pickle", "PYTHON2_EXCEPTIONS"), 0),
+            "ArithmeticError")) {
       zxv_print(zx("FAIL _compat_pickle: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_get(zx_import("../../modules/python/compat_pickle.c",
-                                   "PYTHON2_EXCEPTIONS"),
-                         46),
-                  "ZeroDivisionError")) {
+    if (!zx_equal(
+            zx_get(zx_import("ziran/python/compat_pickle", "PYTHON2_EXCEPTIONS"), 46),
+            "ZeroDivisionError")) {
       zxv_print(zx("FAIL _compat_pickle: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_get(zx_import("../../modules/python/compat_pickle.c",
+    if (!zx_equal(zx_get(zx_import("ziran/python/compat_pickle",
                                    "MULTIPROCESSING_EXCEPTIONS"),
                          3),
                   "TimeoutError")) {
       zxv_print(zx("FAIL _compat_pickle: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_get(zx_import("../../modules/python/compat_pickle.c",
+    if (!zx_equal(zx_get(zx_import("ziran/python/compat_pickle",
                                    "PYTHON3_OSERROR_EXCEPTIONS"),
                          7),
                   "FileNotFoundError")) {
       zxv_print(zx("FAIL _compat_pickle: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_get(zx_import("../../modules/python/compat_pickle.c",
+    if (!zx_equal(zx_get(zx_import("ziran/python/compat_pickle",
                                    "PYTHON3_IMPORTERROR_EXCEPTIONS"),
                          0),
                   "ModuleNotFoundError")) {
@@ -349,60 +329,55 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(zx_import("../../modules/python/opcode_metadata.c", "HAVE_ARGUMENT"),
-                  44)) {
+    if (!zx_equal(zx_import("ziran/python/opcode_metadata", "HAVE_ARGUMENT"), 44)) {
       zxv_print(zx("FAIL _opcode_metadata: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_import("../../modules/python/opcode_metadata.c",
-                            "MIN_INSTRUMENTED_OPCODE"),
+    if (!zx_equal(zx_import("ziran/python/opcode_metadata", "MIN_INSTRUMENTED_OPCODE"),
                   236)) {
       zxv_print(zx("FAIL _opcode_metadata: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_get(zx_import("../../modules/python/opcode_metadata.c",
-                                   "_specializations"),
+    if (!zx_equal(zx_get(zx_import("ziran/python/opcode_metadata", "_specializations"),
                          "size"),
                   15)) {
       zxv_print(zx("FAIL _opcode_metadata: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_get(zx_import("../../modules/python/opcode_metadata.c",
-                                   "_specialized_opmap"),
-                         "size"),
-                  74)) {
+    if (!zx_equal(
+            zx_get(zx_import("ziran/python/opcode_metadata", "_specialized_opmap"),
+                   "size"),
+            74)) {
       zxv_print(zx("FAIL _opcode_metadata: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_get(zx_import("../../modules/python/opcode_metadata.c", "opmap"),
-                         "size"),
+    if (!zx_equal(zx_get(zx_import("ziran/python/opcode_metadata", "opmap"), "size"),
                   150)) {
       zxv_print(zx("FAIL _opcode_metadata: assertion"));
       return 1;
     };
+    if (!zx_equal(zx_method(zx_import("ziran/python/opcode_metadata", "opmap"), "get",
+                            "RESUME"),
+                  149)) {
+      zxv_print(zx("FAIL _opcode_metadata: assertion"));
+      return 1;
+    };
     if (!zx_equal(
-            zx_method(zx_import("../../modules/python/opcode_metadata.c", "opmap"),
-                      "get", "RESUME"),
-            149)) {
+            zx_method(zx_import("ziran/python/opcode_metadata", "_specialized_opmap"),
+                      "get", "RESUME_CHECK"),
+            207)) {
       zxv_print(zx("FAIL _opcode_metadata: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_method(zx_import("../../modules/python/opcode_metadata.c",
-                                      "_specialized_opmap"),
-                            "get", "RESUME_CHECK"),
-                  207)) {
-      zxv_print(zx("FAIL _opcode_metadata: assertion"));
-      return 1;
-    };
-    Value family = zx_method(
-        zx_import("../../modules/python/opcode_metadata.c", "_specializations"), "get",
-        "BINARY_OP");
+    Value family =
+        zx_method(zx_import("ziran/python/opcode_metadata", "_specializations"), "get",
+                  "BINARY_OP");
     if (!zx_equal(zx_get(family, 0), "BINARY_OP_MULTIPLY_INT")) {
       zxv_print(zx("FAIL _opcode_metadata: assertion"));
       return 1;
     };
     zx_set(family, 0, "PROBE");
-    if (!zx_equal(zx_get(zx_method(zx_import("../../modules/python/opcode_metadata.c",
+    if (!zx_equal(zx_get(zx_method(zx_import("ziran/python/opcode_metadata",
                                              "_specializations"),
                                    "get", "BINARY_OP"),
                          0),
@@ -415,16 +390,92 @@ int main(void) {
   }
 
   {
+    if (!zx_equal(zx_call(zx_import("ziran/python/opcode", "is_valid"), 83),
+                  zx_bool(1))) {
+      zxv_print(zx("FAIL _opcode: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python/opcode", "is_valid"), 1000),
+                  zx_bool(0))) {
+      zxv_print(zx("FAIL _opcode: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python/opcode", "has_const"), 83),
+                  zx_bool(1))) {
+      zxv_print(zx("FAIL _opcode: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python/opcode", "has_arg"), 83),
+                  zx_bool(1))) {
+      zxv_print(zx("FAIL _opcode: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python/opcode", "has_jump"), 77),
+                  zx_bool(1))) {
+      zxv_print(zx("FAIL _opcode: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python/opcode", "has_local"), 85),
+                  zx_bool(1))) {
+      zxv_print(zx("FAIL _opcode: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python/opcode", "stack_effect"), 83), 1)) {
+      zxv_print(zx("FAIL _opcode: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python/opcode", "stack_effect"), 48, 3),
+                  -5)) {
+      zxv_print(zx("FAIL _opcode: assertion"));
+      return 1;
+    };
     if (!zx_equal(
-            zx_call(zx_import("../../modules/python-keyword/keyword.c", "iskeyword"),
-                    "while"),
+            zx_get(zx_get(zx_call(zx_import("ziran/python/opcode", "get_nb_ops")), 0),
+                   0),
+            "NB_ADD")) {
+      zxv_print(zx("FAIL _opcode: assertion"));
+      return 1;
+    };
+    if (!zx_equal(
+            zx_get(zx_get(zx_call(zx_import("ziran/python/opcode", "get_nb_ops")), 0),
+                   1),
+            "+")) {
+      zxv_print(zx("FAIL _opcode: assertion"));
+      return 1;
+    };
+    if (!zx_equal(
+            zx_get(zx_call(zx_import("ziran/python/opcode", "get_intrinsic1_descs")),
+                   0),
+            "INTRINSIC_1_INVALID")) {
+      zxv_print(zx("FAIL _opcode: assertion"));
+      return 1;
+    };
+    if (!zx_equal(
+            zx_get(zx_call(zx_import("ziran/python/opcode", "get_intrinsic2_descs")),
+                   0),
+            "INTRINSIC_2_INVALID")) {
+      zxv_print(zx("FAIL _opcode: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_bool(zx_equal(zx_call(zx_import("ziran/python/opcode",
+                                                     "get_specialization_stats")),
+                                   zx_null())),
+                  zx_bool(1))) {
+      zxv_print(zx("FAIL _opcode: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS _opcode -> modules/python/opcode.c"));
+  }
+
+  {
+    if (!zx_equal(
+            zx_call(zx_import("ziran/python-keyword/keyword", "iskeyword"), "while"),
             zx_bool(1))) {
       zxv_print(zx("FAIL keyword: assertion"));
       return 1;
     };
     if (!zx_equal(
-            zx_call(zx_import("../../modules/python-keyword/keyword.c", "iskeyword"),
-                    "ziran"),
+            zx_call(zx_import("ziran/python-keyword/keyword", "iskeyword"), "ziran"),
             zx_bool(0))) {
       zxv_print(zx("FAIL keyword: assertion"));
       return 1;
@@ -433,11 +484,11 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(zx_get(zx_call(zx_import("../../modules/python-colorsys/colorsys.c",
-                                           "hsv_to_rgb"),
-                                 0, 1, 1),
-                         0),
-                  1)) {
+    if (!zx_equal(
+            zx_get(zx_call(zx_import("ziran/python-colorsys/colorsys", "hsv_to_rgb"), 0,
+                           1, 1),
+                   0),
+            1)) {
       zxv_print(zx("FAIL colorsys: assertion"));
       return 1;
     };
@@ -445,8 +496,7 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(zx_get(zx_call(zx_import("../../modules/python-pathlib/fnmatch.c",
-                                           "filter"),
+    if (!zx_equal(zx_get(zx_call(zx_import("ziran/python-pathlib/fnmatch", "filter"),
                                  zx_list("log.txt", "image.png"), "*.txt"),
                          0),
                   "log.txt")) {
@@ -457,15 +507,14 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(
-            zx_get(zx_call(zx_import("../../modules/python-shlex/shlex.c", "split"),
-                           "echo 'a b'"),
-                   1),
-            "a b")) {
+    if (!zx_equal(zx_get(zx_call(zx_import("ziran/python-shlex/shlex", "split"),
+                                 "echo 'a b'"),
+                         1),
+                  "a b")) {
       zxv_print(zx("FAIL shlex: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_call(zx_import("../../modules/python-shlex/shlex.c", "join"),
+    if (!zx_equal(zx_call(zx_import("ziran/python-shlex/shlex", "join"),
                           zx_list("echo", "a b")),
                   "echo 'a b'")) {
       zxv_print(zx("FAIL shlex: assertion"));
@@ -475,7 +524,7 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(zx_method(zx_call(zx_import("../../modules/python-difflib/difflib.c",
+    if (!zx_equal(zx_method(zx_call(zx_import("ziran/python-difflib/difflib",
                                               "SequenceMatcher"),
                                     zx_null(), "abcd", "abXY"),
                             "ratio"),
@@ -487,7 +536,7 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(zx_get(zx_call(zx_import("../../modules/python-string/formatter.c",
+    if (!zx_equal(zx_get(zx_call(zx_import("ziran/python-string/formatter",
                                            "formatter_field_name_split"),
                                  "user.name"),
                          0),
@@ -499,45 +548,40 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(zx_call(zx_import("../../modules/python/json_strings.c",
-                                    "encode_basestring"),
+    if (!zx_equal(zx_call(zx_import("ziran/python/json_strings", "encode_basestring"),
                           "ZX\n"),
                   "\"ZX\\n\"")) {
       zxv_print(zx("FAIL _json: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_call(zx_import("../../modules/python/json_strings.c",
-                                    "encode_basestring"),
+    if (!zx_equal(zx_call(zx_import("ziran/python/json_strings", "encode_basestring"),
                           "café 😀"),
                   "\"café 😀\"")) {
       zxv_print(zx("FAIL _json: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_call(zx_import("../../modules/python/json_strings.c",
-                                    "encode_basestring_ascii"),
-                          "café 😀"),
-                  "\"caf\\u00e9 \\ud83d\\ude00\"")) {
+    if (!zx_equal(
+            zx_call(zx_import("ziran/python/json_strings", "encode_basestring_ascii"),
+                    "café 😀"),
+            "\"caf\\u00e9 \\ud83d\\ude00\"")) {
       zxv_print(zx("FAIL _json: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_get(zx_call(zx_import("../../modules/python/json_strings.c",
-                                           "scanstring"),
+    if (!zx_equal(zx_get(zx_call(zx_import("ziran/python/json_strings", "scanstring"),
                                  "\"café 😀\"", 1),
                          0),
                   "café 😀")) {
       zxv_print(zx("FAIL _json: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_get(zx_call(zx_import("../../modules/python/json_strings.c",
-                                           "scanstring"),
+    if (!zx_equal(zx_get(zx_call(zx_import("ziran/python/json_strings", "scanstring"),
                                  "\"a\nb\"", 1, zx_bool(0)),
                          0),
                   "a\nb")) {
       zxv_print(zx("FAIL _json: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_get(zx_call(zx_import("../../modules/python/json_strings.c",
-                                           "scanstring"),
+    if (!zx_equal(zx_get(zx_call(zx_import("ziran/python/json_strings", "scanstring"),
                                  "\"a\nb\"", 1, zx_array()),
                          0),
                   "a\nb")) {
@@ -548,7 +592,7 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(zx_call(zx_import("../../modules/python-string/textwrap.c", "fill"),
+    if (!zx_equal(zx_call(zx_import("ziran/python-string/textwrap", "fill"),
                           "shared C99 text", 10),
                   "shared C99\ntext")) {
       zxv_print(zx("FAIL textwrap: assertion"));
@@ -558,8 +602,7 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(zx_call(zx_import("../../modules/python-pathlib/genericpath.c",
-                                    "commonprefix"),
+    if (!zx_equal(zx_call(zx_import("ziran/python-pathlib/genericpath", "commonprefix"),
                           zx_list("/var/log", "/var/lib")),
                   "/var/l")) {
       zxv_print(zx("FAIL genericpath: assertion"));
@@ -569,15 +612,13 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(zx_call(zx_import("../../modules/python-collections/bisect.c",
-                                    "bisect_left"),
+    if (!zx_equal(zx_call(zx_import("ziran/python-collections/bisect", "bisect_left"),
                           zx_list(1, 3, 3, 7), 3),
                   1)) {
       zxv_print(zx("FAIL _bisect: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_call(zx_import("../../modules/python-collections/bisect.c",
-                                    "bisect_right"),
+    if (!zx_equal(zx_call(zx_import("ziran/python-collections/bisect", "bisect_right"),
                           zx_list(1, 3, 3, 7), 3),
                   3)) {
       zxv_print(zx("FAIL _bisect: assertion"));
@@ -587,19 +628,16 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(
-            zx_method(
-                zx_call(zx_import("../../modules/python-collections/collections.c",
-                                  "Counter"),
-                        "banana"),
-                "total"),
-            6)) {
+    if (!zx_equal(zx_method(zx_call(zx_import("ziran/python-collections/collections",
+                                              "Counter"),
+                                    "banana"),
+                            "total"),
+                  6)) {
       zxv_print(zx("FAIL _collections: assertion"));
       return 1;
     };
-    Value q =
-        zx_call(zx_import("../../modules/python-collections/collections.c", "deque"),
-                zx_list(1, 2), 2);
+    Value q = zx_call(zx_import("ziran/python-collections/collections", "deque"),
+                      zx_list(1, 2), 2);
     zx_method(q, "append", 3);
     if (!zx_equal(zx_method(q, "popleft"), 2)) {
       zxv_print(zx("FAIL _collections: assertion"));
@@ -609,8 +647,8 @@ int main(void) {
   }
 
   {
-    Value rows = zx_call(zx_import("../../modules/python-csv/csv.c", "reader"),
-                         zx_list("alpha,\"b,c\""));
+    Value rows =
+        zx_call(zx_import("ziran/python-csv/csv", "reader"), zx_list("alpha,\"b,c\""));
     if (!zx_equal(zx_get(zx_get(zx_method(rows, "next"), "value"), 1), "b,c")) {
       zxv_print(zx("FAIL _csv: assertion"));
       return 1;
@@ -620,8 +658,7 @@ int main(void) {
 
   {
     if (!zx_equal(
-            zx_method(zx_call(zx_import("../../modules/python-datetime/datetime.c",
-                                        "datetime"),
+            zx_method(zx_call(zx_import("ziran/python-datetime/datetime", "datetime"),
                               2026, 12, 14, 15, 0, 0),
                       "isoformat"),
             "2026-12-14T15:00:00")) {
@@ -632,9 +669,8 @@ int main(void) {
   }
 
   {
-    Value f =
-        zx_call(zx_import("../../modules/python-itertools/functools.c", "partial"),
-                zxv_callback(add), 7);
+    Value f = zx_call(zx_import("ziran/python-itertools/functools", "partial"),
+                      zxv_callback(add), 7);
     if (!zx_equal(zx_call(f, 5), 12)) {
       zxv_print(zx("FAIL _functools: assertion"));
       return 1;
@@ -644,18 +680,14 @@ int main(void) {
 
   {
     Value h = zx_list(4, 1, 3);
-    zx_call(zx_import("../../modules/python-collections/heapq.c", "heapify"), h);
-    if (!zx_equal(
-            zx_call(zx_import("../../modules/python-collections/heapq.c", "heappop"),
-                    h),
-            1)) {
+    zx_call(zx_import("ziran/python-collections/heapq", "heapify"), h);
+    if (!zx_equal(zx_call(zx_import("ziran/python-collections/heapq", "heappop"), h),
+                  1)) {
       zxv_print(zx("FAIL _heapq: assertion"));
       return 1;
     };
-    if (!zx_equal(
-            zx_call(zx_import("../../modules/python-collections/heapq.c", "heappop"),
-                    h),
-            3)) {
+    if (!zx_equal(zx_call(zx_import("ziran/python-collections/heapq", "heappop"), h),
+                  3)) {
       zxv_print(zx("FAIL _heapq: assertion"));
       return 1;
     };
@@ -663,17 +695,16 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(zx_call(zx_import("../../modules/python-itertools/operator.c", "mul"),
-                          6, 7),
+    if (!zx_equal(zx_call(zx_import("ziran/python-itertools/operator", "mul"), 6, 7),
                   42)) {
       zxv_print(zx("FAIL _operator: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_call(zx_call(zx_import("../../modules/python-itertools/operator.c",
-                                            "itemgetter"),
-                                  1),
-                          zx_list(3, 7)),
-                  7)) {
+    if (!zx_equal(
+            zx_call(
+                zx_call(zx_import("ziran/python-itertools/operator", "itemgetter"), 1),
+                zx_list(3, 7)),
+            7)) {
       zxv_print(zx("FAIL _operator: assertion"));
       return 1;
     };
@@ -682,8 +713,7 @@ int main(void) {
 
   {
     if (!zx_equal(
-            zx_method(zx_call(zx_import("../../modules/python-datetime/datetime.c",
-                                        "datetime"),
+            zx_method(zx_call(zx_import("ziran/python-datetime/datetime", "datetime"),
                               2026, 12, 14, 15, 0, 0),
                       "isoformat"),
             "2026-12-14T15:00:00")) {
@@ -694,7 +724,7 @@ int main(void) {
   }
 
   {
-    Value r = zx_call(zx_import("../../modules/python-random/random.c", "Random"), 42);
+    Value r = zx_call(zx_import("ziran/python-random/random", "Random"), 42);
     if (!zx_equal(zx_method(r, "random"), 0.6394267984578837)) {
       zxv_print(zx("FAIL _random: assertion"));
       return 1;
@@ -711,18 +741,16 @@ int main(void) {
   }
 
   {
-    Value blob = zx_call(zx_import("../../modules/python-struct/struct.c", "pack"),
-                         ">HI", 7, 1024);
-    if (!zx_equal(
-            zx_get(zx_call(zx_import("../../modules/python-struct/struct.c", "unpack"),
-                           ">HI", blob),
-                   1),
-            1024)) {
+    Value blob =
+        zx_call(zx_import("ziran/python-struct/struct", "pack"), ">HI", 7, 1024);
+    if (!zx_equal(zx_get(zx_call(zx_import("ziran/python-struct/struct", "unpack"),
+                                 ">HI", blob),
+                         1),
+                  1024)) {
       zxv_print(zx("FAIL _struct: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_call(zx_import("../../modules/python-struct/struct.c", "calcsize"),
-                          ">HI"),
+    if (!zx_equal(zx_call(zx_import("ziran/python-struct/struct", "calcsize"), ">HI"),
                   6)) {
       zxv_print(zx("FAIL _struct: assertion"));
       return 1;
@@ -731,17 +759,16 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(zx_call(zx_import("../../modules/python-itertools/operator.c", "mul"),
-                          6, 7),
+    if (!zx_equal(zx_call(zx_import("ziran/python-itertools/operator", "mul"), 6, 7),
                   42)) {
       zxv_print(zx("FAIL operator: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_call(zx_call(zx_import("../../modules/python-itertools/operator.c",
-                                            "itemgetter"),
-                                  1),
-                          zx_list(3, 7)),
-                  7)) {
+    if (!zx_equal(
+            zx_call(
+                zx_call(zx_import("ziran/python-itertools/operator", "itemgetter"), 1),
+                zx_list(3, 7)),
+            7)) {
       zxv_print(zx("FAIL operator: assertion"));
       return 1;
     };
@@ -749,8 +776,8 @@ int main(void) {
   }
 
   {
-    Value rows = zx_call(zx_import("../../modules/python-csv/csv.c", "reader"),
-                         zx_list("alpha,\"b,c\""));
+    Value rows =
+        zx_call(zx_import("ziran/python-csv/csv", "reader"), zx_list("alpha,\"b,c\""));
     if (!zx_equal(zx_get(zx_get(zx_method(rows, "next"), "value"), 1), "b,c")) {
       zxv_print(zx("FAIL csv: assertion"));
       return 1;
@@ -759,14 +786,13 @@ int main(void) {
   }
 
   {
-    Value blob =
-        zx_call(zx_import("../../modules/python-compression/zlib.c", "compress"),
-                zxv_new_bytes(zx_list(90, 88, 90)));
-    if (!zx_equal(zx_get(zx_call(zx_import("../../modules/python-compression/zlib.c",
-                                           "decompress"),
-                                 blob),
-                         2),
-                  90)) {
+    Value blob = zx_call(zx_import("ziran/python-compression/zlib", "compress"),
+                         zxv_new_bytes(zx_list(90, 88, 90)));
+    if (!zx_equal(
+            zx_get(
+                zx_call(zx_import("ziran/python-compression/zlib", "decompress"), blob),
+                2),
+            90)) {
       zxv_print(zx("FAIL zlib: assertion"));
       return 1;
     };
@@ -774,14 +800,13 @@ int main(void) {
   }
 
   {
-    Value blob =
-        zx_call(zx_import("../../modules/python-compression/gzip.c", "compress"),
-                zxv_new_bytes(zx_list(90, 88, 90)));
-    if (!zx_equal(zx_get(zx_call(zx_import("../../modules/python-compression/gzip.c",
-                                           "decompress"),
-                                 blob),
-                         1),
-                  88)) {
+    Value blob = zx_call(zx_import("ziran/python-compression/gzip", "compress"),
+                         zxv_new_bytes(zx_list(90, 88, 90)));
+    if (!zx_equal(
+            zx_get(
+                zx_call(zx_import("ziran/python-compression/gzip", "decompress"), blob),
+                1),
+            88)) {
       zxv_print(zx("FAIL gzip: assertion"));
       return 1;
     };
@@ -789,11 +814,11 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(zx_get(zx_call(zx_import("../../modules/python-binascii/binascii.c",
-                                           "unhexlify"),
-                                 "5a58"),
-                         0),
-                  90)) {
+    if (!zx_equal(
+            zx_get(zx_call(zx_import("ziran/python-binascii/binascii", "unhexlify"),
+                           "5a58"),
+                   0),
+            90)) {
       zxv_print(zx("FAIL binascii: assertion"));
       return 1;
     };
@@ -801,7 +826,7 @@ int main(void) {
   }
 
   {
-    Value im = zx_method(zx_import("../../modules/pillow/pil.c", "Image"), "new", "L",
+    Value im = zx_method(zx_import("ziran/pillow/pil", "Image"), "new", "L",
                          zx_list(2, 2), 17);
     zx_method(im, "putpixel", zx_list(1, 1), 42);
     if (!zx_equal(zx_method(im, "getpixel", zx_list(1, 1)), 42)) {
@@ -812,10 +837,10 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(zx_get(zx_call(zx_import("../../modules/pyyaml/yaml.c", "safe_load"),
-                                 "count: 42\n"),
-                         "count"),
-                  42)) {
+    if (!zx_equal(
+            zx_get(zx_call(zx_import("ziran/pyyaml/yaml", "safe_load"), "count: 42\n"),
+                   "count"),
+            42)) {
       zxv_print(zx("FAIL yaml: assertion"));
       return 1;
     };
@@ -823,8 +848,8 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(zx_get(zx_call(zx_import("../../modules/python-re/re.c", "findall"),
-                                 "[0-9]+", "ports 8080 443"),
+    if (!zx_equal(zx_get(zx_call(zx_import("ziran/python-re/re", "findall"), "[0-9]+",
+                                 "ports 8080 443"),
                          1),
                   "443")) {
       zxv_print(zx("FAIL re: assertion"));
@@ -835,8 +860,7 @@ int main(void) {
 
   {
     if (!zx_equal(
-            zx_get(zx_method(zx_call(zx_import("../../modules/python-pathlib/pathlib.c",
-                                               "Path"),
+            zx_get(zx_method(zx_call(zx_import("ziran/python-pathlib/pathlib", "Path"),
                                      "/var/log"),
                              "joinpath", "server.log"),
                    "stem"),
@@ -848,10 +872,9 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(
-            zx_call(zx_import("../../modules/python-pathlib/os_path.c", "normpath"),
-                    "/var/./log/../lib"),
-            "/var/lib")) {
+    if (!zx_equal(zx_call(zx_import("ziran/python-pathlib/os_path", "normpath"),
+                          "/var/./log/../lib"),
+                  "/var/lib")) {
       zxv_print(zx("FAIL os.path: assertion"));
       return 1;
     };
@@ -859,10 +882,9 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(
-            zx_call(zx_import("../../modules/python-pathlib/os_path.c", "normpath"),
-                    "/var/./log/../lib"),
-            "/var/lib")) {
+    if (!zx_equal(zx_call(zx_import("ziran/python-pathlib/os_path", "normpath"),
+                          "/var/./log/../lib"),
+                  "/var/lib")) {
       zxv_print(zx("FAIL posixpath: assertion"));
       return 1;
     };
@@ -870,19 +892,16 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(
-            zx_method(
-                zx_call(zx_import("../../modules/python-collections/collections.c",
-                                  "Counter"),
-                        "banana"),
-                "total"),
-            6)) {
+    if (!zx_equal(zx_method(zx_call(zx_import("ziran/python-collections/collections",
+                                              "Counter"),
+                                    "banana"),
+                            "total"),
+                  6)) {
       zxv_print(zx("FAIL collections: assertion"));
       return 1;
     };
-    Value q =
-        zx_call(zx_import("../../modules/python-collections/collections.c", "deque"),
-                zx_list(1, 2), 2);
+    Value q = zx_call(zx_import("ziran/python-collections/collections", "deque"),
+                      zx_list(1, 2), 2);
     zx_method(q, "append", 3);
     if (!zx_equal(zx_method(q, "popleft"), 2)) {
       zxv_print(zx("FAIL collections: assertion"));
@@ -893,18 +912,14 @@ int main(void) {
 
   {
     Value h = zx_list(4, 1, 3);
-    zx_call(zx_import("../../modules/python-collections/heapq.c", "heapify"), h);
-    if (!zx_equal(
-            zx_call(zx_import("../../modules/python-collections/heapq.c", "heappop"),
-                    h),
-            1)) {
+    zx_call(zx_import("ziran/python-collections/heapq", "heapify"), h);
+    if (!zx_equal(zx_call(zx_import("ziran/python-collections/heapq", "heappop"), h),
+                  1)) {
       zxv_print(zx("FAIL heapq: assertion"));
       return 1;
     };
-    if (!zx_equal(
-            zx_call(zx_import("../../modules/python-collections/heapq.c", "heappop"),
-                    h),
-            3)) {
+    if (!zx_equal(zx_call(zx_import("ziran/python-collections/heapq", "heappop"), h),
+                  3)) {
       zxv_print(zx("FAIL heapq: assertion"));
       return 1;
     };
@@ -912,15 +927,13 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(zx_call(zx_import("../../modules/python-collections/bisect.c",
-                                    "bisect_left"),
+    if (!zx_equal(zx_call(zx_import("ziran/python-collections/bisect", "bisect_left"),
                           zx_list(1, 3, 3, 7), 3),
                   1)) {
       zxv_print(zx("FAIL bisect: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_call(zx_import("../../modules/python-collections/bisect.c",
-                                    "bisect_right"),
+    if (!zx_equal(zx_call(zx_import("ziran/python-collections/bisect", "bisect_right"),
                           zx_list(1, 3, 3, 7), 3),
                   3)) {
       zxv_print(zx("FAIL bisect: assertion"));
@@ -931,8 +944,7 @@ int main(void) {
 
   {
     if (!zx_equal(
-            zx_method(zx_call(zx_import("../../modules/python-datetime/datetime.c",
-                                        "datetime"),
+            zx_method(zx_call(zx_import("ziran/python-datetime/datetime", "datetime"),
                               2026, 12, 14, 15, 0, 0),
                       "isoformat"),
             "2026-12-14T15:00:00")) {
@@ -943,18 +955,16 @@ int main(void) {
   }
 
   {
-    Value blob = zx_call(zx_import("../../modules/python-struct/struct.c", "pack"),
-                         ">HI", 7, 1024);
-    if (!zx_equal(
-            zx_get(zx_call(zx_import("../../modules/python-struct/struct.c", "unpack"),
-                           ">HI", blob),
-                   1),
-            1024)) {
+    Value blob =
+        zx_call(zx_import("ziran/python-struct/struct", "pack"), ">HI", 7, 1024);
+    if (!zx_equal(zx_get(zx_call(zx_import("ziran/python-struct/struct", "unpack"),
+                                 ">HI", blob),
+                         1),
+                  1024)) {
       zxv_print(zx("FAIL struct: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_call(zx_import("../../modules/python-struct/struct.c", "calcsize"),
-                          ">HI"),
+    if (!zx_equal(zx_call(zx_import("ziran/python-struct/struct", "calcsize"), ">HI"),
                   6)) {
       zxv_print(zx("FAIL struct: assertion"));
       return 1;
@@ -963,14 +973,12 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(
-            zx_get(zx_call(
-                       zx_import("../../modules/python-binascii/base64.c", "b64decode"),
-                       zx_call(zx_import("../../modules/python-binascii/base64.c",
-                                         "b64encode"),
-                               zxv_new_bytes(zx_list(90, 88)))),
-                   1),
-            88)) {
+    if (!zx_equal(zx_get(zx_call(zx_import("ziran/python-binascii/base64", "b64decode"),
+                                 zx_call(zx_import("ziran/python-binascii/base64",
+                                                   "b64encode"),
+                                         zxv_new_bytes(zx_list(90, 88)))),
+                         1),
+                  88)) {
       zxv_print(zx("FAIL base64: assertion"));
       return 1;
     };
@@ -978,7 +986,7 @@ int main(void) {
   }
 
   {
-    Value r = zx_call(zx_import("../../modules/python-random/random.c", "Random"), 42);
+    Value r = zx_call(zx_import("ziran/python-random/random", "Random"), 42);
     if (!zx_equal(zx_method(r, "random"), 0.6394267984578837)) {
       zxv_print(zx("FAIL random: assertion"));
       return 1;
@@ -995,10 +1003,9 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(
-            zx_call(zx_import("../../modules/python-statistics/statistics.c", "mean"),
-                    zx_list(2, 4, 6, 8)),
-            5)) {
+    if (!zx_equal(zx_call(zx_import("ziran/python-statistics/statistics", "mean"),
+                          zx_list(2, 4, 6, 8)),
+                  5)) {
       zxv_print(zx("FAIL statistics: assertion"));
       return 1;
     };
@@ -1006,10 +1013,9 @@ int main(void) {
   }
 
   {
-    Value prepared =
-        zx_method(zx_call(zx_import("../../modules/requests/requests.c", "Request"),
-                          "GET", "https://ziran-lang.org/api"),
-                  "prepare");
+    Value prepared = zx_method(zx_call(zx_import("ziran/requests/requests", "Request"),
+                                       "GET", "https://ziran-lang.org/api"),
+                               "prepare");
     if (!zx_equal(zx_get(prepared, "method"), "GET")) {
       zxv_print(zx("FAIL requests: assertion"));
       return 1;
@@ -1018,13 +1024,11 @@ int main(void) {
       zxv_print(zx("FAIL requests: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_get(zx_import("../../modules/requests/requests.c", "codes"), "ok"),
-                  200)) {
+    if (!zx_equal(zx_get(zx_import("ziran/requests/requests", "codes"), "ok"), 200)) {
       zxv_print(zx("FAIL requests: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_get(zx_import("../../modules/requests/requests.c", "codes"),
-                         "not_found"),
+    if (!zx_equal(zx_get(zx_import("ziran/requests/requests", "codes"), "not_found"),
                   404)) {
       zxv_print(zx("FAIL requests: assertion"));
       return 1;
@@ -1033,10 +1037,9 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(
-            zx_call(zx_import("../../modules/python-urllib/urllib_parse.c", "quote"),
-                    "c99 rocks", ""),
-            "c99%20rocks")) {
+    if (!zx_equal(zx_call(zx_import("ziran/python-urllib/urllib_parse", "quote"),
+                          "c99 rocks", ""),
+                  "c99%20rocks")) {
       zxv_print(zx("FAIL urllib.parse: assertion"));
       return 1;
     };
@@ -1045,18 +1048,15 @@ int main(void) {
 
   {
     if (!zx_equal(
-            zx_get(
-                zx_get(
-                    zx_method(
-                        zx_call(
-                            zx_import("../../modules/numpy/numpy.c", "matmul"),
-                            zx_call(zx_import("../../modules/numpy/numpy.c", "array"),
-                                    zx_list(zx_list(1, 2), zx_list(3, 4))),
-                            zx_call(zx_import("../../modules/numpy/numpy.c", "array"),
-                                    zx_list(zx_list(2, 0), zx_list(1, 2)))),
-                        "tolist"),
-                    1),
-                0),
+            zx_get(zx_get(zx_method(
+                              zx_call(zx_import("ziran/numpy/numpy", "matmul"),
+                                      zx_call(zx_import("ziran/numpy/numpy", "array"),
+                                              zx_list(zx_list(1, 2), zx_list(3, 4))),
+                                      zx_call(zx_import("ziran/numpy/numpy", "array"),
+                                              zx_list(zx_list(2, 0), zx_list(1, 2)))),
+                              "tolist"),
+                          1),
+                   0),
             10)) {
       zxv_print(zx("FAIL numpy: assertion"));
       return 1;
@@ -1065,7 +1065,7 @@ int main(void) {
   }
 
   {
-    if (!(fabs(zx_number(zx_call(zx_import("../../modules/numpy/numpy_linalg.c", "det"),
+    if (!(fabs(zx_number(zx_call(zx_import("ziran/numpy/numpy_linalg", "det"),
                                  zx_list(zx_list(1, 2), zx_list(3, 4)))) -
                (-2)) < 1e-9)) {
       return 1;
@@ -1074,14 +1074,12 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(
-            zx_get(
-                zx_get(zx_call(zx_import("../../modules/python-itertools/itertools.c",
-                                         "combinations"),
-                               zx_list(1, 2, 3), 2),
-                       2),
-                1),
-            3)) {
+    if (!zx_equal(zx_get(zx_get(zx_call(zx_import("ziran/python-itertools/itertools",
+                                                  "combinations"),
+                                        zx_list(1, 2, 3), 2),
+                                2),
+                         1),
+                  3)) {
       zxv_print(zx("FAIL itertools: assertion"));
       return 1;
     };
@@ -1089,9 +1087,8 @@ int main(void) {
   }
 
   {
-    Value f =
-        zx_call(zx_import("../../modules/python-itertools/functools.c", "partial"),
-                zxv_callback(add), 7);
+    Value f = zx_call(zx_import("ziran/python-itertools/functools", "partial"),
+                      zxv_callback(add), 7);
     if (!zx_equal(zx_call(f, 5), 12)) {
       zxv_print(zx("FAIL functools: assertion"));
       return 1;
@@ -1101,8 +1098,7 @@ int main(void) {
 
   {
     Value p =
-        zx_call(zx_import("../../modules/python-argparse/argparse.c", "ArgumentParser"),
-                "demo");
+        zx_call(zx_import("ziran/python-argparse/argparse", "ArgumentParser"), "demo");
     zx_method(p, "add_argument", "target");
     if (!zx_equal(zx_get(zx_method(p, "parse_args", zx_list("build")), "target"),
                   "build")) {
@@ -1113,7 +1109,7 @@ int main(void) {
   }
 
   {
-    Value root = zx_call(zx_import("../../modules/tkinter/tkinter.c", "Tk"));
+    Value root = zx_call(zx_import("ziran/tkinter/tkinter", "Tk"));
     zx_method(root, "title", "Ziran example");
     zx_method(root, "update_idletasks");
     if (!zx_equal(zx_method(root, "title"), "Ziran example")) {
@@ -1125,8 +1121,8 @@ int main(void) {
   }
 
   {
-    Value root = zx_call(zx_import("../../modules/tkinter/tkinter.c", "Tk"));
-    Value b = zx_call(zx_import("../../modules/tkinter/tkinter_ttk.c", "Button"), root,
+    Value root = zx_call(zx_import("ziran/tkinter/tkinter", "Tk"));
+    Value b = zx_call(zx_import("ziran/tkinter/tkinter_ttk", "Button"), root,
                       zx_props("text", "Build"));
     zx_method(b, "pack");
     zx_method(root, "update_idletasks");
@@ -1139,25 +1135,21 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(zx_import("../../modules/tkinter/tkinter_messagebox.c", "OK"),
-                  "ok")) {
+    if (!zx_equal(zx_import("ziran/tkinter/tkinter_messagebox", "OK"), "ok")) {
       zxv_print(zx("FAIL tkinter.messagebox: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_import("../../modules/tkinter/tkinter_messagebox.c", "CANCEL"),
-                  "cancel")) {
+    if (!zx_equal(zx_import("ziran/tkinter/tkinter_messagebox", "CANCEL"), "cancel")) {
       zxv_print(zx("FAIL tkinter.messagebox: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_call(zx_import("../../modules/tkinter/tkinter_messagebox.c",
-                                    "askquestion"),
+    if (!zx_equal(zx_call(zx_import("ziran/tkinter/tkinter_messagebox", "askquestion"),
                           "ZX question", "Choose No to continue."),
                   "no")) {
       zxv_print(zx("FAIL tkinter.messagebox: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_call(zx_import("../../modules/tkinter/tkinter_messagebox.c",
-                                    "askokcancel"),
+    if (!zx_equal(zx_call(zx_import("ziran/tkinter/tkinter_messagebox", "askokcancel"),
                           "ZX confirmation", "Choose Cancel to finish."),
                   zx_bool(0))) {
       zxv_print(zx("FAIL tkinter.messagebox: assertion"));
@@ -1167,7 +1159,7 @@ int main(void) {
   }
 
   {
-    Value s = zx_call(zx_import("../../modules/python/hashlib.c", "sha256"),
+    Value s = zx_call(zx_import("ziran/python/hashlib", "sha256"),
                       zxv_new_bytes(zx_list(97)));
     zx_method(s, "update", zxv_new_bytes(zx_list(98, 99)));
     if (!zx_equal(zx_method(s, "hexdigest"),
@@ -1179,8 +1171,8 @@ int main(void) {
   }
 
   {
-    Value s = zx_call(zx_import("../../modules/python/sha3.c", "sha3_256"),
-                      zxv_new_bytes(zx_list(97)));
+    Value s =
+        zx_call(zx_import("ziran/python/sha3", "sha3_256"), zxv_new_bytes(zx_list(97)));
     zx_method(s, "update", zxv_new_bytes(zx_list(98, 99)));
     if (!zx_equal(zx_method(s, "hexdigest"),
                   "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532")) {
@@ -1194,7 +1186,7 @@ int main(void) {
       zxv_print(zx("FAIL _sha3: assertion"));
       return 1;
     };
-    Value x = zx_call(zx_import("../../modules/python/sha3.c", "shake_128"),
+    Value x = zx_call(zx_import("ziran/python/sha3", "shake_128"),
                       zxv_new_bytes(zx_list(97, 98, 99)));
     if (!zx_equal(zx_method(x, "hexdigest", 32),
                   "5881092dd818bf5cf8a3ddb793fbcba74097d5c526a6d35f97b83351940f2cc8")) {
@@ -1209,37 +1201,33 @@ int main(void) {
   }
 
   {
-    Value db = zx_call(zx_import("../../modules/python/mimetypes.c", "MimeTypes"));
-    Value other = zx_call(zx_import("../../modules/python/mimetypes.c", "MimeTypes"));
-    if (!zx_equal(
-            zx_get(zx_call(zx_import("../../modules/python/mimetypes.c", "guess_type"),
-                           "https://ziran-lang.org/files/BOOK.TGZ?x=1#part"),
-                   0),
-            "application/x-tar")) {
+    Value db = zx_call(zx_import("ziran/python/mimetypes", "MimeTypes"));
+    Value other = zx_call(zx_import("ziran/python/mimetypes", "MimeTypes"));
+    if (!zx_equal(zx_get(zx_call(zx_import("ziran/python/mimetypes", "guess_type"),
+                                 "https://ziran-lang.org/files/BOOK.TGZ?x=1#part"),
+                         0),
+                  "application/x-tar")) {
       zxv_print(zx("FAIL mimetypes: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_get(zx_call(zx_import("../../modules/python/mimetypes.c",
-                                           "guess_file_type"),
+    if (!zx_equal(zx_get(zx_call(zx_import("ziran/python/mimetypes", "guess_file_type"),
                                  "BOOK.TGZ"),
                          1),
                   "gzip")) {
       zxv_print(zx("FAIL mimetypes: assertion"));
       return 1;
     };
-    if (!zx_equal(
-            zx_get(zx_call(zx_import("../../modules/python/mimetypes.c", "guess_type"),
-                           "data:text/café😀;charset=utf-8,body"),
-                   0),
-            "text/café😀")) {
+    if (!zx_equal(zx_get(zx_call(zx_import("ziran/python/mimetypes", "guess_type"),
+                                 "data:text/café😀;charset=utf-8,body"),
+                         0),
+                  "text/café😀")) {
       zxv_print(zx("FAIL mimetypes: assertion"));
       return 1;
     };
-    if (!zx_equal(
-            zx_get(zx_call(zx_import("../../modules/python/mimetypes.c", "guess_type"),
-                           "data:,hello"),
-                   0),
-            "text/plain")) {
+    if (!zx_equal(zx_get(zx_call(zx_import("ziran/python/mimetypes", "guess_type"),
+                                 "data:,hello"),
+                         0),
+                  "text/plain")) {
       zxv_print(zx("FAIL mimetypes: assertion"));
       return 1;
     };
@@ -1301,8 +1289,7 @@ int main(void) {
       zxv_print(zx("FAIL mimetypes: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_get(zx_call(zx_import("../../modules/python/mimetypes.c",
-                                           "guess_file_type"),
+    if (!zx_equal(zx_get(zx_call(zx_import("ziran/python/mimetypes", "guess_file_type"),
                                  "a.TXT"),
                          0),
                   "text/plain")) {
@@ -1313,16 +1300,15 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(zx_import("../../modules/python/blake2.c", "BLAKE2B_MAX_DIGEST_SIZE"),
-                  64)) {
+    if (!zx_equal(zx_import("ziran/python/blake2", "BLAKE2B_MAX_DIGEST_SIZE"), 64)) {
       zxv_print(zx("FAIL _blake2: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_import("../../modules/python/blake2.c", "BLAKE2S_SALT_SIZE"), 8)) {
+    if (!zx_equal(zx_import("ziran/python/blake2", "BLAKE2S_SALT_SIZE"), 8)) {
       zxv_print(zx("FAIL _blake2: assertion"));
       return 1;
     };
-    Value s = zx_call(zx_import("../../modules/python/blake2.c", "blake2b"),
+    Value s = zx_call(zx_import("ziran/python/blake2", "blake2b"),
                       zxv_new_bytes(zx_list(97)));
     zx_method(s, "update", zxv_new_bytes(zx_list(98, 99)));
     if (!zx_equal(zx_method(s, "hexdigest"),
@@ -1341,7 +1327,7 @@ int main(void) {
       zxv_print(zx("FAIL _blake2: assertion"));
       return 1;
     };
-    Value x = zx_call(zx_import("../../modules/python/blake2.c", "blake2s"),
+    Value x = zx_call(zx_import("ziran/python/blake2", "blake2s"),
                       zxv_new_bytes(zx_list(97, 98, 99)));
     if (!zx_equal(zx_method(x, "hexdigest"),
                   "508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982")) {
@@ -1356,12 +1342,11 @@ int main(void) {
       zxv_print(zx("FAIL _blake2: assertion"));
       return 1;
     };
-    if (!zx_equal(
-            zx_method(zx_call(zx_import("../../modules/python/blake2.c", "blake2s"),
-                              zxv_new_bytes(zx_list(99, 97, 102, 195, 169, 32, 240, 159,
-                                                    152, 128))),
-                      "hexdigest"),
-            "91ca88188db963cfc6ada35381bbcd242c8b131d1fb882edf0e839c791bdfca7")) {
+    if (!zx_equal(zx_method(zx_call(zx_import("ziran/python/blake2", "blake2s"),
+                                    zxv_new_bytes(zx_list(99, 97, 102, 195, 169, 32,
+                                                          240, 159, 152, 128))),
+                            "hexdigest"),
+                  "91ca88188db963cfc6ada35381bbcd242c8b131d1fb882edf0e839c791bdfca7")) {
       zxv_print(zx("FAIL _blake2: assertion"));
       return 1;
     };
@@ -1369,11 +1354,11 @@ int main(void) {
   }
 
   {
-    Value mac = zx_call(zx_import("../../modules/python/hmac.c", "HMAC"),
+    Value mac = zx_call(zx_import("ziran/python/hmac", "HMAC"),
                         zxv_new_bytes(zx_list(107, 101, 121)),
                         zxv_new_bytes(zx_list(97, 98, 99)), "sha256");
     if (!zx_equal(
-            zx_call(zx_import("../../modules/python/hmac.c", "compare_digest"),
+            zx_call(zx_import("ziran/python/hmac", "compare_digest"),
                     zx_method(mac, "hexdigest"),
                     "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab"),
             zx_bool(1))) {
@@ -1384,37 +1369,33 @@ int main(void) {
   }
 
   {
+    if (!zx_equal(zx_call(zx_import("ziran/python-random/secrets", "randbelow"), 1),
+                  0)) {
+      zxv_print(zx("FAIL secrets: assertion"));
+      return 1;
+    };
     if (!zx_equal(
-            zx_call(zx_import("../../modules/python-random/secrets.c", "randbelow"), 1),
-            0)) {
+            zx_call(zx_import("ziran/python-random/secrets", "choice"), zx_list(7)),
+            7)) {
       zxv_print(zx("FAIL secrets: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_call(zx_import("../../modules/python-random/secrets.c", "choice"),
-                          zx_list(7)),
-                  7)) {
-      zxv_print(zx("FAIL secrets: assertion"));
-      return 1;
-    };
-    Value token = zx_call(
-        zx_import("../../modules/python-random/secrets.c", "token_urlsafe"), 24);
-    if (!zx_equal(zx_call(zx_import("../../modules/python-random/secrets.c",
-                                    "compare_digest"),
+    Value token =
+        zx_call(zx_import("ziran/python-random/secrets", "token_urlsafe"), 24);
+    if (!zx_equal(zx_call(zx_import("ziran/python-random/secrets", "compare_digest"),
                           token, token),
                   zx_bool(1))) {
       zxv_print(zx("FAIL secrets: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_call(zx_import("../../modules/python-random/secrets.c",
-                                    "compare_digest"),
+    if (!zx_equal(zx_call(zx_import("ziran/python-random/secrets", "compare_digest"),
                           token, ""),
                   zx_bool(0))) {
       zxv_print(zx("FAIL secrets: assertion"));
       return 1;
     };
-    if (!zx_equal(
-            zx_call(zx_import("../../modules/python-random/secrets.c", "token_hex"), 0),
-            "")) {
+    if (!zx_equal(zx_call(zx_import("ziran/python-random/secrets", "token_hex"), 0),
+                  "")) {
       zxv_print(zx("FAIL secrets: assertion"));
       return 1;
     };
@@ -1422,11 +1403,9 @@ int main(void) {
   }
 
   {
-    Value buffer =
-        zx_call(zx_import("../../modules/python/buffers.c", "bytearray"), zx_list(65));
+    Value buffer = zx_call(zx_import("ziran/python/buffers", "bytearray"), zx_list(65));
     zx_method(buffer, "append", 66);
-    Value view =
-        zx_call(zx_import("../../modules/python/buffers.c", "memoryview"), buffer);
+    Value view = zx_call(zx_import("ziran/python/buffers", "memoryview"), buffer);
     if (!zx_equal(zx_method(view, "__getitem__", 1), 66)) {
       zxv_print(zx("FAIL builtins.buffers: assertion"));
       return 1;
@@ -1436,8 +1415,8 @@ int main(void) {
   }
 
   {
-    Value stream = zx_call(zx_import("../../modules/python/builtin_io.c", "open"),
-                           "sdk-example.txt", "w+");
+    Value stream =
+        zx_call(zx_import("ziran/python/builtin_io", "open"), "sdk-example.txt", "w+");
     if (!zx_equal(zx_method(stream, "write", "ZX shared file example\n"), 23)) {
       zxv_print(zx("FAIL builtins.io: assertion"));
       return 1;
@@ -1455,8 +1434,7 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(zx_get(zx_get(zx_method(zx_import("../../modules/python/exceptions.c",
-                                                    "types"),
+    if (!zx_equal(zx_get(zx_get(zx_method(zx_import("ziran/python/exceptions", "types"),
                                           "ValueError", "example"),
                                 "args"),
                          0),
@@ -1468,7 +1446,7 @@ int main(void) {
   }
 
   {
-    Value s = zx_call(zx_import("../../modules/python/slices.c", "slice"), 1, 7, 2);
+    Value s = zx_call(zx_import("ziran/python/slices", "slice"), 1, 7, 2);
     if (!zx_equal(zx_get(s, "start"), 1)) {
       zxv_print(zx("FAIL builtins.slices: assertion"));
       return 1;
@@ -1491,22 +1469,18 @@ int main(void) {
     };
     if (!zx_equal(
             zx_bool(zx_equal(
-                zx_get(zx_call(zx_import("../../modules/python/slices.c", "slice"), 5),
-                       "start"),
+                zx_get(zx_call(zx_import("ziran/python/slices", "slice"), 5), "start"),
                 zx_null())),
             zx_bool(1))) {
       zxv_print(zx("FAIL builtins.slices: assertion"));
       return 1;
     };
-    if (!zx_equal(
-            zx_get(zx_call(zx_import("../../modules/python/slices.c", "slice"), 5),
-                   "stop"),
-            5)) {
+    if (!zx_equal(zx_get(zx_call(zx_import("ziran/python/slices", "slice"), 5), "stop"),
+                  5)) {
       zxv_print(zx("FAIL builtins.slices: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_get(zx_method(zx_call(zx_import("../../modules/python/slices.c",
-                                                     "slice"),
+    if (!zx_equal(zx_get(zx_method(zx_call(zx_import("ziran/python/slices", "slice"),
                                            zx_null(), zx_null(), -1),
                                    "indices", 5),
                          0),
@@ -1514,8 +1488,7 @@ int main(void) {
       zxv_print(zx("FAIL builtins.slices: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_get(zx_call(zx_import("../../modules/python/slices.c", "slice"),
-                                 "café 😀"),
+    if (!zx_equal(zx_get(zx_call(zx_import("ziran/python/slices", "slice"), "café 😀"),
                          "stop"),
                   "café 😀")) {
       zxv_print(zx("FAIL builtins.slices: assertion"));
@@ -1525,7 +1498,7 @@ int main(void) {
   }
 
   {
-    Value p = zx_call(zx_import("../../modules/python/descriptors.c", "property"), add);
+    Value p = zx_call(zx_import("ziran/python/descriptors", "property"), add);
     if (!zx_equal(zx_method(p, "fget", 6, 7), 13)) {
       zxv_print(zx("FAIL builtins.descriptors: assertion"));
       return 1;
@@ -1539,19 +1512,19 @@ int main(void) {
       zxv_print(zx("FAIL builtins.descriptors: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_method(zx_call(zx_import("../../modules/python/descriptors.c",
-                                              "staticmethod"),
-                                    add),
-                            "__func__", 3, 4),
-                  7)) {
+    if (!zx_equal(
+            zx_method(
+                zx_call(zx_import("ziran/python/descriptors", "staticmethod"), add),
+                "__func__", 3, 4),
+            7)) {
       zxv_print(zx("FAIL builtins.descriptors: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_method(zx_call(zx_import("../../modules/python/descriptors.c",
-                                              "classmethod"),
-                                    add),
-                            "__func__", 4, 5),
-                  9)) {
+    if (!zx_equal(
+            zx_method(
+                zx_call(zx_import("ziran/python/descriptors", "classmethod"), add),
+                "__func__", 4, 5),
+            9)) {
       zxv_print(zx("FAIL builtins.descriptors: assertion"));
       return 1;
     };
@@ -1560,11 +1533,11 @@ int main(void) {
 
   {
     Value d = zx_call(
-        zx_import("../../modules/python/dictionary.c", "create"),
-        zxv_bind(_callback_75_0, zx_object()), zxv_bind(_callback_75_1, zx_object()),
-        zx_null(), zxv_bind(_callback_75_2, zx_object()),
-        zxv_bind(_callback_75_3, zx_object()), zx_null(),
-        zxv_bind(_callback_75_4, zx_object()), zxv_bind(_callback_75_5, zx_object()));
+        zx_import("ziran/python/dictionary", "create"),
+        zxv_bind(_callback_76_0, zx_object()), zxv_bind(_callback_76_1, zx_object()),
+        zx_null(), zxv_bind(_callback_76_2, zx_object()),
+        zxv_bind(_callback_76_3, zx_object()), zx_null(),
+        zxv_bind(_callback_76_4, zx_object()), zxv_bind(_callback_76_5, zx_object()));
     zx_method(d, "__setitem__", 7, zx_null());
     if (!zx_equal(zx_method(d, "__len__"), 1)) {
       zxv_print(zx("FAIL builtins.dictionary: assertion"));
@@ -1596,18 +1569,16 @@ int main(void) {
       zxv_print(zx("FAIL builtins.dictionary: assertion"));
       return 1;
     };
-    Value mapping =
-        zx_call(zx_import("../../modules/python/dictionary.c", "mapping"), d);
-    Value alias =
-        zx_call(zx_import("../../modules/python/dictionary.c", "adopt"),
-                zx_call(zx_import("../../modules/python/dictionary.c", "create"),
-                        zxv_bind(_callback_75_0, zx_object()),
-                        zxv_bind(_callback_75_1, zx_object()), zx_null(),
-                        zxv_bind(_callback_75_2, zx_object()),
-                        zxv_bind(_callback_75_3, zx_object()), zx_null(),
-                        zxv_bind(_callback_75_4, zx_object()),
-                        zxv_bind(_callback_75_5, zx_object())),
-                mapping);
+    Value mapping = zx_call(zx_import("ziran/python/dictionary", "mapping"), d);
+    Value alias = zx_call(zx_import("ziran/python/dictionary", "adopt"),
+                          zx_call(zx_import("ziran/python/dictionary", "create"),
+                                  zxv_bind(_callback_76_0, zx_object()),
+                                  zxv_bind(_callback_76_1, zx_object()), zx_null(),
+                                  zxv_bind(_callback_76_2, zx_object()),
+                                  zxv_bind(_callback_76_3, zx_object()), zx_null(),
+                                  zxv_bind(_callback_76_4, zx_object()),
+                                  zxv_bind(_callback_76_5, zx_object())),
+                          mapping);
     zx_method(alias, "__setitem__", 7, 41);
     if (!zx_equal(zx_method(d, "get", 7), 41)) {
       zxv_print(zx("FAIL builtins.dictionary: assertion"));
@@ -1627,6 +1598,136 @@ int main(void) {
       return 1;
     };
     zxv_print(zx("PASS builtins.dictionary -> modules/python/dictionary.c"));
+  }
+
+  {
+    if (!zx_equal(zx_call(zx_import("ziran/python/floats", "repr"), 0.1), "0.1")) {
+      zxv_print(zx("FAIL builtins.floats: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python/floats", "repr"), 123.0), "123.0")) {
+      zxv_print(zx("FAIL builtins.floats: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python/floats", "repr"), 1e+16), "1e+16")) {
+      zxv_print(zx("FAIL builtins.floats: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python/floats", "repr"), 1.5e-05),
+                  "1.5e-05")) {
+      zxv_print(zx("FAIL builtins.floats: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python/floats", "repr"), -0.0), "-0.0")) {
+      zxv_print(zx("FAIL builtins.floats: assertion"));
+      return 1;
+    };
+    if (!zx_equal(
+            zx_call(zx_import("ziran/python/floats", "repr"), 2.2250738585072014e-308),
+            "2.2250738585072014e-308")) {
+      zxv_print(zx("FAIL builtins.floats: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS builtins.floats -> modules/python/floats.c"));
+  }
+
+  {
+    if (!zx_equal(zx_call(zx_import("ziran/python/system", "write_error"), ""), 0)) {
+      zxv_print(zx("FAIL builtins.system: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python/system", "write_error"), "café\n"),
+                  5)) {
+      zxv_print(zx("FAIL builtins.system: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS builtins.system -> modules/python/system.c"));
+  }
+
+  {
+    Value high = zx_call(zx_import("ziran/python/string_methods", "character"), 55296);
+    Value low = zx_call(zx_import("ziran/python/string_methods", "character"), 56320);
+    if (!zx_equal(zx_call(zx_import("ziran/python/string_methods", "ordinal"), high),
+                  55296)) {
+      zxv_print(zx("FAIL builtins.string_methods: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python/string_methods", "ordinal"), low),
+                  56320)) {
+      zxv_print(zx("FAIL builtins.string_methods: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python/string_methods", "ordinal"),
+                          zx_call(zx_import("ziran/python/string_methods", "character"),
+                                  65536)),
+                  65536)) {
+      zxv_print(zx("FAIL builtins.string_methods: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python/string_methods", "compare"), high,
+                          zx_call(zx_import("ziran/python/string_methods", "character"),
+                                  65536)),
+                  -1)) {
+      zxv_print(zx("FAIL builtins.string_methods: assertion"));
+      return 1;
+    };
+    if (!zx_equal(
+            zx_call(zx_import("ziran/python/string_methods", "scalarLength"), "😀a"),
+            2)) {
+      zxv_print(zx("FAIL builtins.string_methods: assertion"));
+      return 1;
+    };
+    if (!zx_equal(
+            zx_call(zx_import("ziran/python/string_methods", "compare"), "😀", "Ａ"),
+            1)) {
+      zxv_print(zx("FAIL builtins.string_methods: assertion"));
+      return 1;
+    };
+    Value points =
+        zx_call(zx_import("ziran/python/string_methods", "characters"), "😀b");
+    if (!zx_equal(zx_get(points, 0), "😀")) {
+      zxv_print(zx("FAIL builtins.string_methods: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(points, 1), "b")) {
+      zxv_print(zx("FAIL builtins.string_methods: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python/string_methods", "method"),
+                          " \034a  ", "strip", zx_array()),
+                  "a")) {
+      zxv_print(zx("FAIL builtins.string_methods: assertion"));
+      return 1;
+    };
+    Value parts = zx_call(zx_import("ziran/python/string_methods", "method"),
+                          " a  b c ", "split", zx_list(zx_null(), 1));
+    if (!zx_equal(zx_get(parts, 0), "a")) {
+      zxv_print(zx("FAIL builtins.string_methods: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(parts, 1), "b c ")) {
+      zxv_print(zx("FAIL builtins.string_methods: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python/string_methods", "method"), "😀abc",
+                          "find", zx_list("b", 1)),
+                  2)) {
+      zxv_print(zx("FAIL builtins.string_methods: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python/string_methods", "method"), "😀abc",
+                          "startswith", zx_list("a", 1)),
+                  zx_bool(1))) {
+      zxv_print(zx("FAIL builtins.string_methods: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python/string_methods", "method"), "😀abc",
+                          "endswith", zx_list("bc")),
+                  zx_bool(1))) {
+      zxv_print(zx("FAIL builtins.string_methods: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS builtins.string_methods -> modules/python/string_methods.c"));
   }
   return 0;
 }

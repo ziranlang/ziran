@@ -10,10 +10,10 @@ static void zx_module_init(void) {
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
   zxv_export("_record",
              zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_createTheme = zx_import("../../../../modules/mui/styles.ts", "createTheme");
+  Value v_createTheme = zx_import("ziran/mui/styles", "createTheme");
   zx_set(api, "createTheme", v_createTheme);
   zxv_export("createTheme", v_createTheme);
-  Value v_spacing = zx_import("../../../../modules/mui/styles.ts", "spacing");
+  Value v_spacing = zx_import("ziran/mui/styles", "spacing");
   zx_set(api, "spacing", v_spacing);
   zxv_export("spacing", v_spacing);
   zxv_export("Library", api);

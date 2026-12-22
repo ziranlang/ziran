@@ -8,17 +8,15 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/time/rfc3339.ts", "parseRfc3339"),
-                  "1970-01-01T01:00:00+01:00"),
-          0)) {
+  if (!zx_equal(zx_call(zx_import("ziran/time/rfc3339", "parseRfc3339"),
+                        "1970-01-01T01:00:00+01:00"),
+                0)) {
     zxv_print(zx("FAIL time/rfc3339: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/time/rfc3339.ts", "parseRfc3339"),
-                  "1970-01-01T00:00:01.234Z"),
-          1234)) {
+  if (!zx_equal(zx_call(zx_import("ziran/time/rfc3339", "parseRfc3339"),
+                        "1970-01-01T00:00:01.234Z"),
+                1234)) {
     zxv_print(zx("FAIL time/rfc3339: assertion"));
     return 1;
   };

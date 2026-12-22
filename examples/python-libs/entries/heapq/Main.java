@@ -12,6 +12,7 @@ public class Main {
         if (!(Values.equal(Library.heappop(h), 3))) {
             throw new RuntimeException("Library.heappop(h)");
         };
-        System.out.println("PASS heapq -> modules/python-collections/heapq.c");
+        System.out.println(("PASS heapq -> modules/python-c"
+            + "ollections/heapq.c"));
     }
 }

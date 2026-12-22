@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value environment = zx_call(zx_import("../../lua-library.c", "environment"));
-  zx_call(zx_import("../../../../modules/lua/io.c", "open"), environment);
+  zx_call(zx_import("ziran/lua/io", "open"), environment);
   Value type_member = zx_call(zx_import("../../lua-library.c", "member"), "io", "type");
   zx_call(type_member, 7);
   Value write_member =

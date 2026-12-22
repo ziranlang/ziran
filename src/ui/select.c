@@ -1,6 +1,6 @@
 #include "select.h"
 #include "tree.h"
-#include "../platform.h"
+#include "layout/internal.h"
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -364,9 +364,8 @@ void select_paint(SelectMenu *menu, Bundle *b) {
   }
   menu->reveal = 0;
   field->select_open = 1;
-  unsigned long bg = b->style[field->style_id].flags & STYLE_BG
-                         ? b->style[field->style_id].bg
-                         : b->scene.bg;
+  unsigned long bg =
+      layout_field_background(&b->style[field->style_id], button->foreground);
   rectangle(b, menu->x, menu->y, menu->w, menu->h, bg, 1);
   int height =
       platform_text_height(button->font, button->size, button->weight, button->italic);

@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/python-pathlib/genericpath.c",
-                                  "commonprefix"),
+  if (!zx_equal(zx_call(zx_import("ziran/python-pathlib/genericpath", "commonprefix"),
                         zx_list("/var/log", "/var/lib")),
                 "/var/l")) {
     zxv_print(zx("FAIL genericpath: assertion"));

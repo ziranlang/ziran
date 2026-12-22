@@ -10,11 +10,12 @@ static void increment(Value count) {
 
 static Value counter(double start) {
   Value count = zx_signal(start);
-  Value label = zx_element("p", zx_props("color", "#fff", "font-size", 16),
+  Value label = zx_element("p", zx_props("font-size", 16),
                            zx_list("count: ", zx_binding(count_value, count)));
   Value button = zx_element("button", zx_props("onClick", zx_bind(increment, count)),
                             zx_list("+1"));
-  return zx_element("div", zx_props("padding", 16), zx_list(label, button));
+  return zx_element("div", zx_props("padding", 16, "color", "#fff"),
+                    zx_list(label, button));
 }
 
 Value zx_view(void) {

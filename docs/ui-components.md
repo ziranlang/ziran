@@ -101,6 +101,18 @@ in the mounted parent. Keep expensive work and writes out of render. When an
 account changes, reset transient state using the account key or carousel scope.
 Use the existing app's translation service for labels and accessible names.
 
+## Default colors
+
+A page starts as in a browser: black text on a white window. A button or
+field without a background gets one that suits its text.
+
+- `bg` on the window changes only the background. Give a dark page a text color too,
+  for example `color="#fff"` on its first element.
+- `color-scheme: dark` on `:root` or on the first element turns the defaults around:
+  white text on dark gray. `light dark` follows `prefers-color-scheme`.
+- The theme of the desktop alone changes nothing on the page. Controls with
+  `appearance: auto` are drawn by the desktop, with its text color on its background.
+
 ## Style and package the view
 
 Import theme CSS before app overrides. Start with the spacing, surface and text

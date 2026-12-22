@@ -98,10 +98,12 @@ with tempfile.TemporaryDirectory(prefix='ziran-distribution-') as directory:
     # Compile library entries without app-level package validation.
     for name in ('enabled','disabled'):
         run('build', str(connector / (name + '.ts')), '--target', 'zx01', '-o', str(binary / (name + '.zx')), env=env, cwd=root)
-    (root / 'ziran.local.toml').write_text('[links]\n"ziran/host"=' + json.dumps(str(SDK / 'modules/host')))
+    # Only the fixture is installed; the SDK packages stay linked as above.
+    (root / 'ziran.local.toml').write_text('[links]\n' + ''.join(
+        f'"{name}"=' + json.dumps(str(SDK / 'modules' / name.split('/', 1)[1])) + '\n' for name in sorted(linked)))
     entries = {'funding':dict(file='enabled.zx',capability='waltPay',excludedFile='disabled.zx')}
     (binary / 'manifest.json').write_text(json.dumps(dict(entries=entries)))
-    binary_record = dict(entries=entries,manifest_sha256=hashlib.sha256((binary / 'manifest.json').read_bytes()).hexdigest(),
+    binary_record = dict(commit=fixture_commit, entries=entries, manifest_sha256=hashlib.sha256((binary / 'manifest.json').read_bytes()).hexdigest(),
                          files={name:hashlib.sha256((binary / name).read_bytes()).hexdigest() for name in ('enabled.zx','disabled.zx')})
     for kind, record in [('source', source_record), ('binary', binary_record)]:
         lock['packages']['test/connector'] = record

@@ -39,6 +39,7 @@ HOST = [
     "src/platform/gpu/renderer.c",
     "src/platform/gpu/three_snapshot.c",
     "src/ui/masks.c",
+    "src/ui/text_input.c",
     "src/ui/text_layout.c",
     "src/ui/svg.c",
     "src/ui/svg_path.c",

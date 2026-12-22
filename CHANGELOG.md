@@ -9,6 +9,7 @@ Short notes only. Older entries are in the git history.
 - JavaScript's `Object.prototype`, `Function.prototype`, `Boolean`, `Symbol`, `BigInt`, number and string methods, `Intl`, `Date`, `Temporal`, promises, collections, `Reflect`, `Proxy` and JSON are C modules of `ziran/javascript`, kept only where a program can reach them. Python and Java images carry none of them.
 - Lua and Python dictionaries moved to their own modules; the runner keeps only neutral builtins. Rebuild older images; an image from an older Ziran says so.
 - A program whose main body waits for something that can never happen ends with an error.
+- An app whose saved data another process holds opens and waits for it instead of ending after three seconds.
 - Windowless programs wait for timers and get their data store; a failed async main ends with an error status.
 - Most string methods run two to five times faster.
 - Repeated functions interpret faster; `WeakMap`, Python dictionaries, sets and Counter stay fast with many keys; `Date` `toString()` is about 90 times faster.

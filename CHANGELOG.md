@@ -8,6 +8,7 @@ Short notes only. Older entries are in the git history.
 - Run native Lua code faster: JSON decoding takes a third of the time.
 - Scripts in compiled HTML pages run in the browser again.
 - Web builds started at the same time no longer pick up a half-written image reader.
+- Web builds need Emscripten only for programs that use the full engine or C modules.
 - `npm run bindings` stops when a regenerated declaration loses a name or becomes less precise.
 - Run Lua programs on web pages again: pages and editor previews pick the engine from what a program uses.
 - Read a linked package's Android service through relative and symlinked links.

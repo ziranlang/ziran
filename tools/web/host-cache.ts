@@ -65,20 +65,39 @@ export function hostCache(
       }
     }
   }
-  const manifest = path.join(directory, "host.json");
+  // Builds running at the same time share this folder. Each host arrives and
+  // leaves with one rename, so a folder is always complete, but it can be
+  // another one, or none, at the next look.
+  function unlessCode<T>(codes: string[], action: () => T): T | undefined {
+    try {
+      return action();
+    } catch (error) {
+      if (!codes.includes((error as NodeJS.ErrnoException).code ?? "")) {
+        throw error;
+      }
+    }
+  }
+  function savedHost() {
+    return unlessCode(["ENOENT"], () => {
+      const file = path.join(directory, "host.json");
+      const saved = JSON.parse(fs.readFileSync(file, "utf8"));
+      return saved.digest === digest ? saved : undefined;
+    });
+  }
   return {
     restore() {
-      if (!fs.existsSync(manifest)) {
-        return false;
-      }
-      const saved = JSON.parse(fs.readFileSync(manifest, "utf8"));
-      if (saved.digest !== digest) {
+      const saved = savedHost();
+      const copied = unlessCode(["ENOENT"], () => {
+        for (const name of saved?.files ?? []) {
+          fs.copyFileSync(path.join(directory, name), path.join(output, name));
+        }
+        return true;
+      });
+      // A host replaced while it was copied may have mixed two versions.
+      if (!saved || !copied || savedHost()?.id !== saved.id) {
         return false;
       }
       trackHeaders(saved.used);
-      for (const name of saved.files) {
-        fs.copyFileSync(path.join(directory, name), path.join(output, name));
-      }
       return true;
     },
     save(names: string[], dependencies?: string) {
@@ -102,6 +121,7 @@ export function hostCache(
       }
       fs.mkdirSync(path.dirname(directory), { recursive: true });
       const staging = fs.mkdtempSync(directory + "-");
+      const older = staging + "-old";
       try {
         const files = names.filter((name) => fs.existsSync(path.join(output, name)));
         for (const name of files) {
@@ -109,12 +129,17 @@ export function hostCache(
         }
         fs.writeFileSync(
           path.join(staging, "host.json"),
-          JSON.stringify({ digest, files, used })
+          JSON.stringify({ id: path.basename(staging), digest, files, used })
         );
-        fs.rmSync(directory, { recursive: true, force: true });
-        fs.renameSync(staging, directory);
+        // Move an older host aside. If another build saves one in between,
+        // that one stays; this build already has its own files.
+        unlessCode(["ENOENT"], () => fs.renameSync(directory, older));
+        unlessCode(["ENOTEMPTY", "EEXIST", "EPERM"], () =>
+          fs.renameSync(staging, directory)
+        );
       } finally {
         fs.rmSync(staging, { recursive: true, force: true });
+        fs.rmSync(older, { recursive: true, force: true });
       }
     }
   };

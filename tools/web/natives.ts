@@ -152,7 +152,8 @@ function emscriptenCompiler(): { command: string; version: string } {
     }
   }
   throw Error(
-    `Emscripten compiler not found: ${candidates.join(", ")}. Set EMCC to the emcc executable (ziran.emcc in VS Code).`
+    `Emscripten compiler not found: ${candidates.join(", ")}. This web build compiles the full ZX engine or C modules, ` +
+      "which needs it. Set EMCC to the emcc executable (ziran.emcc in VS Code)."
   );
 }
 

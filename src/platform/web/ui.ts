@@ -42,6 +42,7 @@ export interface SceneModule extends SemanticsModule {
   zxUiPaste?: (text: string) => void;
   zxUiFailure?: (error: unknown) => void;
   zxUiWake?: () => void;
+  zxUiFrameEnd?: () => void;
 }
 
 export interface SceneView {
@@ -49,6 +50,7 @@ export interface SceneView {
   readonly signal: AbortSignal;
   refresh(): void;
   invalidate(): void;
+  resumed(): void;
   setServing(active: boolean): void;
   advanceServiceFrames(): void;
   dispose(): void;
@@ -120,6 +122,11 @@ export function mountScene(
   let serving = false;
   let lastTick = 0;
   let invalidated = false;
+  /* A guest call that waits for the browser suspends the whole frame: the
+   * export returns early and the frame ends when the answer arrives. */
+  let suspended = false;
+  let woken = false;
+  let ticking = false;
   const lifetime = new AbortController();
   const out = wasm._zx_web_alloc(8);
   if (!out) {
@@ -157,7 +164,7 @@ export function mountScene(
     failure(error);
   };
   const schedule = (delay: number) => {
-    if (closed || delay < 0 || frame || timer) {
+    if (closed || delay < 0 || frame || timer || suspended) {
       return;
     }
     if (document.hidden && serving) {
@@ -183,6 +190,7 @@ export function mountScene(
       timer = 0;
     }
     unchanged = 0;
+    woken = suspended;
     schedule(0);
   };
   function tick(time: number) {
@@ -192,16 +200,27 @@ export function mountScene(
     }
     lastTick = time;
     try {
-      check(wasm._zx_web_ui_frame(time, unchanged, out));
-      const view = new Int32Array(wasm.HEAPU8.buffer, out, 2);
-      if (view[0]) {
-        semantics.update();
+      suspended = ticking = true;
+      wasm._zx_web_ui_frame(time, unchanged, out);
+      if (ticking) {
+        ticking = false;
+      } else {
+        finish();
       }
-      unchanged = view[0] ? 0 : unchanged + 1;
-      schedule(view[1]);
     } catch (error) {
       fail(error);
     }
+  }
+  function finish() {
+    suspended = false;
+    check(0);
+    const [changed, delay] = new Int32Array(wasm.HEAPU8.buffer, out, 2);
+    if (changed) {
+      semantics.update();
+    }
+    unchanged = changed || woken ? 0 : unchanged + 1;
+    schedule(woken ? 0 : delay);
+    woken = false;
   }
   const input = (run: () => void) => {
     if (closed) {
@@ -235,6 +254,24 @@ export function mountScene(
   wasm.zxUiPaste = (value: string) =>
     input(() => withString(value, (pointer) => wasm._zx_web_ui_paste(pointer)));
   wasm.zxUiFailure = fail;
+  /* Called at the end of the frame export: during tick(), or later from the
+   * stack that resumed it, which must return before the next call. */
+  wasm.zxUiFrameEnd = () => {
+    if (ticking) {
+      ticking = false;
+      return;
+    }
+    queueMicrotask(() => {
+      if (closed) {
+        return;
+      }
+      try {
+        finish();
+      } catch (error) {
+        fail(error);
+      }
+    });
+  };
   wasm.zxUiWake = () => input(() => check(wasm._zx_web_ui_update()));
   const typedKey = (event: KeyboardEvent, typed: string) => {
     const key = keysym(event);
@@ -563,6 +600,7 @@ export function mountScene(
     delete wasm.zxUiPaste;
     delete wasm.zxUiFailure;
     delete wasm.zxUiWake;
+    delete wasm.zxUiFrameEnd;
     try {
       semantics.dispose();
       check(wasm._zx_web_ui_close());
@@ -596,13 +634,25 @@ export function mountScene(
         input(() => check(wasm._zx_web_ui_update()));
       });
     },
+    /* Mirror what an event handler changed after waiting for a service. A
+     * suspended frame reports its own end. */
+    resumed() {
+      if (!suspended) {
+        input(() => {});
+      }
+    },
     setServing(active: boolean) {
       serving = active;
       wake();
     },
     advanceServiceFrames() {
       const time = performance.now();
-      if (document.hidden && serving && time - lastTick >= SERVICE_INTERVAL_MS) {
+      if (
+        document.hidden &&
+        serving &&
+        !suspended &&
+        time - lastTick >= SERVICE_INTERVAL_MS
+      ) {
         cancelAnimationFrame(frame);
         clearTimeout(timer);
         frame = timer = 0;

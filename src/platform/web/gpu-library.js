@@ -187,5 +187,8 @@ addToLibrary({
   },
   web_wake: () => {
     Module.zxUiWake?.();
+  },
+  web_frame_end: () => {
+    Module.zxUiFrameEnd?.();
   }
 });

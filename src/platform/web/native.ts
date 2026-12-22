@@ -97,6 +97,7 @@ export async function prepareNatives(
   let hostSuspensions = 0;
   let pumpQueued = false;
   let progressed = false;
+  let resumed: (() => void) | undefined;
   let pumpTimer: ReturnType<typeof setTimeout> | undefined;
   let pumpAt = Infinity;
   let nextService = 0;
@@ -424,6 +425,15 @@ export async function prepareNatives(
     },
     zxHostServiceFinished() {
       hostSuspensions--;
+      // This runs inside the resumed call. Report it once that call has
+      // returned, unless it suspended again.
+      if (resumed) {
+        queueMicrotask(() => {
+          if (!hostSuspensions) {
+            resumed?.();
+          }
+        });
+      }
       schedulePump();
       scheduleDisposal();
     },
@@ -1286,12 +1296,14 @@ export async function prepareNatives(
       const runtime = host();
       const view = mountScene(wasm as unknown as SceneModule, container, failure);
       runtime.onAsyncProgress = () => view.invalidate();
+      resumed = view.resumed;
       // Promises settled between the program's start and this mount.
       if (progressed) {
         view.invalidate();
       }
       view.signal.addEventListener("abort", () => {
         runtime.onAsyncProgress = undefined;
+        resumed = undefined;
       });
       return view;
     },

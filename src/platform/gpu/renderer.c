@@ -900,6 +900,14 @@ int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force
   }
   r->scissoring = partial;
   physical(repair, sx, sy, w, h, r->scissor);
+  if (partial) {
+    /* The cleared pixels reach past the changed area. What lies only there has to be
+     * drawn again as well. */
+    repair[0] = (float)r->scissor[0] / sx;
+    repair[1] = (float)(h - r->scissor[1] - r->scissor[3]) / sy;
+    repair[2] = (float)(r->scissor[0] + r->scissor[2]) / sx;
+    repair[3] = (float)(h - r->scissor[1]) / sy;
+  }
   if (r->host.damage_region) {
     r->host.damage_region(r->host.user, r->scissor);
   }

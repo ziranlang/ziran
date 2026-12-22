@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- A box that borders on a changing part of the window no longer loses a row of pixels there.
 - Linux windows keep drawn icons and buttons on the GPU, so changing pages takes about a third less work.
 - `bounds(id)` also gives an element's offset in its parent, its border widths and its scroll position and size.
 - `Function.prototype.call`, `apply`, `bind` and `toString` come from the JavaScript language module; the runner keeps only the neutral `BIND` builtin.

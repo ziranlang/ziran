@@ -128,6 +128,78 @@ for (const style of ["gap", "rowGap", "columnGap"]) {
 for (const value of ["border-box", "content-box"]) {
   inner("boxSizing", value, { padding: 10, borderWidth: 2 }, [{ style: { flex: 1 } }]);
 }
+// Positioned children lie inside the border but over the padding.
+const placed = (style: any): Box => ({ style: { position: "absolute", ...style } });
+const corners = [
+  placed({ ...small, left: 0, top: 0 }),
+  placed({ ...small, right: 5, bottom: 5 }),
+  placed({ inset: 0 })
+];
+inner("borderWidth", 6, { padding: 10 }, corners, " around positioned boxes");
+inner("padding", 10, {}, corners, " around positioned boxes");
+// Yoga leaves the padding out of a percentage and out of a place that is not given.
+const half = placed({ width: "50%", height: "50%", left: 0, top: 0 });
+inner("padding", 10, {}, [half, placed(small)], " around a positioned percentage");
+// A box without a size grows by its border and padding.
+const auto = { style: { borderWidth: 6, padding: 10, alignSelf: "flex-start" } };
+for (const flexDirection of ["row", "column"]) {
+  const box = { style: { ...auto.style, flexDirection }, children: [sibling, sibling] };
+  inner("borderWidth", 1, {}, [box, sibling], ` around a ${flexDirection}`);
+}
+inner(
+  "alignItems",
+  "stretch",
+  { flexDirection: "row" },
+  [{ style: { width: 20 } }],
+  " in a row"
+);
+// A row stretches its children unless told otherwise, also when they hold a list.
+const list = { style: { flex: 1, minHeight: 0 } };
+const main = {
+  style: { flex: 1, minWidth: 0 },
+  children: [{ style: { height: 30 } }, list]
+};
+add(
+  "View",
+  "flex",
+  1,
+  { style: { flexDirection: "row" }, children: [{ style: { width: 20 } }, main] },
+  " for a list in a row"
+);
+// Automatic margins share the free space of either axis.
+const automatic = [
+  { margin: "auto" },
+  { marginHorizontal: "auto" },
+  { marginVertical: "auto" },
+  { marginLeft: "auto" },
+  { marginRight: "auto" },
+  { marginTop: "auto" },
+  { marginBottom: "auto" }
+];
+for (const flexDirection of ["row", "row-reverse", "column", "column-reverse"]) {
+  for (const margin of automatic) {
+    const [style, value] = Object.entries(margin)[0];
+    const item = { style: { ...small, [style]: value } };
+    add(
+      "View",
+      style,
+      value,
+      {
+        style: { flexDirection, justifyContent: "center" },
+        children: [sibling, item, sibling]
+      },
+      ` in a ${flexDirection}`
+    );
+  }
+}
+const search = { flex: 1, maxWidth: 60, height: 20, marginHorizontal: "auto" };
+add(
+  "View",
+  "marginHorizontal",
+  "auto",
+  { style: { flexDirection: "row" }, children: [sibling, { style: search }, sibling] },
+  " with a largest width"
+);
 for (const value of ["ltr", "rtl"]) {
   inner("direction", value, { flexDirection: "row" });
 }

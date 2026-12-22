@@ -116,14 +116,14 @@ static void distribute(Bundle *b, const int *kids, int count, int available,
   free(minimum);
 }
 
-/* Only stretching gives an item the width of the column. Any other alignment
- * leaves an automatic width at what the contents need. */
+/* Only stretching gives an item the width of the column. Any other alignment and
+ * automatic side margins leave an automatic width at what the contents need. */
 static void fit_width(Bundle *b, int index, int align, int column, int size, int font,
                       int weight, int italic) {
   Node *child = &b->node[index];
   Style *cs = &b->style[child->style_id];
   int self = cs->align_self ? cs->align_self : align, kind = layout_node_kind(b, child);
-  if (self == ALIGN_STRETCH || cs->margin_auto || kind != ELEM_BLOCK ||
+  if ((self == ALIGN_STRETCH && !(cs->margin_auto & 10)) || kind != ELEM_BLOCK ||
       ((cs->flags & STYLE_WIDTH) && cs->width_mode != STYLE_AUTO)) {
     return;
   }
@@ -256,23 +256,37 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
   if (extra < 0) {
     extra = 0;
   }
-  int base = justify == JUSTIFY_CENTER                  ? extra / 2
+  /* Automatic margins take the free space before justify-content sees it. */
+  int automatic = 0, taken = 0;
+  for (int i = 0; i < count; i++) {
+    int margins = b->style[b->node[kids[i]].style_id].margin_auto;
+    automatic += !!(margins & 1) + !!(margins & 4);
+  }
+  int base = automatic                                  ? 0
+             : justify == JUSTIFY_CENTER                ? extra / 2
              : justify == JUSTIFY_END                   ? extra
              : justify == JUSTIFY_SPACE_AROUND && count ? extra / count / 2
              : justify == JUSTIFY_SPACE_EVENLY && count ? extra / (count + 1)
                                                         : 0;
-  int step = justify == JUSTIFY_SPACE_BETWEEN && count > 1 ? extra / (count - 1)
-             : justify == JUSTIFY_SPACE_AROUND && count    ? extra / count
-             : justify == JUSTIFY_SPACE_EVENLY && count    ? extra / (count + 1)
-                                                           : 0;
+  int step = automatic                                       ? 0
+             : justify == JUSTIFY_SPACE_BETWEEN && count > 1 ? extra / (count - 1)
+             : justify == JUSTIFY_SPACE_AROUND && count      ? extra / count
+             : justify == JUSTIFY_SPACE_EVENLY && count      ? extra / (count + 1)
+                                                             : 0;
   for (int i = 0; i < count; i++) {
     int origin = b->node[kids[i]].x - (bx + st->padding[3]);
     Style *cs = &b->style[b->node[kids[i]].style_id];
     int self = cs->align_self ? cs->align_self : align;
-    int dx = self == ALIGN_CENTER ? (cw - widths[i]) / 2 - origin
-             : self == ALIGN_END  ? cw - widths[i] - origin
-                                  : 0;
+    int dx = (cs->margin_auto & 10) ? 0
+             : self == ALIGN_CENTER ? (cw - widths[i]) / 2 - origin
+             : self == ALIGN_END    ? cw - widths[i] - origin
+                                    : 0;
     int dy = base + step * i;
+    if (automatic) {
+      taken += !!(cs->margin_auto & (reversed ? 4 : 1));
+      dy += extra * taken / automatic;
+      taken += !!(cs->margin_auto & (reversed ? 1 : 4));
+    }
     /* column-reverse mirrors the stacked items within the content box. */
     if (reversed) {
       Node *child = &b->node[kids[i]];

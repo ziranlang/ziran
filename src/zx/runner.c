@@ -725,7 +725,6 @@ void zx_run_providers_prepare(ZxRuntime *r, RunProviders providers) {
   if (providers.needs_html) {
     load_html(r);
   }
-#ifndef ZIRAN_UI
   /* Timers are a host service of every program. A loaded HTML document keeps
    * them in its window, with its other tasks; without one the timer host
    * serves them. */
@@ -733,7 +732,6 @@ void zx_run_providers_prepare(ZxRuntime *r, RunProviders providers) {
     zx_ui_timers_install(r);
     zx_run_timers_take(&zx_ui_timers);
   }
-#endif
   /* Headless apps can supply a platform for UI-dependent host services. */
   for (size_t i = 0; i < providers.count; i++) {
     if (providers.libraries[i].ui) {

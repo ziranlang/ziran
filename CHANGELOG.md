@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- An element can ask where layout placed it in its parent (`onLayout`); it is told once and again only when that changes.
 - Pictures with large empty borders draw only their visible part, which saves phones most of the work.
 - `Date` and `Temporal` are C modules, linked only when used, and give the same results in the runner, native programs and browsers. `toString()` of a date is about 90 times faster; creating and changing dates is slower for now.
 - `structuredClone` copies dates.

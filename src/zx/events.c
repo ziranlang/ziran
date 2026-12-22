@@ -74,6 +74,12 @@ ZxValue zx_scroll_event(ZxRuntime *r, int x, int y, int width, int height, int m
   return event(r, fields, targets, 2);
 }
 
+ZxValue zx_layout_event(ZxRuntime *r, int x, int y, int width, int height) {
+  const char *names[] = {"x", "y", "width", "height"};
+  ZxValue values[] = {zx_number(x), zx_number(y), zx_number(width), zx_number(height)};
+  return event(r, names, values, 4);
+}
+
 ZxValue zx_key_event(ZxRuntime *r, unsigned long key, const char *text,
                      unsigned modifiers) {
   const char *name = text ? text : "";

@@ -70,8 +70,6 @@ OTHERS = {
 }
 
 
-# Programs that wait use the C engine, like those in Lua.
-WAITING = {"asynchronous", "asyncpython", "taskpython", "waitpython"}
 # What a program has to print. The others only have to print the same everywhere.
 OUTPUT = {"asynchronous": "first\nlater 2,3\n", "asyncpython": "start 3\ncaught bad\nafter\n",
           "taskpython": (ROOT / "tests/compiler/program_end/tasks.txt").read_text()}
@@ -287,17 +285,18 @@ def no_dom(work):
     (work / "words.lua").write_text("return { word = string.rep('a', 2) }\n")
     source = work / "nodom.ts"
     source.write_text("""import words from "./words.lua";
+const page = document;
 console.log((words as any).word, typeof document, (document as any).other?.());
 for (const create of [
-  () => document.createElement("div"),
-  () => document.createTextNode("text"),
+  () => page.createElement("div"),
+  () => page.createTextNode("text"),
 ]) {
   try {
     create();
     console.log("created");
   } catch (error) {
     const text = String(error);
-    console.log(text.includes("no DOM"), text.includes("<window>"), text.includes("ziran/lua"));
+    console.log(text.includes("no DOM"), text.includes("<window>"), text.includes("script engine"));
   }
 }
 """)
@@ -309,7 +308,90 @@ for (const create of [
         return "did not select the Wasm C executor"
     (work / "nodom.txt").write_text("aa object undefined\ntrue true true\ntrue true true\n")
     browser = run(["node", DRIVER, work, "nodom"])
-    return browser.stderr[-1200:] if browser.returncode else ""
+    if browser.returncode:
+        return browser.stderr[-1200:]
+    source.write_text("""import words from "./words.lua";
+document.createElement("div").title = (words as any).word;
+""")
+    for env in (ENVIRONMENT, dict(ENVIRONMENT, ZIRAN_WEB_PREVIEW="1")):
+        built = run([tool("ziran-compile"), "build", source, "--target", "web", "-o",
+                     work / "nodombuild/client"], env=env)
+        if not built.returncode or not re.search(
+                r"creates elements with document, but [A-Z_, ]+ exist only in", built.stderr):
+            return f"built a page that cannot work: {built.stderr[-600:]}"
+    return ""
+
+
+# One page per construct that a C module or the scheduler carries out. Each uses
+# the DOM, so an operation without a browser version stops its build.
+PAGES = {
+    "promise": ("""new Promise<string>((done) => setTimeout(() => done("later"), 1))
+  .then((text) => show(text))
+  .finally(() => show("end"));
+""", "later\nend\n"),
+    "await": ("""async function main() {
+  show(await Promise.all([1, Promise.resolve(2)]).then((all) => all.join()));
+  try {
+    await Promise.reject(new Error("no"));
+  } catch (error) {
+    show((error as Error).message);
+  }
+}
+main();
+""", "1,2\nno\n"),
+    "asynciteration": ("""async function* count() {
+  for (let i = 0; i < 3; i++) {
+    yield await Promise.resolve(i);
+  }
+}
+(async () => {
+  for await (const i of count()) show("item " + i);
+  show(String((await Array.fromAsync([1, Promise.resolve(2), 3])).length));
+})();
+""", "item 0\nitem 1\nitem 2\n3\n"),
+    "collections": ("""const map = new Map([["a", 1], ["b", 2]]);
+const set = new Set([1, 2, 2]);
+map.set("c", set.size);
+map.forEach((value, key) => show(key + value));
+show([...set].join() + set.has(2) + map.delete("a") + map.size);
+""", "a1\nb2\nc2\n1,2truetrue2\n"),
+    "generator": ("""function* steps(): Generator<number, string, number> {
+  const got = yield 1;
+  yield got * 2;
+  return "done";
+}
+const run = steps();
+show(run.next().value + "," + run.next(4).value + "," + run.next().value);
+show([...steps()].length + "");
+""", "1,8,done\n2\n"),
+}
+
+
+def construct_page(work, name):
+    text, expected = PAGES[name]
+    label = "page" + name
+    source = work / f"{label}.ts"
+    source.write_text("""const list = document.createElement("ul");
+function show(text: string) {
+  const item = document.createElement("li");
+  item.append(document.createTextNode(text));
+  list.append(item);
+  console.log(list.lastElementChild!.textContent);
+}
+""" + text)
+    built = run([tool("ziran-compile"), "build", source, "--target", "web", "-o",
+                 work / label / "client"])
+    if built.returncode:
+        return f"{name}: web build failed:\n{built.stderr[-600:]}"
+    (work / f"{label}.txt").write_text(expected)
+    browser = run(["node", DRIVER, work, label])
+    return f"{name}: {browser.stderr[-1200:]}" if browser.returncode else ""
+
+
+def construct_pages(work):
+    with ThreadPoolExecutor(3) as pool:
+        failures = pool.map(lambda name: construct_page(work, name), PAGES)
+        return "\n".join(filter(None, failures))
 
 
 def main():
@@ -331,7 +413,7 @@ def main():
             source = work / f"{name}.{kind}"
             source.write_text(text)
             if not chosen or name in chosen:
-                jobs.append((name, source, kind == "lua" or name in WAITING, work))
+                jobs.append((name, source, kind == "lua", work))
         # The first build of each executor fills the shared cache.
         with ThreadPoolExecutor(3) as pool:
             results = [(job[0], pool.submit(check, *job)) for job in jobs]
@@ -342,7 +424,8 @@ def main():
                                    ("byte strings", byte_string_sources()),
                                    ("React DOM", react_dom(work)),
                                    ("awaitables", awaitables(work)),
-                                   ("page without DOM", no_dom(work))):
+                                   ("page without DOM", no_dom(work)),
+                                   ("pages by construct", construct_pages(work))):
                 if failure:
                     failures.append((label, failure))
             preview = dict(ENVIRONMENT, ZIRAN_WEB_PREVIEW="1")

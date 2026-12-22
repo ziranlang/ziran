@@ -1,5 +1,5 @@
-#include "renderer.h"
 #include "internal.h"
+#include "renderer.h"
 #include <GLES3/gl3.h>
 #include <float.h>
 #include <math.h>
@@ -8,7 +8,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* From GL_EXT_blend_func_extended, whose header not every platform's SDK carries. */
+/* From GL_EXT_blend_func_extended, whose header not every platform's SDK
+ * carries. */
 #ifndef GL_SRC1_COLOR_EXT
 #define GL_SRC1_COLOR_EXT 0x88F9
 #define GL_ONE_MINUS_SRC1_COLOR_EXT 0x88FA
@@ -75,37 +76,43 @@ static const char *vertex_source =
     "precision highp float;\n"
     "layout(location=0) in vec2 position;layout(location=1) in vec2 "
     "local;layout(location=2) in vec2 uv;layout(location=3) in vec4 "
-    "color;layout(location=4) in vec4 box;layout(location=5) in vec4 params;uniform "
+    "color;layout(location=4) in vec4 box;layout(location=5) in vec4 "
+    "params;uniform "
     "vec2 size;out vec2 p;out vec2 screen;out vec2 tex;out vec4 tint;out vec4 "
     "bounds;out vec4 shape;void "
     "main(){gl_Position=vec4(position.x/size.x*2.-1.,1.-position.y/"
-    "size.y*2.,0.,1.);p=local;screen=position;tex=uv;tint=color;bounds=box;shape="
+    "size.y*2.,0.,1.);p=local;screen=position;tex=uv;tint=color;bounds=box;"
+    "shape="
     "params;}";
 /* Half-open UV rectangles assign each fragment to exactly one tile. */
 #define TILE_UNIFORMS "uniform vec4 tileBounds;uniform vec4 tileMapping;"
 #define TILE_SAMPLE "texture(image,tex*tileMapping.xy+tileMapping.zw)"
 #define TILE_CLIP                                                                      \
-  "if(shape.z>.5&&(any(lessThan(tex,tileBounds.xy))||any(greaterThanEqual(tex,"        \
+  "if(shape.z>.5&&(any(lessThan(tex,tileBounds.xy))||any(greaterThanEqual("            \
+  "tex,"                                                                               \
   "tileBounds.zw))))discard;"
 
-/* With TEXT_KINDS a second output carries each channel's own coverage to the blender.
- * Contrast and gamma follow DirectWrite's correction as Microsoft publishes it for
- * shaders (Windows Terminal, src/renderer/atlas/dwrite_helpers.hlsl, MIT license,
- * Copyright (c) Microsoft Corporation). shape.z holds the kind in its whole part and
- * (contrast + 1) / 32 in the rest. */
+/* With TEXT_KINDS a second output carries each channel's own coverage to the
+ * blender. Contrast and gamma follow DirectWrite's correction as Microsoft
+ * publishes it for shaders (Windows Terminal,
+ * src/renderer/atlas/dwrite_helpers.hlsl, MIT license, Copyright (c) Microsoft
+ * Corporation). shape.z holds the kind in its whole part and (contrast + 1) /
+ * 32 in the rest. */
 #define OUTPUTS                                                                        \
   "\n#ifdef TEXT_KINDS\n"                                                              \
   "layout(location=0,index=0) out vec4 outputColor;"                                   \
   "layout(location=0,index=1) out vec4 outputCover;uniform vec4 gamma;"                \
   "vec4 textCover(vec4 a){float k=fract(shape.z)*32.-1.;a=a*(k+1.)/(a*k+1.);"          \
-  "vec4 f=tint/max(tint.a,.001);if(shape.z<4.)f=vec4(dot(f,vec4(.25,.5,.25,0.)));"     \
+  "vec4 "                                                                              \
+  "f=tint/max(tint.a,.001);if(shape.z<4.)f=vec4(dot(f,vec4(.25,.5,.25,0.)));"          \
   "return a+a*(1.-a)*((gamma.x*f+gamma.y)*a+gamma.z*f+gamma.w);}"                      \
   "\n#else\nout vec4 outputColor;\n#endif\n"
 #define TEXT_COLOR                                                                     \
   "\n#ifdef TEXT_KINDS\nvec4 m;if(shape.z>=3.){m=textCover(" TILE_SAMPLE               \
   ");c=tint*m;m*=tint.a;}else\n#endif\n"
 #define TEXT_COVER(COVER)                                                              \
-  "\n#ifdef TEXT_KINDS\noutputCover=(shape.z>=3.?m:c.aaaa)" COVER ";\n#endif\n"
+  "\n#ifdef TEXT_KINDS\noutputCover=(shape.z>=3.?m:c.aaaa)" COVER ";\n#"               \
+  "endif\n"
 
 static const char *fragment_source =
     "precision highp float;\n"
@@ -113,7 +120,8 @@ static const char *fragment_source =
     "shape;uniform sampler2D image;" TILE_UNIFORMS "uniform int clips;uniform "
     "vec4 clipA[16];uniform vec4 clipB[16];uniform vec4 clipC[16];" OUTPUTS
     "float distanceBox(vec2 p,vec4 b,float r){vec2 "
-    "q=abs(p-b.xy-b.zw*.5)-b.zw*.5+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}"
+    "q=abs(p-b.xy-b.zw*.5)-b.zw*.5+r;return "
+    "length(max(q,0.))+min(max(q.x,q.y),0.)-r;}"
     /* The gradient's length, not fwidth's sum of its parts: that sum blurs a
      * diagonal edge over 1.41 pixels. */
     "float coverage(float d){float aa=max(length(vec2(dFdx(d),dFdy(d))),.001);"
@@ -121,18 +129,23 @@ static const char *fragment_source =
     "void main(){float cover=1.;for(int i=0;i<16;i++){if(i>=clips)break;vec4 "
     "a=clipA[i],b=clipB[i],c=clipC[i];if(c.x<=0.||c.y<=0.)cover=0.;vec2 "
     "pt=vec2(a.x*screen.x+a.z*screen.y,a.y*screen.x+a.w*screen.y)+b.xy;vec4 "
-    "box=vec4(b.zw,c.xy);float d;if(c.w>1.5){vec2 e=max(box.zw,vec2(1e-6));vec2 "
-    "q=(pt-box.xy-e*.5)/(e*.5);d=(length(q)-1.)*min(e.x,e.y)*.5;}else{d=distanceBox(pt,"
+    "box=vec4(b.zw,c.xy);float d;if(c.w>1.5){vec2 "
+    "e=max(box.zw,vec2(1e-6));vec2 "
+    "q=(pt-box.xy-e*.5)/"
+    "(e*.5);d=(length(q)-1.)*min(e.x,e.y)*.5;}else{d=distanceBox(pt,"
     "box,c.z);}"
     "cover=min(cover,coverage(d));}"
-    "float d=distanceBox(p,bounds,shape.x);cover*=coverage(d);if(shape.y>0.){vec4 "
-    "inner=vec4(bounds.xy+shape.y,bounds.zw-2.*shape.y);if(inner.z>0.&&inner.w>0.)"
+    "float "
+    "d=distanceBox(p,bounds,shape.x);cover*=coverage(d);if(shape.y>0.){vec4 "
+    "inner=vec4(bounds.xy+shape.y,bounds.zw-2.*shape.y);if(inner.z>0.&&inner.w>"
+    "0.)"
     "cover*=1.-coverage(distanceBox(p,inner,max(0.,shape.x-shape.y)));}"
-    /* A ring's sweep: from the top clockwise to the angle shape.w. The bisector keeps
-     * the two edges from meeting again on the far side. */
+    /* A ring's sweep: from the top clockwise to the angle shape.w. The bisector
+     * keeps the two edges from meeting again on the far side. */
     "if(shape.w>0.){vec2 v=p-bounds.xy-bounds.zw*.5;float h=shape.w*.5;float "
     "e=-v.x*cos(shape.w)-v.y*sin(shape.w);float m=v.x*sin(h)-v.y*cos(h);"
-    "cover*=coverage(-(shape.w>3.14159265?max(max(v.x,e),m):min(min(v.x,e),m)));}"
+    "cover*=coverage(-(shape.w>3.14159265?max(max(v.x,e),m):min(min(v.x,e),m)))"
+    ";}"
     "vec4 c=tint;" TEXT_COLOR "if(shape.z>1.5)c*=" TILE_SAMPLE ".r;else "
     "if(shape.z>.5)c*=" TILE_SAMPLE ";" TILE_CLIP
     "outputColor=c*cover;" TEXT_COVER("*cover") "}";
@@ -174,12 +187,12 @@ static void info_log(GpuRenderer *r, GLuint object, int program) {
 
 static GLuint shader(GpuRenderer *r, GLenum kind, const char *source) {
   GLuint s = glCreateShader(kind);
-  const char *parts[] = {
-      "#version 300 es\n",
-      r->host.text_kinds && kind == GL_FRAGMENT_SHADER
-          ? "#extension GL_EXT_blend_func_extended:require\n#define TEXT_KINDS\n"
-          : "",
-      source};
+  const char *parts[] = {"#version 300 es\n",
+                         r->host.text_kinds && kind == GL_FRAGMENT_SHADER
+                             ? "#extension GL_EXT_blend_func_extended:require\n#define "
+                               "TEXT_KINDS\n"
+                             : "",
+                         source};
   glShaderSource(s, 3, parts, NULL);
   glCompileShader(s);
   GLint ok = 0;
@@ -242,17 +255,115 @@ static void state(GpuRenderer *r, const GpuScene *s, GLuint fbo, int w, int h) {
   r->current = &r->general;
 }
 
-static void set_clips(GpuRenderer *r, const GpuBatch *b) {
-  if (b->simple) {
+typedef struct {
+  int keep[GPU_MAX_CLIPS], count; /* clips left to the shader */
+  int area[4];                    /* left, top, right and bottom pixel */
+  int cut;                        /* AREA does the other clips' work */
+  int plain;                      /* the simple program draws the batch as well */
+} Clipping;
+
+/* Whether the clip edge at EDGE lets a run of pixels alone that begins at
+ * FIRST, or cuts it exactly between two pixels. */
+static int clean_edge(float edge, float first, float *at) {
+  *at = edge <= first + .001f ? first : roundf(edge);
+  return edge <= first + .001f || fabsf(edge - *at) < .001f;
+}
+
+/* Finds what upright clips leave of a batch, so that no pixel outside them is
+ * computed. Those that end between two pixels need no shader at all. Large
+ * clipped pictures cost phones several times less this way, and those of a
+ * hidden neighbor nothing. */
+static void settle_clips(const GpuScene *s, const GpuBatch *b, float sx, float sy,
+                         int w, int h, Clipping *out) {
+  /* The pixels whose centers the batch covers. */
+  float see[4] = {fmaxf(0, ceilf(b->extent[0] * sx - .5f)),
+                  fmaxf(0, ceilf(b->extent[1] * sy - .5f)),
+                  fminf((float)w, floorf(b->extent[2] * sx + .5f)),
+                  fminf((float)h, floorf(b->extent[3] * sy + .5f))};
+  float area[4] = {see[0], see[1], see[2], see[3]};
+  out->count = 0;
+  for (int i = 0; i < b->clip_count; i++) {
+    const GpuClip *c = &b->clips[i];
+    const float *m = c->inverse;
+    if (m[1] != 0 || m[2] != 0 || !(m[0] > 0 && m[3] > 0)) {
+      out->keep[out->count++] = i;
+      continue;
+    }
+    float edge[4] = {(c->box[0] - m[4]) / m[0] * sx, (c->box[1] - m[5]) / m[3] * sy,
+                     (c->box[0] + c->box[2] - m[4]) / m[0] * sx,
+                     (c->box[1] + c->box[3] - m[5]) / m[3] * sy};
+    float rx = c->radius / m[0] * sx, ry = c->radius / m[3] * sy;
+    int across = edge[0] <= see[0] && edge[2] >= see[2];
+    int down = edge[1] <= see[1] && edge[3] >= see[3];
+    int plain = c->kind < 1.5f && c->box[2] > 0 && c->box[3] > 0;
+    float at[4];
+    if (c->radius > 0) {
+      plain &= across && down &&
+               ((edge[0] + rx <= see[0] && edge[2] - rx >= see[2]) ||
+                (edge[1] + ry <= see[1] && edge[3] - ry >= see[3]));
+    }
+    plain &= clean_edge(edge[0], see[0], &at[0]) & clean_edge(edge[1], see[1], &at[1]) &
+             clean_edge(-edge[2], -see[2], &at[2]) &
+             clean_edge(-edge[3], -see[3], &at[3]);
+    if (!plain) {
+      /* The shader softens the edge up to a pixel outside it. */
+      out->keep[out->count++] = i;
+      at[0] = floorf(edge[0] - 1);
+      at[1] = floorf(edge[1] - 1);
+      at[2] = floorf(-edge[2] - 1);
+      at[3] = floorf(-edge[3] - 1);
+    }
+    area[0] = fmaxf(area[0], at[0]);
+    area[1] = fmaxf(area[1], at[1]);
+    area[2] = fminf(area[2], -at[2]);
+    area[3] = fminf(area[3], -at[3]);
+  }
+  out->cut = memcmp(area, see, sizeof area) != 0;
+  for (int k = 0; k < 4; k++) {
+    out->area[k] = (int)area[k];
+  }
+  out->plain = b->simple && !out->count;
+  /* The simple program has hard edges: use it for a clipped batch only where
+   * the other one's soft edges look the same. */
+  for (int v = b->first; out->plain && b->clip_count && v < b->first + b->count;
+       v += 6) {
+    const float *q = s->quads[v / 6].bounds;
+    float at;
+    out->plain =
+        clean_edge(q[0] * sx, see[0], &at) && clean_edge(q[1] * sy, see[1], &at) &&
+        clean_edge(-q[2] * sx, -see[2], &at) && clean_edge(-q[3] * sy, -see[3], &at);
+  }
+}
+
+/* Confines drawing to the settled clips; false when nothing is left to draw. */
+static int cut(GpuRenderer *r, const Clipping *c, int h) {
+  int x0 = c->area[0], x1 = c->area[2], y0 = h - c->area[3], y1 = h - c->area[1];
+  if (r->scissoring) {
+    const int *s = r->scissor;
+    x0 = x0 > s[0] ? x0 : s[0];
+    y0 = y0 > s[1] ? y0 : s[1];
+    x1 = x1 < s[0] + s[2] ? x1 : s[0] + s[2];
+    y1 = y1 < s[1] + s[3] ? y1 : s[1] + s[3];
+  }
+  if (x1 <= x0 || y1 <= y0) {
+    return 0;
+  }
+  glEnable(GL_SCISSOR_TEST);
+  glScissor(x0, y0, x1 - x0, y1 - y0);
+  return 1;
+}
+
+static void set_clips(GpuRenderer *r, const GpuBatch *b, const Clipping *settled) {
+  if (settled->plain) {
     use(r, &r->simple);
     return;
   }
   use(r, &r->general);
   const Program *g = &r->general;
   float a[GPU_MAX_CLIPS * 4], c[GPU_MAX_CLIPS * 4], d[GPU_MAX_CLIPS * 4];
-  glUniform1i(g->clips, b->clip_count);
-  for (int i = 0; i < b->clip_count; i++) {
-    const GpuClip *p = &b->clips[i];
+  glUniform1i(g->clips, settled->count);
+  for (int i = 0; i < settled->count; i++) {
+    const GpuClip *p = &b->clips[settled->keep[i]];
     memcpy(a + i * 4, p->inverse, 4 * sizeof(float));
     c[i * 4] = p->inverse[4];
     c[i * 4 + 1] = p->inverse[5];
@@ -263,10 +374,10 @@ static void set_clips(GpuRenderer *r, const GpuBatch *b) {
     d[i * 4 + 2] = p->radius;
     d[i * 4 + 3] = p->kind;
   }
-  if (b->clip_count) {
-    glUniform4fv(g->clip_a, b->clip_count, a);
-    glUniform4fv(g->clip_b, b->clip_count, c);
-    glUniform4fv(g->clip_c, b->clip_count, d);
+  if (settled->count) {
+    glUniform4fv(g->clip_a, settled->count, a);
+    glUniform4fv(g->clip_b, settled->count, c);
+    glUniform4fv(g->clip_c, settled->count, d);
   }
 }
 
@@ -874,11 +985,19 @@ int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force
     if (!b->count) {
       continue;
     }
-    set_clips(r, b);
+    Clipping settled;
+    settle_clips(s, b, sx, sy, w, h, &settled);
+    if (settled.cut && !cut(r, &settled, h)) {
+      continue;
+    }
+    set_clips(r, b, &settled);
     if (b->kind == GPU_DRAW && b->texture >= 0) {
       draw_texture(r, s, b, &r->textures[b->texture]);
     } else {
       draw_tile(r, tex, NULL, b->first, b->count);
+    }
+    if (settled.cut) {
+      clip_to_damage(r);
     }
   }
   r->scissoring = 0;

@@ -7,6 +7,7 @@ import { buildCompiler } from "../compiler.ts";
 import { audioHost } from "./audio-host.ts";
 import { browser } from "./browser.ts";
 import { languages } from "./languages.ts";
+import { reportExpected, silentBackends } from "../scoring.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../../..");
@@ -274,5 +275,15 @@ if (
   );
   for (const result of results.filter((r) => r.status === "fail")) {
     console.log(`FAIL ${result.id}: ${result.detail}`);
+  }
+  for (const problem of silentBackends(results)) {
+    console.error(`love: ${problem}`);
+    process.exitCode = 1;
+  }
+  const expected = JSON.parse(
+    fs.readFileSync(path.join(root, "tests/coverage/expected.json"), "utf8")
+  );
+  if (!reportExpected("love", results, expected.love, true)) {
+    process.exitCode = 1;
   }
 }

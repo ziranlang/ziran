@@ -14,7 +14,7 @@
   "java": {"passes": 468, "backends": {"compile": 468, "native": 468, "portable": 468, "zx": 468}, "known": []},
   "javascript": {"passes": 6633, "backends": {"native": 6633, "portable": 6633, "zx": 6633}, "known": []},
   "json": {"passes": 54, "backends": {"c/native": 54, "c/portable": 54, "c/zx": 54, "java/native": 54, "java/portable": 54, "java/zx": 54, "javascript/native": 54, "javascript/portable": 54, "javascript/zx": 54, "lua/native": 54, "lua/portable": 54, "lua/zx": 54, "python/native": 54, "python/portable": 54, "python/zx": 54, "typescript/native": 54, "typescript/portable": 54, "typescript/zx": 54}, "known": []},
-  "love": {"passes": 1793, "backends": {"browser C/Wasm": 1793, "native Lua/C": 1793}, "known": []},
+  "love": {"passes": 1792, "backends": {"browser C/Wasm": 1792, "native Lua/C": 1792}, "known": []},
   "lua": {"passes": 271, "backends": {"native": 271, "portable": 271, "zx": 271}, "known": ["gc-metamethod", "metamethod-len-userdata", "metamethod-gc", "dofile", "load", "loadfile", "loadstring", "package-lua-path-environment", "string-dump", "debug-debug", "debug-gethook", "debug-sethook", "weak-tables", "metamethod-mode-values"]},
   "marked": {"passes": 2009, "backends": {"c-native": 2009, "c-zx": 2009, "lua-native": 2009, "lua-zx": 2009, "ts-native": 2009, "ts-zx": 2009}, "known": []},
   "mui": {"passes": 260, "backends": {"browser": 260, "compile": 260}, "known": []},

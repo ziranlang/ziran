@@ -1123,7 +1123,7 @@ class Frame {
         this.packed.clear();
         return;
       }
-      case OP.BINARY: {
+      case OP.ARITH: {
         const left = this.reg(c),
           right = this.reg(d);
         this.binary(a, b, left, right);

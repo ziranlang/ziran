@@ -53,6 +53,7 @@ import {
   regexpDescriptors,
   stringMatchAll
 } from "./regexp.ts";
+import { compilePattern, matchPattern } from "./pattern.ts";
 import { decodeBytes, encodeBytes } from "./byte-codecs.ts";
 import {
   iteratorConstructor,
@@ -1522,6 +1523,10 @@ export class Runtime {
             throw Error("KEY_DESCRIPTION takes a unique key");
           }
           return args[0].description;
+        case VALUE_BUILTIN.PATTERN_COMPILE:
+          return compilePattern(args);
+        case VALUE_BUILTIN.PATTERN_MATCH:
+          return matchPattern(args);
         case VALUE_BUILTIN.BIND:
           if (args.length !== 3 || typeof args[0] !== "function" || !Array.isArray(args[2])) {
             throw Error("BIND takes a function, a receiver and an array");

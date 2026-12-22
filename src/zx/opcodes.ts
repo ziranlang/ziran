@@ -153,7 +153,9 @@ export const VALUE_BUILTIN = {
   BOXED_VALUE: 280,
   KEY_DESCRIPTION: 281,
   DIGITS: 282,
-  BIND: 283
+  BIND: 283,
+  PATTERN_COMPILE: 284,
+  PATTERN_MATCH: 285
 } as const;
 
 export const ZX01 = {

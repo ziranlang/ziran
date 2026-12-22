@@ -59,7 +59,9 @@ export function browserBuiltin(id: number) {
     value.BOXED_VALUE,
     value.KEY_DESCRIPTION,
     value.DIGITS,
-    value.BIND
+    value.BIND,
+    value.PATTERN_COMPILE,
+    value.PATTERN_MATCH
   ];
   return id < 197 || available.includes(id);
 }

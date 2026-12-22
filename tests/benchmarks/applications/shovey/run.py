@@ -536,9 +536,9 @@ def run_valid(result):
             return False
     for key in ("campaign", "json", "atlas", "atlasJson", "images"):
         value = samples.get("loadParts", {}).get(key)
-        # The campaign is a prebuilt file, so loading may parse no JSON.
+        # Levels and sprites are prebuilt files, so loading may parse no JSON.
         if (not isinstance(value, (int, float)) or not math.isfinite(value)
-                or value < 0 or value == 0 and key != "json"):
+                or value < 0 or value == 0 and key not in ("json", "atlasJson")):
             return False
     for key in ("entryEvaluationMs", "firstDrawCompletedMs", "loadMs", "solveMs"):
         value = samples.get(key)

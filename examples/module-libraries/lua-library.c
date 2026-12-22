@@ -23,4 +23,5 @@ static void zx_module_init(void) {
   zxv_export("environment", zxv_callback(environment));
   zxv_export("packageEnvironment", zxv_callback(package_environment));
   zxv_export("member", zxv_callback(member));
+  zxv_export("rawget", zx_import("ziran/lua/base", "rawget"));
 }

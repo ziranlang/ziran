@@ -63,6 +63,11 @@ def main():
                 parser.error('Replacement result is outside --module: ' + row['module'])
             cells[row['module'], row['language']] = row
     expected = {(name, lang) for name in operations for lang in examples.LANGS}
+    if args.module:
+        unknown = set(args.module) - set(operations)
+        if unknown:
+            parser.error('Unknown operation examples: ' + repr(unknown))
+        expected = set(retained) | {(name, lang) for name in args.module for lang in examples.LANGS}
     if set(cells) != expected:
         raise SystemExit('Require exactly all generated entry/frontend cells; missing=' + repr(expected - set(cells)))
     rows = []
@@ -112,6 +117,7 @@ def main():
                   spec_groups=groups,
                   example_entries=len(operations), unexercised_entries=len(entries) - len(operations),
                   matrix=counts, modules=rows)
+    report['pending_evidence'] = sorted(set(operations) - {row['module'] for row in rows})
     if args.module:
         report['updated_at'] = report['verified_at']
         report['verified_at'] = previous['verified_at']
@@ -119,12 +125,12 @@ def main():
         report['retained_evidence'] = 'Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update.'
     (examples.HERE / 'verification.json').write_text(json.dumps(report, indent=2) + '\n')
     lines = ['# Shared SDK example matrix', '',
-             'Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no example authored. U is not a pass or a proven implementation defect.', '',
+             'Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.', '',
              f'{len(operations)} example entries / {len(entries)} manifest library entries outside the Python compatibility inventory.', '',
              '| SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |',
              '| --- | --- | --- | --- | --- | --- | --- | --- |']
     for entry in entries:
-        cells_text = [('P' if cells[entry['module'], lang]['status'] == 'passed' else 'F') if entry['module'] in operations else 'U' for lang in examples.LANGS]
+        cells_text = [('P' if cells[entry['module'], lang]['status'] == 'passed' else 'F') if (entry['module'], lang) in cells else 'U' for lang in examples.LANGS]
         lines.append('| `' + entry['package'] + ':' + entry['entry'] + '` | [' + entry['source'] + '](../../modules/' + entry['source'] + ') | ' + ' | '.join(cells_text) + ' |')
     lines += ['', 'Per frontend: ' + '; '.join(lang + ' ' + str(counts[lang]) for lang in examples.LANGS) + '.', '',
               'See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.', '']

@@ -93,7 +93,7 @@ static void zx_module_init(void) {
     image.write_bytes(data)
     done = subprocess.run([str(COMPILER), "inspect", str(image), "--graph"],
                           cwd=project, capture_output=True, text=True)
-    if done.returncode == 0 or "invalid field flags" not in done.stderr:
+    if done.returncode == 0 or "made by a newer version, or damaged (field flags 0x6)" not in done.stderr:
         fail("the reader must reject reserved record field bits")
 
 

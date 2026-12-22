@@ -42,7 +42,10 @@ export function browserBuiltin(id: number) {
     value.RECEIVER_FUNCTION,
     value.EXOTIC_REVOKE,
     value.HANDLE_CALL,
-    value.RESULT_TYPE
+    value.RESULT_TYPE,
+    value.BOXED_VALUE,
+    value.KEY_DESCRIPTION,
+    value.DIGITS
   ];
   return id < 198 || available.includes(id);
 }

@@ -57,7 +57,8 @@ neutral = {'SAME_VALUE', 'IS_BYTES', 'CALL_WITH_RECEIVER', 'VALUE_TYPE', 'USERDA
            'GC_COLLECT', 'GC_COUNT', 'GC_AUTOMATIC', 'FIBER_NEW', 'FIBER_RESUME',
            'FIBER_YIELD', 'FIBER_STATE', 'FIBER_CURRENT', 'HANDLE_CALL',
            'RESULT_TYPE', 'AWAITABLE_NEW', 'AWAITABLE_SETTLE', 'AWAITABLE_REACT',
-           'AWAITABLE_PARENT', 'JOB_ENQUEUE', 'TASK_FINISH', 'STATE_SET', 'STATE_GET'}
+           'AWAITABLE_PARENT', 'JOB_ENQUEUE', 'TASK_FINISH', 'STATE_SET', 'STATE_GET',
+           'TEXT_HASH', 'TABLE_CHANGES'}
 for declaration in builtins.split(','):
     declaration = declaration.strip()
     if not declaration:

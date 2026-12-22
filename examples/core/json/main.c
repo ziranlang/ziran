@@ -8,7 +8,7 @@ static void update(Value read_fn, Value is_object, Value merge_object,
                    const char *text) {
   Value check = zx_call(read_fn, text);
   if (!zxv_truth(zx_get(check, "ok"))) {
-    zxv_print(zx_join(zx_get(check, "code"), " ", zx_get(check, "offset")));
+    zxv_print(zx_join(zx_get(check, "code"), " ", zx_text(zx_get(check, "offset"))));
     return;
   }
   Value patch = zx_get(check, "value");
@@ -18,7 +18,7 @@ static void update(Value read_fn, Value is_object, Value merge_object,
   }
   Value saved = zx_props("theme", "dark", "size", 12);
   Value updated = zx_call(merge_object, saved, patch);
-  zxv_print(zx_join(zx_get(updated, "theme"), " ", zx_get(updated, "size")));
+  zxv_print(zx_join(zx_get(updated, "theme"), " ", zx_text(zx_get(updated, "size"))));
 }
 
 int main(void) {

@@ -3,11 +3,10 @@ import {
   clipDateTime,
   makeUTCDate,
   parseISODateUTC,
-  formatISODate,
-  createDateUTC
+  formatISODate
 } from "../../modules/javascript/date.c";
 
-const utc = createDateUTC(Symbol.toPrimitive);
+const utc = Date.UTC;
 
 export function main() {
   print(utc.name);

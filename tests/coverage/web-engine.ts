@@ -8,7 +8,9 @@ import { Runtime } from "../../src/platform/web/runtime.ts";
 
 const image = fs.readFileSync(process.argv[2]);
 const module = await import(pathToFileURL(process.argv[3]).href);
+const input = Buffer.alloc(1);
 const runtime = new Runtime(decode(image), {
+  readInput: () => (fs.readSync(0, input) ? input[0] : -1),
   write: (text, kind) => process.stdout.write(kind === "line" ? text + "\n" : text)
 });
 const natives = await prepareNatives(module.default, () => runtime, image);

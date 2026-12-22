@@ -265,10 +265,16 @@ preserving query strings and browser fragments. Retired catalog entries under
 
 ## Deployment
 
-Deploy the verified `site/` directory with Wrangler using the existing
-scoped Cloudflare credentials:
+A deploy replaces the whole site. The galleries and previews (`mui.html`, `mui/`,
+`cui.html`, `cui/`, `examples/` and `assets/{mui,cui,framework}-runtime/`) are ignored build
+outputs, so deploy only from a tree that has them; a deploy without them takes `/ui`,
+`/mui` and `/cui` down. Deploy with the existing scoped Cloudflare credentials through:
 
-    npx wrangler@4.152.0 pages deploy site --project-name=ziran --branch=master --commit-hash=$(git rev-parse HEAD)
+    npm run site:deploy
+
+It refuses when tracked site files are uncommitted, a generated output is missing, a
+committed page names a runtime file that doesn't exist or `scripts/site_links.py` fails.
+`python3 scripts/site_deploy.py --check` runs the checks without deploying.
 
 Then verify the production asset matches the deployed file, for example
 `https://ziran-lang.org/assets/logo-capybara.png`.

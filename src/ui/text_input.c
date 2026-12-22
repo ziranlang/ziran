@@ -46,7 +46,7 @@ static size_t next(const char *s, size_t at) {
   return at;
 }
 
-static uint32_t point(const char *s, size_t at) {
+uint32_t text_point(const char *s, size_t at) {
   const unsigned char *bytes = (const unsigned char *)s + at;
   uint32_t value = bytes[0];
   size_t end = next(s, at), count = end - at;
@@ -64,7 +64,7 @@ static uint32_t point(const char *s, size_t at) {
 }
 
 static unsigned word_property(const char *s, size_t at) {
-  uint32_t value = point(s, at);
+  uint32_t value = text_point(s, at);
   size_t low = 0, high = sizeof word_properties / sizeof *word_properties;
   while (low < high) {
     size_t mid = low + (high - low) / 2;
@@ -82,6 +82,27 @@ static unsigned word_property(const char *s, size_t at) {
 
 static int word_ignored(unsigned property) {
   return property == WORD_EXTEND || property == WORD_FORMAT || property == WORD_ZWJ;
+}
+
+int text_joins(const char *s, size_t at) {
+  if (!at || (unsigned char)s[at] < 0x80) {
+    return 0;
+  }
+  unsigned property = word_property(s, at);
+  size_t before = previous(s, at);
+  if (property == WORD_REGIONAL_INDICATOR) {
+    int half = 0;
+    while (word_property(s, before) == WORD_REGIONAL_INDICATOR) {
+      half = !half;
+      if (!before) {
+        break;
+      }
+      before = previous(s, before);
+    }
+    return half;
+  }
+  return property == WORD_EXTEND || property == WORD_ZWJ ||
+         ((property & WORD_PICTOGRAPHIC) && word_property(s, before) == WORD_ZWJ);
 }
 
 static int word_newline(unsigned property) {
@@ -148,8 +169,8 @@ static int word_boundary(const char *s, size_t at, unsigned regional, int select
   int a_middle = a == WORD_MIDLETTER || word_middle(a);
   int b_middle = b == WORD_MIDLETTER || word_middle(b);
   if (selection) {
-    a_middle &= point(s, left) != '.' && point(s, left) != ':';
-    b_middle &= point(s, at) != '.' && point(s, at) != ':';
+    a_middle &= text_point(s, left) != '.' && text_point(s, left) != ':';
+    b_middle &= text_point(s, at) != '.' && text_point(s, at) != ':';
   }
   if ((word_letter(a) && word_letter(b)) ||
       (word_letter(a) && b_middle && word_letter(q)) ||

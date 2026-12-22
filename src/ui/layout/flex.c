@@ -7,7 +7,10 @@
 #include <stdlib.h>
 
 int layout_preferred_width(Bundle *b, int idx, int available, int size, int font,
-                           int weight, int italic, int in_auto_button) {
+                           int weight, int italic, int sizing) {
+  const int minimum = sizing & SIZE_MINIMUM;
+  /* A percentage has nothing to refer to while the width around it is unknown. */
+  const int no_percentage = sizing;
   Node *n = &b->node[idx];
   Style *st = &b->style[n->style_id];
   int dm, dp, ds;
@@ -18,8 +21,8 @@ int layout_preferred_width(Bundle *b, int idx, int available, int size, int font
     padding += css_border_width(st, 1) + css_border_width(st, 3);
   }
   int edges_x = layout_box_edges_x(st, dp, 1);
-  if (st->basis_mode == STYLE_PX ||
-      (st->basis_mode == STYLE_PERCENT && !in_auto_button)) {
+  if (!minimum && (st->basis_mode == STYLE_PX ||
+                   (st->basis_mode == STYLE_PERCENT && !no_percentage))) {
     int basis =
         (st->basis_mode == STYLE_PERCENT ? available * st->basis / 100 : st->basis) +
         edges_x;
@@ -29,7 +32,7 @@ int layout_preferred_width(Bundle *b, int idx, int available, int size, int font
   }
   if (st->basis_mode != STYLE_CONTENT && (st->flags & STYLE_WIDTH) &&
       st->width_mode != STYLE_AUTO &&
-      !(in_auto_button && st->width_mode == STYLE_PERCENT)) {
+      !(no_percentage && st->width_mode == STYLE_PERCENT)) {
     return layout_limit_width(st, layout_resolve_width(st, available, 0, edges_x),
                               available, edges_x) +
            margins;
@@ -39,6 +42,11 @@ int layout_preferred_width(Bundle *b, int idx, int available, int size, int font
   weight = (st->flags & STYLE_WEIGHT) ? st->weight : weight;
   italic = (st->flags & STYLE_ITALIC) ? st->italic : italic;
   int kind = layout_node_kind(b, n);
+  if (minimum && (kind == ELEM_INPUT || kind == ELEM_IMG) &&
+      (((st->flags & STYLE_WIDTH) && st->width_mode == STYLE_PERCENT) ||
+       ((st->flags & STYLE_MAX_WIDTH) && st->max_width_mode == STYLE_PERCENT))) {
+    return layout_limit_width(st, padding, available, edges_x) + margins;
+  }
   if (kind == ELEM_INPUT) {
     return layout_limit_width(st, choice_kind(n) ? 20 : 140, available, edges_x) +
            margins;
@@ -54,19 +62,34 @@ int layout_preferred_width(Bundle *b, int idx, int available, int size, int font
                       &width, &height);
     return width + margins;
   }
-  int width = layout_content_width(b, n, available, size, font, weight, italic,
-                                   in_auto_button || kind == ELEM_BUTTON);
+  if (kind == ELEM_BUTTON) {
+    sizing |= SIZE_IN_BUTTON;
+  }
+  int width = layout_content_width(b, n, available, size, font, weight, italic, sizing);
   return layout_limit_width(st, width + padding, available, edges_x) + margins;
 }
 
+int layout_fitted_width(Bundle *b, int idx, int available, int size, int font,
+                        int weight, int italic) {
+  int width = layout_preferred_width(b, idx, available, size, font, weight, italic, 0);
+  if (width <= available) {
+    return width;
+  }
+  int minimum = layout_preferred_width(b, idx, available, size, font, weight, italic,
+                                       SIZE_MINIMUM);
+  return minimum > available ? (minimum < width ? minimum : width) : available;
+}
+
 int layout_content_width(Bundle *b, const Node *n, int available, int size, int font,
-                         int weight, int italic, int in_auto_button) {
+                         int weight, int italic, int sizing) {
   const Style *st = &b->style[n->style_id];
   const char *text = n->text ? n->text : "";
-  int width = layout_text_width(
-      n, st, (TextFont){font, size, weight, italic, st->letter_spacing});
+  const TextFont face = {font, size, weight, italic, st->letter_spacing};
+  int width = sizing & SIZE_MINIMUM ? layout_text_minimum(n, st, face)
+                                    : layout_text_width(n, st, face);
   int row = (st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX &&
-            st->direction != FLEX_COLUMN && st->direction != FLEX_COLUMN_REVERSE;
+            st->direction != FLEX_COLUMN && st->direction != FLEX_COLUMN_REVERSE &&
+            !((sizing & SIZE_MINIMUM) && st->wrap);
   int children = 0, count = 0;
   if (row && st->html && text[strspn(text, " \t\n\r\f")]) {
     children = width;
@@ -81,8 +104,8 @@ int layout_content_width(Bundle *b, const Node *n, int available, int size, int 
     }
     /* The button has no definite width yet. A percentage on its label
      * resolves only after the button's natural size has been measured. */
-    int w = layout_preferred_width(b, child, available, size, font, weight, italic,
-                                   in_auto_button);
+    int w =
+        layout_preferred_width(b, child, available, size, font, weight, italic, sizing);
     if (row) {
       children += w;
     } else if (w > children) {
@@ -150,44 +173,73 @@ static int extra_base(int mode, int extra, int count, int *step) {
   return base;
 }
 
-/* Fill one line's main-axis sizes: grow into free space, shrink under
- * deficit, then clamp to each item's min and max. */
-static void fit_line(Bundle *b, const int *kids, int first, int last, int gap, int cw,
-                     int *widths) {
-  int count = last - first;
-  int fixed_sum = count > 1 ? gap * (count - 1) : 0;
-  double weight_sum = 0, shrink_sum = 0;
-  for (int i = first; i < last; i++) {
-    fixed_sum += widths[i];
-    Style *cs = &b->style[b->node[kids[i]].style_id];
-    if (cs->flags & STYLE_GROW) {
-      weight_sum += cs->grow;
-    }
-    shrink_sum += widths[i] * ((cs->flags & STYLE_SHRINK) ? cs->shrink : 1);
+/* The narrowest an item of a row may become: the minimum its style names, or else
+ * what its contents need, up to the width its style names. */
+static int item_minimum(Bundle *b, int index, int cw, int size, int font, int weight,
+                        int italic) {
+  const Node *node = &b->node[index];
+  Style *cs = &b->style[node->style_id];
+  int dm, dp, ds;
+  layout_elem_defaults(node->tag, &dm, &dp, &ds);
+  int edges_x = layout_box_edges_x(cs, dp, 1);
+  int margins = (cs->flags & STYLE_MARGIN) ? cs->margin[1] + cs->margin[3] : dm * 2;
+  if (!layout_automatic_minimum(cs, STYLE_MIN_WIDTH)) {
+    int padding =
+        (cs->flags & STYLE_PADDING) ? cs->padding[1] + cs->padding[3] : dp * 2;
+    return layout_limit_width(cs, padding, cw, edges_x) + margins;
   }
-  int remaining = cw - fixed_sum;
-  double distributed = 0;
-  int previous = 0;
-  for (int i = first; i < last; i++) {
-    Style *cs = &b->style[b->node[kids[i]].style_id];
-    double share = 0;
-    if (remaining > 0 && weight_sum && (cs->flags & STYLE_GROW)) {
-      share = remaining * cs->grow / weight_sum;
-    } else if (remaining < 0 && shrink_sum) {
-      share = remaining * widths[i] * ((cs->flags & STYLE_SHRINK) ? cs->shrink : 1) /
-              shrink_sum;
-    }
-    distributed += share;
-    int cumulative = (int)round(distributed);
-    widths[i] += cumulative - previous;
-    previous = cumulative;
+  Style saved = *cs;
+  cs->flags &= ~STYLE_WIDTH;
+  int minimum =
+      layout_preferred_width(b, index, cw, size, font, weight, italic, SIZE_MINIMUM);
+  *cs = saved;
+  if ((cs->flags & STYLE_WIDTH) && cs->width_mode != STYLE_AUTO) {
+    int width = layout_resolve_width(cs, cw, 0, edges_x) + margins;
+    minimum = width < minimum ? width : minimum;
+  }
+  return minimum;
+}
+
+/* Fill one line's main-axis sizes: grow into free space or shrink under deficit,
+ * within each item's minimum and maximum. MINIMUM starts as what the line was broken
+ * with. */
+static void fit_line(Bundle *b, const int *kids, int count, int gap, int cw,
+                     int *widths, int *minimum, int size, int font, int weight,
+                     int italic) {
+  double *factors = layout_items(count, 2 * sizeof *factors),
+         *weights = factors + count;
+  int *maximum = layout_items(count, sizeof *maximum);
+  int remaining = cw - gap * (count - 1);
+  for (int i = 0; i < count; i++) {
+    remaining -= widths[i] > minimum[i] ? widths[i] : minimum[i];
+  }
+  int grow = remaining > 0;
+  remaining = cw - gap * (count - 1);
+  for (int i = 0; i < count; i++) {
+    const Node *node = &b->node[kids[i]];
+    const Style *cs = &b->style[node->style_id];
     int dm, dp, ds;
-    layout_elem_defaults(b->node[kids[i]].tag, &dm, &dp, &ds);
-    widths[i] = layout_limit_width(cs, widths[i], cw, layout_box_edges_x(cs, dp, 1));
-    if (widths[i] < 0) {
-      widths[i] = 0;
+    layout_elem_defaults(node->tag, &dm, &dp, &ds);
+    maximum[i] =
+        layout_limit_width(cs, INT_MAX / 2, cw, layout_box_edges_x(cs, dp, 1)) +
+        ((cs->flags & STYLE_MARGIN) ? cs->margin[1] + cs->margin[3] : dm * 2);
+    factors[i] = grow ? ((cs->flags & STYLE_GROW) ? cs->grow : 0)
+                      : ((cs->flags & STYLE_SHRINK) ? cs->shrink : 1);
+    if (!grow && factors[i] && !minimum[i]) {
+      minimum[i] = item_minimum(b, kids[i], cw, size, font, weight, italic);
     }
+    if (minimum[i] > maximum[i]) {
+      minimum[i] = maximum[i];
+    }
+    if (widths[i] < minimum[i] && (!grow || !factors[i])) {
+      widths[i] = minimum[i];
+    }
+    weights[i] = grow ? factors[i] : widths[i] * factors[i];
+    remaining -= widths[i];
   }
+  flex_share(count, remaining, factors, weights, minimum, maximum, widths);
+  free(maximum);
+  free(factors);
 }
 
 /* Where each line item starts on the main axis once justify-content and the
@@ -225,8 +277,9 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
                     int cy, unsigned long color, int size, int font, int weight,
                     int italic, int fixed_h) {
   const int most = n->nkids;
-  int *kids = layout_items(most + 1, 8 * sizeof *kids);
-  int *widths = kids + most, *heights = widths + most, *offsets = heights + most;
+  int *kids = layout_items(most + 1, 9 * sizeof *kids);
+  int *widths = kids + most, *minimum = widths + most, *heights = minimum + most;
+  int *offsets = heights + most;
   int *line_of = offsets + most, *line_height = line_of + most;
   int *line_base = line_height + most, *line_first = line_base + most;
   int nk = 0;
@@ -257,24 +310,29 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
   for (int i = 0; i < nk; i++) {
     Node *child = &b->node[kids[i]];
     Style *cs = &b->style[child->style_id];
-    int dm, dp, ds;
-    layout_elem_defaults(child->tag, &dm, &dp, &ds);
+    unsigned limited = cs->flags & STYLE_MIN_WIDTH;
+    if (limited || cs->basis_mode == STYLE_PX || cs->basis_mode == STYLE_PERCENT) {
+      minimum[i] = item_minimum(b, kids[i], cw, size, font, weight, italic);
+    }
+    /* An item grows or shrinks from its own size, whatever its minimum is. */
+    cs->flags &= ~limited;
     widths[i] = layout_preferred_width(b, kids[i], cw, size, font, weight, italic, 0);
-    widths[i] = layout_limit_width(cs, widths[i], cw, layout_box_edges_x(cs, dp, 1));
+    cs->flags |= limited;
     if (widths[i] < 0) {
       widths[i] = 0;
     }
   }
 
   /* Wrap items into lines on their preferred widths. */
-  int lines = 1, cursor = widths[0];
+  int lines = 1, cursor = widths[0] > minimum[0] ? widths[0] : minimum[0];
   line_of[0] = 0;
   line_first[0] = 0;
   for (int i = 1; i < nk; i++) {
-    int step = cursor + gap + widths[i];
+    int width = widths[i] > minimum[i] ? widths[i] : minimum[i];
+    int step = cursor + gap + width;
     if (wrap && cw > 0 && cursor > 0 && step > cw) {
       line_first[lines++] = i;
-      cursor = widths[i];
+      cursor = width;
     } else {
       cursor = step;
     }
@@ -283,7 +341,9 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
   line_first[lines] = nk;
 
   for (int line = 0; line < lines; line++) {
-    fit_line(b, kids, line_first[line], line_first[line + 1], gap, cw, widths);
+    int first = line_first[line];
+    fit_line(b, kids + first, line_first[line + 1] - first, gap, cw, widths + first,
+             minimum + first, size, font, weight, italic);
     place_line(st, widths, line_first[line], line_first[line + 1], gap, cw, offsets);
     /* First layout pass measures item heights at their final x. */
     for (int i = line_first[line]; i < line_first[line + 1]; i++) {

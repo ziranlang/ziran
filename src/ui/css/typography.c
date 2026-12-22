@@ -61,6 +61,29 @@ int css_text_property(const char *p, const char *v, Style *s) {
     } else {
       return 0;
     }
+  } else if (!strcasecmp(p, "overflow-wrap") || !strcasecmp(p, "word-wrap")) {
+    if (!strcasecmp(v, "normal") || !strcasecmp(v, "initial")) {
+      s->overflow_wrap = OVERFLOW_WRAP_NORMAL;
+    } else if (!strcasecmp(v, "break-word")) {
+      s->overflow_wrap = OVERFLOW_WRAP_BREAK_WORD;
+    } else if (!strcasecmp(v, "anywhere")) {
+      s->overflow_wrap = OVERFLOW_WRAP_ANYWHERE;
+    } else {
+      return 0;
+    }
+  } else if (!strcasecmp(p, "word-break")) {
+    if (!strcasecmp(v, "normal") || !strcasecmp(v, "initial") ||
+        !strcasecmp(v, "auto-phrase")) {
+      s->word_break = WORD_BREAK_NORMAL;
+    } else if (!strcasecmp(v, "break-all")) {
+      s->word_break = WORD_BREAK_ALL;
+    } else if (!strcasecmp(v, "keep-all")) {
+      s->word_break = WORD_BREAK_KEEP_ALL;
+    } else if (!strcasecmp(v, "break-word")) {
+      s->word_break = WORD_BREAK_WORD;
+    } else {
+      return 0;
+    }
   } else if (!strcasecmp(p, "text-overflow")) {
     if (!strcasecmp(v, "clip") || !strcasecmp(v, "initial") ||
         !strcasecmp(v, "unset")) {

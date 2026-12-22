@@ -123,14 +123,12 @@ static void layout_deferred(Bundle *b, const DeferredPosition *d) {
   if ((left == INT_MIN || right == INT_MIN) && kind == ELEM_BLOCK &&
       (!(st->flags & STYLE_WIDTH) || st->width_mode == STYLE_AUTO)) {
     int margin_l = (st->flags & STYLE_MARGIN) ? st->margin[3] : dm;
-    int space = avail - margin_l - margin_r;
-    int width = layout_preferred_width(b, d->index, space, d->size, d->font, d->weight,
-                                       d->italic, 0) -
+    int width = layout_fitted_width(b, d->index, avail, d->size, d->font, d->weight,
+                                    d->italic) -
                 margin_l - margin_r;
     st->flags |= STYLE_WIDTH;
     st->width_mode = STYLE_BORDER_PX;
-    st->width = width < space ? width : space;
-    st->width = st->width > 0 ? st->width : 0;
+    st->width = width > 0 ? width : 0;
     st->margin_auto &= ~10;
   }
   LayoutMark from = layout_scene_mark(b);
@@ -432,6 +430,12 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
           pl + pr;
       if (width < bw) {
         bw = width;
+      } else {
+        int minimum =
+            layout_text_minimum(
+                n, st, (TextFont){font, size, weight, italic, st->letter_spacing}) +
+            pl + pr;
+        bw = minimum > bw ? minimum : bw;
       }
       /* A lone inline-level box still participates in the parent's line. */
       int strut =

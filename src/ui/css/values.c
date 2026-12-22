@@ -1495,11 +1495,12 @@ int css_property_inherits(const char *p) {
          !strcasecmp(p, "font-weight") || !strcasecmp(p, "font-style") ||
          !strcasecmp(p, "line-height") || !strcasecmp(p, "letter-spacing") ||
          !strcasecmp(p, "text-align") || !strcasecmp(p, "white-space") ||
-         !strcasecmp(p, "text-overflow") || !strcasecmp(p, "cursor") ||
-         !strcasecmp(p, "pointer-events") || !strcasecmp(p, "visibility") ||
-         !strcasecmp(p, "color-scheme") || !strcasecmp(p, "text-transform") ||
-         !strcasecmp(p, "list-style") || !strcasecmp(p, "list-style-type") ||
-         !strcasecmp(p, "list-style-position");
+         !strcasecmp(p, "overflow-wrap") || !strcasecmp(p, "word-wrap") ||
+         !strcasecmp(p, "word-break") || !strcasecmp(p, "text-overflow") ||
+         !strcasecmp(p, "cursor") || !strcasecmp(p, "pointer-events") ||
+         !strcasecmp(p, "visibility") || !strcasecmp(p, "color-scheme") ||
+         !strcasecmp(p, "text-transform") || !strcasecmp(p, "list-style") ||
+         !strcasecmp(p, "list-style-type") || !strcasecmp(p, "list-style-position");
 }
 
 static int inherit_property(const char *p, Style *style, const Style *parent) {
@@ -1601,6 +1602,10 @@ static int inherit_property(const char *p, Style *style, const Style *parent) {
     style->text_align = from->text_align;
   } else if (!strcasecmp(p, "white-space")) {
     style->white_space = from->white_space;
+  } else if (!strcasecmp(p, "overflow-wrap") || !strcasecmp(p, "word-wrap")) {
+    style->overflow_wrap = from->overflow_wrap;
+  } else if (!strcasecmp(p, "word-break")) {
+    style->word_break = from->word_break;
   } else if (!strcasecmp(p, "text-overflow")) {
     style->text_overflow = from->text_overflow;
   } else if (!strcasecmp(p, "cursor")) {
@@ -3615,7 +3620,8 @@ static int apply_prop(const char *prop, const char *value, Style *style,
           "font-size",      "font-family",    "font-weight",  "font-style",
           "line-height",    "letter-spacing", "word-spacing", "border-collapse",
           "fill",           "text-align",     "white-space",  "cursor",
-          "pointer-events", "visibility",     "color-scheme", "text-transform"};
+          "pointer-events", "visibility",     "color-scheme", "text-transform",
+          "overflow-wrap",  "word-break"};
       for (size_t i = 0; i < sizeof inherited / sizeof *inherited; i++) {
         inherit_property(inherited[i], &reset, parent);
       }

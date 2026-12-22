@@ -239,10 +239,18 @@ records missing behavior separately.
 Native text blocks also support inherited `white-space: nowrap` and
 `text-overflow: clip | ellipsis`. No-wrap text collapses ASCII spaces and line
 breaks and retains inline font/color runs; ellipsis requires horizontal overflow
-clipping and leaves the full node value available to accessibility. `normal`
-restores the existing wrapping model. Other white-space modes, custom overflow
-strings, two-sided overflow markers and bidirectional text overflow remain
-unimplemented, as does whitespace collapsing in `normal` mode.
+clipping and leaves the full node value available to accessibility. Custom
+overflow strings, two-sided overflow markers and bidirectional text overflow
+remain unimplemented.
+
+Lines end where Chromium ends them: after spaces and hyphens, and between
+Chinese, Japanese and Korean characters. A word that is too long for its line
+stays whole and sticks out, and flex rows and grids make room for it unless the
+item has `min-width: 0`. `overflow-wrap: break-word | anywhere` splits such a
+word; `word-break: break-all | keep-all` and `white-space: pre | pre-wrap |
+pre-line` work too. React Native's `Text` always splits a word that is too long,
+as on Android. Thai, Lao, Khmer and Burmese end lines between any two letters,
+since Ziran has no dictionary for them.
 
 Use `array.map` for repeated children. Do not use the scene compiler's custom
 `each` element or app-specific hooks in checked sources.

@@ -255,7 +255,7 @@ typedef struct {
   unsigned char border;
   float line_height, letter_spacing;
   unsigned char line_height_relative, text_align;
-  unsigned char white_space, text_overflow;
+  unsigned char white_space, text_overflow, overflow_wrap, word_break;
   short min_height, max_height;
   BoxShadows shadows;
   unsigned long accent;
@@ -368,6 +368,10 @@ enum {
 };
 
 enum { TEXT_OVERFLOW_CLIP, TEXT_OVERFLOW_ELLIPSIS };
+
+enum { OVERFLOW_WRAP_NORMAL, OVERFLOW_WRAP_BREAK_WORD, OVERFLOW_WRAP_ANYWHERE };
+
+enum { WORD_BREAK_NORMAL, WORD_BREAK_ALL, WORD_BREAK_KEEP_ALL, WORD_BREAK_WORD };
 
 enum {
   OVERFLOW_VISIBLE,

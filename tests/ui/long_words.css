@@ -1,0 +1,56 @@
+.page {
+  font-family: "DejaVu Sans", sans-serif;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.row {
+  display: flex;
+}
+
+.one {
+  flex: 1;
+}
+
+.measure {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.center {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.anywhere {
+  overflow-wrap: anywhere;
+}
+
+.break {
+  overflow-wrap: break-word;
+}
+
+.all {
+  word-break: break-all;
+}
+
+.zero {
+  min-width: 0;
+}

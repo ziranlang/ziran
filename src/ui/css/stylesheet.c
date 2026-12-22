@@ -2312,6 +2312,8 @@ void css_compute(const CssNode *node, Style *style) {
     style->fill_set = parent->fill_set & 3;
     style->text_align = (inherited & STYLE_TEXT_ALIGN) ? parent->text_align : 0;
     style->white_space = parent->white_space;
+    style->overflow_wrap = parent->overflow_wrap;
+    style->word_break = parent->word_break;
     style->color = parent->color;
     style->visibility = parent->visibility;
     style->color_scheme = parent->color_scheme;

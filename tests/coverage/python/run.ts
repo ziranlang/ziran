@@ -3,6 +3,8 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { freeze } from "../freeze.ts";
+import { decode } from "../../../src/zx/format.ts";
+import { useCExecutor, webBindings } from "../../../src/platform/web/execution.ts";
 
 type Result = {
   id: string;
@@ -126,6 +128,33 @@ export function python(root: string, scratch: string, env: NodeJS.ProcessEnv) {
   const results: Result[] = [];
   const reference = [version];
   const image = path.join(directory, "program.zx");
+  // Build the image as a web page and run it in Chromium. The driver fails when
+  // the console differs from the expected output.
+  function runPage(expected: string) {
+    const page = path.join(directory, "page");
+    fs.rmSync(page, { recursive: true, force: true });
+    fs.mkdirSync(page);
+    const output = path.join(page, "index");
+    // The page builder needs the whole SDK, not only the frozen imports.
+    run("env", [
+      `ZIRAN_ROOT=${root}`,
+      compiler,
+      "build",
+      image,
+      "--target",
+      "web",
+      "-o",
+      output
+    ]);
+    if (!fs.existsSync(`${output}.wasm`)) {
+      throw Error("The web build did not select the Wasm C executor");
+    }
+    fs.copyFileSync(`${output}.html`, path.join(page, "client.html"));
+    fs.writeFileSync(path.join(directory, "page.txt"), expected);
+    const driver = path.join(root, "tests/zx-image/web_browser.mjs");
+    run(process.execPath, [driver, directory, "page"]);
+    return expected;
+  }
   for (const { source, targets, gui, stdin } of programs) {
     const executeProgram = (command: string, args: string[]) =>
       gui
@@ -138,14 +167,20 @@ export function python(root: string, scratch: string, env: NodeJS.ProcessEnv) {
     reference.push(expected);
     const backends: Record<string, string> = {};
     const errors: string[] = [];
-    for (const [name, execute] of Object.entries({
-      compile: () => run(compiler, ["source", source, "-o", image]),
-      zx: () => executeProgram(runner, [image]),
-      ...(gui
-        ? {}
-        : { portable: () => executeProgram(process.execPath, [worker, image]) }),
-      native: () => executeProgram(native(image), [])
-    })) {
+    const stages = function* (): Generator<[string, () => string]> {
+      yield ["compile", () => run(compiler, ["source", source, "-o", image])];
+      yield ["zx", () => executeProgram(runner, [image])];
+      if (!gui) {
+        // Use the engine that a web build picks for this image. The suite cannot
+        // feed standard input to a page, so those programs stay in Node.
+        const program = decode(fs.readFileSync(image));
+        yield !stdin && useCExecutor(program, webBindings(program))
+          ? ["browser", () => runPage(expected)]
+          : ["portable", () => executeProgram(process.execPath, [worker, image])];
+      }
+      yield ["native", () => executeProgram(native(image), [])];
+    };
+    for (const [name, execute] of stages()) {
       try {
         const output = execute();
         if (name !== "compile" && output !== expected) {

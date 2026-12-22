@@ -970,7 +970,7 @@ export class Runtime {
       id === 24 ||
       (id >= 139 && id <= 141) ||
       (id >= 157 && id <= 168) ||
-      (id >= 170 && id <= 172)
+      (id >= 170 && id <= 173)
     ) {
       throw Error(`invalid builtin ${id} in the browser runner`);
     }
@@ -1534,6 +1534,11 @@ export class Runtime {
           return Function.prototype.bind.call(args[0], args[1], ...args[2]);
         case VALUE_BUILTIN.METHOD_DEFINE:
           return undefined; // The browser's own numbers have these methods.
+        case VALUE_BUILTIN.LOCALE:
+          if (args.length !== 2 || args[0] !== 0 || !Array.isArray(args[1])) {
+            throw Error("this host formats through its own object");
+          }
+          return Intl;
         case VALUE_BUILTIN.DIGITS:
           if (
             args.length !== 2 ||
@@ -1549,8 +1554,6 @@ export class Runtime {
           return escapeRegExp(args[0]);
         case 174:
           return this.atomicsNamespace;
-        case 173:
-          return intlNamespace;
         case 169:
           return delete args[0][args[1]];
         case 135:
@@ -3347,43 +3350,6 @@ function createAtomicsNamespace(ZxPromise: PromiseClass) {
   return atomicsNamespace;
 }
 
-// ZX calls pass arguments only. Preserve the host constructor brand and bind
-// Intl instance methods to the receiver, including the Segments object.
-const intlInstances = new WeakSet<object>();
-const intlConstructors = new WeakSet<object>();
-const intlNamespace = Object.create(null);
-for (const name of [
-  "Collator",
-  "DateTimeFormat",
-  "DisplayNames",
-  "DurationFormat",
-  "ListFormat",
-  "Locale",
-  "NumberFormat",
-  "PluralRules",
-  "RelativeTimeFormat",
-  "Segmenter"
-]) {
-  const ctor = Intl[name];
-  if (!ctor) {
-    continue;
-  }
-  const create = function (...args) {
-    const value: object = Reflect.construct(ctor, args, new.target ?? ctor);
-    intlInstances.add(value);
-    return value;
-  };
-  Object.defineProperties(create, {
-    prototype: { value: ctor.prototype, writable: false },
-    "@@hasInstance": { value: (value) => value instanceof ctor },
-    supportedLocalesOf: { value: ctor.supportedLocalesOf?.bind(ctor) }
-  });
-  intlConstructors.add(create);
-  intlNamespace[name] = create;
-}
-intlNamespace.getCanonicalLocales = Intl.getCanonicalLocales;
-intlNamespace.supportedValuesOf = Intl.supportedValuesOf;
-
 function defineField(obj, key, value) {
   Object.defineProperty(obj, key, {
     value,
@@ -3846,23 +3812,6 @@ function adaptProperty(obj, key, value) {
     ) {
       return weakMapInsertions[key];
     }
-  }
-  if (intlConstructors.has(obj)) {
-    return value;
-  }
-  if (intlInstances.has(obj)) {
-    const member = value;
-    if (typeof member !== "function") {
-      return member;
-    }
-    if (key === "segment" || key === "maximize" || key === "minimize") {
-      return (...args) => {
-        const value: object = Reflect.apply(member, obj, args);
-        intlInstances.add(value);
-        return value;
-      };
-    }
-    return member.bind(obj);
   }
   if (typeof obj === "function") {
     if (key === "@@hasInstance" && !(key in obj)) {

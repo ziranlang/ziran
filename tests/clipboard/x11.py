@@ -103,4 +103,4 @@ if __name__ == '__main__':
                        check=True, env=env)
     else:
         with tempfile.TemporaryDirectory() as root:
-            exercise(Path(root))
+            exercise(Path(root).resolve())  # Pasted files must lie below the real root.

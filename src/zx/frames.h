@@ -31,8 +31,15 @@ enum {
 
 int zx_frames_call(const ZxUiFrames *, Bundle *, ZxRuntime *, ZxValue events,
                    double time);
+
+/* What the callbacks asked for besides an update. The caller roots both values. */
+typedef struct {
+  ZxValue types;   /* transition types of the callbacks that changed something */
+  ZxValue prepare; /* builds a page ahead of its first visit, see zx_ui_build_ahead() */
+} ZxFrameRequests;
+
 int zx_frames_call_with_types(const ZxUiFrames *, Bundle *, ZxRuntime *, ZxValue events,
-                              double time, ZxValue *types_out);
+                              double time, ZxFrameRequests *);
 double zx_frame_clock(void);
 void zx_frames_dispose(ZxUiFrames *);
 #endif

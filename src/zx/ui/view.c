@@ -404,10 +404,63 @@ static void update_frame(double time, enum Refresh refresh) {
     zx_ui.dialogs.ring_paint = 0;
   }
   zx_ui.bundle->scene.cursor = ui_pointer_cursor(&zx_ui.pointer, zx_ui.bundle);
+  if (zx_ui.preparing) {
+    if (zx_ui_prepared) {
+      zx_ui_prepared(&zx_ui.bundle->scene);
+    }
+    return;
+  }
   if (platform_apply(&zx_ui.bundle->scene) < 0) {
     zx_error("cannot apply UI scene");
   }
   zx_ui_redraw();
+}
+
+void (*zx_ui_prepared)(const App *);
+
+/* Focus, dialogs, scroll offsets and running animations belong to the elements on
+ * screen, which building another page removes. */
+static int can_prepare(void) {
+  if (zx_ui.hidden || zx_ui.preparing || zx_ui.pointer.down || zx_ui.pointer.capture ||
+      zx_ui.page.active || zx_ui.page.snapping || zx_ui.dialogs.count ||
+      zx_ui.popovers.count || zx_ui.dropdown.open || zx_ui.focused_input ||
+      zx_ui.pending_focus || zx_ui.pending_scrolls || zx_ui.scroll_y ||
+      zx_ui_motion_pending()) {
+    return 0;
+  }
+  for (const ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
+    if (box->x || box->y) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+int zx_ui_build_ahead(ZxValue view, double time) {
+  if (!can_prepare()) {
+    return 0;
+  }
+  ZxValue back = zx_call(zx_ui.runtime, view, NULL, 0);
+  if (back.type != ZX_FUNCTION) {
+    zx_error("prepare must return the function that goes back");
+  }
+  ZxRoots roots = {zx_ui.runtime->roots, &back, 1};
+  zx_ui.runtime->roots = &roots;
+  zx_ui.preparing = 1;
+  update_frame(time, REBUILD);
+  zx_ui.preparing = 0;
+  /* What the page wanted to focus or scroll waits for its visit. */
+  free(zx_ui.pending_focus);
+  zx_ui.pending_focus = NULL;
+  zx_ui.pending_caret_valid = 0;
+  zx_ui_scroll_pending(0);
+  if (zx_ui.focused_input) {
+    zx_ui_input_focus(-1);
+  }
+  zx_call(zx_ui.runtime, back, NULL, 0);
+  update_frame(time, REBUILD);
+  zx_ui.runtime->roots = roots.parent;
+  return 1;
 }
 
 void zx_ui_update_frame(double time, int refresh) {

@@ -25,7 +25,8 @@ export const scheduled: Frame[] = [
   (time) => ({ offsetX: 1, offsetY: 2, source: image, nextFrame: time + 100 }),
   (time) => ({ ...image, nextFrame: time + 100 }),
   (time) => (time > 0 ? { bindings: true, nextFrame: time + 100 } : false),
-  () => ({ bindings: true, nextFrame: undefined })
+  () => ({ bindings: true, nextFrame: undefined }),
+  (time) => ({ nextFrame: time + 100, prepare: () => () => {} })
 ];
 
 export const views = (
@@ -46,6 +47,8 @@ export const absentDeadline: Frame = () => ({ nextFrame: undefined });
 export const falseBindings: Frame = () => ({ bindings: false, nextFrame: 100 });
 // @ts-expect-error Scene updates require true.
 export const falseScene: Frame = () => ({ scene: false, nextFrame: 100 });
+// @ts-expect-error A page built ahead needs a way back.
+export const oneWay: Frame = () => ({ nextFrame: 100, prepare: () => {} });
 // @ts-expect-error A scroll position is numeric.
 export const stringScroll: Frame = () => ({ scrollY: "12", nextFrame: 100 });
 // @ts-expect-error Both image offsets are required together.

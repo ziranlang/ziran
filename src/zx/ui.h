@@ -3,6 +3,9 @@
 #include "runtime.h"
 void zx_ui_open(ZxRuntime *);
 void zx_ui_update(void);
+/* Lets a host fill its caches from a page that is not shown. */
+struct App;
+extern void (*zx_ui_prepared)(const struct App *);
 
 /* Optional host request for the first paged view's immutable resource IDs. */
 typedef struct {

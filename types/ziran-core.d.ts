@@ -210,7 +210,13 @@ declare namespace JSX {
     | { offsetX: number; offsetY: number; source?: import("ziran").ImageHandle };
   type FrameUpdateKeys<Update> = Update extends unknown ? keyof Update : never;
   /** Deadline-only results cannot hide malformed retained update fields. */
-  type FrameDeadline = { nextFrame: number } & {
+  type FrameDeadline = {
+    nextFrame: number;
+    /** At rest, builds what the function shows without showing it, so that its first
+     * visit is as quick as a later one. The function returns the one that goes back. It
+     * isn't called while the window holds focus, a dialog, a scroll offset or motion. */
+    prepare?: () => () => void;
+  } & {
     [Key in FrameUpdateKeys<RetainedFrameUpdate>]?: never;
   };
   /** Styles as in React: names in camel case, and numbers are pixels unless the property

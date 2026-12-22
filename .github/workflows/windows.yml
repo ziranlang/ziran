@@ -76,6 +76,8 @@ jobs:
           set -eu
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends wine wine64 fonts-wine 7zip xvfb x11-utils x11-apps libgl1 libgl1-mesa-dri libxcomposite1 libxcursor1 libxfixes3 libxi6 libxinerama1 libxrandr2 libxrender1
+          # Ubuntu 26.04 installs this command outside of PATH.
+          sudo ln -s /usr/lib/x86_64-linux-gnu/wine/wineserver /usr/local/bin/wineserver
       - name: Fetch verified Windows-native GCC and Clang
         run: python3 tests/windows/toolchain.py "$RUNNER_TEMP/windows-gcc"
       - name: Take the tools from the wine job

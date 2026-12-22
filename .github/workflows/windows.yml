@@ -51,6 +51,37 @@ jobs:
           python3 tests/windows/run.py \
             --cc "$RUNNER_TEMP/windows-gcc/w64devkit/bin/gcc.exe" \
             --clang "$RUNNER_TEMP/windows-gcc/llvm/bin/clang.exe"
+      - name: Pass the tools on
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-tools
+          path: |
+            build/*.exe
+            build/*.dll
+            build/windows
+
+  # Ubuntu 24.04 has Wine 9, whose shader compiler ignores where ANGLE places a
+  # value, so a window stays empty. Ubuntu 26.04 has Wine 10.
+  window:
+    needs: wine
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load the recorded headless providers
+        run: git submodule update --init -- spec/zx-spec zx-runtime src/compiler modules/crypto modules/host modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text
+      - name: Install Wine, 7-Zip and a private display
+        run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends wine wine64 fonts-wine 7zip xvfb x11-utils x11-apps libgl1 libgl1-mesa-dri libxcomposite1 libxcursor1 libxfixes3 libxi6 libxinerama1 libxrandr2 libxrender1
+      - name: Fetch verified Windows-native GCC and Clang
+        run: python3 tests/windows/toolchain.py "$RUNNER_TEMP/windows-gcc"
+      - name: Take the tools from the wine job
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-tools
+          path: build
       - name: Click through a window under Wine
         run: python3 tests/windows/gui.py --toolchain "$RUNNER_TEMP/windows-gcc" --picture wine-window.png
       - name: Keep the screen of a page that didn't show

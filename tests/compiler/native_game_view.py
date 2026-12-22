@@ -28,6 +28,7 @@ export function view(): Element {
       <input value="" style="display:block;background:#ffffff;border:4px solid #ff0000;border-radius:6px;" />
       <div style="border-bottom:4px solid #0000ff;height:20px;"></div>
       <div style="border:4px dashed #00ff00;height:20px;"></div>
+      <div style="opacity:0.4;background:#000000;height:20px;"></div>
     </main>
   );
 }
@@ -63,18 +64,19 @@ def main():
         environment = {name: value for name, value in os.environ.items()
                        if name not in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS')}
         environment.update(LIBGL_ALWAYS_SOFTWARE='1', SDL_AUDIODRIVER='dummy', HOME=temporary)
-        subprocess.run(['xvfb-run', '-a', '-s', '-screen 0 400x400x24', 'sh', '-c', INSIDE, 'game',
+        subprocess.run([ROOT / 'tools/private-display', '-s', '-screen 0 400x400x24', 'sh', '-c', INSIDE, 'game',
                         program, project], env=environment, check=True, timeout=120)
         picture = (project / 'picture.rgb').read_bytes()
-        for name, color in (('field', b'\xff\0\0'), ('one side', b'\0\0\xff'), ('dashed', b'\0\xff\0')):
+        for name, color in (('field', b'\xff\0\0'), ('one side', b'\0\0\xff'), ('dashed', b'\0\xff\0'),
+                            ('translucent', b'\x99\x99\x99')):
             count = pixels(picture, color)
-            assert count > 300, f'the {name} border has {count} pixels'
+            assert count > 300, f'the {name} box has {count} pixels'
         windows = [line for line in (project / 'windows').read_text().splitlines() if '400x400+0+0' in line
                    and line.lstrip().startswith('0x')]
         others = [line for line in (project / 'windows').read_text().splitlines()
                   if line.lstrip().startswith('0x') and '400x400+0+0' not in line and '10x10+' not in line]
         assert len(windows) == 1 and not others, (windows, others)
-    print('PASS native game view: one window, borders on fields, single sides and dashes')
+    print('PASS native game view: one window, borders and translucent boxes')
 
 
 if __name__ == '__main__':

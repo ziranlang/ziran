@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- A program links one copy of `ziran/host`, also when it is linked from outside the SDK.
 - A control placed directly in a window takes its own row, like any other block.
 - C modules such as gdx, terminal, text and zip give importers their exact TypeScript types; their classes need `new`.
 - Android: pages with large pictures and carousels draw faster; hidden neighbors and square clips cost no shader work.

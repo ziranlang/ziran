@@ -12,6 +12,9 @@
 
 #include "data.h"
 
+/* A busy disk can hold a commit, and its lock, for many seconds. */
+enum { BUSY_TIMEOUT_MS = 30000 };
+
 struct DataStore {
   sqlite3 *db;
   sqlite3_stmt *get, *put;
@@ -68,7 +71,19 @@ static int has_row(sqlite3 *db, const char *sql) {
   return result == SQLITE_ROW ? 1 : result == SQLITE_DONE ? 0 : -1;
 }
 
+/* Another process may hold the write lock for as long as its disk stalls, so an
+ * up-to-date store must open without asking for that lock. */
 static int migrate(DataStore *d) {
+  int current = has_row(d->db, "SELECT 1 FROM sqlite_schema WHERE type='table' AND "
+                               "name='app_state' AND NOT EXISTS(SELECT 1 FROM "
+                               "sqlite_schema WHERE type='table' AND "
+                               "name='app_values')");
+  if (current < 0) {
+    return failure(d);
+  }
+  if (current) {
+    return 1;
+  }
   if (sqlite3_exec(d->db, "BEGIN IMMEDIATE", NULL, NULL, NULL) != SQLITE_OK) {
     return failure(d);
   }
@@ -160,13 +175,17 @@ DataStore *data_open(const char *root, const char *id) {
   if (status != SQLITE_OK) {
     goto invalid;
   }
-  sqlite3_busy_timeout(d->db, 3000);
-#ifdef __ANDROID__
-  /* The app-private store stays open across gestures. Append and sync each
-   * commit in the WAL instead of creating and deleting a journal per setting.
-   * Keep full durability when Android stops the process between frames. */
-  if (sqlite3_exec(d->db, "PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL", NULL,
-                   NULL, NULL) != SQLITE_OK) {
+  sqlite3_busy_timeout(d->db, BUSY_TIMEOUT_MS);
+#ifndef _WIN32
+  /* The store stays open across gestures. Append and sync each commit in the WAL
+   * instead of creating and deleting a journal per setting, and let another
+   * process read while a commit waits for the disk. Keep full durability when
+   * the system stops the process between frames. Changing the mode needs the
+   * whole store: while another process holds it, keep the present journal and
+   * let a later start change it. */
+  status = sqlite3_exec(d->db, "PRAGMA journal_mode=WAL", NULL, NULL, NULL);
+  if ((status != SQLITE_OK && status != SQLITE_BUSY) ||
+      sqlite3_exec(d->db, "PRAGMA synchronous=FULL", NULL, NULL, NULL) != SQLITE_OK) {
     goto invalid;
   }
 #endif

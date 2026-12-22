@@ -6,11 +6,15 @@ import json
 import os
 from pathlib import Path
 import shutil
+import sqlite3
 import subprocess
 import tempfile
+import threading
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'tests/runtime/scalar-data.ts'
+READER = ROOT / 'tests/runtime/scalar-data-read.ts'
+LOCK_SECONDS = 4
 
 
 def check(name, command, directory):
@@ -23,6 +27,25 @@ def check(name, command, directory):
     print(f'{name}: scalar data passed')
 
 
+def check_locked(reader, writer, data, journal):
+    """A stalled process may keep the write lock while another one starts."""
+    env = {**os.environ, 'XDG_DATA_HOME': str(data)}
+    database, = data.rglob('data.db')
+    owner = sqlite3.connect(database, isolation_level=None, check_same_thread=False)
+    owner.execute(f'PRAGMA journal_mode={journal}')
+    owner.execute('BEGIN IMMEDIATE')
+    owner.execute("UPDATE app_state SET text='unfinished'")
+    result = subprocess.run(reader, cwd=ROOT, env=env, capture_output=True, text=True)
+    assert result.returncode == 0 and result.stdout.splitlines()[-1:] == ['stored'], result
+    release = threading.Timer(LOCK_SECONDS, owner.execute, ['ROLLBACK'])
+    release.start()
+    result = subprocess.run(writer, cwd=ROOT, env=env, capture_output=True, text=True)
+    release.join()
+    owner.close()
+    assert result.returncode == 0 and result.stdout.splitlines()[-1:] == ['stored'], result
+    print(f'locked {journal}: read during and write after another process passed')
+
+
 with tempfile.TemporaryDirectory(prefix='scalar-data-') as temporary:
     folder = Path(temporary)
     image = folder / 'scalar-data.zx'
@@ -33,6 +56,12 @@ with tempfile.TemporaryDirectory(prefix='scalar-data-') as temporary:
                    stdout=subprocess.DEVNULL)
     check('source', [ROOT / 'ziran', 'run', SOURCE], folder)
     check('image', [ROOT / 'build/ziran-run', image], folder)
+    reader = folder / 'scalar-data-read.zx'
+    subprocess.run([ROOT / 'ziran', 'build', READER, '--target', 'zx', '-o', reader], cwd=ROOT,
+                   check=True, stdout=subprocess.DEVNULL)
+    for journal in ('wal', 'delete'):
+        check_locked([ROOT / 'build/ziran-run', reader], [ROOT / 'build/ziran-run', image],
+                     folder / 'image', journal)
     command = [package / 'ziran-run', '--config', package / 'launch.json']
     check('package', command, folder)
     (package / 'zx-data.so').unlink()

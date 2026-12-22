@@ -1,7 +1,9 @@
 #include "text_layout.h"
+#include "text_input.h"
 #include "../platform.h"
-#include <stdint.h>
+#include <ctype.h>
 #include <math.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -140,6 +142,174 @@ static WrappedRow *find_row(const char *text, size_t available, int width,
   return oldest;
 }
 
+/* How a character takes part in line breaking. */
+typedef enum {
+  LINE_LETTER,
+  LINE_IDEOGRAPH, /* A line may break on both sides. */
+  LINE_PICTURE,   /* Like an ideograph, whatever word-break says. */
+  LINE_SYLLABLE,  /* Scripts without spaces between words. */
+  LINE_OPEN,      /* Stays with the next character. */
+  LINE_WIDE_OPEN, /* The same, and a line may break before it. */
+  LINE_CLOSE,     /* Stays with the previous character. */
+  LINE_AFTER,     /* The same, and a line may break after it. */
+  LINE_DASH,      /* A line may break on both sides, not between two. */
+  LINE_GLUE,      /* Stays with both. */
+  LINE_QUOTE,     /* Opens. Like glue, except between ideographs. */
+  LINE_UNQUOTE    /* The same, and closes. */
+} LineClass;
+
+static const struct {
+  uint32_t first, last;
+  unsigned char kind;
+} line_classes[] = {{0xa0, 0xa0, LINE_GLUE},           {0xa1, 0xa1, LINE_OPEN},
+                    {0xa2, 0xa2, LINE_CLOSE},          {0xa3, 0xa5, LINE_OPEN},
+                    {0xab, 0xab, LINE_QUOTE},          {0xb0, 0xb0, LINE_CLOSE},
+                    {0xb1, 0xb1, LINE_OPEN},           {0xbb, 0xbb, LINE_UNQUOTE},
+                    {0xbf, 0xbf, LINE_OPEN},           {0x58a, 0x58a, LINE_AFTER},
+                    {0x5be, 0x5be, LINE_AFTER},        {0xe01, 0xe3a, LINE_SYLLABLE},
+                    {0xe40, 0xe4e, LINE_SYLLABLE},     {0xe81, 0xec6, LINE_SYLLABLE},
+                    {0xedc, 0xedf, LINE_SYLLABLE},     {0x1000, 0x103f, LINE_SYLLABLE},
+                    {0x1050, 0x108f, LINE_SYLLABLE},   {0x1780, 0x17d3, LINE_SYLLABLE},
+                    {0x2000, 0x2006, LINE_AFTER},      {0x2007, 0x2007, LINE_GLUE},
+                    {0x2008, 0x200b, LINE_AFTER},      {0x200e, 0x200f, LINE_CLOSE},
+                    {0x2010, 0x2010, LINE_AFTER},      {0x2011, 0x2011, LINE_GLUE},
+                    {0x2012, 0x2013, LINE_AFTER},      {0x2014, 0x2014, LINE_DASH},
+                    {0x2018, 0x2018, LINE_QUOTE},      {0x2019, 0x2019, LINE_UNQUOTE},
+                    {0x201a, 0x201c, LINE_QUOTE},      {0x201d, 0x201d, LINE_UNQUOTE},
+                    {0x201e, 0x201f, LINE_QUOTE},      {0x2024, 0x2027, LINE_AFTER},
+                    {0x202f, 0x202f, LINE_GLUE},       {0x2030, 0x2037, LINE_CLOSE},
+                    {0x2039, 0x2039, LINE_QUOTE},      {0x203a, 0x203a, LINE_UNQUOTE},
+                    {0x203c, 0x203d, LINE_AFTER},      {0x2044, 0x2044, LINE_CLOSE},
+                    {0x2047, 0x2049, LINE_AFTER},      {0x2060, 0x2060, LINE_GLUE},
+                    {0x20a0, 0x20cf, LINE_OPEN},       {0x2103, 0x2103, LINE_CLOSE},
+                    {0x2109, 0x2109, LINE_CLOSE},      {0x231a, 0x231b, LINE_PICTURE},
+                    {0x23f0, 0x23f3, LINE_PICTURE},    {0x2600, 0x2603, LINE_PICTURE},
+                    {0x2614, 0x2615, LINE_PICTURE},    {0x261a, 0x261f, LINE_PICTURE},
+                    {0x2639, 0x263b, LINE_PICTURE},    {0x26bd, 0x26c8, LINE_PICTURE},
+                    {0x26f7, 0x26fa, LINE_PICTURE},    {0x26fd, 0x2704, LINE_PICTURE},
+                    {0x2708, 0x270d, LINE_PICTURE},    {0x2764, 0x2764, LINE_PICTURE},
+                    {0x2e80, 0x2fff, LINE_IDEOGRAPH},  {0x3000, 0x3002, LINE_AFTER},
+                    {0x3003, 0x3004, LINE_IDEOGRAPH},  {0x3005, 0x3005, LINE_AFTER},
+                    {0x3006, 0x3007, LINE_IDEOGRAPH},  {0x3012, 0x3013, LINE_IDEOGRAPH},
+                    {0x301c, 0x301c, LINE_AFTER},      {0x301d, 0x301d, LINE_WIDE_OPEN},
+                    {0x301e, 0x301f, LINE_AFTER},      {0x3020, 0x303a, LINE_IDEOGRAPH},
+                    {0x303b, 0x303c, LINE_AFTER},      {0x303d, 0x309a, LINE_IDEOGRAPH},
+                    {0x309b, 0x309e, LINE_AFTER},      {0x309f, 0x309f, LINE_IDEOGRAPH},
+                    {0x30a0, 0x30a0, LINE_AFTER},      {0x30a1, 0x30fa, LINE_IDEOGRAPH},
+                    {0x30fb, 0x30fb, LINE_AFTER},      {0x30fc, 0x30fc, LINE_IDEOGRAPH},
+                    {0x30fd, 0x30fe, LINE_AFTER},      {0x30ff, 0xa4cf, LINE_IDEOGRAPH},
+                    {0xac00, 0xd7a3, LINE_IDEOGRAPH},  {0xf900, 0xfaff, LINE_IDEOGRAPH},
+                    {0xfe30, 0xfe34, LINE_IDEOGRAPH},  {0xfeff, 0xfeff, LINE_GLUE},
+                    {0xff01, 0xff01, LINE_AFTER},      {0xff02, 0xff03, LINE_IDEOGRAPH},
+                    {0xff04, 0xff04, LINE_OPEN},       {0xff05, 0xff05, LINE_CLOSE},
+                    {0xff06, 0xff07, LINE_IDEOGRAPH},  {0xff08, 0xff08, LINE_WIDE_OPEN},
+                    {0xff09, 0xff09, LINE_AFTER},      {0xff0a, 0xff0b, LINE_IDEOGRAPH},
+                    {0xff0c, 0xff0c, LINE_AFTER},      {0xff0d, 0xff0d, LINE_IDEOGRAPH},
+                    {0xff0e, 0xff0e, LINE_AFTER},      {0xff0f, 0xff19, LINE_IDEOGRAPH},
+                    {0xff1a, 0xff1b, LINE_AFTER},      {0xff1c, 0xff1e, LINE_IDEOGRAPH},
+                    {0xff1f, 0xff1f, LINE_AFTER},      {0xff20, 0xff3a, LINE_IDEOGRAPH},
+                    {0xff3b, 0xff3b, LINE_WIDE_OPEN},  {0xff3c, 0xff3c, LINE_IDEOGRAPH},
+                    {0xff3d, 0xff3d, LINE_AFTER},      {0xff3e, 0xff5a, LINE_IDEOGRAPH},
+                    {0xff5b, 0xff5b, LINE_WIDE_OPEN},  {0xff5c, 0xff5c, LINE_IDEOGRAPH},
+                    {0xff5d, 0xff5d, LINE_AFTER},      {0xff5e, 0xff5e, LINE_IDEOGRAPH},
+                    {0xff5f, 0xff5f, LINE_WIDE_OPEN},  {0xff60, 0xff61, LINE_AFTER},
+                    {0xff62, 0xff62, LINE_WIDE_OPEN},  {0xff63, 0xff65, LINE_AFTER},
+                    {0xff66, 0xff9d, LINE_IDEOGRAPH},  {0xff9e, 0xff9f, LINE_AFTER},
+                    {0xffa0, 0xffdc, LINE_IDEOGRAPH},  {0xffe0, 0xffe0, LINE_CLOSE},
+                    {0xffe1, 0xffe1, LINE_OPEN},       {0xffe2, 0xffe4, LINE_IDEOGRAPH},
+                    {0xffe5, 0xffe6, LINE_OPEN},       {0xfffc, 0xfffc, LINE_PICTURE},
+                    {0x1f000, 0x1f0ff, LINE_PICTURE},  {0x1f1e6, 0x1f64f, LINE_PICTURE},
+                    {0x1f680, 0x1f6ff, LINE_PICTURE},  {0x1f900, 0x1faff, LINE_PICTURE},
+                    {0x20000, 0x3fffd, LINE_IDEOGRAPH}};
+
+static LineClass line_class(uint32_t point) {
+  if (point < 0x80) {
+    return !point                              ? LINE_GLUE
+           : strchr("([{$", (int)point)        ? LINE_OPEN
+           : strchr("!),.:;?]}/%", (int)point) ? LINE_CLOSE
+           : strchr("\"'", (int)point)         ? LINE_GLUE
+           : point == '-'                      ? LINE_AFTER
+                                               : LINE_LETTER;
+  }
+  if (point >= 0x3008 && point <= 0x301b && (point < 0x3012 || point > 0x3013)) {
+    return point & 1 ? LINE_AFTER : LINE_WIDE_OPEN; /* Pairs of brackets. */
+  }
+  size_t low = 0, high = sizeof line_classes / sizeof *line_classes;
+  while (low < high) {
+    size_t mid = low + (high - low) / 2;
+    if (line_classes[mid].last < point) {
+      low = mid + 1;
+    } else {
+      high = mid;
+    }
+  }
+  return low < sizeof line_classes / sizeof *line_classes &&
+                 line_classes[low].first <= point
+             ? (LineClass)line_classes[low].kind
+             : LINE_LETTER;
+}
+
+static int ascii_break(uint32_t earlier, uint32_t before, uint32_t after) {
+  if (before == '-') {
+    if (after >= '0' && after <= '9') {
+      return earlier < 0x80 && isalnum((int)earlier);
+    }
+    return !strchr("!$),./:;?]}", (int)after);
+  }
+  if (before == '?') {
+    return !strchr("!\"'),./:;?]}", (int)after);
+  }
+  return strchr("(<[{", (int)after) && !isalnum((int)before) &&
+         !strchr("$'(/<@[^_`{", (int)before);
+}
+
+static int wide(LineClass kind) {
+  return kind == LINE_IDEOGRAPH || kind == LINE_WIDE_OPEN || kind == LINE_AFTER;
+}
+
+/* Whether a line may end between the characters at BEFORE and AT, as in Chromium.
+ * EARLIER is the character in front of them. The caller handles spaces. */
+static int line_break_between(uint32_t earlier, uint32_t before, const char *text,
+                              size_t at, TextBreakMode mode) {
+  uint32_t after = text_point(text, at);
+  if (before < 0x80 && after < 0x80) {
+    int breaks = ascii_break(earlier, before, after);
+    if (breaks || !(mode & TEXT_BREAK_ALL)) {
+      return breaks;
+    }
+  }
+  LineClass a = line_class(before), b = line_class(after);
+  if (mode & TEXT_BREAK_ALL) {
+    a = a == LINE_LETTER || before == '-' ? LINE_IDEOGRAPH : a;
+    b = b == LINE_LETTER || after == '-' ? LINE_IDEOGRAPH : b;
+  }
+  if (b == LINE_QUOTE) {
+    return a == LINE_IDEOGRAPH &&
+           wide(line_class(text_point(text, next_point(text, at))));
+  }
+  if (a == LINE_UNQUOTE) {
+    return b == LINE_IDEOGRAPH && wide(line_class(earlier));
+  }
+  if (a == LINE_GLUE || b == LINE_GLUE || a == LINE_QUOTE || b == LINE_UNQUOTE ||
+      a == LINE_OPEN || a == LINE_WIDE_OPEN || b == LINE_CLOSE || b == LINE_AFTER) {
+    return 0;
+  }
+  if (a == LINE_AFTER || b == LINE_WIDE_OPEN) {
+    return 1;
+  }
+  if (a == LINE_DASH || b == LINE_DASH) {
+    return a != b;
+  }
+  if (a == LINE_SYLLABLE && b == LINE_SYLLABLE) {
+    return 1;
+  }
+  if ((mode & TEXT_KEEP_ALL) && a <= LINE_IDEOGRAPH && b <= LINE_IDEOGRAPH) {
+    return 0;
+  }
+  return a == LINE_IDEOGRAPH || a == LINE_PICTURE || b == LINE_IDEOGRAPH ||
+         b == LINE_PICTURE;
+}
+
 static TextLine measure_row(TextLayout *layout, size_t start, int width,
                             TextBreakMode mode, int reuse_rows) {
   const char *text = layout->text;
@@ -168,26 +338,44 @@ static TextLine measure_row(TextLayout *layout, size_t start, int width,
       }
     }
   }
-  size_t at = start, boundary = start, checked = 0;
-  int has_word = 0;
+  size_t at = start, boundary = start, character = start, checked = 0;
+  uint32_t earlier = 0, before = 0;
+  int has_word = 0, too_long = 0, wrapped = 0;
   /* Preformatted rows are already broken by the producer. */
   if (mode == TEXT_HARD_BREAKS) {
     at += strcspn(text + at, "\r\n");
   }
   while (at < layout->length && text[at] != '\n' && text[at] != '\r') {
     size_t end = next_point(text, at);
+    int space = text[at] == ' ' || text[at] == '\t';
+    if (at == start || !text_joins(text, at)) {
+      if (at > start && !space && before != ' ' && before != '\t' &&
+          line_break_between(earlier, before, text, at, mode)) {
+        boundary = at;
+      }
+      earlier = before;
+      before = text_point(text, at);
+      character = at;
+    }
     /* Spaces after a fitted word stay on its row. Rewinding to the previous
      * boundary here makes Space move a whole word before Enter splits it.
      * Keep the bytes for selection and wrap at the next printable glyph. */
     int trailing = has_word && text[at] == ' ';
-    if (!trailing && at > start && text_layout_width(layout, start, end) > width) {
-      checked = end - start;
-      if (boundary > start) {
-        at = boundary;
+    if (!trailing && at > start &&
+        (too_long || text_layout_width(layout, start, end) > width)) {
+      /* Whether a line ends before a quote depends on the character after it. */
+      checked = (text[end] ? next_point(text, end) : end + 1) - start;
+      too_long = 1;
+      size_t stop = boundary > start         ? boundary
+                    : mode & TEXT_KEEP_WORDS ? start
+                                             : character;
+      if (stop > start) {
+        at = stop;
+        wrapped = 1;
+        break;
       }
-      break;
     }
-    if (text[at] == ' ' || text[at] == '\t') {
+    if (space) {
       boundary = end;
     } else {
       has_word = 1;
@@ -195,7 +383,7 @@ static TextLine measure_row(TextLayout *layout, size_t start, int width,
     at = end;
   }
   size_t next = at;
-  if (!checked) {
+  if (!wrapped) {
     if (at < layout->length) {
       next++;
       if (text[at] == '\r' && text[next] == '\n') {
@@ -274,6 +462,7 @@ typedef struct {
   uint64_t hash, used;
   size_t length, line_count, run_count;
   int width, first_advance;
+  TextBreakMode mode;
   TextFont font;
   char *text;
   TextRun *runs;
@@ -299,9 +488,9 @@ void text_layout_clear_cache(void) {
 }
 
 static int wrap_matches(const CachedWrap *wrap, const TextLayout *layout, int width,
-                        uint64_t hash) {
+                        TextBreakMode mode, uint64_t hash) {
   if (wrap->hash != hash || wrap->length != layout->length || wrap->width != width ||
-      wrap->first_advance != layout->first_advance ||
+      wrap->mode != mode || wrap->first_advance != layout->first_advance ||
       wrap->run_count != layout->run_count || !same_font(wrap->font, layout->font) ||
       memcmp(wrap->text, layout->text, layout->length)) {
     return 0;
@@ -339,7 +528,7 @@ void text_layout_init_flow(TextLayout *layout, const char *text, int width,
   init_layout(layout, text, font, runs, run_count);
   layout->first_advance = first_advance;
   size_t length = layout->length;
-  if (mode != TEXT_WRAP || length < 2 || length > WRAP_CACHE_BYTES ||
+  if (mode < TEXT_WRAP || length < 2 || length > WRAP_CACHE_BYTES ||
       run_count > WRAP_CACHE_RUNS) {
     layout_lines(layout, width, mode, 0);
     return;
@@ -361,7 +550,7 @@ void text_layout_init_flow(TextLayout *layout, const char *text, int width,
       wrap = slot;
       break;
     }
-    if (wrap_matches(slot, layout, width, hash)) {
+    if (wrap_matches(slot, layout, width, mode, hash)) {
       slot->used = ++wrap_clock;
       if (slot->line_count == 1) {
         layout->first = (TextLine){0, length, length};
@@ -386,6 +575,7 @@ void text_layout_init_flow(TextLayout *layout, const char *text, int width,
         .run_count = run_count,
         .width = width,
         .first_advance = first_advance,
+        .mode = mode,
         .font = font,
         .text = wrap_copy(text, length),
         .runs = wrap_copy(runs, run_count * sizeof *runs),
@@ -393,6 +583,24 @@ void text_layout_init_flow(TextLayout *layout, const char *text, int width,
                      ? NULL
                      : wrap_copy(layout->lines, layout->count * sizeof *layout->lines)};
   }
+}
+
+int text_layout_minimum(const char *text, TextBreakMode mode, TextFont font) {
+  TextLayout layout;
+  int widest = 0;
+  text_layout_init_cached(&layout, text, 0, mode, font, NULL, 0);
+  for (size_t i = 0; i < layout.count; i++) {
+    TextLine line = layout.lines[i];
+    while (mode >= TEXT_WRAP && line.end > line.start && text[line.end - 1] == ' ') {
+      line.end--;
+    }
+    int width = text_layout_width(&layout, line.start, line.end);
+    if (width > widest) {
+      widest = width;
+    }
+  }
+  text_layout_dispose(&layout);
+  return widest;
 }
 
 void text_layout_dispose(TextLayout *layout) {

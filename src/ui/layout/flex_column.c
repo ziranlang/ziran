@@ -8,9 +8,62 @@ static int definite_basis(const Style *s, int available) {
          (s->basis_mode == STYLE_PERCENT && available >= 0);
 }
 
-static int natural_minimum(const Style *s) {
-  return !(s->flags & STYLE_MIN_HEIGHT) && s->overflow_x < OVERFLOW_HIDDEN &&
+int layout_automatic_minimum(const Style *s, int minimum_flag) {
+  return !(s->flags & minimum_flag) && s->overflow_x < OVERFLOW_HIDDEN &&
          s->overflow_y < OVERFLOW_HIDDEN;
+}
+
+static int natural_minimum(const Style *s) {
+  return layout_automatic_minimum(s, STYLE_MIN_HEIGHT);
+}
+
+void flex_share(int count, int remaining, const double *factors, const double *weights,
+                const int *minimum, const int *maximum, int *sizes) {
+  const int initial = remaining;
+  int *frozen = layout_items(count, sizeof *frozen);
+  for (int iteration = 0; remaining && iteration < count; iteration++) {
+    double total = 0, factor_total = 0;
+    for (int i = 0; i < count; i++) {
+      if (!frozen[i]) {
+        total += weights[i];
+        factor_total += factors[i];
+      }
+    }
+    if (!total) {
+      break;
+    }
+    double cumulative = 0;
+    int previous = 0, space = remaining, limited = 0;
+    if (factor_total < 1 && fabs(initial * factor_total) < abs(space)) {
+      space = (int)round(initial * factor_total);
+    }
+    if (!space) {
+      break;
+    }
+    for (int i = 0; i < count; i++) {
+      if (!frozen[i] && weights[i] > 0) {
+        cumulative += space * weights[i] / total;
+        int assigned = (int)round(cumulative), next = sizes[i] + assigned - previous;
+        previous = assigned;
+        if (next < minimum[i]) {
+          next = minimum[i];
+          frozen[i] = 1;
+          limited = 1;
+        }
+        if (next > maximum[i]) {
+          next = maximum[i];
+          frozen[i] = 1;
+          limited = 1;
+        }
+        remaining -= next - sizes[i];
+        sizes[i] = next;
+      }
+    }
+    if (!limited) {
+      break;
+    }
+  }
+  free(frozen);
 }
 
 /* Freeze items at their min/max sizes, then redistribute the remaining space.
@@ -18,8 +71,7 @@ static int natural_minimum(const Style *s) {
  * natural minimum unless the stylesheet explicitly sets min-height. */
 static void distribute(Bundle *b, const int *kids, int count, int available,
                        int basis_available, int *heights) {
-  int *minimum = layout_items(count, 3 * sizeof *minimum), *maximum = minimum + count,
-      *frozen = maximum + count;
+  int *minimum = layout_items(count, 2 * sizeof *minimum), *maximum = minimum + count;
   double *weights = layout_items(count, 2 * sizeof *weights),
          *factors = weights + count;
   for (int i = 0; i < count; i++) {
@@ -52,55 +104,14 @@ static void distribute(Bundle *b, const int *kids, int count, int available,
   for (int i = 0; i < count; i++) {
     remaining -= heights[i];
   }
-  int grow = remaining > 0, initial = remaining;
+  int grow = remaining > 0;
   for (int i = 0; i < count; i++) {
     Style *s = &b->style[b->node[kids[i]].style_id];
     factors[i] = grow ? ((s->flags & STYLE_GROW) ? s->grow : 0)
                       : ((s->flags & STYLE_SHRINK) ? s->shrink : 1);
     weights[i] = grow ? factors[i] : heights[i] * factors[i];
   }
-  for (int iteration = 0; remaining && iteration < count; iteration++) {
-    double total = 0, factor_total = 0;
-    for (int i = 0; i < count; i++) {
-      if (!frozen[i]) {
-        total += weights[i];
-        factor_total += factors[i];
-      }
-    }
-    if (!total) {
-      break;
-    }
-    double cumulative = 0;
-    int previous = 0, space = remaining, limited = 0;
-    if (factor_total < 1 && fabs(initial * factor_total) < abs(space)) {
-      space = (int)round(initial * factor_total);
-    }
-    if (!space) {
-      break;
-    }
-    for (int i = 0; i < count; i++) {
-      if (!frozen[i] && weights[i] > 0) {
-        cumulative += space * weights[i] / total;
-        int assigned = (int)round(cumulative), next = heights[i] + assigned - previous;
-        previous = assigned;
-        if (next < minimum[i]) {
-          next = minimum[i];
-          frozen[i] = 1;
-          limited = 1;
-        }
-        if (next > maximum[i]) {
-          next = maximum[i];
-          frozen[i] = 1;
-          limited = 1;
-        }
-        remaining -= next - heights[i];
-        heights[i] = next;
-      }
-    }
-    if (!limited) {
-      break;
-    }
-  }
+  flex_share(count, remaining, factors, weights, minimum, maximum, heights);
   free(weights);
   free(minimum);
 }
@@ -123,9 +134,9 @@ static void fit_width(Bundle *b, int index, int align, int column, int size, int
   int basis = cs->basis_mode;
   cs->basis_mode = STYLE_AUTO;
   int width =
-      layout_preferred_width(b, index, column, size, font, weight, italic, 0) - margins;
+      layout_fitted_width(b, index, column, size, font, weight, italic) - margins;
   cs->basis_mode = basis;
-  if (width < column - margins) {
+  if (width != column - margins) {
     cs->flags |= STYLE_WIDTH;
     cs->width_mode = STYLE_BORDER_PX;
     cs->width = width > 0 ? width : 0;

@@ -82,12 +82,26 @@ char *layout_copy_text(const Node *node);
 void layout_append_line(Bundle *b, int x, int y, int size, int font, int weight,
                         int italic, unsigned long color, const char *line, int length);
 int layout_text_width(const Node *, const Style *, TextFont);
+/* The narrowest width the text needs with its style's line breaks. */
+int layout_text_minimum(const Node *, const Style *, TextFont);
+/* Where the style lets lines end. */
+TextBreakMode layout_break_mode(const Style *);
 int layout_line_height(const Style *style, int size, int font, int weight, int italic);
 int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box);
 int layout_list_marker(Bundle *b, int index, const LayoutBox *box);
 long long layout_list_ordinal(const Bundle *b, int index);
+
+/* Width with margins that an element's contents ask for. */
+enum {
+  SIZE_IN_BUTTON = 1, /* Inside a button that has no width yet. */
+  SIZE_MINIMUM = 2    /* The narrowest width instead of the one without line breaks. */
+};
+
 int layout_preferred_width(Bundle *b, int index, int available, int size, int font,
-                           int weight, int italic, int in_auto_button);
+                           int weight, int italic, int sizing);
+/* The preferred width, cut to AVAILABLE as far as the contents allow. */
+int layout_fitted_width(Bundle *b, int index, int available, int size, int font,
+                        int weight, int italic);
 int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int width,
                            const LayoutBox *box);
 
@@ -104,6 +118,12 @@ int layout_flex_column(Bundle *b, Node *n, Style *style, int x, int y, int width
 int layout_grid(Bundle *, Node *, Style *, int, int, int, int, int, unsigned long, int,
                 int, int, int, int);
 void flex_order_items(Bundle *b, int *kids, int count);
+/* Adds REMAINING to the sizes by weight. An item that reaches its minimum or maximum
+ * stays there and the others share the rest. */
+void flex_share(int count, int remaining, const double *factors, const double *weights,
+                const int *minimum, const int *maximum, int *sizes);
+/* An item that scrolls or names a minimum itself has no automatic one. */
+int layout_automatic_minimum(const Style *, int minimum_flag);
 /* Zeroed working memory for COUNT items; free() it. */
 void *layout_items(int count, size_t size);
 int layout_input(Bundle *b, int index, const LayoutBox *box);

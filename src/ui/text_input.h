@@ -1,6 +1,7 @@
 #ifndef ZIRAN_TEXT_INPUT_H
 #define ZIRAN_TEXT_INPUT_H
 #include <stddef.h>
+#include <stdint.h>
 
 typedef struct TextInputHistory TextInputHistory;
 
@@ -28,4 +29,9 @@ void text_input_delete(TextInput *, int direction, int word);
 char *text_input_selected(const TextInput *);
 void text_input_undo(TextInput *, int redo);
 char *text_input_mask(const char *value);
+/* The character at byte AT. */
+uint32_t text_point(const char *value, size_t at);
+/* Whether the character at AT belongs to the one before it: a mark, a skin tone,
+ * the next part of a joined emoji or the second half of a flag. */
+int text_joins(const char *value, size_t at);
 #endif

@@ -1,6 +1,5 @@
 #include "internal.h"
 #include "../css/grid.h"
-#include <ctype.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -35,28 +34,9 @@ static void intrinsic(Bundle *b, int index, int size, int font, int weight, int 
   if (st->flags & STYLE_ITALIC) {
     italic = st->italic;
   }
-  char *text = layout_copy_text(node);
-  if (text) {
-    *maximum =
-        platform_text_width(font, size, weight, italic, st->letter_spacing, text);
-    for (char *start = text; *start;) {
-      while (*start && isspace((unsigned char)*start)) {
-        start++;
-      }
-      char *end = start;
-      while (*end && !isspace((unsigned char)*end)) {
-        end++;
-      }
-      char saved = *end;
-      *end = 0;
-      double word =
-          platform_text_width(font, size, weight, italic, st->letter_spacing, start);
-      *minimum = fmax(*minimum, word);
-      *end = saved;
-      start = end;
-    }
-    free(text);
-  }
+  const TextFont face = {font, size, weight, italic, st->letter_spacing};
+  *minimum = layout_text_minimum(node, st, face);
+  *maximum = layout_text_width(node, st, face);
   int row = (st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX &&
             (!(st->flags & STYLE_DIRECTION) || !st->direction);
   for (int i = 0; i < node->nkids; i++) {
@@ -167,7 +147,11 @@ int layout_grid(Bundle *b, Node *node, Style *st, int x, int y, int width,
   double lo[CSS_GRID_TRACKS] = {0}, hi[CSS_GRID_TRACKS] = {0}, sizes[CSS_GRID_TRACKS];
   for (int i = 0; i < count; i++) {
     double minimum;
+    const Style *child = &b->style[b->node[kids[i]].style_id];
     intrinsic(b, kids[i], size, font, weight, italic, 0, &minimum, &preferred[i]);
+    if (!layout_automatic_minimum(child, STYLE_MIN_WIDTH)) {
+      minimum = layout_limit_width(child, 0, content_width, 0);
+    }
     contribution(lo, hi, items[i].x, items[i].width, minimum, preferred[i], column_gap);
   }
   if (!css_grid_resolve(&column_tracks, content_width, column_gap, lo, hi, sizes,

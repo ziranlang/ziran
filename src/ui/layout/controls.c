@@ -385,9 +385,12 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
   layout_elem_defaults(n->tag, &dm, &dp, &ds);
   int edges_x = layout_box_edges_x(st, dp, 0);
   int edges_y = layout_box_edges_y(st, dp, 0);
+  const TextFont face_font = {font, size, weight, italic, st->letter_spacing};
+  const TextBreakMode mode = layout_break_mode(st);
   int natural = tw + pl + pr;
   if (natural > avail) {
-    natural = avail;
+    int minimum = layout_text_minimum(n, st, face_font) + pl + pr;
+    natural = minimum > avail ? minimum : avail;
   }
   bwidth =
       layout_limit_width(st, (st->flags & STYLE_WIDTH) ? bw : natural, avail, edges_x);
@@ -401,21 +404,27 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
   if (visual_children && (!(st->flags & STYLE_WIDTH) || st->width_mode == STYLE_AUTO)) {
     /* A nested label lives on its own node. Measuring the button's direct
      * text alone would leave only the horizontal padding for its contents. */
-    int content = layout_content_width(b, n, avail, size, font, weight, italic, 1);
-    int preferred = content + pl + pr;
-    bwidth =
-        layout_limit_width(st, preferred < avail ? preferred : avail, avail, edges_x);
+    int preferred =
+        layout_content_width(b, n, avail, size, font, weight, italic, SIZE_IN_BUTTON) +
+        pl + pr;
+    if (preferred > avail) {
+      int minimum = layout_content_width(b, n, avail, size, font, weight, italic,
+                                         SIZE_IN_BUTTON | SIZE_MINIMUM) +
+                    pl + pr;
+      preferred = minimum > avail ? minimum : avail;
+    }
+    bwidth = layout_limit_width(st, preferred, avail, edges_x);
   }
   int content_width = bwidth - pl - pr;
   if (content_width < 1) {
     content_width = 1;
   }
-  int wrapped = !visual_children && (tw > content_width || strchr(label, '\n'));
+  int wrapped = !visual_children && mode != TEXT_SINGLE_LINE &&
+                (tw > content_width || strchr(label, '\n'));
   int line_height = layout_line_height(st, size, font, weight, italic);
   TextLayout text = {0};
   if (wrapped) {
-    text_layout_init(&text, label, content_width, 1,
-                     (TextFont){font, size, weight, italic, st->letter_spacing});
+    text_layout_init_cached(&text, label, content_width, mode, face_font, NULL, 0);
   }
   int text_height = line_height * (wrapped ? (int)text.count : 1);
   int intrinsic = visual_children &&

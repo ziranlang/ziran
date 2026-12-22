@@ -244,22 +244,6 @@ static void collapse_spaces(char *text, InlineRuns *runs) {
   }
 }
 
-int layout_text_width(const Node *node, const Style *style, TextFont font) {
-  const char *source = node->text ? node->text : "";
-  if (!style->html) {
-    return text_font_width(font, source);
-  }
-  char *text = style->text_transform ? transform_text(source, style->text_transform)
-                                     : layout_copy_text(node);
-  if (style->white_space == WHITE_SPACE_NORMAL ||
-      style->white_space == WHITE_SPACE_NOWRAP) {
-    collapse_spaces(text, &(InlineRuns){0});
-  }
-  int width = text_font_width(font, text);
-  free(text);
-  return width;
-}
-
 /* Pre-line keeps hard breaks while collapsing other whitespace runs. */
 static void collapse_spaces_keep_breaks(char *text, InlineRuns *runs) {
   size_t written = 0, run = 0;
@@ -297,6 +281,64 @@ static void collapse_spaces_keep_breaks(char *text, InlineRuns *runs) {
       runs->items[i].end = written;
     }
   }
+}
+
+TextBreakMode layout_break_mode(const Style *style) {
+  if (style->white_space == WHITE_SPACE_PRE) {
+    return TEXT_HARD_BREAKS;
+  }
+  if (style->white_space == WHITE_SPACE_NOWRAP) {
+    return TEXT_SINGLE_LINE;
+  }
+  int mode = TEXT_WRAP;
+  if (!style->overflow_wrap && style->word_break != WORD_BREAK_WORD) {
+    mode |= TEXT_KEEP_WORDS;
+  }
+  if (style->word_break == WORD_BREAK_ALL) {
+    mode |= TEXT_BREAK_ALL;
+  } else if (style->word_break == WORD_BREAK_KEEP_ALL) {
+    mode |= TEXT_KEEP_ALL;
+  }
+  return (TextBreakMode)mode;
+}
+
+/* The node's text as it is drawn. Buttons keep the case of their label. */
+static char *styled_text(const Node *node, const Style *style) {
+  char *text = style->text_transform && ui_elements[node->tag].kind != ELEM_BUTTON
+                   ? transform_text(node->text ? node->text : "", style->text_transform)
+                   : layout_copy_text(node);
+  if (style->white_space == WHITE_SPACE_PRE_LINE) {
+    collapse_spaces_keep_breaks(text, &(InlineRuns){0});
+  } else if (style->white_space == WHITE_SPACE_NORMAL ||
+             style->white_space == WHITE_SPACE_NOWRAP) {
+    collapse_spaces(text, &(InlineRuns){0});
+  }
+  return text;
+}
+
+int layout_text_minimum(const Node *node, const Style *style, TextFont font) {
+  char *text = styled_text(node, style);
+  TextBreakMode mode = layout_break_mode(style);
+  if ((mode & TEXT_WRAP) && style->overflow_wrap == OVERFLOW_WRAP_BREAK_WORD) {
+    /* It splits a word only once the box has its width. */
+    mode |= TEXT_KEEP_WORDS;
+  }
+  int width = text_layout_minimum(text, mode, font);
+  free(text);
+  return width;
+}
+
+int layout_text_width(const Node *node, const Style *style, TextFont font) {
+  const char *plain = node->text ? node->text : "";
+  if (!style->html && !style->text_transform && !strchr(plain, '\n')) {
+    return text_font_width(font, plain);
+  }
+  char *text = styled_text(node, style);
+  /* Breaks in the text itself end its lines. */
+  int width = text_layout_minimum(
+      text, strchr(text, '\n') ? TEXT_HARD_BREAKS : TEXT_SINGLE_LINE, font);
+  free(text);
+  return width;
 }
 
 /* Find a fitting UTF-8 boundary without measuring every growing prefix. */
@@ -399,12 +441,7 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
     previous = next;
   }
   runs.count = used;
-  TextBreakMode mode = TEXT_WRAP;
-  if (style->white_space == WHITE_SPACE_PRE) {
-    mode = TEXT_HARD_BREAKS;
-  } else if (style->white_space == WHITE_SPACE_NOWRAP) {
-    mode = TEXT_SINGLE_LINE;
-  }
+  TextBreakMode mode = layout_break_mode(style);
   if (style->white_space == WHITE_SPACE_PRE_LINE) {
     /* Pre-line collapses space runs but keeps hard line breaks. */
     collapse_spaces_keep_breaks(text, &runs);
@@ -422,8 +459,8 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
     if (meta->object) {
       int index = meta->object - 1;
       Node *child = &b->node[index];
-      int available = layout_preferred_width(b, index, width, box->size, box->font,
-                                             box->weight, box->italic, 0);
+      int available = layout_fitted_width(b, index, width, box->size, box->font,
+                                          box->weight, box->italic);
       /* Replaced images resolve percentages against the containing line,
        * not against their already-resolved preferred width a second time. */
       if (layout_node_kind(b, child) == ELEM_IMG) {

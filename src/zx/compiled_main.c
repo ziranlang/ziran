@@ -12,16 +12,75 @@ static void write_stdout(void *host, const char *text, size_t length) {
   (void)host;
   fwrite(text, 1, length, stdout);
 }
+
+#ifdef ZIRAN_UI_HOST
+extern double (*zx_ui_timers)(ZxRuntime *, int run);
+void zx_ui_timers_install(ZxRuntime *);
+#else
+/* The window host brings the timers. Without it they belong to this program. */
+double (*zx_ui_timers)(ZxRuntime *, int run);
+#include "zx/ui/timers.c"
+#endif
+
 #ifdef ZIRAN_APP_UI
 int zx_ui_run(ZxRuntime *);
 void zx_ui_prepare(ZxRuntime *);
-void zx_ui_timers_install(ZxRuntime *);
 void zx_data_prepare(ZxRuntime *);
 
 static void write_stderr(void *host, const char *text, size_t length) {
   (void)host;
   fwrite(text, 1, length, stderr);
 }
+#else
+static ZxValue fetch_missing(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  (void)fn;
+  (void)args;
+  (void)count;
+  zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR,
+                 "fetch isn't available in native programs yet. Use the HTTP module: "
+                 "import { start, poll } from \"ziran/http/text\"");
+  return zx_void();
+}
+
+static void globals_install(ZxRuntime *r) {
+  zx_ui_timers_install(r);
+  ZxValue document = zx_call(r, r->builtins[ZX_BUILTIN_DOCUMENT], NULL, 0);
+  ZxValue live[] = {zx_get(r, document, zx_utf8(r, "defaultView")), zx_void(),
+                    zx_void()};
+  ZxRoots roots = {r->roots, live, 3};
+  r->roots = &roots;
+  live[1] = zx_utf8(r, "fetch");
+  live[2] = zx_native_closure(r, fetch_missing, NULL, 0);
+  zx_set(r, live[0], live[1], live[2]);
+  r->roots = roots.parent;
+}
+
+/* A program without a window ends when no task and no timer is left. */
+static void drain(ZxRuntime *r) {
+  for (;;) {
+    int pending = zx_async_pending(r);
+    if (pending && zx_async_pump(r)) {
+      continue;
+    }
+    double timer = zx_ui_timers(r, 1);
+    if (timer == 0) {
+      continue;
+    }
+    if (!pending && timer < 0) {
+      return;
+    }
+    /* Sleep until something is due. Only host work has to be asked again. */
+    double wait = zx_async_delay_ms(r, timer);
+    if (pending && (wait < 0 || (wait > 20 && zx_async_ready(r)))) {
+      wait = 20;
+    }
+    usleep(wait < 1000000 ? (unsigned)(wait * 1000 + 1) : 1000000000);
+  }
+}
+#endif
+
+#ifdef ZIRAN_APP_UI
 int main(int argc, char **argv) {
   int request = argc == 3 && !strcmp(argv[1], "--installed-app-request");
 #else
@@ -50,6 +109,9 @@ int main(void) {
     return result;
   }
 #endif
+#ifndef ZIRAN_APP_UI
+  globals_install(&r);
+#endif
 #ifdef ZIRAN_APP_IMAGES
   void x11_images_prepare(void);
   x11_images_prepare();
@@ -70,12 +132,12 @@ int main(void) {
 #ifdef ZIRAN_APP_UI
   zx_ui_run(&r);
 #else
-  while (zx_async_pending(&r)) {
-    if (!zx_async_pump(&r)) {
-      usleep(zx_async_wait_us(&r));
-    }
+  drain(&r);
+  if (zx_promise_rejected(r.root)) {
+    zx_throw(&r, zx_promise_value(r.root));
   }
 #endif
+  int status = r.exit_status;
   zx_dispose(&r);
-  return 0;
+  return status;
 }

@@ -5,6 +5,7 @@ Short notes only. Older entries are in the git history.
 ## [Unreleased]
 
 - Draw Android pages at their new size when the keyboard opens or closes on Android 15.
+- Programs without a window now wait for timers, and a failed async main ends with an error status.
 - `WeakMap` no longer gets slower with many short-lived keys.
 - `except Exception` in Python catches errors thrown by packages.
 - Pass Python floats as plain numbers to every function, method and callback of a package.

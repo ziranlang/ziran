@@ -398,6 +398,18 @@ int main(int argc, char **argv) {
   zx_ui_pointer_up(left - 12, top + 16, 0);
   assert(!strcmp(find("touch")->text, "at -6 8"));
 
+  /* An element learns its place in its parent once, whatever moves around it. */
+  assert(!strcmp(find("place")->text, "1: 7 5 60 20"));
+  ScrollBox *scrolled = find("scrolled")->scroll;
+  assert(scrolled && scrolled->max_y > 10);
+  scrolled->y = 10;
+  zx_ui_update();
+  zx_ui_update();
+  assert(!strcmp(find("place")->text, "1: 7 5 60 20"));
+  Node *widen = find("widen");
+  zx_ui_click(widen->x + widen->w / 2, widen->y + widen->h / 2);
+  assert(!strcmp(find("place")->text, "2: 7 5 90 20"));
+
   /* Insets in an open dialog count from the dialog. */
   Node *open = find("open-dialog");
   zx_ui_click(open->x + open->w / 2, open->y + open->h / 2);
@@ -419,6 +431,6 @@ int main(int argc, char **argv) {
   puts("PASS layout: images, SVG title and text, positioned and stretched boxes, "
        "stacking order, "
        "labels, Tab selection, document keys, outside clicks, style elements, sticky "
-       "headings, table display, uncontrolled fields, field sizing, touch positions "
-       "and animated pictures");
+       "headings, table display, uncontrolled fields, field sizing, touch positions, "
+       "places in the parent and animated pictures");
 }

@@ -127,9 +127,6 @@ export function decode(
   bindings?: ZxBindings
 ): ZxProgram {
   const image = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
-  if (!isCurrentZxImage(image)) {
-    throw Error("Expected a ZX01 image. Rebuild from source.");
-  }
   // tools/web/reader.c constructs this private view only after the shared
   // verifier has checked the graph, imports, branch targets and operands.
   const { memory, start, numeric } = readGraph(image);

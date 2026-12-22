@@ -13,6 +13,10 @@ static zx_value rest(zx_value context, zx_value arguments) {
   return arguments;
 }
 
+static double number(double value) {
+  return value;
+}
+
 static int declared(zx_value value) {
   return (int)zxv_result_type(value);
 }
@@ -26,6 +30,14 @@ int main(void) {
   assert(declared(zxv_list(zxv_number(1))) == -1);
   assert(declared(zxv_undefined()) == -1);
   assert(declared(zxv_null()) == -1);
+  assert(zxv_is_closure(zxv_callback(number)));
+  assert(!zxv_is_closure(zxv_number(5)));
+  assert(!zxv_is_closure(zxv_undefined()));
+  assert(zxv_parameter_type(zxv_callback(number), zxv_number(0)) == ZXV_NUMBER);
+  assert(zxv_parameter_type(zxv_callback(any), zxv_number(0)) == 255);
+  assert(zxv_parameter_type(zxv_callback(number), zxv_number(1)) == -1);
+  assert(zxv_parameter_type(zxv_callback(number), zxv_number(-1)) == -1);
+  assert(zxv_parameter_type(zxv_number(5), zxv_number(0)) == 0);
   puts("PASS result types: closures and values without one");
   return 0;
 }

@@ -5,6 +5,9 @@ Short notes only. Older entries are in the git history.
 ## [Unreleased]
 
 - `Boolean`, `Symbol` and `BigInt` prototype methods come from `ziran/javascript` instead of the runner.
+- An app built with an older Ziran says so and what to do, instead of `invalid builtin at byte N`.
+- Web pages that use React DOM, `Promise` or `await` keep their document; classes may extend `Promise` there.
+- An element can ask where layout placed it in its parent (`onLayout`); it is told after each layout. React Native's `onLayout` uses this.
 - A program whose main body waits for something that can no longer happen ends with an error instead of waiting forever.
 - Python: `asyncio.run`, `gather`, `create_task` and `wait_for` take promises of other languages, and can cancel them.
 - Python dictionaries hash and compare keys in `ziran/python`; the engine only hashes text and counts writes to a table. Rebuild older images.

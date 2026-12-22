@@ -624,6 +624,7 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
       {"onWheel", offsetof(Node, wheel_event)},
       {"onScroll", offsetof(Node, scroll_event)},
       {"onScrollLayout", offsetof(Node, scroll_layout_event)},
+      {"onLayout", offsetof(Node, layout_event)},
       {"onClick", offsetof(Node, event)},
       {"onSubmit", offsetof(Node, submit_event)},
       {"onContextMenu", offsetof(Node, context_event)},

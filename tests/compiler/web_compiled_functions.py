@@ -48,6 +48,8 @@ return records
 OWN = ['main.lua\tmix', 'main.lua\tnumbers', 'main.lua\tcounter', 'main.lua\tdeep',
        'main.lua\tfail', 'records.lua\trecords.add', 'records.lua\trecords.many']
 
+FOLDERS = ('plain', 'package', 'listed')
+
 
 def run(*args, env, fails=False):
     done = subprocess.run([str(a) for a in args], cwd=ROOT, env=env,
@@ -81,18 +83,27 @@ def main():
         functions.write_text(HEADER + 'main.lua mix\n')
         assert 'compiled-functions.txt:2: expected a source file' in build('refused', True)
 
+        # A linked package brings its own list, so without one everything is interpreted.
         functions.unlink()
+        (work / 'lua').mkdir()
+        for file in (ROOT / 'modules/lua').iterdir():
+            if file.name != functions.name:
+                (work / 'lua' / file.name).symlink_to(file)
+        links = work / 'ziran.local.toml'
+        links.write_text(f'[links]\n"ziran/lua" = "{work / "lua"}"\n')
         build('plain')
+        links.unlink()
+        build('package')
         functions.write_text(HEADER + '\n'.join([*OWN, 'main.lua\tgone', '']))
         said = [line for line in build('listed').splitlines() if 'compiled-functions' in line]
         assert len(said) == 1 and 'main.lua has no function gone' in said[0], said
-        sizes = [(work / folder / 'client.wasm').stat().st_size for folder in ('plain', 'listed')]
-        assert sizes[1] > sizes[0], sizes
+        sizes = [(work / folder / 'client.wasm').stat().st_size for folder in FOLDERS]
+        assert sizes == sorted(set(sizes)), sizes
 
         run(COMPILER, 'build', work / 'main.lua', '-o', work / 'app.zx', env=env)
         wanted = run(ROOT / 'build/ziran-run', work / 'app.zx', env=env).stdout
         last = wanted.strip().splitlines()[-1]
-        for folder in ('plain', 'listed'):
+        for folder in FOLDERS:
             shown = run('node', 'tests/compiler/web_program_output.mjs', work, folder, last,
                         env=env)
             text = shown.stdout.split('\n---\n')[0]

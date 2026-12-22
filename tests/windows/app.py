@@ -3,6 +3,7 @@ click on build.bat, and a folder that holds the program and all it needs."""
 import os
 import shutil
 import struct
+from pathlib import Path
 
 EXAMPLE = {'main.tsx', 'ziran.toml', 'build.bat'}
 WINDOW, CONSOLE = 2, 3
@@ -64,17 +65,27 @@ def run_app_tests(root, build_dir, work, path, capture, wine, cc, clang):
     log = (project / 'build/hello-errors.log').read_text(encoding='utf-8')
     assert 'No clicks é' in log and 'main: in <init>' in log, log
 
-    # A console program needs no DLL at all.
+    # A console program needs no DLL at all. It builds with the short setup: only the
+    # SDK on PATH, and GCC and Clang where toolchain.py puts them. An output without
+    # an extension becomes a .exe.
     console = work / 'My Apps é' / 'console'
     console.mkdir()
+    fetched = work / 'fetched/ziran/windows-toolchain'
+    fetched.mkdir(parents=True)
+    for name, tool in (('w64devkit', cc), ('llvm', clang)):
+        tool = Path(tool if os.path.isfile(tool) else shutil.which(tool)).resolve()
+        (fetched / name).symlink_to(tool.parents[1], target_is_directory=True)
+    short = {'ZIRAN_CLANG': None, 'XDG_CACHE_HOME': path(work / 'fetched')}
+    if wine:
+        short['WINEPATH'] = path(root)
     (console / 'main.ts').write_text('import { print } from "ziran";\nprint("Hello é");\n',
                                      encoding='utf-8')
-    code, output = build(path(root / 'zx2exe.cmd'), 'main.ts', '-o', 'out/hello.exe',
-                         cwd=console)
+    code, output = build(path(root / 'zx2exe.cmd'), 'main.ts', '-o', 'dist/app',
+                         cwd=console, extra=short)
     assert code == 0, output
-    assert files(console / 'out') == {'hello.exe'}, files(console / 'out')
-    assert subsystem(console / 'out/hello.exe') == CONSOLE
-    _, code, stdout, _ = capture(console / 'out/hello.exe', cwd=console, extra=user)
+    assert files(console / 'dist') == {'app.exe'}, files(console / 'dist')
+    assert subsystem(console / 'dist/app.exe') == CONSOLE
+    _, code, stdout, _ = capture(console / 'dist/app.exe', cwd=console, extra=user)
     assert code == 0 and stdout.decode().strip() == 'Hello é', stdout
 
     # An SDK without its libraries says which file is missing and what to do.

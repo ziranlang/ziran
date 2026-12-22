@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Private resolved Lua namespaces retain only observable exported members."""
+import argparse
 import json
 import os
 from pathlib import Path
@@ -40,6 +41,9 @@ CASES = {
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--case', action='append', help='Run only the named cases')
+    args = parser.parse_args()
     env = dict(os.environ, ZIRAN_ROOT=str(ROOT), ZIRAN_BUILD_JOBS='1')
 
     def run(*args):
@@ -55,7 +59,23 @@ def main():
         cases = [(name, case, 'c') for name, case in CASES.items()]
         cases += [(name + '-ts', CASES[name], 'ts')
                   for name in ('member', 'missing', 'alias', 'mutation', 'captured')]
+        cases += [('foreign-reflection', ('print(lib.answer(0))', '85\n', False), 'observer.c')]
         for name, (body, output, private), extension in cases:
+            if args.case and name not in args.case:
+                continue
+            if extension == 'observer.c':
+                observer = LIBRARY.replace('return zxv_number(42);', r'''
+                  for (unsigned depth = 0; depth < 32; depth++) {
+                    zx_value local = zxv_frame_local(depth, 0, zxv_undefined());
+                    if (!zxv_is_array(local)) { continue; }
+                    if (zxv_equal(zxv_get(local, zxv_number(0)), zxv_string("lib"))) {
+                      zx_value record = zxv_get(local, zxv_number(1));
+                      return zxv_invoke(zxv_get(record, zxv_string("unused")), zxv_number(0));
+                    }
+                  }
+                  return zxv_number(-1);
+                ''')
+                (work / 'library.observer.c').write_text(observer)
             source = work / 'main.lua'
             source.write_text(f'local lib=require("./library.{extension}"); ' + body + '\n')
             image = ROOT / 'build' / f'lua-import-{name}.zx'

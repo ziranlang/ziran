@@ -29,6 +29,7 @@ Short notes only. Older entries are in the git history.
 - Lua programs load their own files by name again, and library calls and loops are several times faster.
 - Insets of an element in an open dialog count from the dialog, not from the page.
 - JSON in the browser is many times faster, and long texts no longer block a page.
+- Browser views decode every picture and 3D texture format once, handle right-click, both wheel directions and Escape, and keep chosen frame handlers running in hidden tabs.
 - `bounds()` and the pointer find a sticky element where it's drawn when the whole window scrolls.
 - Promises, `Array.fromAsync` and disposable stacks are C modules of `ziran/javascript`, linked only into programs that use them.
 - Fixed rare crashes when memory was cleaned up during `finally`, scroll handlers, HTML streams or entering fullscreen.

@@ -1,4 +1,6 @@
 #include "gpu_capture.h"
+#include "../../ui/image_draw.h"
+#include "../../ui/layout/images.h"
 #include "../../ui/svg.h"
 #include <emscripten.h>
 #include <math.h>
@@ -9,14 +11,14 @@
 void web_image_decode(unsigned, const unsigned char *, size_t, const char *, int);
 int web_svg_draw(const double *, size_t, int, int, double, unsigned char *);
 
-enum { IMAGE_BYTES = 64 << 20, SVG_ENTRIES = 256 };
+enum { IMAGE_BYTES = 64 << 20, SVG_ENTRIES = 256, SIZES = 256 };
 
 enum { Pending, Ready, Failed };
 
 typedef struct {
   const unsigned char *bytes;
   size_t length;
-  int resource, edge, state;
+  int resource, edge, mask, state;
   unsigned token;
   uint64_t used;
   GpuImage *image;
@@ -36,6 +38,18 @@ static struct {
   unsigned token;
   WebGpuCapture *notify;
 } bitmaps;
+
+/* The natural size of a picture outlives its pixels. Zero: it does not open. */
+typedef struct {
+  const unsigned char *bytes;
+  size_t length;
+  int resource, width, height;
+} ImageSize;
+
+static struct {
+  ImageSize entries[SIZES];
+  unsigned next;
+} sizes;
 
 static struct {
   SvgRaster *entries;
@@ -66,20 +80,38 @@ static void evict(size_t bytes) {
   }
 }
 
+/* A tinted image paints its colour through the alpha of the picture alone. */
+static GpuImage *picture(const unsigned char *rgba, int width, int height, int mask) {
+  if (!mask) {
+    return gpu_image_create(&(GpuPixels){rgba, width, height, (size_t)width * 4, 0});
+  }
+  size_t count = (size_t)width * height;
+  unsigned char *alpha = malloc(count);
+  if (!alpha) {
+    return NULL;
+  }
+  for (size_t i = 0; i < count; i++) {
+    alpha[i] = rgba[i * 4 + 3];
+  }
+  GpuImage *image = gpu_image_create(&(GpuPixels){alpha, width, height, width, 1});
+  free(alpha);
+  return image;
+}
+
 EMSCRIPTEN_KEEPALIVE unsigned char *zx_web_gpu_image_buffer(size_t bytes) {
   return malloc(bytes);
 }
 
 static void image_ready(unsigned token, const unsigned char *rgba, int width,
-                        int height) {
+                        int height, int natural_w, int natural_h) {
   for (size_t i = 0; i < bitmaps.count; i++) {
     Bitmap *b = &bitmaps.entries[i];
     if (b->token != token || b->state != Pending) {
       continue;
     }
-    GpuImage *image =
-        rgba ? gpu_image_create(&(GpuPixels){rgba, width, height, (size_t)width * 4, 0})
-             : NULL;
+    sizes.entries[sizes.next++ % SIZES] =
+        (ImageSize){b->bytes, b->length, b->resource, natural_w, natural_h};
+    GpuImage *image = rgba ? picture(rgba, width, height, b->mask) : NULL;
     if (image) {
       evict((size_t)width * height * 4);
       bitmaps.bytes += (size_t)width * height * 4;
@@ -104,8 +136,9 @@ static void image_ready(unsigned token, const unsigned char *rgba, int width,
 }
 
 EMSCRIPTEN_KEEPALIVE void zx_web_gpu_image_ready(unsigned token, unsigned char *rgba,
-                                                 int width, int height) {
-  image_ready(token, rgba, width, height);
+                                                 int width, int height, int natural_w,
+                                                 int natural_h) {
+  image_ready(token, rgba, width, height, natural_w, natural_h);
   free(rgba);
 }
 
@@ -114,7 +147,8 @@ static Bitmap *bitmap(const AppImage *loaded, int *created) {
   for (size_t i = 0; i < bitmaps.count; i++) {
     Bitmap *b = &bitmaps.entries[i];
     if (b->bytes == loaded->bytes && b->length == loaded->length &&
-        b->resource == loaded->resource && b->edge == loaded->decode_edge) {
+        b->resource == loaded->resource && b->edge == loaded->decode_edge &&
+        b->mask == (loaded->tinted != 0)) {
       b->used = ++bitmaps.clock;
       return b;
     }
@@ -129,8 +163,14 @@ static Bitmap *bitmap(const AppImage *loaded, int *created) {
     bitmaps.capacity = capacity;
   }
   Bitmap *b = &bitmaps.entries[bitmaps.count++];
-  *b = (Bitmap){loaded->bytes, loaded->length,  loaded->resource, loaded->decode_edge,
-                Pending,       ++bitmaps.token, ++bitmaps.clock,  NULL};
+  *b = (Bitmap){.bytes = loaded->bytes,
+                .length = loaded->length,
+                .resource = loaded->resource,
+                .edge = loaded->decode_edge,
+                .mask = loaded->tinted != 0,
+                .state = Pending,
+                .token = ++bitmaps.token,
+                .used = ++bitmaps.clock};
   *created = 1;
   return b;
 }
@@ -157,10 +197,55 @@ static GpuImage *raw_rgba(const AppImage *loaded) {
     rgba[i + 2] = (unsigned char)((p[8 + i + 2] * alpha + 127) / 255);
     rgba[i + 3] = (unsigned char)alpha;
   }
-  GpuImage *image = gpu_image_create(
-      &(GpuPixels){rgba, (int)width, (int)height, (size_t)width * 4, 0});
+  GpuImage *image = picture(rgba, (int)width, (int)height, loaded->tinted != 0);
   free(rgba);
   return image;
+}
+
+static void decode(Bitmap *entry, const AppImage *loaded) {
+  web_image_decode(entry->token, loaded->bytes, loaded->length, loaded->mime,
+                   loaded->decode_edge);
+}
+
+static int measure(const AppImage *image, int *width, int *height) {
+  if (!image->bytes || !image->length) {
+    return 0;
+  }
+  if (image->mime && !strcmp(image->mime, "image/x-ziran-rgba")) {
+    if (image->length < 8) {
+      return 0;
+    }
+    *width = image->bytes[0] | image->bytes[1] << 8;
+    *height = image->bytes[4] | image->bytes[5] << 8;
+    return 1;
+  }
+  for (size_t i = 0; i < SIZES; i++) {
+    ImageSize *s = &sizes.entries[i];
+    if (s->bytes == image->bytes && s->length == image->length &&
+        s->resource == image->resource) {
+      *width = s->width;
+      *height = s->height;
+      return *width > 0 && *height > 0;
+    }
+  }
+  int created;
+  Bitmap *entry = bitmap(image, &created);
+  if (entry && (created || entry->state != Pending)) {
+    if (entry->image) {
+      bitmaps.bytes -=
+          (size_t)gpu_image_width(entry->image) * gpu_image_height(entry->image) * 4;
+      gpu_image_release(entry->image);
+      entry->image = NULL;
+    }
+    entry->state = Pending;
+    decode(entry, image);
+  }
+  return entry ? -1 : 0;
+}
+
+void web_gpu_images_open(WebGpuCapture *host) {
+  bitmaps.notify = host;
+  layout_image_measure_host(measure);
 }
 
 static uint64_t hash_doubles(const double *p, size_t n) {
@@ -242,13 +327,6 @@ static GpuImage *svg_image(const SvgImage *svg, int width, int height, float sca
   return image;
 }
 
-static int draw(GpuBuilder *b, GpuImage *image, const AppImage *im, float u0, float v0,
-                float u1, float v1) {
-  uint32_t tint = im->tinted ? (uint32_t)(im->tint << 8) | 255 : 0xffffffff;
-  return gpu_builder_image(b, image, im->x + im->frame_x, im->y + im->frame_y, im->w,
-                           im->h, im->radius, tint, u0, v0, u1, v1);
-}
-
 int web_gpu_capture_image(void *user, GpuBuilder *b, const AppImage *image) {
   WebGpuCapture *host = user;
   if (image->w <= 0 || image->h <= 0) {
@@ -266,13 +344,16 @@ int web_gpu_capture_image(void *user, GpuBuilder *b, const AppImage *image) {
     return ok;
   }
   AppImage loaded = *image;
-  if (!app_load_image(&loaded) || !loaded.bytes) {
+  if (!app_load_image(&loaded)) {
+    return 1; /* The program released this picture. */
+  }
+  if (!loaded.bytes) {
     return 0;
   }
   int raw = loaded.mime && !strcmp(loaded.mime, "image/x-ziran-rgba");
   if (raw && loaded.live_frame) {
     GpuImage *frame = raw_rgba(&loaded);
-    int ok = frame && draw(b, frame, &loaded, 0, 0, 1, 1);
+    int ok = frame && image_draw(b, frame, &loaded);
     gpu_image_release(frame);
     app_image_result(&loaded, ok);
     return ok;
@@ -292,27 +373,15 @@ int web_gpu_capture_image(void *user, GpuBuilder *b, const AppImage *image) {
   }
   if (entry->state == Failed) {
     app_image_result(&loaded, 0);
-    return 0;
+    return loaded.result != NULL; /* The program learns of its damaged picture. */
   }
   if (entry->state == Pending) {
     if (created) {
-      bitmaps.notify = host;
-      web_image_decode(entry->token, loaded.bytes, loaded.length, loaded.mime,
-                       loaded.decode_edge);
+      decode(entry, &loaded);
     }
     return 1;
   }
-  GpuImage *ready = entry->image;
-  float natural_w = loaded.natural_w > 0 ? loaded.natural_w : gpu_image_width(ready);
-  float natural_h = loaded.natural_h > 0 ? loaded.natural_h : gpu_image_height(ready);
-  float u0 = 0, v0 = 0, u1 = 1, v1 = 1;
-  if (loaded.sw > 0 && loaded.sh > 0) {
-    u0 = loaded.sx / natural_w;
-    v0 = loaded.sy / natural_h;
-    u1 = (loaded.sx + loaded.sw) / natural_w;
-    v1 = (loaded.sy + loaded.sh) / natural_h;
-  }
-  int ok = draw(b, ready, &loaded, u0, v0, u1, v1);
+  int ok = image_draw(b, entry->image, &loaded);
   app_image_result(&loaded, ok);
   return ok;
 }

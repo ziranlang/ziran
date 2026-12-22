@@ -61,15 +61,17 @@ OTHERS = {
     "typescript": ("ts", 'class A { #n = 1; get twice() { return this.#n * 2; } }\nfunction* g() { yield 1; yield 2; }\nconst m = new Map([["a", 1]]);\nconsole.log(JSON.stringify([...m]), new A().twice, [...g()].join("+"), "a-b".replace(/-/g, "."), `${0.1 + 0.2}`);\n'),
     "asynchronous": ("ts", 'async function f(n: number) { await null; return n + 1; }\nPromise.all([f(1), f(2)]).then((v) => console.log("later", v.join(",")));\nconsole.log("first");\n'),
     "asyncpython": ("py", (ROOT / "tests/compiler/program_end/awaited.py").read_text()),
+    "taskpython": ("py", (ROOT / "tests/compiler/program_end/tasks.py").read_text()),
     "jsonbuffer": ("ts", 'import { Buffer } from "ziran/bytes/buffer";\nconst text = "é😀";\nconsole.log(JSON.stringify({ text, list: [1, null, "\\u2028"] }), JSON.parse(JSON.stringify(text)) === text);\nconst utf8 = Buffer.from(text, "utf8");\nconsole.log(utf8.length, utf8.toString("hex"), utf8.toString("utf8") === text, utf8.toString("latin1").length, Buffer.from("é", "latin1").toString("hex"));\n'),
     "cprogram": ("c", '#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\nint main(void) {\n  char *p = malloc(16);\n  strcpy(p, "bytes");\n  printf("%s %zu %.3f %x\\n", p, strlen(p), 1.5, 255u);\n  free(p);\n  return 0;\n}\n'),
 }
 
 
 # Programs that wait use the C engine, like those in Lua.
-WAITING = {"asynchronous", "asyncpython"}
+WAITING = {"asynchronous", "asyncpython", "taskpython"}
 # What a program has to print. The others only have to print the same everywhere.
-OUTPUT = {"asynchronous": "first\nlater 2,3\n", "asyncpython": "start 3\ncaught bad\nafter\n"}
+OUTPUT = {"asynchronous": "first\nlater 2,3\n", "asyncpython": "start 3\ncaught bad\nafter\n",
+          "taskpython": (ROOT / "tests/compiler/program_end/tasks.txt").read_text()}
 
 
 def tool(name):

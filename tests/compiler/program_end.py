@@ -23,6 +23,8 @@ CASES = {
     'coroutine.lua': ('one', 1),
     'awaited.py': ('start 3 caught bad after', 0),
     'rejected.py': ('start', 1),
+    # tasks.txt is what CPython 3.13 prints.
+    'tasks.py': (' '.join((PROGRAMS / 'tasks.txt').read_text().split()), 0),
     'finished.py': ('[1, 2]', 0),
 }
 

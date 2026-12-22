@@ -1,0 +1,44 @@
+a 0
+b 0
+a 1
+b 1
+b 2
+['a', 'b']
+outer x
+outer y
+inner x
+outer again x
+inner y
+outer again y
+['xx', 'yy']
+created second False
+first 0
+second 0
+callback first
+second first True None
+result 2
+other 0
+other 1
+other 2
+caught bad
+slept s
+finally s
+[ValueError('bad'), 's']
+[]
+early Result is not set.
+caught bad ValueError('bad')
+not a coroutine
+reason cancelled ('because',)
+finally reason
+CancelledError because
+True
+one cancelled ()
+finally one
+two cancelled ()
+finally two
+group cancelled
+main ends
+left over cancelled ()
+finally left over
+value
+after

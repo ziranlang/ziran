@@ -1,0 +1,205 @@
+" | |32|115"
+"  Hello, World hello  |  Hello, World hello  |  Hello, World hello  ||  Hel|"
+"4|-1|true|false|false"
+"ab|ab|ab000"
+"e|e|101|97"
+"ello, World hello  |ello, World hello  |ello, World hello  | H|el|Hel"
+"4|-1|false|false|false"
+"xab|ab |ab333"
+" ||NaN|undefined"
+"  |  Hello, World hello  |  | Hello, World hello|  Hel|"
+"4|-1|true|false|false"
+"ab|ab|ab-2-"
+"undefined||NaN|undefined"
+"||| Hello, World hello  |lo, World hello  |Hello, World hello  "
+"-1|18|false|false|false"
+"xyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxab|ab                                                                                                 |ab999"
+"undefined||NaN|undefined"
+"  Hello, World hello  |  Hello, World hello  |  Hello, World hello  ||  Hel|"
+"4|-1|true|false|false"
+"ab|ab|ab-99"
+" | |32|115"
+"  Hello, World hello  |  Hello, World hello  |  Hello, World hello  ||  Hel|"
+"4|18|true|false|false"
+"ab|ab|abNaN"
+"undefined||NaN|undefined"
+"||| Hello, World hello  |lo, World hello  |Hello, World hello  "
+"-1|18|false|false|false"
+RangeError
+"H|H|72|114"
+"Hello, World hello  |Hello, World hello  |Hello, World hello  | |Hel|He"
+"4|-1|true|false|false"
+"ab|ab|ab2.7"
+" | |32|115"
+"  Hello, World hello  |  Hello, World hello  |  Hello, World hello  | Hello, World hello  |lo, World hello  |Hello, World hello  "
+"4|18|true|false|false"
+"ab|ab|ab   "
+" | |32|115"
+"  Hello, World hello  |  Hello, World hello  |  Hello, World hello  ||  Hel|"
+"4|-1|true|false|false"
+"ab|ab|abnul"
+"l|l|108|223"
+"llo, World hello  |llo, World hello  |llo, World hello  | He|l|Hell"
+"4|4|false|true|false"
+"xyab|ab  |ab444"
+" | |32|116"
+" Hello, World hello  | Hello, World hello  | Hello, World hello  || Hel|H"
+"4|-1|true|false|false"
+"ab|ab|abtru"
+"e|e|101|97"
+"ello, World hello  |ello, World hello  |ello, World hello  | H|el|Hel"
+"4|-1|false|false|false"
+"xab|ab |ablll"
+" | |32|116"
+" Hello, World hello  | Hello, World hello  | Hello, World hello  || Hel|H"
+"4|-1|true|false|false"
+"ab|ab|ab111"
+"4|18"
+true
+false
+false
+"  Hello, World hello  l!l"
+"0|22"
+true
+true
+true
+"  Hello, World hello  !"
+"-1|-1"
+false
+false
+false
+"  Hello, World hello  zz!zz"
+"-1|-1"
+false
+false
+false
+"  Hello, World hello  undefined!undefined"
+"-1|-1"
+false
+false
+false
+"  Hello, World hello  null!null"
+"-1|-1"
+false
+false
+false
+"  Hello, World hello  1!1"
+"-1|-1"
+false
+false
+false
+"  Hello, World hello  true!true"
+"4|18"
+true
+false
+false
+"  Hello, World hello  l!l"
+"4|18"
+true
+false
+false
+"  Hello, World hello  l!l"
+"-1|-1"
+TypeError
+TypeError
+TypeError
+"  Hello, World hello  /l/!/l/"
+TypeError
+TypeError
+TypeError
+TypeError
+TypeError
+"-1|-1"
+false
+false
+false
+"  Hello, World hello  5!5"
+-1
+0
+true
+"a"
+"ababab"
+"abab"
+RangeError
+RangeError
+""
+TypeError
+"Hello, World hello"
+"Hello, World hello  "
+"  Hello, World hello"
+"Hello, World hello"
+"STRASSE İI FI 😀X"
+"straße i̇i ﬁ 😀x"
+"ii"
+"ıi"
+"Iİ"
+"II"
+RangeError
+"ii"
+TypeError
+TypeError
+false
+65533
+"<tt>x</tt>"
+7
+[ 'a', 'b', 'c' ]
+[ 'a', 'b', 'c' ]
+[ 'abc' ]
+[ 'a', 'b' ]
+[ 'a' ]
+3
+[ 'a', 'b' ]
+[ 'a', 'b', 'c' ]
+[ 'a', 'b' ]
+0
+"  He[l  He]lo, World hello  "
+"  Hel4l5o, Worl12d hel17l18o  "
+"a2"
+"  HeLo, WorLd heLo  "
+"undefined"
+"undefinedundefined"
+"ll"
+3
+9
+9
+9
+"abc"
+"bc"
+"c"
+"a1"
+"23"
+"z"
+TypeError
+TypeError
+"w"
+"y"
+"yz"
+"indexOf1indexOf,slice2slice,concat1concat,at1at,trim0trim,split2split,replaceAll2replaceAll,padEnd1padEnd,localeCompare1localeCompare,normalize0normalize,toLocaleLowerCase0toLocaleLowerCase,match1match"
+"AB"
+"bc"
+"bc"
+"bc"
+"b"
+undefined
+TypeError
+"abc"
+-1
+"9"
+"2,3"
+2
+"1,2,x"
+true
+"own:bc"
+"own:bc"
+"bc"
+"HEY!"
+TypeError
+"o|1.5|null|undefined|true|1,2,3|5|7|s|[object Object]"
+TypeError
+"aboc"
+"Invalid Date"
+"/x/g"
+"o1o"
+TypeError
+"Error: e"
+"o-1"

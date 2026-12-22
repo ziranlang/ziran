@@ -1,0 +1,146 @@
+attributes: getattr
+attributes: getattr no
+attributes: print
+attributes: try
+attributes: try nested
+attributes: try none
+bytes_methods: 125 istitle
+bytes_methods: 155 lower
+bytes_methods: 336 rjust
+bytes_methods: 365 islower
+bytes_methods: 378 removeprefix
+bytes_methods: 4 zfill
+bytes_methods: 92 isascii
+bytes_methods: 97 lower
+datetime_floats: d.date(w,1,1)
+datetime_floats: d.datetime(1970,1,1,0,0,2,tzinfo=d.timezone.utc).timestamp()
+datetime_floats: d.datetime(2020,1,1)+d.timedelta(x)
+datetime_floats: d.datetime.fromtimestamp(w,d.timezone.utc)
+datetime_floats: d.datetime.fromtimestamp(x,d.timezone.utc)
+datetime_floats: d.time(w)
+datetime_floats: d.timedelta(3)//d.timedelta(1)
+datetime_floats: d.timedelta(hours=x)
+datetime_floats: d.timedelta(milliseconds=x)
+datetime_floats: d.timedelta(seconds=w)
+finally_blocks: generator_close
+hashing: set discard
+hashing: set in set
+int_enum: add str
+int_enum: format
+int_enum: fstr
+int_enum: lt str
+iteration: fn
+iteration: in
+iteration: join
+iteration: star
+iteration: unpack
+itertools_floats: collections.Counter([w,2,x])
+itertools_floats: list(i.islice([1,2,3],w))
+itertools_floats: list(i.islice(i.count(1,w),3))
+itertools_floats: list(i.islice(i.count(1.0,0.5),4))
+itertools_floats: list(i.repeat(w,w))
+itertools_floats: o.index(w)
+json_floats: json.loads('1e2')
+json_floats: json.loads('2.0')
+json_floats: json.loads('[1.5,2.0,2]')
+json_floats: json.loads('{"a":2.0}')
+json_floats: type(json.loads('2.0')).__name__
+math_functions: acos (-0.8788752656004879,)
+math_functions: asinh (163821628.29500258,)
+math_functions: atan2 (-5838467.406650524, -33914.846459547116)
+math_functions: atan2 (163821628.29500258, 489113317.6829164)
+math_functions: cbrt (-0.2562723119568134,)
+math_functions: cbrt (-14341441.35212635,)
+math_functions: cbrt (-5838467.406650524,)
+math_functions: cbrt (-8.975911743696014e-10,)
+math_functions: cbrt (-98950.60405305386,)
+math_functions: cbrt (0.07905183824922371,)
+math_functions: cbrt (163821628.29500258,)
+math_functions: cbrt (4561739.8647621,)
+math_functions: cbrt (5.23839695288432e-06,)
+math_functions: cbrt (51738076.986709565,)
+math_functions: edge cbrt (-2,)
+math_functions: edge cbrt (1180591620717411303424,)
+math_functions: edge cbrt (171,)
+math_functions: edge cbrt (2,)
+math_functions: edge cbrt (5e-324,)
+math_functions: edge2 pow (1.7976931348623157e+308, 0.5)
+math_functions: tanh (0.7072993827046603,)
+numpy_floats: any
+numpy_floats: append
+numpy_floats: arange
+numpy_floats: asty
+numpy_floats: conc
+numpy_floats: cum
+numpy_floats: dtype ['a', 1.5]
+numpy_floats: eq
+numpy_floats: fdiv
+numpy_floats: fft
+numpy_floats: gt
+numpy_floats: it
+numpy_floats: le
+numpy_floats: list
+numpy_floats: mod
+numpy_floats: mul
+numpy_floats: neg
+numpy_floats: outer
+numpy_floats: pow
+numpy_floats: rmul
+numpy_floats: s1
+numpy_floats: s2
+numpy_floats: s8
+numpy_floats: set
+numpy_floats: solve
+numpy_floats: stack
+numpy_floats: where
+operators: dict & keys
+operators: dict - keys
+operators: dict ^ keys
+operators: dict | keys
+operators: float & keys
+operators: float - keys
+operators: float ^ keys
+operators: float | keys
+operators: int & keys
+operators: int - keys
+operators: int ^ keys
+operators: int | keys
+operators: keys & int
+operators: keys & none
+operators: keys & str
+operators: keys - int
+operators: keys - none
+operators: keys - str
+operators: keys ^ int
+operators: keys ^ none
+operators: keys ^ str
+operators: keys | int
+operators: keys | none
+operators: keys | str
+operators: list & keys
+operators: list - keys
+operators: list ^ keys
+operators: list | keys
+operators: none & keys
+operators: none - keys
+operators: none ^ keys
+operators: none | keys
+operators: str & keys
+operators: str - keys
+operators: str ^ keys
+operators: str | keys
+operators: tuple & keys
+operators: tuple - keys
+operators: tuple ^ keys
+operators: tuple | keys
+random_floats: S(lambda: r.randint(1,w))
+random_floats: S(lambda: r.randrange(w))
+random_floats: S(lambda: r.uniform(w,w))
+statistics_floats: s.NormalDist(1.0,2.0).mean
+statistics_floats: s.linear_regression([1.0,2.0],[2.0,4.0])
+statistics_floats: s.median([1.0,3.0])
+statistics_floats: s.median([x,w,3.5])
+statistics_floats: s.median_low([1.0,3.0])
+struct_floats: struct.pack('<i',w)
+struct_floats: struct.pack('<i',x)
+text_methods: 180 lower

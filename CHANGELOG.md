@@ -4,6 +4,9 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- `ziran-run --call` and stored data write numbers as `42` instead of `4.2e1`.
+- Python's `except TypeError` and `except ValueError` catch errors of C modules and the runner.
+- Linux: a program that exits or fails while its window opens no longer crashes, and saves first.
 - Programs that read a line ask for it in a dialog on a web page, and a console program shows there why it stopped.
 - Every language can use LÖVE and other Lua libraries: they read, set and loop over Lua tables.
 - Lua programs load their own files by name again, and library calls and loops are several times faster.
@@ -22,6 +25,14 @@ Short notes only. Older entries are in the git history.
 - The return value of a C program's `main` is its exit status.
 - TypeScript: call Map, Set and WeakMap methods on values with several types, such as `(c ? a : b).set(k, v)`.
 - `WeakMap` no longer gets slower with many short-lived keys.
+- Python dictionaries and sets no longer get slower with every entry they hold.
+- Python integer arithmetic, comparisons, `len` and list indexes run several times faster, and index errors read as in CPython.
+- Python: `asyncio.run` works inside functions, `await` in every expression, and `asyncio.sleep` exists.
+- Python raises an error where it silently calculated by JavaScript's rules.
+- Python has the set and Counter operators, `IntEnum`, the common list, tuple, range and set methods, and nearly all of `math`.
+- Python has the usual methods of `str`, `bytes`, `int` and `float`, `%` formatting, `str.format` and full format specs.
+- Python dates, paths and namedtuples work as dictionary keys. Dates compare across time zones.
+- Counter, defaultdict, OrderedDict and lru_cache stay fast with many keys.
 - `except Exception` in Python catches errors thrown by packages.
 - Pass Python floats as plain numbers to every function, method and callback of a package.
 - Build a Windows app from three files with `zx2exe`: the DLLs it needs lie beside it, it opens no console, and its errors go to a file. `ziran run` opens windows on Windows too.

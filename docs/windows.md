@@ -380,8 +380,9 @@ a console that starts it does not show the output. Other targets never read the
 
 On Linux, install MinGW-w64, Wine 10 or later, Python 3.11 or later, curl,
 unzip and 7-Zip. Wine 9 is enough for `run.py`, but a bug in its shader
-compiler leaves windows empty. Fetch the pinned Windows-native GCC and Clang used
-by the test, outside the checkout:
+compiler leaves windows empty. Ubuntu 26.04 keeps `wineserver` outside of `PATH`, in
+`/usr/lib/x86_64-linux-gnu/wine`; link it into `/usr/local/bin`. Fetch the pinned
+Windows-native GCC and Clang used by the test, outside the checkout:
 
 ```sh
 python3 tests/windows/toolchain.py /tmp/ziran-windows-gcc

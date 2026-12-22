@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- `new Date(2020, 1e100)` and other months far out of range give an invalid date again.
 - Windows apps can have an icon, a version and a publisher: `icon`, `version` and `publisher` under `[package]` in `ziran.toml`.
 - `floor`, `ceil`, `trunc` and `sqrt` in C are single operations, about eight times faster in native programs.
 - A web build stops when a page creates elements with `document` but uses something only the WebAssembly engine has, and names it.

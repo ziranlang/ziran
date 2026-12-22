@@ -4607,8 +4607,8 @@
       "key": "lua",
       "language": "Lua",
       "file": "lua.zx",
-      "bytes": 189036,
-      "sha256": "3d62142b6c9bbdba0aa3b3b2190f2dbd78b1246c59560b3f56d6a4565c6d9523",
+      "bytes": 95796,
+      "sha256": "18290dcc8068be10ef8c8fba6a5e5f774816295433e18b412f52d67e325126da",
       "source": {
         "name": "main.lua",
         "url": "https://git.waozi.xyz/ziran/ziran/src/commit/326294b2afe80206abf3293a21c52469cef6aad3/examples/hello-window/main.lua",
@@ -4617,9 +4617,6 @@
       "modules": [
         "package://ziran/react/react.c",
         "package://ziran/react/binds.c",
-        "package://ziran/react/values.c",
-        "package://ziran/react/internals.c",
-        "package://ziran/react/namespace.c",
         "package://ziran/react/index.c",
         "package://ziran/lua/state.c",
         "package://ziran/lua/number_format.c",
@@ -4631,7 +4628,7 @@
         "package://ziran/lua/table.c",
         "main"
       ],
-      "functions": 358,
+      "functions": 179,
       "tables": [
         {
           "table": "Header",
@@ -4641,51 +4638,51 @@
         {
           "table": "Text",
           "offset": 16,
-          "bytes": 19516
+          "bytes": 5040
         },
         {
           "table": "Bytes",
-          "offset": 19532,
+          "offset": 5056,
           "bytes": 4
         },
         {
           "table": "Signatures",
-          "offset": 19536,
-          "bytes": 1192
+          "offset": 5060,
+          "bytes": 1004
         },
         {
           "table": "Descriptors",
-          "offset": 20728,
+          "offset": 6064,
           "bytes": 12
         },
         {
           "table": "Imports",
-          "offset": 20740,
+          "offset": 6076,
           "bytes": 4
         },
         {
           "table": "Modules",
-          "offset": 20744,
-          "bytes": 4648
+          "offset": 6080,
+          "bytes": 3288
         },
         {
           "table": "Functions",
-          "offset": 25392,
-          "bytes": 163596
+          "offset": 9368,
+          "bytes": 86380
         },
         {
           "table": "Resources",
-          "offset": 188988,
+          "offset": 95748,
           "bytes": 4
         },
         {
           "table": "Entry",
-          "offset": 188992,
+          "offset": 95752,
           "bytes": 12
         },
         {
           "table": "Locations",
-          "offset": 189004,
+          "offset": 95764,
           "bytes": 32
         }
       ],
@@ -4703,8 +4700,8 @@
       "key": "python",
       "language": "Python",
       "file": "python.zx",
-      "bytes": 342580,
-      "sha256": "dfb21d9a7d8804ccfa932e5b8a5b77973b84082cbd3792bbe0fae2106e07cefe",
+      "bytes": 340156,
+      "sha256": "33be8784fbdd11ae7d482fd8031b6b445b9703ad6a01ddaa0a0e278a97316393",
       "source": {
         "name": "main.py",
         "url": "https://git.waozi.xyz/ziran/ziran/src/commit/326294b2afe80206abf3293a21c52469cef6aad3/examples/hello-window/main.py",
@@ -4724,9 +4721,10 @@
         "package://ziran/python/system.c",
         "package://ziran/javascript/object.c",
         "package://ziran/javascript/reflect.c",
+        "package://ziran/javascript/primitive.c",
         "main"
       ],
-      "functions": 656,
+      "functions": 683,
       "tables": [
         {
           "table": "Header",
@@ -4736,51 +4734,51 @@
         {
           "table": "Text",
           "offset": 16,
-          "bytes": 28108
+          "bytes": 24508
         },
         {
           "table": "Bytes",
-          "offset": 28124,
+          "offset": 24524,
           "bytes": 4
         },
         {
           "table": "Signatures",
-          "offset": 28128,
-          "bytes": 1956
+          "offset": 24528,
+          "bytes": 2020
         },
         {
           "table": "Descriptors",
-          "offset": 30084,
+          "offset": 26548,
           "bytes": 28
         },
         {
           "table": "Imports",
-          "offset": 30112,
+          "offset": 26576,
           "bytes": 4
         },
         {
           "table": "Modules",
-          "offset": 30116,
-          "bytes": 2720
+          "offset": 26580,
+          "bytes": 2820
         },
         {
           "table": "Functions",
-          "offset": 32836,
-          "bytes": 309696
+          "offset": 29400,
+          "bytes": 310708
         },
         {
           "table": "Resources",
-          "offset": 342532,
+          "offset": 340108,
           "bytes": 4
         },
         {
           "table": "Entry",
-          "offset": 342536,
+          "offset": 340112,
           "bytes": 12
         },
         {
           "table": "Locations",
-          "offset": 342548,
+          "offset": 340124,
           "bytes": 32
         }
       ],
@@ -4799,8 +4797,8 @@
       "key": "java",
       "language": "Java",
       "file": "java.zx",
-      "bytes": 60580,
-      "sha256": "5f50ae979f11869c7a1b5fe759358f303fd33f6e41f11fffd216c6ee671017d2",
+      "bytes": 57120,
+      "sha256": "18b23c00e3df4002cf8e27733f6f7ee42593e9b9d5fda605b611c3cd2106c020",
       "source": {
         "name": "Main.java",
         "url": "https://git.waozi.xyz/ziran/ziran/src/commit/326294b2afe80206abf3293a21c52469cef6aad3/examples/hello-window/Main.java",
@@ -4811,10 +4809,11 @@
         "package://ziran/react/binds.c",
         "package://ziran/react/index.c",
         "package://ziran/javascript/object.c",
+        "package://ziran/javascript/primitive.c",
         "package://ziran/react/java.ts",
         "Main"
       ],
-      "functions": 118,
+      "functions": 142,
       "tables": [
         {
           "table": "Header",
@@ -4824,51 +4823,51 @@
         {
           "table": "Text",
           "offset": 16,
-          "bytes": 9452
+          "bytes": 7284
         },
         {
           "table": "Bytes",
-          "offset": 9468,
+          "offset": 7300,
           "bytes": 4
         },
         {
           "table": "Signatures",
-          "offset": 9472,
-          "bytes": 628
+          "offset": 7304,
+          "bytes": 776
         },
         {
           "table": "Descriptors",
-          "offset": 10100,
+          "offset": 8080,
           "bytes": 112
         },
         {
           "table": "Imports",
-          "offset": 10212,
+          "offset": 8192,
           "bytes": 4
         },
         {
           "table": "Modules",
-          "offset": 10216,
-          "bytes": 1316
+          "offset": 8196,
+          "bytes": 1428
         },
         {
           "table": "Functions",
-          "offset": 11532,
-          "bytes": 49000
+          "offset": 9624,
+          "bytes": 47448
         },
         {
           "table": "Resources",
-          "offset": 60532,
+          "offset": 57072,
           "bytes": 4
         },
         {
           "table": "Entry",
-          "offset": 60536,
+          "offset": 57076,
           "bytes": 12
         },
         {
           "table": "Locations",
-          "offset": 60548,
+          "offset": 57088,
           "bytes": 32
         }
       ],

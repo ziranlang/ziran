@@ -25,8 +25,8 @@ def main():
     if not cc:
         parser.error('Native C reference compiler unavailable')
     frozen = {str(p): run.sha(p) for p in run.HERE.iterdir() if p.is_file()}
-    for name in ('zx01-uxnasm', 'zx01-uxncli', 'zx01-uxn-tools.json'):
-        frozen[str(run.BUILD / name)] = run.sha(run.BUILD / name)
+    for tool in (official.ASSEMBLER, official.HOST, official.MANIFEST):
+        frozen[str(tool)] = run.sha(tool)
     frozen[cc] = run.sha(cc)
     report = dict(schema=1, status='incomplete', measured_at=datetime.now(timezone.utc).isoformat(),
                   scope='Untimed correctness only; no SDK invocation or performance samples',
@@ -51,7 +51,7 @@ def main():
                     '#define BENCH_ROUNDS 20000', f'#define BENCH_ROUNDS {n}'))
                 source_tal.write_text(run.uxn_source(case, n))
                 builds = [[cc, '-std=c99', '-O2', '-g0', source_c, '-o', native],
-                          [run.BUILD / 'zx01-uxnasm', source_tal, rom]]
+                          [official.ASSEMBLER, source_tal, rom]]
                 for command in builds:
                     run.run(command, cwd=run.HERE)
                 row = dict(case=case, rounds=n, input_bytes=len(data),
@@ -61,7 +61,7 @@ def main():
                            builds=[dict(command=list(map(str, c)), cwd=str(run.HERE)) for c in builds],
                            artifacts={str(p): run.footprint(p) for p in (native, rom)}, results={})
                 report['checks'].append(row)
-                for host, command in [('c', [native]), ('uxn', [run.BUILD / 'zx01-uxncli', rom])]:
+                for host, command in [('c', [native]), ('uxn', [official.HOST, rom])]:
                     result = run.completed(command, data)
                     row['results'][host] = dict(command=list(map(str, command)),
                         exit_code=result.returncode, stdout=result.stdout.decode(errors='replace'),

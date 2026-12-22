@@ -17,6 +17,10 @@ import zlib
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
+# Installed for the current account, outside the SDK build directory.
+ASSEMBLER = Path.home() / 'bin/uxnasm'
+HOST = Path.home() / 'bin/uxncli'
+MANIFEST = Path.home() / '.local/share/doc/uxn/tools.json'
 REVISION = 'e2ba3392804262c14bab8172f994be23ce2f96aa'
 DEPENDENCIES = {
     'uxnasm': ('uxn', REVISION, 'af7980079ff945006290faed244b7e3ce8b20ec81b6959b3482e8b2a912e0d5a', 'archive/uxnasm.c'),
@@ -53,8 +57,13 @@ def footprint(path):
 
 
 def tools(prepare):
-    manifest = ROOT / 'build/zx01-uxn-tools.json'
+    binaries = dict(uxnasm=ASSEMBLER, uxncli=HOST)
     if prepare:
+        for binary in binaries.values():
+            if binary.exists() and not MANIFEST.exists():
+                raise ValueError(f'{binary}: not installed by this harness; move it first')
+            binary.parent.mkdir(parents=True, exist_ok=True)
+        MANIFEST.parent.mkdir(parents=True, exist_ok=True)
         records, licenses = {}, []
         for name, (repo, revision, digest, member) in DEPENDENCIES.items():
             url = f'https://git.sr.ht/~rabbits/{repo}/archive/{revision}.tar.gz'
@@ -69,19 +78,18 @@ def tools(prepare):
                 source = Path(folder) / (name + '.c')
                 source.write_bytes(code)
                 flags = ['cc', '-std=c99', '-D_POSIX_C_SOURCE=200809L', '-DNDEBUG', '-Os', '-g0', '-s']
-                binary = ROOT / 'build' / ('zx01-' + name)
-                sp.run([*flags, source, '-o', binary], check=True, timeout=180)
+                sp.run([*flags, source, '-o', binaries[name]], check=True, timeout=180)
             records[name] = dict(url=url, revision=revision, archive_sha256=digest,
                                  source_sha256=hashlib.sha256(code).hexdigest(),
-                                 source_member=member, flags=flags, binary_sha256=sha(binary))
+                                 source_member=member, flags=flags, binary_sha256=sha(binaries[name]))
             licenses.append(name + '\n' + license_text)
-        (ROOT / 'build/zx01-uxn-LICENSE.txt').write_text('\n'.join(licenses))
-        manifest.write_text(json.dumps(records, indent=2) + '\n')
-    records = json.loads(manifest.read_text())
+        MANIFEST.with_name('LICENSE.txt').write_text('\n'.join(licenses))
+        MANIFEST.write_text(json.dumps(records, indent=2) + '\n')
+    records = json.loads(MANIFEST.read_text())
     for name, (_, revision, digest, _) in DEPENDENCIES.items():
         row = records[name]
         if (row['revision'] != revision or row['archive_sha256'] != digest or
-                row['binary_sha256'] != sha(ROOT / 'build' / ('zx01-' + name))):
+                row['binary_sha256'] != sha(binaries[name])):
             raise ValueError(f'{name}: installed primary tool provenance changed')
     return records
 
@@ -141,16 +149,16 @@ def main():
         if checked(['build/zx01-uxn-reference']) != expected:
             raise ValueError('Native C disagrees with independent reference')
         checked(['build/ziran-compile', 'encode', cfile, '-o', image])
-        checked([ROOT / 'build/zx01-uxnasm', name + '.tal', rom], cwd=HERE)
+        checked([ASSEMBLER, name + '.tal', rom], cwd=HERE)
         commands[name] = dict(zx=[ROOT / 'build/zx-core', image],
-                              uxn=[ROOT / 'build/zx01-uxncli', rom])
+                              uxn=[HOST, rom])
         for command in commands[name].values():
             if checked(command) != expected:
                 raise ValueError(f'{name}: host output differs from {expected!r}')
         report['cases'][name] = dict(stdout=expected.decode(), zx=footprint(image), uxn=footprint(rom))
         print(f'{name}: both outputs validated: {expected.decode().strip()}', flush=True)
-    report['runtime_files'] = {name: footprint(ROOT / 'build' / binary)
-                               for name, binary in [('zx', 'zx-core'), ('uxn', 'zx01-uxncli')]}
+    report['runtime_files'] = {name: footprint(binary)
+                               for name, binary in [('zx', ROOT / 'build/zx-core'), ('uxn', HOST)]}
     report['samples'] = []
     for pair in range(args.pairs):
         row = {}

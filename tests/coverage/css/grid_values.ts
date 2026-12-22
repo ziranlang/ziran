@@ -49,6 +49,7 @@ for (const [property, field, slot] of [
   line[slot] = 3;
   value(property, property, "3", { [field]: line });
 }
+value("negative-line", "grid-column", "1 / -1", { grid_column_lines: [1, -1] });
 value("justify-items", "justify-items", "end", { grid_justify_items: 3 });
 value("justify-self", "justify-self", "start", { grid_justify_self: 1 });
 value("place-items", "place-items", "center end", { align: 1, grid_justify_items: 3 });
@@ -65,7 +66,8 @@ styleCases.push([
 ]);
 for (const [id, property, text] of [
   ["zero", "grid-column", "0"],
-  ["negative", "grid-row", "-1"],
+  ["negative-span", "grid-row", "span -1"],
+  ["too-small", "grid-row", "-66"],
   ["too-large", "grid-column", "66"],
   ["too-large-span", "grid-row", "span 65"],
   ["double-span", "grid-column", "span span 2"],

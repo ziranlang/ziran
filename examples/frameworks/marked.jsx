@@ -1,5 +1,5 @@
-import { createRoot, useState } from "../../modules/react";
-import { createDocument } from "../../modules/text/marked";
+import { createRoot, useState } from "ziran/react";
+import { createDocument } from "ziran/text/marked";
 
 const sample = "# Field notes\n\n**Route** · ~~North~~ South";
 const button =

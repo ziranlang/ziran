@@ -9,12 +9,15 @@
 #include <sys/resource.h>
 
 static int count_allocations;
-static unsigned steady_styles;
+static unsigned steady_styles, outside_styles;
 void __real_css_compute(const CssNode *, Style *);
 
 void __wrap_css_compute(const CssNode *element, Style *style) {
   if (element->id && !strcmp(element->id, "steady")) {
     steady_styles++;
+  }
+  if (element->id && !strcmp(element->id, "outside")) {
+    outside_styles++;
   }
   __real_css_compute(element, style);
 }
@@ -208,6 +211,36 @@ int main(int argc, char **argv) {
   printf("%s: %u style computations outside the changing branches\n",
          recording ? "reference" : "retained", steady_styles);
   assert(recording ? steady_styles >= 240 : steady_styles == 0);
+  if (!recording) {
+    /* An update that leaves every selector input alone restyles only its own
+     * nodes, although structural selectors match elsewhere. */
+    ZxValue req = zx_object(&r, NULL, NULL, 0);
+    ZxRoots guard = {r.roots, &req, 1};
+    r.roots = &guard;
+    zx_set(&r, req, zx_utf8(&r, "bindings"), zx_boolean(1));
+    uint64_t settled = snapshot();
+    outside_styles = 0;
+    assert(zx_ui_bindings_frame(ui_node_find(zx_ui.bundle, "quiet"), req) ==
+           ZX_FRAME_LAYOUT);
+    assert(outside_styles == 0);
+    assert(snapshot() == settled);
+    /* Update the list alone: no later full pass can hide a stale style. Each
+     * step must match a rebuild, across "", " " and "4" in #empty. */
+    for (int time = 1; time <= 48; time++) {
+      int quiet = ui_node_find(zx_ui.bundle, "quiet");
+      for (size_t j = 0; j < zx_ui.frames.count; j++) {
+        if (zx_ui.frames.items[j].node == quiet) {
+          zx_event_call(&r, zx_ui.events.heap->items[zx_ui.frames.items[j].event],
+                        zx_number(time));
+        }
+      }
+      assert(zx_ui_bindings_frame(quiet, req) == ZX_FRAME_LAYOUT);
+      uint64_t updated = snapshot();
+      zx_ui_tree_refresh();
+      assert(snapshot() == updated);
+    }
+    r.roots = guard.parent;
+  }
   struct rusage usage;
   assert(getrusage(RUSAGE_SELF, &usage) == 0);
   printf("native %s: %.2f wrapped allocation requests/frame, %.2f requested "

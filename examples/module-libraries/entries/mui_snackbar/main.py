@@ -8,7 +8,7 @@ opened = m._cell(True)
 notice = m.Snackbar(_record("id", "saved", "open", opened.read, "message", m._cell("Saved").read, "onClose", opened.close))
 assert notice.props.role == "status", "notice.props.role"
 assert notice.props.id == "saved", "notice.props.id"
-assert notice.children[0][0].tag == "p", "notice.children[0][0].tag"
+assert notice.children[0][0].tag == "div", "notice.children[0][0].tag"
 notice.props.onDismiss()
 assert opened.read() == False, "opened.read()"
 print("PASS mui/snackbar -> modules/mui/snackbar.tsx")

@@ -19,7 +19,7 @@ export function main() {
   if (!(((notice as any).props as any).id == "saved")) {
     throw new Error("notice.props.id");
   }
-  if (!(((((notice as any).children as any)[0] as any)[0] as any).tag == "p")) {
+  if (!(((((notice as any).children as any)[0] as any)[0] as any).tag == "div")) {
     throw new Error("notice.children[0][0].tag");
   }
   ((notice as any).props as any).onDismiss();

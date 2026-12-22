@@ -22,7 +22,7 @@ int main(void) {
     zxv_print(zx("FAIL mui/snackbar: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_get(zx_get(zx_get(notice, "children"), 0), 0), "tag"), "p")) {
+  if (!zx_equal(zx_get(zx_get(zx_get(zx_get(notice, "children"), 0), 0), "tag"), "div")) {
     zxv_print(zx("FAIL mui/snackbar: assertion"));
     return 1;
   };

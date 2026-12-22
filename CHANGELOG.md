@@ -17,6 +17,9 @@ Short notes only. Older entries are in the git history.
 - `WeakMap` no longer gets slower with many short-lived keys.
 - `except Exception` in Python catches errors thrown by packages.
 - Pass Python floats as plain numbers to every function, method and callback of a package.
+- Keep the style cache when a stylesheet uses :has(), so pages with it are restyled much less.
+- Smooth GPU-drawn rounded edges over one pixel.
+- Draw flat gauges and evenly rounded boxes on the GPU instead of making a bitmap for each size.
 - Run native Lua code faster: JSON decoding takes a third of the time.
 - Scripts in compiled HTML pages run in the browser again.
 - Web builds started at the same time no longer pick up a half-written image reader.

@@ -19,7 +19,7 @@ export function main() {
   if (!(notice.props.id == "saved")) {
     throw new Error("notice.props.id");
   }
-  if (!(notice.children[0][0].tag == "p")) {
+  if (!(notice.children[0][0].tag == "div")) {
     throw new Error("notice.children[0][0].tag");
   }
   notice.props.onDismiss();

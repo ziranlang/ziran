@@ -1,6 +1,7 @@
 import { measure } from "../case.ts";
 import { animated } from "../animated.ts";
 import { hooks, useHooks } from "../hooks.ts";
+import { notifications } from "../notifications.ts";
 import { platform } from "../platform.ts";
 import { services } from "../services.ts";
 import { values } from "../values.ts";
@@ -28,6 +29,7 @@ measure(
     ...animated(native),
     ...platform(native),
     ...services(native),
+    ...notifications(native),
     ...hooks(native, renders)
   ],
   (line) => console.log(line)

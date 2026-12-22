@@ -6,6 +6,7 @@ import { buildCompiler, compilerBuild } from "../compiler.ts";
 import { root } from "../components/browser.ts";
 import { animated } from "./animated.ts";
 import { hooks } from "./hooks.ts";
+import { notifications } from "./notifications.ts";
 import { platform } from "./platform.ts";
 import { services } from "./services.ts";
 import { values } from "./values.ts";
@@ -128,6 +129,7 @@ export async function reactNative(
     ...animated({}),
     ...platform({}),
     ...services({}),
+    ...notifications({}),
     ...hooks({}, [])
   ];
   assert.deepEqual(

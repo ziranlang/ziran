@@ -59,6 +59,7 @@ import {
 import { measure } from "./case.ts";
 import { animated } from "./animated.ts";
 import { hooks, useHooks } from "./hooks.ts";
+import { notifications } from "./notifications.ts";
 import { platform } from "./platform.ts";
 import { services } from "./services.ts";
 import { values } from "./values.ts";
@@ -137,6 +138,7 @@ const Main = component(() => {
       ...animated(native),
       ...platform(native),
       ...services(native),
+      ...notifications(native),
       ...hooks(native, renders.current)
     ];
     measure(cases, (line: any) => console.log(line));

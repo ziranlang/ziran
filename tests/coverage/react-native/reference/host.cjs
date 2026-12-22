@@ -28,7 +28,19 @@ const constants = {
 };
 
 let scheme = "light";
+const answer = (value) => (done) => done(value);
 const services = {
+  // A phone with no accessibility service or setting turned on.
+  AccessibilityInfo: {
+    isReduceMotionEnabled: answer(false),
+    isTouchExplorationEnabled: answer(false),
+    isAccessibilityServiceEnabled: answer(false),
+    isInvertColorsEnabled: answer(false),
+    isGrayscaleEnabled: answer(false),
+    isHighTextContrastEnabled: answer(false),
+    getRecommendedTimeoutMillis: (time, done) => done(time)
+  },
+  IntentAndroid: { getInitialURL: () => Promise.resolve(null) },
   Appearance: {
     getColorScheme: () => scheme,
     setColorScheme(value) {

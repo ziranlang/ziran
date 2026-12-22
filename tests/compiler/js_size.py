@@ -12,6 +12,18 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 
 
+
+ARRAYS = (
+    ('length', 'const a = [3, 1, 2];\nconsole.log(a.length);\n', b'3\n'),
+    ('map', 'const a = [3, 1, 2];\nconsole.log(a.map((x) => x * 2).join(","));\n', b'6,2,4\n'),
+    ('push', 'const a = [3, 1, 2];\na.push(4);\nconsole.log(a.length);\n', b'4\n'),
+    ('slice', 'const a = [3, 1, 2];\nconsole.log(a.slice(1).indexOf(2), a.includes(3));\n',
+     b'1 true\n'),
+    ('sort', 'const a = [3, 1, 2];\na.sort((x, y) => x - y);\nconsole.log(a.join(","));\n',
+     b'1,2,3\n'),
+    ('typed', 'const a = new Uint8Array(4);\na[1] = 7;\nconsole.log(a[1]);\n', b'7\n'),
+)
+
 def run(*args):
     return subprocess.check_output([str(a) for a in args], cwd=ROOT, timeout=120,
                                    env=dict(os.environ, ZIRAN_ROOT=str(ROOT)))
@@ -38,6 +50,17 @@ def main():
             linked = libraries(js) - libraries(ts)
             assert not linked, f'{name}.js links {sorted(linked)}'
             assert size <= reference + 256, f'{name}.js is {size} bytes, TypeScript {reference}'
+        # Arrays: elements reach the callbacks of array methods and come out of
+        # their results, so untyped JavaScript needs no operator rules either.
+        for name, program, output in ARRAYS:
+            text, value = Path(temp) / f'{name}.ts', Path(temp) / f'{name}.js'
+            text.write_text(program)
+            value.write_text(program)
+            run('build/ziran-compile', 'build', text, '-o', ts)
+            run('build/ziran-compile', 'build', value, '-o', js)
+            print(name, js.stat().st_size, ts.stat().st_size, flush=True)
+            assert run('build/ziran-run', js) == run('build/ziran-run', ts) == output
+            assert js.stat().st_size <= ts.stat().st_size + 256
         # A number prints by itself, as a text does, without the console module.
         for extension in ('js', 'ts'):
             text, value = Path(temp) / f'text.{extension}', Path(temp) / f'number.{extension}'

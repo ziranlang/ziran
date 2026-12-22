@@ -61,7 +61,7 @@ MATH_ADAPTERS = {"modules/math/native.c", "modules/math/range.c"}
 MATH_ADAPTER_APIS = {
     "zx_check_number", "zx_number", "zx_register_native", "zx_bool", "zx_get",
     "zx_module_init", "zx_null", "zx_props", "zxv_bind", "zxv_equal",
-    "zxv_export", "zxv_is_number", "zxv_null", "zxv_undefined",
+    "zxv_export", "zxv_is_number", "zxv_null", "zxv_type_source", "zxv_undefined",
 }
 MATH_ADAPTER_STORAGE = re.compile(r"(?:\.|->)\s*(?:type|heap|number|builtin|prototype)\b|\bZX_(?:NUMBER|STRING|NULL|VOID|BOOLEAN)\b")
 MATH_VALUE_POLICY = re.compile(r"\b(?:ZxValue|ZxRuntime|zx_value|zx_runtime|zxv_\w+|ZX_(?:NUMBER|STRING|NULL|VOID|BOOLEAN)|lua_\w+|PyObject|JSValue)\b|[\"<](?:[^\">]*/)?(?:runtime|ziran_value|lua|Python)\.h[\">]")

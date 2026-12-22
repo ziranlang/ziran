@@ -1,6 +1,5 @@
 attributes: getattr
 attributes: getattr no
-attributes: has builtin 2
 attributes: print
 attributes: try
 attributes: try nested
@@ -30,7 +29,6 @@ int_enum: add str
 int_enum: format
 int_enum: fstr
 int_enum: lt str
-int_enum: percent
 iteration: fn
 iteration: in
 iteration: join

@@ -7,7 +7,7 @@ const add = (a: number, b: number) => a + b;
 
 export function main() {
   const loaded: any = cell(true);
-  const sound: any = m.default("missing.wav", "", (loaded as any).write);
+  const sound: any = new m.default("missing.wav", "", (loaded as any).write);
   if (!((sound as any).isLoaded() == false)) {
     throw new Error("sound.isLoaded()");
   }

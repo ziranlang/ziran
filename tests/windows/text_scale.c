@@ -7,7 +7,8 @@
  *   - every pixel of it, clicked, gives the layout unit drawn there;
  *   - after a move to a display with another scale the window keeps its size in
  *     layout units, takes the place Windows suggests and draws at the new scale;
- *   - a resize and platform_window_bounds use layout units.
+ *   - a resize and platform_window_bounds use layout units;
+ *   - a font the page names after the window opened is measured and used.
  * All input is sent as window messages, so no real pointer moves.
  */
 #include "platform.h"
@@ -155,6 +156,30 @@ static void move_to_scale(int dpi) {
   check(draws && invalidated > before, "the whole window is drawn again", dpi);
 }
 
+static int width_of(const char *text) {
+  return platform_text_width(1, 40, 0, 0, 0, text);
+}
+
+/* As in the runtime: the window opens before the first layout, which finds the
+ * page's fonts, measures with them and then applies the scene. */
+static void check_late_font(App *app, int dpi) {
+  app->nfontstacks = 2;
+  app->fontstack_len[1] = 3;
+  strcpy(app->fontstacks[1][0], "Courier New");
+  strcpy(app->fontstacks[1][1], "Liberation Mono");
+  strcpy(app->fontstacks[1][2], "DejaVu Sans Mono");
+  int fixed = width_of("iiiiiiii");
+  check(fixed && fixed == width_of("MMMMMMMM"),
+        "a font named after the window opened is measured at once", dpi);
+  platform_apply(app);
+  check(width_of("iiiiiiii") == fixed, "and stays the same once applied", dpi);
+  app->fontstack_len[1] = 1;
+  strcpy(app->fontstacks[1][0], "sans-serif");
+  platform_apply(app);
+  check(width_of("iiiiiiii") < width_of("MMMMMMMM"), "a changed font list is used",
+        dpi);
+}
+
 int main(int argc, char **argv) {
   int dpi = argc > 1 ? atoi(argv[1]) : 0;
   App *app = calloc(1, sizeof *app);
@@ -175,6 +200,7 @@ int main(int argc, char **argv) {
   check(own == dpi && size_is(dpi, WIDTH, HEIGHT) && width == WIDTH && height == HEIGHT,
         "a new framed window has its layout size", dpi);
   check_pointer(dpi);
+  check_late_font(app, dpi);
   check(platform_window_bounds(10, 20, 300, 200) && size_is(dpi, 300, 200),
         "platform_window_bounds takes layout units", dpi);
   platform_close();

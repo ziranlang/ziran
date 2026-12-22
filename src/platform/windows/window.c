@@ -1,5 +1,6 @@
 #include "../../platform.h"
 #include "../../runtime/threading.h"
+#include "../../ui/text_layout.h"
 #include "fonts.h"
 #include "gpu_capture.h"
 #include "gpu_view.h"
@@ -52,6 +53,8 @@ static struct {
   int opened, w, h, cursor, shown;
   unsigned dpi; /* 96 is a scale of 100 % */
   unsigned long background;
+  const App *page;
+  int new_fonts;
   WCHAR *title;
   char *title_text;
   char *input, *paste;
@@ -646,10 +649,9 @@ int platform_open(const App *a) {
   win.opened = 1;
   win.cursor = a->cursor;
   win.background = a->bg;
-  if (!windows_fonts_set_stacks(a)) {
-    fprintf(stderr,
-            "windows: cannot open the font provider: dwrite.dll of Windows 10 or "
-            "later is needed\n");
+  win.page = a;
+  if (windows_fonts_set_stacks(a) < 0) {
+    fprintf(stderr, "windows: cannot use fonts: %s\n", windows_fonts_error());
     win.opened = 0;
     return 0;
   }
@@ -703,9 +705,21 @@ int platform_window_bounds(int x, int y, int width, int height) {
                       height);
 }
 
+static void follow_fonts(void) {
+  if (win.page && windows_fonts_set_stacks(win.page) > 0) {
+    win.new_fonts = 1;
+  }
+}
+
 int platform_apply(const App *a) {
   if (a->ntext > MAX_TEXT || a->nbutton > MAX_BUTTON || a->nrect > MAX_RECT) {
     return -1;
+  }
+  win.page = a;
+  follow_fonts();
+  if (win.new_fonts) {
+    text_layout_clear_cache();
+    win.new_fonts = 0;
   }
   int retitle = !win.title_text || strcmp(win.title_text, a->title);
   int resized = a->w > 0 && a->h > 0 && (a->w != win.w || a->h != win.h);
@@ -978,13 +992,20 @@ int platform_dropped(const char *out[], int max) {
   return taken;
 }
 
+/* A layout measures text before it applies the scene, so lists that are new in it
+ * count from here on. */
+static WindowsTextFont *page_font(int font, int size, int weight, int italic) {
+  follow_fonts();
+  return windows_font(font, size, weight, italic);
+}
+
 int platform_text_width(int font, int size, int weight, int italic, float spacing,
                         const char *s) {
-  WindowsTextFont *f = windows_font(font, size, weight, italic);
+  WindowsTextFont *f = page_font(font, size, weight, italic);
   return f ? windows_text_width(f, s, strlen(s), spacing) : 0;
 }
 
 int platform_text_height(int font, int size, int weight, int italic) {
-  WindowsTextFont *f = windows_font(font, size, weight, italic);
+  WindowsTextFont *f = page_font(font, size, weight, italic);
   return f ? windows_text_height(f) : 0;
 }

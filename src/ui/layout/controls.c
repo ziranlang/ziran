@@ -356,6 +356,18 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
   return by + ih + mb;
 }
 
+/* Whether the text of a node is more than white space and places of inline boxes. */
+static int has_letters(const Node *n) {
+  const char *text = n->text ? n->text : "";
+  while (*(text += strspn(text, " \t\r\n\f"))) {
+    if (strncmp(text, "\xef\xbf\xbc", 3)) {
+      return 1;
+    }
+    text += 3;
+  }
+  return 0;
+}
+
 int layout_button(Bundle *b, int idx, const LayoutBox *box) {
   Node *n = &b->node[idx];
   Style *st = &b->style[n->style_id];
@@ -480,7 +492,35 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
     }
     text_layout_dispose(&text);
   }
-  if (visual_children) {
+  const int flex = (st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX;
+  if (visual_children && !flex && has_letters(n)) {
+    /* Its text and boxes form lines, in the middle unless the style says otherwise. */
+    b->scene.button[face].label = NULL;
+    const unsigned flags = st->flags;
+    const unsigned char align = st->text_align;
+    if (!(flags & STYLE_TEXT_ALIGN)) {
+      st->flags |= STYLE_TEXT_ALIGN;
+      st->text_align = 1;
+    }
+    LayoutBox lines = *box;
+    lines.content_x = bx + pl;
+    lines.content_y = by + pt;
+    lines.first_line_advance = 0;
+    lines.color = color;
+    LayoutMark start = layout_scene_mark(b);
+    int height = layout_flow(b, n, 0, content_width, &lines) - by - pt;
+    st->flags = flags;
+    st->text_align = align;
+    if (intrinsic) {
+      bh = layout_limit_height(st, height + pt + pb, edges_y);
+    }
+    int spare = (bh - pt - pb - height) / 2;
+    layout_scene_shift(b, start, layout_scene_mark(b), 0, spare);
+    for (int i = 0; i < n->nkids; i++) {
+      layout_shift_nodes(b, n->kids[i], 0, spare);
+    }
+    b->scene.button[face].h = n->h = bh;
+  } else if (visual_children) {
     b->scene.button[face].label = NULL;
     Style child_layout = *st;
     if (intrinsic) {
@@ -489,8 +529,7 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
       child_layout.padding[2] = pb;
       child_layout.padding[3] = pl;
     }
-    if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX &&
-        st->direction != FLEX_COLUMN && st->direction != FLEX_COLUMN_REVERSE) {
+    if (flex && st->direction != FLEX_COLUMN && st->direction != FLEX_COLUMN_REVERSE) {
       layout_flex_row(b, n, &child_layout, bx, by, bwidth, bwidth - pl - pr, cy, color,
                       size, font, weight, italic, intrinsic ? -1 : bh);
     } else {

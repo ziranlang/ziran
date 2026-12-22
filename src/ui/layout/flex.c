@@ -121,7 +121,9 @@ int layout_content_width(Bundle *b, const Node *n, int available, int size, int 
   int (*measure)(const Node *, const Style *, TextFont) =
       sizing & SIZE_MINIMUM ? layout_text_minimum : layout_text_width;
   const int parted = layout_text_parted(n, st);
-  int width = parted ? 0 : measure(n, st, face);
+  int width = parted     ? 0
+              : n->nkids ? layout_lines_width(b, n, available, face, sizing)
+                         : measure(n, st, face);
   if (n->select_label_length) {
     width += 2 * LIST_LABEL_INSET;
   }
@@ -144,7 +146,8 @@ int layout_content_width(Bundle *b, const Node *n, int available, int size, int 
     }
     if (!layout_node_visible(b, child) ||
         layout_out_of_flow(&b->style[b->node[child].style_id]) ||
-        layout_node_kind(b, &b->node[child]) == ELEM_INLINE) {
+        layout_node_kind(b, &b->node[child]) == ELEM_INLINE ||
+        b->node[child].inline_object) {
       continue;
     }
     /* The button has no definite width yet. A percentage on its label

@@ -28,11 +28,14 @@ def boxes(text):
     return {name: tuple(map(float, box)) for name, *box in found}
 
 
-for name in ('borders', 'wrapping', 'row_text'):
+for name in ('borders', 'wrapping', 'row_text', 'line_width'):
     source = ROOT / f'tests/ui/{name}.tsx'
     count = int(re.search(r'count = (\d+)', source.read_text())[1])
     with tempfile.TemporaryDirectory(prefix='borders-') as directory:
+        # JSX drops the white space around a line break; HTML shows it as a space.
         markup = re.search(r'<main.*</main>', source.read_text(), re.S)[0].replace('</input>', '')
+        markup = re.sub(r'(?<=>)\s*\n\s*|\s*\n\s*(?=<)', '', markup)
+        markup = re.sub(r'\s*\n\s*', ' ', markup).replace('{" "}', ' ')
         page = Path(directory) / 'borders.html'
         page.write_text('<!doctype html><body>' + markup + SCRIPT)
         browser = subprocess.run(

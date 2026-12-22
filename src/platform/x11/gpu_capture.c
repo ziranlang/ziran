@@ -5,6 +5,7 @@
 #include "svg.h"
 #include "gpu_text.h"
 #include "text_field.h"
+#include "../../ui/svg.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -69,17 +70,6 @@ int x11_gpu_images_prepare(void) {
   return host.prepare && host.prepare();
 }
 
-void x11_gpu_capture_close(void) {
-  x11_gpu_controls_forget();
-  x11_gpu_text_close();
-  if (host.close) {
-    host.close();
-  }
-  if (host.three.dispose) {
-    host.three.dispose();
-  }
-}
-
 int x11_gpu_capture_text(void *user, GpuBuilder *builder, const AppText *text) {
   (void)user;
   X11TextFont *font = host.font(text->font, text->size, text->weight, text->italic);
@@ -124,10 +114,105 @@ static int surface_texture(GpuBuilder *builder, cairo_surface_t *surface, float 
   return result;
 }
 
+static GpuImage *surface_image(cairo_surface_t *surface) {
+  GpuPixels pixels;
+  unsigned char *rgba = surface_pixels(surface, &pixels);
+  GpuImage *image = rgba ? gpu_image_create(&pixels) : NULL;
+  free(rgba);
+  return image;
+}
+
+/* A drawn icon, kept while its paths and size stay the same. The scene reuses its
+ * memory, so an icon is found by content and never by address. */
+typedef struct {
+  SvgPath *paths; /* their points follow in the same allocation */
+  size_t count;
+  GpuImage *image;
+  unsigned used;
+} Icon;
+
+enum { ICONS = 64, ICON_EDGE = 256 };
+
+static struct {
+  Icon icon[ICONS];
+  unsigned clock;
+} icons;
+
+static void icon_drop(Icon *icon) {
+  gpu_image_release(icon->image);
+  free(icon->paths);
+  *icon = (Icon){0};
+}
+
+static int icon_matches(const Icon *icon, const AppImage *image) {
+  const SvgImage *svg = image->svg;
+  if (!icon->image || icon->count != svg->count ||
+      gpu_image_width(icon->image) != image->w ||
+      gpu_image_height(icon->image) != image->h) {
+    return 0;
+  }
+  for (size_t i = 0; i < svg->count; i++) {
+    const SvgPath *a = &icon->paths[i], *b = &svg->paths[i];
+    if (a->count != b->count || a->fill != b->fill || a->stroke != b->stroke ||
+        a->stroke_width != b->stroke_width || a->closed != b->closed ||
+        a->ellipse != b->ellipse || a->cap != b->cap || a->join != b->join ||
+        (a->count && memcmp(a->points, b->points, a->count * sizeof *a->points))) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static SvgPath *paths_copy(const SvgImage *svg) {
+  size_t points = 0;
+  for (size_t i = 0; i < svg->count; i++) {
+    points += svg->paths[i].count;
+  }
+  SvgPath *paths = malloc(svg->count * sizeof *paths + points * sizeof(SvgPoint) + 1);
+  SvgPoint *next = paths ? (SvgPoint *)(paths + svg->count) : NULL;
+  for (size_t i = 0; paths && i < svg->count; i++) {
+    paths[i] = svg->paths[i];
+    paths[i].points = next;
+    if (paths[i].count) {
+      memcpy(next, svg->paths[i].points, paths[i].count * sizeof *next);
+    }
+    next += paths[i].count;
+  }
+  return paths;
+}
+
+static Icon *icon_find(const AppImage *image) {
+  Icon *oldest = icons.icon;
+  for (size_t i = 0; i < ICONS; i++) {
+    Icon *icon = &icons.icon[i];
+    if (icon_matches(icon, image)) {
+      return icon;
+    }
+    if (icon->used < oldest->used) {
+      oldest = icon;
+    }
+  }
+  icon_drop(oldest);
+  return oldest;
+}
+
+void x11_gpu_capture_close(void) {
+  x11_gpu_controls_forget();
+  for (size_t i = 0; i < ICONS; i++) {
+    icon_drop(&icons.icon[i]);
+  }
+  x11_gpu_text_close();
+  if (host.close) {
+    host.close();
+  }
+  if (host.three.dispose) {
+    host.three.dispose();
+  }
+}
+
 /* A desktop control looks the same until the theme changes. */
 typedef struct {
-  GpuPixels pixels;
-  unsigned char *rgba;
+  GpuImage *image;
   AppAppearance appearance;
   unsigned long foreground;
   int has_foreground;
@@ -141,7 +226,7 @@ static struct {
 
 void x11_gpu_controls_forget(void) {
   for (size_t i = 0; i < sizeof natives.box / sizeof *natives.box; i++) {
-    free(natives.box[i].rgba);
+    gpu_image_release(natives.box[i].image);
   }
   memset(&natives, 0, sizeof natives);
 }
@@ -150,8 +235,8 @@ static NativeBox *find_native(int w, int h, AppAppearance appearance, int foregr
   NativeBox *oldest = natives.box;
   for (size_t i = 0; i < sizeof natives.box / sizeof *natives.box; i++) {
     NativeBox *box = &natives.box[i];
-    if (box->rgba && box->pixels.width == w && box->pixels.height == h &&
-        box->appearance.kind == appearance.kind &&
+    if (box->image && gpu_image_width(box->image) == w &&
+        gpu_image_height(box->image) == h && box->appearance.kind == appearance.kind &&
         box->appearance.state == appearance.state &&
         box->has_foreground >= foreground) {
       return box;
@@ -160,7 +245,7 @@ static NativeBox *find_native(int w, int h, AppAppearance appearance, int foregr
       oldest = box;
     }
   }
-  free(oldest->rgba);
+  gpu_image_release(oldest->image);
   *oldest = (NativeBox){.appearance = appearance, .has_foreground = foreground};
   return oldest;
 }
@@ -168,7 +253,7 @@ static NativeBox *find_native(int w, int h, AppAppearance appearance, int foregr
 static NativeBox *native_face(int w, int h, AppAppearance appearance,
                               unsigned long *foreground) {
   NativeBox *box = find_native(w, h, appearance, foreground != NULL);
-  if (!box->rgba) {
+  if (!box->image) {
     cairo_surface_t *surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, w, h);
     cairo_t *cr = cairo_create(surface);
     if (foreground) {
@@ -178,12 +263,12 @@ static NativeBox *native_face(int w, int h, AppAppearance appearance,
         host.appearance(host.appearance_state, cr, w, h, appearance,
                         foreground ? &box->foreground : NULL) &&
         !cairo_status(cr)) {
-      box->rgba = surface_pixels(surface, &box->pixels);
+      box->image = surface_image(surface);
     }
     cairo_destroy(cr);
     cairo_surface_destroy(surface);
   }
-  if (!box->rgba) {
+  if (!box->image) {
     return NULL;
   }
   box->used = ++natives.clock;
@@ -199,7 +284,8 @@ static int native_box(GpuBuilder *builder, int x, int y, int w, int h,
     return 1;
   }
   const NativeBox *box = native_face(w, h, appearance, foreground);
-  return box && gpu_builder_texture(builder, &box->pixels, x, y, w, h, 0, 0xffffffff);
+  return box &&
+         gpu_builder_image(builder, box->image, x, y, w, h, 0, 0xffffffff, 0, 0, 1, 1);
 }
 
 /* The color doesn't depend on the size, so one small face answers for all. */
@@ -282,14 +368,31 @@ static int capture_image(void *user, GpuBuilder *builder, const AppImage *image)
   if (!host.svg) {
     return 0;
   }
-  cairo_surface_t *surface =
-      cairo_image_surface_create(CAIRO_FORMAT_ARGB32, image->w, image->h);
-  cairo_t *cr = cairo_create(surface);
-  int result = host.svg(cr, image) && !cairo_status(cr) &&
-               surface_texture(builder, surface, image->x, image->y, image->radius);
-  cairo_destroy(cr);
-  cairo_surface_destroy(surface);
-  return result;
+  int small = image->w <= ICON_EDGE && image->h <= ICON_EDGE;
+  Icon *icon = small ? icon_find(image) : NULL;
+  int result = icon && icon->image;
+  if (!result) {
+    cairo_surface_t *surface =
+        cairo_image_surface_create(CAIRO_FORMAT_ARGB32, image->w, image->h);
+    cairo_t *cr = cairo_create(surface);
+    result = host.svg(cr, image) && !cairo_status(cr);
+    if (result && icon) {
+      icon->count = image->svg->count;
+      icon->paths = paths_copy(image->svg);
+      icon->image = icon->paths ? surface_image(surface) : NULL;
+      result = icon->image != NULL;
+    } else if (result) {
+      result = surface_texture(builder, surface, image->x, image->y, image->radius);
+    }
+    cairo_destroy(cr);
+    cairo_surface_destroy(surface);
+  }
+  if (!result || !icon) {
+    return result;
+  }
+  icon->used = ++icons.clock;
+  return gpu_builder_image(builder, icon->image, image->x, image->y, image->w, image->h,
+                           image->radius, 0xffffffff, 0, 0, 1, 1);
 }
 
 static void *retain_three(void *user, const AppImage *image) {

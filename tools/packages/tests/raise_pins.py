@@ -196,7 +196,7 @@ with tempfile.TemporaryDirectory(prefix="ziran-raise-") as directory:
     side = git(modules / "side", "rev-parse", "HEAD")
     git(modules / "side", "reset", "-q", "--soft", "HEAD~1")
     git(modules / "side", "reset", "-q")
-    (modules / "side/code.c").write_text("int one;\n")
+    (modules / "side/code.c").write_text("int two;\n")
     code, text = align(sdk, "raise", "--app", str(app), "--ziran", str(ziran))
     assert code == 1 and "ziran check failed: app.ts:1:1" in text, text
     assert git(modules / "side", "rev-parse", "HEAD") == side

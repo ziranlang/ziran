@@ -76,7 +76,9 @@ the project, for example `"ziran/react" = "../../../modules/react"`. Supply exac
 commits in `[dependencies]` for these packages and for any of their peers marked
 `latest`. Transitive exact pins come from `zx-package.json`. Both `update` and
 `install` read committed files at those revisions into the managed package cache.
-The lock records their SHA-256 hashes. A fully source-pinned graph installs
+The lock records their SHA-256 hashes. A package locked this way, or linked from a
+checkout, also gives its other files by name, such as `ziran/bytes/buffer.c`; an
+installed image gives only its published entries. A fully source-pinned graph installs
 offline when the specified Git objects are available. Use published dependencies
 for projects that will themselves be published to the registry.
 
@@ -134,6 +136,19 @@ package has no default entry.
 Compiled entries share dependencies by their module paths within the installed
 package layout. A shared module initializes once, preserving its exported state,
 function and resource identities. Linking conflicting compiled copies fails.
+In a package image every file is known by its package and path, such as
+`package://ziran/react/react.c`. An app that uses several entries of a package, or
+other packages built on it, gets each file once, with one state. A package linked
+from a checkout replaces the copies in installed packages. An app's own files
+never belong to a package.
+
+A package image compiles each of these files on its own. Its
+C code keeps its own `errno`, floating-point environment and `atexit` list there,
+which only a C `main` runs. A `longjmp` can leave such a file, but it stops with
+an error when it starts in a callback that the file called. A `longjmp` through
+`zxv_call` is lost without an error; return a value there instead. JSON and the Python
+standard library always come from the SDK that builds the app. When a package holds
+a copy whose exports no longer fit, the build names it, so you can update it.
 
 When building an application, the linker follows its entry exports, initializer
 side effects and live references through source and compiled modules. It drops

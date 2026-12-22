@@ -49,6 +49,45 @@ export function mappingProtocol(options: Options) {
   const policies = new WeakMap<Function, number>();
   const members = new WeakMap<Function, State>();
   const bridges = new WeakMap<object, State | false>();
+  const writes = new WeakMap<object, { count: number; size: number }>();
+  // The host's Map keeps no change counter. Only a map somebody asked about
+  // counts: its own writing methods hide the shared ones. A method borrowed
+  // from the prototype is noticed when it changes the size.
+  function changes(map: any): number {
+    const size = apply(mapSize, map, []);
+    let state = apply(weakGet, writes, [map]) as { count: number; size: number };
+    if (!state) {
+      const created = (state = { count: 0, size });
+      for (const name of [
+        "set",
+        "delete",
+        "clear",
+        "getOrInsert",
+        "getOrInsertComputed"
+      ]) {
+        const method = map[name];
+        if (typeof method === "function") {
+          Object.defineProperty(map, name, {
+            configurable: true,
+            writable: true,
+            value(this: any, ...args: any[]) {
+              const result = apply(method, this, args);
+              if (this === map) {
+                created.count++;
+                created.size = apply(mapSize, map, []);
+              }
+              return result;
+            }
+          });
+        }
+      }
+      apply(weakSet, writes, [map, state]);
+    } else if (state.size !== size) {
+      state.size = size;
+      state.count++;
+    }
+    return state.count;
+  }
   function object(value: any): boolean {
     return value !== null && typeof value === "object" && !options.isProxy(value);
   }
@@ -297,10 +336,13 @@ export function mappingProtocol(options: Options) {
     if (
       !Number.isInteger(operation) ||
       operation < 0 ||
-      operation > 4 ||
+      operation > 5 ||
       !array(payload)
     ) {
       throw new TypeError("invalid ordered-map protocol");
+    }
+    if (operation === 5 && payload.length === 1 && object(payload[0])) {
+      return changes(payload[0]);
     }
     if (operation <= 1 && payload.length === 1 && typeof payload[0] === "function") {
       const fallback = payload[0];

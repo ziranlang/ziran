@@ -24,6 +24,8 @@ CASES = {
     "constant": ("return 42", "", False, False),
     "constant-string": ('return "answer"', "", False, False),
     "literal-print": ('print("plain text")', "plain text\n", False, False),
+    "global-literal": ('_G.print("plain text")', "plain text\n", False, False),
+    "global-literal-bytes": ('_G.print("a\\0\\195\\169")', "a\0é\n", True, False),
     "replace-print": ('local write=print; print=function(s) write("new",s) end; print("text")',
                       "new\ttext\n", True, False),
     "print": ("print(42)", "42\n", False, False),
@@ -50,6 +52,17 @@ CASES = {
     "unused-varargs": ('local function f(...) return 42 end; print(f(1,nil,3))', "42\n", True, False),
     "nested-varargs": ('local function f(...) local function g(...) return ... end; return g(42) end; print(f(1,2))', "42\n", True, False),
     "math": ('print(math.abs(-42))', "42\n", True, True),
+    "global-base": ('_G.print(_G.type(42))', "number\n", True, False),
+    "global-math": ('print(_G.math.abs(-42))', "42\n", True, True),
+    "global-string": ('print(_G.string.upper("native"))', "NATIVE\n", True, False),
+    "global-table": ('print(_G.table.concat({"a","b"}))', "ab\n", True, False),
+    "global-nested": ('local function f() return _G.table.concat({"a","b"}) end;print(f())', "ab\n", True, False),
+    "global-alias": ('local g=_G;print(type(g.math),type(g.coroutine),type(g.debug))', "table\ttable\ttable\n", True, True),
+    "global-indirect": ('print(type(_G._G.math),type(_G._G.coroutine))', "table\ttable\n", True, True),
+    "global-rebind": ('_G={print=print};_G.print("kept")', "kept\n", True, True),
+    "global-environment": ('local g=_G.getfenv();print(type(g.coroutine),type(g.math))', "table\ttable\n", True, True),
+    "global-metatable": ('print(_G.type(_G.getmetatable("")),_G.type(_G.string.gsub))', "table\tfunction\n", True, False),
+    "global-returned": ('return function() return _G.math end', "", True, True),
     "dynamic": ('local k="ma".."th"; print(_G[k].abs(-42), type(_G.string), type(_G.print))', "42\ttable\tfunction\n", True, True),
     "environment": ('local g=getfenv(); print(g.math.abs(-42), g.string.upper("native"))', "42\tNATIVE\n", True, True),
     "errors": ('local ok,e=pcall(function() return (nil).missing end); print(ok,type(e))', "false\tstring\n", True, False),
@@ -97,6 +110,16 @@ def check(name, source, expected, base=None, math=None):
         assert not {"table_entry", "pack_entry"} & names, names
     if name == "table-string":
         assert "string_install" not in names, names
+    if name in ("global-base", "global-math", "global-string", "global-table", "global-nested", "missing"):
+        assert not any(module['identity'].endswith('/lua/' + source)
+                       for module in graph['modules']
+                       for source in ('io.c', 'os.c', 'debug.c', 'package.c')), name
+        assert not {"string_gsub", "string_format", "table_sort"} & names, (name, names)
+    if name == "global-metatable":
+        assert "string_gsub" in names, names
+    if name in ("global-alias", "global-indirect", "global-rebind", "global-environment", "global-returned"):
+        assert any(module['identity'].endswith('/lua/io.c')
+                   for module in graph['modules']), name
     if name in ("loop", "nested-loop", "reverse-loop", "zero-loop", "assigned-loop", "scalar-while"):
         assert not any(module['identity'].startswith('package://ziran/lua/')
                        for module in graph['modules']), (name, names)
@@ -170,6 +193,24 @@ def check_resolved_import():
         assert not {"package_open", "package_require", "string_gsub"} & names, names
 
 
+def check_host_environment(work):
+    # Native open/run entry points receive the whole environment, even when
+    # Lua itself only reads fixed fields. Encoding checks this boundary
+    # without starting the host's display or event loop.
+    source = work / "host.lua"
+    source.write_text('local host=love; _G.print(_G.type(host))\n')
+    image = ROOT / "build/lua-reachability-global-host.zx"
+    run(COMPILER, "build", source, "-o", image)
+    run(ROOT / "spec/zx-spec/build/zx01-check", image)
+    graph = json.loads(run(COMPILER, "inspect", image, "--graph"))["graph"]
+    names = {fn["name"] for fn in graph["functions"]}
+    assert {"string_gsub", "table_sort", "math_open"} <= names, names
+    assert any(module['identity'].endswith('/lua/io.c')
+               for module in graph['modules']), graph['modules']
+    print(f"PASS global-host: {image.stat().st_size} bytes; host environment retained, "
+          "independent ZX01 verifier (not executed)", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--case', action='append', choices=CASES)
@@ -192,6 +233,9 @@ def main():
             sizes[name] = check(name, source, expected, base, math)
         if args.case:
             return
+        assert (ROOT / "build/lua-reachability-global-literal.zx").read_bytes() == \
+               (ROOT / "build/lua-reachability-literal-print.zx").read_bytes()
+        check_host_environment(work)
         assert sizes["constant"] < sizes["dynamic"] / 2, sizes
         assert sizes["loop"] < sizes["dynamic"] / 2, sizes
 

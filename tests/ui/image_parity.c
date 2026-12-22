@@ -7,45 +7,48 @@
 
 void zx_view_prepare(ZxRuntime *);
 
+static FILE *snapshot_output;
+
 static int has_click(const Node *node) {
   return node->event >= 0 && node->event != 0xffff &&
          (size_t)node->event < zx_ui.events.heap->length;
 }
 
 static void quoted(const char *text) {
-  putchar('"');
+  fputc('"', snapshot_output);
   for (const unsigned char *p = (const unsigned char *)(text ? text : ""); *p; p++) {
     if (*p == '"' || *p == '\\') {
-      putchar('\\');
-      putchar(*p);
+      fputc('\\', snapshot_output);
+      fputc(*p, snapshot_output);
     } else if (*p < 32) {
-      printf("\\u%04x", *p);
+      fprintf(snapshot_output, "\\u%04x", *p);
     } else {
-      putchar(*p);
+      fputc(*p, snapshot_output);
     }
   }
-  putchar('"');
+  fputc('"', snapshot_output);
 }
 
 static void snapshot(int step) {
   const Bundle *bundle = zx_ui.bundle;
-  printf("{\"step\":%d,\"nodes\":[", step);
+  fprintf(snapshot_output, "{\"step\":%d,\"nodes\":[", step);
   for (int i = 0; i < bundle->nnode; i++) {
     const Node *node = &bundle->node[i];
     const Style *style = &bundle->style[node->style_id];
-    printf("%s{\"tag\":", i ? "," : "");
+    fprintf(snapshot_output, "%s{\"tag\":", i ? "," : "");
     quoted(node->tag > 0 && node->tag < UI_TAG_LIMIT ? ui_elements[node->tag].name
                                                      : "");
-    printf(",\"text\":");
+    fprintf(snapshot_output, ",\"text\":");
     quoted(node->text);
-    printf(",\"parent\":%d,\"click\":%d,\"style\":[%lu,%lu,%u,%u,%u,%u,%u,%d,%d,%d",
-           node->parent, has_click(node), style->bg, style->color, style->size,
-           style->weight, style->display, style->direction, style->align, style->width,
-           style->height, style->gap);
+    fprintf(snapshot_output,
+            ",\"parent\":%d,\"click\":%d,\"style\":[%lu,%lu,%u,%u,%u,%u,%u,%d,%d,%d",
+            node->parent, has_click(node), style->bg, style->color, style->size,
+            style->weight, style->display, style->direction, style->align, style->width,
+            style->height, style->gap);
     for (int edge = 0; edge < 4; edge++) {
-      printf(",%d,%d", style->margin[edge], style->padding[edge]);
+      fprintf(snapshot_output, ",%d,%d", style->margin[edge], style->padding[edge]);
     }
-    printf("],\"semantics\":{");
+    fprintf(snapshot_output, "],\"semantics\":{");
     int first = 1;
     for (int key = 0; key < SEM_KEY_COUNT; key++) {
       for (int entry = 0; entry < node->nsem; entry++) {
@@ -53,24 +56,26 @@ static void snapshot(int step) {
         if (attr->key != key) {
           continue;
         }
-        printf("%s\"%d\":[%u,", first ? "" : ",", key, attr->type);
+        fprintf(snapshot_output, "%s\"%d\":[%u,", first ? "" : ",", key, attr->type);
         first = 0;
         if (attr->type == SEM_STRING) {
           quoted(attr->str);
         } else {
-          printf("%d", attr->int_value);
+          fprintf(snapshot_output, "%d", attr->int_value);
         }
-        printf("]");
+        fprintf(snapshot_output, "]");
       }
     }
-    printf("}}");
+    fprintf(snapshot_output, "}}");
   }
-  puts("]}");
+  fputs("]}\n", snapshot_output);
 }
 
 int main(int argc, char **argv) {
-  assert(argc == 2 || argc == 3);
-  int clicks = argc == 3 ? atoi(argv[2]) : 2;
+  assert(argc >= 2 && argc <= 4);
+  snapshot_output = argc == 4 ? fopen(argv[3], "w") : stdout;
+  assert(snapshot_output);
+  int clicks = argc >= 3 ? atoi(argv[2]) : 2;
   assert(clicks >= 0 && clicks <= 2);
   FILE *file = fopen(argv[1], "rb");
   assert(file);
@@ -107,6 +112,10 @@ int main(int argc, char **argv) {
     int event = zx_ui.bundle->node[clickable].event;
     zx_event_call(&runtime, zx_ui.events.heap->items[event],
                   zx_click_event(&runtime, 0, 0, 1, 0));
+  }
+  assert(!fflush(snapshot_output));
+  if (snapshot_output != stdout) {
+    assert(!fclose(snapshot_output));
   }
   return 0;
 }

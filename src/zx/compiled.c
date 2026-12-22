@@ -264,6 +264,17 @@ static void prepare_counts(void) {
  * a host struct layout or uses the C aggregate-return ABI for Values. */
 const uint32_t zx_ir_context_size = sizeof(Invocation);
 
+/* A run of code units for a path without a frame. It refuses other operands,
+ * so the original call reports them. */
+int zx_ir_units(Invocation *ctx, ZxValue *out, const ZxValue *text, const ZxValue *from,
+                const ZxValue *count) {
+  if (text->type != ZX_STRING || from->type != ZX_NUMBER || count->type != ZX_NUMBER) {
+    return 0;
+  }
+  *out = zx_string_units(ctx->runtime, *text, from->number, count->number);
+  return 1;
+}
+
 /* Admission for a call that runs without a frame. No runtime state can be
  * observed inside it. HEIGHT counts it and the calls it makes the same way, so
  * the depth limit holds as if each had a frame. Depth errors, collection debt
@@ -463,6 +474,7 @@ ZxValue zx_guest_enter(ZxRuntime *r, ZxValue closure, const ZxValue *args,
    referenced by the emitter. No lookup of host exports by guest strings. */
 #define SYMBOL(name) {#name, (void (*)(void))name}
 const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_leaf),
+                                          SYMBOL(zx_ir_units),
                                           SYMBOL(zx_ir_scalar_enter),
                                           SYMBOL(zx_ir_scalar_leave),
                                           SYMBOL(zx_ir_rest_array),

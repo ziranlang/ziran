@@ -172,6 +172,92 @@ case("arg-io-alias", function() local w = io.write local r = w({}) return r end)
 case("arg-io-bad-self", function() local f = io.open("calls.txt", "w") local r = f.write(5) return r end)
 case("arg-tonumber-base", function() local r = tonumber("10", 99) return r end)
 
+-- Small local functions that native code can run without a frame: captured
+-- variables, loops, strings, a rebound callee and errors part of the way.
+do
+  local n, total = 0, 0
+  local function step() n = n + 1 end
+  local function add(k) total = total + k n = n + 1 return total end
+  local function spin(k) local i = 0 while i < k do i = i + 1 n = n + 1 end return n end
+  local function swap() n, total = total, n end
+  case("inline-set", function() for i = 1, 300 do step() add(i) end return n, total end)
+  case("inline-swap", function() swap() return n, total end)
+  case("inline-loop", function() return spin(10), spin(5000), spin(100000), n end)
+  case("inline-undone", function() local ok = pcall(add, {}) return ok, n, total end)
+  local old = step
+  case("inline-rebound", function() step = function() n = n - 1 end step() step() old() return n end)
+  local shared = 1
+  local function write(v) shared = v return shared end
+  local function read() return shared end
+  local function both(v) write(v) local x = read() write(x * 2) return read() end
+  case("inline-shared", function() return both(1), both(2), both(3), shared end)
+  local left = 3
+  local function fails() while true do left = left - 1 if left == 0 then error("stop", 0) end end end
+  case("inline-throw", function() local ok, why = pcall(fails) return ok, why, left end)
+end
+do
+  local text, at = "a b\tc\0d\255\200" .. string.rep("z", 40), 1
+  local function next_char() local c = string.sub(text, at, at) at = at + 1 return c end
+  local function peek() return string.sub(text, at, at) end
+  local function skip()
+    while at <= #text do
+      if string.byte(text, at) ~= 122 then return end
+      at = at + 1
+    end
+  end
+  case("inline-chars", function()
+    local codes = {}
+    for i = 1, 12 do codes[i] = string.byte(next_char()) end
+    return table.concat(codes, ","), at, peek()
+  end)
+  case("inline-end", function() at = 48 return #next_char(), #next_char(), #next_char(), at end)
+  case("inline-skip", function() at = 10 skip() local a = at at = 1 skip() return a, at end)
+  case("inline-number", function() text = 12345 at = 2 return next_char(), at end)
+  case("inline-replaced", function()
+    local sub = string.sub
+    text, at = "hello", 1
+    string.sub = function(s, i, j) return "<" .. sub(s, i, j) .. ">" end
+    local a, b = next_char(), peek()
+    string.sub = sub
+    return a, b, next_char(), at
+  end)
+end
+do
+  local cmp = {"a", "b", 1, "1", nil, true}
+  case("inline-equal", function()
+    local r = ""
+    for i = 1, 6 do
+      for j = 1, 6 do
+        r = r .. (cmp[i] == cmp[j] and "t" or "f") .. (string.sub("xab1", i, i) == cmp[j] and "t" or "f")
+      end
+    end
+    return r
+  end)
+  local f = string.sub
+  local function via() return f("xyz", 2) end
+  local function deep(k) if k == 0 then return "end" end return deep(k - 1) end
+  case("tail-library", function() return via(), via(), deep(100000) end)
+  case("tail-rebound", function() f = function(...) return ... end local a, b = via() f = string.sub return a, b, via() end)
+  case("tail-expand", function() local function two() return "abc", 2 end return string.sub(two()) end)
+  case("tail-varargs", function() return (function(...) return string.byte(...) end)("abc", 1, 3) end)
+end
+case("match-kinds", function()
+  return string.match("  x1", "%a%d"), string.match("abc", "b", 3), string.match("k = v", "(%w+)%s*=%s*(%w+)")
+end)
+case("match-values", function() return string.match(12, "2"), string.match("abc", "()b()") end)
+case("find-kinds", function()
+  return string.find("a.b", ".", 2, true), string.find("abc", "b", -2), string.find("abc", "", 10), string.find("abc", "[bc]", 1.5)
+end)
+case("find-empty", function() return string.find("", "") end)
+case("find-zero", function() return string.find("a\0b", "%z") end)
+case("match-malformed", function() local r = string.match("a", "(") return r end)
+case("match-bad", function() local r = string.match("a", nil) return r end)
+local long = string.rep("0123456789", 8)
+case("long-constant", function()
+  local s = "a long text constant is data, so it converts once and not in each operation on it"
+  return #s, string.sub(s, 3, 6), string.find(s, "data", 1, true), s == s .. "", s < long
+end)
+
 for _, text in ipairs(out) do
   print(text)
 end

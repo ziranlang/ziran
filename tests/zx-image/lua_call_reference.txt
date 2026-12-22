@@ -55,3 +55,28 @@ arg-io-field !! bad argument #2 to 'seek' (invalid option 'middle')
 arg-io-alias !! bad argument #1 to 'w' (string expected, got table)
 arg-io-bad-self !! bad argument #1 to 'write' (FILE* expected, got number)
 arg-tonumber-base !! bad argument #2 to 'tonumber' (base out of range)
+inline-set -> 2 600 45150
+inline-swap -> 2 45150 600
+inline-loop -> 4 45160 50160 150160 150160
+inline-undone -> 3 boolean:false 150160 600
+inline-rebound -> 1 150159
+inline-shared -> 4 2 4 6 6
+inline-throw -> 3 boolean:false string:stop 0
+inline-chars -> 3 string:97,32,98,9,99,0,100,255,200,122,122,122 13 string:z
+inline-end -> 4 1 1 0 51
+inline-skip -> 2 50 1
+inline-number -> 2 string:2 3
+inline-replaced -> 4 string:<h> string:<e> string:e 3
+inline-equal -> 1 string:tffffffffffffttffffffffffffttfffffffffffffttfffffffffffftffffffffffffftf
+tail-library -> 3 string:yz string:yz string:end
+tail-rebound -> 3 string:xyz 2 string:yz
+tail-expand -> 1 string:bc
+tail-varargs -> 3 97 98 99
+match-kinds -> 4 string:x1 nil:nil string:k string:v
+match-values -> 3 string:2 2 3
+find-kinds -> 5 2 2 4 2 2
+find-empty -> 2 1 0
+find-zero -> 2 2 2
+match-malformed !! unfinished capture
+match-bad !! bad argument #2 to 'match' (string expected, got nil)
+long-constant -> 5 81 string:long 25 boolean:true boolean:false

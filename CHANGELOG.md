@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Operators on other values than numbers and text call a function that the image names; rebuild older images.
 - C functions called directly, through pointers or by `qsort` run four to five times faster in native code.
 - JavaScript's `Object.prototype`, `Function.prototype`, `Boolean`, `Symbol`, `BigInt`, number and string methods, `Intl`, `Date`, `Temporal`, promises, collections, `Reflect`, `Proxy` and JSON are C modules of `ziran/javascript`, kept only where a program can reach them. Python and Java images carry none of them.
 - Lua and Python dictionaries moved to their own modules; the runner keeps only neutral builtins. Rebuild older images; an image from an older Ziran says so.

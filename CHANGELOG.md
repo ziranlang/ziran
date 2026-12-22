@@ -17,6 +17,7 @@ Short notes only. Older entries are in the git history.
 - `WeakMap` no longer gets slower with many short-lived keys.
 - `except Exception` in Python catches errors thrown by packages.
 - Pass Python floats as plain numbers to every function, method and callback of a package.
+- A Linux button whose label takes several lines keeps the text color of its desktop theme, and pointer events tell the position inside the pressed element.
 - Open windows from Python and Java programs with a `zx_view` function.
 - Functions that run repeatedly are interpreted faster, and C images with simple `printf` calls are much smaller.
 - React Native animations with `useNativeDriver` keep moving while the program is busy, on Linux, Windows and Android.

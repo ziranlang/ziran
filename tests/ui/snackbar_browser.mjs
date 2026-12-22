@@ -52,6 +52,8 @@ async function contrast(page, locator) {
 
 async function check(width, height) {
   const margin = width < 600 ? 8 : 16;
+  // A phone keeps its 72 px top bar free above the first toast.
+  const top = width < 600 ? 72 + margin : margin;
   const page = await browser.newPage({ viewport: { width, height } });
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -71,7 +73,7 @@ async function check(width, height) {
     const saved = document.getElementById("saved")?.getBoundingClientRect();
     const failed = document.getElementById("failed")?.getBoundingClientRect();
     return saved?.y === top && failed && failed.y === saved.bottom + 8;
-  }, margin);
+  }, top);
   const box = await at("saved").boundingBox();
   assert.equal(box.x + box.width, width - margin);
   assert.equal(await at("saved").getAttribute("role"), "status");
@@ -89,7 +91,7 @@ async function check(width, height) {
   await gone("saved");
   await page.waitForFunction(
     (top) => document.getElementById("failed")?.getBoundingClientRect().y === top,
-    margin
+    top
   );
   await at("failed-close").click();
   await gone("failed");

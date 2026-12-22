@@ -5,6 +5,12 @@ const escapes = signal(0);
 const outside = signal(0);
 const styled = signal(true);
 const submits = signal(0);
+const touched = signal("");
+
+function touch(event: any): boolean {
+  touched.value = "at " + event.offsetX + " " + event.offsetY;
+  return true;
+}
 
 export default (
   <window title="Layout fixes" w={640} h={1200}>
@@ -175,6 +181,33 @@ export default (
         defaultValue={"one\ntwo\nthree\nfour\nfive"}
         style="field-sizing:content;line-height:20px;padding:0;border:0;min-height:2lh;max-height:4lh"
       />
+      <div
+        id="touched"
+        style="position:relative;width:100px;height:40px;transform:scale(2);transform-origin:0 0"
+        onPointerDown={(event) => touch(event)}
+        onPointerMove={(event) => touch(event)}
+        onPointerUp={(event) => touch(event)}
+      >
+        <div
+          id="touched-child"
+          style="position:absolute;left:20px;top:10px;width:30px;height:20px"
+        />
+      </div>
+      <button
+        id="themed"
+        tabIndex={-1}
+        style="appearance:-ziran-primary-button;color:#112233;width:70px;font-size:14px"
+      >
+        Agree and go online
+      </button>
+      <button
+        id="themed-child"
+        tabIndex={-1}
+        style="appearance:-ziran-primary-button;color:#112233"
+      >
+        <span>Agree</span>
+      </button>
+      <p id="touch">{() => touched.value}</p>
       <textarea
         id="short"
         defaultValue="a"

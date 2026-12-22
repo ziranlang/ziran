@@ -167,8 +167,9 @@ int ui_dialog_sync(DialogState *state, Bundle *b) {
     state->focus = layer->restore;
     free(layer->id);
   }
-  /* Focus that a dialog moves stays as visible as the focus it takes over. */
-  int visible = !state->focus || state->keyboard;
+  /* Focus that a dialog moves shows a ring only while the keyboard is in use. A dialog
+     that opens before any input, or after a touch, has none. */
+  int visible = state->keyboard;
   for (size_t i = same; i < (size_t)count; i++) {
     DialogLayer *p = realloc(state->layers, (state->count + 1) * sizeof *p);
     if (!p) {

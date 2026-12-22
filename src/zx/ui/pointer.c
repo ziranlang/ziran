@@ -226,7 +226,23 @@ static struct {
   int count, changed, phase;
 } contacts;
 
+/* Where a point lies in the box that was pressed. A finger keeps that box until it
+ * lifts, also outside it. */
+static void pointer_offset(ZxValue packet, const char *const names[2], int x, int y) {
+  ZxRuntime *r = zx_ui.runtime;
+  int target = zx_ui.pointer.pressed
+                   ? ui_capture_find(zx_ui.bundle, zx_ui.pointer.pressed)
+                   : ui_pointer_hit(zx_ui.bundle, x, y);
+  int left, top;
+  if (target >= 0 && ui_node_local_point(zx_ui.bundle, target, x, y, &left, &top)) {
+    const Node *node = &zx_ui.bundle->node[target];
+    zx_set(r, packet, zx_utf8(r, names[0]), zx_number(left - node->x));
+    zx_set(r, packet, zx_utf8(r, names[1]), zx_number(top - node->y));
+  }
+}
+
 static void pointer_contacts(ZxRuntime *r, ZxValue packet) {
+  static const char *const names[] = {"locationX", "locationY"};
   ZxValue touches[32], changed[32];
   size_t n = 0, m = 0;
   for (int i = 0; i < contacts.count; i++) {
@@ -235,6 +251,7 @@ static void pointer_contacts(ZxRuntime *r, ZxValue packet) {
                       zx_utf8(r, "pageY")};
     ZxValue values[] = {zx_number(point[0]), zx_number(point[1]), zx_number(point[2])};
     ZxValue record = zx_object(r, keys, values, 3);
+    pointer_offset(record, names, (int)roundf(point[1]), (int)roundf(point[2]));
     if (contacts.phase != 3 && (contacts.phase != 2 || i != contacts.changed)) {
       touches[n++] = record;
     }
@@ -250,6 +267,8 @@ static void pointer_contacts(ZxRuntime *r, ZxValue packet) {
 ZxValue zx_ui_pointer_packet(int x, int y, int button, const char *type) {
   ZxValue packet =
       zx_pointer_event(zx_ui.runtime, x, y, button, platform_modifiers(), type);
+  static const char *const names[] = {"offsetX", "offsetY"};
+  pointer_offset(packet, names, x, y);
   if (contacts.count) {
     pointer_contacts(zx_ui.runtime, packet);
   }

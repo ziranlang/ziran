@@ -63,6 +63,7 @@ Short notes only. Older entries are in the git history.
 - Terminal and other programs that draw in a C component start again; windowless React Native programs link again.
 
 ### Tools and packages
+- A build starts again when a source file changed while it was compiled; packaging stops with a message.
 - A program links one copy of each shared package file; published packages build in parallel.
 - Builds keep all workers; Android builds every ABI at once and reuses unchanged native code.
 - `ziran-run --call` and stored data write `42`, not `4.2e1`.

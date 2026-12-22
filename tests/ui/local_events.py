@@ -185,7 +185,8 @@ def main():
         executable = work / 'host'
         subprocess.run([
             'cc', '-std=gnu11', '-Wall', '-Wextra', '-Werror', '-Isrc', str(host),
-            'src/zx/context.c', 'src/zx/apps.c', '-Wl,--export-dynamic',
+            'src/zx/context.c', 'src/zx/apps.c', 'modules/json/host.c',
+            '-Wl,--export-dynamic',
             '-Wl,--whole-archive', 'build/libzx.a', '-Wl,--no-whole-archive',
             str(ROOT / 'build/zx-view.so'),
             '-Wl,-rpath,' + str(ROOT / 'build'), '-lm', '-ldl', '-pthread',

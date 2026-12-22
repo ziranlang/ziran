@@ -1,5 +1,6 @@
 #include "../../src/zx/ui/internal.h"
 #include "../../src/ui/scene3d_internal.h"
+#include "../../src/runtime/threading.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -40,6 +41,23 @@ void *__wrap_realloc(void *pointer, size_t size) {
   return __real_realloc(pointer, size);
 }
 
+/* The window draws on its own thread. Keep that thread's queue so a pixel read
+   can wait for the frames submitted before it. */
+static ZxExecutor *render_thread;
+ZxExecutor *__real_zx_executor_create(const ZxExecutorConfig *);
+
+ZxExecutor *__wrap_zx_executor_create(const ZxExecutorConfig *config) {
+  ZxExecutor *executor = __real_zx_executor_create(config);
+  if (config->name && !strcmp(config->name, "zx-render")) {
+    render_thread = executor;
+  }
+  return executor;
+}
+
+static void frames_presented(void *payload) {
+  *(int *)payload = 1;
+}
+
 static ZxValue collect(ZxRuntime *runtime, ZxValue self, const ZxValue *args,
                        size_t count) {
   (void)self;
@@ -62,6 +80,9 @@ static Scene3d *scene(void) {
 static const char *window_title = "Retained Three regression";
 
 static uint64_t pixels(void) {
+  int presented = 0;
+  assert(render_thread);
+  assert(!zx_executor_call(render_thread, frames_presented, &presented) && presented);
   Display *display = XOpenDisplay(NULL);
   assert(display);
   Window root, parent, *children = NULL, target = 0;

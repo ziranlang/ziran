@@ -4,6 +4,8 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- A program whose main body waits for something that can no longer happen ends with an error instead of waiting forever.
+- Python: `asyncio.run`, `gather`, `create_task` and `wait_for` take promises of other languages, and can cancel them.
 - Python dictionaries hash and compare keys in `ziran/python`; the engine only hashes text and counts writes to a table. Rebuild older images.
 - Pictures with large empty borders draw only their visible part, which saves phones most of the work.
 - `Date` and `Temporal` are C modules, linked only when used, and give the same results in the runner, native programs and browsers. `toString()` of a date is about 90 times faster; creating and changing dates is slower for now.

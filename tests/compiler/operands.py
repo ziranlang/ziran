@@ -18,7 +18,7 @@ export function run(operators, join, error) {
   for (const [name, f] of operators) {
     for (const a of plain) for (const b of plain) out.push(show(a) + " " + name + " " + show(b) + " = " + show(f(a, b)));
     for (const w of [...wrong, "text"])
-      for (const f2 of [() => f(1, w), () => f(w, 1)]) out.push(name + " " + typeof w + " " + error(f2, name + " on a value of type " + typeof w));
+      for (const f2 of [() => f(1, w), () => f(w, 1)]) out.push(name + " " + typeof w + " " + error(f2, (name[0] === ">" || name === "<=" ? "<" : name) + " on a value of type " + typeof w));
   }
   for (const a of texts) for (const b of texts) out.push(show(a) + " join " + show(b) + " = " + show(join(a, b)));
   for (const w of wrong)

@@ -2241,7 +2241,7 @@ export class Runtime {
   installCompiled(factory: Function) {
     const { compiled, numeric } = factory(
       this,
-      binary,
+      arith,
       this.readProperty,
       this.writeProperty,
       valueType,
@@ -2249,7 +2249,8 @@ export class Runtime {
         this.missingArguments(this.program.functions[id], count),
       this.invokeMethod,
       (pairs: unknown[]) => spreadArguments((value) => value, pairs, 0),
-      unary
+      unary,
+      power
     );
     this.compiled = compiled;
     this.numericCandidates = numeric;
@@ -2892,11 +2893,30 @@ export class Runtime {
           locals[index] = undefined;
           break;
         }
-        case OP.BINARY:
-          write(a[1], binary(a[2], read(a[3]), read(a[4])));
+        case OP.ARITH:
+          write(
+            a[1],
+            arith(
+              this,
+              a[2],
+              read(a[3]),
+              read(a[4]),
+              a[5],
+              ...(a.length > 6 ? operands(read, a, 6) : [])
+            )
+          );
           break;
         case OP.UNARY:
-          write(a[1], unary(a[2], read(a[3])));
+          write(
+            a[1],
+            unary(
+              this,
+              a[2],
+              read(a[3]),
+              a[4],
+              ...(a.length > 5 ? operands(read, a, 5) : [])
+            )
+          );
           break;
         case OP.JUMP:
           pc = a[1] - 1;
@@ -3238,13 +3258,47 @@ function primitiveText(value) {
   return String(value);
 }
 
-// The guest and host share ECMAScript's coercion rules. Keep operands intact
-// until the operator runs, including objects with observable conversion hooks.
-function unary(kind, value) {
-  return !kind ? !value : kind === 1 ? -value : kind === 2 ? +value : ~value;
+// Numbers are computed here, as are two strings joined or ordered and, without a
+// function, BigInts. Anything else calls the function that the image names.
+const symbols = "+ - * / % ** === !== < <= > >= & | ^ << >> >>>".split(" ");
+
+function wrongOperand(op: number, value: unknown): never {
+  throw new TypeError(`${symbols[op]} on a value of type ${typeof value}`);
 }
 
-function binary(op, a, b) {
+function unary(vm, kind, value, other?: number, ...rest) {
+  if (!kind) {
+    return !value;
+  }
+  if (typeof value !== "number") {
+    if (other !== undefined) {
+      return vm.normalizeArray(vm.direct(other)(value, ...rest));
+    }
+    if (typeof value !== "bigint" || kind === 2) {
+      wrongOperand(kind === 1 ? 1 : kind === 2 ? 0 : 14, value);
+    }
+  }
+  return kind === 1 ? -value : kind === 2 ? value : ~value;
+}
+
+// IEEE 754's power, where a base of 1 always gives 1.
+function power(a: number, b: number) {
+  return a === 1 || (a === -1 && (b === Infinity || b === -Infinity)) ? 1 : a ** b;
+}
+
+function arith(vm, op, a, b, other?: number, ...rest) {
+  const type = typeof a;
+  if (op !== 6 && op !== 7 && (type !== "number" || typeof b !== "number")) {
+    const text = type === "string" && typeof b === "string";
+    if (!text || (op && !(op >= 8 && op <= 11))) {
+      if (other !== undefined) {
+        return vm.normalizeArray(vm.direct(other)(a, b, ...rest));
+      }
+      if (type !== "bigint" || typeof b !== "bigint" || op === 17) {
+        wrongOperand(op, type === "number" ? b : a);
+      }
+    }
+  }
   switch (op) {
     case 0:
       return a + b;
@@ -3257,7 +3311,7 @@ function binary(op, a, b) {
     case 4:
       return a % b;
     case 5:
-      return a ** b;
+      return type === "number" ? power(a, b) : a ** b;
     case 6:
       return a === b;
     case 7:
@@ -3282,14 +3336,8 @@ function binary(op, a, b) {
       return a >> b;
     case 17:
       return a >>> b;
-    case 18:
-      return a in b;
-    case 19:
-      return a == b;
-    case 20:
-      return a != b;
     default:
-      throw Error("invalid binary operation");
+      throw Error("invalid arithmetic operation");
   }
 }
 
@@ -3452,6 +3500,7 @@ function setObjectState(args: unknown[], runtime: StateRuntime) {
 // The host cannot see a module's state. A state that is a plain value is copied
 // with its object; any other belongs to its module and cannot be copied.
 const hostClone = globalThis.structuredClone;
+
 function statefulObjects(value: unknown, seen: Set<unknown>, found: object[]) {
   if (typeof value !== "object" || value === null || seen.has(value)) {
     return;

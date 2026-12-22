@@ -131,7 +131,8 @@ def verify_cartridge(cartridge):
                 assert window, 'Cartridge did not open a window: ' + output()[-4000:]
                 xdo('windowfocus', window)
                 time.sleep(2)
-                raster = subprocess.check_output(['import', '-window', window, 'png:-'])
+                assert process.poll() is None, (process.returncode, output()[-4000:])
+                raster = subprocess.check_output(['import', '-window', window, 'png:-'], timeout=10)
                 image = Image.open(io.BytesIO(raster)).convert('RGB')
                 assert image.size == (640, 640), image.size
                 assert image.getpixel((20, 20)) == (0x12, 0x34, 0x56)

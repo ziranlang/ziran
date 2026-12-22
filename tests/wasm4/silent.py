@@ -26,7 +26,7 @@ def main():
             assert window, output()
             xdo('windowfocus', window)
             time.sleep(.5)
-            image = Image.open(io.BytesIO(subprocess.check_output(['import', '-window', window, 'png:-']))).convert('RGB')
+            image = Image.open(io.BytesIO(subprocess.check_output(['import', '-window', window, 'png:-'], timeout=10))).convert('RGB')
             assert image.getpixel((20, 20)) == (0x12, 0x34, 0x56)
             assert image.getpixel((60, 60)) == (0xab, 0xcd, 0xef)
             offset = os.fstat(pcm.fileno()).st_size

@@ -176,6 +176,8 @@ declare namespace JSX {
     | { bindings: true }
     | { scene: true }
     | { scrollY: number }
+    | { transform: string; opacity?: number }
+    | { opacity: number }
     | { offsetX: number; offsetY: number; source?: import("ziran").ImageHandle };
   type FrameUpdateKeys<Update> = Update extends unknown ? keyof Update : never;
   /** Deadline-only results cannot hide malformed retained update fields. */
@@ -208,6 +210,7 @@ declare namespace JSX {
     /** Return false for no change, or a live img's next handle to repaint only its pixels. */
     /** Image offsets affect painting only. An optional live source updates in the same frame. */
     /** Refresh live props/children of this mounted subtree with {bindings:true}. */
+    /** A CSS transform list or an opacity moves or fades the element without layout. */
     /** nextFrame promises no work before that absolute monotonic millisecond time. */
     onFrame?: (
       time: number

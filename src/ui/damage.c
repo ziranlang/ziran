@@ -55,6 +55,9 @@ static void box_paint(UiPaintState *state, const CssBorderPaint *border,
 }
 
 static UiPaintState paint(const App *a, AppPaint p) {
+  if (p.kind == PaintTransformBegin) {
+    p.index = p.index != 0;
+  }
   UiPaintState result = {
       .content = UINT64_C(14695981039346656037), .kind = p.kind, .index = p.index};
   if (p.kind == PaintOpacityBegin || p.kind == PaintOpacityEnd ||

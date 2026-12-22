@@ -35,10 +35,16 @@
 .zx-example-map .zx-dense i:nth-child(even) {
   background: color-mix(in srgb, var(--tone) 52%, var(--site-bg));
 }
+/* As wide as the site header and aligned with it, so desktops use the room. */
 .zx01 {
-  max-width: 1060px;
+  max-width: var(--site-width, 1320px);
   margin: 0 auto;
-  padding: 1.5rem 1rem 3rem;
+  padding: 1.5rem 32px 3rem;
+}
+@media screen and (max-width: 760px) {
+  .zx01 {
+    padding-inline: 1rem;
+  }
 }
 .zx01-intro {
   max-width: 46rem;
@@ -1888,9 +1894,9 @@
   .zx-panel .zx-book:first-child > h2:first-child {
     margin-top: 0;
   }
+  /* Tables, byte maps and code use the page width; prose keeps its own. */
   .zx01 .zx-panel {
-    max-width: 60rem;
-    margin: 0 auto;
+    margin: 0;
   }
   .zx01 .zx-topic {
     --inset: clamp(1rem, 2.5vw, 1.5rem);
@@ -2641,31 +2647,66 @@
   font-size: 1.15rem;
 }
 .zx-sources {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-  gap: 1rem;
   margin: 0.6rem 0 1.6rem;
+  border: 1px solid var(--site-line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+/* One tab per language; the chosen language's source shows below. */
+.zx-code-tabs {
+  display: flex;
+  gap: 0.2rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0.45rem 0.65rem;
+  background: var(--site-soft);
+  border-bottom: 1px solid var(--site-line);
+}
+.zx-code-tabs::-webkit-scrollbar {
+  display: none;
+}
+.zx-code-tabs [role="tab"] {
+  flex: none;
+  min-height: 32px;
+  padding: 0.28rem 0.68rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--site-muted);
+  font: inherit;
+  font-size: 0.81rem;
+  font-weight: 750;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.zx-code-tabs [role="tab"]:hover {
+  color: var(--site-accent);
+}
+.zx-code-tabs [role="tab"]:focus-visible {
+  outline: 2px solid var(--site-accent);
+  outline-offset: -2px;
+}
+.zx-code-tabs [role="tab"][aria-selected="true"] {
+  background: var(--site-surface);
+  color: var(--site-accent);
+  border-color: var(--site-line);
 }
 .zx-code {
-  display: flex;
-  flex-direction: column;
+  position: relative;
   min-width: 0;
   margin: 0;
-  break-inside: avoid;
 }
-.zx-code.zx-wide {
-  grid-column: 1 / -1;
-}
-.zx-code figcaption {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  margin: 0 0 0.35rem;
-  font-size: 0.9rem;
+.zx-code-file {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.8rem;
+  margin: 0;
+  font-size: 0.8rem;
 }
 .zx01 .zx-code pre {
-  flex: 1;
   margin: 0;
+  border: 0;
+  border-radius: 0;
   white-space: pre;
 }
 .zx-modules code {
@@ -2685,6 +2726,16 @@
   }
   .zx-languages-table td:last-child {
     min-width: 0;
+  }
+  .zx-code-tabs {
+    display: none;
+  }
+  .zx-code[hidden] {
+    display: block;
+  }
+  .zx-code-file {
+    position: static;
+    padding: 0.4rem 0.8rem 0;
   }
   .zx01 .zx-code pre {
     white-space: pre-wrap;

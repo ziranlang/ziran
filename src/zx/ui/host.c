@@ -72,6 +72,9 @@ static ZxValue ui_viewport(ZxRuntime *r) {
 
 void zx_ui_prepare(ZxRuntime *r) {
   r->viewport = ui_viewport;
+#ifndef __EMSCRIPTEN__
+  r->hold_motion = platform_hold;
+#endif
 }
 
 static ZxValue ui_monitor_bounds(ZxRuntime *r) {
@@ -298,7 +301,7 @@ void zx_ui_open(ZxRuntime *r) {
   if (!zx_ui.bundle) {
     zx_error("out of memory");
   }
-  r->viewport = ui_viewport;
+  zx_ui_prepare(r);
   r->monitor_bounds = ui_monitor_bounds;
   r->window_bounds = ui_window_bounds;
   r->bounds = ui_bounds;
@@ -392,6 +395,7 @@ int zx_ui_frame(double time) {
   if (!zx_ui.bundle) {
     return ZX_UI_UNCHANGED;
   }
+  zx_ui.frame_time = zx_ui.scene_time = time;
   if (zx_ui.page.active) {
     int result = zx_ui_page_frame(time);
     if (result >= 0) {
@@ -439,7 +443,7 @@ int zx_ui_frame(double time) {
     return zx_ui_present_scroll_frame();
   }
   if (changed == ZX_FRAME_PAINT) {
-    platform_redraw(&zx_ui.bundle->scene);
+    zx_ui_redraw();
     return ZX_UI_PIXELS;
   }
   /* Keep room for the next UI rebuild. Only collect early on a quiet frame,
@@ -471,6 +475,7 @@ void zx_ui_close(void) {
   ui_scroll_dispose(&zx_ui.scrolling);
   zx_frames_dispose(&zx_ui.frames);
   zx_ui_motion_dispose();
+  zx_ui_ahead_dispose();
   css_reset();
   for (size_t i = 0; i < site_count; i++) {
     free((char *)site_files[i].path);
@@ -485,6 +490,7 @@ void zx_ui_close(void) {
   free(zx_ui.bundle);
   zx_ui.bundle = NULL;
   zx_ui.runtime->viewport = NULL;
+  zx_ui.runtime->hold_motion = NULL;
   zx_ui.runtime->monitor_bounds = NULL;
   zx_ui.runtime->window_bounds = NULL;
   zx_ui.runtime->bounds = NULL;
@@ -568,7 +574,7 @@ int zx_ui_run(ZxRuntime *r) {
       zx_ui_resize(x, y);
     }
     if (event & PlatformExpose) {
-      platform_redraw(&zx_ui.bundle->scene);
+      zx_ui_redraw();
     }
     if (event & PlatformKey) {
       if (!batch_keys) {
@@ -581,6 +587,7 @@ int zx_ui_run(ZxRuntime *r) {
       zx_ui_scroll(y);
     }
     if (event & PlatformClick) {
+      zx_ui_press_time(platform_event_time());
       zx_ui_press(x, y, "mouse");
     }
     if (event & PlatformMiddlePress) {

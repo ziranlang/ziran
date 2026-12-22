@@ -104,6 +104,7 @@ struct GpuBuilder {
   uint64_t source;
   float pad;   /* extra quad around the next shape, outside its bounds */
   float sweep; /* a ring's angle clockwise from the top, or 0 for all of it */
+  int split;   /* the next command starts a new batch */
   int group_count;
   int groups[GPU_MAX_GROUPS];
   float alpha[GPU_MAX_GROUPS];
@@ -170,7 +171,10 @@ static GpuBatch *batch_with_clips(GpuBuilder *b, int kind, int texture,
                                   const GpuClip *clips, int clip_count) {
   GpuScene *s = b->scene;
   GpuBatch *p = s->batch_count ? &s->batches[s->batch_count - 1] : NULL;
-  if (kind == GPU_DRAW && p && p->kind == GPU_DRAW && p->clip_count == clip_count &&
+  int split = b->split;
+  b->split = 0;
+  if (!split && kind == GPU_DRAW && p && p->kind == GPU_DRAW &&
+      p->clip_count == clip_count &&
       (!clip_count || !memcmp(p->clips, clips, (size_t)clip_count * sizeof(GpuClip)))) {
     if (texture < 0 || p->texture == texture) {
       return p;
@@ -1213,8 +1217,11 @@ static int raster_draw(GpuBuilder *b, int kind, const AppRect *r,
                        const BoxShadow *shadow, float radius, uint32_t tint) {
   float scale = b->scene->capture.scale;
   int width, height;
-  if (kind == RasterBox && !raster_size(r, scale, &width, &height) &&
-      raster_dimensions(r, scale, &width, &height)) {
+  // A box larger than the view is drawn from the tiles that can be seen. A whole
+  // picture of it may be too large to keep, and would be drawn again every time.
+  if (kind == RasterBox && raster_dimensions(r, scale, &width, &height) &&
+      ((double)r->w * r->h > (double)b->scene->width * b->scene->height ||
+       !raster_size(r, scale, &width, &height))) {
     return box_tiles(b, r, scale, width, height);
   }
   GpuImage *image = raster(kind, r, shadow, scale, NULL);
@@ -1305,6 +1312,17 @@ static int group_begin(GpuBuilder *b, int opacity) {
   return 1;
 }
 
+/* The pixels a group covers, from the BOUNDS of what it holds. */
+static void group_area(const GpuScene *s, const float *bounds, float *out) {
+  out[0] = fmaxf(0, floorf(bounds[0]) - 1);
+  out[1] = fmaxf(0, floorf(bounds[1]) - 1);
+  out[2] = fminf(s->width, ceilf(bounds[2]) + 1);
+  out[3] = fminf(s->height, ceilf(bounds[3]) + 1);
+  if (!(out[2] > out[0] && out[3] > out[1])) {
+    memset(out, 0, 4 * sizeof *out);
+  }
+}
+
 static int group_end(GpuBuilder *b) {
   if (!b->group_count) {
     return fail(b, "unbalanced opacity end");
@@ -1312,23 +1330,17 @@ static int group_end(GpuBuilder *b) {
   GpuScene *s = b->scene;
   int top = --b->group_count;
   GpuBatch *begin = &s->batches[b->groups[top]];
-  const float *g = b->bounds[top];
-  float x0 = fmaxf(0, floorf(g[0]) - 1), y0 = fmaxf(0, floorf(g[1]) - 1);
-  float x1 = fminf(s->width, ceilf(g[2]) + 1), y1 = fminf(s->height, ceilf(g[3]) + 1);
-  if (!(x1 > x0 && y1 > y0)) {
-    x0 = y0 = x1 = y1 = 0;
-  }
-  begin->bounds[0] = x0;
-  begin->bounds[1] = y0;
-  begin->bounds[2] = x1;
-  begin->bounds[3] = y1;
+  group_area(s, b->bounds[top], begin->bounds);
+  float x0 = begin->bounds[0], y0 = begin->bounds[1], x1 = begin->bounds[2],
+        y1 = begin->bounds[3];
   GpuBatch *end =
       batch_with_clips(b, GPU_GROUP_END, -1, begin->clips, begin->clip_count);
   if (!end) {
     return 0;
   }
   s->batches[b->groups[top]].end = (int)(s->batch_count - 1);
-  if (x1 <= x0) {
+  /* An empty group may still move into view. */
+  if (x1 <= x0 && !s->motion_count) {
     return 1;
   }
   float a = b->alpha[top], c[4] = {a, a, a, a};
@@ -1451,6 +1463,8 @@ static void scene_free(GpuScene *s) {
   free(s->textures);
   free(s->placed);
   free(s->glyph_keys);
+  free(s->motions);
+  free(s->poses);
   free(s);
 }
 
@@ -1471,6 +1485,8 @@ void gpu_scene_destroy(GpuScene *s) {
   s->vertex_count = 0;
   s->batch_count = 0;
   s->texture_count = 0;
+  s->motion_count = 0;
+  s->pose_count = 0;
   memset(&s->capture, 0, sizeof s->capture);
   if (s->vertex_capacity > SCENE_POOL_VERTICES) {
     free(s->vertices);
@@ -1528,6 +1544,244 @@ size_t gpu_scene_vertex_count(const GpuScene *s) {
 
 size_t gpu_scene_batch_count(const GpuScene *s) {
   return s ? s->batch_count : 0;
+}
+
+/* Follow the group that OPEN begins, if the scene says where it goes. OUTER are its
+ * enclosing coordinates; NEXT is the command after OPEN. */
+static int motion_begin(GpuBuilder *b, const App *a, const AppPaint *open,
+                        const float *outer, const AppPaint *next) {
+  GpuScene *s = b->scene;
+  const AppMotion *motion = NULL;
+  for (int i = 0; a->ahead && i < a->ahead->count && !motion; i++) {
+    if (a->ahead->motion[i].index == open->index) {
+      motion = &a->ahead->motion[i];
+    }
+  }
+  if (!motion || !app_transform_determinant(open->transform) ||
+      !app_transform_determinant(outer)) {
+    return -1;
+  }
+  int fades = next->kind == PaintOpacityBegin;
+  for (int i = 1; i < motion->count && !fades; i++) {
+    if (motion->pose[i].opacity != motion->pose[0].opacity) {
+      return -1;
+    }
+  }
+  if (!grow((void **)&s->motions, &s->motion_capacity, s->motion_count + 1,
+            sizeof *s->motions) ||
+      !grow((void **)&s->poses, &s->pose_capacity, s->pose_count + motion->count,
+            sizeof *s->poses)) {
+    fail(b, "motion allocation failed");
+    return -1;
+  }
+  GpuMotion *m = &s->motions[s->motion_count];
+  *m = (GpuMotion){.first = (int)s->batch_count,
+                   .clips = b->state.clip_count,
+                   .fade = fades ? (int)s->batch_count : -1,
+                   .pose = (int)s->pose_count,
+                   .count = motion->count,
+                   .owners = motion->owners,
+                   .now = motion->pose[0]};
+  memcpy(m->outer, outer, sizeof m->outer);
+  /* The scene is the authority for where the view is now. */
+  memcpy(m->now.transform, open->transform, sizeof m->now.transform);
+  memcpy(s->poses + s->pose_count, motion->pose, motion->count * sizeof *s->poses);
+  s->poses[s->pose_count] = m->now;
+  s->pose_count += motion->count;
+  b->split = 1;
+  return (int)s->motion_count++;
+}
+
+double gpu_scene_time(const GpuScene *s) {
+  return s->time;
+}
+
+void gpu_hold_add(GpuHold *hold, int owner, double time) {
+  hold->owners |= UINT64_C(1) << owner;
+  hold->time[owner] = time;
+}
+
+/* TIME, or earlier when a value behind M was stopped before. */
+static double held(const GpuMotion *m, double time, const GpuHold *hold) {
+  uint64_t stopped = hold ? hold->owners & m->owners : 0;
+  for (int i = 0; stopped; i++, stopped >>= 1) {
+    if (stopped & 1) {
+      time = fmin(time, hold->time[i]);
+    }
+  }
+  return time;
+}
+
+double gpu_scene_moves_until(const GpuScene *s, const GpuHold *hold) {
+  double until = 0;
+  for (size_t i = 0; i < s->motion_count; i++) {
+    const GpuMotion *m = &s->motions[i];
+    until = fmax(until, held(m, s->poses[m->pose + m->count - 1].time, hold));
+  }
+  return until;
+}
+
+static void quad_bounds(GpuScene *s, int first) {
+  float *bounds = s->quads[first / 6].bounds;
+  bounds[0] = bounds[1] = INFINITY;
+  bounds[2] = bounds[3] = -INFINITY;
+  for (int i = first; i < first + 6; i++) {
+    for (int k = 0; k < 2; k++) {
+      bounds[k] = fminf(bounds[k], s->vertices[i].position[k]);
+      bounds[k + 2] = fmaxf(bounds[k + 2], s->vertices[i].position[k]);
+    }
+  }
+}
+
+/* OUT = A after B, with the precision a small scale needs. */
+static void compose(const double *a, const double *b, double *out) {
+  double m[6] = {a[0] * b[0] + a[2] * b[1],        a[1] * b[0] + a[3] * b[1],
+                 a[0] * b[2] + a[2] * b[3],        a[1] * b[2] + a[3] * b[3],
+                 a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]};
+  memcpy(out, m, sizeof m);
+}
+
+static int invert(const double *m, double *out) {
+  double d = m[0] * m[3] - m[1] * m[2];
+  if (!d) {
+    return 0;
+  }
+  double r[6] = {m[3] / d, -m[1] / d, -m[2] / d, m[0] / d, 0, 0};
+  r[4] = -(r[0] * m[4] + r[2] * m[5]);
+  r[5] = -(r[1] * m[4] + r[3] * m[5]);
+  memcpy(out, r, sizeof r);
+  return 1;
+}
+
+static int motion_apply(GpuScene *s, GpuMotion *m, const AppPose *to) {
+  double from[6], next[6], outer[6], back[6], step[6], undo[6];
+  for (int i = 0; i < 6; i++) {
+    from[i] = m->now.transform[i];
+    next[i] = to->transform[i];
+    outer[i] = m->outer[i];
+  }
+  if (!invert(outer, back) || !invert(from, from)) {
+    return 0;
+  }
+  compose(from, back, step);
+  compose(next, step, step);
+  compose(outer, step, step);
+  int flat = !invert(step, undo);
+  for (int i = m->first; i < m->end; i++) {
+    GpuBatch *g = &s->batches[i];
+    for (int k = m->clips; k < g->clip_count; k++) {
+      GpuClip *c = &g->clips[k];
+      double inverse[6];
+      for (int j = 0; j < 6; j++) {
+        inverse[j] = c->inverse[j];
+      }
+      if (flat) {
+        c->box[2] = c->box[3] = -1;
+        continue;
+      }
+      compose(inverse, undo, inverse);
+      for (int j = 0; j < 6; j++) {
+        c->inverse[j] = (float)inverse[j];
+      }
+    }
+    if (g->kind == GPU_GROUP_END) {
+      continue;
+    }
+    for (int v = g->first; v < g->first + g->count; v++) {
+      float *p = s->vertices[v].position;
+      double x = p[0], y = p[1];
+      p[0] = (float)(step[0] * x + step[2] * y + step[4]);
+      p[1] = (float)(step[1] * x + step[3] * y + step[5]);
+      if (v % 6 == 5) {
+        quad_bounds(s, v - 5);
+      }
+    }
+  }
+  /* Groups inside have moved along. */
+  for (GpuMotion *in = m + 1; in < s->motions + s->motion_count; in++) {
+    if (in->first < m->end) {
+      double matrix[6];
+      for (int i = 0; i < 6; i++) {
+        matrix[i] = in->outer[i];
+      }
+      compose(step, matrix, matrix);
+      for (int i = 0; i < 6; i++) {
+        in->outer[i] = (float)matrix[i];
+      }
+    }
+  }
+  if (m->fade >= 0) {
+    const GpuBatch *end = &s->batches[s->batches[m->fade].end];
+    for (int v = end->first; v < end->first + end->count; v++) {
+      for (int k = 0; k < 4; k++) {
+        s->vertices[v].color[k] = to->opacity;
+      }
+    }
+  }
+  m->now = *to;
+  return 1;
+}
+
+/* Opacity groups cover what they hold, wherever that is now. */
+static void regroup(GpuScene *s) {
+  float bounds[GPU_MAX_GROUPS + 1][4];
+  int open[GPU_MAX_GROUPS + 1], depth = 0;
+  for (size_t i = 0; i < s->batch_count; i++) {
+    GpuBatch *g = &s->batches[i];
+    if (g->kind == GPU_GROUP_BEGIN) {
+      open[++depth] = (int)i;
+      bounds[depth][0] = bounds[depth][1] = INFINITY;
+      bounds[depth][2] = bounds[depth][3] = -INFINITY;
+      continue;
+    }
+    if (g->kind == GPU_GROUP_END) {
+      float *area = s->batches[open[depth]].bounds;
+      group_area(s, bounds[depth--], area);
+      for (int v = 0; v < g->count; v++) {
+        /* The corners in the order of emit. */
+        GpuVertex *x = &s->vertices[g->first + v];
+        static const int corners[6] = {0, 1, 2, 2, 1, 3};
+        x->position[0] = x->local[0] = area[corners[v] & 1 ? 2 : 0];
+        x->position[1] = x->local[1] = area[corners[v] & 2 ? 3 : 1];
+        x->uv[0] = x->position[0] / s->width;
+        x->uv[1] = 1 - x->position[1] / s->height;
+        x->box[0] = area[0];
+        x->box[1] = area[1];
+        x->box[2] = area[2] - area[0];
+        x->box[3] = area[3] - area[1];
+      }
+      if (g->count) {
+        quad_bounds(s, g->first);
+      }
+    }
+    for (int v = g->first; depth && v < g->first + g->count; v += 6) {
+      const float *q = s->quads[v / 6].bounds;
+      for (int k = 0; k < 2; k++) {
+        bounds[depth][k] = fminf(bounds[depth][k], q[k]);
+        bounds[depth][k + 2] = fmaxf(bounds[depth][k + 2], q[k + 2]);
+      }
+    }
+  }
+}
+
+int gpu_scene_move(GpuScene *s, double time, const GpuHold *hold) {
+  int moved = 0;
+  /* Inner groups come later and move within the place their outer one still has. */
+  for (size_t i = s->motion_count; i-- > 0;) {
+    GpuMotion *m = &s->motions[i];
+    AppPose to = app_motion_at(s->poses + m->pose, m->count, held(m, time, hold));
+    if (to.opacity != m->now.opacity ||
+        memcmp(to.transform, m->now.transform, sizeof to.transform)) {
+      moved |= motion_apply(s, m, &to);
+    }
+  }
+  if (!moved) {
+    return 0;
+  }
+  regroup(s);
+  finish(s);
+  s->id = __atomic_add_fetch(&scene_ids, 1, __ATOMIC_RELAXED);
+  return 1;
 }
 
 static int paint(GpuBuilder *b, const App *a, const AppPaint *p) {
@@ -1617,6 +1871,7 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
   s->id = __atomic_add_fetch(&scene_ids, 1, __ATOMIC_RELAXED);
   s->width = a->w;
   s->height = a->h;
+  s->time = a->ahead ? a->ahead->time : 0;
   rgb(a->bg, s->background);
   if (capture) {
     s->capture = *capture;
@@ -1648,8 +1903,10 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
   b.pad = 0;
   b.sweep = 0;
   b.source = 0;
+  b.split = 0;
   b.group_count = 0;
   State stack[GPU_MAX_GROUPS];
+  int motion[GPU_MAX_GROUPS];
   int depth = 0;
   for (int i = 0; i <= a->npaint && !b.failed; i++) {
     if (a->editor.visible && i == a->editor.paint_after &&
@@ -1667,6 +1924,10 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
         break;
       }
       state_copy(&b.state, &stack[--depth]);
+      if (motion[depth] >= 0) {
+        s->motions[motion[depth]].end = (int)s->batch_count;
+        b.split = 1;
+      }
       continue;
     }
     if (p->kind == PaintOpacityEnd) {
@@ -1692,6 +1953,7 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
       if (saved_clips) {
         memcpy(frame->clips, b.state.clips, (size_t)saved_clips * sizeof(GpuClip));
       }
+      motion[depth - 1] = motion_begin(&b, a, p, frame->matrix, p + 1);
       app_transform_multiply(frame->matrix, p->transform, b.state.matrix);
       continue;
     }

@@ -19,6 +19,7 @@
 #include <sys/epoll.h>
 #include <unistd.h>
 #include "../../zx/ui.h"
+#include "../../zx/image.h"
 #include "../../accessibility.h"
 #include "../../platform.h"
 #include "../../ui/text_input.h"
@@ -169,6 +170,16 @@ void zx_host_prepare(ZxRuntime *);
 void zx_native_bind(ZxRuntime *);
 
 #if !defined(ZIRAN_ANDROID_RUNNER) || defined(ZIRAN_ANDROID_APP_RUNNER)
+/* A resident image reads the asset in place until the runtime closes. */
+static AAsset *packaged_image;
+
+static void release_packaged_image(const unsigned char *bytes, size_t size) {
+  (void)bytes;
+  (void)size;
+  AAsset_close(packaged_image);
+  packaged_image = NULL;
+}
+
 static void load_packaged_image(ZxRuntime *runtime, AAssetManager *manager) {
   AAsset *asset = AAssetManager_open(manager, "app.zx", AASSET_MODE_BUFFER);
   if (!asset) {
@@ -185,12 +196,14 @@ static void load_packaged_image(ZxRuntime *runtime, AAssetManager *manager) {
     zx_error("cannot access ZX asset buffer");
   }
   STARTUP_MARK("asset_buffer");
-  /* Keep the asset alive throughout the full checked decode. The resident
-   * loader defers cold-body validation, so it cannot replace this load.
-   * Eager loading owns its decoded data and resources after returning. */
-  zx_load(runtime, bytes, (size_t)length);
+  /* The header is checked here and each function body before its first call.
+   * An application starts without decoding the functions it does not use. */
+  packaged_image = asset;
+  runtime->program.mapped = bytes;
+  runtime->program.mapped_size = (size_t)length;
+  runtime->program.release_image = release_packaged_image;
+  zx_load_resident(runtime, bytes, (size_t)length, NULL);
   STARTUP_MARK("image_validate_decode");
-  AAsset_close(asset);
 #ifndef ZIRAN_ANDROID_RUNNER
   zx_native_bind(runtime);
   STARTUP_MARK("native_bind");
@@ -370,6 +383,10 @@ void platform_redraw(const App *app) {
   if (!dispatching_frame) {
     (*jni)->CallVoidMethod(jni, activity, invalidate);
   }
+}
+
+double platform_hold(int owner) {
+  return android_gpu_hold(owner);
 }
 
 void platform_close(void) {
@@ -593,6 +610,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_runtimeInitialize(
   zx_data_prepare(&machine);
 #if !defined(ZIRAN_ANDROID_RUNNER) || defined(ZIRAN_ANDROID_APP_RUNNER)
   STARTUP_MARK("host_prepare");
+  /* The program may ask about the window while it starts. */
+  zx_ui_prepare(&machine);
   zx_initialize(&machine);
   STARTUP_MARK("initialize");
 #endif
@@ -1037,6 +1056,24 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimePointer(
     zx_ui_pointer_leave();
   }
   return JNI_FALSE;
+}
+
+/* The next press belongs to what was visible at TIME, in frame milliseconds. */
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimePressTime(JNIEnv *env,
+                                                                      jobject self,
+                                                                      jdouble time) {
+  assert_runtime_owner();
+  (void)env;
+  (void)self;
+  zx_ui_press_time(time);
+}
+
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeFrameInterval(
+    JNIEnv *env, jobject self, jdouble milliseconds) {
+  assert_runtime_owner();
+  (void)env;
+  (void)self;
+  android_gpu_interval(milliseconds);
 }
 
 JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_runtimeFrame(JNIEnv *env,
@@ -2028,7 +2065,8 @@ static void prepare_pages(JNIEnv *env, int restore_only) {
 static int prune_images(JNIEnv *env) {
   // Unmount off-strip pages on every move. Only packaged page images can
   // enter the Android cache, whether switching tabs or leaving the pager.
-  int departing[MAX_IMAGE], count = 0;
+  static int departing[MAX_IMAGE];
+  int count = 0;
   for (int slot = 0; slot < page_image_count;) {
     int id = page_images[slot];
     int i = 0;
@@ -3396,12 +3434,15 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_runtimeNode(JNIEnv 
   if (!node) {
     return NULL;
   }
-  char bounds[96], parent[24], children[BUNDLE_MAX_KIDS * 12 + 1], flags[24];
-  size_t at = 0;
-  children[0] = 0;
+  char bounds[96], parent[24], flags[24];
+  size_t at = 0, room = (size_t)node->nkids * 12 + 1;
+  char *children = calloc(room, 1);
+  if (!children) {
+    return NULL;
+  }
   for (int i = 0; i < node->nkids; i++) {
-    at += (size_t)snprintf(children + at, sizeof children - at, "%s%d", i ? "," : "",
-                           node->kids[i]);
+    at +=
+        (size_t)snprintf(children + at, room - at, "%s%d", i ? "," : "", node->kids[i]);
   }
   snprintf(bounds, sizeof bounds, "%d,%d,%d,%d", node->x, node->y, node->w, node->h);
   snprintf(parent, sizeof parent, "%d", node->parent);
@@ -3423,6 +3464,7 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_runtimeNode(JNIEnv 
     (*env)->SetObjectArrayElement(env, result, i, value);
     (*env)->DeleteLocalRef(env, value);
   }
+  free(children);
   return result;
 }
 

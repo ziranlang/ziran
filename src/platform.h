@@ -42,12 +42,20 @@ int platform_window_visible(int visible);
 void platform_poll_with(int descriptor);
 /* True only when the next queued event is a key press. Never waits. */
 int platform_key_pending(void);
+/* When the last polled event arrived, on the frame clock. */
+double platform_event_time(void);
 #endif
 /* Adds (ON 1) or removes a descriptor whose readability wakes the UI loop
    with PlatformWake; returns 0, or -1 when it cannot be watched. */
 int platform_wake(int descriptor, int on);
 int platform_apply(const App *a);
 void platform_redraw(const App *a);
+#ifndef __EMSCRIPTEN__
+/* The window moves the views of App.ahead on when the next scene is late. Stop those
+ * with OWNER, a bit of AppMotion.owners, until that scene comes, and return the moment
+ * they show. */
+double platform_hold(int owner);
+#endif
 int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *text,
                   int textcap);
 void platform_close(void);

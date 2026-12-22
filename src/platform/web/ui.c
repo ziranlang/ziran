@@ -179,6 +179,10 @@ int platform_key_pending(void) {
   return 0;
 }
 
+double platform_event_time(void) {
+  return 0;
+}
+
 int platform_wake(int descriptor, int on) {
   (void)descriptor;
   (void)on;

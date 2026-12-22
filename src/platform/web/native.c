@@ -1013,17 +1013,28 @@ static ZxValue timer_document(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return timer_state().heap->items[TIMERS_DOCUMENT];
 }
 
+static ZxValue timer_now(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)r;
+  (void)fn;
+  (void)args;
+  (void)count;
+  return zx_number(emscripten_get_now());
+}
+
 static void install_timers(ZxRuntime *r) {
   ZxValue repeat[] = {zx_boolean(0), zx_boolean(1)};
-  ZxValue names[] = {zx_utf8(r, "setTimeout"), zx_utf8(r, "setInterval"),
-                     zx_utf8(r, "clearTimeout"), zx_utf8(r, "clearInterval"),
-                     zx_utf8(r, "queueMicrotask")};
+  ZxValue names[] = {zx_utf8(r, "setTimeout"),     zx_utf8(r, "setInterval"),
+                     zx_utf8(r, "clearTimeout"),   zx_utf8(r, "clearInterval"),
+                     zx_utf8(r, "queueMicrotask"), zx_utf8(r, "performance")};
+  ZxValue now_name = zx_utf8(r, "now");
+  ZxValue now = zx_native_closure(r, timer_now, NULL, 0);
   ZxValue functions[] = {zx_native_closure(r, set_timer, &repeat[0], 1),
                          zx_native_closure(r, set_timer, &repeat[1], 1),
                          zx_native_closure(r, clear_timer, NULL, 0),
                          zx_native_closure(r, clear_timer, NULL, 0),
-                         zx_native_closure(r, queue_microtask, NULL, 0)};
-  ZxValue window = zx_object(r, names, functions, 5);
+                         zx_native_closure(r, queue_microtask, NULL, 0),
+                         zx_object(r, &now_name, &now, 1)};
+  ZxValue window = zx_object(r, names, functions, 6);
   ZxValue document_keys[] = {zx_utf8(r, "querySelector"), zx_utf8(r, "getElementById"),
                              zx_utf8(r, "defaultView")};
   ZxValue document_values[] = {zx_native_closure(r, doc_query_selector, NULL, 0),

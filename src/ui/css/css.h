@@ -64,6 +64,8 @@ int css_media_feature(const char *name, const char *value);
 void css_viewport(int width, int height);
 void css_compute(const CssNode *node, Style *style);
 void css_cache_tree(int active);
+/* Reads one transform list into STYLE. Fails without changing it. */
+int css_transform_read(Style *style, const char *text);
 unsigned css_ancestor_states(void);
 unsigned long css_revision(void);
 /* Styles answered from the cache since the process started. */

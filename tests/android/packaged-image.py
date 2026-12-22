@@ -26,9 +26,10 @@ def main():
                         help='App execution mode; AOT explicitly checks LLVM bindings')
     args = parser.parse_args()
     host = (ROOT / 'src/platform/android/zx_host.c').read_text()
-    helper = re.search(r'static void load_packaged_image\(.*?\n}', host, re.S).group()
+    helper = re.search(r'static AAsset \*packaged_image;.*?static void load_packaged_image\(.*?\n}',
+                       host, re.S).group()
     assert 'AAsset_read' not in helper and 'malloc(' not in helper
-    assert 'zx_load_resident' not in helper and 'trusted' not in helper
+    assert 'trusted' not in helper
     with tempfile.TemporaryDirectory(prefix='ziran-packaged-image-') as scratch:
         work = Path(scratch)
         (work / 'packaged-image-helper.h').write_text(helper)
@@ -53,7 +54,7 @@ def main():
             assert 'ZX asset' in result.stderr or 'app.zx asset' in result.stderr
         data = image.read_bytes()
         # Append a MIME text and blob without changing existing table indices.
-        # The eager loader must copy this resource before the asset is unmapped.
+        # Its payload must stay readable until the runtime closes the asset.
         resources = int(run(consumer, image, 'layout').stdout)
         texts = struct.unpack_from('<I', data, 16)[0]
         at = 20
@@ -84,9 +85,9 @@ def main():
         bad[header] = 255
         broken = work / 'cold-invalid.zx'
         broken.write_bytes(bad)
-        # Demonstrate why the resident path cannot replace full validation:
-        # the same invalid cold body is accepted until its first invocation.
-        run(consumer, broken, 'resident-check')
+        # A body is checked before its first call: the image loads, and calling
+        # the damaged function stops with the error.
+        run(consumer, broken, 'load')
         result = run(consumer, broken, 'valid', success=False)
         assert 'ZX01' in result.stderr
         for name, offset, value in (('magic', 0, 0), ('revision', 4, 99),
@@ -94,8 +95,8 @@ def main():
             broken.write_bytes(data[:offset] + struct.pack('<I', value) + data[offset + 4:])
             result = run(consumer, broken, 'valid', success=False)
             assert 'ZX01' in result.stderr
-        print('PASS packaged failures: missing/short/oversize/null buffer, malformed headers and cold body')
-        print('PASS resource payload and MIME survive asset close')
+        print('PASS packaged failures: missing/short/oversize/null buffer, malformed headers; cold body at its first call')
+        print('PASS resource payload and MIME stay readable until the runtime closes the asset')
         if args.ndk:
             tools = args.ndk / 'toolchains/llvm/prebuilt/linux-x86_64/bin'
             for target in ('aarch64-linux-android21', 'armv7a-linux-androideabi21'):

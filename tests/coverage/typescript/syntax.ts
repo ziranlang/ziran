@@ -206,6 +206,25 @@ while (n < 1) {
     "5",
     "class Base { value() { return 4; } } class Child extends Base { value() { return super.value() + 1; } }"
   );
+  run(
+    "TryStatementFinallyTransfers",
+    `print(replaced(), rethrown());
+let seen = "";
+outer: for (let i = 0; i < 3; i++) {
+  for (;;) {
+    try { seen += i; if (i === 1) throw Error("lost"); break; }
+    finally { seen += "f"; if (i < 2) continue outer; break outer; }
+  }
+}
+print(seen);`,
+    "2 caught inner\n0f1f2f",
+    `function replaced(): number { try { return 1; } finally { return 2; } }
+function rethrown(): string {
+  try { try { throw Error("inner"); } finally { replaced(); } }
+  catch (error) { return "caught " + (error as Error).message; }
+}`,
+    "TryStatement"
+  );
   const effects =
     "function flag(): boolean { return true; } function text(): string | null { return 'abc'; }";
   run(

@@ -1,12 +1,14 @@
 #include "platform/gpu/renderer.h"
 #include "platform/gpu/three_snapshot.h"
 #include "platform/gpu/internal.h"
+#include "platform/gpu/pace.h"
 #include "ui/css/border_types.h"
 #include "ui/css/gradient.h"
 #include "ui/radial_gauge.h"
 #include <EGL/egl.h>
 #include <GLES3/gl3.h>
 #include <assert.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -720,7 +722,9 @@ static void large_css_test(GpuRenderer *renderer) {
   } cases[] = {{96, 18762, 10, -18400, 1},
                {96, 18762, 10, -18700, 1.25f},
                {18762, 96, -18700, 10, 2},
-               {5000, 5000, -4900, -4900, 1}};
+               {5000, 5000, -4900, -4900, 1},
+               // Small enough for one picture, but larger than the view.
+               {900, 3000, -800, -2900, 1}};
 
   char error[128];
   GpuScene *original = gpu_scene_capture(a, NULL, error, sizeof error);
@@ -904,6 +908,172 @@ static void failure_test(void) {
   free(a);
 }
 
+/* Two moving views, one inside the other, over and under things at rest. SPIN turns,
+ * grows and fades the outer one; the inner one slides behind a clip. */
+static void place(double time, AppPose *outer, AppPose *inner) {
+  float a = (float)time * .004f, k = .6f + (float)time * .003f;
+  *outer = (AppPose){.time = time, .opacity = .9f - (float)time * .004f};
+  float turn[6] = {k * cosf(a), k * sinf(a), -k * sinf(a), k * cosf(a), 60, 58};
+  memcpy(outer->transform, turn, sizeof turn);
+  *inner = (AppPose){.time = time, .opacity = 1};
+  float slide[6] = {1, 0, 0, 1, -40 + (float)time * .5f, 0};
+  memcpy(inner->transform, slide, sizeof slide);
+}
+
+enum { MOVE_STEPS = 100 };
+
+static App *moving_app(double time, AppAhead *ahead, AppMotion *motions,
+                       AppPose poses[2][MOVE_STEPS + 1]) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 128;
+  a->bg = 0x102030;
+  AppPose outer, inner;
+  place(time, &outer, &inner);
+  rect(a, 0, 40, 128, 12, 0, 0x808000);
+  AppPaint *p = &a->paint[a->npaint++];
+  *p = (AppPaint){.kind = PaintTransformBegin, .index = 5};
+  memcpy(p->transform, outer.transform, sizeof p->transform);
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintOpacityBegin,
+                                     .index = (int)(outer.opacity * 65535 + .5f)};
+  rect(a, -30, -30, 60, 60, 12, 0xff0000);
+  p = &a->paint[a->npaint++];
+  *p = (AppPaint){.kind = PaintTransformBegin,
+                  .index = 9,
+                  .clipped = 1,
+                  .clip = {-24, -24, 48, 48}};
+  memcpy(p->transform, inner.transform, sizeof p->transform);
+  rect(a, -20, -20, 40, 40, 20, 0x00ff00);
+  a->paint[a->npaint - 1].clipped = 1;
+  a->paint[a->npaint - 1].clip = (AppClip){-20, -20, 40, 30};
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintTransformEnd, .index = 1};
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintOpacityEnd};
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintTransformEnd, .index = 1};
+  rect(a, 60, 0, 6, 128, 0, 0x0000ff);
+  for (int i = 0; i <= MOVE_STEPS; i++) {
+    place(time + i, &poses[0][i], &poses[1][i]);
+  }
+  motions[0] = (AppMotion){
+      .index = 9, .count = MOVE_STEPS + 1, .pose = poses[1], .owners = 1 << 3};
+  motions[1] = (AppMotion){
+      .index = 5, .count = MOVE_STEPS + 1, .pose = poses[0], .owners = 1 << 4};
+  *ahead = (AppAhead){.time = time, .count = 2, .motion = motions};
+  a->ahead = ahead;
+  return a;
+}
+
+static GpuScene *moving_scene(double time) {
+  static AppPose poses[2][MOVE_STEPS + 1];
+  static AppMotion motions[2];
+  static AppAhead ahead;
+  char error[256] = "";
+  App *a = moving_app(time, &ahead, motions, poses);
+  GpuScene *s = gpu_scene_capture(a, NULL, error, sizeof error);
+  free(a);
+  /* The scene keeps its own copy. */
+  memset(poses, 0, sizeof poses);
+  memset(motions, 0, sizeof motions);
+  memset(&ahead, 0, sizeof ahead);
+  assert(s && !*error);
+  return s;
+}
+
+static unsigned char *drawn(GpuRenderer *renderer, GpuScene *s) {
+  unsigned char *pixels = malloc(128 * 128 * 4);
+  assert(pixels && gpu_renderer_draw(renderer, s, 0, 1) == 1);
+  glReadPixels(0, 0, 128, 128, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+  return pixels;
+}
+
+static int differences(const unsigned char *a, const unsigned char *b) {
+  int count = 0;
+  for (int i = 0; i < 128 * 128 * 4; i++) {
+    count += abs(a[i] - b[i]) > 4;
+  }
+  return count;
+}
+
+/* A scene moved on to a time shows what a scene of that time shows. */
+static void move_test(GpuRenderer *renderer) {
+  gpu_renderer_viewport(renderer, 128, 128);
+  gpu_renderer_forget(renderer);
+  GpuScene *s = moving_scene(10);
+  assert(gpu_scene_time(s) == 10 && gpu_scene_moves_until(s, NULL) == 110);
+  unsigned char *start = drawn(renderer, s);
+  assert(!gpu_scene_move(s, 10, NULL) && !gpu_scene_move(s, 5, NULL));
+  double times[] = {11, 26.5, 27, 60, 93, 110, 400};
+  for (size_t i = 0; i < sizeof times / sizeof *times; i++) {
+    assert(gpu_scene_move(s, times[i], NULL) == (times[i] != 400));
+    GpuScene *fresh = moving_scene(fmin(times[i], 110));
+    unsigned char *moved = drawn(renderer, s), *want = drawn(renderer, fresh);
+    int wrong = differences(moved, want), far = differences(start, want);
+    if (wrong > 24 || (times[i] > 20 && far < 1000)) {
+      fprintf(stderr, "moved to %g: %d values differ, %d from the start\n", times[i],
+              wrong, far);
+      abort();
+    }
+    free(moved);
+    free(want);
+    gpu_scene_destroy(fresh);
+  }
+  free(start);
+  gpu_scene_destroy(s);
+  /* Partial redraw after a move leaves nothing behind. */
+  s = moving_scene(10);
+  free(drawn(renderer, s));
+  age = 1;
+  assert(gpu_scene_move(s, 70, NULL) && gpu_renderer_draw(renderer, s, 0, 0) == 1);
+  unsigned char *partial = malloc(128 * 128 * 4);
+  glReadPixels(0, 0, 128, 128, GL_RGBA, GL_UNSIGNED_BYTE, partial);
+  unsigned char *full = drawn(renderer, s);
+  assert(!differences(partial, full));
+  age = 0;
+  free(partial);
+  free(full);
+  gpu_scene_destroy(s);
+}
+
+/* One picture for each display frame, never backwards, and quiet at the end. */
+static void pace_test(void) {
+  GpuPace p = {.interval = 16};
+  GpuScene *s = moving_scene(100);
+  assert(gpu_pace_scene(&p, s) && gpu_pace_next(&p, s, NULL) == 124);
+  /* Late: the views move on to the display frame. */
+  assert(gpu_pace_due(&p, s, 124, NULL) && p.shown == 116);
+  /* A wakeup that comes late itself skips the frames it missed. */
+  assert(gpu_pace_due(&p, s, 160, NULL) && p.shown == 148);
+  /* The late scene waits and is not shown behind what was visible. */
+  GpuScene *late = moving_scene(116);
+  assert(!gpu_pace_scene(&p, late) && gpu_pace_next(&p, late, NULL) == 172);
+  assert(gpu_pace_due(&p, late, 172, NULL) && p.shown == 164);
+  /* A scene in time is shown at once. */
+  GpuScene *next = moving_scene(180);
+  assert(gpu_pace_scene(&p, next));
+  /* Another value goes on when one is stopped. */
+  GpuHold one = {0}, both = {0};
+  gpu_hold_add(&one, 3, 186);
+  gpu_hold_add(&both, 3, 186);
+  gpu_hold_add(&both, 4, 186);
+  assert(gpu_scene_moves_until(next, &one) == 280);
+  assert(gpu_scene_moves_until(next, &both) == 186);
+  /* A stopped view rests at the time it was stopped, and nothing wakes for it. */
+  assert(gpu_pace_due(&p, next, 204, &both));
+  assert(!gpu_scene_move(next, 186, NULL) && !gpu_pace_next(&p, next, &both));
+  assert(!gpu_pace_due(&p, next, 230, &both));
+  /* The last places are reached, then it is quiet. */
+  gpu_scene_destroy(next);
+  next = moving_scene(300);
+  assert(gpu_pace_scene(&p, next));
+  int wakes = 0;
+  for (double due; (due = gpu_pace_next(&p, next, NULL)); wakes++) {
+    gpu_pace_due(&p, next, due, NULL);
+  }
+  assert(wakes == 7 && !gpu_scene_move(next, 1000, NULL));
+  gpu_scene_destroy(s);
+  gpu_scene_destroy(late);
+  gpu_scene_destroy(next);
+}
+
 int main(void) {
   snapshot_test();
   failure_test();
@@ -1028,6 +1198,8 @@ int main(void) {
   gauge_test(renderer);
   button_test(renderer);
   glyph_image_test(renderer);
+  move_test(renderer);
+  pace_test();
   gpu_renderer_destroy(renderer);
   damage_test();
   eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
@@ -1039,6 +1211,7 @@ int main(void) {
        "redraw, glyph "
        "pages, Three, "
        "density, "
-       "shared images and idle submission");
+       "shared images, idle submission "
+       "and views that move on");
   return 0;
 }

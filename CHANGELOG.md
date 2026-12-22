@@ -9,7 +9,7 @@ Short notes only. Older entries are in the git history.
 - Packages share the files they hold of each other: one identity and one state per file in every image.
 - A type table made by a newer version is refused with an error that says so.
 - C programs: `zxv_types` is gone; public types are now part of the image.
-- Known issues, with fixes following in 0.12.1: [docs/known-issues.md](docs/known-issues.md).
+- Known issues: [docs/known-issues.md](docs/known-issues.md).
 - Draw Android pages at their new size when the keyboard opens or closes on Android 15.
 - Programs without a window now wait for timers, and a failed async main ends with an error status.
 - The return value of a C program's `main` is its exit status.
@@ -17,6 +17,24 @@ Short notes only. Older entries are in the git history.
 - `WeakMap` no longer gets slower with many short-lived keys.
 - `except Exception` in Python catches errors thrown by packages.
 - Pass Python floats as plain numbers to every function, method and callback of a package.
+- Open windows from Python and Java programs with a `zx_view` function.
+- Functions that run repeatedly are interpreted faster, and C images with simple `printf` calls are much smaller.
+- React Native animations with `useNativeDriver` keep moving while the program is busy, on Linux, Windows and Android.
+- Frame callbacks can return `transform` and `opacity` to move or fade an element without layout.
+- Stack positioned siblings in tree and `z-index` order, for painting and for pointer input.
+- Size items of a flex column to their contents unless they stretch, and honor `align-self: flex-start`.
+- Show a focus ring after a dialog opens or closes only if the focus before it had one.
+- Add `performance.now()` to compiled apps and Android; it was undefined there.
+- Type faster in long desktop texts.
+- A minimized Linux window keeps running but draws nothing until it is shown again.
+- Paint an unchanged desktop button or field once instead of for every picture on Linux.
+- Let a window sleep until a stored document changes, and wake it once per change on Linux.
+- Android apps check a function before its first call instead of all functions at the start, and use less memory.
+- Android apps start their program while the window is prepared, and show the first picture sooner.
+- Android paints each button once, which speeds up every page and fixes half-transparent buttons.
+- Android draws round breathing clocks on the graphics chip and answers touches without waiting for autofill.
+- Show lists and texts of any practical length; more than 512 children or buttons no longer ends the app.
+- Draw only the visible part of tall borders, so typing in a long text takes a third of the time.
 - Keep the style cache when a stylesheet uses :has(), so pages with it are restyled much less.
 - Smooth GPU-drawn rounded edges over one pixel.
 - Draw flat gauges and evenly rounded boxes on the GPU instead of making a bitmap for each size.
@@ -29,7 +47,6 @@ Short notes only. Older entries are in the git history.
 - Read a linked package's Android service through relative and symlinked links.
 - Name the missing resource when an Android image is drawn before it is registered.
 - Give windowless programs their scalar data store in `ziran run` and `ziran package`.
-  `readData` and `writeData` stopped with `data host is unavailable` there.
 
 - Lua coroutines work in web builds again.
 - Modules in other languages receive Lua strings as text, and bytes that are not text stay unchanged.

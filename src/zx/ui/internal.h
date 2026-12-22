@@ -25,6 +25,13 @@ typedef struct {
   double started, duration;
 } PageGesture;
 
+/* A frame callback can move an element without styling it again. Its values stay
+ * in force until the element is built anew. */
+typedef struct {
+  unsigned char moved, faded, transform_set;
+  float transform[6], percent[4], opacity;
+} FrameStyle;
+
 typedef struct {
   Bundle *bundle;
   ZxRuntime *runtime;
@@ -40,6 +47,8 @@ typedef struct {
   int selecting, editor_scroll, editor_scroll_y, editor_upstream, editor_preferred_x;
   int selection_valid, selection_anchor, selection_caret;
   double editor_refresh_at;
+  size_t editor_lines;  /* Lines in the last painted editor. */
+  int editor_text_only; /* The last input handler only stored the new text. */
   /* A handler fired outside the input path left state dirty; the next frame
    * must rebuild before the host may go idle. */
   int refresh_pending;
@@ -66,6 +75,9 @@ typedef struct {
 
   int scroll_y, scroll_max, viewport_w, viewport_h, reveal_focus;
   char *document_id;
+
+  /* The latest frame, and the moment the finished scene shows. */
+  double frame_time, scene_time;
 } ZxUiState;
 
 /* The size of a window that states none. */
@@ -132,6 +144,23 @@ int zx_ui_present_scroll_frame(void);
 void zx_ui_tree_refresh(void);
 int zx_ui_scene3d_frame(int index, ZxValue result);
 int zx_ui_bindings_frame(int index, ZxValue result);
+/* Moves or fades one element in the finished scene, without layout if possible. */
+int zx_ui_transform_frame(int index, ZxValue result);
+/* Read a transform and an opacity. Returns 0 without either. */
+int zx_ui_frame_style(ZxValue source, FrameStyle *out);
+
+/* Where moving elements will be next. SOURCE gives all places in "ahead" or adds
+ * later ones in "aheadMore"; "aheadOwners" has a bit for each value that drives it,
+ * which platform_hold can stop. Without places the element has none. Returns whether
+ * it had or has any. */
+int zx_ui_ahead_read(int index, ZxValue source);
+void zx_ui_ahead_rebuild(void);
+void zx_ui_ahead_keep(int previous, int index);
+void zx_ui_ahead_publish(App *scene);
+void zx_ui_ahead_touch(double time);
+void zx_ui_ahead_dispose(void);
+/* Hand the finished scene to the window. */
+void zx_ui_redraw(void);
 /* Host element handles: refs, lookups, view transitions and image errors.
  * Refs detach at the start of the build that drops them, so a replacement
  * cleans up before the next attach runs. */
@@ -164,7 +193,7 @@ void zx_ui_input_focus(int index);
 void zx_ui_input_focus_at(int index, int caret);
 void zx_ui_input_selection(Node *node);
 void zx_ui_input_insert(const char *typed);
-void zx_ui_input_key(unsigned long key, const char *typed);
+int zx_ui_input_key(unsigned long key, const char *typed);
 void zx_ui_input_position(const AppButton *button, int x, int y, int extend,
                           int clicks);
 void zx_ui_input_paint(void);

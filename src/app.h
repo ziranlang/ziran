@@ -7,9 +7,9 @@
 #include "bundle_format.h"
 
 #define MAX_TEXT BUNDLE_MAX_NODE
-#define MAX_BUTTON 512
+#define MAX_BUTTON BUNDLE_MAX_NODE
 #define MAX_RECT (2 * BUNDLE_MAX_NODE)
-#define MAX_IMAGE 512
+#define MAX_IMAGE BUNDLE_MAX_NODE
 #define MAX_PAINT_ITEMS (MAX_TEXT + MAX_BUTTON + MAX_RECT + MAX_IMAGE)
 #define MAX_PAINT (MAX_PAINT_ITEMS + 4 * BUNDLE_MAX_NODE)
 
@@ -93,7 +93,8 @@ static inline int app_shape_contains(const AppShape *shape, float px, float py) 
  * element; the opening command's TRANSFORM maps them into the enclosing
  * coordinates, x' = a x + c y + e and y' = b x + d y + f, where its own clip
  * and shape apply. Layout reserves the opening before it knows the final
- * matrix and leaves it unused, with index zero, for an exact pixel move. */
+ * matrix and leaves it unused, with index zero, for an exact pixel move. A used
+ * opening holds the one-based number of its element. */
 typedef struct {
   int kind, index, clipped;
   AppClip clip;
@@ -317,6 +318,48 @@ typedef struct {
   int first, end, dy;
 } AppScrollPaint;
 
+/* A view that keeps moving after its scene was made. */
+typedef struct {
+  double time; /* milliseconds of the frame clock */
+  float transform[6], opacity;
+} AppPose;
+
+typedef struct {
+  int index; /* the number of its transform group */
+  int count;
+  const AppPose *pose; /* rising times, first the place it has in the scene */
+  uint64_t owners;     /* a bit for each value that drives it */
+} AppMotion;
+
+/* Values share the bits when there are more. */
+enum { APP_MOTION_OWNERS = 48 };
+
+typedef struct {
+  double time; /* the moment the scene shows */
+  int count;
+  const AppMotion *motion;
+} AppAhead;
+
+/* The place at TIME. Before the first pose and after the last it rests there. */
+static inline AppPose app_motion_at(const AppPose *pose, int count, double time) {
+  int at = 0;
+  while (at + 1 < count && pose[at + 1].time <= time) {
+    at++;
+  }
+  AppPose out = pose[at];
+  if (at + 1 < count && time > out.time) {
+    const AppPose *next = &pose[at + 1];
+    double part = (time - out.time) / (next->time - out.time);
+    for (int i = 0; i < 6; i++) {
+      out.transform[i] +=
+          (float)((next->transform[i] - (double)out.transform[i]) * part);
+    }
+    out.opacity += (float)((next->opacity - (double)out.opacity) * part);
+  }
+  out.time = time;
+  return out;
+}
+
 typedef struct App {
   char *title;
   int w, h;
@@ -341,6 +384,8 @@ typedef struct App {
   AppScrollPaint scrollport;
   /* Borrowed only during redraw of a captured pan. */
   const struct ScrollBox *pan;
+  /* Borrowed until the next change of the scene. */
+  const AppAhead *ahead;
 } App;
 
 /* Each append initializes its slot. Discard the sequence without touching

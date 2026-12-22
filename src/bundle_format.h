@@ -184,7 +184,8 @@ enum {
 
 enum { FLEX_WRAP_NOWRAP = 0, FLEX_WRAP_WRAP = 1, FLEX_WRAP_REVERSE = 2 };
 
-enum { ALIGN_SELF_AUTO = 0 };
+/* An item that starts its own line differs from one that follows its container. */
+enum { ALIGN_SELF_AUTO = 0, ALIGN_SELF_START = 4 };
 
 enum {
   ALIGN_START = 0,
@@ -377,13 +378,17 @@ enum {
 enum { EVENT_ENTRY = 0xFFFF };
 
 enum {
+#ifdef __EMSCRIPTEN__
+  /* Tables of this length take all their memory at once in a browser. */
+  BUNDLE_MAX_NODE = 8192,
+#else
   /* Native working scenes use the complete child-index range. A supported
    * 480 by 120 terminal can have a distinct styled span in every cell. */
   BUNDLE_MAX_NODE = 65536,
-  BUNDLE_MAX_KIDS = 512,
+#endif
   BUNDLE_MAX_SEM = 16,
   BUNDLE_MAX_DEPTH = 64,
-  BUNDLE_MAX_STYLE = 65536,
+  BUNDLE_MAX_STYLE = BUNDLE_MAX_NODE,
 };
 
 #endif

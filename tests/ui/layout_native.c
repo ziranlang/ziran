@@ -26,6 +26,82 @@ static unsigned flags(const char *id) {
   return 0;
 }
 
+/* The last command that paints COLOR, as a rectangle or as a button. */
+static int painted(unsigned long color) {
+  const App *scene = &zx_ui.bundle->scene;
+  int found = -1;
+  for (int i = 0; i < scene->npaint; i++) {
+    const AppPaint *paint = &scene->paint[i];
+    if ((paint->kind == PaintRect && scene->rect[paint->index].color == color) ||
+        (paint->kind == PaintButton && scene->button[paint->index].color == color)) {
+      found = i;
+    }
+  }
+  assert(found >= 0);
+  return found;
+}
+
+static int pressed(const char *id) {
+  int index = ui_node_find(zx_ui.bundle, id);
+  for (int i = 0; i < zx_ui.bundle->scene.nbutton; i++) {
+    if (zx_ui.bundle->scene.button[i].arg == index) {
+      return i;
+    }
+  }
+  assert(!"missing hit surface");
+  return -1;
+}
+
+static int move(const char *id, const char *transform, double opacity) {
+  ZxRuntime *r = zx_ui.runtime;
+  ZxValue keys[] = {zx_utf8(r, "transform"), zx_utf8(r, "opacity")};
+  ZxValue values[] = {zx_utf8(r, transform), zx_number(opacity)};
+  return zx_ui_transform_frame(ui_node_find(zx_ui.bundle, id),
+                               zx_object(r, keys, values, 2));
+}
+
+/* A frame that moves or fades an element paints what a new layout would. */
+static void check_moving(void) {
+  static AppPaint paint[MAX_PAINT];
+  App *scene = &zx_ui.bundle->scene;
+  assert(move("moving", "scale(0.5)", 0.5) == ZX_FRAME_IDLE);
+  assert(move("moving", "translate(50%, 3px) scale(0.75) rotate(10deg)", 0.25) ==
+         ZX_FRAME_PAINT);
+  int count = scene->npaint;
+  memcpy(paint, scene->paint, (size_t)count * sizeof *paint);
+  float matrix[6];
+  memcpy(matrix, find("moving")->transform, sizeof matrix);
+  zx_ui_update_frame(zx_frame_clock(), 0);
+  assert(scene->npaint == count);
+  for (int i = 0; i < count; i++) {
+    assert(scene->paint[i].kind == paint[i].kind);
+    assert(scene->paint[i].index == paint[i].index);
+    assert(!memcmp(scene->paint[i].transform, paint[i].transform,
+                   sizeof paint[i].transform));
+  }
+  assert(!memcmp(matrix, find("moving")->transform, sizeof matrix));
+
+  /* Hits follow the moved element, and pointer styles keep its place. */
+  assert(move("moving", "translate(200px, 0.5px)", 0.25) == ZX_FRAME_PAINT);
+  Node *moved = find("moved");
+  int x = moved->x + 20, y = moved->y + 20;
+  assert(ui_node_pointer_hit(zx_ui.bundle, ui_node_find(zx_ui.bundle, "moving"),
+                             x + 200, y) == ui_node_find(zx_ui.bundle, "moved"));
+  assert(ui_node_pointer_hit(zx_ui.bundle, ui_node_find(zx_ui.bundle, "moving"), x, y) <
+         0);
+  memcpy(matrix, find("moving")->transform, sizeof matrix);
+  zx_ui_pointer_down(x + 200, y, "mouse");
+  assert(!memcmp(matrix, find("moving")->transform, sizeof matrix));
+  zx_ui_pointer_tap(x + 200, y);
+
+  /* Without a transform or without fading, the scene has other commands. */
+  assert(move("moving", "translate(200px, 0.5px)", 1) == ZX_FRAME_LAYOUT);
+  zx_ui_update_frame(zx_frame_clock(), 0);
+  assert(move("moving", "none", 1) == ZX_FRAME_LAYOUT);
+  zx_ui_update();
+  assert(find("moving")->transformed && find("moving")->transform[0] == 0.5f);
+}
+
 int main(int argc, char **argv) {
   assert(argc == 2);
   FILE *file = fopen(argv[1], "rb");
@@ -70,6 +146,17 @@ int main(int argc, char **argv) {
   Node *frame = find("frame"), *cover = find("cover");
   assert(cover->x == frame->x && cover->y == frame->y);
   assert(cover->w == frame->w && cover->h == frame->h && cover->h == 100);
+
+  /* Only stretching fills a column. Positioned siblings stack in tree order. */
+  Node *column = find("column"), *pair = find("pair");
+  assert(pair->w == 50 && pair->x == column->x + 75);
+  assert(find("starts")->x == column->x && find("fills")->w == 200);
+  assert(painted(0x010203) < painted(0x040506));
+  assert(painted(0x040506) < painted(0x0a0b0c));
+  assert(painted(0x0a0b0c) < painted(0x070809));
+  assert(pressed("behind") < pressed("pair") && pressed("pair") < pressed("raised"));
+
+  check_moving();
 
   Node *label = find("agree-label");
   assert(label->w > 0 && label->h > 0);
@@ -204,6 +291,7 @@ int main(int argc, char **argv) {
   zx_dispose(&runtime);
   free(bytes);
   puts("PASS layout: images, SVG title and text, positioned and stretched boxes, "
+       "stacking order, "
        "labels, Tab selection, document keys, outside clicks, style elements, sticky "
        "headings, table display, uncontrolled fields and field sizing");
 }

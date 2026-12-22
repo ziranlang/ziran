@@ -101,6 +101,14 @@ int layout_content_width(Bundle *b, const Node *n, int available, int size, int 
 }
 
 /* Stable sort by CSS order keeps document order for equal values. */
+void *layout_items(int count, size_t size) {
+  void *items = calloc(count ? (size_t)count : 1, size);
+  if (!items) {
+    bundle_fatal("cannot allocate %d layout items", count);
+  }
+  return items;
+}
+
 void flex_order_items(Bundle *b, int *kids, int count) {
   for (int i = 1; i < count; i++) {
     int kid = kids[i];
@@ -208,11 +216,11 @@ static void place_line(const Style *st, const int *widths, int first, int last, 
 int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int cw,
                     int cy, unsigned long color, int size, int font, int weight,
                     int italic, int fixed_h) {
-  int kids[BUNDLE_MAX_KIDS];
-  int widths[BUNDLE_MAX_KIDS], heights[BUNDLE_MAX_KIDS];
-  int offsets[BUNDLE_MAX_KIDS], line_of[BUNDLE_MAX_KIDS];
-  int line_first[BUNDLE_MAX_KIDS + 1], line_height[BUNDLE_MAX_KIDS];
-  LayoutMark marks[BUNDLE_MAX_KIDS], ends[BUNDLE_MAX_KIDS];
+  const int most = n->nkids;
+  int *kids = layout_items(most + 1, 8 * sizeof *kids);
+  int *widths = kids + most, *heights = widths + most, *offsets = heights + most;
+  int *line_of = offsets + most, *line_height = line_of + most;
+  int *line_base = line_height + most, *line_first = line_base + most;
   int nk = 0;
   int wrap = st->wrap;
   int gap = (st->flags & STYLE_GAP) ? st->column_gap : 0;
@@ -233,9 +241,11 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
     n->y = by;
     n->w = bw;
     n->h = fixed_h >= 0 ? fixed_h : st->padding[0] + st->padding[2];
+    free(kids);
     return by + n->h;
   }
 
+  LayoutMark *marks = layout_items(2 * nk, sizeof *marks), *ends = marks + nk;
   for (int i = 0; i < nk; i++) {
     Node *child = &b->node[kids[i]];
     Style *cs = &b->style[child->style_id];
@@ -375,7 +385,6 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
 
   /* align-content positions whole lines; wrap-reverse stacks them from the
    * bottom edge of the content box. */
-  int line_base[BUNDLE_MAX_KIDS];
   int base = 0, step = 0;
   if (wrap && fixed_h >= 0) {
     base = extra_base(st->align_content, extra, lines, &step);
@@ -402,6 +411,8 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
     }
   }
 
+  free(marks);
+  free(kids);
   n->x = bx;
   n->y = by;
   n->w = bw;

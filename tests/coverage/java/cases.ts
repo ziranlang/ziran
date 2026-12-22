@@ -390,6 +390,13 @@ check(
   "n",
   'int n = 0; try { throw new RuntimeException("error"); } catch (Exception e) { n++; } finally { n += 3; }'
 );
+check(
+  "14.20.2",
+  "finally-transfers",
+  "replaced() * 1000 + n",
+  "int n = 0; outer: for (int i = 0; i < 3; i++) { while (true) { try { n++; if (i == 1) throw new RuntimeException(); break; } finally { n += 10; if (i < 2) continue outer; break outer; } } }",
+  "static int replaced() { try { return 1; } finally { return 2; } }"
+);
 check("15.7.1", "left-operand-first", "i++ - i++", "int i = 2;");
 check("15.7.3", "parentheses-and-precedence", "(2 + 3) * 4 - 2 * 3");
 check(

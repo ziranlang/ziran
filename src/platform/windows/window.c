@@ -1,4 +1,5 @@
 #include "../../platform.h"
+#include "../../runtime/threading.h"
 #include "fonts.h"
 #include "gpu_capture.h"
 #include "gpu_view.h"
@@ -35,6 +36,7 @@ typedef struct {
   unsigned modifiers;
   unsigned long keysym;
   char *text;
+  double time;
 } EventRecord;
 
 static struct {
@@ -43,6 +45,7 @@ static struct {
   EventRecord events[EVENT_SLOTS];
   int first, count;
   unsigned modifiers;
+  double event_time;
   int opened, w, h, cursor, shown;
   unsigned long background;
   WCHAR *title;
@@ -79,13 +82,14 @@ static void emit(int mask, int x, int y, unsigned long keysym, const char *text)
   if (win.count == EVENT_SLOTS) {
     return;
   }
-  win.events[(win.first + win.count) % EVENT_SLOTS] =
-      (EventRecord){.mask = mask,
-                    .x = x,
-                    .y = y,
-                    .modifiers = win.modifiers,
-                    .keysym = keysym,
-                    .text = copy_text(text ? text : "")};
+  win.events[(win.first + win.count) % EVENT_SLOTS] = (EventRecord){
+      .mask = mask,
+      .x = x,
+      .y = y,
+      .modifiers = win.modifiers,
+      .keysym = keysym,
+      .text = copy_text(text ? text : ""),
+      .time = zx_executor_clock() - (GetTickCount() - (DWORD)GetMessageTime())};
   win.count++;
 }
 
@@ -678,6 +682,14 @@ void platform_redraw(const App *a) {
   }
 }
 
+double platform_event_time(void) {
+  return win.event_time;
+}
+
+double platform_hold(int owner) {
+  return win.gpu ? windows_gpu_view_hold(win.gpu, owner) : zx_executor_clock();
+}
+
 unsigned platform_modifiers(void) {
   return win.modifiers;
 }
@@ -812,6 +824,7 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
       win.first = (win.first + 1) % EVENT_SLOTS;
       win.count--;
       win.modifiers = record.modifiers;
+      win.event_time = record.time;
       if (record.mask & PlatformKey) {
         free(win.input);
         win.input = record.text;

@@ -23,11 +23,12 @@ static void zx_module_init(void) {
 }
 '''.replace('DEAD', DEAD)
 CASES = {
+    'unused': ('print(17)', '17\n', True),
     'member': ('print(lib.answer(0))', '42\n', True),
     'bracket': ('print(lib["answer"](0))', '42\n', True),
     'captured': ('local function f() return lib.answer(0) end; print(f())', '42\n', True),
     'published-capture': ('local function f() return lib.answer(0) end; return f', '', False),
-    'missing': ('print(lib.missing)', 'nil\n', False),
+    'missing': ('print(lib.missing)', 'nil\n', True),
     'alias': ('local alias=lib; print(alias.answer(0))', '42\n', False),
     'computed': ('local key="answer"; print(lib[key](0))', '42\n', False),
     'method': ('print(lib:answer())', '42\n', False),
@@ -59,12 +60,24 @@ def main():
             'export function unused(x: number) {return ' + json.dumps(DEAD) + '.charCodeAt(x);}')
         cases = [(name, case, 'c') for name, case in CASES.items()]
         cases += [(name + '-ts', CASES[name], 'ts')
-                  for name in ('member', 'missing', 'alias', 'mutation', 'captured')]
+                  for name in ('unused', 'member', 'missing', 'alias', 'mutation', 'captured')]
         cases += [('foreign-reflection', ('print(lib.answer(0))', '85\n', False), 'observer.c')]
         cases += [('foreign-reflection-image', ('print(lib.answer(0))', '85\n', False), 'observer.zx')]
         cases += [('foreign-capture', ('local function f() return lib.answer(0) end; '
                                       'print(lib.answer(f))', '85\n', False), 'capture.c')]
         cases += [('dormant-capture', CASES['captured'], 'dormant.c')]
+        cases += [(name, CASES['unused'], extension) for name, extension in
+                  (('empty', 'empty.c'), ('statement', 'c'),
+                   ('duplicate', 'c'))]
+        # Binary libraries currently lose source-only publication/data ranges.
+        # Keep that boundary visible; this step prunes resolved source imports.
+        cases += [('unused-image', ('print(17)', '17\n', False), 'zx')]
+        cases += [('nested-import', ('local function f() local lib=require("./library.c"); '
+                                     'return lib.answer(0) end; print(f())', '42\n', False), 'c')]
+        (work / 'library.empty.c').write_text('''
+#include <zx.h>
+static void zx_module_init(void) { zxv_print(zxv_string("initialized")); }
+''')
         for name, (body, output, private), extension in cases:
             if args.case and name not in args.case:
                 continue
@@ -108,7 +121,18 @@ def main():
                                           'return zxv_number(bytes[zxv_is_array(zxv_capture(x, 0))]);')
                 (work / 'library.dormant.c').write_text(dormant)
             source = work / 'main.lua'
-            source.write_text(f'local lib=require("./library.{extension}"); ' + body + '\n')
+            prefix = f'local lib=require("./library.{extension}"); '
+            if name == 'statement':
+                prefix = 'require("./library.c"); '
+            elif name == 'duplicate':
+                prefix += 'local other=require("./library.c"); '
+            elif name == 'nested-import':
+                prefix = ''
+            elif name == 'unused-image':
+                run(ROOT / 'build/ziran-compile', 'encode', work / 'library.c',
+                    '--sdk-from', ROOT, '-o', work / 'library.zx')
+                run(ROOT / 'spec/zx-spec/build/zx01-check', work / 'library.zx')
+            source.write_text(prefix + body + '\n')
             image = ROOT / 'build' / f'lua-import-{name}.zx'
             run(ROOT / 'build/ziran-compile', 'encode', source, '--sdk-from', ROOT, '-o', image)
             run(ROOT / 'spec/zx-spec/build/zx01-check', image)
@@ -116,6 +140,9 @@ def main():
             names = {function['name'] for function in graph['functions']}
             assert ('unused' not in names) == private, (name, 'unexpected unused export reachability')
             assert (DEAD.encode() not in image.read_bytes()) == private, name
+            if name in ('unused', 'unused-ts', 'missing', 'missing-ts', 'empty',
+                        'statement', 'duplicate'):
+                assert 'answer' not in names, (name, 'unused answer retained')
             expected = ('initialized\n' + output).encode()
             assert run(ROOT / 'build/ziran-run', image) == expected, name
             native = image.with_suffix('.native')

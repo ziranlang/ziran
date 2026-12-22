@@ -1,5 +1,4 @@
 // Hashes text and counts the writes to a Map or Set, as src/zx/collections.h does.
-const apply = Reflect.apply;
 const mapSize = Object.getOwnPropertyDescriptor(Map.prototype, "size")!.get!;
 const setSize = Object.getOwnPropertyDescriptor(Set.prototype, "size")!.get!;
 const writes = new WeakMap<object, { count: number; size: number }>();
@@ -21,7 +20,7 @@ export function textHash(text: string): number {
 // prototype is noticed when it changes the size.
 export function tableChanges(table: any): number {
   const readSize = table instanceof Map ? mapSize : setSize;
-  const size = apply(readSize, table, []);
+  const size = readSize.call(table);
   let state = writes.get(table);
   if (!state) {
     const created = (state = { count: 0, size });
@@ -33,10 +32,10 @@ export function tableChanges(table: any): number {
           configurable: true,
           writable: true,
           value(this: any, ...args: any[]) {
-            const result = apply(method, this, args);
+            const result = method.apply(this, args);
             if (this === table) {
               created.count++;
-              created.size = apply(readSize, table, []);
+              created.size = readSize.call(table);
             }
             return result;
           }

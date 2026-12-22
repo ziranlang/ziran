@@ -48,6 +48,13 @@ def main():
             print('console', extension, ts.stat().st_size, js.stat().st_size, flush=True)
             assert run('build/ziran-run', ts) == b'5 -0\n'
             assert ts.stat().st_size <= js.stat().st_size + 256
+        # The runner computes two BigInts by itself, without the operator rules.
+        big = Path(temp) / 'big.ts'
+        big.write_text('function f(a: bigint, b: bigint) { return -(a * b) % 7n < b; }\n'
+                       'console.log(f(30n, 4n), BigInt(6) << 70n);\n')
+        run('build/ziran-compile', 'build', big, '-o', ts)
+        assert run('build/ziran-run', ts) == b'true 7083549724304467820544n\n'
+        assert not libraries(ts), libraries(ts)
         # The entry's exports can be called from outside with anything, so a
         # component it exports takes any properties: only the result counts.
         exported = Path(temp) / 'main.jsx'

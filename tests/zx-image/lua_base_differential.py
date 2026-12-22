@@ -91,6 +91,8 @@ case("error-level-0", function() error("plain", 0) end)
 case("error-number", function() error(7) end)
 case("pcall-error-nil", function() return pcall(error) end)
 
+case("version", function() return _VERSION end)
+
 -- Protected message handlers preserve values and inspect the failing frames.
 case("xpcall-success-pack", function()
   local calls = 0

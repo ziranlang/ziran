@@ -27,6 +27,7 @@ assert-none !! bad argument #1 to 'assert' (value expected)
 error-level-0 !! plain
 error-number !! 7
 pcall-error-nil -> 2 boolean:false nil:nil
+version -> 1 string:Lua 5.1
 xpcall-success-pack -> 7 boolean:true 1 nil:nil 3 nil:nil 0 5
 xpcall-empty -> 1 boolean:true
 xpcall-extra-arguments -> 6 boolean:true 4 3 nil:nil 5 nil:nil

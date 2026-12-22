@@ -1281,7 +1281,9 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   /* Keep the flattened text for labels and record inline byte ranges for paint. */
   const Style *style = css_node->computed;
   int attachment = text_attachment(node, style, css_parent);
-  if (attachment == 1) {
+  if (attachment == 1 && parent->arg < 0) {
+    /* The window has no line of text, so a control directly in it is a block. */
+  } else if (attachment == 1) {
     node->inline_object = 1;
     node->inline_offset = parent->text_length + 1;
     append_text(parent, "\xef\xbf\xbc", 3);

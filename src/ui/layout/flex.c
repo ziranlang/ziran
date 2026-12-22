@@ -240,10 +240,18 @@ static void fit_line(Bundle *b, const int *kids, int count, int gap, int cw,
   free(factors);
 }
 
-/* Where each line item starts on the main axis once justify-content and the
- * row direction are applied. */
-static void place_line(const Style *st, const int *widths, int first, int last, int gap,
-                       int cw, int *offsets) {
+/* Only an item of automatic height without automatic vertical margins stretches. */
+static int stretches(const Style *cs, int align) {
+  return (cs->align_self ? cs->align_self : align) == ALIGN_STRETCH &&
+         !(cs->margin_auto & 5) &&
+         !((cs->flags & STYLE_HEIGHT) && cs->height_mode != STYLE_AUTO);
+}
+
+/* Where each line item starts on the main axis once automatic margins,
+ * justify-content and the row direction are applied. */
+static void place_line(const Bundle *b, const int *kids, const Style *st,
+                       const int *widths, int first, int last, int gap, int cw,
+                       int *offsets) {
   int count = last - first;
   int total = count > 1 ? gap * (count - 1) : 0;
   for (int i = first; i < last; i++) {
@@ -253,15 +261,27 @@ static void place_line(const Style *st, const int *widths, int first, int last, 
   if (free < 0) {
     free = 0;
   }
+  /* Automatic margins take the free space before justify-content sees it. */
+  int automatic = 0, taken = 0;
+  for (int i = first; i < last; i++) {
+    int margins = b->style[b->node[kids[i]].style_id].margin_auto;
+    automatic += !!(margins & 8) + !!(margins & 2);
+  }
   int base = 0, step = 0;
-  if (free > 0) {
+  if (free > 0 && !automatic) {
     base = extra_base((st->flags & STYLE_JUSTIFY) ? st->justify : JUSTIFY_START, free,
                       count, &step);
   }
   int reversed = st->direction == FLEX_ROW_REVERSE;
   int at = 0;
   for (int i = first; i < last; i++) {
-    int leading = at + base + step * (i - first);
+    int margins = b->style[b->node[kids[i]].style_id].margin_auto;
+    int before = !!(margins & (reversed ? 2 : 8)),
+        after = !!(margins & (reversed ? 8 : 2));
+    taken += before;
+    int leading =
+        at + base + step * (i - first) + (automatic ? free * taken / automatic : 0);
+    taken += after;
     if (reversed) {
       offsets[i - first] = cw - leading - widths[i];
     } else {
@@ -284,7 +304,7 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
   int wrap = st->wrap;
   int gap = (st->flags & STYLE_GAP) ? st->column_gap : 0;
   int cross_gap = (st->flags & STYLE_GAP) ? st->row_gap : 0;
-  int align = (st->flags & STYLE_ALIGN) ? st->align : ALIGN_START;
+  int align = (st->flags & STYLE_ALIGN) ? st->align : ALIGN_STRETCH;
   int padding = st->padding[0] + st->padding[2];
 
   for (int i = 0; i < n->nkids; i++) {
@@ -342,7 +362,8 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
     int first = line_first[line];
     fit_line(b, kids + first, line_first[line + 1] - first, gap, cw, widths + first,
              minimum + first, size, font, weight, italic);
-    place_line(st, widths, line_first[line], line_first[line + 1], gap, cw, offsets);
+    place_line(b, kids, st, widths, line_first[line], line_first[line + 1], gap, cw,
+               offsets);
     /* First layout pass measures item heights at their final x. */
     for (int i = line_first[line]; i < line_first[line + 1]; i++) {
       marks[i] = layout_scene_mark(b);
@@ -389,15 +410,14 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
     int stretch = 0;
     for (int i = line_first[line]; i < line_first[line + 1]; i++) {
       Style *cs = &b->style[b->node[kids[i]].style_id];
-      int self = cs->align_self ? cs->align_self : align;
-      stretch |= heights[i] != height && self == ALIGN_STRETCH &&
-                 !((cs->flags & STYLE_HEIGHT) && cs->height_mode != STYLE_AUTO);
+      stretch |= heights[i] != height && stretches(cs, align);
     }
     if (!stretch) {
       continue;
     }
     layout_scene_restore(b, marks[line_first[line]]);
-    place_line(st, widths, line_first[line], line_first[line + 1], gap, cw, offsets);
+    place_line(b, kids, st, widths, line_first[line], line_first[line + 1], gap, cw,
+               offsets);
     for (int i = line_first[line]; i < line_first[line + 1]; i++) {
       Node *child = &b->node[kids[i]];
       Style *cs = &b->style[child->style_id], saved = *cs;
@@ -405,9 +425,7 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
       layout_elem_defaults(child->tag, &dm, &dp, &ds);
       int margins = (cs->flags & STYLE_MARGIN) ? cs->margin[1] + cs->margin[3] : dm * 2;
       int outside = heights[i] - child->h;
-      int self = cs->align_self ? cs->align_self : align;
-      if (self == ALIGN_STRETCH &&
-          !((cs->flags & STYLE_HEIGHT) && cs->height_mode != STYLE_AUTO)) {
+      if (stretches(cs, align)) {
         cs->flags |= STYLE_HEIGHT;
         cs->height_mode = STYLE_BORDER_PX;
         cs->height = (short)layout_limit_height(cs, height - outside,
@@ -465,8 +483,12 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
   for (int i = 0; i < nk; i++) {
     Style *cs = &b->style[b->node[kids[i]].style_id];
     int self = cs->align_self ? cs->align_self : align;
-    int dy = line_base[line_of[i]];
-    if (self == ALIGN_CENTER) {
+    int dy = line_base[line_of[i]], free = line_height[line_of[i]] - heights[i];
+    if (cs->margin_auto & 5) {
+      dy += free <= 0 || !(cs->margin_auto & 1) ? 0
+            : (cs->margin_auto & 4)             ? free / 2
+                                                : free;
+    } else if (self == ALIGN_CENTER) {
       dy += (line_height[line_of[i]] - heights[i]) / 2;
     } else if (self == ALIGN_END) {
       dy += line_height[line_of[i]] - heights[i];

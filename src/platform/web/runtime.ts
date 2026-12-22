@@ -1088,6 +1088,11 @@ export class Runtime {
           const state = objectStates.get(Object(args[0]));
           return state && state.key === args[1] ? state.value : undefined;
         }
+        case VALUE_BUILTIN.STATE_NAME:
+          if (args.length !== 1) {
+            throw Error("STATE_NAME takes one value");
+          }
+          return objectStates.get(Object(args[0]))?.name;
         case VALUE_BUILTIN.TEXT_HASH:
           if (args.length !== 1 || typeof args[0] !== "string") {
             throw Error("a text hash requires a string");

@@ -14,6 +14,8 @@
 // parameters, optional parameters and members, type parameters and type guards. Members of
 // a base interface count as members, so an `extends` written out is no change.
 // --allow FILE lists accepted losses, one "MODULE/FILE NAME" a line; # comments.
+// A name that was wholly untyped before, `any` or `(...args: any[]) => any`, can
+// only become more precise: any other type is accepted for it.
 // Exit status 1: at least one name was lost or is less precise.
 const fs = require("fs"),
   path = require("path"),
@@ -120,6 +122,23 @@ function measure(modules, label) {
     fs.rmSync(root, { recursive: true, force: true });
   }
 }
+// `any`, or a function of any arguments that returns any.
+function untyped(d) {
+  const isAny = (t) => !t || t.kind === K.AnyKeyword;
+  if (ts.isTypeAliasDeclaration(d)) return d.type.kind === K.AnyKeyword;
+  const f = ts.isFunctionDeclaration(d)
+    ? d
+    : ts.isVariableDeclaration(d) && d.type && ts.isFunctionTypeNode(d.type)
+      ? d.type
+      : undefined;
+  if (!f) return ts.isVariableDeclaration(d) && isAny(d.type);
+  return (
+    f.parameters.length === 1 &&
+    !!f.parameters[0].dotDotDotToken &&
+    f.parameters[0].type?.getText() === "any[]" &&
+    isAny(f.type)
+  );
+}
 // What a name says about itself. References to other named types are not
 // followed: those are compared under their own names.
 function facts(symbol, checker) {
@@ -132,7 +151,8 @@ function facts(symbol, checker) {
     optional: 0,
     generic: 0,
     guards: 0,
-    members: new Set()
+    members: new Set(),
+    untyped: (symbol.declarations ?? []).some(untyped)
   };
   const signature = (n) => {
     if (
@@ -195,6 +215,7 @@ const old = measure(before, "before"),
   now = measure(after, "after");
 let compared = 0,
   lost = 0,
+  more = 0,
   accepted = 0;
 for (const [file, names] of old) {
   const current = now.get(file);
@@ -203,7 +224,10 @@ for (const [file, names] of old) {
     const b = current?.get(name);
     const problems = [];
     if (!b) problems.push(current ? "missing" : "missing with its file");
-    else {
+    else if (a.untyped && !b.untyped) {
+      more++;
+      continue;
+    } else {
       if (b.any > a.any) problems.push(`any ${a.any} -> ${b.any}`);
       if (b.unknown > a.unknown && b.any + b.unknown > a.any + a.unknown)
         problems.push(`unknown ${a.unknown} -> ${b.unknown}`);
@@ -237,7 +261,7 @@ for (const [file, names] of old) {
   }
 }
 console.log(
-  `${old.size} files, ${compared} exported names compared, ${lost} less precise or missing, ${accepted} accepted`
+  `${old.size} files, ${compared} exported names compared, ${lost} less precise or missing, ${accepted} accepted, ${more} typed for the first time`
 );
 if (!compared) console.log("nothing was compared");
 process.exit(lost || !compared ? 1 : 0);

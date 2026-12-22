@@ -1241,6 +1241,22 @@ static uint64_t class_bits(const char *name, size_t length) {
   return (UINT64_C(1) << (hash % 64)) | (UINT64_C(1) << (hash >> 26));
 }
 
+static const char *skip_attribute(const char *q) {
+  char quote = 0;
+  for (q++; *q && (quote || *q != ']'); q++) {
+    if (*q == '\\' && q[1]) {
+      q++;
+    } else if (quote) {
+      quote = *q == quote ? 0 : quote;
+    } else if (*q == '\'' || *q == '"') {
+      quote = *q;
+    }
+  }
+  return *q ? q + 1 : NULL;
+}
+
+/* Collect what an element needs at least. Every part of a compound applies,
+ * so parts this filter cannot judge are left to the selector matcher. */
 static void filter_compound(const char *q, CssFilterPart *part) {
   memset(part, 0, sizeof *part);
   part->pseudo = -1;
@@ -1264,14 +1280,45 @@ static void filter_compound(const char *q, CssFilterPart *part) {
       q += strlen(q);
       continue;
     }
+    if (*q == '[') {
+      q = skip_attribute(q);
+      if (!q) {
+        return;
+      }
+      continue;
+    }
     char type = *q++;
     const char *start = q;
     while (!delimiter(*q)) {
       q++;
     }
     size_t n = (size_t)(q - start);
-    if (!n || (type != '.' && type != '#' && type != ':') || *q == '(' || *q == '[') {
+    if (!n || (type != '.' && type != '#' && type != ':')) {
       return;
+    }
+    if (*q == '(') {
+      char choice[CSS_MAX_SELECTOR];
+      q = type == ':' ? functional_argument(q + 1, choice, sizeof choice) : NULL;
+      if (!q) {
+        return;
+      }
+      /* :where(.menu) needs the class as much as .menu does. */
+      if (((n == 5 && !strncmp(start, "where", n)) ||
+           (n == 2 && !strncmp(start, "is", n))) &&
+          !strpbrk(choice, " \t\r\n\f>+~,|\\")) {
+        CssFilterPart inner;
+        filter_compound(choice, &inner);
+        part->classes |= inner.classes;
+        if (inner.has_tag && !part->has_tag) {
+          part->has_tag = 1;
+          part->tag = inner.tag;
+        }
+        if (inner.has_id && !part->has_id) {
+          part->has_id = 1;
+          part->id = inner.id;
+        }
+      }
+      continue;
     }
     if (type == '.') {
       if (n >= 96) {
@@ -1286,11 +1333,163 @@ static void filter_compound(const char *q, CssFilterPart *part) {
   part->pseudo = (signed char)pseudo;
 }
 
+enum { ANCESTOR_NAMES = 4 };
+
 struct CssSelector {
   CssSelector *next;
+  CssFilterPart target;
+  /* Names that some ancestor must have; zero ends the list. */
+  uint16_t ancestors[ANCESTOR_NAMES];
+  /* Whether siblings or children decide, and if only one :has() does, a name
+   * that this condition cannot hold without; zero when there is none. */
+  unsigned char structural;
+  uint16_t looks_for;
   int count;
   Compound compounds[];
 };
+
+static uint16_t ancestor_name(char type, const char *name, size_t length) {
+  uint32_t hash = name_hash(name, length, type == ' ') * 31 + (unsigned char)type;
+  return (uint16_t)(1 + (hash ^ hash >> 9 ^ hash >> 18) % CSS_NAME_BITS);
+}
+
+static void ancestor_add(CssNames *out, char type, const char *name, size_t length) {
+  unsigned bit = ancestor_name(type, name, length) - 1u;
+  out->bits[bit / 64] |= UINT64_C(1) << (bit % 64);
+}
+
+void css_names_add(const CssNode *node, CssNames *out) {
+  if (node->tag) {
+    ancestor_add(out, ' ', node->tag, strlen(node->tag));
+  }
+  if (node->id) {
+    ancestor_add(out, '#', node->id, strlen(node->id));
+  }
+  for (const char *s = node->classes; s && *s;) {
+    while (isspace((unsigned char)*s)) {
+      s++;
+    }
+    const char *start = s;
+    while (*s && !isspace((unsigned char)*s)) {
+      s++;
+    }
+    if (s > start) {
+      ancestor_add(out, '.', start, (size_t)(s - start));
+    }
+  }
+}
+
+void css_ancestors(const CssNode *node, CssNames *out) {
+  memset(out, 0, sizeof *out);
+  for (const CssNode *p = node->parent; p; p = p->parent) {
+    css_names_add(p, out);
+  }
+}
+
+static int has_name(const CssNames *names, uint16_t name) {
+  return names->bits[(name - 1u) / 64] >> ((name - 1u) % 64) & 1;
+}
+
+/* The names a compound needs on its element. Functional parts may choose among
+ * several, so only a :where() or :is() with one plain choice counts. */
+static int compound_names(const char *q, uint16_t *names, int count) {
+  if (*q == '*') {
+    q++;
+  } else if (!delimiter(*q)) {
+    const char *start = q;
+    while (!delimiter(*q)) {
+      q++;
+    }
+    if (count < ANCESTOR_NAMES) {
+      names[count++] = ancestor_name(' ', start, (size_t)(q - start));
+    }
+  }
+  while (q && *q && count < ANCESTOR_NAMES) {
+    if (*q == '[') {
+      q = skip_attribute(q);
+      continue;
+    }
+    if (q[0] == ':' && q[1] == ':') {
+      break;
+    }
+    char type = *q++;
+    const char *start = q;
+    while (!delimiter(*q)) {
+      q++;
+    }
+    size_t n = (size_t)(q - start);
+    if (*q == '(') {
+      char choice[CSS_MAX_SELECTOR];
+      q = functional_argument(q + 1, choice, sizeof choice);
+      if (((n == 5 && !strncmp(start, "where", n)) ||
+           (n == 2 && !strncmp(start, "is", n))) &&
+          !strpbrk(choice, " \t\r\n\f>+~,|\\")) {
+        count = compound_names(choice, names, count);
+      }
+    } else if (n && (type == '.' || type == '#')) {
+      names[count++] = ancestor_name(type, start, n);
+    }
+  }
+  return count;
+}
+
+static void require_ancestors(CssSelector *selector) {
+  int count = 0;
+  for (int i = selector->count - 2; i >= 0 && count < ANCESTOR_NAMES; i--) {
+    int combinator = selector->compounds[i + 1].child;
+    if ((combinator == 0 || combinator == 1) &&
+        !strchr(selector->compounds[i].text, '\\')) {
+      count = compound_names(selector->compounds[i].text, selector->ancestors, count);
+    }
+  }
+}
+
+static int ancestors_allow(const CssSelector *selector, const CssNames *ancestors) {
+  for (int i = 0; i < ANCESTOR_NAMES && selector->ancestors[i]; i++) {
+    if (!has_name(ancestors, selector->ancestors[i])) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/* Find what makes a selector depend on siblings or children. */
+static void find_structure(CssSelector *selector) {
+  static const char *const positions[] = {"first-", "last-", "only-", "nth-", "empty"};
+  int found = 0;
+  selector->looks_for = 0;
+  for (int i = 0; i < selector->count; i++) {
+    const Compound *part = &selector->compounds[i];
+    found += part->child == 2 || part->child == 3;
+    for (const char *q = part->text; *q; q++) {
+      if (*q == '+' || *q == '~') {
+        found++;
+      }
+      if (*q != ':') {
+        continue;
+      }
+      for (size_t j = 0; j < sizeof positions / sizeof *positions; j++) {
+        found += !strncasecmp(q + 1, positions[j], strlen(positions[j]));
+      }
+      if (strncasecmp(q, ":has(", 5)) {
+        continue;
+      }
+      char args[CSS_MAX_SELECTOR];
+      const char *end = functional_argument(q + 5, args, sizeof args);
+      uint16_t names[ANCESTOR_NAMES] = {0};
+      found++;
+      if (end && !strpbrk(args, " \t\r\n\f>+~,|\\:")) {
+        compound_names(args, names, 0);
+        q = end - 1;
+      }
+      selector->looks_for = names[0];
+    }
+  }
+  selector->structural = found != 0;
+  if (found != 1) {
+    selector->looks_for = 0;
+  }
+}
 
 /* A rule like .actions > :not(:first-child) has no useful target filter.
  * Only reject parents missing class bits required by every alternative. */
@@ -1648,11 +1847,15 @@ CssSelector *css_selector_compile(const char *selector, CssFilter *filter) {
         observe_siblings(&c[i]);
       }
       memcpy(part->compounds, c, bytes);
+      filter_compound(c[nc - 1].text, &part->target);
+      memset(part->ancestors, 0, sizeof part->ancestors);
+      require_ancestors(part);
+      find_structure(part);
       compiled = part;
       if (filter->count == CSS_FILTER_PARTS) {
         filter->count = -1;
       } else if (filter->count >= 0) {
-        filter_compound(c[nc - 1].text, &filter->parts[filter->count++]);
+        filter->parts[filter->count++] = part->target;
       }
     }
   }
@@ -1687,6 +1890,13 @@ int css_selector_affects_descendants(const CssSelector *selector, const CssNode 
   return 0;
 }
 
+static int part_allows(const CssFilterPart *part, const CssNodeFilter *node) {
+  return (!part->has_tag || (node->has_tag && part->tag == node->tag)) &&
+         (!part->has_id || (node->has_id && part->id == node->id)) &&
+         (part->classes & node->classes) == part->classes &&
+         (part->pseudo < 0 || part->pseudo == node->pseudo);
+}
+
 int css_selector_match(const CssSelector *selector, const CssNode *node,
                        const CssNode *scope, int *best_spec) {
   int matched = 0, best = 0;
@@ -1703,6 +1913,46 @@ int css_selector_match(const CssSelector *selector, const CssNode *node,
     *best_spec = best;
   }
   return matched;
+}
+
+/* The same answer as css_selector_match, with the alternatives left out that
+ * the element or its ancestors rule out by their names. */
+int css_selector_match_filtered(const CssSelector *selector, const CssNode *node,
+                                const CssNode *scope, const CssNodeFilter *filter,
+                                const CssNames *ancestors, int *best_spec) {
+  int matched = 0, best = 0;
+  for (; selector; selector = selector->next) {
+    int spec = 0;
+    if (part_allows(&selector->target, filter) &&
+        ancestors_allow(selector, ancestors) &&
+        match_at(node, selector->compounds, selector->count - 1, scope, &spec)) {
+      matched = 1;
+      if (spec > best) {
+        best = spec;
+      }
+    }
+  }
+  if (matched && best_spec) {
+    *best_spec = best;
+  }
+  return matched;
+}
+
+/* Whether a finished tree can change what this selector says about an element that
+ * was matched while the tree was being built. `names` holds those of every
+ * element: a :has() that looks for another one was and stays false. */
+int css_selector_structural_target(const CssSelector *selector,
+                                   const CssNodeFilter *filter,
+                                   const CssNames *ancestors, const CssNames *names) {
+  for (; selector; selector = selector->next) {
+    if (selector->structural &&
+        (!selector->looks_for || has_name(names, selector->looks_for)) &&
+        part_allows(&selector->target, filter) &&
+        ancestors_allow(selector, ancestors)) {
+      return 1;
+    }
+  }
+  return 0;
 }
 
 void css_filter_node(const CssNode *node, CssNodeFilter *out) {
@@ -1731,11 +1981,7 @@ int css_filter_allows(const CssFilter *filter, const CssNodeFilter *node) {
     return 1;
   }
   for (int i = 0; i < filter->count; i++) {
-    const CssFilterPart *part = &filter->parts[i];
-    if ((!part->has_tag || (node->has_tag && part->tag == node->tag)) &&
-        (!part->has_id || (node->has_id && part->id == node->id)) &&
-        (part->classes & node->classes) == part->classes &&
-        (part->pseudo < 0 || part->pseudo == node->pseudo)) {
+    if (part_allows(&filter->parts[i], node)) {
       return 1;
     }
   }

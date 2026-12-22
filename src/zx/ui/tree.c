@@ -2071,6 +2071,22 @@ static void sibling_info(const Bundle *b, const uint16_t *kids, int count) {
  * A new stylesheet or viewport also invalidates nodes outside a binding. */
 static unsigned long styled_revision;
 
+/* The names in this document and in the one before, whose rows it may keep. */
+static CssNames document_names(const Bundle *b) {
+  static CssNames previous;
+  CssNames now = {0}, both;
+  css_names_add(&html_css, &now);
+  css_names_add(&body_css, &now);
+  for (int i = 0; i < b->nnode; i++) {
+    css_names_add(&retained[i].css, &now);
+  }
+  for (size_t i = 0; i < sizeof now.bits / sizeof *now.bits; i++) {
+    both.bits[i] = now.bits[i] | previous.bits[i];
+  }
+  previous = now;
+  return both;
+}
+
 static void finish_tree_styles(Bundle *b, int restyle_all) {
   sibling_info(b, b->rootkids, b->nrootkids);
   for (int i = 0; i < b->nnode; i++) {
@@ -2086,15 +2102,16 @@ static void finish_tree_styles(Bundle *b, int restyle_all) {
   body_css.first_child = b->nrootkids ? &retained[b->rootkids[0]].css : NULL;
   body_css.child_elements = b->nrootkids;
   body_css.child_count = b->nrootkids;
-  int root_affected = restyle_all || css_structural_target(&html_css) ||
-                      css_structural_target(&body_css);
+  CssNames names = document_names(b);
+  int root_affected = restyle_all || css_structural_target(&html_css, &names) ||
+                      css_structural_target(&body_css, &names);
   if (root_affected) {
     compute_document_styles(1);
   }
   for (int i = 0; i < b->nnode; i++) {
     int parent = b->node[i].parent;
     affected[i] = root_affected || (parent >= 0 && affected[parent]) ||
-                  css_structural_target(&retained[i].css);
+                  css_structural_target(&retained[i].css, &names);
     if (!affected[i]) {
       continue;
     }
@@ -2151,10 +2168,11 @@ static void finish_binding_styles(Bundle *b, int first, int end) {
   body_css.first_child = b->nrootkids ? &retained[b->rootkids[0]].css : NULL;
   body_css.child_elements = b->nrootkids;
   body_css.child_count = b->nrootkids;
+  CssNames names = document_names(b);
   for (int i = first; i < end; i++) {
     int parent = b->node[i].parent;
     affected[i] = (parent >= first && affected[parent]) ||
-                  css_structural_target(&retained[i].css);
+                  css_structural_target(&retained[i].css, &names);
     if (!affected[i]) {
       continue;
     }

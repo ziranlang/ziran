@@ -1362,12 +1362,14 @@ unsigned css_relative_states(void) {
 
 /* The filter only excludes impossible targets. Include pseudo-elements
  * painted by apply_style on behalf of this node. */
-int css_structural_target(const CssNode *node) {
+int css_structural_target(const CssNode *node, const CssNames *names) {
   CssNodeFilter target;
   css_filter_node(node, &target);
   uint64_t path = relative_tags ? css_node_path_tags(node) : 0;
   uint64_t parent_classes = 0;
   const CssNode *parent = node->parent;
+  CssNames ancestors;
+  css_ancestors(node, &ancestors);
   for (int n = structural_head; n; n = rules[n - 1].next_structural) {
     const Rule *rule = &rules[n - 1];
     if (rule->relative_tags && rule->relative_tags != UINT64_MAX &&
@@ -1385,14 +1387,10 @@ int css_structural_target(const CssNode *node) {
         continue;
       }
     }
-    const CssFilter *filter = &rule->filter;
-    target.pseudo = 0;
-    if (css_filter_allows(filter, &target)) {
-      return 1;
-    }
-    target.pseudo = 1;
-    if (css_filter_allows(filter, &target)) {
-      return 1;
+    for (target.pseudo = 0; target.pseudo <= 1; target.pseudo++) {
+      if (css_selector_structural_target(rule->compiled, &target, &ancestors, names)) {
+        return 1;
+      }
     }
   }
   return 0;
@@ -1843,6 +1841,8 @@ static int matching(const CssNode *node, Match *matches, int custom_properties_o
   int nm = 0;
   CssNodeFilter filter;
   css_filter_node(node, &filter);
+  CssNames ancestors;
+  css_ancestors(node, &ancestors);
 
   for (int base = 0; base < nrules; base += 64) {
     const RuleIndex *block = &rule_index[base / 64];
@@ -1864,7 +1864,8 @@ static int matching(const CssNode *node, Match *matches, int custom_properties_o
       int proximity = INT_MAX;
       if ((*rule->scope && !scope) ||
           !rule_context(rule->media, node, &scope, &proximity) ||
-          !css_selector_match(rule->compiled, node, scope, &spec)) {
+          !css_selector_match_filtered(rule->compiled, node, scope, &filter, &ancestors,
+                                       &spec)) {
         continue;
       }
       if (nm >= CSS_MAX_MATCH) {

@@ -1,4 +1,5 @@
 #include "gpu.h"
+#include "../gpu/pace.h"
 #include "../gpu/renderer.h"
 #include "../../runtime/threading.h"
 #include <EGL/egl.h>
@@ -37,6 +38,9 @@ static struct {
   uint64_t pending_input, current_input;
 #endif
   int queued;
+  double interval;
+  GpuHold hold;
+  GpuPace pace;
   ANativeWindow *window;
   EGLDisplay display;
   EGLConfig config;
@@ -265,6 +269,30 @@ static int present(int force) {
   return 1;
 }
 
+static void late(void *unused);
+
+/* Look again when the next scene is late while views move. */
+static void watch(const GpuHold *hold) {
+  double due =
+      gpu.surface == EGL_NO_SURFACE ? 0 : gpu_pace_next(&gpu.pace, gpu.current, hold);
+  zx_executor_alarm(gpu.executor, due, late, NULL);
+}
+
+static void late(void *unused) {
+  (void)unused;
+  pthread_mutex_lock(&gpu.lock);
+  GpuHold hold = gpu.hold;
+  int queued = gpu.queued;
+  pthread_mutex_unlock(&gpu.lock);
+  if (queued) {
+    return; /* the scene has just come */
+  }
+  if (gpu_pace_due(&gpu.pace, gpu.current, zx_executor_clock(), &hold)) {
+    present(0);
+  }
+  watch(&hold);
+}
+
 static void draw(void *unused) {
   (void)unused;
   pthread_mutex_lock(&gpu.lock);
@@ -275,6 +303,8 @@ static void draw(void *unused) {
 #endif
   gpu.pending = NULL;
   gpu.queued = 0;
+  gpu.pace.interval = gpu.interval;
+  GpuHold hold = gpu.hold;
   pthread_mutex_unlock(&gpu.lock);
   if (!next) {
     present(0);
@@ -285,10 +315,11 @@ static void draw(void *unused) {
 #if ZIRAN_ANDROID_INPUT_TIMING
   gpu.current_input = next_input;
 #endif
-  if (!present(0) && gpu.renderer) {
+  if (gpu_pace_scene(&gpu.pace, next) && !present(0) && gpu.renderer) {
     gpu_renderer_forget(gpu.renderer);
   }
   gpu_scene_destroy(old);
+  watch(&hold);
 }
 
 static void open_window(void *window) {
@@ -296,6 +327,7 @@ static void open_window(void *window) {
     create_context();
   }
   release_window(0);
+  zx_executor_alarm(gpu.executor, 0, late, NULL);
   gpu.window = window;
   if (gpu.window) {
     bind_window();
@@ -357,6 +389,7 @@ void android_gpu_submit(GpuScene *scene
   gpu.pending_input = input_frame;
 #endif
   gpu.pending = scene;
+  gpu.hold.owners = 0;
   int queued = gpu.queued;
   gpu.queued = 1;
   pthread_mutex_unlock(&gpu.lock);
@@ -367,6 +400,20 @@ void android_gpu_submit(GpuScene *scene
   pthread_mutex_unlock(&gpu.life);
   android_input_submit(input_frame, submitted);
   android_input_drop(old_input, dropped);
+}
+
+void android_gpu_interval(double milliseconds) {
+  pthread_mutex_lock(&gpu.lock);
+  gpu.interval = milliseconds;
+  pthread_mutex_unlock(&gpu.lock);
+}
+
+double android_gpu_hold(int owner) {
+  pthread_mutex_lock(&gpu.lock);
+  double time = zx_executor_clock();
+  gpu_hold_add(&gpu.hold, owner, time);
+  pthread_mutex_unlock(&gpu.lock);
+  return time;
 }
 
 int android_gpu_presented(int width, int height) {

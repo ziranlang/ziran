@@ -318,6 +318,48 @@ typedef struct {
   int first, end, dy;
 } AppScrollPaint;
 
+/* A view that keeps moving after its scene was made. */
+typedef struct {
+  double time; /* milliseconds of the frame clock */
+  float transform[6], opacity;
+} AppPose;
+
+typedef struct {
+  int index; /* the number of its transform group */
+  int count;
+  const AppPose *pose; /* rising times, first the place it has in the scene */
+  uint64_t owners;     /* a bit for each value that drives it */
+} AppMotion;
+
+/* Values share the bits when there are more. */
+enum { APP_MOTION_OWNERS = 48 };
+
+typedef struct {
+  double time; /* the moment the scene shows */
+  int count;
+  const AppMotion *motion;
+} AppAhead;
+
+/* The place at TIME. Before the first pose and after the last it rests there. */
+static inline AppPose app_motion_at(const AppPose *pose, int count, double time) {
+  int at = 0;
+  while (at + 1 < count && pose[at + 1].time <= time) {
+    at++;
+  }
+  AppPose out = pose[at];
+  if (at + 1 < count && time > out.time) {
+    const AppPose *next = &pose[at + 1];
+    double part = (time - out.time) / (next->time - out.time);
+    for (int i = 0; i < 6; i++) {
+      out.transform[i] +=
+          (float)((next->transform[i] - (double)out.transform[i]) * part);
+    }
+    out.opacity += (float)((next->opacity - (double)out.opacity) * part);
+  }
+  out.time = time;
+  return out;
+}
+
 typedef struct App {
   char *title;
   int w, h;
@@ -342,6 +384,8 @@ typedef struct App {
   AppScrollPaint scrollport;
   /* Borrowed only during redraw of a captured pan. */
   const struct ScrollBox *pan;
+  /* Borrowed until the next change of the scene. */
+  const AppAhead *ahead;
 } App;
 
 /* Each append initializes its slot. Discard the sequence without touching

@@ -9,6 +9,10 @@ void android_gpu_submit(GpuScene *, uint64_t input_frame);
 #else
 void android_gpu_submit(GpuScene *);
 #endif
+/* The time between two display frames, in milliseconds. */
+void android_gpu_interval(double);
+/* Views that OWNER drives stop until the next scene. Returns the moment they show. */
+double android_gpu_hold(int owner);
 int android_gpu_presented(int width, int height);
 void android_gpu_stop(void);
 #endif

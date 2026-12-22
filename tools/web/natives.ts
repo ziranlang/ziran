@@ -38,6 +38,7 @@ const viewSources = [
   "src/zx/ui/pointer.c",
   "src/zx/ui/view.c",
   "src/zx/ui/motion.c",
+  "src/zx/ui/ahead.c",
   "src/zx/ui/hover.c",
   "src/zx/frames.c",
   "src/zx/events.c",

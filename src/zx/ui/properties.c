@@ -659,6 +659,7 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
         zx_set(zx_ui.runtime, zx_ui.events, zx_number(types_slot), types);
       }
       zx_frames_add_transition(&zx_ui.frames, id, event, types_slot);
+      zx_ui_ahead_read(id, props);
     } else {
       *(int *)((char *)node + field->key) = event;
     }

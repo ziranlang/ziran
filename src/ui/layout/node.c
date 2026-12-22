@@ -788,7 +788,8 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
     transform_paint = b->scene.npaint;
     layout_paint(b, PaintTransformBegin, 0);
   }
-  int group = style->opacity_set && style->opacity < 1 && layout_node_visible(b, idx);
+  int group = style->opacity_set && (style->opacity < 1 || n->ahead) &&
+              layout_node_visible(b, idx);
   if (group) {
     layout_paint(b, PaintOpacityBegin, (int)(style->opacity * 65535 + 0.5f));
   }

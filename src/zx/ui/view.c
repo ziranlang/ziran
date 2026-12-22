@@ -122,6 +122,12 @@ static void shift_scene(Bundle *bundle, int dy) {
   }
 }
 
+void zx_ui_redraw(void) {
+  App *scene = &zx_ui.bundle->scene;
+  zx_ui_ahead_publish(scene);
+  platform_redraw(scene);
+}
+
 enum Refresh { LAYOUT, REBUILD, RESTYLE };
 
 static int stable_surface(void) {
@@ -174,7 +180,7 @@ static void update_frame(double time, enum Refresh refresh) {
           if (platform_apply(scene) < 0) {
             zx_error("cannot apply UI scene");
           }
-          platform_redraw(scene);
+          zx_ui_redraw();
         }
         return;
       }
@@ -222,6 +228,8 @@ static void update_frame(double time, enum Refresh refresh) {
         select_focus(&zx_ui.dropdown, zx_ui.bundle, index, 0);
       }
     }
+    /* Layout takes every element to its style, as of the latest frame. */
+    zx_ui.scene_time = zx_ui.frame_time;
     bundle_layout_all(zx_ui.bundle);
     if (zx_ui.pending_focus) {
       /* Detach the request first: handlers dispatched while applying it may
@@ -361,7 +369,7 @@ static void update_frame(double time, enum Refresh refresh) {
   if (platform_apply(&zx_ui.bundle->scene) < 0) {
     zx_error("cannot apply UI scene");
   }
-  platform_redraw(&zx_ui.bundle->scene);
+  zx_ui_redraw();
 }
 
 void zx_ui_update_frame(double time, int refresh) {
@@ -440,7 +448,7 @@ static int present_retained_scroll(int dy, AppScrollPaint scrollport) {
   }
   scene->scroll_dy = dy;
   scene->scrollport = scrollport;
-  platform_redraw(scene);
+  zx_ui_redraw();
   scene->scroll_dy = 0;
   scene->scrollport = (AppScrollPaint){0};
   return 1;
@@ -470,7 +478,7 @@ void zx_ui_present_page(Node *node) {
   if (platform_apply(scene) < 0) {
     zx_error("cannot apply UI scene");
   }
-  platform_redraw(scene);
+  zx_ui_redraw();
   scene->pan = NULL;
 }
 

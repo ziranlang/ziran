@@ -23,6 +23,8 @@ int zx_ui_frame(double time);
 void zx_ui_click(int x, int y);
 void zx_ui_pointer_tap(int x, int y);
 void zx_ui_context_menu(int x, int y);
+/* The next press belongs to what the window showed at TIME, on the frame clock. */
+void zx_ui_press_time(double time);
 int zx_ui_pointer_down(int x, int y, const char *type);
 void zx_ui_press(int x, int y, const char *type);
 void zx_ui_middle_press(int x, int y);

@@ -42,8 +42,20 @@ typedef struct {
   GpuImage *image;
 } GpuTexture;
 
+/* The commands of one moving transform group. */
+typedef struct {
+  int first, end;  /* its batches */
+  int clips;       /* clips around the group, which stay in place */
+  int fade;        /* the batch opening its opacity group, or -1 */
+  float outer[6];  /* its enclosing coordinates */
+  int pose, count; /* its places in GpuScene.poses */
+  uint64_t owners;
+  AppPose now; /* the place its vertices have */
+} GpuMotion;
+
 struct GpuScene {
   uint64_t id;
+  double time;
   int width, height;
   float background[4];
   GpuVertex *vertices;
@@ -54,6 +66,10 @@ struct GpuScene {
   size_t batch_count, batch_capacity;
   GpuTexture *textures;
   size_t texture_count, texture_capacity;
+  GpuMotion *motions;
+  size_t motion_count, motion_capacity;
+  AppPose *poses;
+  size_t pose_count, pose_capacity;
   void *placed;
   size_t placed_capacity;
   void *glyph_keys;

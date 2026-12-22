@@ -3204,6 +3204,17 @@ static int capture_image(void *user, GpuBuilder *b, const AppImage *image) {
   }
   if (resolved.resource < 0 && !strcmp(resolved.mime, RADIAL_GAUGE_MIME)) {
     app_image_result(&resolved, 1);
+    if (resolved.length == sizeof(RadialGauge)) {
+      RadialGauge gauge;
+      memcpy(&gauge, resolved.bytes, sizeof gauge);
+      if (image->w == image->h && radial_gauge_is_disc(&gauge)) {
+        float radius = gauge.radius * (float)image->w / 300;
+        float x = image->x + image->w * .5f - radius;
+        float y = image->y + image->h * .5f - radius;
+        return gpu_builder_round_fill(b, x, y, 2 * radius, 2 * radius, radius,
+                                      gauge.face & 0xffffff);
+      }
+    }
     return capture_command(b, PaintImage, (int)(image - scene->image),
                            (AppClip){image->x, image->y, image->w, image->h});
   }

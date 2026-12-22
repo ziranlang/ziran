@@ -1152,39 +1152,6 @@ static void raster_store(const RasterKey *key, GpuImage *image) {
   raster_unlock();
 }
 
-static void scale_paint(CssBorderPaint *p, float s) {
-  for (int i = 0; i < 8; i++) {
-    p->radius[i] *= s;
-  }
-  for (int i = 0; i < 4; i++) {
-    p->width[i] *= s;
-    p->background.clip[i] *= s;
-  }
-  for (int i = 0; i < 2; i++) {
-    p->background.origin[i] *= s;
-    p->background.area[i] *= s;
-    p->background.size[i] *= s;
-    p->background.offset[i] *= s;
-  }
-}
-
-static void scale_length(CssNumeric *n, float s) {
-  if (n->unit == CSS_NUM_PX) {
-    n->value *= s;
-  }
-}
-
-static void scale_gradient(CssGradient *g, float s) {
-  for (int i = 0; i < 2; i++) {
-    scale_length(&g->center[i], s);
-    scale_length(&g->radius[i], s);
-  }
-  for (unsigned i = 0; i < g->count && i < CSS_GRADIENT_STOPS; i++) {
-    scale_length(&g->stops[i].position, s);
-    scale_length(&g->stops[i].hint, s);
-  }
-}
-
 static int raster_dimensions(const AppRect *r, float scale, int *w, int *h) {
   double width = round((double)r->w * scale);
   double height = round((double)r->h * scale);
@@ -1221,8 +1188,7 @@ static GpuImage *box_raster(const RasterKey *key) {
     return NULL;
   }
   CssGradient gradient = key->gradient;
-  scale_paint(&local.css_box, key->scale);
-  scale_gradient(&gradient, key->scale);
+  css_border_scale(&local.css_box, &gradient, key->scale);
   local.w = w;
   local.h = h;
   if (key->tile.w) {

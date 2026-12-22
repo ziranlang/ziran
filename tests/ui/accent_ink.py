@@ -15,6 +15,8 @@ THEMES = ('Adwaita', 0), ('Adwaita', 1), ('HighContrast', 0), ('HighContrastInve
 
 
 class Samples(Window):
+    title, size = 'Accent check', (420, 460)
+
     def __init__(self, image, display, directory, theme, dark):
         settings = Path(directory) / 'gtk-3.0/settings.ini'
         settings.parent.mkdir()
@@ -22,13 +24,13 @@ class Samples(Window):
                             f'gtk-application-prefer-dark-theme={dark}\n')
         os.environ.update(XDG_CONFIG_HOME=str(directory), GSETTINGS_BACKEND='memory')
         os.environ.pop('GTK_THEME', None)
-        super().__init__(image, display, directory, (420, 460), 'Accent check')
+        super().__init__(image, display, directory, self.size, self.title)
 
     def state(self):
         if 'ready' not in self.log.read_text().split():
             return {}
         boxes = re.findall(r'^sample (\S+)=(\S+)$', self.log.read_text(), re.M)
-        return {'view': (420, 460),
+        return {'view': self.size,
                 **{name: tuple(map(float, box.split(','))) for name, box in boxes}}
 
 

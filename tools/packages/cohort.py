@@ -427,7 +427,12 @@ def command_published(options):
         return result.stdout.strip() or 'unknown date'
 
     passed, line = publication_report(pins, index, published_at)
-    print(line if passed else ('::error::' if options.markdown else 'cohort: ') + line)
+    if passed:
+        print(line)
+    elif options.markdown:
+        print('::error::' + line)
+    else:
+        print('cohort: ' + line.split('): ')[0] + ')')
     if options.markdown and not passed and os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
             summary.write('## Packages are not published\n\n%s\n' % line)

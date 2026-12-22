@@ -436,9 +436,11 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   if (cw < 0) {
     cw = 0;
   }
-  /* Positioned elements become the containing block for their descendants;
-   * the height stays unresolved until the flush knows the final box. */
-  if (st->position != POSITION_STATIC || st->transform_set) {
+  /* Positioned elements, open dialogs and popovers become the containing block
+   * for their descendants; the height stays unresolved until the flush knows the
+   * final box. */
+  if (st->position != POSITION_STATIC || st->transform_set ||
+      b->overlay_root == idx + 1) {
     cb_x = bx;
     cb_y = by;
     cb_w = bw;

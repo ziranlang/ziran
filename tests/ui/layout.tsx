@@ -7,6 +7,8 @@ const styled = signal(true);
 const submits = signal(0);
 const touched = signal("");
 
+const opened = signal(false);
+
 function touch(event: any): boolean {
   touched.value = "at " + event.offsetX + " " + event.offsetY;
   return true;
@@ -207,6 +209,21 @@ export default (
       >
         <span>Agree</span>
       </button>
+      <button id="open-dialog" tabIndex={-1} onClick={() => (opened.value = true)}>
+        Open
+      </button>
+      <dialog
+        id="inset-dialog"
+        open={opened.value}
+        width={300}
+        style="box-sizing:border-box;padding:20px"
+      >
+        <div id="dialog-head" style="height:44px" />
+        <div
+          id="dialog-corner"
+          style="position:absolute;left:20px;top:20px;width:44px;height:44px"
+        />
+      </dialog>
       <p id="touch">{() => touched.value}</p>
       <textarea
         id="short"

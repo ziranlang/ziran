@@ -232,6 +232,7 @@ static RunProviders providers_load(ZxRuntime *r, ZxValue modules, const char *ba
       continue;
     }
     size_t i = providers.count++;
+    providers.needs_html |= zx_truth(property(r, module, "html"));
     char *path = text(r, module, "path");
     providers.libraries[i] = (RunLibrary){
         .path = *base ? resolve_path(base, path) : path,

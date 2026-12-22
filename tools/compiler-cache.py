@@ -362,7 +362,9 @@ def native_units(cache, plan):
             position, name = item
             source = directory / name
             key = hashlib.sha256(configuration + checksum(source).encode()).hexdigest()
-            obj = cache / (key + '.bc')
+            # ThinLTO bitcode named as an object: clang hands .o files to the
+            # linker, but compiles .bc inputs again on every link.
+            obj = cache / (key + '.o')
             receipt = obj.with_suffix('.sha256')
             with ExitStack() as stack:
                 lock_file(stack, obj.with_suffix('.lock'))
@@ -370,7 +372,7 @@ def native_units(cache, plan):
                         receipt.read_text() == checksum(obj)):
                     os.utime(obj, None)
                     return position, str(obj), True
-                staged = tmp / (str(position) + '.bc')
+                staged = tmp / (str(position) + '.o')
                 run([*compiler, '-flto=thin', '-c', str(source), '-o', str(staged)],
                     check=True, env=env)
                 stamp = staged.with_suffix('.sha256')

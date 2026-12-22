@@ -836,6 +836,62 @@ static void large_css_test(GpuRenderer *renderer) {
   free(a);
 }
 
+/* At a fractional scale a 1px border is one whole row of display pixels, wherever
+ * the box starts, and boxes that touch leave neither a gap nor an overlap. */
+static void border_scale_test(GpuRenderer *renderer) {
+  static const float scales[] = {1.25f, 1.5f, 1.75f, 2};
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 64;
+  for (int css = 0; css < 2; css++) {
+    for (int n = 0; n < 4; n++) {
+      a->nrect = a->npaint = 0;
+      for (int i = 0; i < 2; i++) {
+        rect(a, 5, 3 + 21 * i, 41, 21, 0, 0x0000ff);
+        AppRect *r = &a->rect[i];
+        r->border = css ? 0 : 1;
+        r->border_color = 0xff0000;
+        r->css_box = (CssBorderPaint){.active = css};
+        for (int e = 0; css && e < 4; e++) {
+          r->css_box.width[e] = r->css_box.shape[e] = 1;
+          r->css_box.color[e] = 0xffff0000;
+          r->css_box.style[e] = CSS_BORDER_SOLID;
+        }
+      }
+      float scale = scales[n];
+      int size = (int)(64 * scale), line = scale < 2 ? 1 : 2;
+      GpuCapture capture = {.scale = scale};
+      char error[128];
+      GpuScene *s = gpu_scene_capture(a, &capture, error, sizeof error);
+      assert(s);
+      gpu_renderer_viewport(renderer, size, size);
+      assert(gpu_renderer_draw(renderer, s, 0, 1) == 1);
+      unsigned char *p = malloc((size_t)size * size * 4);
+      assert(p);
+      glReadPixels(0, 0, size, size, GL_RGBA, GL_UNSIGNED_BYTE, p);
+      int top = (int)roundf(3 * scale), middle = (int)roundf(24 * scale),
+          bottom = (int)roundf(45 * scale), x = (int)(20 * scale);
+      for (int y = 0; y < size; y++) {
+        const unsigned char *c = p + ((size_t)(size - 1 - y) * size + x) * 4;
+        int inside = y >= top && y < bottom;
+        int edge = inside && (y < top + line || y >= bottom - line ||
+                              (y >= middle - line && y < middle + line));
+        if (abs(c[0] - (edge ? 255 : 0)) > 3 || c[1] > 3 ||
+            abs(c[2] - (inside && !edge ? 255 : 0)) > 3) {
+          fprintf(stderr, "border at scale %g, css %d, row %d: %u %u %u\n", scale, css,
+                  y, c[0], c[1], c[2]);
+          abort();
+        }
+      }
+      free(p);
+      gpu_renderer_forget(renderer);
+      gpu_scene_destroy(s);
+    }
+  }
+  gpu_renderer_viewport(renderer, 0, 0);
+  free(a);
+}
+
 /* A buffer freed and reallocated at the same address with new pixels is new
  * content: the scene must upload it, not reuse the old buffer's texture. */
 static unsigned char *reuse_pixels;
@@ -1505,6 +1561,7 @@ int main(void) {
   image_test(renderer);
   css_test(renderer);
   large_css_test(renderer);
+  border_scale_test(renderer);
   round_fill_test(renderer);
   gauge_test(renderer);
   button_test(renderer);

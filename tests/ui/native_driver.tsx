@@ -7,6 +7,10 @@ function block(milliseconds: number): void {
   while (performance.now() < end) {}
 }
 
+function report(name: string, event: any): void {
+  console.log(name, event.nativeEvent.locationX, event.nativeEvent.locationY);
+}
+
 function Row({ top, children }: { top: number; children: any }) {
   return (
     <View style={{ position: "absolute", left: 0, top, width: 340, height: 20 }}>
@@ -103,7 +107,8 @@ function Screen() {
         <Animated.View style={at(pressed)}>
           <Pressable
             style={{ width: 20, height: 20 }}
-            onPress={() => console.log("pressed")}
+            onPressIn={(event: any) => report("touched", event)}
+            onPress={(event: any) => report("pressed", event)}
           />
         </Animated.View>
       </Row>

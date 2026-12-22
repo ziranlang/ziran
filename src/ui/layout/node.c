@@ -405,6 +405,28 @@ static void list_scroll_mark(Bundle *b, const Node *n) {
       7, thumb, 0x909090, 3, 0, 0);
 }
 
+/* Lays out what NODE contains in document order, from BOX's content place down: direct
+ * text from START and inline elements form lines between the blocks. The builder
+ * records each child's place in the text. Returns where the contents end. */
+int layout_flow(Bundle *b, Node *n, size_t start, int width, LayoutBox *box) {
+  for (int i = 0; i < n->nkids; i++) {
+    const Node *child = &b->node[n->kids[i]];
+    if (child->inline_object && child->inline_offset) {
+      continue;
+    }
+    if (layout_breaks_line(b, n->kids[i])) {
+      box->content_y =
+          layout_node_text_range(b, n, start, child->parent_text_offset, width, box);
+      box->first_line_advance = 0;
+      start = child->parent_text_offset;
+    }
+    box->content_y =
+        layout_node(b, n->kids[i], box->content_x, box->content_y, width, box->color,
+                    box->size, box->font, box->weight, box->italic);
+  }
+  return layout_node_text_range(b, n, start, n->text_length, width, box);
+}
+
 static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
                              unsigned long inh_color, int inh_size, int inh_font,
                              int inh_weight, int inh_italic, LayoutContents *content) {
@@ -755,27 +777,8 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
     cy = layout_node_text_range(b, n, 0, text_start, cw - LIST_LABEL_INSET, &box) + 1;
     box.content_x -= LIST_LABEL_INSET;
   }
-  for (int i = 0; i < n->nkids; i++) {
-    Node *child = &b->node[n->kids[i]];
-    if (child->inline_object && child->inline_offset) {
-      continue;
-    }
-    if (layout_node_visible(b, n->kids[i]) &&
-        layout_node_kind(b, child) != ELEM_INLINE &&
-        layout_node_kind(b, child) != ELEM_NONE &&
-        !layout_out_of_flow(&b->style[child->style_id])) {
-      /* Direct text and inline descendants form line boxes between blocks,
-       * in document order. The builder records each child's byte boundary. */
-      box.content_y = cy;
-      cy =
-          layout_node_text_range(b, n, text_start, child->parent_text_offset, cw, &box);
-      box.first_line_advance = 0;
-      text_start = child->parent_text_offset;
-    }
-    cy = layout_node(b, n->kids[i], cx, cy, cw, color, size, font, weight, italic);
-  }
   box.content_y = cy;
-  cy = layout_node_text_range(b, n, text_start, n->text_length, cw, &box);
+  cy = layout_flow(b, n, text_start, cw, &box);
 
   n->x = bx;
   n->y = by;

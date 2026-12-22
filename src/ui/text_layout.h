@@ -56,7 +56,8 @@ void text_layout_init_flow(TextLayout *, const char *, int width, TextBreakMode 
                            TextFont, const TextRun *, size_t run_count,
                            int first_advance);
 /* The narrowest width that holds every piece no line can break. */
-int text_layout_minimum(const char *, TextBreakMode mode, TextFont);
+int text_layout_minimum(const char *, TextBreakMode mode, TextFont, const TextRun *,
+                        size_t run_count);
 void text_layout_clear_cache(void);
 size_t text_layout_run(const TextLayout *, size_t offset);
 void text_layout_dispose(TextLayout *);

@@ -315,14 +315,24 @@ char *layout_styled_text(const Node *node, const Style *style) {
   return text;
 }
 
-int layout_text_minimum(const Node *node, const Style *style, TextFont font) {
-  char *text = layout_styled_text(node, style);
+/* How lines break when a box gets as narrow as its contents allow. */
+static TextBreakMode minimum_mode(const Style *style) {
   TextBreakMode mode = layout_break_mode(style);
   if ((mode & TEXT_WRAP) && style->overflow_wrap == OVERFLOW_WRAP_BREAK_WORD) {
     /* It splits a word only once the box has its width. */
     mode |= TEXT_KEEP_WORDS;
   }
-  int width = text_layout_minimum(text, mode, font);
+  return mode;
+}
+
+/* Only breaks in the text itself end the lines of a box as wide as it likes. */
+static TextBreakMode maximum_mode(const char *text) {
+  return strchr(text, '\n') ? TEXT_HARD_BREAKS : TEXT_SINGLE_LINE;
+}
+
+int layout_text_minimum(const Node *node, const Style *style, TextFont font) {
+  char *text = layout_styled_text(node, style);
+  int width = text_layout_minimum(text, minimum_mode(style), font, NULL, 0);
   free(text);
   return width;
 }
@@ -333,9 +343,7 @@ int layout_text_width(const Node *node, const Style *style, TextFont font) {
     return text_font_width(font, plain);
   }
   char *text = layout_styled_text(node, style);
-  /* Breaks in the text itself end its lines. */
-  int width = text_layout_minimum(
-      text, strchr(text, '\n') ? TEXT_HARD_BREAKS : TEXT_SINGLE_LINE, font);
+  int width = text_layout_minimum(text, maximum_mode(text), font, NULL, 0);
   free(text);
   return width;
 }
@@ -379,21 +387,11 @@ static void paint_run(Bundle *b, int x, int y, int height, const char *text,
   }
 }
 
-int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int width,
-                           const LayoutBox *box) {
-  int y = box->content_y;
-  if (!node->text || start == end) {
-    return y + (box->first_line_advance
-                    ? layout_line_height(&b->style[node->style_id], box->size,
-                                         box->font, box->weight, box->italic)
-                    : 0);
-  }
-  if (start > end || end > node->text_length) {
-    bundle_fatal("invalid flow text range");
-  }
+/* The text of NODE from START to END as its lines show it, with its RUNS: parts in
+ * another font or color, and boxes. Free it unless it is the text of the node. */
+static char *flow_text(Bundle *b, const Node *node, size_t start, size_t end,
+                       TextFont font, unsigned long color, InlineRuns *runs) {
   const Style *style = &b->style[node->style_id];
-  TextFont font = {box->font, box->size, box->weight, box->italic,
-                   style->letter_spacing};
   /* Ordinary paragraphs can borrow node text until paint_run copies the lines. */
   int normal = style->white_space == WHITE_SPACE_NORMAL;
   char *source = node->text;
@@ -416,11 +414,10 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
   if (source != node->text && text != source) {
     free(source);
   }
-  InlineRuns runs = {0};
   for (int i = 0; i < node->nkids; i++) {
     const Node *child = &b->node[node->kids[i]];
     if (child->inline_offset && (child->inline_object || child->text_length)) {
-      collect_runs(b, node, &runs, 0, font, box->color,
+      collect_runs(b, node, runs, 0, font, color,
                    (InlineMeta){.background = STYLE_TRANSPARENT,
                                 .owner = -1,
                                 .decoration = style->decoration});
@@ -430,28 +427,106 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
   /* Inline runs use offsets in the full parent text. Clip them to this
    * anonymous line box without changing the retained element tree. */
   size_t used = 0, previous = 0;
-  for (size_t i = 0; i < runs.count; i++) {
-    size_t next = runs.items[i].end;
+  for (size_t i = 0; i < runs->count; i++) {
+    size_t next = runs->items[i].end;
     if (next > start && previous < end) {
-      runs.items[used] = runs.items[i];
-      runs.items[used].end = (next < end ? next : end) - start;
-      runs.meta[used++] = runs.meta[i];
+      runs->items[used] = runs->items[i];
+      runs->items[used].end = (next < end ? next : end) - start;
+      runs->meta[used++] = runs->meta[i];
     }
     previous = next;
   }
-  runs.count = used;
-  TextBreakMode mode = layout_break_mode(style);
+  runs->count = used;
   if (style->white_space == WHITE_SPACE_PRE_LINE) {
     /* Pre-line collapses space runs but keeps hard line breaks. */
-    collapse_spaces_keep_breaks(text, &runs);
-  } else if (normal || mode == TEXT_SINGLE_LINE) {
-    collapse_spaces(text, &runs);
-    if (!*text) {
-      free(runs.meta);
-      free(runs.items);
-      free(text);
-      return y;
+    collapse_spaces_keep_breaks(text, runs);
+  } else if (normal || style->white_space == WHITE_SPACE_NOWRAP) {
+    collapse_spaces(text, runs);
+  }
+  return text;
+}
+
+/* Whether a child ends the line before it: it is a block in the flow. */
+int layout_breaks_line(Bundle *b, int index) {
+  const Node *child = &b->node[index];
+  int kind = layout_node_kind(b, child);
+  return !(child->inline_object && child->inline_offset) &&
+         layout_node_visible(b, index) && kind != ELEM_INLINE && kind != ELEM_NONE &&
+         !layout_out_of_flow(&b->style[child->style_id]);
+}
+
+static int range_width(Bundle *b, const Node *node, size_t start, size_t end,
+                       int available, TextFont font, int sizing) {
+  if (start >= end || end > node->text_length) {
+    return 0;
+  }
+  const Style *style = &b->style[node->style_id];
+  InlineRuns runs = {0};
+  char *text = flow_text(b, node, start, end, font, 0, &runs);
+  for (size_t i = 0; i < runs.count; i++) {
+    if (runs.meta[i].object) {
+      int width =
+          layout_preferred_width(b, runs.meta[i].object - 1, available, font.size,
+                                 font.font, font.weight, font.italic, sizing);
+      runs.items[i].box_width = width > 0 ? width : -1;
     }
+  }
+  int width = text_layout_minimum(
+      text, sizing & SIZE_MINIMUM ? minimum_mode(style) : maximum_mode(text), font,
+      runs.items, runs.count);
+  free(runs.meta);
+  free(runs.items);
+  if (text != node->text) {
+    free(text);
+  }
+  return width;
+}
+
+/* The longest line that the direct text and inline elements of NODE make between its
+ * blocks. */
+int layout_lines_width(Bundle *b, const Node *node, int available, TextFont font,
+                       int sizing) {
+  int widest = 0;
+  size_t start = 0;
+  for (int i = 0; node->text_length && i <= node->nkids; i++) {
+    size_t end = node->text_length;
+    if (i < node->nkids) {
+      if (!layout_breaks_line(b, node->kids[i])) {
+        continue;
+      }
+      end = b->node[node->kids[i]].parent_text_offset;
+    }
+    int width = range_width(b, node, start, end, available, font, sizing);
+    widest = width > widest ? width : widest;
+    start = end;
+  }
+  return widest;
+}
+
+int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int width,
+                           const LayoutBox *box) {
+  int y = box->content_y;
+  if (!node->text || start == end) {
+    return y + (box->first_line_advance
+                    ? layout_line_height(&b->style[node->style_id], box->size,
+                                         box->font, box->weight, box->italic)
+                    : 0);
+  }
+  if (start > end || end > node->text_length) {
+    bundle_fatal("invalid flow text range");
+  }
+  const Style *style = &b->style[node->style_id];
+  TextFont font = {box->font, box->size, box->weight, box->italic,
+                   style->letter_spacing};
+  InlineRuns runs = {0};
+  char *text = flow_text(b, node, start, end, font, box->color, &runs);
+  TextBreakMode mode = layout_break_mode(style);
+  if (!*text && (style->white_space == WHITE_SPACE_NORMAL ||
+                 style->white_space == WHITE_SPACE_NOWRAP)) {
+    free(runs.meta);
+    free(runs.items);
+    free(text);
+    return y;
   }
   for (size_t i = 0; i < runs.count; i++) {
     InlineMeta *meta = &runs.meta[i];

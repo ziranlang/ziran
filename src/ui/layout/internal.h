@@ -83,6 +83,9 @@ char *layout_styled_text(const Node *, const Style *);
 void layout_append_line(Bundle *b, int x, int y, int size, int font, int weight,
                         int italic, unsigned long color, const char *line, int length);
 int layout_text_width(const Node *, const Style *, TextFont);
+int layout_breaks_line(Bundle *, int);
+int layout_lines_width(Bundle *, const Node *, int, TextFont, int);
+int layout_flow(Bundle *, Node *, size_t, int, LayoutBox *);
 int layout_text_parted(const Node *, const Style *);
 char *layout_text_piece(const Bundle *, const Node *, int, size_t *);
 /* The narrowest width the text needs with its style's line breaks. */

@@ -35,12 +35,20 @@ static void intrinsic(Bundle *b, int index, int size, int font, int weight, int 
     italic = st->italic;
   }
   const TextFont face = {font, size, weight, italic, st->letter_spacing};
-  *minimum = layout_text_minimum(node, st, face);
-  *maximum = layout_text_width(node, st, face);
+  if (node->nkids && !layout_text_parted(node, st)) {
+    *minimum = layout_lines_width(b, node, 0, face, SIZE_MINIMUM);
+    *maximum = layout_lines_width(b, node, 0, face, SIZE_IN_BUTTON);
+  } else {
+    *minimum = layout_text_minimum(node, st, face);
+    *maximum = layout_text_width(node, st, face);
+  }
   int row = (st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX &&
             (!(st->flags & STYLE_DIRECTION) || !st->direction);
   for (int i = 0; i < node->nkids; i++) {
     double lo, hi;
+    if (b->node[node->kids[i]].inline_object) {
+      continue; /* It is in a line. */
+    }
     intrinsic(b, node->kids[i], size, font, weight, italic, depth + 1, &lo, &hi);
     if (row) {
       *minimum += lo;

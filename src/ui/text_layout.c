@@ -585,10 +585,11 @@ void text_layout_init_flow(TextLayout *layout, const char *text, int width,
   }
 }
 
-int text_layout_minimum(const char *text, TextBreakMode mode, TextFont font) {
+int text_layout_minimum(const char *text, TextBreakMode mode, TextFont font,
+                        const TextRun *runs, size_t run_count) {
   TextLayout layout;
   int widest = 0;
-  text_layout_init_cached(&layout, text, 0, mode, font, NULL, 0);
+  text_layout_init_cached(&layout, text, 0, mode, font, runs, run_count);
   for (size_t i = 0; i < layout.count; i++) {
     TextLine line = layout.lines[i];
     while (mode >= TEXT_WRAP && line.end > line.start && text[line.end - 1] == ' ') {

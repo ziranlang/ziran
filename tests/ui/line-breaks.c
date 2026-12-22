@@ -84,10 +84,14 @@ int main(void) {
                   broken("a Unbreakable bc", 5, TEXT_WRAP));
   /* A mark stays on its letter, however narrow the line. */
   wrong += differ("e\xcc\x81\xc2\xa6x", broken("e\xcc\x81x", 1, TEXT_WRAP));
-  assert(text_layout_minimum("a Unbreakable bc", normal, font) == 11);
-  assert(text_layout_minimum("a Unbreakable bc", TEXT_WRAP, font) == 1);
-  assert(text_layout_minimum("a Unbreakable bc", TEXT_SINGLE_LINE, font) == 16);
-  assert(text_layout_minimum("a bc\nd", TEXT_HARD_BREAKS, font) == 4);
+  assert(text_layout_minimum("a Unbreakable bc", normal, font, NULL, 0) == 11);
+  assert(text_layout_minimum("a Unbreakable bc", TEXT_WRAP, font, NULL, 0) == 1);
+  assert(text_layout_minimum("a Unbreakable bc", TEXT_SINGLE_LINE, font, NULL, 0) ==
+         16);
+  assert(text_layout_minimum("a bc\nd", TEXT_HARD_BREAKS, font, NULL, 0) == 4);
+  /* "b" is a box of 7 cells in the line. */
+  const TextRun runs[] = {{2, font, 0, 0, 0}, {3, font, 0, 0, 7}, {4, font, 0, 0, 0}};
+  assert(text_layout_minimum("a bc", TEXT_SINGLE_LINE, font, runs, 3) == 10);
   printf("line breaks: %d texts, %d differences\n", texts, wrong);
   return wrong != 0;
 }

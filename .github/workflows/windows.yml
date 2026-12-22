@@ -53,3 +53,26 @@ jobs:
             --clang "$RUNNER_TEMP/windows-gcc/llvm/bin/clang.exe"
       - name: Click through a window under Wine
         run: python3 tests/windows/gui.py --toolchain "$RUNNER_TEMP/windows-gcc"
+
+  # Real Windows shows what Wine cannot: ClearType's own colored edges and the
+  # fonts of Windows. The pictures are kept with the run.
+  text:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Keep symbolic links in the checkout
+        run: git config --global core.symlinks true
+      - uses: actions/checkout@v4
+      - name: Load the shared headers
+        run: git submodule update --init -- spec/zx-spec zx-runtime
+      - name: Install the pinned graphics library
+        shell: bash
+        run: sh tools/windows/libraries.sh build dlltool
+      - name: Draw text with ClearType, gray and hard edges
+        run: python tests/windows/text.py --cc gcc --every-setting --pictures text-pictures
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-text
+          path: text-pictures

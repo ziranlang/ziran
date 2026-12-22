@@ -11,8 +11,11 @@ ROOT = Path(__file__).resolve().parents[2]
 PROGRAMS = ('types_mapping', 'types_aliases', 'types_namespace', 'typing_aliases', 'pprint_records')
 # Python's values need the object model and the operator rules, never the
 # methods of JavaScript's wrappers or functions. repr() tests characters with a
-# pattern, which needs no translator.
-ALLOWED = {'object.c', 'reflect.c', 'operands.c', 'operators.c', 'regexp.c'}
+# pattern, which needs no translator. operators.c and reflect.c convert values
+# to numbers through number.h, which shares one numeric text reader in
+# string-number.c instead of compiling a copy into each of them.
+ALLOWED = {'object.c', 'reflect.c', 'operands.c', 'operators.c', 'regexp.c',
+           'string-number.c'}
 
 
 def run(*args):

@@ -14,6 +14,7 @@ import { compileBundle } from "../../src/platform/web/compile.ts";
 import { buildCService } from "./c-service.ts";
 import {
   buildNatives,
+  compiledUnits,
   nativeArtifacts,
   PreviewInputs,
   type NativeBuild,
@@ -123,8 +124,13 @@ export async function buildWeb(
       buildCService(service.c, path.join(output, service.artifact!));
     }
   }
+  const listed = path.join(output, "compiled");
+  const units = cExecutor && !runner && !preview ? compiledUnits(listed) : [];
   if (hasNatives) {
-    buildNatives(root, output, natives, inputs);
+    buildNatives(root, output, natives, inputs, units);
+  }
+  fs.rmSync(listed, { recursive: true, force: true });
+  if (hasNatives) {
     if (inputs && mode === "prepare") {
       inputs.native = {
         identity: JSON.stringify(natives),
@@ -140,9 +146,10 @@ export async function buildWeb(
     !runner && !preview && !cExecutor ? compileBundle(program) : undefined;
   const factory = compiled?.source;
   // Keep code and data together if a browser or CDN caches just one file.
-  const integrity = factory
-    ? "sha256-" + createHash("sha256").update(image).digest("base64")
-    : "";
+  const integrity =
+    factory || units.length
+      ? "sha256-" + createHash("sha256").update(image).digest("base64")
+      : "";
   const request = integrity ? `,{integrity:${JSON.stringify(integrity)}}` : "";
   const applicationEntry =
     `import {decode} from './src/zx/format.ts';\nimport {Runtime,serviceHost as createServiceHost} from './src/platform/web/runtime.ts';\n` +

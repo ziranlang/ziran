@@ -11,7 +11,8 @@ export function hostCache(
   sources: string[],
   includes: string[],
   assets?: string,
-  inputs?: Set<string>
+  inputs?: Set<string>,
+  compiled: string[] = []
 ) {
   const slot = createHash("sha256").update(JSON.stringify(identity)).digest("hex");
   const directory = path.join(
@@ -49,6 +50,11 @@ export function hostCache(
   for (const file of [...files].sort()) {
     inputs?.add(file);
     hash.update(file).update("\0").update(fs.readFileSync(file)).update("\0");
+  }
+  // An engine with an app's own functions fits only that app. Their files have a
+  // new folder in every build, so only names and contents count.
+  for (const file of compiled) {
+    hash.update(path.basename(file)).update("\0").update(fs.readFileSync(file));
   }
   const digest = hash.digest("hex");
   // The SDK has many unrelated headers. Keep the search directories (so

@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Build a Windows app from three files with `zx2exe`: the DLLs it needs lie beside it, and it opens no console.
 - A Linux button whose label takes several lines keeps the text color of its desktop theme, and pointer events tell the position inside the pressed element.
 - Open windows from Python and Java programs with a `zx_view` function.
 - Functions that run repeatedly are interpreted faster, and C images with simple `printf` calls are much smaller.

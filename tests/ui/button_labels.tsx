@@ -1,6 +1,7 @@
 import { bounds, print, signal } from "ziran";
 import "ziran/mui/foundation.css";
 import "ziran/mui/controls.css";
+import "ziran/mui/platform.css";
 
 /* The left half changes its labels with CSS, the right half has them written that way. */
 const names = [
@@ -11,7 +12,8 @@ const names = [
   "words",
   "parent",
   "narrow",
-  "loose"
+  "loose",
+  "desktop"
 ];
 const wanted = signal("save board");
 const written = signal("SAVE BOARD");
@@ -41,7 +43,7 @@ const half =
   "display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:240px";
 
 export default () => (
-  <window title="Button labels" w={480} h={410}>
+  <window title="Button labels" w={480} h={460}>
     <div onFrame={frame} className="mui" style="display:flex">
       <div style={half}>
         <button id="styled-material" className="mui-outlined">
@@ -68,6 +70,11 @@ export default () => (
           several long words here
         </button>
         <button id="styled-loose">{"two   words\n and more "}</button>
+        <div className="mui-platform-gtk">
+          <button id="styled-desktop" className="mui-outlined" style="appearance:none">
+            Open board
+          </button>
+        </div>
       </div>
       <div style={half}>
         <button id="written-material" className="mui-outlined">
@@ -86,6 +93,15 @@ export default () => (
           SEVERAL LONG WORDS HERE
         </button>
         <button id="written-loose">two words and more</button>
+        <div className="mui-platform-gtk">
+          <button
+            id="written-desktop"
+            className="mui-outlined"
+            style="appearance:none;text-transform:none"
+          >
+            Open board
+          </button>
+        </div>
       </div>
     </div>
   </window>

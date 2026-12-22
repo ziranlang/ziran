@@ -37,7 +37,7 @@ Short notes only. Older entries are in the git history.
 - Rows stretch their children to one height by default, and automatic margins share the free space of rows and columns, as in browsers and React Native.
 - Wrapped lines share the free height unless `align-content` says otherwise, `wrap-reverse` starts at the bottom, and `aspect-ratio` works on every box, as in browsers. Centered content rounds half pixels up.
 - `contain: size` ignores a picture's own size; a picture of unknown size takes no room.
-- Buttons in native windows follow `text-transform`: Material labels are uppercase, as in the browser.
+- Buttons in native windows follow `text-transform`: Material labels are uppercase, as in the browser; in the look of a Linux desktop they keep their case.
 - Windows without an HTML document run timers in `ziran run`, and native programs may call `performance.now()`.
 - `onLayout` and `bounds(id)` tell an element's place, border, scroll and size; sticky elements and dialog insets are found where drawn.
 - Text without a color is black on white unless the page declares `color-scheme: dark`.

@@ -58,6 +58,7 @@ jobs:
           path: |
             build/*.exe
             build/*.dll
+            build/licenses
             build/windows
 
   # Ubuntu 24.04 has Wine 9, whose shader compiler ignores where ANGLE places a

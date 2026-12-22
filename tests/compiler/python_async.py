@@ -43,7 +43,7 @@ def run(*args):
 def main():
     compiler = 'build/ziran-compile'
     with tempfile.TemporaryDirectory(prefix='python-async-') as temp:
-        for name in ('forms', 'runner', 'uncaught'):
+        for name in ('forms', 'values', 'runner', 'uncaught'):
             source, program = PROGRAMS / (name + '.py'), Path(temp) / name
             expected = run(sys.executable, '-I', '-B', source)[:2]
             built = run(compiler, 'build', source, '--target', 'native', '-o', program)

@@ -49,6 +49,7 @@ Python is new in this release. Some operations still give wrong results, and lar
 - Many methods of str, bytes, int, float, list and tuple are missing, for example rstrip, count, title, format, bit_length and list.index; `%` formatting fails too.
 - Reading a missing attribute gives an undefined value that prints as empty text instead of an AttributeError; `__getattr__` isn't used.
 - Arithmetic and comparisons on IntEnum members, dates as dictionary keys, and `key=` in max and min fail.
+- Generators have no `send` or `close`, and `throw` doesn't give the next value. `async for` over an async generator function and async comprehensions don't work.
 - asyncio has run, sleep, gather, create_task, wait_for, timeout, TaskGroup, Lock, Event and Queue. Semaphores, streams, `Queue.shutdown` and the event loop itself aren't available.
 - A list, dictionary or record that contains decimal numbers or functions is passed to a package as a copy. Changes the package makes during the call come back; later changes on either side aren't seen by the other until it's passed again.
 - A function assigned to a class after its definition (`A.f = g`) can't be called as a method; define it inside the class.

@@ -85,3 +85,36 @@ CASES = {
         ('m.getAsyncDisposable() == constructor', True),
     ],
 }
+
+# The compiler links these where a program uses the language feature. They install it or
+# work for the engine and have no calls of their own to show, so tests run the feature.
+UNEXERCISED = {
+    'javascript/' + name: 'Linked by the compiler for the language feature; tested by ' + test + '.'
+    for name, test in {
+        'clone': 'tests/zxv/clone.js',
+        'regexp': 'tests/zx-image/js_regexp.py',
+        'temporal': 'tests/coverage/typescript/temporal.ts',
+        'intl': 'tests/zxv/intl.js',
+        'locale': 'tests/zxv/intl.js',
+        'iterator': 'tests/coverage/typescript/collections.ts',
+        'collection-source': 'tests/zx-image/collection_methods.py',
+        'collections': 'tests/zx-image/collection_methods.py',
+        'number-methods': 'tests/zx-image/number_methods.py',
+        'string-methods': 'tests/zx-image/string_methods.py',
+        'array-methods': 'tests/zx-image/array_methods.py',
+        'typed-array-methods': 'tests/zx-image/typed_array_methods.py',
+        'object-statics': 'tests/zx-image/object_statics.py',
+        'primitive': 'tests/zx-image/primitive_methods.py',
+        'function': 'tests/zx-image/function_methods.py',
+        'object-prototype': 'tests/zx-image/object_methods.py',
+        'operands': 'tests/compiler/operands.py',
+        'operators': 'tests/compiler/operators.py',
+    }.items()
+}
+UNEXERCISED['python/asyncio'] = 'Python only; tested by tests/compiler/python_async.py.'
+UNEXERCISED['python/asyncio_sync'] = ('Python only, linked for locks, events and queues; '
+                                      'tested by tests/compiler/program_end/waiting.py.')
+UNEXERCISED['python/format'] = ("Linked for format(), f-strings and %; "
+                                'tested by the programs in tests/coverage/python.')
+UNEXERCISED['lua/json'] = ('Lua only; reading a value is tested by '
+                           'tests/compiler/lua_number_sharing.py.')

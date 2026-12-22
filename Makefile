@@ -273,6 +273,8 @@ $(BUILD_DIR)/zx-modules.so: src/zx/provider_abi.c $(ZX_PACK_INPUTS) Makefile
 # This variable selects the build-machine cross compiler. Inside the resulting
 # Windows tools, CC selects the Windows-native compiler (gcc.exe by default).
 WINDOWS_CC := $(or $(ZIRAN_WINDOWS_CC),x86_64-w64-mingw32-gcc)
+# The tools link winpthread by name: only MinGW compilers with POSIX threads add it
+# themselves, and Ubuntu selects the one with Win32 threads.
 WINDOWS_FLAGS := -std=gnu11 -O2 -Wall -Wextra -Isrc -static -DWIN32_LEAN_AND_MEAN -municode
 COMPILER_WINDOWS_SRCS := $(filter-out $(HOST_POSIX),$(COMPILER_SRCS)) $(HOST_WINDOWS)
 # The Wine test drives a real Windows-native GCC plus the Clang that compiles
@@ -313,11 +315,11 @@ test-host:
 
 $(BUILD_DIR)/ziran-compile.exe: $(COMPILER_WINDOWS_SRCS) $(COMPILER_HEADERS) $(ZX_CORE) $(ZX_HEADERS) $(HOST_HEADERS) src/platform/windows/entry.h src/platform/windows/host.h src/platform/windows/providers.h Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_NATIVE -o $@ $(COMPILER_WINDOWS_SRCS) $(ZX_CORE) -lbcrypt -ladvapi32 -lm
+	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_NATIVE -o $@ $(COMPILER_WINDOWS_SRCS) $(ZX_CORE) -lbcrypt -ladvapi32 -lwinpthread -lm
 
 $(BUILD_DIR)/ziran-run.exe: $(ZX_PACK_INPUTS) $(ZX_LAUNCH) src/zx/runner.c src/zx/runner.h modules/host/c_service.c src/zx/launch.h $(ZX_HEADERS) $(HOST_COMMON) $(HOST_WINDOWS) $(HOST_HEADERS) $(WINDOWS_UI_HOST) src/platform/posix/data.c src/data.h $(WINDOWS_UI_HEADERS) src/platform/windows/entry.h src/platform/windows/providers.h src/zx/run_config.h $(BUILD_DIR)/.angle-cross.stamp Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_UI -Imodules/host -I$(WINDOWS_ANGLE_SYSROOT)/include -L$(WINDOWS_ANGLE_SYSROOT)/lib -Wl,--export-all-symbols,--out-implib,$(BUILD_DIR)/libziran-run.a -o $@ $(ZX_LAUNCH) src/zx/runner.c modules/host/c_service.c $(HOST_COMMON) $(HOST_WINDOWS) $(WINDOWS_UI_HOST) src/platform/posix/data.c tools/runner/register.c $(filter-out $(ZX_JSON_HOST),$(shell python3 tools/runner/sources.py windows $(addsuffix /native.json,$(ZX_PACK_MODULES)))) -lbcrypt -ladvapi32 -lEGL -lGLESv2 -lshell32 -limm32 -lsqlite3 -ld2d1 -lwindowscodecs -lole32 -lm
+	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_UI -Imodules/host -I$(WINDOWS_ANGLE_SYSROOT)/include -L$(WINDOWS_ANGLE_SYSROOT)/lib -Wl,--export-all-symbols,--out-implib,$(BUILD_DIR)/libziran-run.a -o $@ $(ZX_LAUNCH) src/zx/runner.c modules/host/c_service.c $(HOST_COMMON) $(HOST_WINDOWS) $(WINDOWS_UI_HOST) src/platform/posix/data.c tools/runner/register.c $(filter-out $(ZX_JSON_HOST),$(shell python3 tools/runner/sources.py windows $(addsuffix /native.json,$(ZX_PACK_MODULES)))) -lbcrypt -ladvapi32 -lEGL -lGLESv2 -lshell32 -limm32 -lsqlite3 -ld2d1 -lwindowscodecs -lole32 -lwinpthread -lm
 
 # Small, statically selected host for headless machines without a plugin loader.
 $(BUILD_DIR)/zx-core: src/platform/posix/image.h $(ZX_LAUNCH) $(ZX_POSIX_HOST) src/zx/launch.h $(ZX_HEADERS) Makefile

@@ -22,7 +22,6 @@ Fixes for these are finished and follow in 0.12.1, except where a line says othe
 - Types in a published package's declarations lose detail: `T | undefined` reads back as `T | void`; conditional and mapped types, index signatures such as `Record<string, X>` and generics with defaults appear as `any`; optional and rest tuple members are lost.
 - `a!` after an assignment of `X | undefined` is refused with TS2532.
 - `(x as any).f?.()` and `(x as any)?.f()` stop with "property access requires an object".
-- A method that uses `this` fails when it's called through an interface or object type; classes work. (Also in 0.11.0.)
 - Python's standard library, numpy and JSON always come from the installed Ziran version, even if ziran.lock names another.
 - C: errno and the rounding mode set with fesetround don't carry over into the files of another installed package.
 - JSON is several times slower than in 0.11.0.

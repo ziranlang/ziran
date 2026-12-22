@@ -11,8 +11,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 COMPILER = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'build/ziran-compile'
-# Pieces of split functions, and bytes of optimized x86-64 code.
-PIECES, CODE = 60, 190_000
+# Pieces of split functions, and bytes of optimized x86-64 code. A method called with
+# the result of another call is read first and gets its object after the arguments.
+PIECES, CODE = 60, 195_000
 # The same Lua program took 1.2 MB when every call site had its own fast path.
 LUA = 500_000
 

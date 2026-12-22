@@ -34,6 +34,12 @@ local function sum(t, last)
   for i = 1, last do total = total + t[i] end
   return total
 end
+-- A value that changes its type must not keep the loop from ending.
+local function coerced()
+  local i, s = 0, 1
+  while i < 2 do i = i + 1; if i == 1 then s = "3" else s = s + 1 end end
+  return s
+end
 local function nested(t)
   local count = 0
   NESTED
@@ -117,6 +123,7 @@ end
 print(mixed(names, 2999), pcall(mixed, names, 2999, 1777))
 is = nil
 print(pcall(find, t, 3, 300))
+print(coerced())
 '''
 # Fast turns have no safepoint, so they may not allocate past a due collection.
 CUT = '''
@@ -157,6 +164,7 @@ with tempfile.TemporaryDirectory() as directory:
     assert lines[5].split() == ['20320420', '40'], lines[5]
     assert lines[6].split() == ['40000', '-1'], lines[6]
     assert lines[10].split() == ['5050', '100'], lines[10]
+    assert lines[-1] == '4', lines[-1]
     (work / 'cut.lua').write_text(CUT)
     run(compiler, 'build', 'cut.lua', '--target', 'native', '-o', 'cut', cwd=work)
     limited = subprocess.run(

@@ -6,6 +6,15 @@ includes functions, callbacks, declared object methods and enum values across
 all modules. Unsupported APIs remain untested; variants and inherited methods
 are not counted again. Passing a case does not establish full API compatibility.
 
+The command first checks the other languages with `languages.ts`. TypeScript,
+JavaScript, Python, C and Java all import `modules/love/love.ts`, so every
+function, method and callback of the inventory must be declared there; missing
+ones are listed by name and the command fails. The same small game in
+`languages/` then runs natively in all six languages and must print the same
+lines. `languages/values.ts` checks lists and records in both directions. Run
+only this part with `node tests/coverage/love/languages.ts`. A declaration alone
+does not prove that a function works from that language.
+
 Run `npm run coverage:love -- --output /tmp/ziran-love.json`. This requires the
 Linux native build dependencies in `modules/love/native.json`, its audio service
 packages, `xvfb-run`, `xfwm4`, `xmessage`, `xprop`, `xdotool`, `timeout`,

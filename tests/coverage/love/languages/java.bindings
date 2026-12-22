@@ -1,0 +1,8 @@
+examples.Values ../../../../examples/python-libs/values.c
+love.event ../../../../modules/love/love.ts
+love.filesystem ../../../../modules/love/love.ts
+love.graphics ../../../../modules/love/love.ts
+love.math ../../../../modules/love/love.ts
+love.open ../../../../modules/love/love.ts
+love.run ../../../../modules/love/love.ts
+love.window ../../../../modules/love/love.ts

@@ -38,4 +38,4 @@ Follow [Adding a Ziran module](modules/compatibility.md). First research existin
 - One flat `build/` per project holds current final artifacts only, named by entry and target. Cache intermediates outside source and delete after success. Remove scratch builds.
 - Maintain readable source with braces, indentation, line breaks and separated stages. Run `npm run format` then `npm run format:check` on changed paths. Use clang-format 19 and pinned Prettier.
 - Preserve wire bytes, identifiers and attribution. Verify actual interoperability. Post-quantum components alone prove no system-wide guarantee.
-- Canonical master only. No clones or worktrees. Commit owned paths as Waozi <waozi@proton.me>. Push verified milestones to verified Gitea origin. Report CI, install and release separately.
+- Change code only in your own working copy: `work start ziran`, then `work land` (see the Projects AGENTS.md). Land on master only; no clones or branches. The canonical checkout follows origin/master and is never edited. Commit as Waozi <waozi@proton.me>. Push verified milestones to verified Gitea origin. Report CI, install and release separately.

@@ -487,7 +487,9 @@ void zx_ui_key(unsigned long key, const char *text) {
       zx_ui_scroll_page(key == 0xff55 ? -1 : 1);
       return;
     }
-    zx_ui_input_key(key, text);
+    if (zx_ui_input_key(key, text)) {
+      return;
+    }
   }
   zx_ui.reveal_focus = 1;
   zx_ui_update();

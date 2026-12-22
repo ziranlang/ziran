@@ -271,7 +271,12 @@ void zx_ui_selection(int anchor, int caret) {
   zx_ui_update();
 }
 
+static int text_only(ZxValue result) {
+  return result.type == ZX_OBJECT && zx_truth(zx_ui_get(result, "nativeTextOnly"));
+}
+
 static void input_publish(Node *node) {
+  zx_ui.editor_text_only = 0;
   field_store(&zx_ui.fields, node, zx_ui.editor.value);
   /* Refs read through the editor must see this edit; refresh their handle
    * snapshots before the input handler dispatches. */
@@ -280,7 +285,31 @@ static void input_publish(Node *node) {
     return;
   }
   ZxValue value = zx_utf8(zx_ui.runtime, zx_ui.editor.value);
-  zx_call(zx_ui.runtime, zx_ui.events.heap->items[node->input_event], &value, 1);
+  zx_ui.editor_text_only = text_only(
+      zx_call(zx_ui.runtime, zx_ui.events.heap->items[node->input_event], &value, 1));
+}
+
+enum { EDITOR_REFRESH_MS = 180 };
+
+/* Shows a typed change in the editor alone and leaves the page for a short pause
+ * in typing. Returns 0 when the page must be built now, as on Android, where the
+ * system lays the editor out. */
+static int input_defer(const Node *node) {
+  if (!zx_ui.editor_text_only || zx_ui.pending_focus || zx_ui.refresh_pending ||
+      node != zx_ui_input_node() || !zx_ui.editor_lines || !*zx_ui.editor.value ||
+      !*zx_ui_node_string(node, SEM_VALUE)) {
+    return 0;
+  }
+  size_t lines = zx_ui.editor_lines;
+  zx_ui.editor_refresh_at = zx_frame_clock() + EDITOR_REFRESH_MS;
+  zx_ui_input_paint();
+  /* A new or removed line can move everything below the field. */
+  if (zx_ui.editor_lines != lines) {
+    zx_ui.editor_refresh_at = 0;
+    return 0;
+  }
+  platform_redraw(&zx_ui.bundle->scene);
+  return 1;
 }
 
 void zx_ui_input_insert(const char *typed) {
@@ -324,7 +353,9 @@ static void input_layout(TextLayout *layout) {
                         view->runs, view->run_count);
 }
 
-void zx_ui_input_key(unsigned long key, const char *typed) {
+/* Returns 1 when the change is already on screen and needs no build now. */
+int zx_ui_input_key(unsigned long key, const char *typed) {
+  zx_ui.editor_text_only = 0;
   zx_ui.pointer.click_count = 0;
   unsigned modifiers = platform_modifiers();
   int shift = (modifiers & PlatformShift) != 0,
@@ -332,17 +363,20 @@ void zx_ui_input_key(unsigned long key, const char *typed) {
   /* The input method owns the keyboard while a composition is visible;
      committed text and events arrive once it clears. */
   if (*platform_composition_text()) {
-    return;
+    return 0;
   }
   if (key == 0xff09 || key == 0xfe20) {
     input_tab(shift || key == 0xfe20);
-    return;
+    return 0;
   }
   Node *node = zx_ui_input_node();
   if (!node || zx_ui_node_flag(node, SEM_DISABLED)) {
-    return;
+    return 0;
   }
-  text_input_sync(&zx_ui.editor, zx_ui_node_string(node, SEM_VALUE));
+  /* The page still holds the text from before a deferred change. */
+  if (!zx_ui.editor_refresh_at) {
+    text_input_sync(&zx_ui.editor, zx_ui_node_string(node, SEM_VALUE));
+  }
   int editable = !zx_ui_node_flag(node, SEM_READONLY);
   if (key != 0xff52 && key != 0xff54) {
     zx_ui.editor_preferred_x = -1;
@@ -353,7 +387,7 @@ void zx_ui_input_key(unsigned long key, const char *typed) {
     zx_ui.editor.cursor = strlen(zx_ui.editor.value);
   } else if (control && (lower == 'c' || lower == 'x')) {
     if (!strcmp(zx_ui_node_string(node, SEM_TYPE), "password")) {
-      return;
+      return 0;
     }
     char *selected = text_input_selected(&zx_ui.editor);
     if (*selected) {
@@ -412,6 +446,34 @@ void zx_ui_input_key(unsigned long key, const char *typed) {
     zx_ui_input_insert(typed);
   }
   zx_ui_input_selection(node);
+  return input_defer(node);
+}
+
+/* Until the page is built again its styled runs end where the old text put them.
+ * Move the ends after the edit along with their letters. */
+static void input_shift_runs(TextRun *runs, size_t count, const char *old,
+                             const char *now) {
+  size_t before = strlen(old), after = strlen(now), head = 0, tail = 0;
+  size_t shorter = before < after ? before : after;
+  while (head < shorter && old[head] == now[head]) {
+    head++;
+  }
+  while (head && ((unsigned char)old[head] & 0xc0) == 0x80) {
+    head--;
+  }
+  while (tail < shorter - head && old[before - tail - 1] == now[after - tail - 1]) {
+    tail++;
+  }
+  while (tail && ((unsigned char)old[before - tail] & 0xc0) == 0x80) {
+    tail--;
+  }
+  for (size_t i = 0; i < count; i++) {
+    if (runs[i].end >= before - tail) {
+      runs[i].end = runs[i].end + after - before;
+    } else if (runs[i].end > head) {
+      runs[i].end = head;
+    }
+  }
 }
 
 static void input_metrics(AppEditor *view, const AppButton *button, const Node *node) {
@@ -443,6 +505,10 @@ static void input_metrics(AppEditor *view, const AppButton *button, const Node *
                      (TextFont){view->font, view->size, view->weight, view->italic,
                                 view->letter_spacing},
                      button->foreground);
+  if (zx_ui.editor_refresh_at && rich.count) {
+    input_shift_runs(rich.items, rich.count, zx_ui_node_string(node, SEM_VALUE),
+                     zx_ui.editor.value);
+  }
   zx_ui.editor_runs = rich.items;
   view->runs = rich.items;
   view->run_count = rich.count;
@@ -646,6 +712,7 @@ void zx_ui_input_paint(void) {
       zx_ui.bundle->scene.editor.scroll = zx_ui.editor_scroll;
       zx_ui.bundle->scene.editor.scroll_y = zx_ui.editor_scroll_y;
       zx_ui.bundle->scene.editor.upstream = zx_ui.editor_upstream;
+      zx_ui.editor_lines = layout.count;
       text_layout_dispose(&layout);
       break;
 #endif
@@ -722,8 +789,7 @@ void zx_ui_text_selection(ZxValue value, int anchor, int caret) {
   runtime->roots = &guard;
   ZxValue result =
       zx_call(runtime, zx_ui.events.heap->items[node->input_event], &value, 1);
-  int native_only =
-      result.type == ZX_OBJECT && zx_truth(zx_ui_get(result, "nativeTextOnly"));
+  int native_only = text_only(result);
   if (anchor >= 0 && caret >= 0 && !zx_ui.pending_focus && node == zx_ui_input_node()) {
     text_input_sync(&zx_ui.editor, edited);
     place_selection(node, anchor, caret);
@@ -734,7 +800,7 @@ void zx_ui_text_selection(ZxValue value, int anchor, int caret) {
       free(edited);
       // text_input_sync may have replaced the scene's text allocation.
       input_display(node);
-      zx_ui.editor_refresh_at = zx_frame_clock() + 180;
+      zx_ui.editor_refresh_at = zx_frame_clock() + EDITOR_REFRESH_MS;
       return;
     }
   }

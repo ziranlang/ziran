@@ -40,6 +40,8 @@ typedef struct {
   int selecting, editor_scroll, editor_scroll_y, editor_upstream, editor_preferred_x;
   int selection_valid, selection_anchor, selection_caret;
   double editor_refresh_at;
+  size_t editor_lines;  /* Lines in the last painted editor. */
+  int editor_text_only; /* The last input handler only stored the new text. */
   /* A handler fired outside the input path left state dirty; the next frame
    * must rebuild before the host may go idle. */
   int refresh_pending;
@@ -164,7 +166,7 @@ void zx_ui_input_focus(int index);
 void zx_ui_input_focus_at(int index, int caret);
 void zx_ui_input_selection(Node *node);
 void zx_ui_input_insert(const char *typed);
-void zx_ui_input_key(unsigned long key, const char *typed);
+int zx_ui_input_key(unsigned long key, const char *typed);
 void zx_ui_input_position(const AppButton *button, int x, int y, int extend,
                           int clicks);
 void zx_ui_input_paint(void);

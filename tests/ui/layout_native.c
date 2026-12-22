@@ -179,6 +179,12 @@ int main(int argc, char **argv) {
   }
   assert(image >= 0 && text > image);
 
+  /* b and strong are bolder than the text around them, before the page's own rules. */
+  const Style *styles = zx_ui.bundle->style;
+  assert(styles[find("bold")->style_id].weight == 70);
+  assert(styles[find("bolder")->style_id].weight == 90);
+  assert(styles[find("light")->style_id].weight == 40);
+
   Node *positioned = find("positioned");
   assert(positioned->x == stage->x + 20 && positioned->y == stage->y + 80);
   assert(positioned->w == 120 && positioned->h == 40);

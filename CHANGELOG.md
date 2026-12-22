@@ -4,6 +4,8 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- `<b>` and `<strong>` are bold in apps, as in browsers.
+- Programs without a window that use React Native link as native programs again.
 - An animated picture with a percentage height no longer lays out the whole page for each new picture.
 - A control placed directly in a window takes its own row, like any other block.
 - C modules such as gdx, terminal, text and zip give importers their exact TypeScript types; their classes need `new`.

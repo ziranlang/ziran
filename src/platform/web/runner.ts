@@ -39,13 +39,14 @@ export async function openImage(
   loadNative?: NativeLoader,
   nativeServices: string[] = [],
   executorServices: string[] = [],
-  unbound: string[] = []
+  unbound: string[] = [],
+  engine: string[] = []
 ) {
   const bindings = webBindings();
   const program = decode(bytes, bindings);
   const root = program.modules[program.root];
   const names = root.exports.map((e) => program.strings[e.name]);
-  const cExecutor = useCExecutor(program, bindings, program.view >= 0);
+  const cExecutor = useCExecutor(bindings, program.view >= 0, engine);
   const services = new Map<string, Service>();
   let wasm: NativeHost | undefined;
   const resources = cExecutor

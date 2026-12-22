@@ -75,7 +75,7 @@ for (const { source, targets, gui, stdin } of workerData.programs as Program[]) 
       // Use the engine that a web build picks for this image. The suite cannot
       // feed standard input to a page, so those programs run in Node.
       const program = decode(fs.readFileSync(image));
-      yield !stdin && useCExecutor(program, webBindings(program))
+      yield !stdin && useCExecutor(webBindings(program))
         ? ["browser", () => runPage(expected)]
         : [
             "portable",

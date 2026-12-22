@@ -8,6 +8,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 import { buildCompiler } from "../compiler.ts";
+import { browser } from "./browser.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../../..");
@@ -20,6 +21,9 @@ const games: Record<string, string> = {
   Java: "Game.java",
   "Lists and records": "values.ts"
 };
+/* One of each kind of frontend also plays in a browser, where no other part of the
+ * program asks for the waiting that LÖVE's files, dialogs and sleep need. */
+const browsed = ["Lua", "TypeScript", "C"];
 /* Declared differently on purpose, with the reason. */
 const known: Record<string, string> = {
   "Data:clone": "the TypeScript checker rejects a narrower clone in ImageData",
@@ -96,10 +100,12 @@ function run(command: string, args: string[], env: NodeJS.ProcessEnv, timeout: n
     child.stdout.on("data", (data) => (output += data));
     child.stderr.on("data", (data) => (errors += data));
     child.on("error", reject);
-    child.on("close", (status) =>
+    child.on("close", (status, signal) =>
       status === 0
         ? resolve(output)
-        : reject(Error(`${path.basename(command)} ended with ${status}: ${errors}`))
+        : reject(
+            Error(`${path.basename(command)} ended with ${status ?? signal}: ${errors}`)
+          )
     );
   });
 }
@@ -146,6 +152,36 @@ export async function play() {
   };
   try {
     await Promise.all([work(), work(), work()]);
+    const expected = fs.readFileSync(path.join(directory, "expected.txt"), "utf8");
+    for (const language of browsed) {
+      const page = path.join(scratch, `${language}-page`);
+      try {
+        await run(
+          path.join(root, "build/ziran-compile"),
+          [
+            "build",
+            path.join(directory, games[language]),
+            "--target",
+            "web",
+            "-o",
+            page
+          ],
+          env,
+          480000
+        );
+        const output = await browser(
+          page,
+          scratch,
+          env,
+          expected.trim().split("\n").at(-1)
+        );
+        const text = output.replaceAll("\t", " ");
+        results[`${language} in a browser`] =
+          text === expected ? "pass" : `fail: printed ${text}`;
+      } catch (error) {
+        results[`${language} in a browser`] = `fail: ${(error as Error).message}`;
+      }
+    }
   } finally {
     fs.rmSync(scratch, { recursive: true, force: true });
   }
@@ -165,6 +201,9 @@ export async function languages() {
           ? ""
           : `${declared}/${checked} declared, `;
     console.log(`${language}: ${api}${played[language]}`);
+  }
+  for (const language of browsed) {
+    console.log(`${language} in a browser: ${played[`${language} in a browser`]}`);
   }
   for (const id of absent) {
     console.log(`missing outside Lua: ${id}`);

@@ -6,7 +6,13 @@ import type { Readable, Writable } from "node:stream";
 
 // Run the generated page, including its real WebGL and C/Wasm providers.
 // Chromium's private debugging pipe needs neither an owner display nor a port.
-export async function browser(entry: string, scratch: string, env: NodeJS.ProcessEnv) {
+// It ends when the page has started, or at the output line LAST when there is one.
+export async function browser(
+  entry: string,
+  scratch: string,
+  env: NodeJS.ProcessEnv,
+  last?: string
+) {
   const directory = path.dirname(entry);
   const done = "ZIRAN_LOVE_COVERAGE_DONE";
   const server = http.createServer((request, response) => {
@@ -153,9 +159,14 @@ export async function browser(entry: string, scratch: string, env: NodeJS.Proces
             session
           ).catch(abort);
         } else if (line === done) {
-          finish();
+          if (last === undefined) {
+            finish();
+          }
         } else {
           stdout += line + "\n";
+          if (line.replaceAll("\t", " ").trim() === last) {
+            finish();
+          }
         }
       } else if (message.method === "Runtime.exceptionThrown") {
         const exception = message.params.exceptionDetails;

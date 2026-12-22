@@ -200,6 +200,9 @@ benchmark evidence belongs with the benchmark, not in temporary directories.
 - `native("module.name")` binds a C function directly via
   `modules/<module>/native.json` (sources, pkg-config packages, registration).
   C objects cross as userdata with a `ZxClass` finalizer and methods object.
+  In its `web` block a module can list browser `features` that its C code needs,
+  such as `webgl2`, and under `engine` the natives whose values and callbacks live in
+  the C engine; an image that uses one of these runs in that engine as a whole.
 - Browser builds link the selected providers and the C value engine into one
   WebAssembly module; calls use scoped value handles and preserve aliasing,
   cycles and mutations.

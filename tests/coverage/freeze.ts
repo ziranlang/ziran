@@ -110,7 +110,7 @@ export function webArguments(
   engine: { worker: string; module: string }
 ) {
   const program = decode(fs.readFileSync(image));
-  return useCExecutor(program, webBindings(program))
+  return useCExecutor(webBindings(program))
     ? [engine.worker, image, engine.module]
     : [...worker, image];
 }

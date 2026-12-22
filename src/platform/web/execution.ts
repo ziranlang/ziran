@@ -12,10 +12,6 @@ export class CompatibilityModuleUnavailable extends Error {
   }
 }
 
-// Live tables and their callbacks must stay in one executor. An image can
-// import any of these providers from any frontend, including a library.
-const liveBindings = new Set(["love.open", "love.ui.open"]);
-
 // Promise construction, combinators, Array.fromAsync, dynamic import, async
 // context and delays use the ZX scheduler. The numeric identifiers are the ZX
 // builtin ABI in src/zx/runtime.h.
@@ -73,16 +69,18 @@ function usesAwaitables(bindings: WebBindings) {
   );
 }
 
+// ENGINE names the natives whose modules keep their values and callbacks in the C
+// engine, as their native.json declares. An image that uses one runs there as a whole.
 export function useCExecutor(
-  program: ZxProgram,
   bindings: WebBindings,
-  linked = false
+  linked = false,
+  engine: string[] = []
 ) {
   return (
     linked ||
     [...bindings.builtins].some((id) => !browserBuiltin(id)) ||
     bindings.memory.has(Memory.Bytes) ||
-    [...bindings.natives].some((name) => liveBindings.has(name))
+    engine.some((name) => bindings.natives.has(name))
   );
 }
 

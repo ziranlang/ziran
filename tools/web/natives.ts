@@ -26,6 +26,7 @@ export interface NativeBuild {
   includes: string[];
   ports: string[];
   features?: string[];
+  engine?: string[];
   libraries?: string[];
   files?: { source: string; path: string }[];
 }

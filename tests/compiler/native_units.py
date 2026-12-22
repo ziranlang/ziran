@@ -128,7 +128,7 @@ def main():
                     assert sizes['maximum_block']['lines'] < 2304, sizes
                 if mode == 'large-args':
                     text = b''.join((output / name).read_bytes() for name in files)
-                    if b'@zx_copy_arguments(' in text:
+                    if b'@zx_shared_arguments(' in text:
                         assert sizes['maximum_function']['lines'] < 2304, sizes
                         assert sizes['maximum_block']['lines'] < 2304, sizes
                 units.append({name: (output / name).read_bytes() for name in files})

@@ -306,10 +306,12 @@ static void update_frame(double time, enum Refresh refresh) {
     int select_index = select_focused(&zx_ui.dropdown, zx_ui.bundle);
     int keyboard_focus =
         zx_ui.dialogs.keyboard ? ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle) : -1;
-    Node *reveal = focused               ? focused
-                   : select_index >= 0   ? &zx_ui.bundle->node[select_index]
-                   : keyboard_focus >= 0 ? &zx_ui.bundle->node[keyboard_focus]
-                                         : NULL;
+    Node *reveal =
+        focused ? focused
+        : select_index >= 0
+            ? &zx_ui.bundle->node[select_active(&zx_ui.dropdown, zx_ui.bundle)]
+        : keyboard_focus >= 0 ? &zx_ui.bundle->node[keyboard_focus]
+                              : NULL;
     int in_popover = reveal && ui_popover_owns(&zx_ui.popovers, zx_ui.bundle,
                                                (int)(reveal - zx_ui.bundle->node));
     int reveal_top = 0, reveal_height = 0;

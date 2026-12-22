@@ -18,6 +18,9 @@ int layout_preferred_width(Bundle *b, int idx, int available, int size, int font
   int margins = (st->flags & STYLE_MARGIN) ? st->margin[1] + st->margin[3] : dm * 2;
   int padding = (st->flags & STYLE_PADDING) ? st->padding[1] + st->padding[3] : dp * 2;
   padding += css_border_width(st, 1) + css_border_width(st, 3);
+  if (n->select_rows) {
+    padding += LIST_GUTTER;
+  }
   int edges_x = layout_box_edges_x(st, dp, 1);
   if (!minimum && (st->basis_mode == STYLE_PX ||
                    (st->basis_mode == STYLE_PERCENT && !no_percentage))) {
@@ -91,6 +94,9 @@ int layout_content_width(Bundle *b, const Node *n, int available, int size, int 
   const TextFont face = {font, size, weight, italic, st->letter_spacing};
   int width = sizing & SIZE_MINIMUM ? layout_text_minimum(n, st, face)
                                     : layout_text_width(n, st, face);
+  if (n->select_label_length) {
+    width += 2 * LIST_LABEL_INSET;
+  }
   int row = (st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX &&
             st->direction != FLEX_COLUMN && st->direction != FLEX_COLUMN_REVERSE &&
             !((sizing & SIZE_MINIMUM) && st->wrap);

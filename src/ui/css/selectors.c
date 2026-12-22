@@ -54,7 +54,9 @@ unsigned css_pseudo(const char *name, size_t length) {
                  {"enabled", CSS_ENABLED},
                  {"checked", CSS_CHECKED},
                  {"focus-within", CSS_FOCUS_WITHIN},
-                 {"indeterminate", CSS_INDETERMINATE}};
+                 {"indeterminate", CSS_INDETERMINATE},
+                 {"-ziran-listed", CSS_LISTED},
+                 {"-ziran-marked", CSS_MARKED}};
 
   for (size_t i = 0; i < sizeof pseudos / sizeof *pseudos; i++) {
     if (strlen(pseudos[i].name) == length &&
@@ -1495,7 +1497,8 @@ static void add_relation(const char *compound, size_t length, const char *args) 
         const CssFilterPart *known = &relation->anchor.parts[i];
         if (known->has_tag == part->has_tag && known->has_id == part->has_id &&
             (!part->has_tag || known->tag == part->tag) &&
-            (!part->has_id || known->id == part->id) && known->classes == part->classes) {
+            (!part->has_id || known->id == part->id) &&
+            known->classes == part->classes) {
           return;
         }
       }

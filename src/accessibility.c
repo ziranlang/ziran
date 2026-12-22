@@ -106,7 +106,7 @@ static const char *default_role(const Node *n) {
     return "textbox";
   }
   if (!strcmp(tag, "select")) {
-    return "combobox";
+    return n->select_rows ? "listbox" : "combobox";
   }
   if (!strcmp(tag, "option")) {
     return "option";
@@ -160,7 +160,8 @@ static int visible(Bundle *b, const Node *n) {
   if (!bundle_tag_valid(n->tag)) {
     return 0;
   }
-  if (ui_elements[n->tag].kind == ELEM_NONE && !n->select_visible && !document_mode) {
+  if (ui_elements[n->tag].kind == ELEM_NONE && !n->select_visible &&
+      !n->select_listed && !document_mode) {
     return 0;
   }
   if (ui_elements[n->tag].kind == ELEM_OBJECT3D) {
@@ -241,20 +242,19 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
     if (name && !*name) {
       name = NULL;
     }
-    out->flags |= A11Y_FOCUSABLE | A11Y_CLICKABLE | A11Y_EXPANDABLE;
+    out->flags |=
+        A11Y_FOCUSABLE | A11Y_CLICKABLE | (src->select_rows ? 0 : A11Y_EXPANDABLE);
     if (src->select_open) {
       out->flags |= A11Y_EXPANDED;
     }
   }
-  if (src->select_visible) {
+  if (src->select_visible || src->select_listed) {
     if (select_tag(src, "option")) {
       name = src->option_label;
       out->value = src->option_value;
       out->flags |= A11Y_FOCUSABLE | A11Y_CLICKABLE;
-      for (int i = 0; i < b->nnode; i++) {
-        if (b->node[i].select_prepared && b->node[i].select_choice == src - b->node) {
-          out->flags |= A11Y_SELECTED;
-        }
+      if (src->select_picked) {
+        out->flags |= A11Y_SELECTED;
       }
     } else if (select_tag(src, "optgroup")) {
       name = select_string(src, SEM_LABEL);

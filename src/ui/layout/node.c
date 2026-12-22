@@ -365,6 +365,46 @@ static int layout_ratio_box(Bundle *b, int idx, int x, int y, int avail,
   return bottom;
 }
 
+/* All rows of a list box are as high as its first option. */
+static int list_row(const Bundle *b, const Node *list, int line) {
+  for (int i = 0; i < list->nkids; i++) {
+    const Node *child = &b->node[list->kids[i]];
+    int height = child->tag == UI_TAG_option ? child->h : list_row(b, child, 0);
+    if (height) {
+      return height;
+    }
+  }
+  return line ? line + 1 : 0;
+}
+
+/* A new list box starts with its first choice in view. */
+static void list_place(const Bundle *b, const Node *n) {
+  n->scroll->placed = 1;
+  if (n->select_choice >= 0) {
+    const Node *choice = &b->node[n->select_choice];
+    int hidden = choice->y + choice->h - n->y - n->h +
+                 css_border_width(&b->style[n->style_id], 2);
+    n->scroll->y = hidden > 0 ? hidden : 0;
+  }
+}
+
+/* A mark beside the options shows which part of a longer list is in view. */
+static void list_scroll_mark(Bundle *b, const Node *n) {
+  const Style *style = &b->style[n->style_id];
+  int top = css_border_width(style, 0) + 2;
+  int track = n->h - top - css_border_width(style, 2) - 2;
+  int total = n->h + n->scroll->max_y, thumb = total ? track * n->h / total : 0;
+  thumb = thumb < 16 ? 16 : thumb;
+  if (n->scroll->max_y <= 0 || track <= thumb) {
+    return;
+  }
+  layout_add_rect(
+      b, n->x + n->w - css_border_width(style, 1) - 11,
+      n->y + top +
+          (int)((long long)(track - thumb) * n->scroll->layout_y / n->scroll->max_y),
+      7, thumb, 0x909090, 3, 0, 0);
+}
+
 static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
                              unsigned long inh_color, int inh_size, int inh_font,
                              int inh_weight, int inh_italic, LayoutContents *content) {
@@ -578,11 +618,13 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
     return bottom;
   }
 
-  if (((st->flags & STYLE_BG) && st->bg != STYLE_TRANSPARENT) || st->shadows.count ||
-      st->background_gradient || custom_border) {
-    bgrect = layout_add_rect(b, bx, by, bw, 0,
-                             (st->flags & STYLE_BG) ? st->bg : STYLE_TRANSPARENT,
-                             radius, border, border_color);
+  unsigned long background = (st->flags & STYLE_BG) ? st->bg
+                             : n->select_rows       ? layout_list_background(color)
+                                                    : STYLE_TRANSPARENT;
+  if (background != STYLE_TRANSPARENT || st->shadows.count || st->background_gradient ||
+      custom_border) {
+    bgrect =
+        layout_add_rect(b, bx, by, bw, 0, background, radius, border, border_color);
   } else if (border) {
     bgrect = layout_add_rect(b, bx, by, bw, 0, STYLE_TRANSPARENT, radius, border,
                              border_color);
@@ -706,7 +748,13 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
     return by + n->h + mb;
   }
 
-  size_t text_start = 0;
+  size_t text_start = n->select_label_length;
+  if (text_start) {
+    /* The label of a group is a row like its options. */
+    box.content_x += LIST_LABEL_INSET;
+    cy = layout_node_text_range(b, n, 0, text_start, cw - LIST_LABEL_INSET, &box) + 1;
+    box.content_x -= LIST_LABEL_INSET;
+  }
   for (int i = 0; i < n->nkids; i++) {
     Node *child = &b->node[n->kids[i]];
     if (child->inline_object && child->inline_offset) {
@@ -732,6 +780,12 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   n->x = bx;
   n->y = by;
   n->w = bw;
+  if (n->select_rows && !has_height) {
+    double rows = (double)n->select_rows *
+                  list_row(b, n, layout_line_height(st, size, font, weight, italic));
+    fixed_h = pt + pb + (rows > 32767 ? 32767 : (int)rows);
+    has_height = 1;
+  }
   n->h = has_height ? fixed_h : (cy - by + pb);
   n->h = layout_limit_height(st, n->h, edges_y);
   if (n->h < 0) {
@@ -807,6 +861,16 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
   Node *n = &b->node[idx];
   int kind = layout_node_kind(b, n);
   Style *style = &b->style[n->style_id], saved = *style;
+  if (n->select_rows) {
+    const Style *parent =
+        n->parent >= 0 ? &b->style[b->node[n->parent].style_id] : NULL;
+    if ((!(style->flags & STYLE_WIDTH) || style->width_mode == STYLE_AUTO) &&
+        !(parent && (parent->display == STYLE_DISPLAY_FLEX ||
+                     parent->display == STYLE_DISPLAY_GRID))) {
+      avail = layout_fitted_width(b, idx, avail, size, font, weight, italic);
+    }
+    style->padding[1] += LIST_GUTTER;
+  }
   /* The layout routines use padding as the distance from the outer box
    * to its content. Include used borders while resolving this box. */
   int dm, dp, ds;
@@ -860,14 +924,16 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
   const int first_paint = b->scene.npaint;
   int hit = -1;
   if ((n->event != 0xffff || n->pointer_event[0] != 0xffff ||
-       n->pinch_event != 0xffff || n->context_event != 0xffff || ui_node_web_link(n)) &&
+       n->pinch_event != 0xffff || n->context_event != 0xffff || ui_node_web_link(n) ||
+       n->select_rows || n->select_listed) &&
       kind != ELEM_NONE && kind != ELEM_BUTTON && kind != ELEM_INPUT &&
       kind != ELEM_SHAPE && kind != ELEM_OBJECT3D && kind != ELEM_INLINE &&
       layout_node_visible(b, idx)) {
     /* The surface sits behind its descendants in hit order. It paints
      * nothing and does not turn a container into a keyboard button. */
     hit = b->scene.nbutton;
-    layout_add_button(b, 0, 0, 0, 0, 0, NULL, n->event, idx, 9, 0, 0, 0, 0, 0, 0, 0);
+    layout_add_button(b, 0, 0, 0, 0, 0, NULL, n->event, idx,
+                      n->select_rows || n->select_listed ? 11 : 9, 0, 0, 0, 0, 0, 0, 0);
   }
   LayoutMark all_from = layout_scene_mark(b);
   LayoutContents content = {layout_scene_mark(b), layout_scene_mark(b)};
@@ -955,7 +1021,13 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
       }
     }
   }
+  if (n->select_rows && n->scroll && !n->scroll->placed) {
+    list_place(b, n);
+  }
   layout_scroll_contents(b, idx, content);
+  if (n->select_rows && n->scroll) {
+    list_scroll_mark(b, n);
+  }
   /* Children recorded while this subtree laid out paint above it now. */
   flush_deferred(b, idx);
   if (style->visibility == VISIBILITY_HIDDEN) {

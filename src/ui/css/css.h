@@ -39,7 +39,9 @@ enum {
   CSS_ENABLED = 32,
   CSS_CHECKED = 64,
   CSS_FOCUS_WITHIN = 128,
-  CSS_INDETERMINATE = 256
+  CSS_INDETERMINATE = 256,
+  CSS_LISTED = 512, /* a list box, or an option or group in one */
+  CSS_MARKED = 1024 /* the option of a list box that keys start from */
 };
 
 /* The caller owns the resolved resource and canonical path through css_reset. */

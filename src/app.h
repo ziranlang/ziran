@@ -303,7 +303,8 @@ typedef struct AppButton {
   AppAppearance appearance;
   void *owner;
   unsigned char kind; /* 0 click, 1 drag-start, 2 drop, 3 input focus, 4 select focus, 5
-                         SVG target, 6 choice, 7 label, 8 range, 9 container */
+                         SVG target, 6 choice, 7 label, 8 range, 9 container,
+                         10 3D object, 11 list box or its option */
 } AppButton;
 
 typedef struct AppRect {

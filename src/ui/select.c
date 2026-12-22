@@ -31,7 +31,7 @@ static char *copy(const char *s) {
   return p;
 }
 
-static char *option_text(const char *text) {
+char *select_option_text(const char *text) {
   char *out = malloc(strlen(text) + 1);
   if (!out) {
     bundle_fatal("cannot allocate option label");
@@ -112,6 +112,78 @@ static SelectValue *stored(SelectMenu *menu, const char *id) {
   return NULL;
 }
 
+int select_many(const Node *n) {
+  return n->select_rows && select_flag(n, SEM_MULTIPLE);
+}
+
+int select_list(const Bundle *b, int index) {
+  while (index >= 0 && b->node[index].select_listed) {
+    index = b->node[index].parent;
+  }
+  return index >= 0 && b->node[index].select_rows ? index : -1;
+}
+
+static int occurrence(const Bundle *b, const Rows *rows, int row) {
+  const char *value = b->node[rows->nodes[row]].option_value;
+  int found = 0;
+  for (int i = 0; i < row; i++) {
+    const Node *n = &b->node[rows->nodes[i]];
+    found += select_tag(n, "option") && !strcmp(n->option_value, value);
+  }
+  return found;
+}
+
+static int picked(const Bundle *b, const Node *n, const SelectValue *saved,
+                  const Rows *rows, int row) {
+  const Node *option = &b->node[rows->nodes[row]];
+  if (n->select_values) {
+    for (size_t i = 0; i < n->select_value_count; i++) {
+      if (!strcmp(n->select_values[i], option->option_value)) {
+        return 1;
+      }
+    }
+    return 0;
+  }
+  if (ui_node_attribute(n, SEM_VALUE)) {
+    return !strcmp(select_string(n, SEM_VALUE), option->option_value);
+  }
+  if (!saved || !saved->many) {
+    return select_flag(option, SEM_SELECTED);
+  }
+  for (size_t i = 0; i < saved->picked; i++) {
+    if (!strcmp(saved->picks[i].value, option->option_value) &&
+        saved->picks[i].occurrence == occurrence(b, rows, row)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static void forget_value(SelectValue *value) {
+  free(value->value);
+  for (size_t i = 0; i < value->picked; i++) {
+    free(value->picks[i].value);
+  }
+  free(value->picks);
+  *value = (SelectValue){.id = value->id};
+}
+
+static SelectValue *value_slot(SelectMenu *menu, const char *id) {
+  SelectValue *value = stored(menu, id);
+  if (value) {
+    forget_value(value);
+    return value;
+  }
+  SelectValue *values = realloc(menu->values, (menu->count + 1) * sizeof *values);
+  if (!values) {
+    bundle_fatal("cannot allocate select state");
+  }
+  menu->values = values;
+  value = &values[menu->count++];
+  *value = (SelectValue){.id = copy(id)};
+  return value;
+}
+
 void select_prepare(SelectMenu *menu, Bundle *b) {
   for (int i = 0; i < b->nnode; i++) {
     Node *n = &b->node[i];
@@ -120,10 +192,10 @@ void select_prepare(SelectMenu *menu, Bundle *b) {
       free(n->option_label);
       n->option_value = ui_node_attribute(n, SEM_VALUE)
                             ? copy(select_string(n, SEM_VALUE))
-                            : option_text(n->text);
+                            : select_option_text(n->text);
       n->option_label = ui_node_attribute(n, SEM_LABEL)
                             ? copy(select_string(n, SEM_LABEL))
-                            : option_text(n->text);
+                            : select_option_text(n->text);
     }
   }
   for (size_t i = 0; i < menu->count;) {
@@ -131,8 +203,8 @@ void select_prepare(SelectMenu *menu, Bundle *b) {
       i++;
       continue;
     }
+    forget_value(&menu->values[i]);
     free(menu->values[i].id);
-    free(menu->values[i].value);
     memmove(menu->values + i, menu->values + i + 1,
             (menu->count - i - 1) * sizeof *menu->values);
     menu->count--;
@@ -143,14 +215,25 @@ void select_prepare(SelectMenu *menu, Bundle *b) {
       continue;
     }
     n->select_open = 0;
-    if (select_flag(n, SEM_MULTIPLE)) {
-      bundle_fatal("multiple selects are not implemented");
-    }
     Rows rows = options(b, i);
     n->select_prepared = 1;
     n->select_choice = -1;
     const SemAttr *value = ui_node_attribute(n, SEM_VALUE);
     SelectValue *saved = stored(menu, select_string(n, SEM_ID));
+    if (select_many(n)) {
+      for (int j = 0; j < rows.count; j++) {
+        Node *option = &b->node[rows.nodes[j]];
+        option->select_picked =
+            select_tag(option, "option") && picked(b, n, saved, &rows, j);
+        if (option->select_picked && n->select_choice < 0) {
+          n->select_choice = rows.nodes[j];
+        }
+      }
+      continue;
+    }
+    if (saved && saved->many) {
+      saved = NULL;
+    }
     int ordinal = 0;
     for (int j = 0; j < rows.count; j++) {
       int at = rows.nodes[j];
@@ -173,13 +256,16 @@ void select_prepare(SelectMenu *menu, Bundle *b) {
       }
       ordinal++;
     }
-    if (!value && n->select_choice < 0) {
+    if (!value && n->select_choice < 0 && !n->select_rows) {
       for (int j = 0; j < rows.count; j++) {
         if (enabled(b, rows.nodes[j])) {
           n->select_choice = rows.nodes[j];
           break;
         }
       }
+    }
+    for (int j = 0; j < rows.count; j++) {
+      b->node[rows.nodes[j]].select_picked = rows.nodes[j] == n->select_choice;
     }
   }
   if (menu->id && select_focused(menu, b) < 0) {
@@ -208,6 +294,8 @@ void select_focus(SelectMenu *menu, Bundle *b, int index, int open) {
   }
   menu->top = 0;
   menu->remainder = 0;
+  menu->anchor = menu->hot;
+  menu->marked = 0;
   menu->open = open;
   menu->reveal = 1;
   free(menu->prefix);
@@ -221,20 +309,8 @@ void select_store(SelectMenu *menu, Bundle *b, int option) {
   }
   Node *n = &b->node[index];
   if (!ui_node_attribute(n, SEM_VALUE)) {
-    const char *id = select_string(n, SEM_ID);
-    SelectValue *value = stored(menu, id);
-    if (!value) {
-      SelectValue *values = realloc(menu->values, (menu->count + 1) * sizeof *values);
-      if (!values) {
-        bundle_fatal("cannot allocate select state");
-      }
-      menu->values = values;
-      value = &values[menu->count++];
-      *value = (SelectValue){.id = copy(id)};
-    }
-    free(value->value);
+    SelectValue *value = value_slot(menu, select_string(n, SEM_ID));
     value->value = copy(b->node[option].option_value);
-    value->ordinal = 0;
     Rows rows = options(b, index);
     for (int i = 0; i < rows.count && rows.nodes[i] != option; i++) {
       if (select_tag(&b->node[rows.nodes[i]], "option")) {
@@ -250,6 +326,69 @@ void select_store(SelectMenu *menu, Bundle *b, int option) {
     }
   }
   menu->open = 0;
+}
+
+int select_pick(SelectMenu *menu, Bundle *b, int option, SelectMode mode) {
+  int index = select_focused(menu, b), at = -1, changed = 0;
+  if (index < 0) {
+    return 0;
+  }
+  Rows rows = options(b, index);
+  for (int i = 0; i < rows.count; i++) {
+    if (rows.nodes[i] == option) {
+      at = i;
+    }
+  }
+  if (at < 0 || !enabled(b, option)) {
+    return 0;
+  }
+  if (mode != SELECT_RANGE || menu->anchor < 0 || menu->anchor >= rows.count) {
+    menu->anchor = at;
+  }
+  int first = menu->anchor < at ? menu->anchor : at, last = menu->anchor + at - first;
+  for (int i = 0; i < rows.count; i++) {
+    Node *n = &b->node[rows.nodes[i]];
+    if (!enabled(b, rows.nodes[i])) {
+      continue;
+    }
+    int pick =
+        mode == SELECT_TOGGLE ? n->select_picked ^ (i == at) : i >= first && i <= last;
+    changed |= pick != n->select_picked;
+    n->select_picked = pick;
+  }
+  menu->hot = at;
+  menu->marked = 0;
+  return changed;
+}
+
+void select_store_picks(SelectMenu *menu, Bundle *b) {
+  int index = select_focused(menu, b);
+  if (index < 0 || ui_node_attribute(&b->node[index], SEM_VALUE)) {
+    return;
+  }
+  Rows rows = options(b, index);
+  SelectValue *value = value_slot(menu, select_string(&b->node[index], SEM_ID));
+  value->many = 1;
+  value->picks = calloc(rows.count ? (size_t)rows.count : 1, sizeof *value->picks);
+  if (!value->picks) {
+    bundle_fatal("cannot allocate select state");
+  }
+  for (int i = 0; i < rows.count; i++) {
+    const Node *n = &b->node[rows.nodes[i]];
+    if (n->select_picked) {
+      value->picks[value->picked++] =
+          (SelectPick){copy(n->option_value), occurrence(b, &rows, i)};
+    }
+  }
+}
+
+int select_active(SelectMenu *menu, Bundle *b) {
+  int index = select_focused(menu, b);
+  if (index < 0 || !b->node[index].select_rows) {
+    return index;
+  }
+  Rows rows = options(b, index);
+  return menu->hot >= 0 && menu->hot < rows.count ? rows.nodes[menu->hot] : index;
 }
 
 static void paint(Bundle *b, int kind, int index) {
@@ -518,8 +657,24 @@ static int prefix_match(const char *label, const char *prefix) {
   return 1;
 }
 
+/* A key moved the highlight. A list box and a closed field choose that option too,
+ * unless the key only looks for the next one to add. */
+static int moved(SelectMenu *menu, Bundle *b, const Rows *rows, int many,
+                 SelectMode mode, int *option) {
+  menu->reveal = 1;
+  if (menu->open || menu->hot < 0) {
+    return 1;
+  }
+  *option = rows->nodes[menu->hot];
+  if (many && mode == SELECT_TOGGLE) {
+    menu->marked = 1;
+    return 1;
+  }
+  return !many ? 2 : select_pick(menu, b, *option, mode) ? 3 : 1;
+}
+
 int select_key(SelectMenu *menu, Bundle *b, unsigned long key, const char *text,
-               int *option) {
+               SelectMode mode, int *option) {
   int index = select_focused(menu, b);
   if (index < 0) {
     return 0;
@@ -537,7 +692,34 @@ int select_key(SelectMenu *menu, Bundle *b, unsigned long key, const char *text,
     return 0;
   }
   Rows rows = options(b, index);
-  if (key == 0xff0d || key == 0x20) {
+  int listed = b->node[index].select_rows, many = select_many(&b->node[index]);
+  if (many && mode == SELECT_TOGGLE && (key == 'a' || key == 'A')) {
+    int changed = 0;
+    for (int i = 0; i < rows.count; i++) {
+      if (enabled(b, rows.nodes[i]) && !b->node[rows.nodes[i]].select_picked) {
+        b->node[rows.nodes[i]].select_picked = changed = 1;
+      }
+    }
+    return changed ? 3 : 1;
+  }
+  if (listed && key == 0xff0d) {
+    return 0;
+  }
+  struct timespec now;
+  clock_gettime(CLOCK_MONOTONIC, &now);
+  long long ms = (long long)now.tv_sec * 1000 + now.tv_nsec / 1000000;
+  /* A space within a typed name belongs to the name. */
+  int space = key == 0x20 && !(menu->prefix && *menu->prefix && text && *text == ' ' &&
+                               ms - menu->typed_at <= 1000);
+  if (listed && space) {
+    if (menu->hot < 0 || menu->hot >= rows.count ||
+        !enabled(b, rows.nodes[menu->hot])) {
+      return 1;
+    }
+    *option = rows.nodes[menu->hot];
+    return !many ? 2 : select_pick(menu, b, *option, SELECT_TOGGLE) ? 3 : 1;
+  }
+  if (key == 0xff0d || space) {
     if (menu->open && menu->hot >= 0 && menu->hot < rows.count &&
         enabled(b, rows.nodes[menu->hot])) {
       *option = rows.nodes[menu->hot];
@@ -551,23 +733,16 @@ int select_key(SelectMenu *menu, Bundle *b, unsigned long key, const char *text,
       key == 0xff55 || key == 0xff56) {
     int direction = key == 0xff52 || key == 0xff50 || key == 0xff55 ? -1 : 1;
     int count =
-        key == 0xff55 || key == 0xff56
-            ? (menu->row > 0 && menu->h / menu->row > 1 ? menu->h / menu->row - 1 : 8)
-            : 1;
+        key != 0xff55 && key != 0xff56 ? 1
+        : listed
+            ? (listed > 2 ? listed - 1 : 1)
+            : (menu->row > 0 && menu->h / menu->row > 1 ? menu->h / menu->row - 1 : 8);
     for (int i = 0; i < count; i++) {
       menu->hot = step(b, &rows, menu->hot, direction, key == 0xff50 || key == 0xff57);
     }
-    menu->reveal = 1;
-    if (!menu->open && menu->hot >= 0) {
-      *option = rows.nodes[menu->hot];
-      return 2;
-    }
-    return 1;
+    return moved(menu, b, &rows, many, mode, option);
   }
   if (text && *text && (unsigned char)*text >= 32) {
-    struct timespec now;
-    clock_gettime(CLOCK_MONOTONIC, &now);
-    long long ms = (long long)now.tv_sec * 1000 + now.tv_nsec / 1000000;
     if (ms - menu->typed_at > 1000) {
       free(menu->prefix);
       menu->prefix = NULL;
@@ -590,12 +765,7 @@ int select_key(SelectMenu *menu, Bundle *b, unsigned long key, const char *text,
         break;
       }
     }
-    menu->reveal = 1;
-    if (!menu->open && menu->hot >= 0) {
-      *option = rows.nodes[menu->hot];
-      return 2;
-    }
-    return 1;
+    return moved(menu, b, &rows, many, SELECT_ONLY, option);
   }
   return 0;
 }
@@ -615,8 +785,8 @@ void select_dispose(SelectMenu *menu) {
   free(menu->id);
   free(menu->prefix);
   for (size_t i = 0; i < menu->count; i++) {
+    forget_value(&menu->values[i]);
     free(menu->values[i].id);
-    free(menu->values[i].value);
   }
   free(menu->values);
   *menu = (SelectMenu){0};

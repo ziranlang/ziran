@@ -212,9 +212,15 @@ scrolling, disabled choices, keyboard navigation, type-ahead and accessible
 combobox/option roles. Escape, outside clicks and Android Back dismiss the popup.
 The browser uses HTML select elements; both selection callbacks receive the
 option value as a string, with `onInput` before `onChange` for a changed choice.
-This is not yet the full HTML form API: multiple selections, listboxes,
-specialized pickers, constraint validation and additional form events remain
-to be implemented. Native multiple/listbox controls fail explicitly.
+A select with `multiple` or a `size` above 1 is a list box with that many rows, or
+four. Its options are boxes that CSS can style, also with `:checked`. A click
+chooses one option; with `multiple`, Ctrl adds or removes one, Shift chooses a
+range, and a tap adds or removes. Arrow keys, Home, End, Page Up, Page Down,
+type-ahead, Ctrl with arrows and Space, and Ctrl+A work as in browsers. With
+`multiple`, the callbacks receive the list of chosen values, and `value` takes one.
+Dragging over options does not choose a range yet. This is not yet the full HTML
+form API: specialized pickers, constraint validation and additional form events
+remain to be implemented.
 The optional image host decodes PNG and WebP resources; the
 [avif module](../modules/avif/README.md) adds AVIF;
 audio and video hosts remain unimplemented.

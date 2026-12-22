@@ -40,6 +40,7 @@ Short notes only. Older entries are in the git history.
 - `scrollTo(element, x, y)` in `ziran/scroll` moves contents to a place on both axes, also from an effect whose contents are new.
 - `contain: size` ignores a picture's own size; a picture of unknown size takes no room.
 - Buttons in native windows follow `text-transform`: Material labels are uppercase, as in the browser; in the look of a Linux desktop they keep their case.
+- `<select multiple>` and `<select size>` are list boxes in every window; they used to end the program.
 - Windows without an HTML document run timers in `ziran run`, and native programs may call `performance.now()`.
 - `onLayout` and `bounds(id)` tell an element's place, border, scroll and size; sticky elements and dialog insets are found where drawn.
 - Text without a color is black on white unless the page declares `color-scheme: dark`.

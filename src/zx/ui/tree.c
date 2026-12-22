@@ -492,6 +492,29 @@ static void apply_style(int index) {
   }
 }
 
+/* Which options a list box shows as chosen is known once all of them exist. */
+static void prepare_selects(void) {
+  Bundle *b = zx_ui.bundle;
+  select_prepare(&zx_ui.dropdown, b);
+  int active = zx_ui.dropdown.marked ? select_active(&zx_ui.dropdown, b) : -1;
+  for (int i = 0; i < b->nnode; i++) {
+    Node *node = &b->node[i];
+    if (!node->select_listed || node->tag != UI_TAG_option) {
+      continue;
+    }
+    unsigned state = node->control_state &
+                     ~(unsigned)(CSS_CHECKED | CSS_DISABLED | CSS_ENABLED | CSS_MARKED);
+    state |= (node->select_picked ? CSS_CHECKED : 0) |
+             (node->select_disabled ? CSS_DISABLED : CSS_ENABLED) |
+             (i == active ? CSS_MARKED : 0);
+    if (state != node->control_state) {
+      node->control_state = retained[i].css.state = state;
+      apply_style(i);
+      b->style[node->style_id] = retained[i].base;
+    }
+  }
+}
+
 ZxRestyle zx_ui_tree_restyle(int keep_scene) {
   const unsigned pointer_states =
       CSS_HOVER | CSS_ACTIVE | CSS_FOCUS | CSS_FOCUS_VISIBLE | CSS_FOCUS_WITHIN;
@@ -847,6 +870,21 @@ static void append_text(Node *node, const char *part, size_t length) {
   node->text_length += length;
 }
 
+/* An option in a list box shows its label, and its text is still its value. */
+static void label_option(Node *node) {
+  const char *label = select_string(node, SEM_LABEL);
+  if (!*label) {
+    return;
+  }
+  if (!ui_node_attribute(node, SEM_VALUE)) {
+    char *value = select_option_text(node->text);
+    zx_ui_sem(node, SEM_VALUE, zx_utf8(zx_ui.runtime, value));
+    free(value);
+  }
+  node->text_length = 0;
+  append_text(node, label, strlen(label));
+}
+
 /* A frame may replace the text in a mounted row of immutable, styled spans.
  * Only a matching run list can describe this mount. Structural, event or
  * style changes require normal reconciliation. Validate before changing it. */
@@ -1189,6 +1227,9 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   } else if (zx_truth(zx_ui_evaluate(zx_ui_get(props, "checked")))) {
     control_state |= CSS_CHECKED;
   }
+  if (node->select_rows || node->select_listed) {
+    control_state |= CSS_LISTED;
+  }
   node->control_state = control_state;
   char *css_inline = zx_css_inline(zx_ui.runtime, props);
   retained[id].frame = (FrameStyle){0};
@@ -1270,8 +1311,10 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   }
   zx_ui_bind_events(node, props, id);
   bindings[id].end = zx_ui.events.heap->length;
-  if (node->tag == UI_TAG_select && zx_ui_numeric(props, "size", 1) > 1) {
-    zx_error("select listboxes are not implemented");
+  if (node->select_listed && node->tag == UI_TAG_optgroup) {
+    const char *label = select_string(node, SEM_LABEL);
+    append_text(node, label, strlen(label));
+    node->select_label_length = node->text_length;
   }
   ZxValue input_value = zx_ui_evaluate(zx_ui_get(props, "value"));
   if (node->tag == UI_TAG_input && !range_kind(node)) {
@@ -1292,6 +1335,9 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   build_children(value, node, depth, css_node);
   if (!node->text) {
     node->text = empty_text;
+  }
+  if (node->select_listed && node->tag == UI_TAG_option) {
+    label_option(node);
   }
   bindings[id].end_node = zx_ui.bundle->nnode;
   /* Keep the flattened text for labels and record inline byte ranges for paint. */
@@ -1331,6 +1377,10 @@ static void dispose_node(Node *node) {
   node->image_url = NULL;
   free(node->option_label);
   free(node->option_value);
+  for (size_t i = 0; i < node->select_value_count; i++) {
+    free(node->select_values[i]);
+  }
+  free(node->select_values);
   free(node->range);
   free(node->popover_anchor);
   for (int i = 0; i < node->nsem; i++) {
@@ -2336,7 +2386,7 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
     }
     ui_scroll_sync(&zx_ui.scrolling, b);
     zx_ui_scroll_pending(1);
-    select_prepare(&zx_ui.dropdown, b);
+    prepare_selects();
   } else {
     for (int i = index; i < built; i++) {
       dispose_node(&b->node[i]);
@@ -2479,7 +2529,7 @@ void zx_ui_tree_refresh(void) {
   choice_end(&zx_ui.choices);
   range_end(&zx_ui.ranges);
   field_end(&zx_ui.fields);
-  select_prepare(&zx_ui.dropdown, zx_ui.bundle);
+  prepare_selects();
   zx_ui_dispatch_image_errors();
   zx_ui_refs_refresh(-1);
   zx_ui_refs_end();

@@ -4,6 +4,11 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Python (early): not fully tested yet; some operations still give wrong results, and large dictionaries are slow; see the [known issues](docs/known-issues.md).
+- Packages share the files they hold of each other: one identity and one state per file in every image.
+- A type table made by a newer version is refused with an error that says so.
+- C programs: `zxv_types` is gone; public types are now part of the image.
+- Known issues, with fixes following in 0.12.1: [docs/known-issues.md](docs/known-issues.md).
 - Draw Android pages at their new size when the keyboard opens or closes on Android 15.
 - Programs without a window now wait for timers, and a failed async main ends with an error status.
 - The return value of a C program's `main` is its exit status.

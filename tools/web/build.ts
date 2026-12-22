@@ -27,21 +27,6 @@ import { publishSite } from "./site.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
-// A fixed declarative view with no host bindings cannot receive Date objects
-// from another program. Retain the calendar implementation for Date and
-// Temporal construction, prototype access, DOM objects and embedded realms.
-// The numeric identifiers are the ZX builtin ABI in src/zx/runtime.h.
-function needsCalendar(program: ZxProgram) {
-  const dateOrHost = new Set([54, 55, 56, 87, 88, 94, 104, 190, 191]);
-  return (
-    program.view < 0 ||
-    program.strings.includes("toTemporalInstant") ||
-    program.functions.some((fn) =>
-      fn.code.some(([op, , id]) => op === OP.BUILTIN && dateOrHost.has(id))
-    )
-  );
-}
-
 export async function buildWeb(
   program: ZxProgram,
   output,
@@ -285,8 +270,7 @@ export async function buildWeb(
     loader: { ".wasm": "binary" },
     define: {
       __ZIRAN_PRECOMPILED_IMAGE__: String(fixedView),
-      __ZIRAN_INCLUDE_NUMERIC__: String(!fixedView || compiled.usesNumeric),
-      __ZIRAN_INCLUDE_CALENDAR__: String(!fixedView || needsCalendar(program))
+      __ZIRAN_INCLUDE_NUMERIC__: String(!fixedView || compiled.usesNumeric)
     },
     absWorkingDir: root,
     stdin: { contents: readerSetup() + entry, resolveDir: root, sourcefile: "main.js" },

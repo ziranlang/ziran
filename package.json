@@ -94,7 +94,6 @@
     "coverage:javascript": "node tests/coverage/run.ts javascript"
   },
   "dependencies": {
-    "@js-temporal/polyfill": "0.5.1",
     "@noble/ciphers": "2.4.0",
     "@noble/curves": "2.4.0",
     "@noble/hashes": "2.4.0",

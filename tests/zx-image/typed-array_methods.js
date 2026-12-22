@@ -1,3 +1,4 @@
+import { changed } from "./typed-array_other.js";
 // Typed array methods with plain and converted operands, on every format, on
 // subclasses, on other receivers and on buffers that shrink during a call.
 const text = (v) => {
@@ -37,7 +38,7 @@ show(() => base[Symbol.iterator] === base.values); show(() => bytes().map(5)); s
 show(() => { const v = bytes(); v.map = () => "own"; return v.map(); }); show(() => { const v = bytes(), name = ["sl", "ice"].join(""); return v[name]("1"); }); show(() => { const { at } = bytes(); return at(0); });
 show(() => { Uint8Array.prototype.at = () => "replaced"; const r = bytes().at(0); delete Uint8Array.prototype.at; return [r, bytes().at(0)]; });
 show(() => Array.prototype.map.call(bytes(), (x) => x * 100)); show(() => Array.prototype.slice.call(bytes(), 1)); show(() => [].concat(bytes()).length); show(() => Array.from(bytes(), (x) => x + 1)); show(() => new Set(bytes()).size);
-const like = { length: 2, 0: 5, 1: "6" }, each = { [Symbol.iterator]: () => [7, 8][Symbol.iterator]() };
+show(() => changed(new Uint8Array([3, 1, 2]))); const like = { length: 2, 0: 5, 1: "6" }, each = { [Symbol.iterator]: () => [7, 8][Symbol.iterator]() };
 for (const source of [like, each, new Set([1, 2]), (function* () { yield 3; })(), (function () { return arguments; })(4, 5), new Map([[1, 2]]).keys(), "3", { length: -1 }, { length: "x" }]) show(() => new Uint8Array(source)); show(() => new Pair(like).total()); show(() => new BigInt64Array(like)); show(() => new Uint8Array({ [Symbol.iterator]: 5 }));
 show(() => { const buffer = new ArrayBuffer(4, { maxByteLength: 8 }), v = new Uint8Array(buffer); v.set([4, 3, 2, 1]); return [v.map((x, i) => { if (!i) buffer.resize(2); return x; }).length, v.length, v.sort()]; });
 show(() => { const buffer = new ArrayBuffer(4), v = new Uint8Array(buffer); structuredClone(buffer, { transfer: [buffer] }); return v.at(0); });

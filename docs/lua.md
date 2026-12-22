@@ -72,6 +72,9 @@ as a copy of that kind, so `sha.digestSha256({97, 98, 99})` works from Lua.
 Multiple results and varargs travel as value packs. Calls from TypeScript or
 C receive the first result.
 
+Call the methods of lists and byte views from other languages with a colon, as in
+`bytes:subarray(1)`. `bytes.subarray` alone is a function that takes the view first.
+
 ## Supported
 
 - The whole Lua 5.1 grammar, plus `goto` and labels, and the `\x`, `\z` and

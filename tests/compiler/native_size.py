@@ -11,7 +11,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 COMPILER = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'build/ziran-compile'
 # Pieces of split functions, and bytes of optimized x86-64 code.
-PIECES, CODE = 60, 300_000
+PIECES, CODE = 60, 190_000
 
 
 def source(calls):

@@ -10,4 +10,4 @@ def check(state):
 
 
 if __name__ == '__main__':
-    compare('button_labels', 'Button labels', (480, 490), __doc__, check)
+    compare('button_labels', 'Button labels', (480, 540), __doc__, check)

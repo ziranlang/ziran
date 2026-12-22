@@ -2,6 +2,7 @@ import { bounds, print, signal } from "ziran";
 import "ziran/mui/foundation.css";
 import "ziran/mui/controls.css";
 import "ziran/mui/platform.css";
+import { createTheme } from "ziran/mui/theme";
 
 /* The left half changes its labels with CSS, the right half has them written that way. */
 const names = [
@@ -14,8 +15,10 @@ const names = [
   "narrow",
   "loose",
   "desktop",
-  "link"
+  "link",
+  "theme"
 ];
+const plain = createTheme({ typography: { button: { textTransform: "none" } } })!;
 const wanted = signal("save board");
 const written = signal("SAVE BOARD");
 const frames = signal(0);
@@ -44,7 +47,7 @@ const half =
   "display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:240px";
 
 export default () => (
-  <window title="Button labels" w={480} h={490}>
+  <window title="Button labels" w={480} h={540}>
     <div onFrame={frame} className="mui" style="display:flex">
       <div style={half}>
         <button id="styled-material" className="mui-outlined">
@@ -71,6 +74,11 @@ export default () => (
           several long words here
         </button>
         <button id="styled-loose">{"two   words\n and more "}</button>
+        <div style={plain.style}>
+          <button id="styled-theme" className="mui-outlined">
+            Close board
+          </button>
+        </div>
         <div className="mui-platform-gtk">
           <button id="styled-desktop" className="mui-outlined" style="appearance:none">
             Open board
@@ -99,6 +107,15 @@ export default () => (
           SEVERAL LONG WORDS HERE
         </button>
         <button id="written-loose">two words and more</button>
+        <div>
+          <button
+            id="written-theme"
+            className="mui-outlined"
+            style="text-transform:none"
+          >
+            Close board
+          </button>
+        </div>
         <div className="mui-platform-gtk">
           <button
             id="written-desktop"

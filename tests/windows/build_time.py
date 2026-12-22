@@ -110,11 +110,11 @@ def measure(work, project, cc, clang):
     link = [a for a in rest if a.startswith(('-l', '-L', '-Wl,', '-static', '-mwindows'))]
     flags = [a for a in rest if a not in link]
 
-    def compile_source(item, folder):
+    def compile_source(item, folder, preprocess=False):
         number, source = item
         target = windows(folder / f'{number}.o')
-        command = [*(['wine'] if WINE else []), cc, *flags, '-MD', '-MF', f'{target}.d',
-                   '-c', source, '-o', target]
+        what = ['-E'] if preprocess else ['-MD', '-MF', f'{target}.d', '-c']
+        command = [*(['wine'] if WINE else []), cc, *flags, *what, source, '-o', target]
         start = time.perf_counter()
         result = subprocess.run(command, cwd=work, env=env, stdout=subprocess.DEVNULL,
                                 stderr=subprocess.PIPE, timeout=900)
@@ -122,14 +122,20 @@ def measure(work, project, cc, clang):
             raise SystemExit(result.stderr.decode('utf-8', 'replace')[-3000:])
         return time.perf_counter() - start, source
 
-    alone, together = work / 'alone', work / 'together'
+    def all_at_once(name, preprocess):
+        folder = work / name
+        folder.mkdir()
+        start = time.perf_counter()
+        with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
+            list(pool.map(lambda item: compile_source(item, folder, preprocess),
+                          enumerate(sources)))
+        return time.perf_counter() - start
+
+    alone = work / 'alone'
     alone.mkdir()
-    together.mkdir()
     times = [compile_source(item, alone) for item in enumerate(sources)]
-    start = time.perf_counter()
-    with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
-        list(pool.map(lambda item: compile_source(item, together), enumerate(sources)))
-    parallel = time.perf_counter() - start
+    parallel = all_at_once('together', False)
+    preprocessed = all_at_once('preprocessed', True)
     linked = run(cc, *flags, *objects, *(windows(alone / f'{i}.o') for i in range(len(sources))),
                  *link, '-o', windows(work / 'linked.exe'))
 
@@ -149,7 +155,8 @@ def measure(work, project, cc, clang):
     total = sum(seconds for seconds, _ in times)
     print(f'\nThe GCC call in parts ({len(sources)} C sources)')
     print(f'  all sources, one after another  {total:6.1f} s')
-    print(f'  all sources, {os.cpu_count()} at a time        {parallel:6.1f} s')
+    print(f'  all sources, {os.cpu_count()} at a time         {parallel:6.1f} s')
+    print(f'  only preprocessing, {os.cpu_count()} at a time  {preprocessed:6.1f} s')
     print(f'  only the link                   {linked:6.1f} s')
     print(f'  reading and hashing {len(names)} files, {size / 1e6:.1f} MB  {check:6.2f} s')
     print(f'  objects on disk                 '

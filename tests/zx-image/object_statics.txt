@@ -1,0 +1,22 @@
+[ 'a' ] true true
+[ 'a' ] keys 1
+getPrototypeOf 3 2
+[ 'b' ] true entries
+[Function: keys] [Function: assign]
+[ [ 'a' ], [ 'b' ] ]
+[ 'x' ]
+{
+  value: [Function: keys],
+  writable: true,
+  enumerable: false,
+  configurable: true
+} {
+  value: 'values',
+  writable: false,
+  enumerable: false,
+  configurable: true
+}
+assign/2 create/2 defineProperties/2 defineProperty/3 entries/1 freeze/1 getOwnPropertyDescriptor/2 getOwnPropertyDescriptors/1 getOwnPropertyNames/1 getOwnPropertySymbols/1 getPrototypeOf/1 groupBy/2 isExtensible/1 isFrozen/1 isSealed/1 keys/1 preventExtensions/1 seal/1 setPrototypeOf/2 values/1
+1 3
+[ 'a' ]
+[ 'patched' ] [ 2 ]

@@ -181,6 +181,12 @@ $(BUILD_DIR)/libzxguest.so: src/zx/guest_llvm.c src/zx/llvm_code.h
 	  $$($(LLVM_CONFIG) --ldflags --libs core executionengine mcjit native irreader passes --system-libs) \
 	  -Wl,--no-undefined -o "$$output"; mv -f "$$output" "$@"
 
+# A program's first build or run makes these files, often from several builds at
+# once, and make takes any file that exists for finished. Write to $(PARTIAL),
+# which keeps the suffix compilers go by, and end the recipe with $(PUBLISH).
+PARTIAL = $(@D)/.$$$$-$(@F)
+PUBLISH = { test -s "$(PARTIAL)" || { echo "$@: the build wrote no data" >&2; exit 1; }; } && mv -f "$(PARTIAL)" "$@"
+
 $(BUILD_DIR)/zx-html.so: $(ZX_HTML_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(HTML_DOCUMENT_HEADERS) $(wildcard src/ui/html/dom*.h src/ui/css/*.h) $(ZX_HEADERS) Makefile
 	@mkdir -p $(BUILD_DIR)
 	$(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc $(ZX_RUN_FLAGS) -pthread -fPIC -shared $(shell pkg-config --cflags libxml-2.0) \
@@ -242,12 +248,6 @@ ZX_VIEW_PACKAGES := libxml-2.0 libpng libwebp libavif xft pangocairo xrender cai
 ZX_VIEW_FLAGS = $(CPPFLAGS) $(shell pkg-config --cflags $(ZX_VIEW_PACKAGES)) -std=gnu11 -O2 -Wall -Wextra $(LDFLAGS) -DZIRAN_UI
 ZX_VIEW_LIBS = -lm -ldl -lpthread $(LDLIBS) $(shell pkg-config --libs $(ZX_VIEW_PACKAGES))
 ZX_VIEW_HEADERS := src/zx/ui.h $(ZX_HEADERS) Makefile $(HDRS) src/data.h src/ui/css/css.h
-
-# A program's first build or run makes these files, often from several builds at
-# once, and make takes any file that exists for finished. Write to $(PARTIAL),
-# which keeps the suffix compilers go by, and end the recipe with $(PUBLISH).
-PARTIAL = $(@D)/.$$$$-$(@F)
-PUBLISH = { test -s "$(PARTIAL)" || { echo "$@: the build wrote no data" >&2; exit 1; }; } && mv -f "$(PARTIAL)" "$@"
 
 $(BUILD_DIR)/ziran-ui: $(ZX_RUN_SRCS) $(ZX_RUN_HEADERS) $(ZX_VIEW_HEADERS) $(ZX_UI_HOST) | $(BUILD_DIR)/zx-html.so
 	@mkdir -p $(BUILD_DIR)

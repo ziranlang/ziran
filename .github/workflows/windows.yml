@@ -25,7 +25,7 @@ jobs:
         run: |
           set -eu
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends mingw-w64 wine wine64 fonts-wine p7zip-full xvfb x11-utils x11-apps libgl1-mesa-dri
+          sudo apt-get install -y --no-install-recommends mingw-w64 wine wine64 fonts-wine p7zip-full xvfb x11-utils x11-apps libgl1 libgl1-mesa-dri libxcomposite1 libxcursor1 libxfixes3 libxi6 libxinerama1 libxrandr2 libxrender1
       - name: Verify host prerequisites
         run: |
           set -eu

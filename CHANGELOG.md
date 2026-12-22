@@ -4,6 +4,8 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Every language can use LÖVE and other Lua libraries: they read, set and loop over Lua tables.
+- Lua programs load their own files by name again, and library calls and loops are several times faster.
 - Insets of an element in an open dialog count from the dialog, not from the page.
 - JSON in the browser is many times faster, and long texts no longer block a page.
 - `bounds()` and the pointer find a sticky element where it's drawn when the whole window scrolls.

@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 
 from app import run_app_tests
@@ -36,6 +37,7 @@ def main():
     parser.add_argument('--contracts', action='store_true',
                         help='only build and run the platform contract test binaries')
     args = parser.parse_args()
+    sys.stdout.reconfigure(encoding='utf-8')
     wine = os.name != 'nt'
     if not args.contracts:
         for name in ('ziran-compile.exe', 'ziran-run.exe'):
@@ -167,7 +169,7 @@ def main():
             # The scalar data host persists strings and 32-bit integers in a
             # SQLite store under the profile's AppData, across runner
             # processes. Wine pins APPDATA to the prefix's profile, so the
-            # suite reads the store there.
+            # suite reads the store there. On Windows it has a folder of its own.
             store = source_dir / 'store.ts'
             store.write_text(
                 'import {readData, writeData} from "ziran";\n'
@@ -211,13 +213,15 @@ def main():
             run(runner, '--call', 'put', '["suite Ω", "name", "value"]',
                 path(store_image), success=False)
             stores = list((work / 'wine' / 'drive_c' / 'users').glob(
-                '*/AppData/Roaming/ziran/suite/data.db'))
+                '*/AppData/Roaming/ziran/suite/data.db')
+                if wine else (work / 'appdata').glob('ziran/suite/data.db'))
             assert len(stores) == 1, stores
             run(compiler, 'inspect', '-', input=image.read_bytes())
             generated = source_dir / 'main.ll'
             run(compiler, 'emit-native', path(image), '-o', path(generated))
             assert b'@zx_bodies = ' in generated.read_bytes()
-            assert run(compiler, 'emit-native', '-', input=image.read_bytes()) == generated.read_text()
+            assert run(compiler, 'emit-native', '-', input=image.read_bytes()) == \
+                generated.read_bytes().decode('utf-8')
             digest = hashlib.sha256(image.read_bytes()).digest()
             run(compiler, 'emit-native', path(image), '-o', path(image), success=False)
             assert hashlib.sha256(image.read_bytes()).digest() == digest

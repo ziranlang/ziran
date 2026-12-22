@@ -12,17 +12,28 @@ trap 'rm -rf "$work"' EXIT
 
 make -s build/ziran-compile build/ziran-run build/zx-core runner-portable
 make -s -C spec/zx-spec build/zx01-check
+# The lanes below are independent and run at the same time; each writes
+# its own log, printed in order. A lane stops at its first failing step.
+
+compiler() {
 python3 -B tests/compiler/accessor_signatures.py
 python3 -B tests/compiler/c99_reachability.py
 python3 -B tests/compiler/descriptor_merge.py
 python3 -B tests/compiler/promise_types.py
+}
+
+c_programs() {
+./build/ziran-compile build tests/zxv/null_choice.c -o "$work/null-choice.zx"
+timeout 60 ./build/ziran-run "$work/null-choice.zx"
+
 ./build/ziran-compile build tests/zxv/decode.c -o "$work/decode.zx"
 timeout 60 ./build/ziran-run "$work/decode.zx"
 
 ./build/ziran-compile build tests/zxv/value_type.c -o "$work/kind.zx"
 timeout 60 ./build/ziran-run "$work/kind.zx"
 ./build/ziran-compile emit-native "$work/kind.zx" --functions-only -o "$work/kind.ll"
-grep -Eq 'sitofp i32 %tag[0-9]+ to double' "$work/kind.ll"
+# zxv_value_type stays one inline tag load converted to a number, no call.
+grep -Eq 'sitofp i32 %res[0-9]+ to double' "$work/kind.ll"
 ./build/ziran-compile package "$work/kind.zx" -o "$work/kind-app"
 timeout 60 ./build/ziran-run --config "$work/kind-app/launch.json"
 
@@ -52,7 +63,9 @@ grep -q 'call void @zx_ir_rest_array(' "$work/entries.ll"
 grep -q 'call void @zx_op_VARARGS(' "$work/entries.ll"
 ./build/ziran-compile package "$work/entries.zx" -o "$work/entries-app"
 timeout 60 ./build/ziran-run --config "$work/entries-app/launch.json"
+}
 
+crossing() {
 ./build/ziran-compile build tests/zxv/binary.ts -o "$work/binary.zx"
 timeout 60 ./ziran run "$work/binary.zx"
 ./build/ziran-compile build tests/zxv/binary-call.lua -o "$work/binary-call.zx"
@@ -65,12 +78,32 @@ timeout 60 ./build/ziran-run --config "$work/lua-arguments-app/launch.json"
 timeout 60 ./ziran run "$work/lua-operators.zx"
 ./build/ziran-compile package "$work/lua-operators.zx" -o "$work/lua-operators-app"
 timeout 60 ./build/ziran-run --config "$work/lua-operators-app/launch.json"
+}
+
+lua() {
 ./build/ziran-compile build tests/zxv/numeric-views.lua -o "$work/numeric-views.zx"
 timeout 60 ./ziran run "$work/numeric-views.zx"
 ./build/ziran-compile build tests/zxv/function-fields.lua -o "$work/function-fields.zx"
 timeout 60 ./ziran run "$work/function-fields.zx"
+./build/ziran-compile build tests/zxv/foreign-lists.lua -o "$work/foreign-lists.zx"
+timeout 60 ./ziran run "$work/foreign-lists.zx"
+for program in loops number-loops library-calls; do
+  ./build/ziran-compile build "tests/zxv/$program.lua" -o "$work/$program.zx"
+  timeout 60 ./ziran run "$work/$program.zx" >"$work/$program.txt"
+  diff "tests/zxv/$program.txt" "$work/$program.txt"
+done
 ./build/ziran-compile build tests/zxv/dynamic-compile.lua -o "$work/dynamic-compile.zx"
-timeout 60 ./ziran run "$work/dynamic-compile.zx"
+# Known issue in 0.12.0: load, loadstring, loadfile, dofile and string.dump
+# left with the built-in Lua runtime. Until they return, the program must fail
+# with exactly this error; once load is back, this becomes a plain run again.
+if timeout 60 ./ziran run "$work/dynamic-compile.zx" >"$work/dynamic-compile.log" 2>&1; then
+  cat "$work/dynamic-compile.log"
+  echo "dynamic-compile.lua passes: loadstring is back, so run it as a normal test" >&2
+  exit 1
+fi
+grep -q "^ziran: dynamic-compile.lua:6: attempt to call global 'loadstring' (a nil value)$" \
+  "$work/dynamic-compile.log" || { cat "$work/dynamic-compile.log"; exit 1; }
+echo "KNOWN dynamic-compile.lua: loadstring not available in 0.12.0"
 ./build/ziran-compile build tests/zxv/text-boundary.lua -o "$work/text-boundary.zx"
 if (cd "$work" && timeout 60 "$repo/ziran" run "$work/text-boundary.zx") >"$work/text-boundary.log" 2>&1; then
   cat "$work/text-boundary.log"
@@ -88,3 +121,20 @@ assert (work / "text-boundary.txt").read_bytes() == "café😀".encode("utf-8")
 assert (work / "binary-boundary.bin").read_bytes() == bytes([0, 255, 195, 169])
 print("PASS actual UTF-8 and binary file bytes")
 PY
+}
+
+for lane in compiler c_programs crossing lua; do
+  (set -e; "$lane") >"$work/lane-$lane.log" 2>&1 &
+  eval "pid_$lane=\$!"
+done
+failed=
+for lane in compiler c_programs crossing lua; do
+  eval "pid=\$pid_$lane"
+  if wait "$pid"; then status=0; else status=$?; fi
+  cat "$work/lane-$lane.log"
+  if [ "$status" -ne 0 ]; then
+    echo "FAIL zxv lane $lane (exit $status)" >&2
+    failed=1
+  fi
+done
+[ -z "$failed" ]

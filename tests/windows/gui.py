@@ -373,6 +373,10 @@ def main():
         checks = []
         try:
             environment["DISPLAY"] = display
+            # The steps above ran without a display. Their desktop process has
+            # no screen, and a window that joins it fails with error 1400.
+            subprocess.run(["wineserver", "-k"], cwd=work, env=environment,
+                           check=False, timeout=30)
             run_environment = dict(environment)
             for name in ("CC", "ZIRAN_CLANG", "ZIRAN_ROOT"):
                 run_environment.pop(name, None)

@@ -386,9 +386,9 @@ def service_referenced_files(root, service_path, link_service, module_name):
                 )
             ):
                 raise PackageError("%s webNatives needs native module names and a web entry" % service_path)
-        elif key == "ui":
+        elif key in ("ui", "html"):
             if not isinstance(value, bool):
-                raise PackageError("%s ui must be a boolean" % service_path)
+                raise PackageError("%s %s must be a boolean" % (service_path, key))
         else:
             raise PackageError(
                 "unknown service.json key %r; list the file in hosts.include" % key

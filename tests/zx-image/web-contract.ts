@@ -34,12 +34,13 @@ try {
   fs.symlinkSync(target, path.join(root, "src", "wire.h"));
   fs.writeFileSync(path.join(output, "reader.wasm"), "first build");
   const cache = () => hostCache(root, output, "reader", [], []);
-  cache().save(["reader.wasm"]);
+  const read = `zx: ${path.join(root, "src", "wire.h")}\n`;
+  cache().save(["reader.wasm"], read);
   assert.equal(cache().restore(), true);
   fs.writeFileSync(target, "#define ZX01_FEATURES 1\n");
   assert.equal(cache().restore(), false);
   fs.writeFileSync(path.join(output, "reader.wasm"), "rebuilt");
-  cache().save(["reader.wasm"]);
+  cache().save(["reader.wasm"], read);
   assert.equal(cache().restore(), true);
 } finally {
   if (previous === undefined) {

@@ -2287,7 +2287,9 @@ static void paint_scene(JNIEnv *env, jobject canvas, int part, int padding) {
       if (part != CaptureFrame) {
         draw_shadows(env, canvas, &b->shadows, b->x, b->y, b->w, b->h, b->radius);
       }
-      if (b->css_box.active) {
+      /* The scene draws an ordinary button's box; a capture adds its label. */
+      int face_painted = part == CaptureFrame && !b->appearance.kind;
+      if (b->css_box.active && !face_painted) {
         AppRect face = {.x = b->x,
                         .y = b->y,
                         .w = b->w,
@@ -2303,7 +2305,8 @@ static void paint_scene(JNIEnv *env, jobject canvas, int part, int padding) {
           return;
         }
       }
-      if (!b->css_box.active && (style_background_alpha(b->color) || b->border > 0)) {
+      if (!b->css_box.active && !face_painted &&
+          (style_background_alpha(b->color) || b->border > 0)) {
         (*env)->CallVoidMethod(env, activity, box, canvas, b->x, b->y, b->w, b->h,
                                (jint)b->color, (jint)b->radius, (jint)b->border,
                                (jint)b->border_color);
@@ -2318,7 +2321,8 @@ static void paint_scene(JNIEnv *env, jobject canvas, int part, int padding) {
       jstring local, text = draw_text(b->label, &local);
       (*env)->CallVoidMethod(env, activity, label, canvas, text,
                              b->x + (b->w - width) / 2, b->y + (b->h - h) / 2, b->size,
-                             (jint)b->foreground, (jint)b->weight, (jint)b->italic,
+                             (jint)(capture_white ? 0xffffff : b->foreground),
+                             (jint)b->weight, (jint)b->italic,
                              (jdouble)b->letter_spacing);
       if (local) {
         (*env)->DeleteLocalRef(env, local);
@@ -2717,8 +2721,8 @@ static TextMask *text_insert(const TextKey *key, const char *text, uint64_t hash
   return m;
 }
 
-static TextMask *text_render(const TextKey *key, const AppText *t, uint64_t hash,
-                             int white) {
+static TextMask *text_render(const TextKey *key, const AppText *t, int kind, int index,
+                             uint64_t hash, int white) {
   char *masked = t->password ? text_input_mask(t->text) : NULL;
   if (t->password && !masked) {
     return NULL;
@@ -2736,8 +2740,8 @@ static TextMask *text_render(const TextKey *key, const AppText *t, uint64_t hash
   size_t stride;
   capture_white = white;
   jobject bitmap =
-      capture_raster(PaintText, (int)(t - scene->text), bounds, width, height,
-                     t->x * capture.sx - ox, t->y * capture.sy - oy, &pixels, &stride);
+      capture_raster(kind, index, bounds, width, height, t->x * capture.sx - ox,
+                     t->y * capture.sy - oy, &pixels, &stride);
   capture_white = 0;
   if (!bitmap) {
     return NULL;
@@ -2795,7 +2799,7 @@ static TextMask *text_render(const TextKey *key, const AppText *t, uint64_t hash
   return m;
 }
 
-static const TextMask *text_mask(const AppText *t) {
+static const TextMask *text_mask(const AppText *t, int kind, int index) {
   TextKey key;
   uint64_t hash;
   TextMask *m;
@@ -2803,7 +2807,7 @@ static const TextMask *text_mask(const AppText *t) {
     text_key(&key, t, 0);
     m = text_find(&key, t->text, &hash);
     if (!m) {
-      m = text_render(&key, t, hash, 1);
+      m = text_render(&key, t, kind, index, hash, 1);
     }
     if (!m || !m->colored) {
       return m;
@@ -2811,24 +2815,23 @@ static const TextMask *text_mask(const AppText *t) {
   }
   text_key(&key, t, 1);
   m = text_find(&key, t->text, &hash);
-  return m ? m : text_render(&key, t, hash, 0);
+  return m ? m : text_render(&key, t, kind, index, hash, 0);
 }
 
-static int capture_text(void *user, GpuBuilder *b, const AppText *t) {
-  (void)user;
+/* Draws T, the text of paint command INDEX of KIND, from its cached mask. */
+static int capture_label(GpuBuilder *b, const AppText *t, int kind, int index) {
   if (!t->text || !t->text[0]) {
     return 1;
   }
-  int index = (int)(t - scene->text);
   int pad = t->size + 2;
   int line = platform_text_height(t->font, t->size, t->weight, t->italic);
   AppClip near = t->clip_w > 0
                      ? (AppClip){t->clip_x, t->clip_y, t->clip_w, t->clip_h}
                      : (AppClip){-(1 << 20), t->y - pad, 1 << 21, line + 2 * pad};
-  if (!capture_visible(PaintText, index, near)) {
+  if (!capture_visible(kind, index, near)) {
     return 1;
   }
-  const TextMask *m = text_mask(t);
+  const TextMask *m = text_mask(t, kind, index);
   if (!m) {
     return 0;
   }
@@ -2855,7 +2858,7 @@ static int capture_text(void *user, GpuBuilder *b, const AppText *t) {
   AppClip logical = {
       (int)floorf(shown.x / capture.sx), (int)floorf(shown.y / capture.sy),
       (int)ceilf(shown.w / capture.sx) + 1, (int)ceilf(shown.h / capture.sy) + 1};
-  if (!capture_visible(PaintText, index, logical)) {
+  if (!capture_visible(kind, index, logical)) {
     return 1;
   }
   float u0 = (float)(shown.x - x) / m->width, v0 = (float)(shown.y - y) / m->height;
@@ -2868,6 +2871,11 @@ static int capture_text(void *user, GpuBuilder *b, const AppText *t) {
                                    v1);
   }
   return gpu_builder_image(b, m->image, lx, ly, lw, lh, 0, 0xffffffff, u0, v0, u1, v1);
+}
+
+static int capture_text(void *user, GpuBuilder *b, const AppText *t) {
+  (void)user;
+  return capture_label(b, t, PaintText, (int)(t - scene->text));
 }
 
 static PixelEntry *pixel_find(uint64_t key, int id, int generation, int svg) {
@@ -3187,10 +3195,29 @@ static int capture_box(void *user, GpuBuilder *b, const AppRect *r) {
 
 static int capture_button(void *user, GpuBuilder *b, const AppButton *r) {
   (void)user;
-  int pad = (r->border + 1) / 2 + 1;
-  return capture_command(
-      b, PaintButton, (int)(r - scene->button),
-      (AppClip){r->x - pad, r->y - pad, r->w + 2 * pad, r->h + 2 * pad});
+  int index = (int)(r - scene->button);
+  if (r->appearance.kind) {
+    int pad = (r->border + 1) / 2 + 1;
+    return capture_command(
+        b, PaintButton, index,
+        (AppClip){r->x - pad, r->y - pad, r->w + 2 * pad, r->h + 2 * pad});
+  }
+  if (!r->label) {
+    return 1;
+  }
+  TextFont font = {r->font, r->size, r->weight, r->italic, r->letter_spacing};
+  int width = text_font_width(font, r->label);
+  int height = platform_text_height(r->font, r->size, r->weight, r->italic);
+  AppText label = {.text = r->label,
+                   .x = r->x + (r->w - width) / 2,
+                   .y = r->y + (r->h - height) / 2,
+                   .size = r->size,
+                   .font = r->font,
+                   .weight = r->weight,
+                   .italic = r->italic,
+                   .letter_spacing = r->letter_spacing,
+                   .color = r->foreground};
+  return capture_label(b, &label, PaintButton, index);
 }
 
 static int capture_image(void *user, GpuBuilder *b, const AppImage *image) {

@@ -2743,3 +2743,127 @@
     overflow-wrap: anywhere;
   }
 }
+/* Byte boxes: one box per byte, as in the add meter above. */
+.zx-bytes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  vertical-align: middle;
+}
+.zx-bytes b {
+  min-width: 2.1em;
+  padding: 0.18em 0.25em;
+  font: 500 0.86em/1.2 ui-monospace, monospace;
+  text-align: center;
+  color: var(--site-bg);
+  background: var(--site-accent);
+  border-radius: 3px;
+}
+.zx-bytes-table td:nth-child(n + 2) code {
+  white-space: nowrap;
+}
+/* A JVM run: bytes, then the instruction, then the stack it leaves. */
+.zx-trace {
+  margin: 1em 0 1.4em;
+  padding: 0.85em 1em;
+  background: var(--site-soft);
+  border-radius: 0.7em;
+  break-inside: avoid;
+}
+.zx-trace figcaption,
+.zx-bits figcaption {
+  margin-bottom: 0.6em;
+  color: var(--site-muted);
+  font-size: 0.86em;
+}
+.zx-trace ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: max-content max-content 1fr;
+  gap: 0.45em 1.1em;
+  align-items: center;
+}
+.zx-trace li {
+  display: contents;
+}
+.zx-trace li > code {
+  color: var(--site-ink);
+}
+.zx-stack-row {
+  display: flex;
+  gap: 0.25em;
+  min-height: 1.9em;
+  align-items: center;
+  padding-left: 0.6em;
+  border-left: 1px solid var(--site-muted);
+}
+.zx-stack-row b {
+  padding: 0.2em 0.5em;
+  min-width: 1.8em;
+  text-align: center;
+  font-weight: 600;
+  background: var(--site-surface);
+  border-radius: 0.3em;
+}
+.zx-stack-row b:last-child {
+  color: var(--site-bg);
+  background: var(--site-accent);
+}
+.zx-stack-row i {
+  color: var(--site-muted);
+  font-size: 0.86em;
+}
+/* Bits, highest on the left, grouped by the field they belong to. */
+.zx-bits {
+  margin: 1em 0 1.4em;
+  padding: 0.85em 1em;
+  background: var(--site-soft);
+  border-radius: 0.7em;
+  break-inside: avoid;
+}
+.zx-bits > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+}
+.zx-field {
+  display: grid;
+  gap: 0.3em;
+}
+.zx-field > span {
+  display: flex;
+  gap: 2px;
+}
+.zx-field i {
+  width: 1.55em;
+  padding: 0.3em 0;
+  font: 600 0.9em/1.2 ui-monospace, monospace;
+  font-style: normal;
+  text-align: center;
+  background: var(--site-surface);
+  border-bottom: 3px solid var(--zx-field);
+  border-radius: 3px;
+}
+.zx-field small {
+  max-width: 14em;
+  color: var(--site-ink);
+  font-size: 0.8em;
+}
+.zx-field-0 { --zx-field: light-dark(#3868a1, #94c1fd); }
+.zx-field-1 { --zx-field: light-dark(#8a5a00, #f0c36b); }
+.zx-field-2 { --zx-field: light-dark(#7a3d8f, #d3a4e6); }
+.zx-field-3 { --zx-field: var(--site-accent); }
+@media (max-width: 640px) {
+  .zx-trace ol {
+    grid-template-columns: max-content 1fr;
+  }
+  .zx-trace .zx-stack-row {
+    grid-column: 1 / -1;
+    margin-bottom: 0.3em;
+  }
+  .zx-field i {
+    width: 1.25em;
+  }
+}

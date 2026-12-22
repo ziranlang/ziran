@@ -1075,6 +1075,49 @@ static void pace_test(void) {
 }
 
 /* Upright clips confine drawing instead of running for every pixel. */
+/* Two page backgrounds below a square. HALVES fills the same area in two parts, which
+ * takes the usual way of drawing. */
+static GpuScene *covered(unsigned long color, int halves, int start) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 128;
+  a->bg = 0x123456;
+  if (halves) {
+    rect(a, 0, 0, 64, 128, 0, color);
+    rect(a, 64, 0, 64, 128, 0, color);
+  } else {
+    rect(a, 0, 0, 128, 128, 0, color ^ 0xffffff);
+    rect(a, start, 0, 130, 129, 0, color);
+  }
+  rect(a, 20, 20, 30, 30, 6, 0xff8000);
+  char error[128];
+  GpuScene *s = gpu_scene_capture(a, &(GpuCapture){0}, error, sizeof error);
+  free(a);
+  assert(s);
+  return s;
+}
+
+static void background_test(GpuRenderer *renderer) {
+  static unsigned char one[128 * 128 * 4], two[128 * 128 * 4];
+  for (int i = 0; i < 64; i++) {
+    unsigned long color = (unsigned long)i * 0x040f1b & 0xffffff;
+    GpuScene *fast = covered(color, 0, 0), *usual = covered(color, 1, 0);
+    assert(fast->vertex_count == 6 && usual->vertex_count == 18);
+    assert(gpu_renderer_draw(renderer, fast, 0, 1) == 1);
+    glReadPixels(0, 0, 128, 128, GL_RGBA, GL_UNSIGNED_BYTE, one);
+    assert(gpu_renderer_draw(renderer, usual, 0, 1) == 1);
+    glReadPixels(0, 0, 128, 128, GL_RGBA, GL_UNSIGNED_BYTE, two);
+    assert(!memcmp(one, two, sizeof one));
+    gpu_scene_destroy(fast);
+    gpu_scene_destroy(usual);
+  }
+  /* A background that leaves a column free is drawn. */
+  GpuScene *part = covered(0x336699, 0, 1);
+  assert(part->vertex_count == 12);
+  gpu_scene_destroy(part);
+  gpu_renderer_forget(renderer);
+}
+
 static void clip_test(GpuRenderer *renderer) {
   App *a = calloc(1, sizeof *a);
   assert(a);
@@ -1115,6 +1158,81 @@ static void clip_test(GpuRenderer *renderer) {
   pixel(100, 30, 0, 0, 128);
   pixel(101, 30, 0, 0, 0);
   gpu_scene_destroy(s);
+}
+
+/* A GPU on a made-up clock. Its pictures are the times it finishes them. */
+static double queue_now, queue_ready;
+static int queue_live;
+
+static double queue_clock(void) {
+  return queue_now;
+}
+
+static int queue_done(void *picture, double wait) {
+  double end = *(double *)picture;
+  if (end > queue_now + wait) {
+    queue_now += wait;
+    return 0;
+  }
+  queue_now = fmax(queue_now, end);
+  return 1;
+}
+
+static void queue_drop(void *picture) {
+  free(picture);
+  queue_live--;
+}
+
+/* Draws the newest scene of every display frame. Returns how old the oldest scene
+ * was when the GPU finished it, once the start has settled. */
+static double queue_run(GpuQueue *q, double gpu, int *shown) {
+  const double interval = 16, cpu = 4;
+  double oldest = 0, last = -1;
+  *shown = 0;
+  while (queue_now < 4000) {
+    gpu_queue_wait(q, interval);
+    double scene = floor(queue_now / interval) * interval;
+    if (scene <= last) {
+      queue_now = scene = last + interval;
+    }
+    last = scene;
+    queue_now += cpu;
+    double *picture = malloc(sizeof *picture);
+    assert(picture);
+    queue_live++;
+    queue_ready = *picture = fmax(queue_ready, queue_now) + gpu;
+    gpu_queue_add(q, picture);
+    if (scene > 2000) {
+      oldest = fmax(oldest, *picture - scene);
+      ++*shown;
+    }
+  }
+  return oldest;
+}
+
+static void queue_test(void) {
+  int shown;
+  GpuQueue q = {.done = queue_done, .drop = queue_drop, .clock = queue_clock};
+  /* The GPU keeps up beside the program: every display frame gets its picture. */
+  queue_now = queue_ready = 0;
+  double age = queue_run(&q, 14, &shown);
+  assert(!q.behind && shown >= 124 && age <= 14 + 4);
+  /* A slow GPU never starts on a scene that waited behind another one. */
+  queue_now = queue_ready = 0;
+  gpu_queue_clear(&q);
+  age = queue_run(&q, 45, &shown);
+  assert(q.behind && shown >= 38 && age <= 45 + 4 + 16);
+  /* Once pictures are cheap again, it stops waiting. */
+  queue_now = queue_ready = 0;
+  gpu_queue_clear(&q);
+  age = queue_run(&q, 10, &shown);
+  assert(!q.behind && shown >= 124 && age <= 10 + 4);
+  /* A picture that never finishes doesn't stop the app. */
+  queue_now = 0;
+  queue_ready = 1e9;
+  queue_run(&q, 10, &shown);
+  gpu_queue_clear(&q);
+  assert(!queue_live);
 }
 
 int main(void) {
@@ -1242,8 +1360,10 @@ int main(void) {
   button_test(renderer);
   glyph_image_test(renderer);
   clip_test(renderer);
+  background_test(renderer);
   move_test(renderer);
   pace_test();
+  queue_test();
   gpu_renderer_destroy(renderer);
   damage_test();
   eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);

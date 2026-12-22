@@ -4,6 +4,8 @@
 #include "../../src/platform/x11/appearance.h"
 #include "../../src/ui/tree.h"
 #include "../../src/platform/x11/svg.h"
+#include "../../src/platform/x11/images.h"
+#include "../../src/zx/runtime.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -112,6 +114,31 @@ static int theme_face(void *state, cairo_t *cr, int w, int h, AppAppearance appe
   return 1;
 }
 
+/* The pictures of an animation. The last one is larger. */
+static unsigned char picture_bytes[8 + 6 * 6 * 4];
+static int pictures;
+
+static int picture_load(void *data, int id, const unsigned char **bytes, size_t *length,
+                        const char **mime, int *edge) {
+  (void)data;
+  int side = id - pictures < 3 ? 4 : 6;
+  picture_bytes[0] = picture_bytes[4] = (unsigned char)side;
+  *bytes = picture_bytes;
+  *length = 8 + (size_t)side * side * 4;
+  *mime = "image/x-ziran-rgba";
+  *edge = 0;
+  return 1;
+}
+
+static ZxValue picture(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  (void)self;
+  assert(count == 1);
+  int step = args[0].number < 3 ? (int)args[0].number : 3;
+  ZxValue keys[] = {zx_utf8(r, "__ziranImage"), zx_utf8(r, "mime")};
+  ZxValue values[] = {zx_number(pictures + step), zx_utf8(r, "image/x-ziran-rgba")};
+  return zx_object(r, keys, values, 2);
+}
+
 int main(int argc, char **argv) {
   assert(argc == 2);
   FILE *file = fopen(argv[1], "rb");
@@ -124,6 +151,9 @@ int main(int argc, char **argv) {
   fclose(file);
   ZxRuntime runtime = {0};
   zx_load(&runtime, bytes, size);
+  pictures = zx_image_provider(&runtime, picture_load, NULL, NULL) + 1;
+  zx_register_native(&runtime, "layout.picture", picture);
+  x11_images_prepare();
   x11_svg_prepare();
   zx_start(&runtime);
   x11_appearance_host(theme_face, NULL);
@@ -148,6 +178,12 @@ int main(int argc, char **argv) {
     }
   }
   assert(image >= 0 && text > image);
+
+  /* b and strong are bolder than the text around them, before the page's own rules. */
+  const Style *styles = zx_ui.bundle->style;
+  assert(styles[find("bold")->style_id].weight == 70);
+  assert(styles[find("bolder")->style_id].weight == 90);
+  assert(styles[find("light")->style_id].weight == 40);
 
   Node *positioned = find("positioned");
   assert(positioned->x == stage->x + 20 && positioned->y == stage->y + 80);
@@ -332,12 +368,21 @@ int main(int argc, char **argv) {
   Node *head = find("dialog-head"), *corner = find("dialog-corner");
   assert(head->w == 260 && corner->x == head->x && corner->y == head->y);
 
+  /* The next picture of an animation needs a layout only when its size differs. */
+  assert(zx_ui_frame(1000) == ZX_UI_CHANGED);
+  assert(find("animated")->h == 20 && find("animated")->image.natural_w == 4);
+  assert(zx_ui_frame(1016) == ZX_UI_PIXELS);
+  assert(zx_ui_frame(1032) == ZX_UI_PIXELS);
+  assert(zx_ui_frame(1048) == ZX_UI_CHANGED);
+  assert(find("animated")->image.natural_w == 6);
+  assert(zx_ui_frame(1064) == ZX_UI_UNCHANGED);
+
   zx_ui_close();
   zx_dispose(&runtime);
   free(bytes);
-  puts(
-      "PASS layout: images, SVG title and text, positioned and stretched boxes, "
-      "stacking order, "
-      "labels, Tab selection, document keys, outside clicks, style elements, sticky "
-      "headings, table display, uncontrolled fields, field sizing and touch positions");
+  puts("PASS layout: images, SVG title and text, positioned and stretched boxes, "
+       "stacking order, "
+       "labels, Tab selection, document keys, outside clicks, style elements, sticky "
+       "headings, table display, uncontrolled fields, field sizing, touch positions "
+       "and animated pictures");
 }

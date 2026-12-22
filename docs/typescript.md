@@ -24,9 +24,9 @@ are available for reuse through the ZX image and the C embedding API.
 
 ## Temporal dates and times
 
-`Temporal` is available without a document or window. ZX and native programs
-use the C runtime. The web interpreter bundles `@js-temporal/polyfill` and
-keeps its constructors local to the runtime.
+`Temporal` is available without a document or window. A program that uses it
+contains the C module `ziran/javascript/temporal`, so it gives the same results
+in the ZX runner, in native programs and in a browser.
 
 ```ts
 const date = Temporal.PlainDate.from("2024-02-29");

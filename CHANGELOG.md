@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- A minimized Linux window keeps running but draws nothing until it is shown again.
 - Paint an unchanged desktop button or field once instead of for every picture on Linux.
 - Let a window sleep until a stored document changes, and wake it once per change on Linux.
 - Android apps check a function before its first call instead of all functions at the start, and use less memory.

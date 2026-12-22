@@ -74,7 +74,8 @@ static struct {
   int cursor;
   char *committed_text;
   int committed_capacity;
-  Atom wm_delete;
+  Atom wm_delete, wm_state, wm_hidden;
+  int unmapped;
   Colormap cmap;
   Visual *visual;
   int w, h;
@@ -124,6 +125,7 @@ static struct {
   EventRecord events[EVENT_SLOTS];
   int first, count;
   X11GpuView *gpu;
+  int hidden;
 } pump = {.lock = PTHREAD_MUTEX_INITIALIZER,
           .finished = PTHREAD_COND_INITIALIZER,
           .commands_fd = -1,
@@ -250,6 +252,37 @@ static int pop(EventRecord *record) {
     notify(pump.commands_fd);
   }
   return found;
+}
+
+/* A minimized window can stay mapped under a compositing window manager. */
+static int minimized(void) {
+  Atom type;
+  int format, found = 0;
+  unsigned long count = 0, rest;
+  unsigned char *data = NULL;
+  if (XGetWindowProperty(x11.d, x11.win, x11.wm_state, 0, 64, False, XA_ATOM, &type,
+                         &format, &count, &rest, &data) != Success) {
+    return 0;
+  }
+  for (unsigned long i = 0; type == XA_ATOM && format == 32 && i < count; i++) {
+    found |= ((Atom *)data)[i] == x11.wm_hidden;
+  }
+  if (data) {
+    XFree(data);
+  }
+  return found;
+}
+
+/* The app keeps running while its window is hidden, but draws nothing. */
+static void update_hidden(void) {
+  int hidden = x11.unmapped || minimized();
+  pthread_mutex_lock(&pump.lock);
+  int shown = pump.hidden && !hidden;
+  pump.hidden = hidden;
+  pthread_mutex_unlock(&pump.lock);
+  if (shown) {
+    emit(PlatformExpose, 0, 0, 0, NULL);
+  }
 }
 
 static void present(void) {
@@ -1015,6 +1048,8 @@ static void open_display(void *payload) {
   set_title(a->title);
   x11.wm_delete = XInternAtom(x11.d, "WM_DELETE_WINDOW", False);
   XSetWMProtocols(x11.d, x11.win, &x11.wm_delete, 1);
+  x11.wm_state = XInternAtom(x11.d, "_NET_WM_STATE", False);
+  x11.wm_hidden = XInternAtom(x11.d, "_NET_WM_STATE_HIDDEN", False);
   {
     static const char *names[] = {"XdndAware",    "XdndEnter",     "XdndPosition",
                                   "XdndStatus",   "XdndLeave",     "XdndDrop",
@@ -1129,7 +1164,7 @@ int platform_open(const App *a) {
   if (pump.commands_fd < 0 || pump.events_fd < 0) {
     die_x11("cannot create event descriptors");
   }
-  pump.stop = pump.first = pump.count = 0;
+  pump.stop = pump.first = pump.count = pump.hidden = 0;
   pump.head = pump.tail = NULL;
   if (pthread_create(&pump.thread, NULL, x_main, NULL)) {
     die_x11("cannot start the X thread");
@@ -1203,6 +1238,12 @@ void x11_appearance_changed(void) {
 
 void platform_redraw(const App *a) {
   x11_gpu_images_prune(a);
+  pthread_mutex_lock(&pump.lock);
+  int hidden = pump.hidden;
+  pthread_mutex_unlock(&pump.lock);
+  if (hidden) {
+    return;
+  }
   char error[256];
   if (x11_gpu_view_draw(app.gpu, a, 0, error, sizeof error) < 0) {
     die_x11("GPU frame failed: %s", error);
@@ -1400,7 +1441,14 @@ static void read_event(XEvent *e) {
     emit(clipboard, 0, 0, 0, clipboard & PlatformPaste ? x11_clipboard_pasted() : NULL);
     return;
   }
-  if (e->type == Expose) {
+  if ((e->type == UnmapNotify && e->xunmap.window == x11.win) ||
+      (e->type == MapNotify && e->xmap.window == x11.win)) {
+    x11.unmapped = e->type == UnmapNotify;
+    update_hidden();
+  } else if (e->type == PropertyNotify && e->xproperty.window == x11.win &&
+             e->xproperty.atom == x11.wm_state) {
+    update_hidden();
+  } else if (e->type == Expose) {
     if (e->xexpose.count == 0) {
       present();
     }

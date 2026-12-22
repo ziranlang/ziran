@@ -1,0 +1,190 @@
+/* The native side of React Native's renderer: a shadow tree of boxes. Every box in
+ * the cases is absolute with a fixed place, so positions add up without a layout
+ * engine. reference/yoga.ts answers for layout itself. */
+const roots = new Map();
+let dispatch = null;
+const number = (value) => (typeof value === "number" ? value : 0);
+
+const make = (family, props, children) => ({ family, props, children });
+const attach = (node, parent) => {
+  node.family.node = node;
+  node.family.parent = parent;
+  for (const child of node.children) {
+    attach(child, node.family);
+  }
+};
+const current = (node) => node.family.node ?? node;
+const connected = (node) => {
+  let at = node.family;
+  while (at.parent) {
+    at = at.parent;
+  }
+  return at.root === true && roots.get(at.tag) === at;
+};
+const border = (props) =>
+  ["Top", "Right", "Bottom", "Left"].map((side) =>
+    number(props[`border${side}Width`] ?? props.borderWidth)
+  );
+const rect = (node) => {
+  const { props, family } = current(node);
+  if (family.root) {
+    return [0, 0, 400, 800];
+  }
+  const [x, y] = rect(family.parent.node);
+  const [top, , , left] = border(family.parent.node.props);
+  return [
+    x + left + number(props.left),
+    y + top + number(props.top),
+    number(props.width),
+    number(props.height)
+  ];
+};
+const path = (node) => {
+  const found = [];
+  for (let at = node.family; at; at = at.parent) {
+    found.unshift(at);
+  }
+  return found;
+};
+// The bits of Node.compareDocumentPosition.
+const compare = (node, other) => {
+  const [a, b] = [path(node), path(other)];
+  if (a[0] !== b[0]) {
+    return 1;
+  }
+  let depth = 0;
+  while (a[depth] && a[depth] === b[depth]) {
+    depth++;
+  }
+  if (depth === a.length) {
+    return depth === b.length ? 0 : 20;
+  }
+  if (depth === b.length) {
+    return 10;
+  }
+  const order = a[depth - 1].node.children.map((child) => child.family);
+  return order.indexOf(a[depth]) < order.indexOf(b[depth]) ? 4 : 2;
+};
+const text = (node) =>
+  node.family.name === "RCTRawText"
+    ? node.props.text
+    : current(node).children.map(text).join("");
+const inside = (node) => {
+  const [top, right, bottom, left] = border(current(node).props);
+  const [, , width, height] = rect(node);
+  return [width - left - right, height - top - bottom];
+};
+const captured = new Map();
+// The component names in ReactCommon/react/renderer/components that differ from the
+// JavaScript ones, as dom::getTagName reports them.
+const names = {
+  RCTText: "Paragraph",
+  RCTVirtualText: "Text",
+  RCTImageView: "Image",
+  AndroidTextInput: "TextInput",
+  AndroidSwitch: "Switch",
+  AndroidProgressBar: "AndroidProgressBar"
+};
+
+const manager = {
+  createNode: (tag, name, root, props, handle) =>
+    make({ tag, name, handle }, { ...props }, []),
+  cloneNode: (node) => make(node.family, node.props, node.children),
+  cloneNodeWithNewChildren: (node, children = []) =>
+    make(node.family, node.props, [...children]),
+  cloneNodeWithNewProps: (node, props) =>
+    make(node.family, { ...node.props, ...props }, node.children),
+  cloneNodeWithNewChildrenAndProps: (node, children, props) =>
+    Array.isArray(children)
+      ? make(node.family, { ...node.props, ...props }, [...children])
+      : make(node.family, { ...node.props, ...children }, []),
+  createChildSet: () => [],
+  appendChild: (parent, child) => {
+    parent.children.push(child);
+    return parent;
+  },
+  appendChildToSet: (set, child) => {
+    set.push(child);
+  },
+  completeRoot(tag, children) {
+    const family = roots.get(tag) ?? { tag, name: "RootView", root: true };
+    for (const child of family.node?.children ?? []) {
+      child.family.parent = null;
+    }
+    roots.set(tag, family);
+    attach(make(family, {}, children), null);
+  },
+  registerEventHandler(handler) {
+    dispatch = handler;
+  },
+  measure(node, done) {
+    const [pageX, pageY, width, height] = rect(node);
+    const [x, y] = module.exports.offset(node).slice(1).reverse();
+    done(x, y, width, height, pageX, pageY);
+  },
+  measureInWindow: (node, done) => done(...rect(node)),
+  measureLayout(node, other, fail, done) {
+    const [x, y, width, height] = rect(node);
+    const [left, top] = rect(other);
+    done(x - left, y - top, width, height);
+  },
+  setNativeProps(node, props) {
+    const at = current(node);
+    at.props = { ...at.props, ...props };
+  },
+  compareDocumentPosition: compare,
+  getBoundingClientRect: rect,
+  unstable_DefaultEventPriority: 32,
+  unstable_DiscreteEventPriority: 2,
+  unstable_ContinuousEventPriority: 8,
+  unstable_IdleEventPriority: 268435456,
+  unstable_getCurrentEventPriority: () => 32
+};
+
+const handle = (family) => (family?.root ? family.tag : family?.handle);
+const offset = (node) => {
+  const { family } = current(node);
+  const [x, y] = rect(node);
+  const [left, top] = rect(family.parent.node);
+  const [above, , , before] = border(family.parent.node.props);
+  return [
+    family.parent.root ? null : handle(family.parent),
+    y - top - above,
+    x - left - before
+  ];
+};
+const dom = {
+  compareDocumentPosition: compare,
+  getChildNodes: (node) =>
+    current(typeof node === "number" ? roots.get(node).node : node).children.map(
+      (child) => child.family.handle
+    ),
+  getParentNode: (node) => handle(current(node).family.parent),
+  isConnected: connected,
+  getBorderWidth: (node) => border(current(node).props),
+  getBoundingClientRect: rect,
+  getInnerSize: inside,
+  getScrollPosition: () => [0, 0],
+  getScrollSize: inside,
+  getTagName: (node) => `RN:${names[node.family.name] ?? node.family.name.slice(3)}`,
+  getTextContent: text,
+  hasPointerCapture: (node, id) => captured.get(id) === node.family,
+  setPointerCapture: (node, id) => captured.set(id, node.family),
+  releasePointerCapture: (node, id) => captured.delete(id),
+  getOffset: offset,
+  measure: manager.measure,
+  measureInWindow: manager.measureInWindow,
+  measureLayout: manager.measureLayout,
+  setNativeProps: manager.setNativeProps
+};
+
+module.exports = {
+  manager: new Proxy(manager, {
+    get: (known, key) => known[key] ?? (() => undefined)
+  }),
+  dom,
+  offset,
+  /** Send a native event to the view behind a public instance. */
+  send: (family, type, payload) => dispatch(family.handle, type, payload),
+  roots
+};

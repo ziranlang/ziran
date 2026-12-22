@@ -261,7 +261,10 @@ rendering. Native windows reflow on resize; Android uses density-independent
 coordinates and reflows when the keyboard changes the available height. The
 optional UI host supplies this capability; calling it without that host fails.
 `bounds(id)` from the same module returns an element's `{x,y,width,height}` in
-viewport coordinates, or `undefined` when it is absent. On the first render a
+viewport coordinates, or `undefined` when it is absent. The result also has
+`offsetX` and `offsetY` from the inside of the parent's border, the four border
+widths `borderTop` to `borderLeft`, and `scrollX`, `scrollY`, `scrollWidth` and
+`scrollHeight`. On the first render a
 new element has no bounds yet. Bindings that measure an element are evaluated
 again after layout settles; changing its own size based on its bounds must
 converge. The hosts reject a layout that still changes after eight passes.

@@ -5,6 +5,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { buildCompiler, compilerBuild } from "../compiler.ts";
 import { root } from "../components/browser.ts";
 import { animated } from "./animated.ts";
+import { elements } from "./elements.ts";
 import { hooks } from "./hooks.ts";
 import { layout } from "./layout.ts";
 import { notifications } from "./notifications.ts";
@@ -132,6 +133,7 @@ export async function reactNative(
     ...services({}),
     ...notifications({}),
     ...hooks({}, []),
+    ...elements(() => ({})),
     ...layout(() => ({}))
   ];
   assert.deepEqual(

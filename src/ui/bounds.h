@@ -7,9 +7,18 @@ typedef struct {
   int x, y, width, height;
 } UiBox;
 
+/* What an element's box holds, after layout. The offset runs from the inside of its
+ * parent's border, whose contents move by the parent's scroll. */
+typedef struct {
+  int offset_x, offset_y;
+  int border[4]; /* top, right, bottom, left */
+  int scroll_x, scroll_y, scroll_width, scroll_height;
+} UiBoxDetails;
+
 typedef struct {
   char *id;
   UiBox box;
+  UiBoxDetails details;
   uint32_t hash;
   int found, read, seen, duplicate, node_index;
   unsigned char remember, requested, predicted;
@@ -27,6 +36,8 @@ void ui_bounds_begin(UiBounds *, int scroll);
 /* An explicitly remounted probe can seed layout from its last settled box. */
 void ui_bounds_probe(UiBounds *, const char *id);
 int ui_bounds_read(UiBounds *, const char *id, UiBox *);
+/* The details of a box that ui_bounds_read just found. */
+UiBoxDetails ui_bounds_details(UiBounds *, const char *id);
 /* Keep measured descendants current when a pending scroll offset changes. */
 void ui_bounds_move_contents(UiBounds *, const Bundle *, int parent, int dx, int dy);
 /* Resolve requested IDs after layout. True means a measured binding changed. */

@@ -2,6 +2,7 @@
 // Native calls that need no answer are accepted. Constants describe one fixed phone.
 const pixels = { width: 1080, height: 1920, scale: 2, fontScale: 1, densityDpi: 320 };
 const version = { major: 0, minor: 88, patch: 1, prerelease: null };
+const fabric = require("./fabric.cjs");
 const constants = {
   PlatformConstants: {
     Version: 34,
@@ -30,6 +31,7 @@ const constants = {
 let scheme = "light";
 const answer = (value) => (done) => done(value);
 const services = {
+  NativeDOMCxx: fabric.dom,
   // A phone with no accessibility service or setting turned on.
   AccessibilityInfo: {
     isReduceMotionEnabled: answer(false),
@@ -73,7 +75,7 @@ globalThis.__fbBatchedBridgeConfig = { remoteModuleConfig: [] };
 globalThis.RN$Bridgeless = true;
 globalThis.RN$registerCallableModule = () => {};
 globalThis.nativePerformanceNow = () => performance.now();
-globalThis.nativeFabricUIManager = new Proxy({}, { get: () => () => ({}) });
+globalThis.nativeFabricUIManager = fabric.manager;
 globalThis.window = globalThis;
 globalThis.ErrorUtils = {
   setGlobalHandler() {},

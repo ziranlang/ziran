@@ -1,5 +1,6 @@
 import { measure } from "../case.ts";
 import { animated } from "../animated.ts";
+import { elements, tree, types } from "../elements.ts";
 import { hooks, useHooks } from "../hooks.ts";
 import { notifications } from "../notifications.ts";
 import { platform } from "../platform.ts";
@@ -10,6 +11,9 @@ declare const require: (name: string) => any;
 const native = require("react-native");
 const { act, createElement } = require("react");
 const { create } = require("react-test-renderer");
+const {
+  renderElement
+} = require("react-native/Libraries/ReactNative/RendererImplementation");
 
 const log: any[] = [];
 const renders: any[] = [];
@@ -23,6 +27,18 @@ act(() => (root = create(createElement(Main))));
 act(() => root.update(createElement(Main, { turn: 2 })));
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = false;
 
+const trees: any = {};
+// A surface has a tag that ends in 1.
+[...new Set(Object.values(types))].forEach((component, index) => {
+  trees[component] = {};
+  renderElement({
+    element: tree(createElement, native, component, trees[component]),
+    rootTag: index * 10 + 1,
+    useFabric: true,
+    useConcurrentRoot: true
+  });
+});
+
 measure(
   [
     ...values(native),
@@ -30,7 +46,8 @@ measure(
     ...platform(native),
     ...services(native),
     ...notifications(native),
-    ...hooks(native, renders)
+    ...hooks(native, renders),
+    ...elements(() => trees)
   ],
   (line) => console.log(line)
 ).then(() => (globalThis as any).process.exit(0));

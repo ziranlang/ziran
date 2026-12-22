@@ -1,4 +1,11 @@
-import { component, createRoot, useEffect, useRef, useState } from "ziran/react";
+import {
+  component,
+  createElement,
+  createRoot,
+  useEffect,
+  useRef,
+  useState
+} from "ziran/react";
 import {
   AccessibilityInfo,
   ActionSheetIOS,
@@ -29,19 +36,25 @@ import {
   PermissionsAndroid,
   PixelRatio,
   Platform,
+  Pressable,
   PushNotificationIOS,
   ReactNativeVersion,
+  SafeAreaView,
   Settings,
   Share,
   StatusBar,
   StyleSheet,
   Systrace,
+  Text,
   TextInput,
   ToastAndroid,
+  TouchableHighlight,
   TouchableNativeFeedback,
+  TouchableOpacity,
   TurboModuleRegistry,
   UTFSequence,
   Vibration,
+  View,
   VirtualViewMode,
   findNodeHandle,
   processColor,
@@ -59,6 +72,7 @@ import {
 import { measure, wait } from "./case.ts";
 import { animated } from "./animated.ts";
 import { Boxes, measured } from "./boxes.tsx";
+import { elements, tree, types } from "./elements.ts";
 import { hooks, useHooks } from "./hooks.ts";
 import { layout } from "./layout.ts";
 import { notifications } from "./notifications.ts";
@@ -96,19 +110,25 @@ const native: any = {
   PermissionsAndroid,
   PixelRatio,
   Platform,
+  Pressable,
   PushNotificationIOS,
   ReactNativeVersion,
+  SafeAreaView,
   Settings,
   Share,
   StatusBar,
   StyleSheet,
   Systrace,
+  Text,
   TextInput,
   ToastAndroid,
+  TouchableHighlight,
   TouchableNativeFeedback,
+  TouchableOpacity,
   TurboModuleRegistry,
   UTFSequence,
   Vibration,
+  View,
   VirtualViewMode,
   findNodeHandle,
   processColor,
@@ -123,6 +143,17 @@ const native: any = {
   usePressability,
   useWindowDimensions
 };
+
+const trees: any = {};
+const components = [...new Set(Object.values(types))];
+const Trees = component(() => (
+  <View>
+    {components.map((name: any) => {
+      trees[name] ??= {};
+      return <View key={name}>{tree(createElement, native, name, trees[name])}</View>;
+    })}
+  </View>
+));
 
 // Effects need a mounted view, and services such as window sizes need a window.
 const Main = component(() => {
@@ -143,6 +174,7 @@ const Main = component(() => {
       ...services(native),
       ...notifications(native),
       ...hooks(native, renders.current),
+      ...elements(() => trees),
       ...layout(async () => {
         // Many boxes slow the frames that the animation cases need, so they come last.
         setBoxes(true);
@@ -152,7 +184,7 @@ const Main = component(() => {
     ];
     measure(cases, (line: any) => console.log(line));
   }, [turn]);
-  return boxes ? <Boxes /> : <div>React Native coverage</div>;
+  return boxes ? <Boxes /> : <Trees />;
 });
 const render = createRoot(Main);
 

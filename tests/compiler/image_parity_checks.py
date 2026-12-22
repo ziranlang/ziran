@@ -61,11 +61,25 @@ class EvidenceChecks(unittest.TestCase):
 
     def test_build_and_reader_failures_cannot_pass(self):
         for status in ('dependency-unprepared', 'compile-error', 'compile-timeout',
-                       'verify-error', 'inspect-error', 'revision-changed-retry'):
+                       'verify-error', 'inspect-error', 'revision-changed-retry', 'revision-unsealed'):
             with self.subTest(status=status):
                 rows = copy.deepcopy(self.rows)
                 rows[1]['status'] = status
                 self.assertEqual(self.failures(rows), ['examples/sample'])
+
+    def test_later_edits_preserve_earlier_sealed_groups(self):
+        with tempfile.TemporaryDirectory(prefix='parity-sealing-') as directory:
+            out = Path(directory)
+            (out / 'rows').mkdir()
+            rows = {row['source']: dict(row) for row in self.rows}
+            later = dict(self.rows[0], group='examples/later', source='examples/later/main.ts')
+            rows[later['source']] = later
+            self.assertTrue(audit.seal_group(rows, 'examples/sample',
+                                            {'id': 'current'}, {'id': 'current'}, out))
+            self.assertFalse(audit.seal_group(rows, 'examples/later',
+                                             {'id': 'current'}, {'id': 'changed'}, out))
+            self.assertEqual(rows[self.sources[0]]['status'], 'measured')
+            self.assertEqual(rows[later['source']]['status'], 'revision-changed-retry')
 
     def test_mixed_or_stale_revisions_fail(self):
         for versions in (('current', 'old'), ('old', 'old')):

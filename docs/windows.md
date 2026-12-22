@@ -206,8 +206,8 @@ Windows, as in a browser:
 | `math` | Cambria Math |
 
 Text without a font name, or with a list of fonts that are all missing, also gets
-the font of Windows' own controls. Font files from `@font-face` are not loaded on
-Windows yet.
+the font of Windows' own controls. Font files, such as those from `@font-face`, do not
+load on Windows yet: use installed fonts.
 
 Text is always gray in a layer with opacity, in a rotated or resized element and
 in an animation that runs with `useNativeDriver`. Separate stripes would leave

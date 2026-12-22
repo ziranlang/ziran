@@ -17,6 +17,7 @@ import argparse
 import contextlib
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import struct
@@ -58,8 +59,15 @@ PROGRAMS = {
     "text-scale": ["tests/windows/text_scale.c", "src/platform/windows/window.c",
                    "src/platform/windows/clipboard.c", "src/platform/windows/host.c"],
 }
-LIBRARIES = ["angle", "d2d1", "windowscodecs", "ole32", "gdi32", "imm32", "shell32",
-             "advapi32", "bcrypt", "uuid"]
+# The pixel test draws its reference line itself.
+OWN_LIBRARIES = {"text-pixels": ["-lgdi32"], "text-scale": []}
+
+
+def program_libraries():
+    """What ziran-run.exe links, so a library missing there is missing here too."""
+    rule = re.search(r"^\$\(BUILD_DIR\)/ziran-run\.exe:.*\n(?:\t.*\n)+",
+                     (ROOT / "Makefile").read_text(), re.MULTILINE).group()
+    return re.findall(r"(?<=\s)-l\w+", rule)
 
 
 def build(compiler, libraries, work):
@@ -70,7 +78,7 @@ def build(compiler, libraries, work):
                    f"-I{libraries / 'windows/include'}", "-static",
                    "-DWIN32_LEAN_AND_MEAN", "-DZIRAN_UI", *sources, *HOST,
                    f"-L{libraries / 'windows/lib'}", "-o", str(work / f"{name}.exe"),
-                   *[f"-l{library}" for library in LIBRARIES]]
+                   *OWN_LIBRARIES[name], *program_libraries()]
         running.append((name, subprocess.Popen(command, cwd=ROOT)))
     failed = [name for name, process in running if process.wait()]
     if failed:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Audit documented example entries using an existing, read-only SDK build.
 
-Run bounded, resumable parts through the project's shared heavy.lock. This
+Run bounded, resumable parts within the project's resource budget. This
 compiles images and inspects their graphs; it does not execute apps or declare
 behavior equivalent merely because an example directory has the same name.
 """
@@ -20,7 +20,7 @@ import tomllib
 
 EXTENSIONS = {'.ts', '.tsx', '.js', '.jsx', '.lua', '.py', '.java', '.c'}
 EXCLUDED = {'modules', 'node_modules', 'vendor', 'build', '.git'}
-AUDIT_SCHEMA = 4
+AUDIT_SCHEMA = 5
 
 
 def digest(data):
@@ -150,7 +150,7 @@ def measure(root, out, env, group, source, revision, timeout):
                            '--sdk-from', root, '-o', image], out, env, timeout)
     result['diagnostic'] = message
     if not ok:
-        result['status'] = compile_status(message, out / 'cache')
+        result['status'] = compile_status(message, Path(env['XDG_CACHE_HOME']))
     if ok:
         result.update(bytes=image.stat().st_size, sha256=digest(image.read_bytes()))
         ok, message = command([root / 'spec/zx-spec/build/zx01-check', image],
@@ -193,7 +193,10 @@ def measure(root, out, env, group, source, revision, timeout):
     result['seconds'] = round(time.monotonic() - started, 3)
     if graph_file.exists():
         graph_file.unlink()
-    atomic_json(out / 'rows' / (key + '.json'), result)
+    persisted = dict(result)
+    if persisted['status'] == 'measured':
+        persisted['status'] = 'revision-unsealed'
+    atomic_json(out / 'rows' / (key + '.json'), persisted)
     return result
 
 
@@ -275,6 +278,17 @@ def verification_failures(summary, revision, required):
             or (item['group'] in required and not item.get('byte_identical'))]
 
 
+def seal_group(rows, group, started, ending, out):
+    """A later edit must invalidate its active group, never earlier sealed groups."""
+    stable = started['id'] == ending['id']
+    for source, row in rows.items():
+        if row['group'] == group:
+            if not stable:
+                row['status'] = 'revision-changed-retry'
+            atomic_json(out / 'rows' / (digest(source.encode())[:20] + '.json'), row)
+    return stable
+
+
 
 def write_report(out, summary):
     comparable = [row for row in summary['comparisons'] if row['comparable']]
@@ -333,7 +347,7 @@ def write_report(out, summary):
         lines.append(f"| {group['group']} | {variants or 'pending'} | {result} | "
                      + '; '.join(contributors) + ' |')
     lines.extend(['', '## Unverified builds and reader errors', '',
-                  '`dependency-unprepared` means the isolated audit cache lacks a locked '
+                  '`dependency-unprepared` means the selected package cache lacks a locked '
                   'source package. It is an unmet build prerequisite, not evidence of a '
                   'missing dependency declaration or a compiler defect.', ''])
     for row in summary['errors']:
@@ -355,6 +369,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[2])
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--cache-home', type=Path,
+                        help='Use an existing installed package cache instead of an isolated cache')
     parser.add_argument('--select', default='*')
     parser.add_argument('--seconds', type=float, default=55)
     parser.add_argument('--timeout', type=float, default=40)
@@ -371,8 +387,9 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     for name in ('rows', 'cache', 'tmp'):
         (out / name).mkdir(exist_ok=True)
-    env = dict(os.environ, ZIRAN_ROOT=str(root), ZIRAN_CACHE=str(out / 'cache'),
-               XDG_CACHE_HOME=str(out / 'cache'), TMPDIR=str(out / 'tmp'),
+    cache = args.cache_home.resolve() if args.cache_home else out / 'cache'
+    env = dict(os.environ, ZIRAN_ROOT=str(root), ZIRAN_CACHE=str(cache),
+               XDG_CACHE_HOME=str(cache), TMPDIR=str(out / 'tmp'),
                ZIRAN_BUILD_JOBS='1', MAKEFLAGS='-j1')
     groups = {k: v for k, v in discover(root).items() if fnmatch.fnmatch(k, args.select)}
     priority = ['hello-world', 'sum', 'greetings', 'lua-total', 'counter', 'css',
@@ -387,24 +404,24 @@ def main():
     rows = {r['source']: r for path in (out / 'rows').glob('*.json')
             for r in [json.loads(path.read_text())]}
     started = time.monotonic()
-    measured = []
     for group, sources in groups.items():
         previous_group = [rows.get(source) for source in sources]
         if (not args.refresh and all(previous_group) and
                 all(row.get('audit_schema') == AUDIT_SCHEMA for row in previous_group) and
                 len({row['revision'] for row in previous_group}) == 1 and
-                all(row['status'] != 'revision-changed-retry' and
+                all(row['status'] not in {'revision-changed-retry', 'revision-unsealed'} and
                     (row['status'] == 'measured' or not args.retry_errors) and
                     row['source_sha256'] == digest((root / row['source']).read_bytes())
                     for row in previous_group)):
             continue
+        measured = []
         for source in sources:
             previous = rows.get(source)
             source_hash = digest((root / source).read_bytes())
             if (previous and previous.get('audit_schema') == AUDIT_SCHEMA and
                     previous['revision'] == revision['id'] and
                     previous['source_sha256'] == source_hash and
-                    previous['status'] != 'revision-changed-retry' and
+                    previous['status'] not in {'revision-changed-retry', 'revision-unsealed'} and
                     (previous['status'] == 'measured' or not args.retry_errors)):
                 continue
             if time.monotonic() - started >= args.seconds:
@@ -414,16 +431,15 @@ def main():
             measured.append(source)
             print(f"{row['status']} {source}: {row.get('bytes', '-')} bytes "
                   f"({row['seconds']}s)", flush=True)
+        if measured:
+            ending = snapshot(root)
+            if not seal_group(rows, group, revision, ending, out):
+                print(f'SDK/compiler changed during {group}; this group requires a rerun.', flush=True)
+            revision = ending
+            atomic_json(out / ('revision-' + revision['id'] + '.json'), revision)
         if time.monotonic() - started >= args.seconds:
             break
     ending = snapshot(root)
-    if ending['id'] != revision['id']:
-        changed_groups = {rows[source]['group'] for source in measured}
-        for source, row in rows.items():
-            if row['group'] in changed_groups:
-                row['status'] = 'revision-changed-retry'
-                atomic_json(out / 'rows' / (digest(source.encode())[:20] + '.json'), row)
-        print('SDK/compiler changed during this part; affected groups require a rerun.', flush=True)
     selected_sources = {source for sources in groups.values() for source in sources}
     selected_rows = [r for r in rows.values() if r['source'] in selected_sources]
     summary = summarize(groups, selected_rows, revision['id'])

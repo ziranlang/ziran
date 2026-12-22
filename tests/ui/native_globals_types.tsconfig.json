@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": false,
+    "lib": ["ES2022"],
+    "types": []
+  },
+  "files": ["../../types/ziran-core.d.ts", "native_globals_types.ts"]
+}

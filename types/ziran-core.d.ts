@@ -2,6 +2,35 @@
     also import { native } from "ziran". */
 declare function native(name: string): unknown;
 
+/** Host timers use numeric handles, including in React Native programs. */
+declare function setTimeout<Args extends unknown[]>(
+  callback: (...args: Args) => void,
+  milliseconds?: number,
+  ...args: Args
+): number;
+
+declare function setInterval<Args extends unknown[]>(
+  callback: (...args: Args) => void,
+  milliseconds?: number,
+  ...args: Args
+): number;
+
+declare function clearTimeout(handle: number | null | undefined): void;
+
+declare function clearInterval(handle: number | null | undefined): void;
+
+declare function requestAnimationFrame(callback: (timestamp: number) => void): number;
+
+declare function cancelAnimationFrame(handle: number | null | undefined): void;
+
+declare function queueMicrotask(callback: () => void): void;
+
+/** A literal asset receives a packager resource number. This declaration
+ * does not provide dynamic CommonJS module loading. */
+declare function require(
+  asset: `${string}.${"png" | "jpg" | "jpeg" | "webp" | "avif" | "opus" | "wav" | "ttf" | "otf" | "bin"}`
+): number;
+
 declare module "ziran" {
   export type Element = JSX.Element;
   export function print(

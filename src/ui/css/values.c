@@ -4788,7 +4788,7 @@ static void prepare_em_base(const CssProperty *decls, const Style *style,
       continue;
     }
     char *unit;
-    double number = strtod(scan->value, &unit);
+    double number = ascii_strtod(scan->value, &unit);
     while (*unit == ' ') {
       unit++;
     }

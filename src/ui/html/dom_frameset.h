@@ -23,7 +23,7 @@ static double frame_track(Node *frame, const char *list, double extent,
   for (const char *p = list; *p;) {
     p += strspn(p, " \n\t\r\f");
     char *end;
-    double value = strtod(p, &end);
+    double value = ascii_strtod(p, &end);
     end += strspn(end, " \n\t\r\f");
     int unit = *end == '*' ? 2 : *end == '%' ? 1 : 0;
     if (!isfinite(value) || value < 0) {

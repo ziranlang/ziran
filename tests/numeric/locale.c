@@ -11,6 +11,22 @@
 static void convert(void) {
   char text[32];
   assert(ascii_strtod("2.5", NULL) == 2.5);
+
+  static const struct {
+    const char *text;
+    double number;
+    const char *rest;
+  } numbers[] = {{"1.5em", 1.5, "em"}, {"-0.25px", -0.25, "px"}, {"2.5e1px", 25, "px"},
+                 {"1e-2 ", 0.01, " "}, {".5lh", 0.5, "lh"},      {"3,5", 3, ",5"},
+                 {"  7%", 7, "%"},     {"auto", 0, "auto"}};
+
+  for (size_t i = 0; i < sizeof numbers / sizeof *numbers; i++) {
+    char *rest;
+    assert(ascii_strtod(numbers[i].text, &rest) == numbers[i].number);
+    assert(!strcmp(rest, numbers[i].rest));
+  }
+  assert(ascii_snprintf(text, sizeof text, "%.3g %u", 0.502, 7u) == 7);
+  assert(!strcmp(text, "0.502 7"));
   ascii_shortest_double(0.1, text, sizeof text);
   assert(!strcmp(text, "0.1"));
 }

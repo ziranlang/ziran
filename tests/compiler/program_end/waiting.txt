@@ -1,0 +1,49 @@
+-- locks
+aAbBcC False
+release: Lock is not acquired.
+[CancelledError(''), True] False
+-- events
+False []
+False [(0, True), (1, True), (2, True)]
+True
+-- queues
++0 +1 -0 -1 +2 +3 -2 -3 +4 -4 True 0 2
+[CancelledError(''), CancelledError('')]
+QueueEmpty 
+ValueError task_done() called too many times
+QueueFull True
+getter cancelled
+-- timeouts
+quick
+no limit
+slow cancelled 0.01
+timeout 0.01 CancelledError
+timeout 0 CancelledError
+timeout -1 CancelledError
+done
+slow cancelled block
+block True
+False None
+'own' False
+Cannot change state of finished Timeout
+Timeout has not been entered
+slow cancelled inner
+inner timeout
+slow cancelled outer
+outer timeout
+slow cancelled limited
+cancelled, not a timeout 1
+-- groups
+<TaskGroup tasks=2 entered>
+one two first <TaskGroup entered>
+slow cancelled sibling
+slow cancelled body
+ExceptionGroup('unhandled errors in a TaskGroup', [ValueError('bad')]) (ValueError('bad'),)
+slow cancelled child
+unhandled errors in a TaskGroup (1 sub-exception) (KeyError('body'),)
+TaskGroup <TaskGroup cancelling> is finished
+TaskGroup <TaskGroup> has not been entered
+slow cancelled inside
+[CancelledError('')] True
+slow cancelled limited group
+group timeout

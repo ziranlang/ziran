@@ -3,7 +3,7 @@ import fs from "node:fs";
 import { availableParallelism } from "node:os";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
-import { freeze } from "../freeze.ts";
+import { freeze, freezeWebEngine } from "../freeze.ts";
 import { commands } from "./commands.ts";
 import type { Result } from "./cases.ts";
 
@@ -94,6 +94,12 @@ export async function python(
     run
   );
   environment.ZIRAN_ROOT = sourceRoot;
+  // The page builder needs the whole SDK, not only the frozen imports.
+  const engine = programs.some(({ stdin }) => stdin)
+    ? freezeWebEngine(root, directory, compiler, (command, args) =>
+        run("env", [`ZIRAN_ROOT=${root}`, command, ...args])
+      )
+    : undefined;
   for (const { source } of programs) {
     const input = `tests/coverage/python/programs/${path.basename(source)}`;
     const hash = createHash("sha256").update(fs.readFileSync(source)).digest("hex");
@@ -124,6 +130,7 @@ export async function python(
             compiler,
             runner,
             worker,
+            engine,
             programs: programs.filter((_, i) => i % count === index)
           }
         });

@@ -3,6 +3,7 @@ import path from "node:path";
 import { parentPort, workerData } from "node:worker_threads";
 import { decode } from "../../../src/zx/format.ts";
 import { useCExecutor, webBindings } from "../../../src/platform/web/execution.ts";
+import { webArguments } from "../freeze.ts";
 import { nativeLinker } from "../native.ts";
 import { commands } from "./commands.ts";
 
@@ -15,7 +16,8 @@ export type Result = {
 };
 type Program = { source: string; targets: string[]; gui: boolean; stdin: string };
 
-const { root, environment, scratch, directory, compiler, runner, worker } = workerData;
+const { root, environment, scratch, directory, compiler, runner, worker, engine } =
+  workerData;
 fs.mkdirSync(directory);
 const run = commands(root, directory, environment);
 const native = nativeLinker(
@@ -69,11 +71,15 @@ for (const { source, targets, gui, stdin } of workerData.programs as Program[]) 
     yield ["zx", () => executeProgram(runner, [image])];
     if (!gui) {
       // Use the engine that a web build picks for this image. The suite cannot
-      // feed standard input to a page, so those programs stay in Node.
+      // feed standard input to a page, so those programs run in Node.
       const program = decode(fs.readFileSync(image));
       yield !stdin && useCExecutor(program, webBindings(program))
         ? ["browser", () => runPage(expected)]
-        : ["portable", () => executeProgram(process.execPath, [worker, image])];
+        : [
+            "portable",
+            () =>
+              executeProgram(process.execPath, webArguments(image, [worker], engine))
+          ];
     }
     yield ["native", () => executeProgram(native(image), [])];
   };

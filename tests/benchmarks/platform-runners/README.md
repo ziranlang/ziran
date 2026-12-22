@@ -53,13 +53,12 @@ optimality claim is established by these results.
 
 `headless.json` records the most recent headless gate, including build failures.
 Run it as described in [the headless check](../../headless/README.md).
-`headless-build-host.json` records the separate SSH-host proof, including failed
-host prerequisites. Its current failure means display-free execution remains
-unverified; historical desktop dependency checks do not supersede it.
-The replacement link/runtime audit is `tests/headless/trace.py`, which retains
-`headless-trace.json` with parsed glibc loader evidence in the granted slot.
-Temporary loader logs are deleted after hashing and auditing.
-It is prepared, not yet verified; see the headless README for prerequisites.
+`headless-build-host.json` records the separate SSH-host attempt, which stopped
+because that host has display libraries installed. The accepted proof is
+`tests/headless/trace.py`: `headless-trace.json` audits the ELF dependencies of
+the runner and data provider, then runs a console and a SQLite image under strace
+and glibc loader tracing. No display, GL, input or toolkit library is linked,
+searched for or opened. Temporary loader logs are deleted after hashing.
 
 `android.py` installs a development APK and measures repeated fresh process
 launches with warm filesystem caches. Resolve the endpoint and physical serial

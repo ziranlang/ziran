@@ -69,7 +69,7 @@ CASES = {
         ('notice = m.Snackbar({"id": "saved", "open": opened.read, "message": cell("Saved").read, "onClose": opened.close})', None),
         ('notice.props.role', 'status'),
         ('notice.props.id', 'saved'),
-        ('notice.children[0][0].tag', 'p'),
+        ('notice.children[0][0].tag', 'div'),
         ('notice.props.onDismiss()', None),
         ('opened.read()', False),
     ],

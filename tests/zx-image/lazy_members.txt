@@ -1,0 +1,41 @@
+plain object constructor true
+gen object  false
+asy undefined - false
+agen object  false
+Klass object constructor,method true
+method undefined - false
+arrow undefined - false
+objmethod undefined - false
+bound undefined - false
+length,name,prototype
+length,name,prototype,extra
+length,name,prototype
+length,name,prototype
+length,name,prototype,s
+length,name
+length,name
+length,name
+{"value":"object","writable":true,"enumerable":false,"configurable":false}
+true true true
+{"value":"object","writable":true,"enumerable":false,"configurable":false}
+false false
+5
+TypeError
+false true true
+7 {"value":7,"writable":true,"enumerable":false,"configurable":false}
+TypeError
+true true
+kept tag
+object true {"value":"object","writable":false,"enumerable":false,"configurable":false}
+object true
+object false
+3 true true true
+late true true
+false true
+true 1
+true
+false function
+true
+{"value":"function","writable":true,"enumerable":false,"configurable":true}
+0 {}
+done

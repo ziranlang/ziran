@@ -332,6 +332,8 @@ static void update_frame(double time, enum Refresh refresh) {
     if (zx_ui.scroll_y > zx_ui.scroll_max) {
       zx_ui.scroll_y = zx_ui.scroll_max;
     }
+    /* Measured bounds and the pointer see sticky elements where they are drawn. */
+    layout_stick(zx_ui.bundle, -1, zx_ui.scroll_y, layout_scene_mark(zx_ui.bundle));
     ui_dialog_layout(&zx_ui.dialogs, zx_ui.bundle, zx_ui.scroll_y, reveal_dialog);
     ui_popover_layout(&zx_ui.popovers, &zx_ui.dialogs, zx_ui.bundle, zx_ui.scroll_y,
                       reveal_popover,
@@ -357,7 +359,6 @@ static void update_frame(double time, enum Refresh refresh) {
       zx_error("measured UI layout did not settle");
     }
   }
-  layout_stick(zx_ui.bundle, -1, zx_ui.scroll_y, layout_scene_mark(zx_ui.bundle));
   shift_scene(zx_ui.bundle, -zx_ui.scroll_y);
   zx_ui_input_paint();
   select_paint(&zx_ui.dropdown, zx_ui.bundle);

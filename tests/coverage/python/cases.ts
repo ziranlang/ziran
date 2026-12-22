@@ -58,7 +58,9 @@ function runPage(expected: string) {
 
 for (const { source, targets, gui, stdin } of workerData.programs as Program[]) {
   const executeProgram = (command: string, args: string[]) =>
-    gui ? run("xvfb-run", ["-a", command, ...args], stdin) : run(command, args, stdin);
+    gui
+      ? run(path.join(root, "tools/private-display"), [command, ...args], stdin)
+      : run(command, args, stdin);
   const expected = executeProgram("python3", ["-I", source]);
   if (!expected) {
     throw Error(`No reference output for ${source}`);

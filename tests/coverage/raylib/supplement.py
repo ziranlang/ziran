@@ -38,7 +38,7 @@ def compare(work):
     reference = work / 'reference'
     run('cc', '-std=c99', '-O2', '-DRAYLIB_REFERENCE', '-I', work, HERE / 'extensions.c',
         work / 'libraylib.a', '-lX11', '-lm', '-ldl', '-pthread', '-o', reference)
-    expected = run('xvfb-run', '-a', reference)
+    expected = run(ROOT / 'tools/private-display', reference)
     image = work / 'extra.zx'
     native = work / 'native'
     run('./ziran', 'build', HERE / 'extensions.c', '--target', 'zx', '-o', image)

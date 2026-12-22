@@ -75,7 +75,7 @@ try {
     "-o",
     reference
   ]);
-  const expected = run("xvfb-run", ["-a", reference]);
+  const expected = run("tools/private-display", [reference]);
   assert.equal(
     expected.split("\n").filter((line) => line.startsWith("motors ")).length,
     6
@@ -121,7 +121,7 @@ try {
     })
   );
   assert.equal(
-    run("xvfb-run", ["-a", "build/ziran-run", "--config", config]),
+    run("tools/private-display", ["build/ziran-run", "--config", config]),
     expected
   );
   const runtime = freezeNativeRuntime(
@@ -141,7 +141,7 @@ try {
     "vibration_prepare",
     libs
   )(image);
-  assert.equal(run("xvfb-run", ["-a", native]), expected);
+  assert.equal(run("tools/private-display", [native]), expected);
   console.log(
     "ZX and native matched the raylib SDL motor and stop events.\n" + expected
   );

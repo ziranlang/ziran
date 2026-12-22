@@ -137,7 +137,7 @@ python3 scripts/site_coverage.py update --report /tmp/java-report.json
 
 `npm run coverage:raylib` compares C99 programs with the pinned raylib 6.2
 Linux x86-64 release. It needs a C compiler and the X11 development library for
-linking the upstream archive. The reference runs in a private `xvfb-run` display. Set
+linking the upstream archive. The reference runs in a private `tools/private-display`. Set
 `RAYLIB_ARCHIVE` to a local copy of the release tarball to run offline. The
 runner verifies the archive and header digests and checks all 619 public
 function declarations plus public types, fields and constants against the saved inventory. Each offscreen case must

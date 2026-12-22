@@ -50,5 +50,5 @@ if __name__ == '__main__':
         private()
     else:
         hidden = ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS')
-        subprocess.run(['xvfb-run', '-a', sys.executable, __file__, '--private'], check=True,
+        subprocess.run([ROOT / 'tools/private-display', sys.executable, __file__, '--private'], check=True,
                        env={k: v for k, v in os.environ.items() if k not in hidden})

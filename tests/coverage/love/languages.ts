@@ -131,8 +131,8 @@ export async function play() {
           300000
         );
         const output = await run(
-          "xvfb-run",
-          ["-a", binary],
+          path.join(root, "tools/private-display"),
+          [binary],
           { ...env, XDG_DATA_HOME: path.join(scratch, `${language}-saves`) },
           30000
         );

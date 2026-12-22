@@ -4,5 +4,5 @@ cd "$(dirname "$0")/../../.."
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS ZIRAN_EMBED_PARENT BUILD_DIR
 export HARMONY_DESKTOP_RECOVERY=0 XMODIFIERS=@im=none LC_ALL=C.UTF-8
 export MAKEFLAGS=-j1 LP_NUM_THREADS=1 LIBGL_ALWAYS_SOFTWARE=1
-exec xvfb-run -a -s '-screen 0 1200x800x24 -nolisten tcp -noreset' \
+exec tools/private-display -s '-screen 0 1200x800x24 -nolisten tcp -noreset' \
   python3 -B tests/coverage/rendering/measure.py

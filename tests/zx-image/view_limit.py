@@ -66,7 +66,7 @@ def main():
         output = build(work, 'native', 65536, 'true', '--target', 'native', later=later)
         environment = {k: v for k, v in os.environ.items()
                        if k not in ('DISPLAY', 'WAYLAND_DISPLAY')}
-        done = subprocess.run(['xvfb-run', '-a', 'timeout', '60', output],
+        done = subprocess.run([ROOT / 'tools/private-display', 'timeout', '60', output],
                               capture_output=True, text=True, env=environment)
         assert 'adding' in done.stdout, done
         assert 'the view has element 65537, but at most 65536' in done.stderr, done

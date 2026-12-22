@@ -58,9 +58,8 @@ export async function love() {
     }
     stopAudio = await audioHost(scratch, env);
     const result = spawnSync(
-      "xvfb-run",
+      path.join(root, "tools/private-display"),
       [
-        "-a",
         "-s",
         "-screen 0 800x600x24 -nolisten tcp -extension RANDR",
         "sh",

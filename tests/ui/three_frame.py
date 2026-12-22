@@ -22,11 +22,11 @@ with tempfile.TemporaryDirectory(prefix='ziran-three-frame-') as directory:
     subprocess.run([str(root / 'build/ziran-compile'), 'build',
                     'tests/ui/three_frame.tsx', '-o', str(image)],
                    cwd=root, env=env, check=True)
-    subprocess.run(['xvfb-run', '-a', '/tmp/ziran-three-frame-native', str(image)],
+    subprocess.run([root / 'tools/private-display', '/tmp/ziran-three-frame-native', str(image)],
                    cwd=root, env=env, check=True, timeout=120)
     example = Path(directory) / 'example.zx'
     subprocess.run([str(root / 'build/ziran-compile'), 'encode',
                     'examples/three/main.tsx', '--sdk-from', '.', '-o', str(example)],
                    cwd=root, env=env, check=True)
-    subprocess.run(['xvfb-run', '-a', '/tmp/ziran-three-frame-native', str(example),
+    subprocess.run([root / 'tools/private-display', '/tmp/ziran-three-frame-native', str(example),
                     'example'], cwd=root, env=env, check=True, timeout=120)

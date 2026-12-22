@@ -182,5 +182,5 @@ with tempfile.TemporaryDirectory(prefix='ziran-native-driver-') as directory:
     subprocess.run([str(root / 'build/ziran-compile'), 'build', 'tests/ui/native_driver.tsx',
                     '-o', image], cwd=root, env=env, check=True)
     command = [sys.executable, __file__, '--inside', image] + ['--print'] * args.print
-    sys.exit(subprocess.run(['xvfb-run', '-a', '-s', '-screen 0 340x280x24 -nolisten tcp',
+    sys.exit(subprocess.run([root / 'tools/private-display', '-s', '-screen 0 340x280x24 -nolisten tcp',
                              *command], cwd=root, env=env, timeout=180).returncode)

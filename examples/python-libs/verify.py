@@ -84,7 +84,7 @@ def main():
                 for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):
                     env.pop(key, None)
                 env['HARMONY_DESKTOP_RECOVERY'] = '0'
-                command = private_dialogs(command) if module == 'tkinter.messagebox' else ['xvfb-run', '-a', *command]
+                command = private_dialogs(command) if module == 'tkinter.messagebox' else [str(ROOT / 'tools/private-display'), *command]
             log = destination / (module + '.' + lang + '.log')
             began = time.monotonic()
             module_source = ROOT / 'modules' / entry['source']

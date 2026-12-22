@@ -28,7 +28,7 @@ export function verifyReference(reference: {
 
 export function launchBrowser(env: NodeJS.ProcessEnv) {
   // The shared runner removes all display variables. Only opt in to a headed
-  // browser when explicitly launched inside xvfb-run's private session.
+  // browser when explicitly launched inside tools/private-display.
   const headed = process.env.ZIRAN_COVERAGE_XVFB === "1";
   const clean = { ...env, HARMONY_DESKTOP_RECOVERY: "0" } as NodeJS.ProcessEnv;
   for (const key of [
@@ -43,7 +43,7 @@ export function launchBrowser(env: NodeJS.ProcessEnv) {
     const { DISPLAY, XAUTHORITY } = process.env;
     assert(
       DISPLAY && /^:[1-9]\d*$/.test(DISPLAY) && XAUTHORITY?.includes("/xvfb-run."),
-      "Run headed coverage inside xvfb-run -a"
+      "Run headed coverage inside tools/private-display"
     );
     Object.assign(clean, { DISPLAY, XAUTHORITY });
   }

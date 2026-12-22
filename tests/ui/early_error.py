@@ -1,5 +1,5 @@
 """An app that fails while its window opens reports the error and ends. The
-drawing thread is still loading the graphics driver then. Needs xvfb-run."""
+drawing thread is still loading the graphics driver then. Needs Xvfb."""
 import os
 import subprocess
 import sys
@@ -38,7 +38,7 @@ for turn in range({STARTS}):
     assert result.returncode == 1 and {ERROR!r} in result.stderr, (turn, result)
 ''')
         for program in programs:
-            subprocess.run(['xvfb-run', '-a', sys.executable, f'{folder}/start.py', *program],
+            subprocess.run([ROOT / 'tools/private-display', sys.executable, f'{folder}/start.py', *program],
                            cwd=ROOT, env=env, check=True)
     print(f'PASS early error: {STARTS} starts ended with the message')
 

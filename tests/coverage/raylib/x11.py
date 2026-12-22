@@ -83,7 +83,7 @@ def compare(directory):
     expected = None
     for name, command in commands:
         result = subprocess.check_output([
-            'xvfb-run', '-a', sys.executable, '-c',
+            HERE.parents[2] / 'tools/private-display', sys.executable, '-c',
             'import sys, x11; x11.drive(sys.argv[1:])', *command,
         ], cwd=HERE, env=env, timeout=45)
         if name == 'upstream':

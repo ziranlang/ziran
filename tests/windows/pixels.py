@@ -67,7 +67,7 @@ def clean_environment():
 
 def xvfb_run(command):
     subprocess.run(
-        ["xvfb-run", "-a", "-s", f"-screen 0 {FRAME * 2}x{FRAME * 2}x24 -nolisten tcp"]
+        [ROOT / "tools/private-display", "-s", f"-screen 0 {FRAME * 2}x{FRAME * 2}x24 -nolisten tcp"]
         + [str(part) for part in command],
         cwd=ROOT, env=clean_environment(), check=True, timeout=180)
 

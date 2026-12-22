@@ -98,6 +98,6 @@ with tempfile.TemporaryDirectory(prefix='ziran-react-layout-') as directory:
     subprocess.run([str(root / 'build/ziran-compile'), 'build',
                     'modules/react/tests/onlayout.tsx', '-o', str(image)],
                    cwd=root, env=env, check=True)
-    subprocess.run(['xvfb-run', '-a', '-s', '-screen 0 640x700x24', sys.executable, __file__,
+    subprocess.run([root / 'tools/private-display', '-s', '-screen 0 640x700x24', sys.executable, __file__,
                     '--inside', str(image)], cwd=root, env=env, check=True, timeout=240)
 print('PASS onLayout: every kind of view, on mount, on change and after a return')

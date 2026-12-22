@@ -17,7 +17,7 @@ does not prove that a function works from that language.
 
 Run `npm run coverage:love -- --output /tmp/ziran-love.json`. This requires the
 Linux native build dependencies in `modules/love/native.json`, its audio service
-packages, `xvfb-run`, `xfwm4`, `xmessage`, `xprop`, `xdotool`, `timeout`,
+packages, `Xvfb`, `xfwm4`, `xmessage`, `xprop`, `xdotool`, `timeout`,
 PulseAudio with the null sink, remapped source and native protocol modules,
 Emscripten and Chromium (`CHROMIUM` overrides its executable).
 Native window operations use a private display. The browser uses a private

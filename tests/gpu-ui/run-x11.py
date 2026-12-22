@@ -27,7 +27,7 @@ def main():
             environment.pop(name, None)
         environment["HARMONY_DESKTOP_RECOVERY"] = "0"
         subprocess.run(
-            ["xvfb-run", "-a", "-s", "-screen 0 128x128x24 -nolisten tcp", executable],
+            [ROOT / "tools/private-display", "-s", "-screen 0 128x128x24 -nolisten tcp", executable],
             cwd=ROOT, env=environment, check=True, timeout=60,
         )
 

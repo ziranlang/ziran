@@ -288,7 +288,7 @@ if __name__ == '__main__':
             if pairs < 8 or pairs % 4:
                 raise SystemExit('use a multiple of four, at least eight pairs')
             if mode == 'run':
-                sp.run(['xvfb-run', '-a', '-s', '-screen 0 800x600x24 -nolisten tcp', sys.executable,
+                sp.run([ROOT / 'tools/private-display', '-s', '-screen 0 800x600x24 -nolisten tcp', sys.executable,
                         __file__, '_private', work, str(pairs)], check=True)
             summarize(work, pairs)
         else:

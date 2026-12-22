@@ -23,7 +23,7 @@ const output = path.resolve(process.argv[2] ?? "/tmp/ziran-workflows.json");
 assert(!output.startsWith(root + path.sep), "Write reports outside the checkout");
 assert(
   process.env.ZIRAN_COVERAGE_XVFB === "1",
-  "Run workflows with ZIRAN_COVERAGE_XVFB=1 inside xvfb-run -a"
+  "Run workflows with ZIRAN_COVERAGE_XVFB=1 inside tools/private-display"
 );
 const suites = [
   {

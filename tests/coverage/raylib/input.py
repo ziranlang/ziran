@@ -123,7 +123,7 @@ if __name__ == '__main__':
             <allow send_destination="*"/><allow receive_sender="*"/><allow own="*"/>
           </policy>
         </busconfig>''')
-        sys.exit(subprocess.call(['xvfb-run', '-a', 'dbus-run-session', '--config-file', config,
+        sys.exit(subprocess.call([Path(__file__).resolve().parents[3] / 'tools/private-display', 'dbus-run-session', '--config-file', config,
             '--', sys.executable, '-c',
             'import os, runpy, sys; sys.path.insert(0, os.path.dirname(sys.argv[1])); sys.exit(runpy.run_path(sys.argv[1])["drive"](sys.argv[2:]))',
             str(Path(__file__).resolve()), *sys.argv[1:]], env=env))

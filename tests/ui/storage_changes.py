@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 PRIVATE = ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS")
 
 
@@ -22,7 +23,7 @@ def main():
         log = pathlib.Path(data, "log")
         with log.open("w") as out:
             run = subprocess.Popen(
-                ["xvfb-run", "-a", "stdbuf", "-oL", program],
+                [ROOT / "tools/private-display", "stdbuf", "-oL", program],
                 env=env, stdout=out, stderr=out, start_new_session=True)
         folder = pathlib.Path(data, "ziran", "changes-test")
 

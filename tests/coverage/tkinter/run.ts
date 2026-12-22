@@ -20,12 +20,16 @@ export function tkinterBehavior(
     fs.writeFileSync(path.join(home, "options"), "*tkProbe: violet\n");
     fs.writeFileSync(path.join(home, ".zxclass.tcl"), "set tkProfile class\n");
     fs.writeFileSync(path.join(home, ".zxbase.tcl"), "set tkProfile base\n");
-    const result = spawnSync("xvfb-run", ["-a", command, ...args], {
-      cwd: root,
-      env: { ...env, HOME: home },
-      encoding: "utf8",
-      timeout: 60000
-    });
+    const result = spawnSync(
+      path.join(root, "tools/private-display"),
+      [command, ...args],
+      {
+        cwd: root,
+        env: { ...env, HOME: home },
+        encoding: "utf8",
+        timeout: 60000
+      }
+    );
     if (result.error) {
       throw result.error;
     }

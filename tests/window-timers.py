@@ -20,7 +20,7 @@ for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRES
 
 def check(label, command):
     app = subprocess.Popen(
-        ['dbus-run-session', '--', 'xvfb-run', '-a', 'stdbuf', '-oL', *command],
+        ['dbus-run-session', '--', ROOT / 'tools/private-display', 'stdbuf', '-oL', *command],
         cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
         text=True, start_new_session=True)
     limit = threading.Timer(20, os.killpg, (app.pid, signal.SIGTERM))

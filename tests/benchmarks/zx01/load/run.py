@@ -128,7 +128,7 @@ def summarize(work, setup, pairs):
 
 
 def private_display(*arguments):
-    sp.run(['xvfb-run', '-a', '-s', '-screen 0 800x600x24 -nolisten tcp',
+    sp.run([HERE.parents[3] / 'tools/private-display', '-s', '-screen 0 800x600x24 -nolisten tcp',
             sys.executable, '-B', __file__, *map(str, arguments)], check=True)
 
 

@@ -142,9 +142,9 @@ verify("Node runtime",JSON.parse(output.join("")));
         (work / 'zx-core').symlink_to(ROOT / 'build/zx-core')
         print(run('node', bundle, work, env=env).strip())
         browser = ROOT / 'tests/zx-image/js_math_browser.mjs'
-        print(run('xvfb-run', '-a', 'node', browser, work, 'differential',
+        print(run(ROOT / 'tools/private-display', 'node', browser, work, 'differential',
                   work / 'math-reference.json', env=env).strip())
-        print(run('xvfb-run', '-a', 'node', browser, work, 'operands', env=env).strip())
+        print(run(ROOT / 'tools/private-display', 'node', browser, work, 'operands', env=env).strip())
 
 
 if __name__ == '__main__':

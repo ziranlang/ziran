@@ -9,7 +9,7 @@ implementation is replaced.
 ./ziran build tests/coverage/cui/console.tsx --target zx -o build/cui-console.zx
 make -j1 -f tests/ui/cui_keyboard.mk build/cui-keyboard-native
 env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS \
-  -u LC_ALL LC_NUMERIC=es_ES.UTF-8 HARMONY_DESKTOP_RECOVERY=0 xvfb-run -a \
+  -u LC_ALL LC_NUMERIC=es_ES.UTF-8 HARMONY_DESKTOP_RECOVERY=0 tools/private-display \
   build/cui-keyboard-native build/cui-console.zx
 ```
 

@@ -65,7 +65,7 @@ def main():
         for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):
             env.pop(key, None)
         env['HARMONY_DESKTOP_RECOVERY'] = '0'
-        print(run('xvfb-run', '-a', 'node', ROOT / 'tests/zx-image/web_browser.mjs',
+        print(run(ROOT / 'tools/private-display', 'node', ROOT / 'tests/zx-image/web_browser.mjs',
                   work, 'operands', env=env).strip())
 
 

@@ -6,7 +6,7 @@ Run the browser suites sequentially from the checkout root with the pinned npm d
 private_browser() {
   env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS \
     HARMONY_DESKTOP_RECOVERY=0 ZIRAN_COVERAGE_XVFB=1 ZIRAN_COVERAGE_JOBS=1 \
-    MAKEFLAGS=-j1 xvfb-run -a "$@"
+    MAKEFLAGS=-j1 tools/private-display "$@"
 }
 python3 scripts/site_coverage.py capture react --output /tmp/ziran-react-inputs.json
 private_browser npm run coverage:react -- --output /tmp/ziran-react.json

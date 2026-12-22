@@ -37,7 +37,7 @@ if __name__ == '__main__':
                    NO_AT_BRIDGE='1', GIO_USE_VFS='local', LC_ALL='C')
         for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS', 'SESSION_MANAGER'):
             env.pop(key, None)
-        sys.exit(subprocess.call(['xvfb-run', '-a', '-s', '-screen 0 480x320x24',
+        sys.exit(subprocess.call([Path(__file__).resolve().parents[3] / 'tools/private-display', '-s', '-screen 0 480x320x24',
             'dbus-run-session', '--', sys.executable, '-c',
             'import runpy, sys; sys.exit(runpy.run_path(sys.argv[1])["drive"](sys.argv[2:]))',
             str(Path(__file__).resolve()), *sys.argv[1:]], env=env))

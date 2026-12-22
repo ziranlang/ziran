@@ -13,9 +13,9 @@ private D-Bus session. Each runner writes its report outside the checkout.
 python3 -B tests/coverage/behavior/compiler.py --output /tmp/ziran-compiler.json
 python3 -B tests/coverage/behavior/language.py --limit 128 --iterations 512 --output /tmp/ziran-language.json
 env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS \
-  HARMONY_DESKTOP_RECOVERY=0 xvfb-run -a node tests/coverage/behavior/web.mjs /tmp/ziran-web.json
+  HARMONY_DESKTOP_RECOVERY=0 tools/private-display node tests/coverage/behavior/web.mjs /tmp/ziran-web.json
 env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS -u AT_SPI_BUS_ADDRESS \
-  HARMONY_DESKTOP_RECOVERY=0 xvfb-run -a dbus-run-session -- node tests/coverage/behavior/reader.mjs /tmp/ziran-reader.json
+  HARMONY_DESKTOP_RECOVERY=0 tools/private-display dbus-run-session -- node tests/coverage/behavior/reader.mjs /tmp/ziran-reader.json
 ```
 
 For the physical Android run, export `ANDROID_SERIAL` with the ADB endpoint,
@@ -27,7 +27,7 @@ removes the temporary Android executable. It installs no APK.
 
 ```sh
 env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS \
-  HARMONY_DESKTOP_RECOVERY=0 xvfb-run -a node tests/coverage/behavior/parity.mjs /tmp/ziran-checkout.json
+  HARMONY_DESKTOP_RECOVERY=0 tools/private-display node tests/coverage/behavior/parity.mjs /tmp/ziran-checkout.json
 ```
 
 ## What counts

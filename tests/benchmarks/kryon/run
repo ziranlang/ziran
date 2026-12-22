@@ -16,7 +16,7 @@ participant() {
     export HOME XDG_CONFIG_HOME="$HOME/config" XDG_STATE_HOME="$HOME/state" \
         XDG_CACHE_HOME="$HOME/cache" XDG_DATA_HOME="$HOME/data" XDG_RUNTIME_DIR="$HOME/runtime"
     mkdir -m700 "$XDG_RUNTIME_DIR"
-    xvfb-run -a -s '-screen 0 1360x900x24 -noreset -nolisten tcp' dbus-run-session -- "$@"
+    tools/private-display -s '-screen 0 1360x900x24 -noreset -nolisten tcp' dbus-run-session -- "$@"
 }
 
 measure() {

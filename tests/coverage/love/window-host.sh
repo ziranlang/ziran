@@ -1,5 +1,5 @@
 #!/bin/sh
-# xvfb-run creates this display exclusively for the native fixture. Manage its
+# private-display creates this display exclusively for the native fixture. Manage its
 # windows using EWMH and direct keyboard events, without touching the pointer.
 set -eu
 [ "$HARMONY_DESKTOP_RECOVERY" = 0 ] && [ -n "$DISPLAY" ] || exit 1

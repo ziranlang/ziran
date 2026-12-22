@@ -155,7 +155,7 @@ def main():
     for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):
         env.pop(key, None)
     env['HARMONY_DESKTOP_RECOVERY'] = '0'
-    command = ['xvfb-run', '-a', binary]
+    command = [HERE.parents[2] / 'tools/private-display', binary]
     if args.window or args.managed or args.borderless:
         command = ['python3', HERE / ('input.py' if args.window else 'managed.py'), binary]
     subprocess.run(command, cwd=directory, env=env, check=True)

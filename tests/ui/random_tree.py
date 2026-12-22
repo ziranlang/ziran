@@ -1,5 +1,5 @@
 """Random edits of a view, against one built from scratch at every step, and a
-long run of rebuilds that must not need more memory. Needs xvfb-run."""
+long run of rebuilds that must not need more memory. Needs Xvfb."""
 import os
 import re
 import subprocess
@@ -37,7 +37,7 @@ def main():
                            cwd=ROOT, env=env, check=True)
             for mode, steps in modes:
                 output = subprocess.run(
-                    ['xvfb-run', '-a', f'{folder}/{name}',
+                    [ROOT / 'tools/private-display', f'{folder}/{name}',
                      few + '.zx' if mode == 'loop' else image, reference, mode,
                      str(steps)], cwd=ROOT, env=env, check=True, timeout=280,
                     stdout=subprocess.PIPE, text=True).stdout

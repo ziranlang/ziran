@@ -361,7 +361,7 @@ print(json.dumps([refresh.source_info(module, spec) for module in spec['modules'
   const cwd = ["pathlib", "argparse", "numpy", "requests"].includes(name) ? dir : root;
   const runTarget = (cmd: string, args: string[]) =>
     name === "tkinter" && !env.DISPLAY
-      ? runCommand("xvfb-run", ["-a", cmd, ...args], root, env)
+      ? runCommand(path.join(root, "tools/private-display"), [cmd, ...args], root, env)
       : runCommand(cmd, args, cwd, env);
 
   const endpoint = JSON.stringify(httpBase);

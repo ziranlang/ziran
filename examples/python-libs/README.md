@@ -27,7 +27,7 @@ Run a complete example from the checkout:
 
 Independent non-Tk examples import only their required SDK entries; they do not pull Tk into command or browser images. Tk creates, updates and destroys real windows/widgets. Use a private display on a
 headless machine; the verification scripts scrub desktop display credentials and
-start `xvfb-run -a` for Tk. No visible desktop capture or input is needed.
+start `tools/private-display` for Tk. No visible desktop capture or input is needed.
 Requests uses `Request.prepare()` and status codes offline and never sends a
 request. File I/O creates, writes, seeks and reads an isolated file in the SDK's
 portable C image filesystem, which does not access host files.

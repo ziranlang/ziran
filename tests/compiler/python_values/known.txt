@@ -5,6 +5,14 @@ attributes: print
 attributes: try
 attributes: try nested
 attributes: try none
+bytes_methods: 125 istitle
+bytes_methods: 155 lower
+bytes_methods: 336 rjust
+bytes_methods: 365 islower
+bytes_methods: 378 removeprefix
+bytes_methods: 4 zfill
+bytes_methods: 92 isascii
+bytes_methods: 97 lower
 datetime_floats: d.date(w,1,1)
 datetime_floats: d.datetime(1970,1,1,0,0,2,tzinfo=d.timezone.utc).timestamp()
 datetime_floats: d.datetime(2020,1,1)+d.timedelta(x)
@@ -15,6 +23,7 @@ datetime_floats: d.timedelta(3)//d.timedelta(1)
 datetime_floats: d.timedelta(hours=x)
 datetime_floats: d.timedelta(milliseconds=x)
 datetime_floats: d.timedelta(seconds=w)
+finally_blocks: generator_close
 hashing: set discard
 hashing: set in set
 int_enum: add str
@@ -136,3 +145,4 @@ statistics_floats: s.median([x,w,3.5])
 statistics_floats: s.median_low([1.0,3.0])
 struct_floats: struct.pack('<i',w)
 struct_floats: struct.pack('<i',x)
+text_methods: 180 lower

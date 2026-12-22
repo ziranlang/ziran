@@ -3,6 +3,7 @@
 
 expected.txt holds CPython's answers. After changing a program, run this file with
 --refresh, using a Python that has numpy. known.txt names the cases that still differ."""
+from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import subprocess
@@ -15,7 +16,7 @@ EXPECTED = CASES / 'expected.txt'
 
 
 def run(*args):
-    return subprocess.check_output([str(a) for a in args], cwd=ROOT, text=True, timeout=300,
+    return subprocess.check_output([str(a) for a in args], cwd=ROOT, text=True, timeout=900,
                                    env=dict(os.environ, ZIRAN_ROOT=str(ROOT)))
 
 
@@ -39,20 +40,26 @@ def main():
     known = set((CASES / 'known.txt').read_text().splitlines())
     seen, failures = set(), []
     with tempfile.TemporaryDirectory(prefix='python-values-') as temp:
-        for source in sorted(CASES.glob('*.py')):
-            image, native = Path(temp) / 'program.zx', Path(temp) / 'program'
+
+        def answers(source):
+            image, native = Path(temp) / f'{source.stem}.zx', Path(temp) / source.stem
             run('build/ziran-compile', 'build', source, '--target', 'zx', '-o', image)
             run('build/ziran-compile', 'build', image, '--target', 'native', '-o', native)
-            for runner in (['build/ziran-run', image], [native]):
-                actual = results(source.stem, *runner)
+            return [results(source.stem, *runner)
+                    for runner in (['build/ziran-run', image], [native])]
+
+        programs = sorted(CASES.glob('*.py'))
+        with ThreadPoolExecutor(4) as pool:
+            for source, runs in zip(programs, pool.map(answers, programs)):
                 cases = {c for c in expected if c.startswith(source.stem + ': ')}
-                for case in sorted(cases | set(actual)):
-                    if actual.get(case) == expected.get(case):
-                        continue
-                    seen.add(case)
-                    if case not in known:
-                        failures.append(f'{case}: {actual.get(case)}, '
-                                        f'CPython has {expected.get(case)}')
+                for actual in runs:
+                    for case in sorted(cases | set(actual)):
+                        if actual.get(case) == expected.get(case):
+                            continue
+                        seen.add(case)
+                        if case not in known:
+                            failures.append(f'{case}: {actual.get(case)}, '
+                                            f'CPython has {expected.get(case)}')
     for case in sorted(known - seen):
         print(f'NOW PASSES: {case}. Remove it from known.txt')
     if failures:

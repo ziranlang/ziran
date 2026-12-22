@@ -53,4 +53,17 @@ label = m.Text(_record("testID", "status", "accessibilityRole", "status", "child
 assert label.props.id == "status", "label.props.id"
 assert label.props.role == "status", "label.props.role"
 assert label.children[0] == "Ready", "label.children[0]"
+turned = m.View(_record("style", _record("transform", [_record("scale", 0.5), _record("translateX", 3)])))
+assert turned.props.style == "transform:scale(0.5) translateX(3px);", "turned.props.style"
+heading = m.Text(_record("accessibilityRole", "header", "children", "Title"))
+assert heading.props.role == "heading", "heading.props.role"
+switched = m._cell(None)
+toggle = m.Switch(_record("value", True, "thumbColor", "white", "onValueChange", switched.write))
+assert toggle.props.role == "switch", "toggle.props.role"
+toggle.props.onClick(None)
+assert switched.read() == False, "switched.read()"
+press = m.Pressable(_record("onPress", switched.write, "children", "Go"))
+assert press.tag == "div", "press.tag"
+assert press.props.tabIndex == 0, "press.props.tabIndex"
+assert press.children[0] == "Go", "press.children[0]"
 print("PASS react/native -> modules/react/native.c")

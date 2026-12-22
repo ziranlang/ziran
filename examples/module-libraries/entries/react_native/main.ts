@@ -2,9 +2,7 @@
 import { print } from "ziran";
 import { cell } from "../../state.c";
 import * as m from "../../../../modules/react/native.c";
-
 const add = (a: number, b: number) => a + b;
-
 export function main() {
   const styles: any = (m.StyleSheet as any).create({
     card: { padding: 8, opacity: 1 }
@@ -47,7 +45,7 @@ export function main() {
   if (!(easeOut(0.5) == 0.75)) {
     throw new Error("easeOut(0.5)");
   }
-  const channel: any = new (m.Animated as any).Value(4);
+  const channel: any = (m.Animated as any).Value(4);
   if (!((channel as any).__getValue() == 4)) {
     throw new Error("channel.__getValue()");
   }
@@ -98,7 +96,7 @@ export function main() {
   if (!((range as any).__getValue() == 0)) {
     throw new Error("range.__getValue()");
   }
-  const point: any = new (m.Animated as any).ValueXY({ x: 2, y: 5 });
+  const point: any = (m.Animated as any).ValueXY({ x: 2, y: 5 });
   (point as any).setValue({ x: 7, y: 9 });
   if (!(((point as any).__getValue() as any).x == 7)) {
     throw new Error("point.__getValue().x");
@@ -131,6 +129,41 @@ export function main() {
   }
   if (!(((label as any).children as any)[0] == "Ready")) {
     throw new Error("label.children[0]");
+  }
+  const turned: any = m.View({
+    style: { transform: [{ scale: 0.5 }, { translateX: 3 }] }
+  });
+  if (
+    !(((turned as any).props as any).style == "transform:scale(0.5) translateX(3px);")
+  ) {
+    throw new Error("turned.props.style");
+  }
+  const heading: any = m.Text({ accessibilityRole: "header", children: "Title" });
+  if (!(((heading as any).props as any).role == "heading")) {
+    throw new Error("heading.props.role");
+  }
+  const switched: any = cell(null);
+  const toggle: any = m.Switch({
+    value: true,
+    thumbColor: "white",
+    onValueChange: (switched as any).write
+  });
+  if (!(((toggle as any).props as any).role == "switch")) {
+    throw new Error("toggle.props.role");
+  }
+  ((toggle as any).props as any).onClick(null);
+  if (!((switched as any).read() == false)) {
+    throw new Error("switched.read()");
+  }
+  const press: any = m.Pressable({ onPress: (switched as any).write, children: "Go" });
+  if (!((press as any).tag == "div")) {
+    throw new Error("press.tag");
+  }
+  if (!(((press as any).props as any).tabIndex == 0)) {
+    throw new Error("press.props.tabIndex");
+  }
+  if (!(((press as any).children as any)[0] == "Go")) {
+    throw new Error("press.children[0]");
   }
   print("PASS react/native -> modules/react/native.c");
 }

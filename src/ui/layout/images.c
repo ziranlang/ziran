@@ -36,6 +36,9 @@ void layout_image_size(Bundle *b, int index, int width, int height, int availabl
   layout_image_measure(image);
   int natural_w = image->sw ? image->sw : image->natural_w;
   int natural_h = image->sh ? image->sh : image->natural_h;
+  if (style->contain_size) {
+    natural_w = natural_h = 0;
+  }
   double ratio = style->aspect_ratio > 0          ? style->aspect_ratio
                  : natural_w > 0 && natural_h > 0 ? (double)natural_w / natural_h
                                                   : 0;
@@ -44,13 +47,10 @@ void layout_image_size(Bundle *b, int index, int width, int height, int availabl
                    (style->height_mode != STYLE_PERCENT || height > 0);
   int w = authored_w                ? width
           : authored_h && ratio > 0 ? image_extent(height * ratio)
-          : natural_w > 0           ? natural_w
-                                    : 100;
+                                    : natural_w;
   w = layout_limit_width(style, w, available, edges_x);
-  int h = authored_h      ? height
-          : ratio > 0     ? image_extent(w / ratio)
-          : natural_h > 0 ? natural_h
-                          : 60;
+  /* A picture without a known size takes no room, as in browsers. */
+  int h = authored_h ? height : ratio > 0 ? image_extent(w / ratio) : natural_h;
   int limited_h = layout_limit_height(style, h, edges_y);
   if (!authored_w && !authored_h && ratio > 0 && limited_h != h) {
     w = layout_limit_width(style, image_extent(limited_h * ratio), available, edges_x);

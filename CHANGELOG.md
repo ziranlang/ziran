@@ -34,6 +34,9 @@ Short notes only. Older entries are in the git history.
 - Long words stay whole and flex rows and grids make room, as in browsers; `overflow-wrap` and `word-break` split them.
 - Borders push contents inward in every window, as in browsers, so bordered buttons, fields and boxes of automatic size grow by their border; `transparent` borders are invisible.
 - Rows stretch their children to one height by default, and automatic margins share the free space of rows and columns, as in browsers and React Native.
+- Wrapped lines share the free height unless `align-content` says otherwise, `wrap-reverse` starts at the bottom, and `aspect-ratio` works on every box, as in browsers. Centered content rounds half pixels up.
+- `contain: size` ignores a picture's own size; a picture of unknown size takes no room.
+- Buttons in native windows follow `text-transform`: Material labels are uppercase, as in the browser.
 - `onLayout` and `bounds(id)` tell an element's place, border, scroll and size; sticky elements and dialog insets are found where drawn.
 - Text without a color is black on white unless the page declares `color-scheme: dark`.
 - Flex columns size items to their contents; positioned siblings stack in tree and `z-index` order.

@@ -77,8 +77,8 @@ int layout_scroll_reveal_box(Bundle *, int index, AppClip box);
 void layout_compose_scene(Bundle *parent, Bundle *child, int x, int y);
 
 /* Text formatting and wrapping. */
-/* The caller owns the formatted string. */
-char *layout_copy_text(const Node *node);
+/* The node's text as it is drawn; the caller owns it. */
+char *layout_styled_text(const Node *, const Style *);
 void layout_append_line(Bundle *b, int x, int y, int size, int font, int weight,
                         int italic, unsigned long color, const char *line, int length);
 int layout_text_width(const Node *, const Style *, TextFont);
@@ -123,6 +123,7 @@ void flex_order_items(Bundle *b, int *kids, int count);
 void flex_share(int count, int remaining, const double *factors, const double *weights,
                 const int *minimum, const int *maximum, int *sizes);
 /* An item that scrolls or names a minimum itself has no automatic one. */
+int layout_ratio_width(const Style *, int padding);
 int layout_automatic_minimum(const Style *, int minimum_flag);
 /* Zeroed working memory for COUNT items; free() it. */
 void *layout_items(int count, size_t size);

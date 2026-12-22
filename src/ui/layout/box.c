@@ -1,4 +1,5 @@
 #include "internal.h"
+#include <math.h>
 #include "../tree.h"
 #include "../css/border.h"
 #include "../css/css.h"
@@ -151,6 +152,17 @@ int layout_resolve_height(const Style *st, int edges_y) {
     return st->height + edges_y;
   }
   return 0;
+}
+
+/* The width that aspect-ratio gives a box of known height, or -1. */
+int layout_ratio_width(const Style *st, int padding) {
+  int height = layout_resolve_height(st, layout_box_edges_y(st, padding, 0));
+  if (!(st->aspect_ratio > 0) || height <= 0 ||
+      ((st->flags & STYLE_WIDTH) && st->width_mode != STYLE_AUTO)) {
+    return -1;
+  }
+  return (int)round((height - layout_box_edges_y(st, padding, 0)) * st->aspect_ratio) +
+         layout_box_edges_x(st, padding, 0);
 }
 
 int layout_node_visible(Bundle *b, int idx) {

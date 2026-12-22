@@ -35,6 +35,12 @@ int layout_preferred_width(Bundle *b, int idx, int available, int size, int font
                               available, edges_x) +
            margins;
   }
+  if (layout_node_kind(b, n) == ELEM_BLOCK) {
+    int width = layout_ratio_width(st, dp);
+    if (width >= 0) {
+      return layout_limit_width(st, width, available, edges_x) + margins;
+    }
+  }
   size = (st->flags & STYLE_SIZE) ? st->size : (ds ? ds : size);
   font = (st->flags & STYLE_FONT) ? st->font : font;
   weight = (st->flags & STYLE_WEIGHT) ? st->weight : weight;
@@ -152,8 +158,8 @@ static int outer_height(const Bundle *b, const Node *n) {
 }
 
 /* Main-axis free space distribution shares the justify-content scale. */
-static int extra_base(int mode, int extra, int count, int *step) {
-  int base = 0;
+static double extra_base(int mode, double extra, int count, double *step) {
+  double base = 0;
   *step = 0;
   if (mode == JUSTIFY_CENTER) {
     base = extra / 2;
@@ -267,7 +273,7 @@ static void place_line(const Bundle *b, const int *kids, const Style *st,
     int margins = b->style[b->node[kids[i]].style_id].margin_auto;
     automatic += !!(margins & 8) + !!(margins & 2);
   }
-  int base = 0, step = 0;
+  double base = 0, step = 0;
   if (free > 0 && !automatic) {
     base = extra_base((st->flags & STYLE_JUSTIFY) ? st->justify : JUSTIFY_START, free,
                       count, &step);
@@ -279,8 +285,8 @@ static void place_line(const Bundle *b, const int *kids, const Style *st,
     int before = !!(margins & (reversed ? 2 : 8)),
         after = !!(margins & (reversed ? 8 : 2));
     taken += before;
-    int leading =
-        at + base + step * (i - first) + (automatic ? free * taken / automatic : 0);
+    int leading = at + (int)round(automatic ? (double)free * taken / automatic
+                                            : base + step * (i - first));
     taken += after;
     if (reversed) {
       offsets[i - first] = cw - leading - widths[i];
@@ -404,6 +410,20 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
     line_height[0] = height > padding ? height - padding : 0;
   }
 
+  /* Lines share the free height unless align-content says otherwise. */
+  if (wrap && fixed_h >= 0 && !st->align_content) {
+    int free =
+        layout_limit_height(st, fixed_h, edges_y) - padding - cross_gap * (lines - 1);
+    for (int line = 0; line < lines; line++) {
+      free -= line_height[line];
+    }
+    for (int line = 0, given = 0; free > 0 && line < lines; line++) {
+      int share = (int)round((double)free * (line + 1) / lines) - given;
+      line_height[line] += share;
+      given += share;
+    }
+  }
+
   /* Cross alignment: stretch re-lays items against their line height. */
   for (int line = 0; line < lines; line++) {
     int height = line_height[line];
@@ -442,7 +462,6 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
       heights[i] = outer_height(b, child);
       *cs = saved;
     }
-    height = 0;
     for (int i = line_first[line]; i < line_first[line + 1]; i++) {
       if (heights[i] > height) {
         height = heights[i];
@@ -469,14 +488,15 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
 
   /* align-content positions whole lines; wrap-reverse stacks them from the
    * bottom edge of the content box. */
-  int base = 0, step = 0;
-  if (wrap && fixed_h >= 0) {
-    base = extra_base(st->align_content, extra, lines, &step);
+  double base = 0, step = 0;
+  if (wrap && fixed_h >= 0 && st->align_content) {
+    base = extra_base(st->align_content - 1, extra, lines, &step);
   }
+  const int reverse = wrap == FLEX_WRAP_REVERSE;
   int offset = 0;
   for (int line = 0; line < lines; line++) {
-    int index = wrap == FLEX_WRAP_REVERSE ? lines - 1 - line : line;
-    line_base[index] = offset + base + step * line;
+    int place = offset + (int)round(base + step * line);
+    line_base[line] = reverse ? height - padding - place - line_height[line] : place;
     offset += line_height[line] + cross_gap;
   }
 
@@ -488,6 +508,9 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
       dy += free <= 0 || !(cs->margin_auto & 1) ? 0
             : (cs->margin_auto & 4)             ? free / 2
                                                 : free;
+    } else if (reverse && self != ALIGN_CENTER) {
+      /* The lines start at the bottom, and so do their items. */
+      dy += self == ALIGN_END ? 0 : free;
     } else if (self == ALIGN_CENTER) {
       dy += (line_height[line_of[i]] - heights[i]) / 2;
     } else if (self == ALIGN_END) {

@@ -221,6 +221,7 @@ typedef struct {
   const struct CssWidth *width_expression;
   float aspect_ratio;
   unsigned char margin_auto, html, inline_box, object_fit;
+  unsigned char contain_size;     /* A picture's own size does not count. */
   signed char object_x, object_y; /* Percentage offset from center. */
   short margin[4];
   short padding[4];

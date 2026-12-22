@@ -37,6 +37,11 @@ CASES = {
     "scalar-while": ('local i=0; local s="x"; while i<2 do i=i+1;s="done" end; return s', "", False, False),
     "scalar-repeat": ('local s="start"; repeat s="done" until true; return s', "", False, False),
     "scalar-do": ('local s="before"; do s="after" end; return s', "", False, False),
+    "loop-coercion": ('local n=1; for i=1,2 do if i==1 then n="3" else n=n+1 end end; return n', "", False, False),
+    "while-coercion": ('local i=0;local s=1;while i<2 do i=i+1;if i==1 then s="3" else s=s+1 end end;return s', "", False, False),
+    "branch-coercion": ('local s="2";if false then s=3 end;return s+1', "", False, False),
+    "goto-coercion": ('local s="2";goto after;s=3;::after:: return s+1', "", False, False),
+    "break-coercion": ('local i=0;local n=1;while i<2 do i=i+1;n="3";if i==1 then break end;n=4 end;return n+1', "", False, False),
     "loop-table": ('local s=0; for i=1,2 do s={score=i} end; return s', "", False, False),
     "table-string": ('local t={name="native", 6, 7}; return t.name .. t[1]*t[2]', "", False, False),
     "method": ('print(("native"):upper(), ("abc"):sub(2))', "NATIVE\tbc\n", True, False),
@@ -77,8 +82,8 @@ static void zx_module_init(void) {
 '''
 
 
-def run(*command):
-    return subprocess.check_output([str(x) for x in command], cwd=ROOT, env=ENV, timeout=300)
+def run(*command, timeout=300):
+    return subprocess.check_output([str(x) for x in command], cwd=ROOT, env=ENV, timeout=timeout)
 
 
 def check(name, source, expected, base=None, math=None):
@@ -92,7 +97,7 @@ def check(name, source, expected, base=None, math=None):
         assert not {"table_entry", "pack_entry"} & names, names
     if name == "table-string":
         assert "string_install" not in names, names
-    if name in ("loop", "nested-loop", "reverse-loop", "zero-loop", "assigned-loop"):
+    if name in ("loop", "nested-loop", "reverse-loop", "zero-loop", "assigned-loop", "scalar-while"):
         assert not any(module['identity'].startswith('package://ziran/lua/')
                        for module in graph['modules']), (name, names)
     if name in ("loop-string", "scalar-branch", "scalar-while", "scalar-repeat", "scalar-do"):
@@ -114,6 +119,9 @@ def check(name, source, expected, base=None, math=None):
                 "loop-string": ("string", "x"),
                 "scalar-branch": ("string", "large"), "scalar-while": ("string", "done"),
                 "scalar-repeat": ("string", "done"), "scalar-do": ("string", "after"),
+                "loop-coercion": ("number", "4"), "while-coercion": ("number", "4"),
+                "branch-coercion": ("number", "3"), "goto-coercion": ("number", "3"),
+                "break-coercion": ("number", "4"),
                 "loop-table": ("table-score", "2"),
                 "table-string": ("string", "native42")}
     if name in returned:
@@ -122,7 +130,7 @@ def check(name, source, expected, base=None, math=None):
         run(COMPILER, "build", image, "--target", "aot", "-o", library)
         run(ROOT / "build/lua-reachability-values", image, *returned[name], library)
     run(COMPILER, "build", image, "--target", "native", "-o", native)
-    assert run(native).decode() == expected, name
+    assert run(native, timeout=30).decode() == expected, name
     host = sum(op["op"] == "native" for fn in graph["functions"]
                for block in fn["blocks"] for op in block["instructions"])
     print(f"PASS {name}: {image.stat().st_size} bytes, {len(gzip.compress(image.read_bytes(), mtime=0))} gzip bytes, "

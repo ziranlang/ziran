@@ -26,8 +26,6 @@ finally_blocks: generator_close
 hashing: set discard
 hashing: set in set
 int_enum: add str
-int_enum: format
-int_enum: fstr
 int_enum: lt str
 iteration: fn
 iteration: in

@@ -43,7 +43,7 @@
         "longest_gc_ns": 55100
       },
       "execution": {
-        "interpreted": 1127,
+        "interpreted": 1372,
         "compiled": 0
       },
       "stdout": "c780c0c0010000000000bf800000\nc680c0bc01c000000000bf600000\nc580c0b8018000000000bf400000\nc480c0b4014000000000bf200000\nc300c0b0010000000000bf000000\nc100c0a8018000000000bec00000\nbe00c0a0010000000000be800000\nb800c090010000000000be000000\n3800000000000000000000000000\n3e0040900100000000003e000000\n410040a00100000000003e800000\n430040a80180000000003ec00000\n448040b00100000000003f000000\n458040b40140000000003f200000\n468040b80180000000003f400000\n478040bc01c0000000003f600000\n",
@@ -205,7 +205,7 @@
         "longest_gc_ns": 40161
       },
       "execution": {
-        "interpreted": 1904,
+        "interpreted": 2302,
         "compiled": 0
       },
       "stdout": "4 0 apple,pear two \"quotes\" 0\n4 1 apple,pear two \"quotes\" 0\n4 2 apple,pear two \"quotes\" 0\n4 3 apple,pear two \"quotes\" 0\n4 4 apple,pear two \"quotes\" 0\n4 5 apple,pear two \"quotes\" 0\n4 6 apple,pear two \"quotes\" 0\n4 7 apple,pear two \"quotes\" 0\n4 8 apple,pear two \"quotes\" 0\n4 9 apple,pear two \"quotes\" 0\n4 10 apple,pear two \"quotes\" 0\n4 11 apple,pear two \"quotes\" 0\n4 12 apple,pear two \"quotes\" 0\n4 13 apple,pear two \"quotes\" 0\n4 14 apple,pear two \"quotes\" 0\n4 15 apple,pear two \"quotes\" 0\n",
@@ -367,7 +367,7 @@
         "longest_gc_ns": 36880
       },
       "execution": {
-        "interpreted": 1868,
+        "interpreted": 2332,
         "compiled": 0
       },
       "stdout": "https://example.org/a/p/0?q=a#b\nhttps://example.org/a/p/1?q=a#b\nhttps://example.org/a/p/2?q=a#b\nhttps://example.org/a/p/3?q=a#b\nhttps://example.org/a/p/4?q=a#b\nhttps://example.org/a/p/5?q=a#b\nhttps://example.org/a/p/6?q=a#b\nhttps://example.org/a/p/7?q=a#b\nhttps://example.org/a/p/8?q=a#b\nhttps://example.org/a/p/9?q=a#b\nhttps://example.org/a/p/10?q=a#b\nhttps://example.org/a/p/11?q=a#b\nhttps://example.org/a/p/12?q=a#b\nhttps://example.org/a/p/13?q=a#b\nhttps://example.org/a/p/14?q=a#b\nhttps://example.org/a/p/15?q=a#b\n",

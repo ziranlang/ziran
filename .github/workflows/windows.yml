@@ -20,12 +20,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Load the recorded headless providers
-        run: git submodule update --init -- spec/zx-spec zx-runtime src/compiler modules/crypto modules/host modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text
+        run: git submodule update --init -- spec/zx-spec zx-runtime src/compiler modules/crypto modules/host modules/javascript modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text
+      # Ubuntu's mirror sometimes needs an hour for these, so later runs keep them.
+      - uses: actions/cache@v4
+        with:
+          path: ~/packages
+          key: packages-24.04-${{ hashFiles('.github/workflows/windows.yml') }}
+          restore-keys: packages-24.04-
       - name: Install the MinGW cross compiler, Wine, 7-Zip and a private display
         run: |
           set -eu
+          mkdir -p ~/packages/partial
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends mingw-w64 wine wine64 fonts-wine p7zip-full xvfb x11-utils x11-apps libgl1 libgl1-mesa-dri libxcomposite1 libxcursor1 libxfixes3 libxi6 libxinerama1 libxrandr2 libxrender1
+          sudo apt-get install -y --no-install-recommends -o Dir::Cache::Archives="$HOME/packages" gcc-mingw-w64-x86-64-win32 wine wine64 fonts-wine p7zip-full xvfb x11-utils x11-apps libgl1 libgl1-mesa-dri libxcomposite1 libxcursor1 libxfixes3 libxi6 libxinerama1 libxrandr2 libxrender1
+          sudo chown -R "$USER" ~/packages
+          rm -rf ~/packages/partial ~/packages/lock
       - name: Verify host prerequisites
         run: |
           set -eu
@@ -70,12 +79,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Load the recorded headless providers
-        run: git submodule update --init -- spec/zx-spec zx-runtime src/compiler modules/crypto modules/host modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text
+        run: git submodule update --init -- spec/zx-spec zx-runtime src/compiler modules/crypto modules/host modules/javascript modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text
+      # Ubuntu's mirror sometimes needs an hour for these, so later runs keep them.
+      - uses: actions/cache@v4
+        with:
+          path: ~/packages
+          key: packages-26.04-${{ hashFiles('.github/workflows/windows.yml') }}
+          restore-keys: packages-26.04-
       - name: Install Wine, 7-Zip and a private display
         run: |
           set -eu
+          mkdir -p ~/packages/partial
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends wine wine64 fonts-wine 7zip xvfb x11-utils x11-apps libgl1 libgl1-mesa-dri libxcomposite1 libxcursor1 libxfixes3 libxi6 libxinerama1 libxrandr2 libxrender1
+          sudo apt-get install -y --no-install-recommends -o Dir::Cache::Archives="$HOME/packages" wine wine64 fonts-wine 7zip xvfb x11-utils x11-apps libgl1 libgl1-mesa-dri libxcomposite1 libxcursor1 libxfixes3 libxi6 libxinerama1 libxrandr2 libxrender1
+          sudo chown -R "$USER" ~/packages
+          rm -rf ~/packages/partial ~/packages/lock
           # Ubuntu 26.04 installs this command outside of PATH.
           sudo ln -s /usr/lib/x86_64-linux-gnu/wine/wineserver /usr/local/bin/wineserver
       - name: Fetch verified Windows-native GCC and Clang
@@ -105,7 +123,7 @@ jobs:
         run: git config --global core.symlinks true
       - uses: actions/checkout@v4
       - name: Load the recorded headless providers
-        run: git submodule update --init -- spec/zx-spec zx-runtime src/compiler modules/crypto modules/host modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text
+        run: git submodule update --init -- spec/zx-spec zx-runtime src/compiler modules/crypto modules/host modules/javascript modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text
       - name: Fetch the GCC and Clang of the guide
         run: python tests\windows\toolchain.py
       - name: Build Ziran

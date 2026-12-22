@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- `Boolean`, `Symbol` and `BigInt` prototype methods come from `ziran/javascript` instead of the runner.
 - Programs that read a line ask for it in a dialog on a web page, and a console program shows there why it stopped.
 - Every language can use LÖVE and other Lua libraries: they read, set and loop over Lua tables.
 - Lua programs load their own files by name again, and library calls and loops are several times faster.

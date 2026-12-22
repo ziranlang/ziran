@@ -66,3 +66,24 @@ public entry images and checks that publication and binary lock metadata retain
 the exclusion. `ZIRAN_DISTRIBUTION_TEST_WEB=1` additionally builds a WebZX host
 for browser verification. It does not publish, test payment, activate a merchant,
 or verify a released APK or device installation.
+
+## Web engines at a release
+
+A web build without Emscripten downloads its engines from the package registry
+by the fingerprint that `tools/web/engines.json` records. Every change to an
+engine source makes that record stale, so master does not renew it; builds from
+master compile the engines with Emscripten until the next release. A release
+publishes them in this order, before `VERSION` changes:
+
+1. Choose the final release commit and export it exactly, with all pinned
+   modules, to `$E`.
+2. Build and record the engines from that export:
+   `ZIRAN_ROOT=$E EMCC_JOBS=2 nice -n 15 node --experimental-transform-types tools/web/engines.ts --write $E/build/engines`.
+   Run it again with `--build` instead of `--write`; it must match.
+3. Commit the record, `tools/web/engines.json`, and push it.
+4. Upload the four engines from that same run, the files under
+   `$E/build/engines/api/packages/ziran/generic/web-engine/<fingerprint>/`,
+   to the generic package `web-engine` with the fingerprint as its version.
+5. Build one web program from the release commit without Emscripten on `PATH`.
+   It has to download the engines; a 404 means step 4 is incomplete.
+6. Only then change `VERSION`.

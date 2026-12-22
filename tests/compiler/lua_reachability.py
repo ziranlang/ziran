@@ -37,6 +37,15 @@ CASES = {
     "assigned-loop": ("local s=0; for i=1,3 do i=2;s=s+i end; return s", "", False, False),
     "loop-string": ('local s=0; for i=1,2 do s="x" end; return s', "", False, False),
     "scalar-branch": ('local s=3; if s>2 then s="large" else s="small" end; return s', "", False, False),
+    "branch-number-merge": ('local n="0";if true then n=2 else n=3 end;return n+1', "", False, False),
+    "branch-mixed-merge": ('local n=1;if n==1 then n="7" else n=2 end;return n+1', "", False, False),
+    "branch-nested-merge": ('local n="0";if false then n=2 elseif false then n=3 else n=4 end;return n+1', "", False, False),
+    "scalar-retype": ('local n=3;local before=n+1;n="4";return before+n', "", False, False),
+    "block-number": ('local n="2";do n=3 end;return n+1', "", False, False),
+    "block-coercion": ('local n=1;do n="3" end;return n+1', "", False, False),
+    "block-shadow": ('local n=2;do local n="3";n="x" end;return n+1', "", False, False),
+    "parallel-coercion": ('local a,b=1,"2";a,b=b,a;return a+b', "", False, False),
+    "backward-coercion": ('local n=1;local i=0;::again:: i=i+1;local before=n+1;n="3";if i<2 then goto again end;return before', "", False, False),
     "scalar-while": ('local i=0; local s="x"; while i<2 do i=i+1;s="done" end; return s', "", False, False),
     "scalar-repeat": ('local s="start"; repeat s="done" until true; return s', "", False, False),
     "scalar-do": ('local s="before"; do s="after" end; return s', "", False, False),
@@ -121,9 +130,11 @@ def check(name, source, expected, base=None, math=None):
     if name in ("global-alias", "global-indirect", "global-rebind", "global-environment", "global-returned"):
         assert any(module['identity'].endswith('/lua/io.c')
                    for module in graph['modules']), name
-    if name in ("loop", "nested-loop", "reverse-loop", "zero-loop", "assigned-loop", "scalar-while"):
+    if name in ("loop", "nested-loop", "reverse-loop", "zero-loop", "assigned-loop", "scalar-while",
+                "scalar-branch", "branch-number-merge", "branch-nested-merge", "block-number", "block-shadow"):
         assert not any(module['identity'].startswith('package://ziran/lua/')
                        for module in graph['modules']), (name, names)
+        assert image.stat().st_size < 1024, (name, image.stat().st_size)
     if name in ("loop-string", "scalar-branch", "scalar-while", "scalar-repeat", "scalar-do"):
         assert "foreign_table" not in names, (name, names)
     if name == "loop-table":
@@ -142,6 +153,11 @@ def check(name, source, expected, base=None, math=None):
                 "zero-loop": ("number", "5"), "assigned-loop": ("number", "6"),
                 "loop-string": ("string", "x"),
                 "scalar-branch": ("string", "large"), "scalar-while": ("string", "done"),
+                "branch-number-merge": ("number", "3"), "branch-mixed-merge": ("number", "8"),
+                "branch-nested-merge": ("number", "5"), "scalar-retype": ("number", "8"),
+                "block-number": ("number", "4"), "block-coercion": ("number", "4"),
+                "block-shadow": ("number", "3"), "parallel-coercion": ("number", "3"),
+                "backward-coercion": ("number", "4"),
                 "scalar-repeat": ("string", "done"), "scalar-do": ("string", "after"),
                 "loop-coercion": ("number", "4"), "while-coercion": ("number", "4"),
                 "branch-coercion": ("number", "3"), "goto-coercion": ("number", "3"),

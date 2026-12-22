@@ -330,7 +330,9 @@ static void require_binding(void *host, const ZxRuntime *r, uint32_t op, uint32_
     }
     providers->imports[providers->import_count++] = (RunImport){op, id};
   } else if (id == ZX_BUILTIN_QUERY_SELECTOR || id == ZX_BUILTIN_ELEMENT_BY_ID ||
-             id == ZX_BUILTIN_DOM_PARSER || id == ZX_BUILTIN_PARSE_HTML_UNSAFE) {
+             id == ZX_BUILTIN_DOM_PARSER || id == ZX_BUILTIN_PARSE_HTML_UNSAFE ||
+             id == ZX_BUILTIN_DYNAMIC_IMPORT) {
+    /* import() of a URL goes through the document's module loader. */
     providers->needs_html = 1;
   }
   if (op == ZX_OP_NATIVE && zx_html_binding(r->program.strings[id].heap)) {
@@ -723,9 +725,13 @@ void zx_run_providers_prepare(ZxRuntime *r, RunProviders providers) {
     load_html(r);
   }
 #ifndef ZIRAN_UI
-  /* Timers are a host service of every program, with or without a document. */
-  zx_ui_timers_install(r);
-  zx_run_timers_take(&zx_ui_timers);
+  /* Timers are a host service of every program. A loaded HTML document keeps
+   * them in its window, with its other tasks; without one the timer host
+   * serves them. */
+  if (!providers.needs_html) {
+    zx_ui_timers_install(r);
+    zx_run_timers_take(&zx_ui_timers);
+  }
 #endif
   /* Headless apps can supply a platform for UI-dependent host services. */
   for (size_t i = 0; i < providers.count; i++) {

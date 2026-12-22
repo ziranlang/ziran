@@ -19,7 +19,7 @@ Short notes only. Older entries are in the git history.
 - `WeakMap` no longer gets slower with many short-lived keys.
 - `except Exception` in Python catches errors thrown by packages.
 - Pass Python floats as plain numbers to every function, method and callback of a package.
-- Build a Windows app from three files with `zx2exe`: the DLLs it needs lie beside it, and it opens no console.
+- Build a Windows app from three files with `zx2exe`: the DLLs it needs lie beside it, it opens no console, and its errors go to a file. `ziran run` opens windows on Windows too.
 - A Linux button whose label takes several lines keeps the text color of its desktop theme, and pointer events tell the position inside the pressed element.
 - Open windows from Python and Java programs with a `zx_view` function.
 - Functions that run repeatedly are interpreted faster, and C images with simple `printf` calls are much smaller.

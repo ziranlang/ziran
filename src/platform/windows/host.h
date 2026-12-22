@@ -19,6 +19,7 @@ HANDLE zx_windows_open_child(HANDLE directory, const char *name, int subfolder,
 int zx_windows_remove_handle(HANDLE file);
 int zx_windows_rename_handle(HANDLE file, HANDLE directory, const char *name);
 int zx_windows_executable(char *path, size_t size);
+void zx_windows_error_log(void);
 const void *zx_windows_map_file(const char *path, size_t *size);
 FILE *zx_windows_open_regular(const char *path);
 int zx_windows_file_directory(FILE *file);

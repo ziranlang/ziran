@@ -7,6 +7,9 @@ extern const unsigned char zx_image[];
 extern const uint64_t zx_image_size;
 void zx_native_bind(ZxRuntime *);
 void zx_host_prepare(ZxRuntime *);
+#ifdef _WIN32
+void zx_windows_error_log(void);
+#endif
 
 static void write_stdout(void *host, const char *text, size_t length) {
   (void)host;
@@ -99,6 +102,9 @@ int main(int argc, char **argv) {
   int request = argc == 3 && !strcmp(argv[1], "--installed-app-request");
 #else
 int main(void) {
+#endif
+#ifdef _WIN32
+  zx_windows_error_log();
 #endif
   ZxRuntime r = {0};
   zx_load(&r, zx_image, zx_image_size);

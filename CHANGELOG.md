@@ -4,6 +4,8 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- `Date` and `Temporal` are C modules, linked only when used, and give the same results in the runner, native programs and browsers. `toString()` of a date is about 90 times faster; creating and changing dates is slower for now.
+- `structuredClone` copies dates.
 - A solid page background costs the GPU nothing; it is what the picture is cleared to.
 - Android: when the GPU is slower than the display, a tap shows in the next picture instead of behind older ones.
 - `<b>` and `<strong>` are bold in apps, as in browsers.

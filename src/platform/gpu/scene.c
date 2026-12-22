@@ -102,6 +102,7 @@ struct GpuBuilder {
   State pushed[4];
   int push_count;
   uint64_t source;
+  float pad; /* extra quad around the next shape, outside its bounds */
   int group_count;
   int groups[GPU_MAX_GROUPS];
   float alpha[GPU_MAX_GROUPS];
@@ -227,7 +228,8 @@ static int emit(GpuBuilder *b, const float *m, float x, float y, float w, float 
   for (int i = 0; i < 6; i++) {
     int k = corners[i];
     GpuVertex *v = &s->vertices[s->vertex_count++];
-    float px = x + (k & 1 ? w : 0), py = y + (k & 2 ? h : 0);
+    float px = x + (k & 1 ? w + b->pad : -b->pad);
+    float py = y + (k & 2 ? h + b->pad : -b->pad);
     v->position[0] = m[0] * px + m[2] * py + m[4];
     v->position[1] = m[1] * px + m[3] * py + m[5];
     v->local[0] = px;
@@ -291,6 +293,16 @@ int gpu_builder_rect(GpuBuilder *b, float x, float y, float w, float h, float r,
   }
   rgb(edge, c);
   return line <= 0 || !c[3] || quad(b, -1, x, y, w, h, r, line, 0, c, uv);
+}
+
+int gpu_builder_round_fill(GpuBuilder *b, float x, float y, float w, float h, float r,
+                           unsigned long color) {
+  /* The smoothed edge reaches half a pixel past the shape, which a quad ending at
+   * the bounds would cut off where the edge runs along them. */
+  b->pad = 1;
+  int ok = gpu_builder_rect(b, x, y, w, h, r, 0, color, 0);
+  b->pad = 0;
+  return ok;
 }
 
 static int texture_add(GpuBuilder *b, unsigned char *pixels, int w, int h, int mask) {
@@ -1168,6 +1180,29 @@ static int raster_draw(GpuBuilder *b, int kind, const AppRect *r,
   return ok;
 }
 
+/* A borderless, shadowless, single-colour box with four equal corners, round or square,
+ * is the shape the rectangle shader draws itself. Rasterising it costs a new bitmap per
+ * size. A border style at zero width also marks a box for CSS painting. */
+static int plain_round_box(const AppRect *r, float *radius) {
+  const CssBorderPaint *paint = &r->css_box;
+  if (r->background_gradient || r->shadows.count) {
+    return 0;
+  }
+  for (int i = 0; i < 8; i++) {
+    if (paint->radius[i] != paint->radius[0]) {
+      return 0;
+    }
+  }
+  for (int i = 0; i < 4; i++) {
+    if (paint->shape[i] != 1 || paint->width[i] != 0 ||
+        paint->background.clip[i] != 0) {
+      return 0;
+    }
+  }
+  *radius = paint->radius[0];
+  return 1;
+}
+
 static int box(GpuBuilder *b, const AppRect *r) {
   for (int i = r->shadows.count - 1; i >= 0; i--) {
     const BoxShadow *s = &r->shadows.layers[i];
@@ -1184,6 +1219,10 @@ static int box(GpuBuilder *b, const AppRect *r) {
                                  : fail(b, "native appearance provider unavailable");
   }
   if (r->css_box.active) {
+    float radius;
+    if (plain_round_box(r, &radius)) {
+      return gpu_builder_round_fill(b, r->x, r->y, r->w, r->h, radius, r->color);
+    }
     return raster_draw(b, RasterBox, r, NULL, 0, 0xffffffff);
   }
   if (!r->background_gradient) {
@@ -1552,6 +1591,7 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
   b.placed_count = 0;
   b.placed_capacity = s->placed_capacity;
   b.push_count = 0;
+  b.pad = 0;
   b.source = 0;
   b.group_count = 0;
   State stack[GPU_MAX_GROUPS];

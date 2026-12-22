@@ -92,7 +92,7 @@ export async function openImage(
   }
   try {
     if (
-      bindings.natives.size ||
+      [...bindings.natives].some((name) => name !== "html.document") ||
       cExecutor ||
       program.strings.includes("onPinch") ||
       nativeServices.some((name) => bindings.services.has(name))

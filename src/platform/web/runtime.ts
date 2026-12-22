@@ -2552,6 +2552,11 @@ export class Runtime {
           if (typeof name !== "string") {
             throw Error("invalid native reference");
           }
+          if (name === "html.document") {
+            // The page's own document is the platform's html.document.
+            write(a[1], () => (this.documentLookup ? document : undefined));
+            break;
+          }
           if (!this.native) {
             throw new CompatibilityModuleUnavailable(name);
           }

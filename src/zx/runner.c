@@ -25,6 +25,10 @@
 #include <link.h>
 #endif
 #include "platform/posix/image.h"
+#include "ui.h"
+#ifndef ZIRAN_UI
+double (*zx_ui_timers)(ZxRuntime *, int run);
+#endif
 #endif
 
 void zx_register_c_service(ZxRuntime *, const char *, ZxCService);
@@ -144,7 +148,7 @@ RunView zx_run_view_prepare(ZxRuntime *r) {
     zx_error("incompatible ZX graphical host");
   }
   /* The runner's document keeps the timers and the window runs them. */
-  *timers = zx_run_html_timers;
+  zx_run_timers_take(timers);
   prepare(r);
   return run;
 }
@@ -325,9 +329,11 @@ static void require_binding(void *host, const ZxRuntime *r, uint32_t op, uint32_
       providers->import_capacity = n;
     }
     providers->imports[providers->import_count++] = (RunImport){op, id};
-  } else if (id == ZX_BUILTIN_DOCUMENT || id == ZX_BUILTIN_QUERY_SELECTOR ||
-             id == ZX_BUILTIN_ELEMENT_BY_ID || id == ZX_BUILTIN_DOM_PARSER ||
-             id == ZX_BUILTIN_PARSE_HTML_UNSAFE) {
+  } else if (id == ZX_BUILTIN_QUERY_SELECTOR || id == ZX_BUILTIN_ELEMENT_BY_ID ||
+             id == ZX_BUILTIN_DOM_PARSER || id == ZX_BUILTIN_PARSE_HTML_UNSAFE) {
+    providers->needs_html = 1;
+  }
+  if (op == ZX_OP_NATIVE && zx_html_binding(r->program.strings[id].heap)) {
     providers->needs_html = 1;
   }
   unsigned char *needed = bindings->needed;
@@ -666,9 +672,17 @@ static void load_library(RunLibrary *library) {
 
 #ifndef _WIN32
 static double (*html_timers)(ZxRuntime *, int);
+static double (*host_timers)(ZxRuntime *, int);
 
 double zx_run_html_timers(ZxRuntime *r, int run) {
-  return html_timers ? html_timers(r, run) : -1;
+  return html_timers ? html_timers(r, run) : host_timers ? host_timers(r, run) : -1;
+}
+
+void zx_run_timers_take(double (**slot)(ZxRuntime *, int)) {
+  if (*slot != zx_run_html_timers) {
+    host_timers = *slot;
+    *slot = zx_run_html_timers;
+  }
 }
 
 /* The HTML document is a browser platform, not part of the ZX runner. Only
@@ -690,6 +704,10 @@ static void load_html(ZxRuntime *r) {
   prepare(r);
 }
 #else
+void zx_run_timers_take(double (**slot)(ZxRuntime *, int)) {
+  (void)slot;
+}
+
 double zx_run_html_timers(ZxRuntime *r, int run) {
   (void)r;
   (void)run;
@@ -704,6 +722,11 @@ void zx_run_providers_prepare(ZxRuntime *r, RunProviders providers) {
   if (providers.needs_html) {
     load_html(r);
   }
+#ifndef ZIRAN_UI
+  /* Timers are a host service of every program, with or without a document. */
+  zx_ui_timers_install(r);
+  zx_run_timers_take(&zx_ui_timers);
+#endif
   /* Headless apps can supply a platform for UI-dependent host services. */
   for (size_t i = 0; i < providers.count; i++) {
     if (providers.libraries[i].ui) {

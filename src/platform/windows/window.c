@@ -574,6 +574,8 @@ static int create_window(const App *a) {
   WNDCLASSW klass = {.style = CS_HREDRAW | CS_VREDRAW,
                      .lpfnWndProc = window_procedure,
                      .hInstance = instance,
+                     /* The icon of the program itself, if it has one. */
+                     .hIcon = LoadIconW(instance, MAKEINTRESOURCEW(1)),
                      .hCursor = LoadCursorW(NULL, (LPCWSTR)IDC_ARROW),
                      .lpszClassName = ZIRAN_WINDOW_CLASS};
   if (!RegisterClassW(&klass) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {

@@ -122,6 +122,21 @@ folder, a source file or a `.zx` image, and works on Linux too.
 If a DLL is missing from the SDK or was changed, the build stops and names the
 file and the command that brings it back.
 
+### Icon, version and publisher
+
+```toml
+[package]
+name = "Hello"
+version = "1.2.0"
+publisher = "Your name"
+icon = "icon.png"
+```
+
+Windows shows these for the `.exe`; other targets don't read `version`, `publisher`
+and `icon` yet. All are optional. `icon` is a square PNG in the project, at least
+256×256 pixels; the build makes the smaller sizes. People who download your app still
+see the SmartScreen warning, because the publisher name is not a signature.
+
 ### When your app stops
 
 An app with a window has no console, so it writes its errors to a file beside
@@ -141,8 +156,6 @@ build calls `python3`, and run `make windows` in `C:\ziran` once.
 
 ### Not available yet
 
-- An icon, version number or publisher name for the `.exe`. `ziran.toml` has no
-  fields for them.
 - Quick rebuilds. Each Windows build compiles all C sources again, also when
   only `main.tsx` changed.
 

@@ -79,6 +79,7 @@ with tempfile.TemporaryDirectory(prefix="ziran-align-") as directory:
     assert result["kinds"] == {"bare": 3, "latest": 1, "qualified": 0, "other": 0}, result["kinds"]
     assert sorted(result["wrong"]) == ["t/mid", "t/top"], result["wrong"]
     assert result["closure"] == {"t/mid", "t/top"}, result["closure"]
+    assert align.main(["check", "--root", str(sdk)]) == 1
     # Layers: top waits until mid, which it pins, has its final commit.
     assert sorted(result["ready"]) == ["t/mid"], result["ready"]
     expect_error(lambda: align.rewrite(str(sdk), ["top"]), "not ready")
@@ -107,6 +108,7 @@ with tempfile.TemporaryDirectory(prefix="ziran-align-") as directory:
     cohort(sdk, "top aligned")
     modules, result = plan_of(sdk)
     assert not result["wrong"], result["wrong"]
+    assert align.main(["check", "--root", str(sdk)]) == 0
 
     # An unsettled sibling blocks its whole downstream closure.
     (base / "note.txt").write_text("ahead")

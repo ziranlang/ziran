@@ -263,10 +263,15 @@ def run(root, names, apps, dry, ziran):
         if module["relation"] == "behind":
             align.git(module["path"], "merge", "-q", "--ff-only", module["gitlink"])
     modules = align.load(root)
-    away = [m["dir"] for m in modules.values() if m["relation"] != "same"]
-    if away:
-        raise align.AlignError("apps need every module at the SDK's commit; not there: "
-                               + ", ".join(sorted(away)))
     commits = {name: (module["gitlink"], module["path"]) for name, module in modules.items()}
+    reached = set()
+    for app in apps:
+        files = {file: open(os.path.join(app, file), "rb").read()
+                 for file in ("ziran.toml", MANIFEST)}
+        reached.update(needed(files, commits))
+    away = [modules[name]["dir"] for name in reached if modules[name]["relation"] != "same"]
+    if away:
+        raise align.AlignError("the apps need modules at the SDK's commit; not there: "
+                               + ", ".join(sorted(away)))
     for app in apps:
         raise_app(root, os.path.abspath(app), commits, ziran)

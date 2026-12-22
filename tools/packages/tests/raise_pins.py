@@ -180,10 +180,15 @@ with tempfile.TemporaryDirectory(prefix="ziran-raise-") as directory:
     (app / "app.ts").write_text("wrong")
     commit(app, "wrong")
     git(app, "push", "-q", "origin", "HEAD:master")
-    code, text = align(sdk, "raise", "top", "--app", str(app), "--ziran", str(ziran))
-    assert code == 1 and "apps need every module at the SDK's commit; not there: side" in text, text
     code, text = align(sdk, "raise", "side", "--app", str(app), "--ziran", str(ziran))
+    assert code == 1 and "the apps need modules at the SDK's commit; not there: top" in text, text
+    # A module that the app doesn't reach may be away from the SDK's commit.
+    (modules / "side/code.c").write_text("int three;\n")
+    commit(modules / "side", "three")
+    git(modules / "side", "push", "-q", "origin", "HEAD:master")
+    code, text = align(sdk, "raise", "top", "--app", str(app), "--ziran", str(ziran))
     assert code == 1 and "ziran check failed: app.ts:1:1" in text, text
+    assert align(sdk, "raise", "side")[0] == 0
     assert not git(app, "status", "--porcelain")
     assert (app / "ziran.local.toml").read_text() == "# mine\n"
 

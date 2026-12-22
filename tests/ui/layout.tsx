@@ -103,6 +103,14 @@ export default (
           style="width:80px;height:30px;padding:10px;border:2px solid #000"
         />
       </div>
+      <div id="margin-row" style="display:flex;width:300px">
+        <div id="margined" style="width:20px;height:20px;margin:8px 0" />
+      </div>
+      <div id="inset-frame" style="position:relative;width:200px;height:40px">
+        <div id="one-inset" style="position:absolute;right:10px;top:0">
+          <div style="width:30px;height:10px" />
+        </div>
+      </div>
       <div
         id="column"
         style="position:relative;display:flex;flex-direction:column;align-items:center;width:200px"

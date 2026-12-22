@@ -158,6 +158,14 @@ int main(int argc, char **argv) {
   assert(cover->x == frame->x && cover->y == frame->y);
   assert(cover->w == frame->w && cover->h == frame->h && cover->h == 100);
 
+  /* A row is as tall as its items' margin boxes. */
+  Node *margin_row = find("margin-row"), *margined = find("margined");
+  assert(margin_row->h == 36 && margined->y == margin_row->y + 8);
+
+  /* One horizontal inset leaves an automatic width at the content's width. */
+  Node *inset_frame = find("inset-frame"), *one_inset = find("one-inset");
+  assert(one_inset->w == 30 && one_inset->x == inset_frame->x + 200 - 10 - 30);
+
   /* Only stretching fills a column. Positioned siblings stack in tree order. */
   Node *column = find("column"), *pair = find("pair");
   assert(pair->w == 50 && pair->x == column->x + 75);

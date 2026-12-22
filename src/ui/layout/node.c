@@ -116,6 +116,23 @@ static void layout_deferred(Bundle *b, const DeferredPosition *d) {
     st->height_mode = STYLE_BORDER_PX;
     st->height = (short)(height > 0 ? height : 0);
   }
+  /* Only two insets stretch a box of automatic width. Any other one is as
+   * wide as its content, up to the space it has, and has no free space for
+   * automatic margins. */
+  int kind = layout_node_kind(b, n);
+  if ((left == INT_MIN || right == INT_MIN) && kind == ELEM_BLOCK &&
+      (!(st->flags & STYLE_WIDTH) || st->width_mode == STYLE_AUTO)) {
+    int margin_l = (st->flags & STYLE_MARGIN) ? st->margin[3] : dm;
+    int space = avail - margin_l - margin_r;
+    int width = layout_preferred_width(b, d->index, space, d->size, d->font, d->weight,
+                                       d->italic, 0) -
+                margin_l - margin_r;
+    st->flags |= STYLE_WIDTH;
+    st->width_mode = STYLE_BORDER_PX;
+    st->width = width < space ? width : space;
+    st->width = st->width > 0 ? st->width : 0;
+    st->margin_auto &= ~10;
+  }
   LayoutMark from = layout_scene_mark(b);
   layout_node_uncached(b, d->index, x, y, avail, d->color, d->size, d->font, d->weight,
                        d->italic);

@@ -49,7 +49,7 @@ const keywords = (name: string, x: Arg) => {
   return expr(
     `${name}=${a.py}`,
     `{$keywords:{${name}:${a.ts}}}`,
-    `{["$keywords"]=${entry(name, x).lua}}`,
+    `table.torecord({["$keywords"]=${entry(name, x).lua}})`,
     `zx_props("$keywords",zx_props("${name}",${a.c}))`
   );
 };
@@ -950,7 +950,7 @@ export const requestCases = [
               expr(
                 `data={"tag":["one",None,"two"]}, files=${files.py}`,
                 `{$keywords:{data:{tag:["one",null,"two"]},files:${files.ts}}}`,
-                `{["$keywords"]=table.torecord({data=table.torecord({tag=table.array("one",nil,"two")}),files=${files.lua}})}`,
+                `table.torecord({["$keywords"]=table.torecord({data=table.torecord({tag=table.array("one",nil,"two")}),files=${files.lua}})})`,
                 `zx_props("$keywords",zx_props("data",zx_props("tag",zx_list("one",zx_null(),"two")),"files",${files.c}))`
               )
             )

@@ -41,7 +41,7 @@ const objClass = expr("Bag", "Bag", "Bag", "Bag");
 const classDef = expr(
   "class Bag: pass",
   "const Bag: any = {};",
-  "local Bag = {}",
+  "local Bag = table.torecord({})",
   "Value Bag = zx_object();"
 );
 
@@ -102,7 +102,7 @@ export const itertoolsCases = [
     array(variable("first"), method(d, "__get__", box, objClass)),
     [
       classDef,
-      assign("box", expr("Bag()", "{} as any", "{}", "zx_object()")),
+      assign("box", expr("Bag()", "{} as any", "table.torecord({})", "zx_object()")),
       expr("box.value=11", "box.value=11;", "box.value=11", 'zx_set(box,"value",11);'),
       assign("descriptor", fn("cached_property", invoke(op("attrgetter"), "value"))),
       step(method(d, "__set_name__", objClass, "derived")),

@@ -71,7 +71,7 @@ function exitProbe(name: string, argument: Arg) {
       parser,
       expr(
         `try:\n        ${call.py}\n    except SystemExit as failure:\n        status = failure.code`,
-        `let status = -1; try { ${call.ts}; } catch (failure) { status = failure.code; }`,
+        `let status = -1; try { ${call.ts}; } catch (failure: any) { status = failure.code; }`,
         `local ok, failure = pcall(p.${name}, ${value(argument).lua})`,
         `Value result=zxv_protect(zx_call(fn(partial), zx_get(p,"${name}"), ${value(argument).c}));`
       )

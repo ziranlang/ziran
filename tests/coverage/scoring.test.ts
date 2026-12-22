@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { backendCounts, executionCounts, featureStatus } from "./scoring.ts";
+import {
+  backendCounts,
+  compareExpected,
+  executionCounts,
+  featureStatus,
+  silentBackends
+} from "./scoring.ts";
 
 test("only observed backend passes receive passing credit", () => {
   const results = ["pass", "fail", "unresolved", "skip", "unknown", ""].map(
@@ -61,4 +67,57 @@ test("only direct execution earns runtime API credit", () => {
     featureStatus("javascript", id, [execution, { status: "fail" }]),
     "fail"
   );
+});
+
+test("a program that never passed is named with its first error", () => {
+  const failed = {
+    status: "fail",
+    backends: { "py-zx": "pass", "ts-zx": "fail" },
+    detail: "ts-zx: probe.ts:5:1: TS18046: unknown\nsecond line"
+  };
+  const passed = { status: "pass", backends: { "py-zx": "pass", "ts-zx": "pass" } };
+  assert.deepEqual(silentBackends([failed, failed]), [
+    "NO RESULT from ts-zx: all 2 cases fail. First error: probe.ts:5:1: TS18046: unknown"
+  ]);
+  assert.deepEqual(silentBackends([failed, passed]), []);
+  assert.deepEqual(silentBackends([]), []);
+});
+
+test("an unsupported case is a result, a suite without any result is not", () => {
+  const rejected = { status: "fail", backends: { compile: "fail" }, detail: "no" };
+  assert.deepEqual(
+    silentBackends([rejected, { status: "pass", backends: { zx: "pass" } }]),
+    []
+  );
+  assert.deepEqual(silentBackends([rejected]), [
+    "NO RESULT from any program: all 1 cases fail. First error: no"
+  ]);
+});
+
+test("only new failures and missing passes count against a run", () => {
+  const row = (id: string, zx: string, native = "pass") => ({
+    id,
+    status: zx === "pass" && native === "pass" ? "pass" : "fail",
+    backends: { zx, native }
+  });
+  const expected = { passes: 2, backends: { zx: 2, native: 3 }, known: ["c zx"] };
+  const same = [row("a", "pass"), row("b", "pass"), row("c", "fail")];
+  const none = { worse: [], better: [], fewer: [] };
+  assert.deepEqual(compareExpected(same, expected, true), none);
+  assert.deepEqual(compareExpected([...same, row("d", "pass")], expected, true), none);
+  assert.deepEqual(compareExpected([row("c", "fail", "fail")], expected, false), {
+    ...none,
+    worse: ["c native"]
+  });
+  assert.deepEqual(compareExpected([row("c", "pass")], expected, false), {
+    ...none,
+    better: ["c zx"]
+  });
+  assert.deepEqual(compareExpected([row("a", "pass")], expected, false), none);
+  assert.deepEqual(compareExpected(same.slice(1), expected, true).fewer, [
+    "1 passes, expected 2",
+    "zx: 1 passes, expected 2",
+    "native: 2 passes, expected 3"
+  ]);
+  assert.deepEqual(compareExpected(same, undefined, true).worse, ["c zx"]);
 });

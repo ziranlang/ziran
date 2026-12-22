@@ -72,7 +72,7 @@ function mapping(type: string) {
           expr("caught", "caught", "err.kind", 'zx_get(zx_get(check,1),"kind")'),
           expr(
             `try:\n        ${made.py}\n    except NotImplementedError:\n        caught = NotImplementedError.__name__`,
-            `let caught = ""; try { ${made.ts}; } catch (err) { caught = err.kind; }`,
+            `let caught = ""; try { ${made.ts}; } catch (err: any) { caught = err.kind; }`,
             `local ok,err=pcall(bucket.fromkeys,table.array("a","b","a"),8)`,
             `Value check=zxv_protect(zx_call(fn(partial),zx_get(bucket,"fromkeys"),zx_list("a","b","a"),8));`
           )

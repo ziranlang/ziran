@@ -12,7 +12,4 @@ assert(#b.subarray(b, 1) == 2)
 local ok, message = pcall(function() return b.subarray(1) end)
 assert(not ok and message:find("numeric%-views.lua:%d+: call subarray with a colon, as in value:subarray"), message)
 assert(b.byteLength == 3 and tail.byteOffset == 1)
--- A dot passes no receiver, as for the methods of lists.
-local called, reason = pcall(function() return b.subarray(1) end)
-assert(not called and reason.message == "missing method receiver")
 print("PASS Lua byte view indexing, mutation, subviews and bounds")

@@ -169,7 +169,7 @@ export function typedArrayLength(value: unknown): number | undefined {
 
 function outOfBounds(view: unknown): boolean {
   try {
-    Reflect.apply(keys, view, []);
+    validate(view);
     return false;
   } catch {
     return true;
@@ -239,6 +239,15 @@ function relative(index: number, length: number) {
 // Index conversion, element conversion, and the validity check are distinct
 // observable steps on a resizable buffer. The copy retains its original size.
 const typedMethods = {
+  values(this: any) {
+    return typedIterator(typed.values, this);
+  },
+  entries(this: any) {
+    return typedIterator(typed.entries, this);
+  },
+  keys(this: any) {
+    return typedIterator(typed.keys, this);
+  },
   with(this: any, index: number, value: unknown) {
     const length = validate(this);
     const at = relative(index, length);
@@ -305,24 +314,9 @@ const viewMethods = new Map<Function, Function>([
   [withValue, typedMethods.with],
   [fill, typedMethods.fill],
   [includes, typedMethods.includes],
-  [
-    values,
-    function values() {
-      return typedIterator(typed.values, this);
-    }
-  ],
-  [
-    entries,
-    function entries() {
-      return typedIterator(typed.entries, this);
-    }
-  ],
-  [
-    keys,
-    function keys() {
-      return typedIterator(typed.keys, this);
-    }
-  ]
+  [values, typedMethods.values],
+  [entries, typedMethods.entries],
+  [keys, typedMethods.keys]
 ]);
 
 function makeView(ctor: Function, length: number) {

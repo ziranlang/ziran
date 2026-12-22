@@ -66,7 +66,11 @@ export async function openImage(
       } else if (name === "audio") {
         wasm.syncResources(audioResources);
       }
-      return services.get(name)?.call?.(request);
+      const reply = services.get(name)?.call?.(request);
+      if (cExecutor) {
+        wasm.publishResources(resources);
+      }
+      return reply;
     },
     callValueService: (name, request) =>
       services.get(name)?.callValue?.(request, runtime),

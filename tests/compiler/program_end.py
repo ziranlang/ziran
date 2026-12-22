@@ -28,6 +28,10 @@ CASES = {
     # waiting.txt too: locks, events, queues, timeouts and task groups.
     'waiting.py': (' '.join((PROGRAMS / 'waiting.txt').read_text().split()), 0),
     'finished.py': ('[1, 2]', 0),
+    # Nothing is left that could continue the main program, or only a forgotten one.
+    'stuck.ts': ('start', 1),
+    'stuck.py': ('start', 1),
+    'forgotten.ts': ('start end', 0),
 }
 
 

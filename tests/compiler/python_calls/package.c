@@ -21,7 +21,15 @@ static void zx_module_init(void) {
   Value v_many = zx_import("./api.ts", "many");
   zxv_export("many", v_many);
   Value v_later = zx_import("./api.ts", "later");
+  Value v_slow = zx_import("./api.ts", "slow");
+  Value v_bad = zx_import("./api.ts", "bad");
+  Value v_slowBad = zx_import("./api.ts", "slowBad");
+  Value v_never = zx_import("./api.ts", "never");
   zxv_export("later", v_later);
+  zxv_export("slow", v_slow);
+  zxv_export("bad", v_bad);
+  zxv_export("slowBad", v_slowBad);
+  zxv_export("never", v_never);
   Value v_last = zx_import("./api.ts", "last");
   zxv_export("last", v_last);
   Value v_nested = zx_import("./api.ts", "nested");

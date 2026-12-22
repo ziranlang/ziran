@@ -10,7 +10,12 @@ export interface SceneModule extends SemanticsModule {
     height: number,
     density: number
   ): number;
-  _zx_web_ui_frame(time: number, unchanged: number, out: number): number;
+  _zx_web_ui_frame(
+    time: number,
+    unchanged: number,
+    hidden: number,
+    out: number
+  ): number;
   _zx_web_ui_pointer(
     kind: number,
     x: number,
@@ -26,6 +31,7 @@ export interface SceneModule extends SemanticsModule {
     modifiers: number
   ): number;
   _zx_web_ui_key(key: number, text: number, modifiers: number): number;
+  _zx_web_ui_offer_key(key: number, text: number, modifiers: number): number;
   _zx_web_ui_activate_key(
     source: number,
     key: number,
@@ -33,8 +39,17 @@ export interface SceneModule extends SemanticsModule {
     modifiers: number
   ): number;
   _zx_web_ui_scroll(dx: number, dy: number): number;
+  _zx_web_ui_wheel(
+    x: number,
+    y: number,
+    dx: number,
+    dy: number,
+    modifiers: number
+  ): number;
   _zx_web_ui_resize(width: number, height: number, density: number): number;
   _zx_web_ui_paste(text: number): number;
+  _zx_web_ui_hide(): void;
+  _zx_web_ui_media(name: number, value: number): number;
   _zx_web_ui_update(): number;
   _zx_web_ui_close(): number;
   _zx_web_ui_error(): number;
@@ -42,6 +57,7 @@ export interface SceneModule extends SemanticsModule {
   zxUiPaste?: (text: string) => void;
   zxUiFailure?: (error: unknown) => void;
   zxUiWake?: () => void;
+  zxUiDropped?: () => string | undefined;
   zxUiFrameEnd?: () => void;
 }
 
@@ -56,7 +72,9 @@ export interface SceneView {
   dispose(): void;
 }
 
-const SERVICE_INTERVAL_MS = 100;
+/* A hidden page gets no display frames, so a timer runs its services and the
+ * elements marked data-background-frames. Browsers may slow this timer down. */
+const HIDDEN_INTERVAL_MS = 100;
 
 const named: Record<string, number> = {
   Backspace: 0xff08,
@@ -76,7 +94,10 @@ const named: Record<string, number> = {
   Shift: 0xffe1,
   Control: 0xffe3,
   Alt: 0xffe9,
-  Meta: 0xffeb
+  Meta: 0xffeb,
+  CapsLock: 0xffe5,
+  AltGraph: 0xfe03,
+  Dead: 0xfe50
 };
 
 const browserKeys = new Set(["r", "R", "l", "L", "t", "T", "w", "W", "n", "N"]);
@@ -103,6 +124,32 @@ function modifiers(event: KeyboardEvent | PointerEvent | MouseEvent) {
 
 const pointerTypes: Record<string, number> = { mouse: 0, touch: 1, pen: 2 };
 
+// The browser knows these; CSS media queries are matched in C. A browser can
+// report several values at once, so the most specific one comes first.
+const mediaFeatures: Record<string, string[]> = {
+  "any-hover": ["hover", "none"],
+  hover: ["hover", "none"],
+  "any-pointer": ["fine", "coarse", "none"],
+  pointer: ["fine", "coarse", "none"],
+  "color-gamut": ["rec2020", "p3", "srgb"],
+  "display-mode": [
+    "picture-in-picture",
+    "window-controls-overlay",
+    "fullscreen",
+    "standalone",
+    "minimal-ui",
+    "browser"
+  ],
+  "dynamic-range": ["high", "standard"],
+  "forced-colors": ["active", "none"],
+  "inverted-colors": ["inverted", "none"],
+  "prefers-color-scheme": ["dark", "light"],
+  "prefers-contrast": ["more", "less", "custom", "no-preference"],
+  "prefers-reduced-data": ["reduce", "no-preference"],
+  "prefers-reduced-motion": ["reduce", "no-preference"],
+  "prefers-reduced-transparency": ["reduce", "no-preference"]
+};
+
 function sceneCanvas() {
   const canvas = document.createElement("canvas");
   canvas.style.cssText =
@@ -125,6 +172,7 @@ export function sceneSize(container: HTMLElement) {
 export function mountScene(
   wasm: SceneModule,
   container: HTMLElement,
+  drops: { add(files: FileList): void; poll(limit?: number): string[] },
   failure: (error: unknown) => void
 ): SceneView {
   const decoder = new TextDecoder();
@@ -137,6 +185,7 @@ export function mountScene(
   let timer = 0;
   let unchanged = 0;
   let serving = false;
+  let background = false;
   let lastTick = 0;
   let invalidated = false;
   /* A guest call that waits for the browser suspends the whole frame: the
@@ -145,7 +194,7 @@ export function mountScene(
   let woken = false;
   let ticking = false;
   const lifetime = new AbortController();
-  const out = wasm._zx_web_alloc(8);
+  const out = wasm._zx_web_alloc(12);
   if (!out) {
     throw Error("cannot allocate the ZX UI frame buffer");
   }
@@ -184,13 +233,13 @@ export function mountScene(
     if (closed || delay < 0 || frame || timer || suspended) {
       return;
     }
-    if (document.hidden && serving) {
+    if (document.hidden && (serving || background)) {
       timer = window.setTimeout(
         () => {
           timer = 0;
           tick(performance.now());
         },
-        Math.max(delay, SERVICE_INTERVAL_MS)
+        Math.max(delay, HIDDEN_INTERVAL_MS)
       );
     } else if (delay === 0) {
       frame = requestAnimationFrame(tick);
@@ -210,6 +259,18 @@ export function mountScene(
     woken = suspended;
     schedule(0);
   };
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      if (document.hidden && !serving) {
+        wasm._zx_web_ui_hide();
+      }
+      wake();
+    },
+    { signal: lifetime.signal }
+  );
   function tick(time: number) {
     frame = 0;
     if (closed) {
@@ -218,7 +279,7 @@ export function mountScene(
     lastTick = time;
     try {
       suspended = ticking = true;
-      wasm._zx_web_ui_frame(time, unchanged, out);
+      wasm._zx_web_ui_frame(time, unchanged, Number(document.hidden && !serving), out);
       if (ticking) {
         ticking = false;
       } else {
@@ -231,7 +292,8 @@ export function mountScene(
   function finish() {
     suspended = false;
     check(0);
-    const [changed, delay] = new Int32Array(wasm.HEAPU8.buffer, out, 2);
+    const [changed, delay, marked] = new Int32Array(wasm.HEAPU8.buffer, out, 3);
+    background = marked === 1;
     if (changed) {
       semantics.update();
     }
@@ -290,6 +352,40 @@ export function mountScene(
     });
   };
   wasm.zxUiWake = () => input(() => check(wasm._zx_web_ui_update()));
+  wasm.zxUiDropped = () => drops.poll(1)[0];
+  const media = (name: string, value: string) =>
+    withString(name, (key) =>
+      withString(value, (setting) => wasm._zx_web_ui_media(key, setting))
+    );
+  const mediaQueries = Object.entries(mediaFeatures).map(([name, values]) => ({
+    name,
+    values: values.map((value) => ({ value, query: matchMedia(`(${name}: ${value})`) }))
+  }));
+  const applyMedia = () => {
+    for (const { name, values } of mediaQueries) {
+      const match = values.find(({ query }) => query.matches);
+      if (match) {
+        media(name, match.value);
+      }
+    }
+    media("resolution", `${devicePixelRatio}dppx`);
+    media("-webkit-device-pixel-ratio", String(devicePixelRatio));
+  };
+  const onMedia = () =>
+    input(() => {
+      applyMedia();
+      check(wasm._zx_web_ui_update());
+    });
+  for (const { query } of mediaQueries.flatMap(({ values }) => values)) {
+    query.addEventListener("change", onMedia, { signal: lifetime.signal });
+  }
+  const answer = () => {
+    const result = wasm._zx_web_ui_reply();
+    if (result < 0) {
+      throw Error(text(wasm._zx_web_ui_error()));
+    }
+    return result;
+  };
   const typedKey = (event: KeyboardEvent, typed: string) => {
     const key = keysym(event);
     if (!key) {
@@ -313,9 +409,21 @@ export function mountScene(
     const printable = [...event.key].length === 1 && !event.ctrlKey && !event.metaKey;
     if (semantics.field(event.target)) {
       const paste = (event.ctrlKey || event.metaKey) && /^[vV]$/.test(event.key);
-      if (!event.isComposing && !semantics.composing() && !printable && !paste) {
-        typedKey(event, "");
+      if (event.isComposing || semantics.composing()) {
+        return;
       }
+      if (!printable && !paste) {
+        typedKey(event, "");
+        return;
+      }
+      input(() => {
+        withString(printable ? event.key : "", (pointer) =>
+          wasm._zx_web_ui_offer_key(keysym(event), pointer, modifiers(event))
+        );
+        if (answer() === 1) {
+          event.preventDefault();
+        }
+      });
       return;
     }
     const at = event.target === canvas ? -1 : semantics.source(event.target);
@@ -351,11 +459,7 @@ export function mountScene(
     event: MouseEvent
   ) => {
     wasm._zx_web_ui_pointer(kind, x, y, type, modifiers(event));
-    const result = wasm._zx_web_ui_reply();
-    if (result < 0) {
-      throw Error(text(wasm._zx_web_ui_error()));
-    }
-    return result;
+    return answer();
   };
   const SLOP = 8;
   let press:
@@ -484,6 +588,10 @@ export function mountScene(
           input(() => pointerCall(7, x, y, 0, event));
           return;
         }
+        if (event.button === 2 && !press) {
+          input(() => pointerCall(9, x, y, 0, event));
+          return;
+        }
         if (multiple && touches.has(event.pointerId)) {
           touches.set(event.pointerId, [x, y]);
           const last = touches.size === 1;
@@ -553,17 +661,46 @@ export function mountScene(
       surface,
       "wheel",
       (event: WheelEvent) => {
-        event.preventDefault();
+        const [x, y] = point(event);
         const unit =
           event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? canvas.clientHeight : 1;
-        input(() =>
-          check(
-            wasm._zx_web_ui_scroll(
-              Math.round(event.deltaX * unit),
-              Math.round(event.deltaY * unit)
-            )
-          )
-        );
+        let taken = false;
+        input(() => {
+          wasm._zx_web_ui_wheel(
+            x,
+            y,
+            Math.round(event.deltaX * unit),
+            Math.round(event.deltaY * unit),
+            modifiers(event)
+          );
+          taken = answer() === 1;
+        });
+        // Leave Control and the wheel to the browser's zoom, like the C side.
+        if (taken || !event.ctrlKey) {
+          event.preventDefault();
+        }
+      }
+    ],
+    [
+      surface,
+      "dragover",
+      (event: DragEvent) => {
+        if (event.dataTransfer?.types.includes("Files")) {
+          event.preventDefault();
+        }
+      }
+    ],
+    [
+      surface,
+      "drop",
+      (event: DragEvent) => {
+        const files = event.dataTransfer?.files;
+        if (event.defaultPrevented || !files?.length) {
+          return;
+        }
+        event.preventDefault();
+        drops.add(files);
+        input(() => check(wasm._zx_web_ui_update()));
       }
     ],
     [
@@ -599,6 +736,7 @@ export function mountScene(
   };
   function onDensity() {
     watchDensity();
+    applyMedia();
     resize();
   }
   function dispose() {
@@ -617,6 +755,7 @@ export function mountScene(
     delete wasm.zxUiPaste;
     delete wasm.zxUiFailure;
     delete wasm.zxUiWake;
+    delete wasm.zxUiDropped;
     delete wasm.zxUiFrameEnd;
     try {
       semantics.dispose();
@@ -627,6 +766,7 @@ export function mountScene(
     }
   }
   const [width, height, density] = size();
+  applyMedia();
   check(
     withString(`#${canvas.id}`, (pointer) =>
       wasm._zx_web_ui_open(pointer, width, height, density)
@@ -668,7 +808,7 @@ export function mountScene(
         document.hidden &&
         serving &&
         !suspended &&
-        time - lastTick >= SERVICE_INTERVAL_MS
+        time - lastTick >= HIDDEN_INTERVAL_MS
       ) {
         cancelAnimationFrame(frame);
         clearTimeout(timer);

@@ -5,6 +5,20 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+PROMISES = """1 failed bad 2 failed late 3
+1 2
+caught bad 3
+caught late 3
+[4, 5]
+6 late 7
+8 True 9
+timeout
+stopped 
+timeout
+stopped why
+cancelled True
+end
+"""
 ROOT = Path(__file__).resolve().parents[2]
 PROGRAMS = ROOT / 'tests/compiler/python_calls'
 
@@ -22,6 +36,10 @@ def main():
             assert run(compiler, 'run', source).startswith('PASS'), name
             run(compiler, 'build', source, '--target', 'native', '-o', program)
             assert run(program).startswith('PASS'), name + ' native'
+        source, program = PROGRAMS / 'promises.py', Path(temp) / 'promises'
+        run(compiler, 'build', source, '--target', 'native', '-o', program)
+        for output in (run(compiler, 'run', source), run(program)):
+            assert output == PROMISES, output
     expected = run(compiler, 'run', PROGRAMS / 'forms.ts')
     assert len(expected.splitlines()) == 10
     for suffix in ('py', 'js', 'lua'):

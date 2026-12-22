@@ -84,7 +84,8 @@ static void drain(ZxRuntime *r) {
     if (timer == 0) {
       continue;
     }
-    if (!pending && timer < 0) {
+    if (timer < 0 && (!pending || zx_async_stuck(r))) {
+      zx_async_check_root(r);
       return;
     }
     /* Sleep until something is due. Only host work has to be asked again. */

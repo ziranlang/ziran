@@ -5,6 +5,8 @@ Short notes only. Older entries are in the git history.
 ## [Unreleased]
 
 - `Boolean`, `Symbol` and `BigInt` prototype methods come from `ziran/javascript` instead of the runner.
+- A program whose main body waits for something that can no longer happen ends with an error instead of waiting forever.
+- Python: `asyncio.run`, `gather`, `create_task` and `wait_for` take promises of other languages, and can cancel them.
 - Python dictionaries hash and compare keys in `ziran/python`; the engine only hashes text and counts writes to a table. Rebuild older images.
 - Pictures with large empty borders draw only their visible part, which saves phones most of the work.
 - `Date` and `Temporal` are C modules, linked only when used, and give the same results in the runner, native programs and browsers. `toString()` of a date is about 90 times faster; creating and changing dates is slower for now.
@@ -28,6 +30,7 @@ Short notes only. Older entries are in the git history.
 - Lua programs load their own files by name again, and library calls and loops are several times faster.
 - Insets of an element in an open dialog count from the dialog, not from the page.
 - JSON in the browser is many times faster, and long texts no longer block a page.
+- Browser views decode every picture and 3D texture format once, handle right-click, both wheel directions and Escape, and keep chosen frame handlers running in hidden tabs.
 - `bounds()` and the pointer find a sticky element where it's drawn when the whole window scrolls.
 - Promises, `Array.fromAsync` and disposable stacks are C modules of `ziran/javascript`, linked only into programs that use them.
 - Fixed rare crashes when memory was cleaned up during `finally`, scroll handlers, HTML streams or entering fullscreen.

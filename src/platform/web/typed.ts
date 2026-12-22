@@ -205,6 +205,8 @@ export function typedConvert(mode: number, from: number, to: number, x: Typed): 
       }
       scratch.setFloat64(0, x as number);
       return scratch.getBigUint64(0);
+    case 10:
+      return (x as number) >>> 0;
     default:
       throw Error("invalid conversion");
   }

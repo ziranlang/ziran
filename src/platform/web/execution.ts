@@ -1,3 +1,4 @@
+import { VALUE_BUILTIN } from "../../zx/opcodes.ts";
 import { ASYNC_RESULT, OP, type ZxBindings, type ZxProgram } from "../../zx/format.ts";
 
 export class CompatibilityModuleUnavailable extends Error {
@@ -51,12 +52,24 @@ export function webBindings(program?: ZxProgram): WebBindings {
   return bindings;
 }
 
+// Value fibers, which Lua coroutines run on, need the C engine and its stack
+// switching.
+function usesFibers(bindings: WebBindings) {
+  return Object.entries(VALUE_BUILTIN).some(
+    ([name, id]) => name.startsWith("FIBER_") && bindings.builtins.has(id)
+  );
+}
+
 export function useCExecutor(
   program: ZxProgram,
   bindings: WebBindings,
   linked = false
 ) {
-  return linked || [...bindings.natives].some((name) => liveBindings.has(name));
+  return (
+    linked ||
+    [...bindings.natives].some((name) => liveBindings.has(name)) ||
+    usesFibers(bindings)
+  );
 }
 
 export function usesAsync(program: ZxProgram, bindings: WebBindings) {
@@ -64,6 +77,7 @@ export function usesAsync(program: ZxProgram, bindings: WebBindings) {
     bindings.operations.has(OP.AWAIT) ||
     program.functions.some((fn) => fn.result === ASYNC_RESULT) ||
     [...bindings.builtins].some((id) => asyncBuiltins.has(id)) ||
+    usesFibers(bindings) ||
     (bindings.builtins.has(documentBuiltin) &&
       timers.some((name) => program.strings.includes(name)))
   );

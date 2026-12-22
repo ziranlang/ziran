@@ -341,21 +341,6 @@
     },
     {
       "rule": "language-spelling",
-      "path": "src/zx/string_api.h",
-      "statements": {
-        "8ddfe20c6f1efcb7f5fba89f5bcd2738a7b45958db163822888867981a9a664a": 1,
-        "d74798db6408738b89c34fc67f540bdd8fd4216252db7ac8658b7de1cf300122": 1
-      }
-    },
-    {
-      "rule": "language-spelling",
-      "path": "src/zx/string_methods.h",
-      "statements": {
-        "557544768f1e05d35308f23d25221ee0809d9bd624686540ad09ddec8e3c4de8": 1
-      }
-    },
-    {
-      "rule": "language-spelling",
       "path": "src/zx/typed_array.h",
       "statements": {
         "651244d69338a18d986059adc962537673f5183932465ea019754d0763aeaada": 1,

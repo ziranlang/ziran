@@ -602,32 +602,28 @@
     "source": "javascript/json.c",
     "package": "ziran/javascript",
     "entry": "json",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "javascript/date",
     "source": "javascript/date.c",
     "package": "ziran/javascript",
     "entry": "date",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "javascript/reflect",
     "source": "javascript/reflect.c",
     "package": "ziran/javascript",
     "entry": "reflect",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "javascript/proxy",
     "source": "javascript/proxy.c",
     "package": "ziran/javascript",
     "entry": "proxy",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "json/json",
@@ -704,80 +700,70 @@
     "source": "lua/base.c",
     "package": "ziran/lua",
     "entry": "base",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "lua/bit",
     "source": "lua/bit.c",
     "package": "ziran/lua",
     "entry": "bit",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "lua/io",
     "source": "lua/io.c",
     "package": "ziran/lua",
     "entry": "io",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "lua/os",
     "source": "lua/os.c",
     "package": "ziran/lua",
     "entry": "os",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "lua/string",
     "source": "lua/string.c",
     "package": "ziran/lua",
     "entry": "string",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "lua/state",
     "source": "lua/state.c",
     "package": "ziran/lua",
     "entry": "state",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "lua/table",
     "source": "lua/table.c",
     "package": "ziran/lua",
     "entry": "table",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "lua/package",
     "source": "lua/package.c",
     "package": "ziran/lua",
     "entry": "package",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "lua/debug",
     "source": "lua/debug.c",
     "package": "ziran/lua",
     "entry": "debug",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "lua/coroutine",
     "source": "lua/coroutine.c",
     "package": "ziran/lua",
     "entry": "coroutine",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "math/math",
@@ -903,8 +889,7 @@
     "source": "mesh/password.ts",
     "package": "ziran/mesh",
     "entry": "password",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "mesh/records",
@@ -1221,8 +1206,7 @@
     "source": "print/booklet.ts",
     "package": "ziran/print",
     "entry": "booklet",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "print/print",
@@ -1373,6 +1357,48 @@
     "example": true
   },
   {
+    "module": "react/server",
+    "source": "react/server.c",
+    "package": "ziran/react",
+    "entry": "server",
+    "example": true
+  },
+  {
+    "module": "react/static",
+    "source": "react/static.c",
+    "package": "ziran/react",
+    "entry": "static",
+    "example": true
+  },
+  {
+    "module": "react/test-utils",
+    "source": "react/test-utils.c",
+    "package": "ziran/react",
+    "entry": "test-utils",
+    "example": true
+  },
+  {
+    "module": "react/jsx-runtime",
+    "source": "react/jsx-runtime.c",
+    "package": "ziran/react",
+    "entry": "jsx-runtime",
+    "example": true
+  },
+  {
+    "module": "react/jsx-dev-runtime",
+    "source": "react/jsx-dev-runtime.c",
+    "package": "ziran/react",
+    "entry": "jsx-dev-runtime",
+    "example": true
+  },
+  {
+    "module": "react/compiler-runtime",
+    "source": "react/compiler-runtime.c",
+    "package": "ziran/react",
+    "entry": "compiler-runtime",
+    "example": true
+  },
+  {
     "module": "react/native",
     "source": "react/native.c",
     "package": "ziran/react",
@@ -1391,6 +1417,13 @@
     "source": "react/netinfo.c",
     "package": "ziran/react",
     "entry": "netinfo",
+    "example": true
+  },
+  {
+    "module": "react/sound",
+    "source": "react/sound.c",
+    "package": "ziran/react",
+    "entry": "sound",
     "example": true
   },
   {

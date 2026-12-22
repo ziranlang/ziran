@@ -1,7 +1,8 @@
 """Real realm compatibility adapters consumed through all six frontends."""
 
 FIXTURES = {name: ['examples/module-libraries/javascript-realm.ts']
-            for name in ('javascript/math', 'javascript/object')}
+            for name in ('javascript/math', 'javascript/object', 'javascript/json',
+                         'javascript/reflect', 'javascript/proxy')}
 
 FIXTURES['javascript/console'] = ['examples/module-libraries/javascript-console.ts']
 
@@ -29,5 +30,37 @@ CASES = {
         ('realm.hasOwn(record, "toString")', False),
         ('realm.sameValue(record, record)', True),
         ('realm.sameValue(0, -0.0)', False),
+    ],
+    'javascript/json': [
+        ('m.getJSON() == fixture("javascript-realm.ts", "jsonNamespace")', True),
+        ('parsed = m.parseSafe(\'{"answer":43}\')', None),
+        ('parsed.ok', True),
+        ('parsed.value.answer', 43),
+        ('rejected = m.parseSafe("{")', None),
+        ('rejected.ok', False),
+        ('rejected.error', 'key at 1'),
+        ('m.stringifyValue({"answer": 43})', '{"answer":43}'),
+    ],
+    'javascript/date': [
+        ('m.parseISODateUTC("2026-12-22T01:02:03.004Z")', 1797901323004.0),
+        ('m.formatISODate(0)', '1970-01-01T00:00:00.000Z'),
+        ('m.makeUTCDate(1970, 0, 2, 0, 0, 0, 0)', 86400000),
+        ('m.clipDateTime(12.75)', 12),
+    ],
+    'javascript/reflect': [
+        ('reflect = fixture("javascript-realm.ts", "reflectNamespace")', None),
+        ('m.getReflect() == reflect', True),
+        ('record = {"answer": 43}', None),
+        ('reflect.has(record, "answer")', True),
+        ('reflect.get(record, "answer")', 43),
+        ('reflect.deleteProperty(record, "answer")', True),
+        ('reflect.has(record, "answer")', False),
+    ],
+    'javascript/proxy': [
+        ('constructor = fixture("javascript-realm.ts", "proxyConstructor")', None),
+        ('m.getProxy() == constructor', True),
+        ('pair = constructor.revocable({"answer": 43}, {})', None),
+        ('pair.proxy.answer', 43),
+        ('pair.revoke()', None),
     ],
 }

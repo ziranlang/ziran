@@ -94,3 +94,11 @@ export class Counter {
   }
 }
 export const counter = (start: number): Counter => new Counter(start);
+export const slow = (x: any): Promise<any> =>
+  new Promise((resolve) => setTimeout(() => resolve(x), 20));
+export const bad = async (x: any): Promise<any> => {
+  throw new Error("bad " + x);
+};
+export const slowBad = (x: any): Promise<any> =>
+  new Promise((_, reject) => setTimeout(() => reject(new Error("late " + x)), 20));
+export const never = (): Promise<any> => new Promise(() => {});

@@ -135,18 +135,9 @@
     },
     {
       "rule": "conversion-policy",
-      "path": "src/zx/array_methods.h",
-      "statements": {
-        "60c09616271d6ce7c78e376d35c353882b939e574dd6ffee28797f3b58d5668f": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
       "path": "src/zx/function_members.h",
       "statements": {
-        "0a96b1760090d092a7a3cd9c98ee28d549af35553bf7897c8eb4697a4eb2a739": 1,
-        "ad6d7aa87df1a8785e926da16dafcb3dbf749db79c83466194cea6e5d2e2d0b6": 1,
-        "b36e863fb04bc97c20532fe0f3fab2c8dc37736dcc1729fd3f28daf03a944f88": 1
+        "0a96b1760090d092a7a3cd9c98ee28d549af35553bf7897c8eb4697a4eb2a739": 1
       }
     },
     {
@@ -183,15 +174,7 @@
       "path": "src/zx/reflection.h",
       "statements": {
         "108ada4215c34887ac6eed592bd08ac05c83f873f39c80de8b1b9c6919633331": 1,
-        "70df087139e33ad8cbccf33aa34569100b03cc5cd22e90900e3a095b998514f6": 1,
         "ff38093d6505810e558911ed526984111f3a3e34516ec4629947f780296ff6eb": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
-      "path": "src/zx/regexp.h",
-      "statements": {
-        "aa0ba086d77ed56331d3dbb1b1e964c51575138a8fcefa6c1acf8d81c39a9412": 1
       }
     },
     {
@@ -200,13 +183,6 @@
       "statements": {
         "0b83db49422647dc80e0726321186b77090aa6a46380699c78837e7aef3f176a": 1,
         "dc6488e64798ef838a8050322ba4b289f37b1e772c1dbdab2f36f024304280d1": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
-      "path": "src/zx/typed_array.h",
-      "statements": {
-        "11e6b930cc34010aa67ebf1288ea3880fd00cd089e10406d332b20389c79857f": 1
       }
     },
     {
@@ -252,13 +228,6 @@
       "path": "src/platform/web/runtime.ts",
       "statements": {
         "cf5fade9fd91fddf740f52a9e03c044794795a1837448f684cd019705298aabc": 1
-      }
-    },
-    {
-      "rule": "language-spelling",
-      "path": "src/platform/web/mapping.ts",
-      "statements": {
-        "b2e3cbffd2cfaaa2e1b31861a7a8a95bdc2c80e129d472df69e0a63c071b851d": 1
       }
     },
     {
@@ -341,13 +310,6 @@
         "67d9b56d68b326eca8f410884140fa55c2c336aa7ff99188487a6ab19c3a0ced": 1,
         "b4f67b89f21cea58abb15f373017d7f9dfc5e6f0d87acec047441d3fe2cb6249": 1,
         "fd4ae93382f444ad935d2aa6df5c8407686b121d7cfba308aaa779ad8862c20b": 1
-      }
-    },
-    {
-      "rule": "language-spelling",
-      "path": "src/zx/mapping.h",
-      "statements": {
-        "c6874039a8e869eb6c610de71fcc87a2b03141fd13cc8aa7d9f0410f6b5912a5": 1
       }
     },
     {
@@ -534,14 +496,6 @@
     },
     {
       "rule": "object-policy",
-      "path": "src/zx/mapping.h",
-      "statements": {
-        "030d005b88ce8c835033f8e0bcd7e0ba1d74094c55942615a7e584d6319d228c": 1,
-        "4f9122602cc1a3afda97b9dee62848a45e26ac0bf4c929ea5b9a5d014c8112e7": 1
-      }
-    },
-    {
-      "rule": "object-policy",
       "path": "src/zx/properties.h",
       "statements": {
         "2b277e9179eeb1e47d68897debd6839b7518894de61ccb6fe82c4bd3938e6009": 1,
@@ -593,7 +547,8 @@
       "path": "src/zx/runtime.h",
       "statements": {
         "0b3c63e4a188ddc41e2499790f8b4c09163e3933d332208b98d743ca755e68e4": 1,
-        "a324a2144155af6b80da097f25c2a64635af25decaaeaad8b5c860da89f623c5": 1
+        "9feb384faf42a67f6908663646abccc2ce47154f5201bcda0643e6843d9cdbf9": 1,
+        "a24cc235b3605df70b41f40ce21bdd214d324f63937a22513a6e451f0d4b2573": 1
       }
     },
     {
@@ -681,20 +636,6 @@
         "c4cc524aa5563f07a1f0a76d3844c810ddba11db9ef787c3f40c19b0b4c62beb": 1,
         "dbd7d056eea00301d518fd7389ca8797a648d6c32fabc89a18fa94652950ce88": 1,
         "f8e78b866c1f9b4ec1451d7d803e17e3770649b48170daa9c486129fde4d0c8a": 2
-      }
-    },
-    {
-      "rule": "prototype-policy",
-      "path": "src/platform/web/mapping.ts",
-      "statements": {
-        "27aa73e36677926218ab415531d2bf21bb706d82a4bd78cddb5e74836486f89e": 1,
-        "2d84145642aa539de177178991e46ef96ba6cf3aa5d9609f3fa8f03acb3c6496": 1,
-        "3929d7e2c84884dd7d2625a60920e547217a92c86260ca15eaa80a9ae86d0bae": 1,
-        "90edeb7c25b94c23b818791f4b620515591eb0a118f5d02c9bc90554cb153b3d": 1,
-        "9607bbe4d0634a2cdc662621faf51cdf15b266095fcd1608a67917513c0f0663": 1,
-        "963f387b3f8440da8ffb58a9c90c3e7430a47ca72c65ef279a46f0574340f191": 1,
-        "b19fb6d50fcb514d2774d61e35718b142ba82853ddf7e7122fc7d7aee9c26f2a": 1,
-        "e91d30d6047ee1d1fdb1479eabcce0f361269e4bc75d9513ea18518b078e1cbd": 1
       }
     },
     {
@@ -869,6 +810,13 @@
       "path": "src/platform/web/shadow-realm.ts",
       "statements": {
         "13fbdd24e2bc64251929b728b1248dfa3878a3f96ce4fb1ad86bf69ff71a05c2": 1
+      }
+    },
+    {
+      "rule": "prototype-policy",
+      "path": "src/platform/web/tables.ts",
+      "statements": {
+        "9bd74c254fabd73403ea2935385b5080fc15a00b3d23f59c6145a19cc33264ae": 1
       }
     },
     {

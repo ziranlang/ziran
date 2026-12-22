@@ -181,8 +181,7 @@ static ZxValue document_cookies(ZxRuntime *r, Node *doc, const ZxValue *write) {
       zx_error("out of memory");
     }
   }
-  int secure =
-      zx_same_value(url_part(r, url, "protocol"), zx_utf8(r, "https:"));
+  int secure = zx_same_value(url_part(r, url, "protocol"), zx_utf8(r, "https:"));
   double now = (double)time(NULL);
   for (size_t i = jar.heap->length; i; i--) {
     if (jar.heap->items[i - 1].heap->items[COOKIE_EXPIRES].number <= now) {
@@ -212,7 +211,7 @@ static ZxValue document_cookies(ZxRuntime *r, Node *doc, const ZxValue *write) {
       free(scope);
     }
     ZxValue separator = zx_utf8(r, "; ");
-    result = zx_method(r, pairs, zx_utf8(r, "join"), &separator, 1);
+    result = zx_array_join(r, pairs, separator);
   }
   free(path);
   return result;

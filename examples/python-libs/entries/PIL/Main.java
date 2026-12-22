@@ -9,6 +9,7 @@ public class Main {
         if (!(Values.equal(im.getpixel(Values.array(1, 1)), 42))) {
             throw new RuntimeException("im.getpixel([1, 1])");
         };
-        System.out.println("PASS PIL -> modules/pillow/pil.c");
+        System.out.println(("PASS PIL -> modules/pillow/pil"
+            + ".c"));
     }
 }

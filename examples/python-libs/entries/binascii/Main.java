@@ -7,6 +7,7 @@ public class Main {
         if (!(Values.equal(Values.get(Library.unhexlify("5a58"), 0), 90))) {
             throw new RuntimeException("Library.unhexlify(\"5a58\")[0]");
         };
-        System.out.println("PASS binascii -> modules/python-binascii/binascii.c");
+        System.out.println(("PASS binascii -> modules/pytho"
+            + "n-binascii/binascii.c"));
     }
 }

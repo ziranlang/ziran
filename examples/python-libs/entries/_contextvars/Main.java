@@ -13,7 +13,8 @@ public class Main {
         if (!(Values.equal(v.get(7), 7))) {
             throw new RuntimeException("v.get(7)");
         };
-        System.out.println(
-            "PASS _contextvars -> modules/python-contextvars/contextvars.c");
+        System.out.println(("PASS _contextvars -> modules/p"
+            + "ython-contextvars/contextvars."
+            + "c"));
     }
 }

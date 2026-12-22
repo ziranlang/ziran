@@ -8,25 +8,31 @@ public class Main {
             throw new RuntimeException("Library.encode_basestring(\"ZX\\n\")");
         };
         if (!(Values.equal(Library.encode_basestring("café 😀"), "\"café 😀\""))) {
-            throw new RuntimeException("Library.encode_basestring(\"café 😀\")");
+            throw new RuntimeException(("Library.encode_basestring(\"café 😀\""
+                + ")"));
         };
         if (!(Values.equal(Library.encode_basestring_ascii("café 😀"),
                 "\"caf\\u00e9 \\ud83d\\ude00\""))) {
-            throw new RuntimeException("Library.encode_basestring_ascii(\"café 😀\")");
+            throw new RuntimeException(("Library.encode_basestring_ascii(\"ca"
+                + "fé 😀\")"));
         };
         if (!(Values.equal(
                 Values.get(Library.scanstring("\"café 😀\"", 1), 0), "café 😀"))) {
-            throw new RuntimeException("Library.scanstring('\"café 😀\"', 1)[0]");
+            throw new RuntimeException(("Library.scanstring('\"café 😀\"', 1)["
+                + "0]"));
         };
         if (!(Values.equal(
                 Values.get(Library.scanstring("\"a\nb\"", 1, false), 0), "a\nb"))) {
-            throw new RuntimeException("Library.scanstring('\"a\\nb\"', 1, False)[0]");
+            throw new RuntimeException(("Library.scanstring('\"a\\nb\"', 1, F"
+                + "alse)[0]"));
         };
         if (!(Values.equal(
                 Values.get(Library.scanstring("\"a\nb\"", 1, Values.array()), 0),
                 "a\nb"))) {
-            throw new RuntimeException("Library.scanstring('\"a\\nb\"', 1, [])[0]");
+            throw new RuntimeException(("Library.scanstring('\"a\\nb\"', 1, ["
+                + "])[0]"));
         };
-        System.out.println("PASS _json -> modules/python/json_strings.c");
+        System.out.println(("PASS _json -> modules/python/j"
+            + "son_strings.c"));
     }
 }

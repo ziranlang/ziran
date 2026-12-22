@@ -10,6 +10,7 @@ public class Main {
         if (!(Values.equal(Library.join(Values.array("echo", "a b")), "echo 'a b'"))) {
             throw new RuntimeException("Library.join([\"echo\", \"a b\"])");
         };
-        System.out.println("PASS shlex -> modules/python-shlex/shlex.c");
+        System.out.println(("PASS shlex -> modules/python-s"
+            + "hlex/shlex.c"));
     }
 }

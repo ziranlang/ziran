@@ -11,6 +11,7 @@ public class Main {
         if (!(Values.equal(Library.calcsize(">HI"), 6))) {
             throw new RuntimeException("Library.calcsize(\">HI\")");
         };
-        System.out.println("PASS struct -> modules/python-struct/struct.c");
+        System.out.println(("PASS struct -> modules/python-"
+            + "struct/struct.c"));
     }
 }

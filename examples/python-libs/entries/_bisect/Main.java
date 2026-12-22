@@ -8,8 +8,10 @@ public class Main {
             throw new RuntimeException("Library.bisect_left([1, 3, 3, 7], 3)");
         };
         if (!(Values.equal(Library.bisect_right(Values.array(1, 3, 3, 7), 3), 3))) {
-            throw new RuntimeException("Library.bisect_right([1, 3, 3, 7], 3)");
+            throw new RuntimeException(("Library.bisect_right([1, 3, 3, 7], 3"
+                + ")"));
         };
-        System.out.println("PASS _bisect -> modules/python-collections/bisect.c");
+        System.out.println(("PASS _bisect -> modules/python"
+            + "-collections/bisect.c"));
     }
 }

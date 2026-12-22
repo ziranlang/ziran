@@ -8,14 +8,12 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_get(zx_get(zx_call(zx_import(
-                                    "../../../../modules/python-itertools/itertools.c",
-                                    "combinations"),
-                                zx_list(1, 2, 3), 2),
-                        2),
-                 1),
-          3)) {
+  if (!zx_equal(zx_get(zx_get(zx_call(zx_import("ziran/python-itertools/itertools",
+                                                "combinations"),
+                                      zx_list(1, 2, 3), 2),
+                              2),
+                       1),
+                3)) {
     zxv_print(zx("FAIL itertools: assertion"));
     return 1;
   };

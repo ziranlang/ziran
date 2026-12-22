@@ -28,11 +28,13 @@ public class Main {
         };
         if (!(Values.equal(
                 Values.get(Library.slice(null, null, -1).indices(5), 0), 4))) {
-            throw new RuntimeException("Library.slice(None, None, -1).indices(5)[0]");
+            throw new RuntimeException(("Library.slice(None, None, -1).indice"
+                + "s(5)[0]"));
         };
         if (!(Values.equal(Library.slice("café 😀").stop, "café 😀"))) {
             throw new RuntimeException("Library.slice(\"café 😀\").stop");
         };
-        System.out.println("PASS builtins.slices -> modules/python/slices.c");
+        System.out.println(("PASS builtins.slices -> module"
+            + "s/python/slices.c"));
     }
 }

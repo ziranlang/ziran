@@ -6,9 +6,10 @@ public class Main {
     public static void main(String[] args) {
         if (!(Values.equal(Library.datetime(2026, 12, 14, 15, 0, 0).isoformat(),
                 "2026-12-14T15:00:00"))) {
-            throw new RuntimeException(
-                "Library.datetime(2026, 12, 14, 15, 0, 0).isoformat()");
+            throw new RuntimeException(("Library.datetime(2026, 12, 14, 15, 0"
+                + ", 0).isoformat()"));
         };
-        System.out.println("PASS datetime -> modules/python-datetime/datetime.c");
+        System.out.println(("PASS datetime -> modules/pytho"
+            + "n-datetime/datetime.c"));
     }
 }

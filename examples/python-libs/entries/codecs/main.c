@@ -8,13 +8,11 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(
-              zx_import("../../../../modules/python-codecs/codecs.c", "decode"),
-              zx_call(zx_import("../../../../modules/python-codecs/codecs.c", "encode"),
-                      "café", "utf-8"),
-              "utf-8"),
-          "café")) {
+  if (!zx_equal(zx_call(zx_import("ziran/python-codecs/codecs", "decode"),
+                        zx_call(zx_import("ziran/python-codecs/codecs", "encode"),
+                                "café", "utf-8"),
+                        "utf-8"),
+                "café")) {
     zxv_print(zx("FAIL codecs: assertion"));
     return 1;
   };

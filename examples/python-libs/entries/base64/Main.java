@@ -8,9 +8,10 @@ public class Main {
                                           Values.bytes(Values.array(90, 88)))),
                                1),
                 88))) {
-            throw new RuntimeException(
-                "Library.b64decode(Library.b64encode(raw([90, 88])))[1]");
+            throw new RuntimeException(("Library.b64decode(Library.b64encode(raw([9"
+                + "0, 88])))[1]"));
         };
-        System.out.println("PASS base64 -> modules/python-binascii/base64.c");
+        System.out.println(("PASS base64 -> modules/python-"
+            + "binascii/base64.c"));
     }
 }

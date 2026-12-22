@@ -8,12 +8,10 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/python-binascii/binascii.c",
-                                   "unhexlify"),
-                         "5a58"),
-                 0),
-          90)) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/python-binascii/binascii", "unhexlify"),
+                               "5a58"),
+                       0),
+                90)) {
     zxv_print(zx("FAIL binascii: assertion"));
     return 1;
   };

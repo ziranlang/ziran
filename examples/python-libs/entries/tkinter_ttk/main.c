@@ -8,9 +8,9 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value root = zx_call(zx_import("../../../../modules/tkinter/tkinter.c", "Tk"));
-  Value b = zx_call(zx_import("../../../../modules/tkinter/tkinter_ttk.c", "Button"),
-                    root, zx_props("text", "Build"));
+  Value root = zx_call(zx_import("ziran/tkinter/tkinter", "Tk"));
+  Value b = zx_call(zx_import("ziran/tkinter/tkinter_ttk", "Button"), root,
+                    zx_props("text", "Build"));
   zx_method(b, "pack");
   zx_method(root, "update_idletasks");
   if (!zx_equal(zx_method(b, "cget", "text"), "Build")) {

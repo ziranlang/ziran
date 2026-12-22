@@ -6,14 +6,17 @@ public class Main {
     public static void main(String[] args) {
         var mac = Library.HMAC(Values.bytes(Values.array(107, 101, 121)),
             Values.bytes(Values.array(97, 98, 99)), "sha256");
-        if (!(Values.equal(
-                Library.compare_digest(mac.hexdigest(),
-                    "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab"),
+        if (!(Values.equal(Library.compare_digest(mac.hexdigest(),
+                               ("9c196e32dc0175f86f4b1cb89289d6"
+                                   + "619de6bee699e4c378e68309ed97a1"
+                                   + "a6ab")),
                 true))) {
-            throw new RuntimeException("Library.compare_digest(mac.hexdigest(), "
-                + "\"9c196e32dc0175f86f4b1cb89289d6619de6bee699e"
-                + "4c378e68309ed97a1a6ab\")");
+            throw new RuntimeException(("Library.compare_digest(mac.hexdigest"
+                + "(), \"9c196e32dc0175f86f4b1cb8"
+                + "9289d6619de6bee699e4c378e68309"
+                + "ed97a1a6ab\")"));
         };
-        System.out.println("PASS hmac -> modules/python/hmac.c");
+        System.out.println(("PASS hmac -> modules/python/hm"
+            + "ac.c"));
     }
 }

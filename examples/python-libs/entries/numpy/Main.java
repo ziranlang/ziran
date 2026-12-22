@@ -15,10 +15,11 @@ public class Main {
                         1),
                     0),
                 10))) {
-            throw new RuntimeException(
-                "Library.matmul(Library.array([[1, 2], [3, 4]]), Library.array([[2, "
-                + "0], [1, 2]])).tolist()[1][0]");
+            throw new RuntimeException(("Library.matmul(Library.array([[1, 2], [3, "
+                + "4]]), Library.array([[2, 0], [1, 2]]"
+                + ")).tolist()[1][0]"));
         };
-        System.out.println("PASS numpy -> modules/numpy/numpy.c");
+        System.out.println(("PASS numpy -> modules/numpy/nu"
+            + "mpy.c"));
     }
 }

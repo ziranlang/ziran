@@ -7,6 +7,7 @@ public class Main {
         if (!(Values.equal(Library.quote("c99 rocks", ""), "c99%20rocks"))) {
             throw new RuntimeException("Library.quote(\"c99 rocks\", \"\")");
         };
-        System.out.println("PASS urllib.parse -> modules/python-urllib/urllib_parse.c");
+        System.out.println(("PASS urllib.parse -> modules/p"
+            + "ython-urllib/urllib_parse.c"));
     }
 }

@@ -8,15 +8,12 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value blob =
-      zx_call(zx_import("../../../../modules/python-compression/gzip.c", "compress"),
-              zxv_new_bytes(zx_list(90, 88, 90)));
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/python-compression/gzip.c",
-                                   "decompress"),
-                         blob),
-                 1),
-          88)) {
+  Value blob = zx_call(zx_import("ziran/python-compression/gzip", "compress"),
+                       zxv_new_bytes(zx_list(90, 88, 90)));
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/python-compression/gzip", "decompress"),
+                               blob),
+                       1),
+                88)) {
     zxv_print(zx("FAIL gzip: assertion"));
     return 1;
   };

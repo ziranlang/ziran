@@ -10,6 +10,7 @@ public class Main {
         if (!(Values.equal(Library.iskeyword("ziran"), false))) {
             throw new RuntimeException("Library.iskeyword(\"ziran\")");
         };
-        System.out.println("PASS keyword -> modules/python-keyword/keyword.c");
+        System.out.println(("PASS keyword -> modules/python"
+            + "-keyword/keyword.c"));
     }
 }

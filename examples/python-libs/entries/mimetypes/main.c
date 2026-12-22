@@ -8,35 +8,30 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value db = zx_call(zx_import("../../../../modules/python/mimetypes.c", "MimeTypes"));
-  Value other =
-      zx_call(zx_import("../../../../modules/python/mimetypes.c", "MimeTypes"));
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/python/mimetypes.c",
-                                         "guess_type"),
+  Value db = zx_call(zx_import("ziran/python/mimetypes", "MimeTypes"));
+  Value other = zx_call(zx_import("ziran/python/mimetypes", "MimeTypes"));
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/python/mimetypes", "guess_type"),
                                "https://ziran-lang.org/files/BOOK.TGZ?x=1#part"),
                        0),
                 "application/x-tar")) {
     zxv_print(zx("FAIL mimetypes: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/python/mimetypes.c",
-                                         "guess_file_type"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/python/mimetypes", "guess_file_type"),
                                "BOOK.TGZ"),
                        1),
                 "gzip")) {
     zxv_print(zx("FAIL mimetypes: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/python/mimetypes.c",
-                                         "guess_type"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/python/mimetypes", "guess_type"),
                                "data:text/café😀;charset=utf-8,body"),
                        0),
                 "text/café😀")) {
     zxv_print(zx("FAIL mimetypes: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/python/mimetypes.c",
-                                         "guess_type"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/python/mimetypes", "guess_type"),
                                "data:,hello"),
                        0),
                 "text/plain")) {
@@ -100,8 +95,7 @@ int main(void) {
     zxv_print(zx("FAIL mimetypes: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/python/mimetypes.c",
-                                         "guess_file_type"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/python/mimetypes", "guess_file_type"),
                                "a.TXT"),
                        0),
                 "text/plain")) {

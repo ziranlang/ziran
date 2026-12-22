@@ -8,9 +8,10 @@ public class Main {
                 Values.get(
                     Library.filter(Values.array("log.txt", "image.png"), "*.txt"), 0),
                 "log.txt"))) {
-            throw new RuntimeException(
-                "Library.filter([\"log.txt\", \"image.png\"], \"*.txt\")[0]");
+            throw new RuntimeException(("Library.filter([\"log.txt\", \"image"
+                + ".png\"], \"*.txt\")[0]"));
         };
-        System.out.println("PASS fnmatch -> modules/python-pathlib/fnmatch.c");
+        System.out.println(("PASS fnmatch -> modules/python"
+            + "-pathlib/fnmatch.c"));
     }
 }

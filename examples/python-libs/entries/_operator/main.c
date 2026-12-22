@@ -8,18 +8,15 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python-itertools/operator.c", "mul"),
-                  6, 7),
-          42)) {
+  if (!zx_equal(zx_call(zx_import("ziran/python-itertools/operator", "mul"), 6, 7),
+                42)) {
     zxv_print(zx("FAIL _operator: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_call(zx_import("../../../../modules/python-itertools/operator.c",
-                                    "itemgetter"),
-                          1),
-                  zx_list(3, 7)),
+          zx_call(
+              zx_call(zx_import("ziran/python-itertools/operator", "itemgetter"), 1),
+              zx_list(3, 7)),
           7)) {
     zxv_print(zx("FAIL _operator: assertion"));
     return 1;

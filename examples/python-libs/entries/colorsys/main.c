@@ -9,9 +9,8 @@ static Value add(double a, double b) {
 
 int main(void) {
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/python-colorsys/colorsys.c",
-                                   "hsv_to_rgb"),
-                         0, 1, 1),
+          zx_get(zx_call(zx_import("ziran/python-colorsys/colorsys", "hsv_to_rgb"), 0,
+                         1, 1),
                  0),
           1)) {
     zxv_print(zx("FAIL colorsys: assertion"));

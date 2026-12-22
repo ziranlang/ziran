@@ -7,6 +7,7 @@ public class Main {
         if (!(Values.equal(Library.escape("<ZX & C99>"), "&lt;ZX &amp; C99&gt;"))) {
             throw new RuntimeException("Library.escape(\"<ZX & C99>\")");
         };
-        System.out.println("PASS html -> modules/python-html/html.c");
+        System.out.println(("PASS html -> modules/python-ht"
+            + "ml/html.c"));
     }
 }

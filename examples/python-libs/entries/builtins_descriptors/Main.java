@@ -16,13 +16,14 @@ public class Main {
             throw new RuntimeException("p.fset is None");
         };
         if (!(Values.equal(Library.staticmethod(Values.add).__func__(3, 4), 7))) {
-            throw new RuntimeException(
-                "Library.staticmethod(Values.add).__func__(3, 4)");
+            throw new RuntimeException(("Library.staticmethod(add).__func__(3"
+                + ", 4)"));
         };
         if (!(Values.equal(Library.classmethod(Values.add).__func__(4, 5), 9))) {
-            throw new RuntimeException(
-                "Library.classmethod(Values.add).__func__(4, 5)");
+            throw new RuntimeException(("Library.classmethod(add).__func__(4,"
+                + " 5)"));
         };
-        System.out.println("PASS builtins.descriptors -> modules/python/descriptors.c");
+        System.out.println(("PASS builtins.descriptors -> m"
+            + "odules/python/descriptors.c"));
     }
 }

@@ -7,6 +7,7 @@ public class Main {
         if (!(Values.equal(Library.mean(Values.array(2, 4, 6, 8)), 5))) {
             throw new RuntimeException("Library.mean([2, 4, 6, 8])");
         };
-        System.out.println("PASS statistics -> modules/python-statistics/statistics.c");
+        System.out.println(("PASS statistics -> modules/pyt"
+            + "hon-statistics/statistics.c"));
     }
 }

@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/python-html/html.c", "escape"),
-                        "<ZX & C99>"),
+  if (!zx_equal(zx_call(zx_import("ziran/python-html/html", "escape"), "<ZX & C99>"),
                 "&lt;ZX &amp; C99&gt;")) {
     zxv_print(zx("FAIL html: assertion"));
     return 1;

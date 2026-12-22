@@ -8,8 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value s = zx_call(zx_import("../../../../modules/python/sha3.c", "sha3_256"),
-                    zxv_new_bytes(zx_list(97)));
+  Value s =
+      zx_call(zx_import("ziran/python/sha3", "sha3_256"), zxv_new_bytes(zx_list(97)));
   zx_method(s, "update", zxv_new_bytes(zx_list(98, 99)));
   if (!zx_equal(zx_method(s, "hexdigest"),
                 "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532")) {
@@ -23,7 +23,7 @@ int main(void) {
     zxv_print(zx("FAIL _sha3: assertion"));
     return 1;
   };
-  Value x = zx_call(zx_import("../../../../modules/python/sha3.c", "shake_128"),
+  Value x = zx_call(zx_import("ziran/python/sha3", "shake_128"),
                     zxv_new_bytes(zx_list(97, 98, 99)));
   if (!zx_equal(zx_method(x, "hexdigest", 32),
                 "5881092dd818bf5cf8a3ddb793fbcba74097d5c526a6d35f97b83351940f2cc8")) {

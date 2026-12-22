@@ -12,7 +12,8 @@ public class Main {
         if (!(Values.equal(q.popleft(), 2))) {
             throw new RuntimeException("q.popleft()");
         };
-        System.out.println(
-            "PASS _collections -> modules/python-collections/collections.c");
+        System.out.println(("PASS _collections -> modules/p"
+            + "ython-collections/collections."
+            + "c"));
     }
 }

@@ -8,19 +8,16 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_method(
-              zx_call(zx_import("../../../../modules/python-collections/collections.c",
-                                "Counter"),
-                      "banana"),
-              "total"),
-          6)) {
+  if (!zx_equal(zx_method(zx_call(zx_import("ziran/python-collections/collections",
+                                            "Counter"),
+                                  "banana"),
+                          "total"),
+                6)) {
     zxv_print(zx("FAIL _collections: assertion"));
     return 1;
   };
-  Value q = zx_call(
-      zx_import("../../../../modules/python-collections/collections.c", "deque"),
-      zx_list(1, 2), 2);
+  Value q = zx_call(zx_import("ziran/python-collections/collections", "deque"),
+                    zx_list(1, 2), 2);
   zx_method(q, "append", 3);
   if (!zx_equal(zx_method(q, "popleft"), 2)) {
     zxv_print(zx("FAIL _collections: assertion"));

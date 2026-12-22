@@ -6,9 +6,10 @@ public class Main {
     public static void main(String[] args) {
         if (!(Values.equal(
                 Library.decode(Library.encode("café", "utf-8"), "utf-8"), "café"))) {
-            throw new RuntimeException(
-                "Library.decode(Library.encode(\"café\", \"utf-8\"), \"utf-8\")");
+            throw new RuntimeException(("Library.decode(Library.encode(\"café\", \""
+                + "utf-8\"), \"utf-8\")"));
         };
-        System.out.println("PASS _codecs -> modules/python-codecs/codecs.c");
+        System.out.println(("PASS _codecs -> modules/python"
+            + "-codecs/codecs.c"));
     }
 }

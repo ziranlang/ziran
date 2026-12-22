@@ -9,59 +9,45 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value high = zx_call(
-      zx_import("../../../../modules/python/string_methods.c", "character"), 55296);
-  Value low = zx_call(
-      zx_import("../../../../modules/python/string_methods.c", "character"), 56320);
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python/string_methods.c", "ordinal"),
-                  high),
-          55296)) {
+  Value high = zx_call(zx_import("ziran/python/string_methods", "character"), 55296);
+  Value low = zx_call(zx_import("ziran/python/string_methods", "character"), 56320);
+  if (!zx_equal(zx_call(zx_import("ziran/python/string_methods", "ordinal"), high),
+                55296)) {
+    zxv_print(zx("FAIL builtins.string_methods: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/python/string_methods", "ordinal"), low),
+                56320)) {
+    zxv_print(zx("FAIL builtins.string_methods: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/python/string_methods", "ordinal"),
+                        zx_call(zx_import("ziran/python/string_methods", "character"),
+                                65536)),
+                65536)) {
+    zxv_print(zx("FAIL builtins.string_methods: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/python/string_methods", "compare"), high,
+                        zx_call(zx_import("ziran/python/string_methods", "character"),
+                                65536)),
+                -1)) {
     zxv_print(zx("FAIL builtins.string_methods: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python/string_methods.c", "ordinal"),
-                  low),
-          56320)) {
+          zx_call(zx_import("ziran/python/string_methods", "scalarLength"), "😀a"),
+          2)) {
     zxv_print(zx("FAIL builtins.string_methods: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python/string_methods.c", "ordinal"),
-                  zx_call(zx_import("../../../../modules/python/string_methods.c",
-                                    "character"),
-                          65536)),
-          65536)) {
-    zxv_print(zx("FAIL builtins.string_methods: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python/string_methods.c", "compare"),
-                  high,
-                  zx_call(zx_import("../../../../modules/python/string_methods.c",
-                                    "character"),
-                          65536)),
-          -1)) {
-    zxv_print(zx("FAIL builtins.string_methods: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/python/string_methods.c",
-                                  "scalarLength"),
-                        "😀a"),
-                2)) {
-    zxv_print(zx("FAIL builtins.string_methods: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python/string_methods.c", "compare"),
-                  "😀", "Ａ"),
+          zx_call(zx_import("ziran/python/string_methods", "compare"), "😀", "Ａ"),
           1)) {
     zxv_print(zx("FAIL builtins.string_methods: assertion"));
     return 1;
   };
-  Value points = zx_call(
-      zx_import("../../../../modules/python/string_methods.c", "characters"), "😀b");
+  Value points = zx_call(zx_import("ziran/python/string_methods", "characters"), "😀b");
   if (!zx_equal(zx_get(points, 0), "😀")) {
     zxv_print(zx("FAIL builtins.string_methods: assertion"));
     return 1;
@@ -70,16 +56,14 @@ int main(void) {
     zxv_print(zx("FAIL builtins.string_methods: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python/string_methods.c", "method"),
-                  " \034a  ", "strip", zx_array()),
-          "a")) {
+  if (!zx_equal(zx_call(zx_import("ziran/python/string_methods", "method"), " \034a  ",
+                        "strip", zx_array()),
+                "a")) {
     zxv_print(zx("FAIL builtins.string_methods: assertion"));
     return 1;
   };
-  Value parts =
-      zx_call(zx_import("../../../../modules/python/string_methods.c", "method"),
-              " a  b c ", "split", zx_list(zx_null(), 1));
+  Value parts = zx_call(zx_import("ziran/python/string_methods", "method"), " a  b c ",
+                        "split", zx_list(zx_null(), 1));
   if (!zx_equal(zx_get(parts, 0), "a")) {
     zxv_print(zx("FAIL builtins.string_methods: assertion"));
     return 1;
@@ -88,24 +72,21 @@ int main(void) {
     zxv_print(zx("FAIL builtins.string_methods: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python/string_methods.c", "method"),
-                  "😀abc", "find", zx_list("b", 1)),
-          2)) {
+  if (!zx_equal(zx_call(zx_import("ziran/python/string_methods", "method"), "😀abc",
+                        "find", zx_list("b", 1)),
+                2)) {
     zxv_print(zx("FAIL builtins.string_methods: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python/string_methods.c", "method"),
-                  "😀abc", "startswith", zx_list("a", 1)),
-          zx_bool(1))) {
+  if (!zx_equal(zx_call(zx_import("ziran/python/string_methods", "method"), "😀abc",
+                        "startswith", zx_list("a", 1)),
+                zx_bool(1))) {
     zxv_print(zx("FAIL builtins.string_methods: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python/string_methods.c", "method"),
-                  "😀abc", "endswith", zx_list("bc")),
-          zx_bool(1))) {
+  if (!zx_equal(zx_call(zx_import("ziran/python/string_methods", "method"), "😀abc",
+                        "endswith", zx_list("bc")),
+                zx_bool(1))) {
     zxv_print(zx("FAIL builtins.string_methods: assertion"));
     return 1;
   };

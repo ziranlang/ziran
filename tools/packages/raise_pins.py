@@ -10,6 +10,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 
 import align
 
@@ -146,6 +147,10 @@ def raise_modules(root, names, dry):
     if align.check(align.load(root)):
         raise align.AlignError("pins still differ")
     print("SDK %s" % head(root))
+    cohort = os.path.join(root, "tools", "packages", "cohort.py")
+    if not dry and os.path.exists(cohort):
+        # Only a note: the package job publishes these pins later.
+        subprocess.run([sys.executable, cohort, "published"], check=False)
 
 
 def needed(kept, commits):

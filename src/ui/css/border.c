@@ -548,13 +548,28 @@ static void scale_length(CssNumeric *n, float s) {
   }
 }
 
+/* A border line covers whole pixels of the display, as browsers draw it: at 125 %
+ * a 1px line is one pixel, not 1.25 pixels smeared over two rows. A line thinner
+ * than a pixel keeps one. */
+static float device_line(float width, float s) {
+  if (!(width > 0)) {
+    return width;
+  }
+  float line = floorf(width * s + .001f);
+  return line < 1 ? 1 : line;
+}
+
 void css_border_scale(CssBorderPaint *p, CssGradient *g, float s) {
   for (int i = 0; i < 8; i++) {
     p->radius[i] *= s;
   }
   for (int i = 0; i < 4; i++) {
-    p->width[i] *= s;
-    p->background.clip[i] *= s;
+    float line = p->width[i], clip = p->background.clip[i];
+    p->width[i] = device_line(line, s);
+    /* The background meets the border's inner edge where it did before. */
+    p->background.clip[i] = clip >= line && line > 0
+                                ? p->width[i] + roundf((clip - line) * s)
+                                : roundf(clip * s);
   }
   for (int i = 0; i < 2; i++) {
     p->background.origin[i] *= s;

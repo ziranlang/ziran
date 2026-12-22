@@ -1,4 +1,4 @@
-"""Check that controls can stand directly in a window.
+"""Check that controls and text elements can stand directly in a window.
 
 Run: python3 tests/ui/window_children.py [--shots DIRECTORY]. Set ZIRAN_RUN to use another runner.
 """
@@ -41,10 +41,10 @@ if __name__ == '__main__':
             try:
                 window.shot(options.shots, 'window-children.png')
                 boxes = list(window.state().values())[1:]
-                assert len(boxes) == 3, boxes
+                assert len(boxes) == 5 and all(box[2] and box[3] for box in boxes), boxes
                 for (_, above, _, height), (_, y, _, _) in zip(boxes, boxes[1:]):
                     assert y >= above + height - 0.5, boxes
-                print('PASS controls directly in a window', boxes)
+                print('PASS controls and text elements directly in a window', boxes)
             finally:
                 window.close()
     finally:

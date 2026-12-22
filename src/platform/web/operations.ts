@@ -62,6 +62,7 @@ export function browserBuiltin(id: number) {
     value.BIND,
     value.PATTERN_COMPILE,
     value.PATTERN_MATCH,
+    value.STATE_NAME,
     value.METHOD_DEFINE,
     value.LOCALE
   ];

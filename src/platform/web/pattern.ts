@@ -4,8 +4,7 @@
 // different match.
 const CASELESS = 1;
 const CODE_POINTS = 2;
-const UNSET_EMPTY = 4;
-const LATEST_GROUPS = 8;
+const LATEST_GROUPS = 4;
 const AT_START = 1;
 const FROM_ZERO = 2;
 
@@ -154,7 +153,9 @@ const leadingRun =
 // The caller gives a well-formed text for a pattern over code points.
 function translate(text: string, options: number) {
   const points = !!(options & CODE_POINTS);
-  const expand = /\(\?-?i:/.test(text) && !hasModifiers();
+  const folding =
+    "the browser never equates an ASCII letter with another character here";
+  const expand = /\(\?-?ir?:/.test(text) && !hasModifiers();
   let at = 0,
     caseless = !!(options & CASELESS),
     groups = 0,
@@ -260,6 +261,12 @@ function translate(text: string, options: number) {
     return out + (points && replacement && !covered ? surrogates : "") + "]";
   }
 
+  if (caseless && !points) {
+    if (!text.startsWith("(?r)")) {
+      refuse(folding);
+    }
+    text = text.slice(4);
+  }
   const run = leadingRun.exec(text);
   let result = "";
   if (run) {
@@ -337,17 +344,8 @@ function translate(text: string, options: number) {
       repeats = !group.look;
       result += c;
     } else if (c === "\\") {
-      const digits = /^[1-9]\d*/.exec(text.slice(at, at + 10));
-      if (digits) {
-        if (!(options & UNSET_EMPTY)) {
-          refuse("the browser matches a reference to an unset group");
-        }
-        if (expand && caseless) {
-          refuse("this browser cannot ignore case in a reference here");
-        }
-        at += digits[0].length;
-        reference = Math.max(reference, +digits[0]);
-        result += `(?:\\${digits[0]})`;
+      if (/[1-9]/.test(text[at] ?? "")) {
+        refuse("the browser matches a reference to an unset group");
       } else if (text[at] === "A" || text[at] === "z") {
         result += text[at++] === "A" ? "(?<![^])" : "(?![^])";
         repeats = false;
@@ -365,25 +363,26 @@ function translate(text: string, options: number) {
       result += atom(character(literal()));
     } else {
       const rest = text.slice(at - 1);
-      // The browser clears the groups of an earlier repetition itself, so at
-      // most one of these references is set and the others are empty.
-      const latest = /^\(\?:(?:\(\?C'G[\d,]+'\)\\[1-9]\d*(?:\|(?=\()|(?=\))))+\)/.exec(
-        rest
-      );
+      const latest =
+        /^\(\?:(?:\(\?C'G[\d,]+'\)\(\?\(\d+\)\\\d+\)(?:\|(?=\()|(?=\))))+\)/.exec(rest);
+      const single = /^\(\?\(([1-9]\d*)\)\\\1\)/.exec(rest);
       const surrogate = /^\(\?C'U(\d+)-(\d+)'\)\\x\{fffd\}/.exec(rest);
-      const head = /^\(\?(?:(<?[=!])|:|(-?)i:|C1\))/.exec(rest);
-      if (latest) {
-        if (
-          !(options & LATEST_GROUPS) ||
-          !(options & UNSET_EMPTY) ||
-          (expand && caseless)
-        ) {
+      const head = /^\(\?(?:(<?[=!])|:|(-?)i(r?):|C1\))/.exec(rest);
+      if (latest || single) {
+        // The browser clears the groups of an earlier repetition itself, so at
+        // most one of these is set, and a reference to the others is empty.
+        if (latest && !(options & LATEST_GROUPS)) {
           refuse("the browser cannot choose between these groups");
         }
-        const numbers = [...latest[0].matchAll(/\\(\d+)/g)].map(([, n]) => +n);
+        if (expand && caseless) {
+          refuse("this browser cannot ignore case in a reference here");
+        }
+        const numbers = [...(latest ?? single)![0].matchAll(/\\(\d+)/g)].map(
+          ([, n]) => +n
+        );
         reference = Math.max(reference, ...numbers);
         result += `(?:${numbers.map((n) => `(?:\\${n})`).join("")})`;
-        at += latest[0].length - 1;
+        at += (latest ?? single)![0].length - 1;
       } else if (surrogate && points) {
         result += `[${spell(+surrogate[1], true)}-${spell(+surrogate[2], true)}]`;
         at += surrogate[0].length - 1;
@@ -399,8 +398,11 @@ function translate(text: string, options: number) {
         open.push({ caseless, before: groups, look: !!head[1] });
         if (head[2] !== undefined) {
           caseless = !head[2];
+          if (caseless && !points && !head[3]) {
+            refuse(folding);
+          }
         }
-        result += expand && head[2] !== undefined ? "(?:" : head[0];
+        result += head[2] === undefined ? head[0] : expand ? "(?:" : `(?${head[2]}i:`;
         repeats = false;
       } else if (text[at] === "?" || text[at] === "*") {
         refuse("the browser has no such group");
@@ -423,7 +425,7 @@ function translate(text: string, options: number) {
 
 export function compilePattern(args: unknown[]) {
   const [text, options] = args;
-  if (args.length !== 2 || typeof text !== "string" || !bits(options, 16)) {
+  if (args.length !== 2 || typeof text !== "string" || !bits(options, 8)) {
     throw Error("PATTERN_COMPILE takes a text and option bits");
   }
   if (options & CODE_POINTS && /\p{Surrogate}/u.test(text)) {

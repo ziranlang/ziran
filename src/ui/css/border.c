@@ -534,6 +534,34 @@ void css_border_prepare(const Style *s, int w, int h, unsigned long current,
   }
 }
 
+static void scale_length(CssNumeric *n, float s) {
+  if (n->unit == CSS_NUM_PX) {
+    n->value *= s;
+  }
+}
+
+void css_border_scale(CssBorderPaint *p, CssGradient *g, float s) {
+  for (int i = 0; i < 8; i++) {
+    p->radius[i] *= s;
+  }
+  for (int i = 0; i < 4; i++) {
+    p->width[i] *= s;
+    p->background.clip[i] *= s;
+  }
+  for (int i = 0; i < 2; i++) {
+    p->background.origin[i] *= s;
+    p->background.area[i] *= s;
+    p->background.size[i] *= s;
+    p->background.offset[i] *= s;
+    scale_length(&g->center[i], s);
+    scale_length(&g->radius[i], s);
+  }
+  for (unsigned i = 0; i < g->count && i < CSS_GRADIENT_STOPS; i++) {
+    scale_length(&g->stops[i].position, s);
+    scale_length(&g->stops[i].hint, s);
+  }
+}
+
 static int inside(float x, float y, float w, float h, const float r[8],
                   const float shape[4]) {
   if (x < 0 || y < 0 || x >= w || y >= h) {

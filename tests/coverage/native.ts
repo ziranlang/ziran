@@ -31,6 +31,12 @@ function prepareNativeSources(root: string, directory: string) {
     path.join(root, "src/zx/compiled_main.c"),
     path.join(directory, "compiled_main.c")
   );
+  // The entry includes the timers of programs without a window.
+  fs.mkdirSync(path.join(directory, "zx/ui"), { recursive: true });
+  fs.copyFileSync(
+    path.join(root, "src/zx/ui/timers.c"),
+    path.join(directory, "zx/ui/timers.c")
+  );
   return [...core, "src/zx/execute.c", "src/zx/compiled.c"];
 }
 
@@ -103,6 +109,7 @@ export function nativeLinker(
     ...flags,
     `-I${runtimeDirectory}`,
     `-I${includeDirectory}/zx`,
+    `-I${includeDirectory}/zx/ui`,
     "-c",
     main,
     "-o",

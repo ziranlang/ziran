@@ -47,6 +47,7 @@ Short notes only. Older entries are in the git history.
 - Web: Lua runs again with coroutines; pages pick the right engine; JSON is much faster; React DOM, `Promise` and `await` keep their document; programs that read a line ask in a dialog.
 - Browser views decode every picture format once and handle right-click, both wheel directions and Escape.
 - Web builds need Emscripten only for the full engine or C modules, stop with a named reason when a document page needs the full engine, run compiled page scripts again, and may compile their busiest functions.
+- Tapping an Android reminder opens the app and tells it which target the reminder named.
 - Android checks a function before its first call, paints each button once, draws round clocks on the GPU, and names a missing resource; a linked package's Android service is found through links.
 - Linux: a program that exits while its window opens no longer crashes.
 - Terminal and other programs that draw in a C component start again; windowless React Native programs link again.

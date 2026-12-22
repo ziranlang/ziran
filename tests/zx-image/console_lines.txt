@@ -22,3 +22,6 @@ Symbol(a)
 [Function: named]
 through a value -0
 replaced -0
+{"a":[1,"b"]} and 2
+%j
+2 %j

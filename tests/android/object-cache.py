@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import shlex
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -195,6 +196,31 @@ objects=
                             '-include', str(build / 'android-exports.h'), '-o', str(original)],
                            cwd=work, check=True)
             assert clean.read_bytes() == original.read_bytes(), abi
+        # One process looks up all generated units with the key of a single lookup.
+        tool, units = ROOT / 'tools/android-object-key.py', build / 'units.list'
+        roots = ['compiler', str(build), str(work), '', '', '']
+        for name in ('one.ll', 'two.ll'):
+            (build / name).write_text(f'; {name}\n')
+        units.write_text('one.ll\ntwo.ll\n')
+        key = subprocess.check_output([sys.executable, str(tool), str(build / 'two.ll'), str(build / 'two.ll'),
+                                       *roots, 'clang', '-Os'], text=True).strip()
+        (cache / (key + '.o')).write_bytes(b'cached object')
+
+        def reuse(*flags):
+            found = work / ('reuse' + ''.join(flags))
+            found.mkdir()
+            subprocess.run([sys.executable, str(tool), '--reuse', str(cache), str(found), str(units), *roots,
+                            'clang', *flags], env=env, check=True)
+            return found, sorted(path.name for path in found.iterdir())
+
+        found, names = reuse('-Os')
+        assert names == ['2.o', '2.o.timing', '2.reused'], names
+        assert (found / '2.o').read_bytes() == b'cached object'
+        assert reuse('-O2')[1] == [], 'other flags must not reuse an object'
+        (build / 'two.ll').write_text('; changed\n')
+        units.write_text('two.ll\n')
+        found.rename(work / 'reused-before')
+        assert reuse('-Os')[1] == [], 'a changed unit must not reuse an object'
     print('PASS Android cache: real ARMv7/ARM64 ThinLTO reuse across apps/operation paths, '
           'fresh-codegen equivalence, flags/header/ABI/driver invalidation, concurrent compile-once, '
           'preserved path strings, entry prelude routing and byte-identical -Os module objects')

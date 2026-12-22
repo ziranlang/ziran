@@ -89,8 +89,10 @@ def android_units(work, outputs, dependency, backend_reuse=False):
                 assert bool(dependency_backends) == (variant == 0), dependency_backends
                 backend_entries = current
         if backend_reuse:
-            assert backend_misses == [6, 3, 0], backend_misses
-            print(f'PASS {abi}: dependency backend preserved; cold/edit/warm new entries 6/3/0')
+            # An edit reaches its own module and the tables, never the modules that
+            # inline a runtime function reading those tables.
+            assert backend_misses == [6, 2, 0], backend_misses
+            print(f'PASS {abi}: dependency backend preserved; cold/edit/warm new entries 6/2/0')
         print(f'PASS {abi}: production cache hit equals fresh bitcode; full optimized shared link')
 
 

@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Building an Android app again after a small change takes a quarter of the time: unchanged Java and generated code are found at once, and the linker optimizes only what changed.
 ### Language rules leave the runner
 - Operators on other values than numbers and text call a function that the image names; rebuild older images.
 - C functions called directly, through pointers or by `qsort` run four to five times faster in native code.

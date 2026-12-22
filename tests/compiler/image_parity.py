@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Audit documented example entries using an existing, read-only SDK build.
 
-Run bounded, resumable parts through the project's shared heavy.lock. This
+Run bounded, resumable parts within the project's resource budget. This
 compiles images and inspects their graphs; it does not execute apps or declare
 behavior equivalent merely because an example directory has the same name.
 """

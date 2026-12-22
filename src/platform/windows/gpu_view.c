@@ -9,7 +9,7 @@
 
 struct WindowsGpuView {
   ZxExecutor *executor;
-  GpuCapture capture;
+  const GpuCapture *capture; /* the host keeps it current as the window moves */
   GpuRenderHost host;
   void (*render_close)(void);
   UiDamage damage;
@@ -179,9 +179,7 @@ WindowsGpuView *windows_gpu_view_open(HWND window, const GpuCapture *capture,
     copy_error(error, capacity, "cannot allocate GPU view");
     return NULL;
   }
-  if (capture) {
-    view->capture = *capture;
-  }
+  view->capture = capture;
   if (host) {
     view->host = *host;
   }
@@ -234,7 +232,7 @@ int windows_gpu_view_draw(WindowsGpuView *view, const App *app, int exposed,
   view->moving = moving;
   GpuScene *next = NULL;
   if (changed) {
-    next = gpu_scene_capture(app, &view->capture, error, capacity);
+    next = gpu_scene_capture(app, view->capture, error, capacity);
     if (!next) {
       view->damage.valid = 0;
       return -1;

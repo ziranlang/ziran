@@ -7,6 +7,11 @@ typedef struct GpuScene GpuScene;
 typedef struct GpuBuilder GpuBuilder;
 typedef struct GpuImage GpuImage;
 
+/* What the pixels mean. GPU_MASK is one coverage byte. The two text kinds hold four
+ * bytes: coverage for a pixel's red, green and blue stripe, and an unused one. Gray
+ * text repeats one coverage in all three. */
+enum { GPU_COLOR, GPU_MASK, GPU_TEXT_GRAY, GPU_TEXT_SUBPIXEL };
+
 typedef struct {
   const unsigned char *pixels;
   int width, height;
@@ -24,6 +29,11 @@ typedef struct {
   void *(*retain_three)(void *, const AppImage *);
   void (*release_three)(void *, void *);
   float scale;
+  /* The target's size in device pixels, for hosts whose window need not be a whole
+   * number of layout units; zero takes the scene's size or the renderer's viewport. */
+  int output_width, output_height;
+  /* Factors of the text kinds' gamma correction; zeros leave coverage as it is. */
+  float text_gamma[4];
 } GpuCapture;
 
 GpuScene *gpu_scene_capture(const App *, const GpuCapture *, char *, size_t);
@@ -72,4 +82,15 @@ int gpu_builder_image(GpuBuilder *, GpuImage *, float x, float y, float w, float
 int gpu_builder_glyph_image(GpuBuilder *, GpuImage *mask, float x, float y, float w,
                             float h, unsigned long color, float u0, float v0, float u1,
                             float v1);
+/* Moves a point onto whole device pixels. Returns 0 and leaves it alone where the
+ * transform does more than shift, since no pixel grid applies there. */
+int gpu_builder_align(const GpuBuilder *, float *x, float *y);
+/* The kind text needs here. Coverage per stripe blends correctly only onto an opaque
+ * target and on whole pixels: layers with opacity, rotated or resized text and views
+ * the renderer moves by itself get gray. */
+int gpu_builder_text_kind(const GpuBuilder *);
+/* Draws a mask of either text kind; contrast strengthens thin strokes. */
+int gpu_builder_text_image(GpuBuilder *, GpuImage *mask, float x, float y, float w,
+                           float h, unsigned long color, float contrast, float u0,
+                           float v0, float u1, float v1);
 #endif

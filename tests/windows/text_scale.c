@@ -1,0 +1,200 @@
+/* The Windows window at every display scale, without drawing.
+ *
+ * The real window provider (window.c) opens windows; the GPU view is replaced by
+ * a counter. text.py runs this at a system scale of 100, 125, 150 and 200 %. Each
+ * run checks that
+ *   - a window's client area is its size in layout units times the scale;
+ *   - every pixel of it, clicked, gives the layout unit drawn there;
+ *   - after a move to a display with another scale the window keeps its size in
+ *     layout units, takes the place Windows suggests and draws at the new scale;
+ *   - a resize and platform_window_bounds use layout units.
+ * All input is sent as window messages, so no real pointer moves.
+ */
+#include "platform.h"
+#include "platform/windows/gpu_capture.h"
+#include "platform/windows/gpu_view.h"
+#include "platform/windows/host.h"
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+enum { WIDTH = 400, HEIGHT = 301 };
+
+static int failures, invalidated;
+static HWND window;
+
+/* ---- the GPU view, which only counts here ---- */
+WindowsGpuView *windows_gpu_view_open(HWND handle, const GpuCapture *capture,
+                                      const GpuRenderHost *host,
+                                      void (*render_close)(void), char *error,
+                                      size_t capacity) {
+  (void)capture, (void)host, (void)render_close, (void)error, (void)capacity;
+  window = handle;
+  return (WindowsGpuView *)&window;
+}
+
+int windows_gpu_view_draw(WindowsGpuView *view, const App *app, int exposed,
+                          char *error, size_t capacity) {
+  (void)view, (void)app, (void)exposed, (void)error, (void)capacity;
+  return 1;
+}
+
+double windows_gpu_view_hold(WindowsGpuView *view, int owner) {
+  (void)view, (void)owner;
+  return 0;
+}
+
+void windows_gpu_view_present(WindowsGpuView *view) {
+  (void)view;
+}
+
+void windows_gpu_view_invalidate(WindowsGpuView *view) {
+  (void)view;
+  invalidated++;
+}
+
+void windows_gpu_view_close(WindowsGpuView *view) {
+  (void)view;
+}
+
+double zx_executor_clock(void) {
+  return 0;
+}
+
+/* ---- checks ---- */
+static void check(int ok, const char *what, int dpi) {
+  printf("%s %s, %d %%\n", ok ? "ok  " : "FAIL", what, dpi * 100 / 96);
+  failures += !ok;
+}
+
+static SIZE client(void) {
+  RECT area;
+  GetClientRect(window, &area);
+  return (SIZE){area.right, area.bottom};
+}
+
+/* Reads all waiting events: the last resize, and whether anything asks to draw. */
+static int drain(int *width, int *height) {
+  int x, y, draws = 0, mask;
+  unsigned long key;
+  char text[256];
+  while ((mask = platform_poll(0, &x, &y, &key, text, sizeof text))) {
+    if (mask & PlatformResize) {
+      *width = x;
+      *height = y;
+    }
+    draws |= mask & (PlatformExpose | PlatformResize);
+  }
+  return draws != 0;
+}
+
+static int click(int pixel_x, int pixel_y, int *x, int *y) {
+  unsigned long key;
+  char text[256];
+  int mask;
+  SendMessageW(window, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(pixel_x, pixel_y));
+  while ((mask = platform_poll(0, x, y, &key, text, sizeof text))) {
+    if (mask & PlatformClick) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static void check_pointer(int dpi) {
+  SIZE size = client();
+  int right = 1, x = 0, y = 0;
+  for (int pixel = 0; pixel < size.cx; pixel++) {
+    right &= click(pixel, 0, &x, &y) && x == (int)((pixel + .5) * 96 / dpi) && !y;
+  }
+  check(right && x == WIDTH - 1, "every pixel of a row gives its layout unit", dpi);
+  right = 1;
+  for (int pixel = 0; pixel < size.cy; pixel++) {
+    right &= click(0, pixel, &x, &y) && y == (int)((pixel + .5) * 96 / dpi) && !x;
+  }
+  check(right && y == HEIGHT - 1, "every pixel of a column gives its layout unit", dpi);
+}
+
+static int size_is(int dpi, int width, int height) {
+  SIZE size = client();
+  const GpuCapture *capture = windows_gpu_capture();
+  int right = size.cx == width * dpi / 96 && size.cy == height * dpi / 96 &&
+              capture->scale == dpi / 96.f && capture->output_width == size.cx &&
+              capture->output_height == size.cy;
+  if (!right) {
+    printf("     client %ldx%ld, drawn at %.2f as %dx%d\n", size.cx, size.cy,
+           capture->scale, capture->output_width, capture->output_height);
+  }
+  return right;
+}
+
+static void open_window(App *app, int decorated) {
+  platform_window_options(&(PlatformWindowOptions){.decorated = decorated});
+  if (!platform_open(app)) {
+    printf("FAIL the window did not open\n");
+    exit(1);
+  }
+}
+
+/* What Windows does when a window reaches a display with another scale. */
+static void move_to_scale(int dpi) {
+  SIZE size = {0, 0};
+  int asked =
+      (int)SendMessageW(window, WM_GETDPISCALEDSIZE, (WPARAM)dpi, (LPARAM)&size);
+  check(asked == 1 && size.cx == WIDTH * dpi / 96 && size.cy == HEIGHT * dpi / 96,
+        "the window asks for its layout size on the new display", dpi);
+  RECT place = {30, 40, 30 + size.cx, 40 + size.cy}, now;
+  int width = WIDTH, height = HEIGHT, before = invalidated;
+  SendMessageW(window, WM_DPICHANGED, MAKEWPARAM(dpi, dpi), (LPARAM)&place);
+  int draws = drain(&width, &height);
+  GetWindowRect(window, &now);
+  check(EqualRect(&now, &place), "the window takes the suggested place", dpi);
+  check(size_is(dpi, WIDTH, HEIGHT) && width == WIDTH && height == HEIGHT,
+        "the layout keeps its size and the pixels follow the scale", dpi);
+  check(draws && invalidated > before, "the whole window is drawn again", dpi);
+}
+
+int main(int argc, char **argv) {
+  int dpi = argc > 1 ? atoi(argv[1]) : 0;
+  App *app = calloc(1, sizeof *app);
+  setvbuf(stdout, NULL, _IONBF, 0);
+  app->w = WIDTH;
+  app->h = HEIGHT;
+  app->title = "Ziran scale test";
+  app->nfontstacks = app->fontstack_len[0] = 1;
+  strcpy(app->fontstacks[0][0], "Arial");
+
+  open_window(app, 1);
+  int width = WIDTH, height = HEIGHT;
+  drain(&width, &height);
+  int own = (int)GetDpiForWindow(window);
+  if (!dpi) {
+    dpi = own;
+  }
+  check(own == dpi && size_is(dpi, WIDTH, HEIGHT) && width == WIDTH && height == HEIGHT,
+        "a new framed window has its layout size", dpi);
+  check_pointer(dpi);
+  check(platform_window_bounds(10, 20, 300, 200) && size_is(dpi, 300, 200),
+        "platform_window_bounds takes layout units", dpi);
+  platform_close();
+
+  open_window(app, 0);
+  drain(&width, &height);
+  static const int others[] = {120, 144, 192, 96, 144};
+  for (int i = 0; i < 5; i++) {
+    /* The same scale again changes nothing, so there is nothing to see. */
+    if (others[i] != (int)lroundf(windows_gpu_capture()->scale * 96)) {
+      move_to_scale(others[i]);
+      check_pointer(others[i]);
+    }
+  }
+  SetWindowPos(window, NULL, 0, 0, 500, 333, SWP_NOMOVE | SWP_NOZORDER);
+  drain(&width, &height);
+  check(width == 334 && height == 222, "a resize reports layout units, rounded up",
+        144);
+  platform_close();
+  free(app);
+  printf(failures ? "%d checks failed\n" : "all scale checks passed\n", failures);
+  return failures != 0;
+}

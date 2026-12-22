@@ -178,11 +178,51 @@ Under Wine the fixture runs on a private X display and reports ANGLE over
 Wine's D3D11 (Wine-observed). On real Windows the same script runs natively
 and compares against the same Linux baseline.
 
+## Text and display scaling
+
+DirectWrite turns text into glyphs, and the shared renderer draws them. The
+Windows settings decide how the edges of letters look:
+
+| Setting | Edges |
+| --- | --- |
+| ClearType on | The red, green and blue stripes of a pixel each get their own share of the text color, in the order the display has them. |
+| ClearType off | Gray. |
+| “Smooth edges of screen fonts” off | Hard. |
+
+Gamma and contrast also come from Windows, for the display the window is on. A
+change in the settings reaches open windows at once.
+
+Text is always gray in a layer with opacity, in a rotated or resized element and
+in an animation that runs with `useNativeDriver`. Separate stripes would leave
+colored edges there.
+
+Sizes and positions in an app are layout units. At a display scale of 100 % one
+unit is one pixel; at 150 % a window of 400 × 300 units has 600 × 450 pixels.
+Letters and SVG images are drawn at this real size and never enlarged afterwards.
+A window that moves to a display with another scale keeps its size in units.
+Windows 10 version 1703 or later is needed.
+
+`tests/windows/text.py` checks all of this. It reads the pixels of drawn text,
+compares a line with what DirectWrite lays out and draws by itself, and opens
+windows at 100, 125, 150 and 200 %. On Linux it runs under Wine:
+
+```sh
+make test-windows-text
+```
+
+Wine's DirectWrite gives all three stripes the same value. A stand-in used only
+by this test, `tests/windows/text_stripes.c`, supplies separate ones. On Windows
+the test runs without it, with your own settings, and can save the pictures:
+
+```bat
+python tests\windows\text.py --pictures pictures
+```
+
 ## Input and text input
 
 The window provider translates Win32 input into the same events the X11 and
-web providers deliver: pointer moves, clicks and the wheel in physical
-pixels, keyboard as X11 keysym plus UTF-8 text pairs, focus-driven resize
+web providers deliver: pointer moves, clicks and the wheel in layout
+units, keyboard as X11 keysym plus UTF-8 text pairs, focus-driven resize
 and close. Typed characters arrive through `WM_CHAR` with surrogate pairs
 assembled, so astral characters surface as one key event.
 

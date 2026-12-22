@@ -1,31 +1,42 @@
+#define COBJMACROS
 #include "fonts.h"
 #include "host.h"
-#include <dwrite.h>
+#include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
-/* Slice-4 text provider: DirectWrite resolves each font stack to one family
- * (the first name the system collection knows, else the collection's first
- * family) and glyph masks rasterize grayscale — NATURAL antialiasing, whose
- * coverage DirectWrite reports through the ClearType 3x1 texture (three
- * subpixel bytes per pixel), averaged here into one grayscale byte per
- * pixel; the 1x1 alias texture only carries ink under ALIASED rendering.
- * dwrite.dll loads at runtime like the DPI helper, so GUI builds carry no
- * import library. Metrics, measurement and rasterization all come from the
- * same resolved font and size, and scene pixels are DirectWrite DIPs
- * one-to-one because the DPI helper keeps the window unscaled. */
+/* DirectWrite resolves each font stack to one family (the first name the
+ * system collection knows, else the collection's first family). Metrics and
+ * measurement are in layout units, which are DirectWrite's DIPs. Masks are
+ * rasterized at the window's real pixel size: ClearType gives each pixel's
+ * three stripes their own coverage, gray gives them the same one. The font
+ * and the user's settings choose the rendering mode, as in Direct2D. The
+ * shared renderer applies contrast and gamma while blending, because both
+ * depend on the text color. dwrite.dll loads at runtime, so GUI builds carry
+ * no import library. */
 
 enum { FONT_SETS = 64, FAMILY_MAX = 64 };
 
-typedef HRESULT (WINAPI *DWriteCreateFactoryFn)(DWRITE_FACTORY_TYPE, REFIID,
-                                                IUnknown **);
+typedef HRESULT(WINAPI *DWriteCreateFactoryFn)(DWRITE_FACTORY_TYPE, REFIID,
+                                               IUnknown **);
 
 static const IID windows_dwrite_factory_iid = {
-    0xb859ee5a, 0xd838, 0x4b5b, {0xa2, 0xe8, 0x1a, 0xdc, 0x7d, 0x93, 0xdb, 0x48}};
+    0x0439fc60, 0xca44, 0x4994, {0x8d, 0xee, 0x3a, 0x9a, 0xf7, 0xb7, 0x32, 0xec}};
+static const IID windows_dwrite_face_iid = {
+    0xd8b768ff, 0x64bc, 0x4e66, {0x98, 0x2b, 0xec, 0x8e, 0x87, 0xf6, 0x93, 0xf7}};
+static const IID windows_dwrite_params_iid = {
+    0x94413cf4, 0xa6fc, 0x4248, {0x8b, 0x50, 0x66, 0x74, 0x34, 0x8f, 0xca, 0xd3}};
+
+typedef struct {
+  float gamma[4], contrast, gray_contrast, level;
+  int smooth, subpixel, bgr;
+} TextSettings;
 
 static struct {
-  IDWriteFactory *factory;
+  IDWriteFactory2 *factory;
+  IDWriteRenderingParams *params;
+  TextSettings settings;
   IDWriteFontCollection *collection;
   WCHAR fallback[FAMILY_MAX];
   int stacks;
@@ -42,8 +53,8 @@ static int windows_fonts_init(void) {
   }
   HMODULE library = LoadLibraryW(L"dwrite.dll");
   DWriteCreateFactoryFn create =
-      library ? (DWriteCreateFactoryFn)(void *)GetProcAddress(
-                    library, "DWriteCreateFactory")
+      library ? (DWriteCreateFactoryFn)(void *)GetProcAddress(library,
+                                                              "DWriteCreateFactory")
               : NULL;
   if (!create ||
       FAILED(create(DWRITE_FACTORY_TYPE_SHARED, &windows_dwrite_factory_iid,
@@ -56,8 +67,7 @@ static int windows_fonts_init(void) {
     return 0;
   }
   IDWriteFontFamily *family = NULL;
-  if (FAILED(fonts.collection->lpVtbl->GetFontFamily(fonts.collection, 0,
-                                                     &family)) ||
+  if (FAILED(fonts.collection->lpVtbl->GetFontFamily(fonts.collection, 0, &family)) ||
       !family) {
     fonts.failed = 1;
     return 0;
@@ -74,6 +84,70 @@ static int windows_fonts_init(void) {
   }
   family->lpVtbl->Release(family);
   return 1;
+}
+
+/* The four factors of DirectWrite's gamma correction, for gammas 1.0 to 2.2.
+ * From DWrite_GetGammaRatios in Windows Terminal's src/renderer/atlas/
+ * dwrite_helpers.cpp, Copyright (c) Microsoft Corporation, MIT license. */
+static void gamma_factors(float gamma, float out[4]) {
+  static const float table[13][4] = {
+      {0.0000f, 0.0000f, 0.0000f, 0.0000f},   {0.0166f, -0.0807f, 0.2227f, -0.0751f},
+      {0.0350f, -0.1760f, 0.4325f, -0.1370f}, {0.0543f, -0.2821f, 0.6302f, -0.1876f},
+      {0.0739f, -0.3963f, 0.8167f, -0.2287f}, {0.0933f, -0.5161f, 0.9926f, -0.2616f},
+      {0.1121f, -0.6395f, 1.1588f, -0.2877f}, {0.1300f, -0.7649f, 1.3159f, -0.3080f},
+      {0.1469f, -0.8911f, 1.4644f, -0.3234f}, {0.1627f, -1.0170f, 1.6051f, -0.3347f},
+      {0.1773f, -1.1420f, 1.7385f, -0.3426f}, {0.1908f, -1.2652f, 1.8650f, -0.3476f},
+      {0.2031f, -1.3864f, 1.9851f, -0.3501f}};
+  int row = (int)(gamma * 10 + .5f) - 10;
+  row = row < 0 ? 0 : row > 12 ? 12 : row;
+  for (int i = 0; i < 4; i++) {
+    out[i] = table[row][i] * (i % 2 ? 256.f / 255 : 65536.f / (255 * 255));
+  }
+}
+
+int windows_text_settings(HMONITOR monitor) {
+  if (!windows_fonts_init()) {
+    return 0;
+  }
+  IDWriteRenderingParams *params = NULL;
+  IDWriteRenderingParams1 *gray = NULL;
+  if (FAILED(IDWriteFactory2_CreateMonitorRenderingParams(fonts.factory, monitor,
+                                                          &params)) ||
+      FAILED(IDWriteRenderingParams_QueryInterface(params, &windows_dwrite_params_iid,
+                                                   (void **)&gray))) {
+    if (params) {
+      IDWriteRenderingParams_Release(params);
+    }
+    return -1;
+  }
+  BOOL smooth = FALSE;
+  UINT type = 0;
+  SystemParametersInfoW(SPI_GETFONTSMOOTHING, 0, &smooth, 0);
+  SystemParametersInfoW(SPI_GETFONTSMOOTHINGTYPE, 0, &type, 0);
+  DWRITE_PIXEL_GEOMETRY stripes = IDWriteRenderingParams_GetPixelGeometry(params);
+  TextSettings next;
+  memset(&next, 0, sizeof next);
+  gamma_factors(IDWriteRenderingParams_GetGamma(params), next.gamma);
+  next.contrast = fminf(20, IDWriteRenderingParams_GetEnhancedContrast(params));
+  next.gray_contrast =
+      fminf(20, IDWriteRenderingParams1_GetGrayscaleEnhancedContrast(gray));
+  next.level = IDWriteRenderingParams_GetClearTypeLevel(params);
+  next.smooth = smooth != FALSE;
+  next.subpixel = smooth && type == FE_FONTSMOOTHINGCLEARTYPE && next.level > 0 &&
+                  stripes != DWRITE_PIXEL_GEOMETRY_FLAT;
+  next.bgr = stripes == DWRITE_PIXEL_GEOMETRY_BGR;
+  IDWriteRenderingParams1_Release(gray);
+  int changed = !fonts.params || memcmp(&next, &fonts.settings, sizeof next) != 0;
+  if (fonts.params) {
+    IDWriteRenderingParams_Release(fonts.params);
+  }
+  fonts.params = params;
+  fonts.settings = next;
+  return changed;
+}
+
+const float *windows_text_gamma(void) {
+  return fonts.settings.gamma;
 }
 
 int windows_fonts_set_stacks(const App *app) {
@@ -94,8 +168,7 @@ int windows_fonts_set_stacks(const App *app) {
       }
       UINT32 index = 0;
       BOOL exists = FALSE;
-      fonts.collection->lpVtbl->FindFamilyName(fonts.collection, wide, &index,
-                                               &exists);
+      fonts.collection->lpVtbl->FindFamilyName(fonts.collection, wide, &index, &exists);
       if (exists) {
         lstrcpynW(fonts.family[stack], wide, FAMILY_MAX);
         break;
@@ -118,6 +191,20 @@ static void windows_font_release(WindowsTextFont *font) {
 static DWRITE_FONT_WEIGHT windows_font_weight(int weight) {
   int value = weight == 1 ? 700 : weight >= 10 ? weight * 10 : 400;
   return (DWRITE_FONT_WEIGHT)(value > 1000 ? 1000 : value);
+}
+
+/* Families DirectWrite draws stronger, from DWrite_IsThinFontFamily in the same
+ * Windows Terminal source as gamma_factors. */
+static float thin_boost(const WCHAR *family) {
+  static const WCHAR *const thin[] = {L"Courier New",     L"Fixed Miriam Transparent",
+                                      L"Miriam Fixed",    L"Rod",
+                                      L"Rod Transparent", L"Simplified Arabic Fixed"};
+  for (size_t i = 0; i < sizeof thin / sizeof *thin; i++) {
+    if (!lstrcmpiW(family, thin[i])) {
+      return .5f;
+    }
+  }
+  return 0;
 }
 
 static const WCHAR *fallback_family(int stack) {
@@ -153,14 +240,13 @@ WindowsTextFont *windows_font(int stack, int size, int weight, int italic) {
   const WCHAR *name = fallback_family(stack);
   UINT32 index = 0;
   BOOL exists = FALSE;
-  fonts.collection->lpVtbl->FindFamilyName(fonts.collection, name, &index,
-                                           &exists);
+  fonts.collection->lpVtbl->FindFamilyName(fonts.collection, name, &index, &exists);
   if (!exists) {
     index = 0;
   }
   IDWriteFontFamily *family = NULL;
-  if (FAILED(fonts.collection->lpVtbl->GetFontFamily(fonts.collection, index,
-                                                     &family)) ||
+  if (FAILED(
+          fonts.collection->lpVtbl->GetFontFamily(fonts.collection, index, &family)) ||
       !family) {
     return NULL;
   }
@@ -174,27 +260,30 @@ WindowsTextFont *windows_font(int stack, int size, int weight, int italic) {
   }
   DWRITE_FONT_METRICS metrics;
   match->lpVtbl->GetMetrics(match, &metrics);
-  IDWriteFontFace *face = NULL;
-  if (FAILED(match->lpVtbl->CreateFontFace(match, &face)) || !face) {
+  IDWriteFontFace *plain = NULL;
+  IDWriteFontFace2 *face = NULL;
+  if (SUCCEEDED(match->lpVtbl->CreateFontFace(match, &plain)) && plain) {
+    IDWriteFontFace_QueryInterface(plain, &windows_dwrite_face_iid, (void **)&face);
+    IDWriteFontFace_Release(plain);
+  }
+  if (!face) {
     match->lpVtbl->Release(match);
     return NULL;
   }
   float em = (float)size / metrics.designUnitsPerEm;
-  *slot = (WindowsTextFont){.font = match,
-                            .face = face,
-                            .stack = stack,
-                            .size = size,
-                            .weight = weight,
-                            .italic = italic,
-                            .em = em,
-                            .ascent = metrics.ascent * em > 1
-                                          ? (int)(metrics.ascent * em + 0.5f)
-                                          : 1,
-                            .descent = metrics.descent * em > 1
-                                           ? (int)(metrics.descent * em + 0.5f)
-                                           : 1,
-                            .cache_id = ++fonts.next_id,
-                            .used = ++fonts.clock};
+  *slot = (WindowsTextFont){
+      .font = match,
+      .face = face,
+      .stack = stack,
+      .size = size,
+      .weight = weight,
+      .italic = italic,
+      .em = em,
+      .boost = thin_boost(name),
+      .ascent = metrics.ascent * em > 1 ? (int)(metrics.ascent * em + 0.5f) : 1,
+      .descent = metrics.descent * em > 1 ? (int)(metrics.descent * em + 0.5f) : 1,
+      .cache_id = ++fonts.next_id,
+      .used = ++fonts.clock};
   return slot;
 }
 
@@ -248,9 +337,8 @@ int windows_text_width(WindowsTextFont *font, const char *text, size_t length,
   double total = 0;
   for (size_t start = 0; start < count; start += 512) {
     size_t chunk = count - start < 512 ? count - start : 512;
-    if (FAILED(font->face->lpVtbl->GetGlyphIndices(font->face,
-                                                   points + start, (UINT32)chunk,
-                                                   glyphs))) {
+    if (FAILED(font->face->lpVtbl->GetGlyphIndices(font->face, points + start,
+                                                   (UINT32)chunk, glyphs))) {
       return 0;
     }
     if (FAILED(font->face->lpVtbl->GetDesignGlyphMetrics(
@@ -269,11 +357,64 @@ int windows_text_height(WindowsTextFont *font) {
   return font ? font->ascent + font->descent : 0;
 }
 
+static int rendering_mode(WindowsTextFont *font, float scale,
+                          DWRITE_RENDERING_MODE *mode, DWRITE_GRID_FIT_MODE *fit) {
+  if (!fonts.settings.smooth) {
+    *mode = DWRITE_RENDERING_MODE_ALIASED;
+    *fit = DWRITE_GRID_FIT_MODE_ENABLED;
+    return 1;
+  }
+  return SUCCEEDED(IDWriteFontFace2_GetRecommendedRenderingMode(
+      font->face, (float)font->size, 96 * scale, 96 * scale, NULL, FALSE,
+      DWRITE_OUTLINE_THRESHOLD_ANTIALIASED, DWRITE_MEASURING_MODE_NATURAL, fonts.params,
+      mode, fit));
+}
+
+int windows_text_kind(WindowsTextFont *font, float scale, int allowed) {
+  DWRITE_RENDERING_MODE mode;
+  DWRITE_GRID_FIT_MODE fit;
+  return allowed == GPU_TEXT_SUBPIXEL && fonts.settings.subpixel &&
+                 rendering_mode(font, scale, &mode, &fit) &&
+                 mode != DWRITE_RENDERING_MODE_OUTLINE &&
+                 mode != DWRITE_RENDERING_MODE_ALIASED
+             ? GPU_TEXT_SUBPIXEL
+             : GPU_TEXT_GRAY;
+}
+
+float windows_text_contrast(const WindowsTextFont *font, int kind,
+                            unsigned long color) {
+  /* Light text needs no strengthening; DirectWrite fades it out above half
+   * brightness. */
+  float light = (.30f * ((color >> 16) & 255) + .59f * ((color >> 8) & 255) +
+                 .11f * (color & 255)) /
+                255;
+  float fade = fmaxf(0, fminf(1, 3 - 4 * light));
+  return font->boost + fade * (kind == GPU_TEXT_SUBPIXEL
+                                   ? fonts.settings.contrast
+                                   : fonts.settings.gray_contrast);
+}
+
+/* Coverage of one pixel as the shared text kinds store it. ClearType's texture lists
+ * the stripes from left to right; the panel decides which color is leftmost. */
+static void text_pixel(unsigned char *out, const unsigned char *in, int kind) {
+  if (kind == GPU_TEXT_GRAY) {
+    out[0] = out[1] = out[2] = out[3] = in[0];
+    return;
+  }
+  float even = (in[0] + in[1] + in[2]) / 3.f;
+  for (int i = 0; i < 3; i++) {
+    int stripe = fonts.settings.bgr ? 2 - i : i;
+    out[i] = (unsigned char)(even + (in[stripe] - even) * fonts.settings.level + .5f);
+  }
+  out[3] = out[1];
+}
+
 int windows_text_mask(WindowsTextFont *font, const char *text, size_t length,
-                      float spacing, GpuPixels *pixels, int *left, int *top) {
+                      float spacing, float scale, int kind, GpuPixels *pixels,
+                      int *left, int *top) {
   *pixels = (GpuPixels){0};
   *left = 0;
-  *top = font ? font->ascent : 0;
+  *top = 0;
   if (!font || !font->face || !font->em || !length || !fonts.factory) {
     return 1;
   }
@@ -300,11 +441,10 @@ int windows_text_mask(WindowsTextFont *font, const char *text, size_t length,
   }
   size_t count = windows_codepoints(text, length, points, length);
   if (!count ||
-      FAILED(font->face->lpVtbl->GetGlyphIndices(font->face, points,
-                                                 (UINT32)count, glyphs)) ||
-      FAILED(font->face->lpVtbl->GetDesignGlyphMetrics(font->face, glyphs,
-                                                       (UINT32)count, metrics,
-                                                       FALSE))) {
+      FAILED(font->face->lpVtbl->GetGlyphIndices(font->face, points, (UINT32)count,
+                                                 glyphs)) ||
+      FAILED(font->face->lpVtbl->GetDesignGlyphMetrics(
+          font->face, glyphs, (UINT32)count, metrics, FALSE))) {
     if (points != stack_points) {
       free(points);
       free(glyphs);
@@ -314,15 +454,32 @@ int windows_text_mask(WindowsTextFont *font, const char *text, size_t length,
     return 0;
   }
   for (size_t i = 0; i < count; i++) {
-    advances[i] = metrics[i].advanceWidth * font->em +
-                  (i + 1 < count ? spacing : 0.0f);
+    advances[i] =
+        (metrics[i].advanceWidth * font->em + (i + 1 < count ? spacing : 0.0f)) * scale;
   }
-  DWRITE_GLYPH_RUN run = {font->face, (float)font->size, (UINT32)count, glyphs,
-                          advances, NULL, FALSE, 0};
+  DWRITE_GLYPH_RUN run = {(IDWriteFontFace *)font->face,
+                          font->size * scale,
+                          (UINT32)count,
+                          glyphs,
+                          advances,
+                          NULL,
+                          FALSE,
+                          0};
   IDWriteGlyphRunAnalysis *analysis = NULL;
-  if (FAILED(fonts.factory->lpVtbl->CreateGlyphRunAnalysis(
-          fonts.factory, &run, 1.0f, NULL, DWRITE_RENDERING_MODE_NATURAL,
-          DWRITE_MEASURING_MODE_NATURAL, 0.0f, 0.0f, &analysis)) ||
+  DWRITE_RENDERING_MODE mode;
+  DWRITE_GRID_FIT_MODE fit;
+  int found = rendering_mode(font, scale, &mode, &fit);
+  if (found && mode == DWRITE_RENDERING_MODE_OUTLINE) {
+    /* The analysis draws no outlines; its smoothest mode matches them. */
+    mode = DWRITE_RENDERING_MODE_NATURAL_SYMMETRIC;
+    fit = DWRITE_GRID_FIT_MODE_DISABLED;
+  }
+  if (!found ||
+      FAILED(IDWriteFactory2_CreateGlyphRunAnalysis(
+          fonts.factory, &run, NULL, mode, DWRITE_MEASURING_MODE_NATURAL, fit,
+          kind == GPU_TEXT_SUBPIXEL ? DWRITE_TEXT_ANTIALIAS_MODE_CLEARTYPE
+                                    : DWRITE_TEXT_ANTIALIAS_MODE_GRAYSCALE,
+          0, 0, &analysis)) ||
       !analysis) {
     if (points != stack_points) {
       free(points);
@@ -339,8 +496,10 @@ int windows_text_mask(WindowsTextFont *font, const char *text, size_t length,
     free(advances);
   }
   RECT bounds = {0, 0, 0, 0};
-  int ok = FAILED(analysis->lpVtbl->GetAlphaTextureBounds(
-              analysis, DWRITE_TEXTURE_CLEARTYPE_3x1, &bounds))
+  DWRITE_TEXTURE_TYPE texture = kind == GPU_TEXT_SUBPIXEL ? DWRITE_TEXTURE_CLEARTYPE_3x1
+                                                          : DWRITE_TEXTURE_ALIASED_1x1;
+  int samples = kind == GPU_TEXT_SUBPIXEL ? 3 : 1;
+  int ok = FAILED(analysis->lpVtbl->GetAlphaTextureBounds(analysis, texture, &bounds))
                ? 0
                : 1;
   if (ok && bounds.left < bounds.right && bounds.top < bounds.bottom) {
@@ -350,24 +509,18 @@ int windows_text_mask(WindowsTextFont *font, const char *text, size_t length,
     bounds.bottom++;
     int w = bounds.right - bounds.left;
     int h = bounds.bottom - bounds.top;
-    unsigned char *mask = calloc((size_t)w * h, 1);
-    unsigned char *sub = malloc((size_t)w * 3 * h);
-    if (sub && FAILED(analysis->lpVtbl->CreateAlphaTexture(
-                    analysis, DWRITE_TEXTURE_CLEARTYPE_3x1, &bounds, sub,
-                    (UINT32)(w * 3 * h)))) {
-      free(sub);
-      sub = NULL;
-    }
-    if (sub) {
-      /* NATURAL coverage arrives as three subpixel bytes per pixel
-       * (ClearType texture); average them into one grayscale byte. */
-      for (int i = 0; i < w * h; i++) {
-        mask[i] = (unsigned char)((sub[i * 3] + sub[i * 3 + 1] +
-                                   sub[i * 3 + 2]) / 3);
+    size_t count_pixels = (size_t)w * h;
+    unsigned char *mask = malloc(count_pixels * 4);
+    unsigned char *sub = malloc(count_pixels * samples);
+    if (mask && sub &&
+        SUCCEEDED(analysis->lpVtbl->CreateAlphaTexture(
+            analysis, texture, &bounds, sub, (UINT32)(count_pixels * samples)))) {
+      for (size_t i = 0; i < count_pixels; i++) {
+        text_pixel(mask + i * 4, sub + i * samples, kind);
       }
-      *pixels = (GpuPixels){mask, w, h, (size_t)w, 1};
+      *pixels = (GpuPixels){mask, w, h, (size_t)w * 4, kind};
       *left = bounds.left;
-      *top = font->ascent + bounds.top;
+      *top = bounds.top;
     } else {
       ok = 0;
       free(mask);
@@ -387,6 +540,10 @@ void windows_fonts_close(void) {
   if (fonts.collection) {
     fonts.collection->lpVtbl->Release(fonts.collection);
     fonts.collection = NULL;
+  }
+  if (fonts.params) {
+    IDWriteRenderingParams_Release(fonts.params);
+    fonts.params = NULL;
   }
   if (fonts.factory) {
     fonts.factory->lpVtbl->Release(fonts.factory);

@@ -76,4 +76,16 @@ struct GpuScene {
   size_t glyph_keys_capacity;
   GpuCapture capture;
 };
+
+static inline size_t gpu_pixel_bytes(int mask) {
+  return mask == GPU_MASK ? 1 : 4;
+}
+
+/* The layout units the target shows: a window 1001 pixels wide at 125 % shows 800.8
+ * of the scene's 801, so one layout unit stays exactly 1.25 pixels. */
+static inline void gpu_scene_span(const GpuScene *s, float span[2]) {
+  int exact = s->capture.output_width > 0 && s->capture.output_height > 0;
+  span[0] = exact ? s->capture.output_width / s->capture.scale : (float)s->width;
+  span[1] = exact ? s->capture.output_height / s->capture.scale : (float)s->height;
+}
 #endif

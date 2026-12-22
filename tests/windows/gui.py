@@ -358,6 +358,11 @@ def main():
         parser.error(f"missing {compiler}; run tests/windows/toolchain.py first")
     if not shutil.which("wine"):
         raise SystemExit("wine is required on non-Windows hosts")
+    version = subprocess.run(["wine", "--version"], capture_output=True, text=True,
+                             check=True).stdout.strip()
+    if int(re.match(r"wine-(\d+)", version).group(1)) < 10:
+        raise SystemExit(f"{version} draws empty windows: its shader compiler ignores "
+                         "where ANGLE places a value. Use Wine 10 or later.")
 
     with tempfile.TemporaryDirectory(prefix="ziran-gui-",
                                      ignore_cleanup_errors=True) as scratch:

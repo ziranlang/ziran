@@ -17,7 +17,6 @@ import {
   typedUnbox,
   typedWide
 } from "./typed.ts";
-import loadTemporal from "./temporal.cjs";
 import {
   type ZxPromise,
   type PromiseClass,
@@ -123,8 +122,6 @@ const intrinsicFunctions: Record<number, Function> = {
   22: String.fromCharCode,
   65: String.fromCodePoint,
   85: Array.from,
-  95: Date.parse,
-  96: Date.UTC,
   105: Map,
   106: Set,
   107: WeakMap,
@@ -1087,7 +1084,7 @@ export class Runtime {
         case VALUE_BUILTIN.EXOTIC_STATE:
           return delegateStates.get(Object(args[0]));
         case VALUE_BUILTIN.STATE_SET:
-          return setObjectState(args);
+          return setObjectState(args, this);
         case VALUE_BUILTIN.STATE_GET: {
           const state = objectStates.get(Object(args[0]));
           return state && state.key === args[1] ? state.value : undefined;
@@ -1355,12 +1352,6 @@ export class Runtime {
           this.styles.push(args[0]);
           this.onStyle?.(args[0]);
           return;
-        case 94:
-          return args.length
-            ? Reflect.construct(Date, args)
-            : new Date(Math.floor(this.now() * 1000));
-        case 97:
-          return new Date(Math.floor(this.now() * 1000)).toString();
         case 131:
           return args[0] === "dispose"
             ? disposeKey
@@ -1375,8 +1366,6 @@ export class Runtime {
           return isFinite(args[0]);
         case 188:
           return Reflect.apply(String.raw, String, args);
-        case 190:
-          return temporal().namespace;
         case 189:
           return Object.freeze(
             Object.defineProperty(args[0], "raw", { value: Object.freeze(args[1]) })
@@ -1606,7 +1595,8 @@ export class Runtime {
           return typeof args[0];
         case 25: {
           if (
-            args.length !== 1 ||
+            args.length < 1 ||
+            args.length > 2 ||
             typeof args[0] !== "number" ||
             !Number.isFinite(args[0]) ||
             Math.abs(args[0]) > 8640000000000
@@ -1614,15 +1604,37 @@ export class Runtime {
             throw Error("localTime requires a valid epoch timestamp in seconds");
           }
           const date = new Date(Math.floor(args[0]) * 1000);
-          return {
-            year: date.getFullYear(),
-            month: date.getMonth() + 1,
-            day: date.getDate(),
-            hour: date.getHours(),
-            minute: date.getMinutes(),
-            second: date.getSeconds(),
-            offset: date.getTimezoneOffset()
-          };
+          if (args[1] === undefined) {
+            return {
+              year: date.getFullYear(),
+              month: date.getMonth() + 1,
+              day: date.getDate(),
+              hour: date.getHours(),
+              minute: date.getMinutes(),
+              second: date.getSeconds(),
+              offset: date.getTimezoneOffset()
+            };
+          }
+          switch (args[1]) {
+            case "year":
+              return date.getFullYear();
+            case "month":
+              return date.getMonth() + 1;
+            case "day":
+              return date.getDate();
+            case "hour":
+              return date.getHours();
+            case "minute":
+              return date.getMinutes();
+            case "second":
+              return date.getSeconds();
+            case "offset":
+              return date.getTimezoneOffset();
+            case "zone":
+              return /\((.*)\)$/.exec(date.toString())?.[1];
+            default:
+              throw Error("localTime has no part of that name");
+          }
         }
         case 26: {
           if (args.length) {
@@ -3044,7 +3056,7 @@ const errorConstructors = [
 ];
 
 function primitiveText(value) {
-  if (isError(value) || temporalInstances.has(value)) {
+  if (isError(value)) {
     return String(value);
   }
   if (value !== null && ["object", "function"].includes(typeof value)) {
@@ -3170,345 +3182,6 @@ function createAtomicsNamespace(ZxPromise: PromiseClass) {
   return atomicsNamespace;
 }
 
-// The portable target uses the same implementation on every host. ZX
-// retrieves methods separately from their receiver.
-const temporalInstances = new WeakSet<object>();
-const temporalConstructors = new Map<object, Function>();
-
-function temporalResult(value) {
-  if (
-    value &&
-    typeof value === "object" &&
-    temporalConstructors.has(Object.getPrototypeOf(value))
-  ) {
-    temporalInstances.add(value);
-  }
-  return value;
-}
-
-function temporalCall(receiver, method) {
-  return (...args) => temporalResult(Reflect.apply(method, receiver, args));
-}
-
-let temporalAPI: ReturnType<typeof createTemporal> | undefined;
-
-function temporal() {
-  return (temporalAPI ??= createTemporal());
-}
-
-// The polyfill treats the two colons as independently optional. Both
-// separators in a UTC offset must use the same basic or extended form.
-function checkTemporalOffset(text: string) {
-  if (/[+-](?:\d{2}:\d{4}|\d{4}:\d{2})(?=[.,\[]|$)/.test(text)) {
-    throw new RangeError("inconsistent UTC offset separators");
-  }
-  return text;
-}
-
-// ToOffsetString requires a string primitive after ToPrimitive(string).
-// String(value) would also accept a numeric result from a conversion hook.
-function temporalOffset(value: any) {
-  if (Object(value) === value) {
-    const convert = value[Symbol.toPrimitive];
-    if (convert != null) {
-      value = Reflect.apply(convert, value, ["string"]);
-    } else {
-      for (const key of ["toString", "valueOf"]) {
-        const method = value[key];
-        if (typeof method === "function") {
-          const result = Reflect.apply(method, value, []);
-          if (Object(result) !== result) {
-            value = result;
-            break;
-          }
-        }
-      }
-    }
-  }
-  if (typeof value !== "string") {
-    throw new TypeError("UTC offset must be a string");
-  }
-  return checkTemporalOffset(value);
-}
-
-function createTemporal() {
-  const api = loadTemporal();
-  const { Temporal, toTemporalInstant }: typeof import("@js-temporal/polyfill") = api;
-  const { hasSlots } = api;
-  const zoned = Temporal.ZonedDateTime.prototype;
-  const timeZoneId = Object.getOwnPropertyDescriptor(zoned, "timeZoneId").get;
-  const withTimeZone = zoned.withTimeZone;
-  const utc = new Temporal.ZonedDateTime(0n, "UTC");
-
-  function dateTimeInput(item: any, kind: "zoned" | "relativeTo" | "with" = "zoned") {
-    const relative = kind === "relativeTo";
-    // For relative arithmetic only, represent UTC as its fixed zero offset.
-    // The polyfill's UTC shortcut skips the instant range check on the far
-    // boundary used to total even an exact number of calendar units.
-    if (typeof item === "string" && kind !== "with") {
-      checkTemporalOffset(item);
-      return relative ? item.replace(/\[(!?)utc\]/i, "[$1+00:00]") : item;
-    }
-    if (hasSlots(item)) {
-      if (
-        relative &&
-        item instanceof Temporal.ZonedDateTime &&
-        timeZoneId.call(item) === "UTC"
-      ) {
-        return withTimeZone.call(item, "+00:00");
-      }
-      return item;
-    }
-    if (Object(item) !== item) {
-      return item;
-    }
-    // Let PrepareCalendarFields choose the access order. Use the original
-    // receiver for getters, and a separate target so frozen fields work too.
-    return new Proxy(Object.create(null), {
-      get(_, key) {
-        const value = item[key];
-        if (key === "offset" && value !== undefined) {
-          return temporalOffset(value);
-        }
-        if (key === "timeZone" && kind !== "with" && value !== undefined) {
-          if (typeof value === "string") {
-            checkTemporalOffset(value);
-          }
-          if (relative) {
-            // A zone can itself be a ZonedDateTime or an ISO date-time.
-            const zone = timeZoneId.call(withTimeZone.call(utc, value));
-            return zone === "UTC" ? "+00:00" : zone;
-          }
-        }
-        return value;
-      }
-    });
-  }
-
-  for (const name of ["equals", "since", "until", "with"] as const) {
-    const method = zoned[name];
-    Object.defineProperty(zoned, name, {
-      value: {
-        [name](item, ...args) {
-          timeZoneId.call(this); // Check the receiver before the argument.
-          const input = dateTimeInput(item, name === "with" ? "with" : "zoned");
-          return Reflect.apply(method, this, [input, ...args]);
-        }
-      }[name]
-    });
-  }
-
-  // compare converts both durations first, and round reads largestUnit
-  // first. Defer relativeTo until the method actually requests it.
-  function durationOptions(options: any) {
-    if (Object(options) !== options) {
-      return options;
-    }
-    return new Proxy(Object.create(null), {
-      get(_, key) {
-        const value = options[key];
-        return key === "relativeTo" ? dateTimeInput(value, "relativeTo") : value;
-      }
-    });
-  }
-
-  const durationRound = Temporal.Duration.prototype.round;
-  Temporal.Duration.prototype.round = {
-    round(options) {
-      return durationRound.call(this, durationOptions(options));
-    }
-  }.round;
-
-  const temporalNamespace = Object.create(Object.prototype, {
-    [Symbol.toStringTag]: {
-      value: "Temporal",
-      writable: false,
-      enumerable: false,
-      configurable: true
-    }
-  });
-  for (const name of Object.getOwnPropertyNames(Temporal)) {
-    const ctor = Temporal[name];
-    if (typeof ctor !== "function") {
-      const namespace = Object.create(Object.prototype, {
-        [Symbol.toStringTag]: {
-          value: `Temporal.${name}`,
-          writable: false,
-          enumerable: false,
-          configurable: true
-        }
-      });
-      for (const key of Object.getOwnPropertyNames(ctor)) {
-        namespace[key] = temporalCall(ctor, ctor[key]);
-      }
-      temporalNamespace[name] = namespace;
-      continue;
-    }
-    // A derived class forwards its own new.target through super().
-    const create = function (...args) {
-      if (!new.target) {
-        throw new TypeError("Temporal constructor requires new");
-      }
-      return temporalResult(Reflect.construct(ctor, args, new.target));
-    };
-    temporalConstructors.set(ctor.prototype, create);
-    Object.defineProperties(create, {
-      name: { value: name },
-      length: { value: ctor.length },
-      prototype: { value: ctor.prototype, writable: false },
-      "@@hasInstance": { value: (value) => value instanceof ctor }
-    });
-    for (const key of Object.getOwnPropertyNames(ctor)) {
-      if (typeof ctor[key] === "function") {
-        const call = temporalCall(ctor, ctor[key]);
-        let value = call;
-        if (key === "from" && name !== "Duration") {
-          value = (item, ...args) => {
-            if (name === "ZonedDateTime") {
-              item = dateTimeInput(item);
-            } else if (typeof item === "string") {
-              checkTemporalOffset(item);
-              // Calendar identifiers are ASCII case-insensitive, including
-              // in abbreviated ISO year-month and month-day strings.
-              if (name === "PlainMonthDay" || name === "PlainYearMonth") {
-                item = item.replace(/\[(!?u-ca=)[Ii][Ss][Oo]8601\]/g, "[$1iso8601]");
-              }
-            }
-            return call(item, ...args);
-          };
-        } else if (key === "compare" && name === "Duration") {
-          value = (one, two, options = undefined) =>
-            call(one, two, durationOptions(options));
-        } else if (key === "compare" && name === "ZonedDateTime") {
-          value = (one, two) => call(ctor.from(dateTimeInput(one)), dateTimeInput(two));
-        }
-        Object.defineProperty(create, key, { value });
-      }
-    }
-    temporalNamespace[name] = create;
-  }
-
-  // Derive both ends of a fractional calendar unit from the original date.
-  // Advancing from a constrained February date would move a January 31
-  // anchor to March 28/29 instead of March 31.
-  const durationTotal = Temporal.Duration.prototype.total;
-  const durationSign = Object.getOwnPropertyDescriptor(
-    Temporal.Duration.prototype,
-    "sign"
-  ).get;
-  const dateCalendar = Object.getOwnPropertyDescriptor(
-    Temporal.PlainDate.prototype,
-    "calendarId"
-  ).get;
-  const toPlainDateTime = Temporal.PlainDate.prototype.toPlainDateTime;
-  Object.defineProperty(Temporal.Duration.prototype, "total", {
-    configurable: true,
-    writable: true,
-    value: {
-      total(options: any) {
-        if (Object(options) !== options) {
-          return durationTotal.call(this, options);
-        }
-        durationSign.call(this);
-        const relativeTo = dateTimeInput(options.relativeTo, "relativeTo");
-        if (
-          !hasSlots(relativeTo) ||
-          !(relativeTo instanceof Temporal.PlainDate) ||
-          dateCalendar.call(relativeTo) !== "iso8601"
-        ) {
-          // Conversion of relativeTo (including its field getters) precedes unit.
-          return durationTotal.call(this, {
-            relativeTo,
-            get unit() {
-              return options.unit;
-            }
-          });
-        }
-        const rawUnit = options.unit;
-        const unit = rawUnit === undefined ? undefined : `${rawUnit}`;
-        if (
-          unit !== "months" &&
-          unit !== "month" &&
-          unit !== "years" &&
-          unit !== "year"
-        ) {
-          return durationTotal.call(this, { relativeTo, unit });
-        }
-        const start = toPlainDateTime.call(relativeTo);
-        const end = start.add(this as any);
-        const direction = Temporal.PlainDateTime.compare(end, start);
-        if (!direction) {
-          return 0;
-        }
-        const step = unit.startsWith("year") ? 12 : 1;
-        let whole = Math.trunc(
-          ((end.year - start.year) * 12 + end.month - start.month) / step
-        );
-        const at = (offset: number) => start.add({ months: offset * step });
-        let anchor = at(whole);
-        if (direction * Temporal.PlainDateTime.compare(end, anchor) < 0) {
-          whole -= direction;
-          anchor = at(whole);
-        }
-        if (anchor.equals(end)) {
-          return whole;
-        }
-        const remainder = anchor.until(end).total("nanoseconds");
-        const span = anchor.until(at(whole + direction)).total("nanoseconds");
-        return whole + remainder / Math.abs(span);
-      }
-    }.total
-  });
-
-  const yearMonth = Temporal.PlainYearMonth.prototype;
-  const yearMonthCalendar = Object.getOwnPropertyDescriptor(
-    yearMonth,
-    "calendarId"
-  ).get;
-  const durationFrom = Temporal.Duration.from;
-  const lowerUnits = [
-    "weeks",
-    "days",
-    "hours",
-    "minutes",
-    "seconds",
-    "milliseconds",
-    "microseconds",
-    "nanoseconds"
-  ].map(
-    (name) => Object.getOwnPropertyDescriptor(Temporal.Duration.prototype, name).get
-  );
-  for (const name of ["add", "subtract"] as const) {
-    const method = yearMonth[name];
-    yearMonth[name] = {
-      [name](input, options = undefined) {
-        const calendar = yearMonthCalendar.call(this);
-        // Convert the duration once, then validate options before rejecting
-        // nonzero lower units. The original bag may have observable getters.
-        const duration = durationFrom(input);
-        if (options !== undefined && Object(options) !== options) {
-          throw new TypeError("options must be an object");
-        }
-        const rawOverflow = options?.overflow;
-        const overflow = rawOverflow === undefined ? "constrain" : `${rawOverflow}`;
-        if (overflow !== "constrain" && overflow !== "reject") {
-          throw new RangeError("invalid overflow");
-        }
-        if (lowerUnits.some((get) => get.call(duration) !== 0)) {
-          throw new RangeError("year-month arithmetic only accepts years and months");
-        }
-        // The polyfill applies overflow to a reference day. ISO year-month
-        // arithmetic itself never overflows that day.
-        return method.call(this, duration, {
-          overflow: calendar === "iso8601" ? "constrain" : overflow
-        });
-      }
-    }[name];
-  }
-
-  return { namespace: temporalNamespace, toTemporalInstant };
-}
-
 // ZX calls pass arguments only. Preserve the host constructor brand and bind
 // Intl instance methods to the receiver, including the Segments object.
 const intlInstances = new WeakSet<object>();
@@ -3613,12 +3286,13 @@ const delegateRevokers = new WeakMap<object, () => void>();
 
 // STATE_SET and STATE_GET: a module's own state in an ordinary object. The key
 // is compared by identity; `Object.prototype.toString` reports the name.
+type StateRuntime = { builtin(id: number): (...args: any[]) => unknown };
 const objectStates = new WeakMap<
   object,
-  { key: unknown; name: string; value: unknown }
+  { key: unknown; name: string; value: unknown; runtime: StateRuntime }
 >();
 
-function setObjectState(args: unknown[]) {
+function setObjectState(args: unknown[], runtime: StateRuntime) {
   const [target, key, name, value] = args;
   const plain = (item: unknown) =>
     typeof item === "object" && item !== null && !Array.isArray(item);
@@ -3629,8 +3303,54 @@ function setObjectState(args: unknown[]) {
   if (state && state.key !== key) {
     throw TypeError("the object already has a state of another module");
   }
-  objectStates.set(target as object, { key, name, value });
+  objectStates.set(target as object, { key, name, value, runtime });
   return undefined;
+}
+
+// The host cannot see a module's state. A state that is a plain value is copied
+// with its object; any other belongs to its module and cannot be copied.
+const hostClone = globalThis.structuredClone;
+function statefulObjects(value: unknown, seen: Set<unknown>, found: object[]) {
+  if (typeof value !== "object" || value === null || seen.has(value)) {
+    return;
+  }
+  seen.add(value);
+  const state = objectStates.get(value);
+  if (state) {
+    if (typeof state.value === "object" || typeof state.value === "function") {
+      throw new DOMException("value is not serializable", "DataCloneError");
+    }
+    found.push(value);
+  }
+  if (value instanceof Map) {
+    value.forEach((item, key) => {
+      statefulObjects(key, seen, found);
+      statefulObjects(item, seen, found);
+    });
+  } else if (Array.isArray(value) || value instanceof Set) {
+    value.forEach((item) => statefulObjects(item, seen, found));
+  } else {
+    for (const item of Object.values(value)) {
+      statefulObjects(item, seen, found);
+    }
+  }
+}
+
+function cloneWithState(value: unknown, options?: StructuredSerializeOptions) {
+  const found: object[] = [];
+  statefulObjects(value, new Set(), found);
+  if (!found.length) {
+    return hostClone(value, options);
+  }
+  // One copy of everything keeps shared objects shared.
+  const [copy, copies] = hostClone([value, found], options) as [unknown, object[]];
+  found.forEach((source, i) => {
+    const state = objectStates.get(source);
+    const parent = state.runtime.builtin(103)(source);
+    state.runtime.builtin(VALUE_BUILTIN.PARENT_SET)(copies[i], parent);
+    objectStates.set(copies[i], { ...state });
+  });
+  return copy;
 }
 
 // EXOTIC_NEW: a host Proxy over the backing object (or a shadow of the right
@@ -3769,16 +3489,6 @@ function defineElement(array: any[], index: number, value: unknown) {
     configurable: true
   });
 }
-
-Object.defineProperty(Date.prototype, "toTemporalInstant", {
-  configurable: true,
-  writable: true,
-  value: {
-    toTemporalInstant(this: unknown) {
-      return temporalResult(Reflect.apply(temporal().toTemporalInstant, this, []));
-    }
-  }.toTemporalInstant
-});
 
 const boxedMethods = new Map<unknown, () => unknown>([
   [2, String.prototype.valueOf],
@@ -3955,13 +3665,6 @@ function adaptProperty(obj, key, value) {
       return weakMapInsertions[key];
     }
   }
-  if (temporalInstances.has(obj)) {
-    if (key === "constructor") {
-      return temporalConstructors.get(Object.getPrototypeOf(obj));
-    }
-    const member = value;
-    return typeof member === "function" ? temporalCall(obj, member) : member;
-  }
   if (intlConstructors.has(obj)) {
     return value;
   }
@@ -4025,6 +3728,9 @@ function adaptProperty(obj, key, value) {
   const member = viewMember(value);
   if (dateSetters.has(member)) {
     return dateSetters.get(member);
+  }
+  if (member === hostClone) {
+    return cloneWithState;
   }
   if (typeof window !== "undefined" && obj === window && timerNames.has(key)) {
     return (...args: unknown[]) => callTimer(member, args);

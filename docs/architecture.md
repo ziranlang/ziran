@@ -216,7 +216,8 @@ It retains no listener. Calls to
 `window.pictureInPicture`, `window.tilt` and `window.accessibilityEnabled`
 raise an error naming the unavailable operation. The latter two require real
 sensor or accessibility state. These bindings are unavailable to headless
-Linux and browser images and to downloaded guests. Windows rejects UI images.
+Linux and browser images and to downloaded guests. Windows runs UI images
+([Windows](windows.md)) but registers none of these bindings.
 Run `python3 tests/window-host/run.py` for the [Linux contract](../tests/window-host/run.py)
 and add `--web` to check the [same image in Chromium](../tests/window-host/web.mjs).
 

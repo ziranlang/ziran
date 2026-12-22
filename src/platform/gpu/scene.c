@@ -290,12 +290,35 @@ static int quad(GpuBuilder *b, int texture, float x, float y, float w, float h,
   return 1;
 }
 
+static int shifts_only(const GpuBuilder *b) {
+  const float *m = b->state.matrix;
+  return m[0] == 1 && m[1] == 0 && m[2] == 0 && m[3] == 1;
+}
+
+/* A solid color over the whole scene, below everything else, is what the scene is
+ * cleared to. Clearing costs a GPU next to nothing; filling costs every pixel. */
+static int becomes_background(GpuBuilder *b, float x, float y, float w, float h,
+                              float radius, const float *color) {
+  GpuScene *s = b->scene;
+  const float *m = b->state.matrix;
+  if (b->failed || s->batch_count || b->state.clip_count || b->group_count ||
+      b->moving || !shifts_only(b) || radius > 0 || color[3] != 1 ||
+      s->background[3] != 1 || !(x + m[4] <= 0 && y + m[5] <= 0) ||
+      !(x + m[4] + w >= s->width && y + m[5] + h >= s->height)) {
+    return 0;
+  }
+  memcpy(s->background, color, sizeof s->background);
+  b->source = 0;
+  return 1;
+}
+
 int gpu_builder_rect(GpuBuilder *b, float x, float y, float w, float h, float r,
                      float line, unsigned long color, unsigned long edge) {
   static const float uv[4] = {0, 0, 1, 1};
   float c[4];
   rgb(color, c);
-  if (c[3] && !quad(b, -1, x, y, w, h, r, 0, 0, c, uv)) {
+  if (c[3] && !becomes_background(b, x, y, w, h, r, c) &&
+      !quad(b, -1, x, y, w, h, r, 0, 0, c, uv)) {
     return 0;
   }
   rgb(edge, c);
@@ -786,11 +809,6 @@ int gpu_builder_image(GpuBuilder *b, GpuImage *image, float x, float y, float w,
   rgba(tint, c);
   b->source = image->id;
   return quad(b, id, x, y, w, h, r, 0, image->mask + 1, c, uv);
-}
-
-static int shifts_only(const GpuBuilder *b) {
-  const float *m = b->state.matrix;
-  return m[0] == 1 && m[1] == 0 && m[2] == 0 && m[3] == 1;
 }
 
 int gpu_builder_align(const GpuBuilder *b, float *x, float *y) {

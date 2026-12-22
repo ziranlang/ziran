@@ -35,3 +35,45 @@ int gpu_pace_due(GpuPace *p, GpuScene *scene, double now, const GpuHold *hold) {
   p->held = 0;
   return show;
 }
+
+/* A picture that takes longer than this no longer holds up the next one. */
+#define PATIENCE 250
+
+void gpu_queue_clear(GpuQueue *q) {
+  while (q->count) {
+    q->drop(q->pictures[--q->count]);
+  }
+}
+
+void gpu_queue_add(GpuQueue *q, void *picture) {
+  if (q->count == 2) {
+    q->drop(q->pictures[0]);
+    q->pictures[0] = q->pictures[1];
+    q->times[0] = q->times[1];
+    q->count = 1;
+  }
+  q->pictures[q->count] = picture;
+  q->times[q->count++] = q->clock();
+}
+
+void gpu_queue_wait(GpuQueue *q, double interval) {
+  if (!(interval > 0) || !q->count) {
+    return;
+  }
+  if (q->count == 2 && !q->done(q->pictures[0], 0)) {
+    q->behind = 1;
+  }
+  int last = q->count - 1;
+  if (q->behind && !q->done(q->pictures[last], 0)) {
+    double start = q->times[last];
+    if (last && !q->done(q->pictures[0], 0)) {
+      q->done(q->pictures[0], PATIENCE);
+      start = q->clock();
+    }
+    q->done(q->pictures[last], PATIENCE);
+    q->behind = q->clock() - start > interval;
+  }
+  if (q->behind) {
+    gpu_queue_clear(q);
+  }
+}

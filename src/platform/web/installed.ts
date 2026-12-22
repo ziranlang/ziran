@@ -429,7 +429,8 @@ export async function refreshInstalledApps(): Promise<void> {
       continue;
     }
     if (!isCurrentZxImage(bytes)) {
-      note(id, "artifact is not a current ZX image");
+      // Its digest matched, so the file is as it was installed.
+      note(id, "built with another Ziran; update the app (not a current ZX image)");
       continue;
     }
     const installation: Installation = {
@@ -678,7 +679,10 @@ export async function installBrowserApp(
       ? decodeInstallBytes(artifact, "artifact")
       : artifact.slice();
   if (!isCurrentZxImage(bytes)) {
-    throw Error("artifact is not a current ZX image");
+    throw Error(
+      "this app's file is damaged, or it was built with another Ziran. " +
+        "Update the app, or build it again (not a current ZX image)"
+    );
   }
   const service = record.service_sha256;
   if ((service !== undefined) !== (base64Service !== undefined)) {

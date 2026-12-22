@@ -132,6 +132,29 @@ def browser_operations(work):
         "operations.ts lists operations the browser runner lacks: " + ", ".join(missing))
 
 
+# Only Lua and the hosts built on it use these, and they always run in the Wasm C
+# executor. A page using any other operation the browser runner lacks would move
+# there too, and that executor has no DOM.
+ENGINE_ONLY = {"BYTES_OF", "VALUE_ID", "USERDATA_STATE", "IS_ACCESSOR", "FRAME_AT",
+               "FUNCTION_INFO", "FUNCTION_LINES", "CAPTURE", "SET_CAPTURE", "FRAME_LOCAL",
+               "SET_FRAME_LOCAL", "GC_COUNT", "GC_AUTOMATIC", "FIBER_NEW", "FIBER_RESUME",
+               "FIBER_YIELD", "FIBER_STATE", "FIBER_CURRENT"}
+
+
+def missing_operations():
+    """Each new builtin and opcode has a browser version."""
+    driver = (ROOT / "src/compiler/driver/build.c").read_text()
+    body = driver.split("static int browser_builtin(", 1)[1].split("return 0;", 1)[0]
+    lacking = set(re.findall(r"case ZX_BUILTIN_(\w+):", body))
+    if lacking != ENGINE_ONLY:
+        return "without a browser version: " + ", ".join(sorted(lacking ^ ENGINE_ONLY))
+    schema = (ROOT / "src/zx/opcodes.ts").read_text().split("];", 1)[0]
+    runner = "".join(path.read_text() for path in (ROOT / "src/platform/web").glob("*.ts"))
+    lacking = [name for name in re.findall(r'\["(\w+)", \d+', schema)
+               if not re.search(rf"\bOP\.{name}\b", runner)]
+    return "opcodes the browser runner never names: " + ", ".join(lacking) if lacking else ""
+
+
 def byte_string_sources():
     """Every place that creates a byte string is known. A new operation belongs
     outside browserBuiltin; a new provider must not serve the browser runner."""
@@ -179,8 +202,125 @@ def check(name, source, lua, work, env=None):
     return browser.stderr[-1200:] if browser.returncode else ""
 
 
+def react_dom(work):
+    """React DOM uses the page's own document, which only the browser runner has.
+    One operation missing there moves every React page to the Wasm C executor."""
+    page = work / "reactdom"
+    page.mkdir()
+    source = work / "reactdom.tsx"
+    source.write_text(f'''import {{ useEffect, useState }} from "{ROOT}/modules/react/index.c";
+import {{ createRoot }} from "{ROOT}/modules/react/client.c";
+import {{ createPortal, flushSync }} from "{ROOT}/modules/react/dom.c";
+const host = document.createElement("div");
+const side = document.createElement("div");
+function App() {{
+  const [count, setCount] = useState(0);
+  useEffect(() => {{ side.title = "effect " + count; }}, [count]);
+  return (
+    <main>
+      <button onClick={{() => setCount((n: number) => n + 1)}}>{{count}}</button>
+      {{createPortal(<i>side {{count}}</i>, side)}}
+    </main>
+  );
+}}
+const root = createRoot(host);
+flushSync(() => root.render(<App />));
+flushSync(() => host.querySelector("button")!.click());
+console.log(host.textContent, side.textContent, side.title);
+flushSync(() => root.unmount());
+console.log(host.childNodes.length, side.childNodes.length);
+''')
+    built = run([tool("ziran-compile"), "build", source, "--target", "web", "-o",
+                 page / "client"])
+    if built.returncode:
+        return f"web build failed:\n{built.stderr[-600:]}"
+    (work / "reactdom.txt").write_text("1 side 1 effect 1\n0 0\n")
+    browser = run(["node", DRIVER, work, "reactdom"])
+    return browser.stderr[-1200:] if browser.returncode else ""
+
+
+def awaitables(work):
+    """Results that arrive later and queued jobs of C modules, beside the page."""
+    source = work / "awaitables.ts"
+    (work / "later.c").write_text("""#include <zx.h>
+static Value order;
+static void note(Value value) { zxv_append(order, value); }
+static void done(Value state, Value value) { note(zx_list(state, value)); }
+static void failed(Value state, Value error) { note(zx_list(state, "failed", error)); }
+static Value start(void) {
+  Value first = zxv_awaitable_new(), second = zxv_awaitable_new();
+  zxv_awaitable_react(first, zxv_callback(done), zxv_callback(failed), zx("first"));
+  zxv_awaitable_react(second, zxv_callback(done), zxv_callback(failed), zx("second"));
+  zxv_job_enqueue(zxv_callback(done), zx_list("job", 1));
+  note(zx(zxv_awaitable_settle(first, zx_props("then", 5), 0)));
+  note(zx(zxv_awaitable_settle(first, zx(6), 1)));
+  zxv_awaitable_settle(second, zx("error"), 1);
+  return zx_undefined();
+}
+static void zx_module_init(void) {
+  order = zx_array();
+  zxv_export("order", order);
+  zxv_export("start", zxv_callback(start));
+}
+""")
+    source.write_text("""import { order, start } from "./later.c";
+start();
+const show = () => document.createElement("p").nodeName + JSON.stringify(order);
+console.log(show());
+setTimeout(() => console.log(show()), 0);
+""")
+    built = run([tool("ziran-compile"), "build", source, "--target", "web", "-o",
+                 work / "awaitables/client"])
+    if built.returncode:
+        return f"web build failed:\n{built.stderr[-600:]}"
+    (work / "awaitables.txt").write_text(
+        'P[1,0]\n'
+        'P[1,0,["job",1],["first",{"then":5}],["second","failed","error"]]\n')
+    browser = run(["node", DRIVER, work, "awaitables"])
+    return browser.stderr[-1200:] if browser.returncode else ""
+
+
+def no_dom(work):
+    """A page that needs the Wasm engine and the DOM must say why it cannot work."""
+    page = work / "nodom"
+    page.mkdir()
+    (work / "words.lua").write_text("return { word = string.rep('a', 2) }\n")
+    source = work / "nodom.ts"
+    source.write_text("""import words from "./words.lua";
+console.log((words as any).word, typeof document, (document as any).other?.());
+for (const create of [
+  () => document.createElement("div"),
+  () => document.createTextNode("text"),
+]) {
+  try {
+    create();
+    console.log("created");
+  } catch (error) {
+    const text = String(error);
+    console.log(text.includes("no DOM"), text.includes("<window>"), text.includes("ziran/lua"));
+  }
+}
+""")
+    built = run([tool("ziran-compile"), "build", source, "--target", "web", "-o",
+                 page / "client"])
+    if built.returncode:
+        return f"web build failed:\n{built.stderr[-600:]}"
+    if not (page / "client.wasm").is_file():
+        return "did not select the Wasm C executor"
+    (work / "nodom.txt").write_text("aa object undefined\ntrue true true\ntrue true true\n")
+    browser = run(["node", DRIVER, work, "nodom"])
+    return browser.stderr[-1200:] if browser.returncode else ""
+
+
 def main():
     chosen = set(sys.argv[1:])
+    if chosen == {"--operations"}:
+        with tempfile.TemporaryDirectory(prefix="web-operations-") as folder:
+            failure = browser_operations(Path(folder).resolve()) or missing_operations()
+        if failure:
+            raise SystemExit("FAIL " + failure)
+        print("PASS every operation outside Lua has a browser version")
+        return
     programs = {name: ("lua", text) for name, text in LUA.items()} | OTHERS
     if chosen - set(programs):
         raise SystemExit(f"Unknown programs: {sorted(chosen - set(programs))}")
@@ -198,7 +338,11 @@ def main():
             failures = [(name, result.result()) for name, result in results if result.result()]
         if not chosen:
             for label, failure in (("operation lists", browser_operations(work)),
-                                   ("byte strings", byte_string_sources())):
+                                   ("missing operations", missing_operations()),
+                                   ("byte strings", byte_string_sources()),
+                                   ("React DOM", react_dom(work)),
+                                   ("awaitables", awaitables(work)),
+                                   ("page without DOM", no_dom(work))):
                 if failure:
                     failures.append((label, failure))
             preview = dict(ENVIRONMENT, ZIRAN_WEB_PREVIEW="1")

@@ -228,6 +228,7 @@ static const ZxUiField binding_events[] = {
     {"onPinch", offsetof(Node, pinch_event)},
     {"onScroll", offsetof(Node, scroll_event)},
     {"onScrollLayout", offsetof(Node, scroll_layout_event)},
+    {"onLayout", offsetof(Node, layout_event)},
     {"onSubmit", offsetof(Node, submit_event)},
     {"onKeyDown", offsetof(Node, key_event)},
     {"onDocumentKeyDown", offsetof(Node, document_key_event)},
@@ -631,6 +632,7 @@ static void rebase_node(Node *node, int offset, int styles, int events) {
                      &node->wheel_event,
                      &node->scroll_event,
                      &node->scroll_layout_event,
+                     &node->layout_event,
                      &node->context_event,
                      &node->pointer_event[0],
                      &node->pointer_event[1],
@@ -1075,7 +1077,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   node->parent = parent->arg;
   node->pinch_event = node->wheel_event = node->context_event = node->blur_event =
       node->dismiss_event = node->error_event = 0xffff;
-  node->scroll_event = node->scroll_layout_event = EVENT_ENTRY;
+  node->scroll_event = node->scroll_layout_event = node->layout_event = EVENT_ENTRY;
   for (int i = 0; i < 6; i++) {
     node->pointer_event[i] = 0xffff;
   }
@@ -1241,8 +1243,10 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
       node->portal_body = !strcmp(target, "body");
       free(target);
     }
-    ZxValue transition = zx_ui_get(props, "viewTransition");
+    ZxValue transition = zx_ui_evaluate(zx_ui_get(props, "viewTransition"));
     if (transition.type == ZX_OBJECT) {
+      ZxRoots roots = {zx_ui.runtime->roots, &transition, 1};
+      zx_ui.runtime->roots = &roots;
       ZxValue on_update =
           zx_get(zx_ui.runtime, transition, zx_utf8(zx_ui.runtime, "onUpdate"));
       if (on_update.type == ZX_FUNCTION) {
@@ -1250,6 +1254,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
             zx_get(zx_ui.runtime, transition, zx_utf8(zx_ui.runtime, "name"));
         zx_ui_transition_watch(id, on_update, name);
       }
+      zx_ui.runtime->roots = roots.parent;
     }
   }
   zx_ui_bind_events(node, props, id);
@@ -1677,8 +1682,81 @@ void zx_ui_transition_watch(int id, ZxValue handler, ZxValue name) {
   zx_set(r, transition_watch, zx_number((double)transition_watch.heap->length), entry);
 }
 
+static uint64_t mix(uint64_t hash, const char *text) {
+  for (; text && *text; text++) {
+    hash = (hash ^ (unsigned char)*text) * 0x100000001b3u;
+  }
+  return (hash ^ 0x100) * 0x100000001b3u;
+}
+
+/* What a named view shows: its elements with their attributes and texts. */
+static uint64_t view_content(int index, uint64_t hash) {
+  const Node *node = &zx_ui.bundle->node[index];
+  const CssNode *css = zx_ui_css_node(index);
+  hash = mix((hash ^ (uint64_t)node->tag) * 0x100000001b3u, node->text);
+  for (size_t i = 0; css && i < css->attribute_count; i++) {
+    hash = mix(mix(hash, css->attributes[i].name), css->attributes[i].value);
+  }
+  for (int i = 0; i < node->nkids; i++) {
+    hash = view_content(node->kids[i], hash);
+  }
+  return mix(hash, "/");
+}
+
+/* The named views before a transition, in their order. */
+static struct {
+  char *name;
+  uint64_t content;
+} *before_views;
+
+static size_t before_count;
+
+static void before_clear(void) {
+  for (size_t i = 0; i < before_count; i++) {
+    free(before_views[i].name);
+  }
+  free(before_views);
+  before_views = NULL;
+  before_count = 0;
+}
+
+void zx_ui_view_transition_begin(ZxValue types) {
+  ZxRuntime *r = zx_ui.runtime;
+  before_clear();
+  if (types.type != ZX_ARRAY || !types.heap->length ||
+      transition_watch.type != ZX_ARRAY || !transition_watch.heap->length) {
+    return;
+  }
+  size_t count = transition_watch.heap->length;
+  before_views = calloc(count, sizeof *before_views);
+  if (!before_views) {
+    zx_error("out of memory");
+  }
+  for (; before_count < count; before_count++) {
+    ZxValue entry = transition_watch.heap->items[before_count];
+    int id = (int)zx_get(r, entry, zx_utf8(r, "node")).number;
+    before_views[before_count].name =
+        zx_ui_text_value(zx_get(r, entry, zx_utf8(r, "name")));
+    before_views[before_count].content = view_content(id, 0xcbf29ce484222325u);
+  }
+}
+
+/* A view that appears in the transition is not an update of it. */
+static int view_updated(int id, ZxValue name) {
+  char *text = zx_ui_text_value(name);
+  int updated = 0;
+  for (size_t i = 0; i < before_count; i++) {
+    if (!strcmp(before_views[i].name, text)) {
+      updated = before_views[i].content != view_content(id, 0xcbf29ce484222325u);
+      break;
+    }
+  }
+  free(text);
+  return updated;
+}
+
 /* View transitions report the frame's collected types to the onUpdate
- * handlers the current tree registered. */
+ * handlers of the named views that changed. */
 int zx_ui_view_transition_end(ZxValue types) {
   ZxRuntime *r = zx_ui.runtime;
   if (types.type != ZX_ARRAY || !types.heap->length ||
@@ -1693,10 +1771,15 @@ int zx_ui_view_transition_end(ZxValue types) {
     ZxValue entry = transition_watch.heap->items[i];
     ZxValue handler = zx_get(r, entry, zx_utf8(r, "handler"));
     ZxValue name = zx_get(r, entry, zx_utf8(r, "name"));
-    ZxValue args[] = {name, types};
+    if (!view_updated((int)zx_get(r, entry, zx_utf8(r, "node")).number, name)) {
+      continue;
+    }
+    ZxValue key = zx_utf8(r, "name");
+    ZxValue args[] = {zx_object(r, &key, &name, 1), types};
     zx_call(r, handler, args, 2);
     called = 1;
   }
+  before_clear();
   r->roots = roots.parent;
   return called;
 }
@@ -2187,10 +2270,12 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
     }
     int old_frame = 0, next_frame = 0;
     for (size_t j = 0; j < frames.count; j++) {
-      old_frame += frames.items[j].node == i;
+      const ZxUiFrame *frame = &frames.items[j];
+      old_frame += frame->node == i ? 1 + frame->background : 0;
     }
     for (size_t j = 0; j < zx_ui.frames.count; j++) {
-      next_frame += zx_ui.frames.items[j].node == i;
+      const ZxUiFrame *frame = &zx_ui.frames.items[j];
+      next_frame += frame->node == i ? 1 + frame->background : 0;
     }
     same = same && old_frame == next_frame;
   }

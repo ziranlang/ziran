@@ -4,6 +4,9 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- An app built with an older Ziran says so and what to do, instead of `invalid builtin at byte N`.
+- Web pages that use React DOM, `Promise` or `await` keep their document; classes may extend `Promise` there.
+- An element can ask where layout placed it in its parent (`onLayout`); it is told after each layout. React Native's `onLayout` uses this.
 - A program whose main body waits for something that can no longer happen ends with an error instead of waiting forever.
 - Python: `asyncio.run`, `gather`, `create_task` and `wait_for` take promises of other languages, and can cancel them.
 - Python dictionaries hash and compare keys in `ziran/python`; the engine only hashes text and counts writes to a table. Rebuild older images.
@@ -29,6 +32,7 @@ Short notes only. Older entries are in the git history.
 - Lua programs load their own files by name again, and library calls and loops are several times faster.
 - Insets of an element in an open dialog count from the dialog, not from the page.
 - JSON in the browser is many times faster, and long texts no longer block a page.
+- Browser views decode every picture and 3D texture format once, handle right-click, both wheel directions and Escape, and keep chosen frame handlers running in hidden tabs.
 - `bounds()` and the pointer find a sticky element where it's drawn when the whole window scrolls.
 - Promises, `Array.fromAsync` and disposable stacks are C modules of `ziran/javascript`, linked only into programs that use them.
 - Fixed rare crashes when memory was cleaned up during `finally`, scroll handlers, HTML streams or entering fullscreen.

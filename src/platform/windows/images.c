@@ -6,6 +6,7 @@
  * blue channels swap. The scene captures at scale 1 (device pixels, like the
  * X11 host), so SVG rasters size to the layout box directly. */
 #include "images.h"
+#include "../../ui/image_draw.h"
 #include "../../ui/svg.h"
 #define COBJMACROS
 #include <initguid.h>
@@ -511,32 +512,17 @@ int windows_capture_image(void *user, GpuBuilder *builder, const AppImage *image
     return 0;
   }
   AppImage loaded = *image;
-  if (!app_load_image(&loaded) || !loaded.bytes) {
+  if (!app_load_image(&loaded)) {
+    return 1; /* The program released this picture. */
+  }
+  if (!loaded.bytes) {
     return 0;
   }
   int raw = loaded.mime && !strcmp(loaded.mime, "image/x-ziran-rgba");
   if (raw) {
     GpuImage *frame = raw_rgba(&loaded);
-    int ok = 0;
-    if (frame) {
-      float natural_w = loaded.natural_w > 0 ? (float)loaded.natural_w
-                                             : (float)gpu_image_width(frame);
-      float natural_h = loaded.natural_h > 0 ? (float)loaded.natural_h
-                                             : (float)gpu_image_height(frame);
-      float u0 = 0, v0 = 0, u1 = 1, v1 = 1;
-      if (loaded.sw > 0 && loaded.sh > 0) {
-        u0 = loaded.sx / natural_w;
-        v0 = loaded.sy / natural_h;
-        u1 = (loaded.sx + loaded.sw) / natural_w;
-        v1 = (loaded.sy + loaded.sh) / natural_h;
-      }
-      uint32_t tint = loaded.tinted ? (uint32_t)(loaded.tint << 8) | 255 : 0xffffffff;
-      ok = gpu_builder_image(builder, frame, (float)(loaded.x + loaded.frame_x),
-                             (float)(loaded.y + loaded.frame_y), (float)loaded.w,
-                             (float)loaded.h, (float)loaded.radius, tint, u0, v0, u1,
-                             v1);
-      gpu_image_release(frame);
-    }
+    int ok = frame && image_draw(builder, frame, &loaded);
+    gpu_image_release(frame);
     app_image_result(&loaded, ok);
     return ok;
   }
@@ -557,28 +543,13 @@ int windows_capture_image(void *user, GpuBuilder *builder, const AppImage *image
   }
   if (entry->failed) {
     app_image_result(&loaded, 0);
-    return 0;
+    return loaded.result != NULL; /* The program learns of its damaged picture. */
   }
   GpuImage *ready = entry->image;
   if (!ready) {
     return 1;
   }
-  float natural_w =
-      loaded.natural_w > 0 ? (float)loaded.natural_w : (float)gpu_image_width(ready);
-  float natural_h =
-      loaded.natural_h > 0 ? (float)loaded.natural_h : (float)gpu_image_height(ready);
-  float u0 = 0, v0 = 0, u1 = 1, v1 = 1;
-  if (loaded.sw > 0 && loaded.sh > 0) {
-    u0 = loaded.sx / natural_w;
-    v0 = loaded.sy / natural_h;
-    u1 = (loaded.sx + loaded.sw) / natural_w;
-    v1 = (loaded.sy + loaded.sh) / natural_h;
-  }
-  uint32_t tint = loaded.tinted ? (uint32_t)(loaded.tint << 8) | 255 : 0xffffffff;
-  int ok =
-      gpu_builder_image(builder, ready, (float)(loaded.x + loaded.frame_x),
-                        (float)(loaded.y + loaded.frame_y), (float)loaded.w,
-                        (float)loaded.h, (float)loaded.radius, tint, u0, v0, u1, v1);
+  int ok = image_draw(builder, ready, &loaded);
   app_image_result(&loaded, ok);
   return ok;
 }

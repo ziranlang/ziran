@@ -102,12 +102,12 @@ def console_text(browser):
 
 
 def label_text(browser):
-    return browser.evaluate('document.querySelector("main label")?.textContent') or ""
+    return browser.evaluate('document.querySelector("body label")?.textContent') or ""
 
 
 def wait_view(browser, consumer):
     browser.wait(
-        lambda: browser.evaluate('!!document.querySelector("main label")'),
+        lambda: browser.evaluate('!!document.querySelector("body label")'),
         15,
         f"{consumer} view",
     )
@@ -256,6 +256,7 @@ def guard_rejections(browser, record1, v1, record2, v2):
         record = dict(record2, sequence=record2["sequence"] + 1)
         message = rejection(browser, record, artifact(damaged))
         assert "not a current ZX image" in message, (offset, message)
+        assert "Update the app" in message, (offset, message)
     assert live_namespace_reply(browser) == "Hello from greeting v2"
     downgrade = rejection(browser, record1, v1)
     assert "downgrade rejected" in downgrade, downgrade

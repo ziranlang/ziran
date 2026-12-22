@@ -33,7 +33,7 @@ void zx_ui_select_commit(int option) {
   zx_ui.runtime->roots = scope.parent;
 }
 
-int zx_ui_dismiss(void) {
+static int dismiss_popup(void) {
   if (zx_ui.dropdown.open) {
     zx_ui.dropdown.open = 0;
     zx_ui_update();
@@ -51,6 +51,10 @@ int zx_ui_dismiss(void) {
     zx_ui_update();
     return 1;
   }
+  return 0;
+}
+
+static int dismiss_dialog(void) {
   if (!zx_ui.bundle->modal_root) {
     return 0;
   }
@@ -60,6 +64,10 @@ int zx_ui_dismiss(void) {
   }
   zx_ui_update();
   return 1;
+}
+
+int zx_ui_dismiss(void) {
+  return dismiss_popup() || dismiss_dialog();
 }
 
 int zx_ui_choice_activate(Node *node) {
@@ -335,11 +343,7 @@ int zx_ui_activate(int index) {
   return 1;
 }
 
-int zx_ui_key_event(unsigned long key, const char *text) {
-  // Escape and system Back dismiss one layer before focused controls or app navigation.
-  if (key == 0xff1b && zx_ui_dismiss()) {
-    return 1;
-  }
+static int key_handlers(unsigned long key, const char *text) {
   int focused = ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle), handled = 0;
   if (focused >= 0 && !ui_dialog_allows(zx_ui.bundle, focused)) {
     return 0;
@@ -391,6 +395,16 @@ int zx_ui_key_event(unsigned long key, const char *text) {
     zx_ui_update();
   }
   return handled;
+}
+
+int zx_ui_key_event(unsigned long key, const char *text) {
+  // Escape and system Back dismiss one layer before focused controls or app navigation.
+  // In HTML the page sees Escape before its dialog and may keep the dialog open.
+  int escape = key == 0xff1b;
+  if (escape && (zx_ui.html_input ? dismiss_popup() : zx_ui_dismiss())) {
+    return 1;
+  }
+  return key_handlers(key, text) || (escape && zx_ui.html_input && dismiss_dialog());
 }
 
 int zx_ui_back(void) {

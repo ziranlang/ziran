@@ -137,7 +137,7 @@ insertion.check(
 );
 insertion.script(
   "configuration-invariants",
-  "try{new Sanitizer({elements:['b'],removeElements:['b']});print('accepted');}catch(e){print(e.name);}",
+  "try{new Sanitizer({elements:['b'],removeElements:['b']});print('accepted');}catch(e){if(e&&typeof e==='object'&&'name'in e)print(e.name);}",
   "TypeError"
 );
 for (const [anchors, markup, selector] of [
@@ -471,7 +471,7 @@ microsyntax.element(
 );
 microsyntax.script(
   "lists-of-dimensions",
-  `const f=document.createElement('iframe');f.width=200;f.onload=()=>print(f.contentWindow.frames[0].innerWidth);f.srcdoc='<frameset cols="25%,*" border=0><frame><frame></frameset>';document.body.append(f);`,
+  `const f=document.createElement('iframe');f.width=200;f.onload=()=>print(f.contentWindow?.frames[0].innerWidth);f.srcdoc='<frameset cols="25%,*" border=0><frame><frame></frameset>';document.body.append(f);`,
   50
 );
 microsyntax.element(
@@ -535,11 +535,11 @@ api("webstorage").check(
   "cross-directory-attacks",
   "child.localStorage.getItem('directory-key')",
   "one",
-  "const frame=document.createElement('iframe');document.body.append(frame);const child=frame.contentWindow;localStorage.setItem('directory-key','one');"
+  "const frame=document.createElement('iframe');document.body.append(frame);const child=frame.contentWindow;if(!child)throw Error('no frame window');localStorage.setItem('directory-key','one');"
 );
 api("webstorage").script(
   "dns-spoofing-attacks",
-  `const f=document.createElement('iframe');f.onload=()=>{try{print(f.contentWindow.localStorage.getItem('key'));}catch(e){print(e.name);}};f.src='data:text/html,child';document.body.append(f);`,
+  `const f=document.createElement('iframe');f.onload=()=>{try{print(f.contentWindow?.localStorage.getItem('key'));}catch(e){if(e&&typeof e==='object'&&'name'in e)print(e.name);}};f.src='data:text/html,child';document.body.append(f);`,
   "SecurityError"
 );
 api("server-sent-events").check(

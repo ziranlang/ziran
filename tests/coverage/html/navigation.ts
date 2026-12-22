@@ -1,8 +1,8 @@
 import { api } from "./api.ts";
 
 const nav = api("nav-history-apis");
-const frame = `const frame=document.createElement('iframe');frame.name='child';document.body.append(frame);const child=frame.contentWindow;`;
-const isolated = `const frame=document.createElement('iframe');frame.sandbox='allow-scripts';frame.srcdoc='<p>isolated';frame.onload=()=>{const child=frame.contentWindow;`;
+const frame = `const frame=document.createElement('iframe');frame.name='child';document.body.append(frame);const child=frame.contentWindow;if(!child)throw Error('no frame window');`;
+const isolated = `const frame=document.createElement('iframe');frame.sandbox='allow-scripts';frame.srcdoc='<p>isolated';frame.onload=()=>{const child=frame.contentWindow;if(!child)throw Error('no frame window');`;
 
 function cross(anchors: string, code: string, expected: string | boolean) {
   nav.script(anchors, isolated + code + "};document.body.append(frame);", expected);
@@ -10,7 +10,7 @@ function cross(anchors: string, code: string, expected: string | boolean) {
 
 cross(
   "cross-origin-objects isplatformobjectsameorigin-(-o-) shared-abstract-operations",
-  "try{print(child.document.title);}catch(e){print(e.name);}",
+  "try{print(child.document.title);}catch(e){if(e&&typeof e==='object'&&'name'in e)print(e.name);}",
   "SecurityError"
 );
 cross(
@@ -26,7 +26,7 @@ cross(
 );
 cross(
   "crossoriginset-(-o,-p,-v,-receiver-)",
-  "try{child.name='test';print('changed');}catch(e){print(e.name);}",
+  "try{child.name='test';print('changed');}catch(e){if(e&&typeof e==='object'&&'name'in e)print(e.name);}",
   "SecurityError"
 );
 cross(
@@ -342,7 +342,7 @@ contexts.check(
 contexts.script(
   "sandboxing relaxing-the-same-origin-restriction policy-containers",
   isolated +
-    "try{print(child.document.domain);}catch(e){print(e.name);}};document.body.append(frame);",
+    "try{print(child.document.domain);}catch(e){if(e&&typeof e==='object'&&'name'in e)print(e.name);}};document.body.append(frame);",
   "SecurityError"
 );
 const links = api("links");
@@ -418,7 +418,7 @@ resources.check(
 resources.check("hostgetcodeforeval(argument)", "eval('2+3')", 5);
 resources.script(
   "the-hostensurecanaddprivateelement-implementation",
-  "try{class Base{constructor(){return window;}}class Derived extends Base{#x=undefined;}new Derived();print('added');}catch(e){print(e.name);}",
+  "try{class Base{constructor(){return window;}}class Derived extends Base{#x=undefined;}new Derived();print('added');}catch(e){if(e&&typeof e==='object'&&'name'in e)print(e.name);}",
   "TypeError"
 );
 resources.script(

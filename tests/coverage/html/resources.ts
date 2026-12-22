@@ -122,7 +122,7 @@ iana.check(
 );
 iana.script(
   "web+-scheme-prefix",
-  `try{navigator.registerProtocolHandler('web+123','/open?url=%s');print('accepted');}catch(e){print(e.name);}`,
+  `try{navigator.registerProtocolHandler('web+123','/open?url=%s');print('accepted');}catch(e){if(e&&typeof e==='object'&&'name'in e)print(e.name);}`,
   "SecurityError"
 );
 const base = "http://127.0.0.1:0";

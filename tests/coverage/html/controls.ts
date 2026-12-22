@@ -84,7 +84,7 @@ custom.check(
   "custom-element-conformance",
   "errorName",
   "SyntaxError",
-  `let errorName=''; try{ customElements.define('invalid',class extends HTMLElement {}); } catch(e){errorName=e.name;}`
+  `let errorName=''; try{ customElements.define('invalid',class extends HTMLElement {}); } catch(e){if(e&&typeof e==='object'&&'name'in e)errorName=String(e.name);}`
 );
 custom.check(
   "upgrades custom-elements-upgrades-examples",

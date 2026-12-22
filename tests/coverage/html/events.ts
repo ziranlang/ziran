@@ -275,7 +275,7 @@ clones.check(
 );
 clones.script(
   "restricting-to-the-same-agent-cluster",
-  "try {history.replaceState(new WebAssembly.Memory({initial:1,maximum:1,shared:true}).buffer,'');print('stored');} catch(e){print(e.name);}",
+  "try {history.replaceState(new WebAssembly.Memory({initial:1,maximum:1,shared:true}).buffer,'');print('stored');} catch(e){if(e&&typeof e==='object'&&'name'in e)print(e.name);}",
   "DataCloneError"
 );
 api("comms").check(
@@ -361,7 +361,7 @@ timer.script(
 );
 timer.script(
   "simple-dialogs user-prompts",
-  "const f=document.createElement('iframe');f.sandbox='allow-same-origin';document.body.append(f);print(f.contentWindow.confirm('test'));",
+  "const f=document.createElement('iframe');f.sandbox='allow-same-origin';document.body.append(f);print(f.contentWindow?.confirm('test'));",
   false
 );
 timer.check("printing", "typeof window.print", "function");
@@ -385,7 +385,7 @@ system.check(
 system.check("user-agent-automation", "typeof navigator.webdriver", "boolean");
 system.script(
   "custom-handlers security-and-privacy",
-  "try{navigator.registerProtocolHandler('bad-scheme','/test?q=%s');print('accepted');}catch(e){print(e.name);}",
+  "try{navigator.registerProtocolHandler('bad-scheme','/test?q=%s');print('accepted');}catch(e){if(e&&typeof e==='object'&&'name'in e)print(e.name);}",
   "SecurityError"
 );
 system.check(

@@ -5,6 +5,7 @@ Use the already-built shared compiler; this test never rebuilds it. Temporary
 source inputs are removed on every exit; final images use the normal build/.
 """
 
+import argparse
 import gzip
 import json
 import os
@@ -27,6 +28,11 @@ CASES = {
                       "new\ttext\n", True, False),
     "print": ("print(42)", "42\n", False, False),
     "loop": ("local s=0; for i=1,100 do s=s+i end; return s", "", False, False),
+    "nested-loop": ("local s=0; for i=1,3 do for j=1,2 do s=s+i*j end end; return s", "", False, False),
+    "reverse-loop": ("local s=0; for i=3,1,-1 do s=s+i end; return s", "", False, False),
+    "zero-loop": ("local s=5; for i=2,1 do s=s+i end; return s", "", False, False),
+    "assigned-loop": ("local s=0; for i=1,3 do i=2;s=s+i end; return s", "", False, False),
+    "loop-string": ('local s=0; for i=1,2 do s="x" end; return s', "", False, False),
     "table-string": ('local t={name="native", 6, 7}; return t.name .. t[1]*t[2]', "", False, False),
     "method": ('print(("native"):upper(), ("abc"):sub(2))', "NATIVE\tbc\n", True, False),
     "closure": ('local n=40; local function f(x) n=n+x; return n end; print(f(2),f(3))', "42\t45\n", True, False),
@@ -81,6 +87,9 @@ def check(name, source, expected, base=None, math=None):
         assert not {"table_entry", "pack_entry"} & names, names
     if name == "table-string":
         assert "string_install" not in names, names
+    if name in ("loop", "nested-loop", "reverse-loop", "zero-loop", "assigned-loop"):
+        assert not any(module['identity'].startswith('package://ziran/lua/')
+                       for module in graph['modules']), (name, names)
     if name == "c-module":
         assert "unused_bound" not in names and {"answer", "factory", "unused"} <= names, names
     if base is not None:
@@ -91,6 +100,9 @@ def check(name, source, expected, base=None, math=None):
     actual = run(RUNNER, image).decode()
     assert actual == expected, (name, repr(actual), repr(expected))
     returned = {"constant": ("number", "42"), "constant-string": ("string", "answer"), "loop": ("number", "5050"),
+                "nested-loop": ("number", "18"), "reverse-loop": ("number", "6"),
+                "zero-loop": ("number", "5"), "assigned-loop": ("number", "6"),
+                "loop-string": ("string", "x"),
                 "table-string": ("string", "native42")}
     if name in returned:
         run(ROOT / "build/lua-reachability-values", image, *returned[name])
@@ -139,6 +151,9 @@ def check_resolved_import():
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--case', action='append', choices=CASES)
+    args = parser.parse_args()
     # The probe and sidecar compile current headers. Bring the linked host
     # archive to the same revision before exchanging their runtime pointers.
     run("make", "-s", "-j1", "build/libzx.a", "build/zx-core")
@@ -150,9 +165,13 @@ def main():
         work = Path(directory)
         sizes = {}
         for name, (text, expected, base, math) in CASES.items():
+            if args.case and name not in args.case:
+                continue
             source = work / "main.lua"
             source.write_text(text + "\n")
             sizes[name] = check(name, source, expected, base, math)
+        if args.case:
+            return
         assert sizes["constant"] < sizes["dynamic"] / 2, sizes
         assert sizes["loop"] < sizes["dynamic"] / 2, sizes
 

@@ -7,7 +7,7 @@ export function Semantic({ on = false }) {
   };
 
   return (
-    <div padding={16}>
+    <div padding={16} color="#fff">
       <p id="status" aria-live="polite">
         toggle is {active.value}
       </p>

@@ -10,17 +10,15 @@ static Value add(double a, double b) {
 int main(void) {
   if (!zx_equal(
           zx_bool(zx_equal(
-              zx_call(
-                  zx_import("../../../../modules/javascript/console.c", "getConsole")),
+              zx_call(zx_import("ziran/javascript/console", "getConsole")),
               zx_call(zx_import("../../javascript-console.ts", "consoleNamespace")))),
           zx_bool(1))) {
     zxv_print(zx("FAIL javascript/console: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_call(
-              zx_import("../../../../modules/javascript/console.c", "formatConsole"),
-              zx_call(zx_import("../../javascript-console.ts", "consoleInput"))),
+          zx_call(zx_import("ziran/javascript/console", "formatConsole"),
+                  zx_call(zx_import("../../javascript-console.ts", "consoleInput"))),
           "answer: { x: [ 1, 'two' ] }")) {
     zxv_print(zx("FAIL javascript/console: assertion"));
     return 1;

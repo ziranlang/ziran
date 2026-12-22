@@ -9,7 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/mesh/local.ts", "localNodePolicy"),
+          zx_call(zx_import("ziran/mesh/local", "localNodePolicy"),
                   "{\"node_id\":"
                   "\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\""
                   ",\"known_nodes\":[]}",
@@ -20,7 +20,7 @@ int main(void) {
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/mesh/local.ts", "localNodePolicy"),
+          zx_call(zx_import("ziran/mesh/local", "localNodePolicy"),
                   "{\"node_id\":"
                   "\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\""
                   ",\"known_nodes\":[{\"sync\":{\"direction\":\"push\",\"apps\":["
@@ -32,8 +32,7 @@ int main(void) {
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/mesh/local.ts", "localNodePolicy"),
-                  "null",
+          zx_call(zx_import("ziran/mesh/local", "localNodePolicy"), "null",
                   "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
                   zx_list("photos", "entity")),
           zx_bool(0))) {

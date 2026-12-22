@@ -8,11 +8,12 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_data = zx_import("../../../../modules/love/love.ts", "data");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_data = zx_import("ziran/love/love", "data");
   zx_set(api, "data", v_data);
   zxv_export("data", v_data);
-  Value v_math = zx_import("../../../../modules/love/love.ts", "math");
+  Value v_math = zx_import("ziran/love/love", "math");
   zx_set(api, "math", v_math);
   zxv_export("math", v_math);
   zxv_export("Library", api);

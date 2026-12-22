@@ -8,33 +8,30 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value job = zx_call(zx_import("../../../../modules/crypto/pbkdf2.ts", "start"),
-                      zx_list(112, 119), zx_list(115, 97, 108, 116), 1, 32);
+  Value job = zx_call(zx_import("ziran/crypto/pbkdf2", "start"), zx_list(112, 119),
+                      zx_list(115, 97, 108, 116), 1, 32);
   if (!zx_equal(zx_get(job, "state"), "started")) {
     zxv_print(zx("FAIL crypto/pbkdf2: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/crypto/pbkdf2.ts", "cancel"),
-                         zx_get(job, "id")),
+          zx_get(zx_call(zx_import("ziran/crypto/pbkdf2", "cancel"), zx_get(job, "id")),
                  "state"),
           "cancelled")) {
     zxv_print(zx("FAIL crypto/pbkdf2: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/crypto/pbkdf2.ts", "poll"),
-                         zx_get(job, "id")),
+          zx_get(zx_call(zx_import("ziran/crypto/pbkdf2", "poll"), zx_get(job, "id")),
                  "error"),
           "unknown")) {
     zxv_print(zx("FAIL crypto/pbkdf2: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/crypto/pbkdf2.ts", "start"),
-                         zxv_array(), zxv_array(), 0, 32),
-                 "error"),
-          "request")) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/crypto/pbkdf2", "start"), zxv_array(),
+                               zxv_array(), 0, 32),
+                       "error"),
+                "request")) {
     zxv_print(zx("FAIL crypto/pbkdf2: assertion"));
     return 1;
   };

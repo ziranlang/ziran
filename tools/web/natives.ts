@@ -372,7 +372,7 @@ export function buildNatives(
         : []),
       "-sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPU16,HEAPU32" +
         (natives.features?.includes("command-files") ? ",FS,IDBFS" : ""),
-      "-sINCOMING_MODULE_JS_API=wasmBinary",
+      "-sINCOMING_MODULE_JS_API=wasmBinary,stdin,printErr",
       "-I",
       path.join(root, "src"),
       ...natives.includes.flatMap((directory) => ["-iquote", directory]),

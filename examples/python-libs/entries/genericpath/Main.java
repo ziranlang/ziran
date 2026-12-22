@@ -6,9 +6,10 @@ public class Main {
     public static void main(String[] args) {
         if (!(Values.equal(Library.commonprefix(Values.array("/var/log", "/var/lib")),
                 "/var/l"))) {
-            throw new RuntimeException(
-                "Library.commonprefix([\"/var/log\", \"/var/lib\"])");
+            throw new RuntimeException(("Library.commonprefix([\"/var/log\", "
+                + "\"/var/lib\"])"));
         };
-        System.out.println("PASS genericpath -> modules/python-pathlib/genericpath.c");
+        System.out.println(("PASS genericpath -> modules/py"
+            + "thon-pathlib/genericpath.c"));
     }
 }

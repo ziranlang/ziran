@@ -8,33 +8,25 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/text/casing.c", "lowercase"),
-                        "CAFÉ 😀"),
+  if (!zx_equal(zx_call(zx_import("ziran/text/casing", "lowercase"), "CAFÉ 😀"),
                 "café 😀")) {
     zxv_print(zx("FAIL text/casing: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/text/casing.c", "uppercase"),
-                        "Straße 😀"),
+  if (!zx_equal(zx_call(zx_import("ziran/text/casing", "uppercase"), "Straße 😀"),
                 "STRASSE 😀")) {
     zxv_print(zx("FAIL text/casing: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/text/casing.c", "lowercase"), "ΟΣ"),
-          "ος")) {
+  if (!zx_equal(zx_call(zx_import("ziran/text/casing", "lowercase"), "ΟΣ"), "ος")) {
     zxv_print(zx("FAIL text/casing: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/text/casing.c", "lowercase"), "Iİ", 1),
-          "ıi")) {
+  if (!zx_equal(zx_call(zx_import("ziran/text/casing", "lowercase"), "Iİ", 1), "ıi")) {
     zxv_print(zx("FAIL text/casing: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/text/casing.c", "lowercase"), "Í", 2),
-          "i̇́")) {
+  if (!zx_equal(zx_call(zx_import("ziran/text/casing", "lowercase"), "Í", 2), "i̇́")) {
     zxv_print(zx("FAIL text/casing: assertion"));
     return 1;
   };

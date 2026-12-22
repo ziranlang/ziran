@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value state = zx_call(
-      zx_import("../../../../modules/ui/time-picker-state.ts", "timePickerState"));
+  Value state = zx_call(zx_import("ziran/ui/time-picker-state", "timePickerState"));
   if (!zx_equal(zx_get(state, "open"), zx_bool(0))) {
     zxv_print(zx("FAIL ui/time-picker-state: assertion"));
     return 1;

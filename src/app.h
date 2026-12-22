@@ -40,8 +40,8 @@ typedef struct {
   unsigned kind, state;
 } AppAppearance;
 
-/* The text color a desktop theme gives a control. NULL where the page's own color
- * stays. */
+/* The text color that belongs to the face the platform draws for a control. NULL
+ * where the platform draws no faces, so the page's own colors stay. */
 extern unsigned long (*app_theme_text)(AppAppearance, unsigned long color);
 
 typedef struct {

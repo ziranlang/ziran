@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value book =
-      zx_call(zx_import("../../../../modules/gnumeric/workbook.ts", "createWorkbook"));
+  Value book = zx_call(zx_import("ziran/gnumeric/workbook", "createWorkbook"));
   if (!zx_equal(zx_bool(zx_equal(book, zx_null())), zx_bool(0))) {
     zxv_print(zx("FAIL gnumeric/workbook: assertion"));
     return 1;

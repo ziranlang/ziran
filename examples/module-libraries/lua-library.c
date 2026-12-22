@@ -3,19 +3,19 @@
 #include <zx.h>
 
 static Value environment(void) {
-  return zx_call(zx_import("../../modules/lua/base.c", "globals"));
+  return zx_call(zx_import("ziran/lua/base", "globals"));
 }
 
 /* The package library needs the base library's error function first. */
 static Value package_environment(void) {
   Value table = environment();
-  zx_call(zx_import("../../modules/lua/base.c", "install"), table, zx("error"),
-          zx_import("../../modules/lua/base.c", "error"));
+  zx_call(zx_import("ziran/lua/base", "install"), table, zx("error"),
+          zx_import("ziran/lua/base", "error"));
   return table;
 }
 
 static Value member(Value library, Value name) {
-  Value rawget = zx_import("../../modules/lua/base.c", "rawget");
+  Value rawget = zx_import("ziran/lua/base", "rawget");
   return zx_call(rawget, zx_call(rawget, environment(), library), name);
 }
 

@@ -8,34 +8,31 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/assets/assets.ts", "assetText"),
-                        "assets/example.txt"),
-                "ZX asset: café\n")) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/assets/assets", "assetText"), "assets/example.txt"),
+          "ZX asset: café\n")) {
     zxv_print(zx("FAIL assets/assets: assertion"));
     return 1;
   };
-  Value asset = zx_call(zx_import("../../../../modules/assets/assets.ts", "asset"),
-                        "assets/example.txt");
+  Value asset =
+      zx_call(zx_import("ziran/assets/assets", "asset"), "assets/example.txt");
   if (!zx_equal(zx_get(asset, "mime"), "text/plain")) {
     zxv_print(zx("FAIL assets/assets: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_bool(zx_equal(
-              zx_get(asset, "__ziranResource"),
-              zx_get(zx_call(zx_import("../../../../modules/assets/assets.ts", "asset"),
-                             "assets/example.txt"),
-                     "__ziranResource"))),
+          zx_bool(zx_equal(zx_get(asset, "__ziranResource"),
+                           zx_get(zx_call(zx_import("ziran/assets/assets", "asset"),
+                                          "assets/example.txt"),
+                                  "__ziranResource"))),
           zx_bool(1))) {
     zxv_print(zx("FAIL assets/assets: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_bool(zx_equal(
-              zx_call(zx_import("../../../../modules/assets/assets.ts", "assetText"),
-                      "assets/missing.txt"),
-              zxv_undefined())),
-          zx_bool(1))) {
+  if (!zx_equal(zx_bool(zx_equal(zx_call(zx_import("ziran/assets/assets", "assetText"),
+                                         "assets/missing.txt"),
+                                 zxv_undefined())),
+                zx_bool(1))) {
     zxv_print(zx("FAIL assets/assets: assertion"));
     return 1;
   };

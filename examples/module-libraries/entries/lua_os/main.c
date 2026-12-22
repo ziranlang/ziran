@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value environment = zx_call(zx_import("../../lua-library.c", "environment"));
-  zx_call(zx_import("../../../../modules/lua/os.c", "open"), environment);
+  zx_call(zx_import("ziran/lua/os", "open"), environment);
   Value difftime_member =
       zx_call(zx_import("../../lua-library.c", "member"), "os", "difftime");
   if (!zx_equal(zx_call(difftime_member, 50, 8), 42)) {

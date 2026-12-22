@@ -8,14 +8,14 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/events.ts", "eventUrl"),
-                        "https://ziran-lang.org"),
-                "wss://ziran-lang.org/api/v1/sync/ws")) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/mesh/events", "eventUrl"), "https://ziran-lang.org"),
+          "wss://ziran-lang.org/api/v1/sync/ws")) {
     zxv_print(zx("FAIL mesh/events: assertion"));
     return 1;
   };
   Value event =
-      zx_call(zx_import("../../../../modules/mesh/events.ts", "parseRemoteEvent"),
+      zx_call(zx_import("ziran/mesh/events", "parseRemoteEvent"),
               "{\"type\": \"sync_changed\", \"user_id_hash\": "
               "\"00c890ef20309f03a932e6120d5a8d2a1508adbf9a39a8c00629b16a9415f07f\", "
               "\"server_version\": 7}",

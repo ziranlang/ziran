@@ -9,8 +9,8 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value cart = zx_call(zx_import("../../runtime-cart.c", "cartridge"));
-  zx_call(zx_import("../../../../modules/wasm4/index.ts", "play"),
-          "sdk-bounded-example", zx_get(cart, "update"), zx_get(cart, "start"));
+  zx_call(zx_import("ziran/wasm4/index", "play"), "sdk-bounded-example",
+          zx_get(cart, "update"), zx_get(cart, "start"));
   if (!zx_equal(zx_method(cart, "frames"), 2)) {
     zxv_print(zx("FAIL wasm4/index: assertion"));
     return 1;

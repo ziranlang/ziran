@@ -8,9 +8,9 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_sortFiles =
-      zx_import("../../../../modules/namespace/directory.ts", "sortFiles");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_sortFiles = zx_import("ziran/namespace/directory", "sortFiles");
   zx_set(api, "sortFiles", v_sortFiles);
   zxv_export("sortFiles", v_sortFiles);
   zxv_export("Library", api);

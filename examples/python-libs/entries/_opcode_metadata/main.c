@@ -8,67 +8,58 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_import("../../../../modules/python/opcode_metadata.c", "HAVE_ARGUMENT"),
-          44)) {
+  if (!zx_equal(zx_import("ziran/python/opcode_metadata", "HAVE_ARGUMENT"), 44)) {
     zxv_print(zx("FAIL _opcode_metadata: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_import("../../../../modules/python/opcode_metadata.c",
-                          "MIN_INSTRUMENTED_OPCODE"),
+  if (!zx_equal(zx_import("ziran/python/opcode_metadata", "MIN_INSTRUMENTED_OPCODE"),
                 236)) {
     zxv_print(zx("FAIL _opcode_metadata: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_import("../../../../modules/python/opcode_metadata.c",
-                                 "_specializations"),
-                       "size"),
-                15)) {
+  if (!zx_equal(
+          zx_get(zx_import("ziran/python/opcode_metadata", "_specializations"), "size"),
+          15)) {
     zxv_print(zx("FAIL _opcode_metadata: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_import("../../../../modules/python/opcode_metadata.c",
-                                 "_specialized_opmap"),
+  if (!zx_equal(zx_get(zx_import("ziran/python/opcode_metadata", "_specialized_opmap"),
                        "size"),
                 74)) {
     zxv_print(zx("FAIL _opcode_metadata: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_import("../../../../modules/python/opcode_metadata.c", "opmap"),
-                 "size"),
-          150)) {
+  if (!zx_equal(zx_get(zx_import("ziran/python/opcode_metadata", "opmap"), "size"),
+                150)) {
+    zxv_print(zx("FAIL _opcode_metadata: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_import("ziran/python/opcode_metadata", "opmap"), "get",
+                          "RESUME"),
+                149)) {
     zxv_print(zx("FAIL _opcode_metadata: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_method(zx_import("../../../../modules/python/opcode_metadata.c", "opmap"),
-                    "get", "RESUME"),
-          149)) {
+          zx_method(zx_import("ziran/python/opcode_metadata", "_specialized_opmap"),
+                    "get", "RESUME_CHECK"),
+          207)) {
     zxv_print(zx("FAIL _opcode_metadata: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_method(zx_import("../../../../modules/python/opcode_metadata.c",
-                                    "_specialized_opmap"),
-                          "get", "RESUME_CHECK"),
-                207)) {
-    zxv_print(zx("FAIL _opcode_metadata: assertion"));
-    return 1;
-  };
-  Value family = zx_method(
-      zx_import("../../../../modules/python/opcode_metadata.c", "_specializations"),
-      "get", "BINARY_OP");
+  Value family =
+      zx_method(zx_import("ziran/python/opcode_metadata", "_specializations"), "get",
+                "BINARY_OP");
   if (!zx_equal(zx_get(family, 0), "BINARY_OP_MULTIPLY_INT")) {
     zxv_print(zx("FAIL _opcode_metadata: assertion"));
     return 1;
   };
   zx_set(family, 0, "PROBE");
-  if (!zx_equal(
-          zx_get(zx_method(zx_import("../../../../modules/python/opcode_metadata.c",
-                                     "_specializations"),
-                           "get", "BINARY_OP"),
-                 0),
-          "PROBE")) {
+  if (!zx_equal(zx_get(zx_method(zx_import("ziran/python/opcode_metadata",
+                                           "_specializations"),
+                                 "get", "BINARY_OP"),
+                       0),
+                "PROBE")) {
     zxv_print(zx("FAIL _opcode_metadata: assertion"));
     return 1;
   };

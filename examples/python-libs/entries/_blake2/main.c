@@ -8,19 +8,16 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_import("../../../../modules/python/blake2.c", "BLAKE2B_MAX_DIGEST_SIZE"),
-          64)) {
+  if (!zx_equal(zx_import("ziran/python/blake2", "BLAKE2B_MAX_DIGEST_SIZE"), 64)) {
     zxv_print(zx("FAIL _blake2: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_import("../../../../modules/python/blake2.c", "BLAKE2S_SALT_SIZE"),
-                8)) {
+  if (!zx_equal(zx_import("ziran/python/blake2", "BLAKE2S_SALT_SIZE"), 8)) {
     zxv_print(zx("FAIL _blake2: assertion"));
     return 1;
   };
-  Value s = zx_call(zx_import("../../../../modules/python/blake2.c", "blake2b"),
-                    zxv_new_bytes(zx_list(97)));
+  Value s =
+      zx_call(zx_import("ziran/python/blake2", "blake2b"), zxv_new_bytes(zx_list(97)));
   zx_method(s, "update", zxv_new_bytes(zx_list(98, 99)));
   if (!zx_equal(zx_method(s, "hexdigest"),
                 "ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5"
@@ -38,7 +35,7 @@ int main(void) {
     zxv_print(zx("FAIL _blake2: assertion"));
     return 1;
   };
-  Value x = zx_call(zx_import("../../../../modules/python/blake2.c", "blake2s"),
+  Value x = zx_call(zx_import("ziran/python/blake2", "blake2s"),
                     zxv_new_bytes(zx_list(97, 98, 99)));
   if (!zx_equal(zx_method(x, "hexdigest"),
                 "508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982")) {
@@ -53,12 +50,11 @@ int main(void) {
     zxv_print(zx("FAIL _blake2: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_method(zx_call(zx_import("../../../../modules/python/blake2.c", "blake2s"),
-                            zxv_new_bytes(zx_list(99, 97, 102, 195, 169, 32, 240, 159,
-                                                  152, 128))),
-                    "hexdigest"),
-          "91ca88188db963cfc6ada35381bbcd242c8b131d1fb882edf0e839c791bdfca7")) {
+  if (!zx_equal(zx_method(zx_call(zx_import("ziran/python/blake2", "blake2s"),
+                                  zxv_new_bytes(zx_list(99, 97, 102, 195, 169, 32, 240,
+                                                        159, 152, 128))),
+                          "hexdigest"),
+                "91ca88188db963cfc6ada35381bbcd242c8b131d1fb882edf0e839c791bdfca7")) {
     zxv_print(zx("FAIL _blake2: assertion"));
     return 1;
   };

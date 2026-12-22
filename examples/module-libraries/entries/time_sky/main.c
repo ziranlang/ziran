@@ -10,8 +10,7 @@ static Value add(double a, double b) {
 int main(void) {
   if (!zx_equal(
           zx_call(zx_import("../../entries/time_sky/round.ts", "rounded"),
-                  zx_call(zx_import("../../../../modules/time/sky.ts", "sunLongitude"),
-                          20240620, 20.85),
+                  zx_call(zx_import("ziran/time/sky", "sunLongitude"), 20240620, 20.85),
                   10),
           900)) {
     zxv_print(zx("FAIL time/sky: assertion"));
@@ -19,8 +18,7 @@ int main(void) {
   };
   if (!zx_equal(
           zx_call(zx_import("../../entries/time_sky/round.ts", "rounded"),
-                  zx_call(zx_import("../../../../modules/time/sky.ts", "moonLongitude"),
-                          20240104, 3.5),
+                  zx_call(zx_import("ziran/time/sky", "moonLongitude"), 20240104, 3.5),
                   10),
           1932)) {
     zxv_print(zx("FAIL time/sky: assertion"));
@@ -28,8 +26,7 @@ int main(void) {
   };
   if (!zx_equal(
           zx_call(zx_import("../../entries/time_sky/round.ts", "rounded"),
-                  zx_call(zx_import("../../../../modules/time/sky.ts", "moonPhase"),
-                          20240104, 3.5),
+                  zx_call(zx_import("ziran/time/sky", "moonPhase"), 20240104, 3.5),
                   1000),
           750)) {
     zxv_print(zx("FAIL time/sky: assertion"));
@@ -37,8 +34,7 @@ int main(void) {
   };
   if (!zx_equal(
           zx_call(zx_import("../../entries/time_sky/round.ts", "rounded"),
-                  zx_call(zx_import("../../../../modules/time/sky.ts", "moonPhase"),
-                          20240125, 17.9),
+                  zx_call(zx_import("ziran/time/sky", "moonPhase"), 20240125, 17.9),
                   1000),
           500)) {
     zxv_print(zx("FAIL time/sky: assertion"));

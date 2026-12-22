@@ -8,9 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value result =
-      zx_call(zx_import("../../../../modules/theme/system.ts", "parseSystemTheme"),
-              "{\"state\":\"error\",\"error\":\"unavailable\"}");
+  Value result = zx_call(zx_import("ziran/theme/system", "parseSystemTheme"),
+                         "{\"state\":\"error\",\"error\":\"unavailable\"}");
   if (!zx_equal(zx_get(result, "state"), "error")) {
     zxv_print(zx("FAIL theme/system: assertion"));
     return 1;

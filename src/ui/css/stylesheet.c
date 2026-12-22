@@ -2314,6 +2314,7 @@ void css_compute(const CssNode *node, Style *style) {
     style->white_space = parent->white_space;
     style->color = parent->color;
     style->visibility = parent->visibility;
+    style->color_scheme = parent->color_scheme;
     style->text_transform = parent->text_transform;
     style->list_type = parent->list_type;
     style->list_position = parent->list_position;

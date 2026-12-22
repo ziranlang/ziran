@@ -8,14 +8,12 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/time/month.ts", "monthStart"),
-                        20240229, 1),
+  if (!zx_equal(zx_call(zx_import("ziran/time/month", "monthStart"), 20240229, 1),
                 20240301)) {
     zxv_print(zx("FAIL time/month: assertion"));
     return 1;
   };
-  Value grid = zx_call(zx_import("../../../../modules/time/month.ts", "monthGrid"),
-                       20240229, 0, 1);
+  Value grid = zx_call(zx_import("ziran/time/month", "monthGrid"), 20240229, 0, 1);
   if (!zx_equal(zx_get(grid, "days"), 29)) {
     zxv_print(zx("FAIL time/month: assertion"));
     return 1;

@@ -11,7 +11,7 @@ int main(void) {
   Value state = zx_call(zx_import("../../ui-inputs.ts", "timePickerState"));
   Value value = zx_call(zx_import("../../state.c", "cell"), 570);
   Value picker = zx_call(
-      zx_import("../../../../modules/ui/time-picker.tsx", "TimePicker"),
+      zx_import("ziran/ui/time-picker", "TimePicker"),
       zx_props(
           "id", "sdk-time", "label",
           zx_get(zx_call(zx_import("../../state.c", "cell"), "Time"), "read"), "value",

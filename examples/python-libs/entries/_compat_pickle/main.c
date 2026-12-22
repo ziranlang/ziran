@@ -8,84 +8,76 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_get(zx_import("../../../../modules/python/compat_pickle.c",
-                                 "IMPORT_MAPPING"),
-                       "size"),
-                54)) {
+  if (!zx_equal(
+          zx_get(zx_import("ziran/python/compat_pickle", "IMPORT_MAPPING"), "size"),
+          54)) {
     zxv_print(zx("FAIL _compat_pickle: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_import("../../../../modules/python/compat_pickle.c",
-                                 "REVERSE_IMPORT_MAPPING"),
-                       "size"),
-                46)) {
+  if (!zx_equal(
+          zx_get(zx_import("ziran/python/compat_pickle", "REVERSE_IMPORT_MAPPING"),
+                 "size"),
+          46)) {
     zxv_print(zx("FAIL _compat_pickle: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_import("../../../../modules/python/compat_pickle.c",
-                                 "NAME_MAPPING"),
-                       "size"),
+  if (!zx_equal(zx_get(zx_import("ziran/python/compat_pickle", "NAME_MAPPING"), "size"),
                 88)) {
     zxv_print(zx("FAIL _compat_pickle: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_import("../../../../modules/python/compat_pickle.c",
-                                 "REVERSE_NAME_MAPPING"),
+  if (!zx_equal(zx_get(zx_import("ziran/python/compat_pickle", "REVERSE_NAME_MAPPING"),
                        "size"),
                 112)) {
     zxv_print(zx("FAIL _compat_pickle: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_method(zx_import("../../../../modules/python/compat_pickle.c",
-                                    "IMPORT_MAPPING"),
+  if (!zx_equal(zx_method(zx_import("ziran/python/compat_pickle", "IMPORT_MAPPING"),
                           "get", "StringIO"),
                 "io")) {
     zxv_print(zx("FAIL _compat_pickle: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_method(zx_import("../../../../modules/python/compat_pickle.c",
-                                    "IMPORT_MAPPING"),
+  if (!zx_equal(zx_method(zx_import("ziran/python/compat_pickle", "IMPORT_MAPPING"),
                           "get", "__builtin__"),
                 "builtins")) {
     zxv_print(zx("FAIL _compat_pickle: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_method(zx_import("../../../../modules/python/compat_pickle.c",
-                                    "REVERSE_IMPORT_MAPPING"),
-                          "get", "_bz2"),
-                "bz2")) {
+  if (!zx_equal(
+          zx_method(zx_import("ziran/python/compat_pickle", "REVERSE_IMPORT_MAPPING"),
+                    "get", "_bz2"),
+          "bz2")) {
     zxv_print(zx("FAIL _compat_pickle: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_import("../../../../modules/python/compat_pickle.c",
-                                 "PYTHON2_EXCEPTIONS"),
-                       0),
-                "ArithmeticError")) {
+  if (!zx_equal(
+          zx_get(zx_import("ziran/python/compat_pickle", "PYTHON2_EXCEPTIONS"), 0),
+          "ArithmeticError")) {
     zxv_print(zx("FAIL _compat_pickle: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_import("../../../../modules/python/compat_pickle.c",
-                                 "PYTHON2_EXCEPTIONS"),
-                       46),
-                "ZeroDivisionError")) {
+  if (!zx_equal(
+          zx_get(zx_import("ziran/python/compat_pickle", "PYTHON2_EXCEPTIONS"), 46),
+          "ZeroDivisionError")) {
     zxv_print(zx("FAIL _compat_pickle: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_import("../../../../modules/python/compat_pickle.c",
-                                 "MULTIPROCESSING_EXCEPTIONS"),
-                       3),
-                "TimeoutError")) {
+  if (!zx_equal(
+          zx_get(zx_import("ziran/python/compat_pickle", "MULTIPROCESSING_EXCEPTIONS"),
+                 3),
+          "TimeoutError")) {
     zxv_print(zx("FAIL _compat_pickle: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_import("../../../../modules/python/compat_pickle.c",
-                                 "PYTHON3_OSERROR_EXCEPTIONS"),
-                       7),
-                "FileNotFoundError")) {
+  if (!zx_equal(
+          zx_get(zx_import("ziran/python/compat_pickle", "PYTHON3_OSERROR_EXCEPTIONS"),
+                 7),
+          "FileNotFoundError")) {
     zxv_print(zx("FAIL _compat_pickle: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_import("../../../../modules/python/compat_pickle.c",
+  if (!zx_equal(zx_get(zx_import("ziran/python/compat_pickle",
                                  "PYTHON3_IMPORTERROR_EXCEPTIONS"),
                        0),
                 "ModuleNotFoundError")) {

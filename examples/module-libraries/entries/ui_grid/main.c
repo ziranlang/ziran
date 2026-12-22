@@ -8,8 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value rows = zx_call(zx_import("../../../../modules/ui/grid.ts", "gridRows"),
-                       zx_list(1, 2, 3, 4, 5), 2);
+  Value rows =
+      zx_call(zx_import("ziran/ui/grid", "gridRows"), zx_list(1, 2, 3, 4, 5), 2);
   if (!zx_equal(zx_get(zx_get(rows, 1), 0), 3)) {
     zxv_print(zx("FAIL ui/grid: assertion"));
     return 1;

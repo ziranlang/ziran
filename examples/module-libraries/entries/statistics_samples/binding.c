@@ -8,13 +8,12 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_appendSample =
-      zx_import("../../../../modules/statistics/samples.ts", "appendSample");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_appendSample = zx_import("ziran/statistics/samples", "appendSample");
   zx_set(api, "appendSample", v_appendSample);
   zxv_export("appendSample", v_appendSample);
-  Value v_average100 =
-      zx_import("../../../../modules/statistics/samples.ts", "average100");
+  Value v_average100 = zx_import("ziran/statistics/samples", "average100");
   zx_set(api, "average100", v_average100);
   zxv_export("average100", v_average100);
   zxv_export("Library", api);

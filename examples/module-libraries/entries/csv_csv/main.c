@@ -8,20 +8,19 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value rows = zx_call(zx_import("../../../../modules/csv/csv.ts", "parse"),
-                       "a,\"b,c\"\n1,2", ",");
+  Value rows = zx_call(zx_import("ziran/csv/csv", "parse"), "a,\"b,c\"\n1,2", ",");
   if (!zx_equal(zx_get(zx_get(rows, 0), 1), "b,c")) {
     zxv_print(zx("FAIL csv/csv: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/csv/csv.ts", "format"),
+  if (!zx_equal(zx_call(zx_import("ziran/csv/csv", "format"),
                         zx_list(zx_list("a", "b,c")), ","),
                 "a,\"b,c\"")) {
     zxv_print(zx("FAIL csv/csv: assertion"));
     return 1;
   };
-  Value strict = zx_call(zx_import("../../../../modules/csv/csv.ts", "parseRfc4180"),
-                         "a,\"b,c\"\r\nd,e");
+  Value strict =
+      zx_call(zx_import("ziran/csv/csv", "parseRfc4180"), "a,\"b,c\"\r\nd,e");
   if (!zx_equal(zx_get(zx_get(strict, 0), 1), "b,c")) {
     zxv_print(zx("FAIL csv/csv: assertion"));
     return 1;
@@ -30,16 +29,15 @@ int main(void) {
     zxv_print(zx("FAIL csv/csv: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/csv/csv.ts", "formatRfc4180"),
+  if (!zx_equal(zx_call(zx_import("ziran/csv/csv", "formatRfc4180"),
                         zx_list(zx_list("a", "b"), zx_list("c", "d"))),
                 "a,b\r\nc,d")) {
     zxv_print(zx("FAIL csv/csv: assertion"));
     return 1;
   };
-  Value empty =
-      zx_call(zx_import("../../../../modules/csv/csv.ts", "parseRfc4180"),
-              zx_call(zx_import("../../../../modules/csv/csv.ts", "formatRfc4180"),
-                      zx_list(zx_list(""))));
+  Value empty = zx_call(
+      zx_import("ziran/csv/csv", "parseRfc4180"),
+      zx_call(zx_import("ziran/csv/csv", "formatRfc4180"), zx_list(zx_list(""))));
   if (!zx_equal(zx_get(empty, "length"), 1)) {
     zxv_print(zx("FAIL csv/csv: assertion"));
     return 1;
@@ -49,26 +47,24 @@ int main(void) {
     return 1;
   };
   if (!zx_equal(
-          zx_get(
-              zx_call(zx_import("../../../../modules/csv/csv.ts", "parseRfc4180"), ""),
-              "length"),
+          zx_get(zx_call(zx_import("ziran/csv/csv", "parseRfc4180"), ""), "length"),
           0)) {
     zxv_print(zx("FAIL csv/csv: assertion"));
     return 1;
   };
-  Value tsv = zx_call(zx_import("../../../../modules/csv/csv.ts", "parseTsv"),
-                      "Name\tText\nPaul\t\"hello\"\n");
+  Value tsv =
+      zx_call(zx_import("ziran/csv/csv", "parseTsv"), "Name\tText\nPaul\t\"hello\"\n");
   if (!zx_equal(zx_get(zx_get(tsv, 1), 1), "\"hello\"")) {
     zxv_print(zx("FAIL csv/csv: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/csv/csv.ts", "formatTsv"), tsv),
+  if (!zx_equal(zx_call(zx_import("ziran/csv/csv", "formatTsv"), tsv),
                 "Name\tText\nPaul\t\"hello\"\n")) {
     zxv_print(zx("FAIL csv/csv: assertion"));
     return 1;
   };
-  Value unicode = zx_call(zx_import("../../../../modules/csv/csv.ts", "parseTsv"),
-                          "Name\tText\r\ncafé\té😀\r\n");
+  Value unicode =
+      zx_call(zx_import("ziran/csv/csv", "parseTsv"), "Name\tText\r\ncafé\té😀\r\n");
   if (!zx_equal(zx_get(zx_get(unicode, 1), 0), "café")) {
     zxv_print(zx("FAIL csv/csv: assertion"));
     return 1;
@@ -77,23 +73,20 @@ int main(void) {
     zxv_print(zx("FAIL csv/csv: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/csv/csv.ts", "formatTsv"), unicode),
-          "Name\tText\ncafé\té😀\n")) {
+  if (!zx_equal(zx_call(zx_import("ziran/csv/csv", "formatTsv"), unicode),
+                "Name\tText\ncafé\té😀\n")) {
     zxv_print(zx("FAIL csv/csv: assertion"));
     return 1;
   };
-  Value dialect = zx_call(zx_import("../../../../modules/csv/csv.ts", "parse"),
-                          "\"a\tb\"\tc", "\t");
-  Value sheet = zx_call(zx_import("../../../../modules/csv/csv.ts", "parse"),
-                        "name,amount\r\n\"café,😀\",2", ",");
+  Value dialect = zx_call(zx_import("ziran/csv/csv", "parse"), "\"a\tb\"\tc", "\t");
+  Value sheet =
+      zx_call(zx_import("ziran/csv/csv", "parse"), "name,amount\r\n\"café,😀\",2", ",");
   if (!zx_equal(zx_get(zx_get(sheet, 1), 0), "café,😀")) {
     zxv_print(zx("FAIL csv/csv: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/csv/csv.ts", "format"), sheet, ","),
-          "name,amount\n\"café,😀\",2")) {
+  if (!zx_equal(zx_call(zx_import("ziran/csv/csv", "format"), sheet, ","),
+                "name,amount\n\"café,😀\",2")) {
     zxv_print(zx("FAIL csv/csv: assertion"));
     return 1;
   };

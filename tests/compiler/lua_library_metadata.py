@@ -44,7 +44,7 @@ def main():
         assert run(ROOT / "build/ziran-run", image) == expected
         graph = json.loads(run(ROOT / "build/ziran-compile", "inspect", image, "--graph"))["graph"]
         names = [function["name"] for function in graph["functions"]]
-        for name in ("library_shared_names", "level_library_function", "level_counts"):
+        for name in ("library_shared_names", "level_library_function", "level_counts", "lua_location"):
             assert names.count(name) == 1, (name, names.count(name))
         print(f"PASS shared metadata: {image.stat().st_size} bytes")
 

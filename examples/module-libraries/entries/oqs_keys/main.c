@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value dsa = zx_call(zx_import("../../../../modules/oqs/keys.c", "mlDsa44KeyPair"));
+  Value dsa = zx_call(zx_import("ziran/oqs/keys", "mlDsa44KeyPair"));
   if (!zx_equal(zx_length(zx_get(dsa, "public_key")), 1312)) {
     zxv_print(zx("FAIL oqs/keys: assertion"));
     return 1;
@@ -17,40 +17,39 @@ int main(void) {
     zxv_print(zx("FAIL oqs/keys: assertion"));
     return 1;
   };
-  Value signature = zx_call(zx_import("../../../../modules/oqs/keys.c", "mlDsa44Sign"),
+  Value signature = zx_call(zx_import("ziran/oqs/keys", "mlDsa44Sign"),
                             zx_get(dsa, "secret_key"), zx_list(0, 255, 42));
   if (!zx_equal(zx_length(signature), 2420)) {
     zxv_print(zx("FAIL oqs/keys: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/oqs/keys.c", "mlDsa44Verify"),
+  if (!zx_equal(zx_call(zx_import("ziran/oqs/keys", "mlDsa44Verify"),
                         zx_get(dsa, "public_key"), zx_list(0, 255, 42), signature),
                 zx_bool(1))) {
     zxv_print(zx("FAIL oqs/keys: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/oqs/keys.c", "mlDsa44Verify"),
+  if (!zx_equal(zx_call(zx_import("ziran/oqs/keys", "mlDsa44Verify"),
                         zx_get(dsa, "public_key"), zx_list(0, 255, 43), signature),
                 zx_bool(0))) {
     zxv_print(zx("FAIL oqs/keys: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/oqs/keys.c", "mlDsa44Verify"),
-                        zxv_array(), zxv_array(), zxv_array()),
+  if (!zx_equal(zx_call(zx_import("ziran/oqs/keys", "mlDsa44Verify"), zxv_array(),
+                        zxv_array(), zxv_array()),
                 zx_bool(0))) {
     zxv_print(zx("FAIL oqs/keys: assertion"));
     return 1;
   };
-  Value empty_signature =
-      zx_call(zx_import("../../../../modules/oqs/keys.c", "mlDsa44Sign"),
-              zx_get(dsa, "secret_key"), zxv_array());
-  if (!zx_equal(zx_call(zx_import("../../../../modules/oqs/keys.c", "mlDsa44Verify"),
+  Value empty_signature = zx_call(zx_import("ziran/oqs/keys", "mlDsa44Sign"),
+                                  zx_get(dsa, "secret_key"), zxv_array());
+  if (!zx_equal(zx_call(zx_import("ziran/oqs/keys", "mlDsa44Verify"),
                         zx_get(dsa, "public_key"), zxv_array(), empty_signature),
                 zx_bool(1))) {
     zxv_print(zx("FAIL oqs/keys: assertion"));
     return 1;
   };
-  Value kem = zx_call(zx_import("../../../../modules/oqs/keys.c", "mlKem768KeyPair"));
+  Value kem = zx_call(zx_import("ziran/oqs/keys", "mlKem768KeyPair"));
   if (!zx_equal(zx_length(zx_get(kem, "public_key")), 1184)) {
     zxv_print(zx("FAIL oqs/keys: assertion"));
     return 1;
@@ -59,27 +58,25 @@ int main(void) {
     zxv_print(zx("FAIL oqs/keys: assertion"));
     return 1;
   };
-  Value encapsulated =
-      zx_call(zx_import("../../../../modules/oqs/keys.c", "mlKem768Encapsulate"),
-              zx_get(kem, "public_key"));
+  Value encapsulated = zx_call(zx_import("ziran/oqs/keys", "mlKem768Encapsulate"),
+                               zx_get(kem, "public_key"));
   if (!zx_equal(zx_length(zx_get(encapsulated, "ciphertext")), 1088)) {
     zxv_print(zx("FAIL oqs/keys: assertion"));
     return 1;
   };
   Value recovered =
-      zx_call(zx_import("../../../../modules/oqs/keys.c", "mlKem768Decapsulate"),
+      zx_call(zx_import("ziran/oqs/keys", "mlKem768Decapsulate"),
               zx_get(encapsulated, "ciphertext"), zx_get(kem, "secret_key"));
   if (!zx_equal(zx_length(recovered), 32)) {
     zxv_print(zx("FAIL oqs/keys: assertion"));
     return 1;
   };
-  Value random =
-      zx_call(zx_import("../../../../modules/oqs/keys.c", "randomBytes"), 16);
+  Value random = zx_call(zx_import("ziran/oqs/keys", "randomBytes"), 16);
   if (!zx_equal(zx_length(random), 16)) {
     zxv_print(zx("FAIL oqs/keys: assertion"));
     return 1;
   };
-  zx_call(zx_import("../../../../modules/oqs/keys.c", "cleanse"), random);
+  zx_call(zx_import("ziran/oqs/keys", "cleanse"), random);
   if (!zx_equal(zx_get(random, 0), 0)) {
     zxv_print(zx("FAIL oqs/keys: assertion"));
     return 1;
@@ -89,7 +86,7 @@ int main(void) {
     return 1;
   };
   Value memory = zx_list(7, 8, 9);
-  zx_call(zx_import("../../../../modules/oqs/keys.c", "cleanse"), memory);
+  zx_call(zx_import("ziran/oqs/keys", "cleanse"), memory);
   if (!zx_equal(zx_get(memory, 0), 0)) {
     zxv_print(zx("FAIL oqs/keys: assertion"));
     return 1;

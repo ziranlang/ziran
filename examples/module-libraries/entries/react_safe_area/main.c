@@ -10,16 +10,15 @@ static Value add(double a, double b) {
 int main(void) {
   Value view =
       zx_call(zx_import("../../react-inputs.ts", "bind"),
-              zx_import("../../../../modules/react/safe-area.c", "SafeAreaView"),
+              zx_import("ziran/react/safe-area", "SafeAreaView"),
               zx_props("testID", "safe", "edges", zx_list("top", "left"), "style",
                        zx_props("padding", 4), "children", "Content"));
   Value frame =
       zx_call(zx_import("../../react-inputs.ts", "bind"),
-              zx_import("../../../../modules/react/safe-area.c", "useSafeAreaFrame"),
-              zx_object());
+              zx_import("ziran/react/safe-area", "useSafeAreaFrame"), zx_object());
   Value root = zx_call(
       zx_import("../../react-inputs.ts", "mount"),
-      zx_import("../../../../modules/react/safe-area.c", "SafeAreaProvider"),
+      zx_import("ziran/react/safe-area", "SafeAreaProvider"),
       zx_props("initialMetrics",
                zx_props("insets",
                         zx_props("top", 20, "left", 8, "bottom", 0, "right", 0),

@@ -8,59 +8,50 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/bytes/base64url.ts",
-                                  "encodeBase64Url"),
+  if (!zx_equal(zx_call(zx_import("ziran/bytes/base64url", "encodeBase64Url"),
                         zx_list(0, 255, 254)),
                 "AP_-")) {
     zxv_print(zx("FAIL bytes/base64url: assertion"));
     return 1;
   };
   Value decoded =
-      zx_call(zx_import("../../../../modules/bytes/base64url.ts", "decodeBase64Url"),
-              "AP_-", 3);
-  if (!zx_equal(zx_call(zx_import("../../../../modules/bytes/base64url.ts",
-                                  "encodeBase64Url"),
-                        decoded),
+      zx_call(zx_import("ziran/bytes/base64url", "decodeBase64Url"), "AP_-", 3);
+  if (!zx_equal(zx_call(zx_import("ziran/bytes/base64url", "encodeBase64Url"), decoded),
                 "AP_-")) {
     zxv_print(zx("FAIL bytes/base64url: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/bytes/base64url.ts",
-                                  "encodeBase64Url"),
-                        zx_list(102)),
-                "Zg")) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/bytes/base64url", "encodeBase64Url"), zx_list(102)),
+          "Zg")) {
     zxv_print(zx("FAIL bytes/base64url: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/bytes/base64url.ts",
-                                         "decodeBase64Url"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/bytes/base64url", "decodeBase64Url"),
                                "Zg", 1),
                        0),
                 102)) {
     zxv_print(zx("FAIL bytes/base64url: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/bytes/base64url.ts",
-                                  "encodeBase64Url"),
-                        zxv_array()),
-                "")) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/bytes/base64url", "encodeBase64Url"), zxv_array()),
+          "")) {
     zxv_print(zx("FAIL bytes/base64url: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_bool(zx_equal(zx_call(zx_import("../../../../modules/bytes/base64url.ts",
-                                             "decodeBase64Url"),
-                                   "AP_-", 2),
-                           zxv_undefined())),
+          zx_bool(zx_equal(
+              zx_call(zx_import("ziran/bytes/base64url", "decodeBase64Url"), "AP_-", 2),
+              zxv_undefined())),
           zx_bool(1))) {
     zxv_print(zx("FAIL bytes/base64url: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_bool(zx_equal(zx_call(zx_import("../../../../modules/bytes/base64url.ts",
-                                             "decodeBase64Url"),
-                                   "!", 3),
-                           zxv_undefined())),
+          zx_bool(zx_equal(
+              zx_call(zx_import("ziran/bytes/base64url", "decodeBase64Url"), "!", 3),
+              zxv_undefined())),
           zx_bool(1))) {
     zxv_print(zx("FAIL bytes/base64url: assertion"));
     return 1;

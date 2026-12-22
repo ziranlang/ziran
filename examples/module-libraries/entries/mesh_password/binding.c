@@ -10,16 +10,13 @@ static void zx_module_init(void) {
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
   zxv_export("_record",
              zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_passwordName =
-      zx_import("../../../../modules/mesh/password.ts", "passwordName");
+  Value v_passwordName = zx_import("ziran/mesh/password", "passwordName");
   zx_set(api, "passwordName", v_passwordName);
   zxv_export("passwordName", v_passwordName);
-  Value v_passwordProof =
-      zx_import("../../../../modules/mesh/password.ts", "passwordProof");
+  Value v_passwordProof = zx_import("ziran/mesh/password", "passwordProof");
   zx_set(api, "passwordProof", v_passwordProof);
   zxv_export("passwordProof", v_passwordProof);
-  Value v_passwordText =
-      zx_import("../../../../modules/mesh/password.ts", "passwordText");
+  Value v_passwordText = zx_import("ziran/mesh/password", "passwordText");
   zx_set(api, "passwordText", v_passwordText);
   zxv_export("passwordText", v_passwordText);
   zxv_export("Library", api);

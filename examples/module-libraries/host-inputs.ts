@@ -1,7 +1,7 @@
 // Declare real providers; examples bind and call them through the host SDK.
 import { service, valueService } from "ziran";
-import { env } from "../../modules/process/command";
-import { readFileSync } from "../../modules/process/fs";
+import { env } from "ziran/process/command";
+import { readFileSync } from "ziran/process/fs";
 import tone from "./fixtures/runtime-tone.wav";
 
 export function declareProviders(): void {

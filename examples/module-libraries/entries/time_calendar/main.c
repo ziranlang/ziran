@@ -8,18 +8,14 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/time/calendar.ts", "lastDayOfMonth"),
-                  2024, 2),
-          29)) {
+  if (!zx_equal(zx_call(zx_import("ziran/time/calendar", "lastDayOfMonth"), 2024, 2),
+                29)) {
     zxv_print(zx("FAIL time/calendar: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_call(
-              zx_import("../../../../modules/time/calendar.ts", "calendarDate"),
-              zx_call(zx_import("../../../../modules/time/calendar.ts", "dayOrdinal"),
-                      20240229)),
+          zx_call(zx_import("ziran/time/calendar", "calendarDate"),
+                  zx_call(zx_import("ziran/time/calendar", "dayOrdinal"), 20240229)),
           20240229)) {
     zxv_print(zx("FAIL time/calendar: assertion"));
     return 1;

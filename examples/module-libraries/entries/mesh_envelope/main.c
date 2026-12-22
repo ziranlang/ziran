@@ -11,15 +11,12 @@ int main(void) {
   Value public_bytes = zx_list(90, 88, 33);
   Value secret = zx_list(7, 42, 9);
   Value keys = zx_props("public_key", public_bytes, "secret_key", secret);
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/envelope.ts",
-                                  "encryptionPublicHex"),
-                        keys),
+  if (!zx_equal(zx_call(zx_import("ziran/mesh/envelope", "encryptionPublicHex"), keys),
                 "5a5821")) {
     zxv_print(zx("FAIL mesh/envelope: assertion"));
     return 1;
   };
-  zx_call(zx_import("../../../../modules/mesh/envelope.ts", "clearEncryptionKeys"),
-          keys);
+  zx_call(zx_import("ziran/mesh/envelope", "clearEncryptionKeys"), keys);
   if (!zx_equal(zx_get(secret, 0), 0)) {
     zxv_print(zx("FAIL mesh/envelope: assertion"));
     return 1;

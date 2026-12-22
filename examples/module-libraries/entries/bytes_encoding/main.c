@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value encoder =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "TextEncoder"));
+  Value encoder = zx_call(zx_import("ziran/bytes/encoding", "TextEncoder"));
   if (!zx_equal(zx_get(encoder, "encoding"), "utf-8")) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -27,9 +26,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value decoder =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "TextDecoder"), "utf-8",
-              zx_props("fatal", zx_bool(1)));
+  Value decoder = zx_call(zx_import("ziran/bytes/encoding", "TextDecoder"), "utf-8",
+                          zx_props("fatal", zx_bool(1)));
   if (!zx_equal(zx_method(decoder, "decode", encoded, zx_props("stream", zx_bool(0))),
                 "éA")) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
@@ -71,9 +69,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide17 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
-              zxv_new_bytes(zxv_array()), zx_bool(1));
+  Value wide17 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf16"),
+                         zxv_new_bytes(zxv_array()), zx_bool(1));
   if (!zx_equal(zx_get(wide17, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -95,7 +92,7 @@ int main(void) {
     return 1;
   };
   Value wide23 = zx_call(
-      zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+      zx_import("ziran/bytes/encoding", "decodeUtf16"),
       zxv_new_bytes(zx_list(65, 0, 233, 0, 76, 117, 61, 216, 0, 222)), zx_bool(1));
   if (!zx_equal(zx_get(wide23, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
@@ -118,7 +115,7 @@ int main(void) {
     return 1;
   };
   Value wide29 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+      zx_call(zx_import("ziran/bytes/encoding", "decodeUtf16"),
               zxv_new_bytes(zx_list(0, 0, 127, 0, 128, 0, 255, 7, 0, 8, 255, 215, 0,
                                     224, 255, 255, 0, 216, 0, 220, 255, 219, 255, 223)),
               zx_bool(1));
@@ -247,9 +244,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide62 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
-              zxv_new_bytes(zx_list(255, 254, 65, 0)), zx_bool(1));
+  Value wide62 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf16"),
+                         zxv_new_bytes(zx_list(255, 254, 65, 0)), zx_bool(1));
   if (!zx_equal(zx_get(wide62, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -270,9 +266,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide68 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
-              zxv_new_bytes(zx_list(65)), zx_bool(1));
+  Value wide68 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf16"),
+                         zxv_new_bytes(zx_list(65)), zx_bool(1));
   if (!zx_equal(zx_get(wide68, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -293,9 +288,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide74 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
-              zxv_new_bytes(zx_list(0, 216)), zx_bool(1));
+  Value wide74 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf16"),
+                         zxv_new_bytes(zx_list(0, 216)), zx_bool(1));
   if (!zx_equal(zx_get(wide74, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -316,9 +310,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide80 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
-              zxv_new_bytes(zx_list(0, 220)), zx_bool(1));
+  Value wide80 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf16"),
+                         zxv_new_bytes(zx_list(0, 220)), zx_bool(1));
   if (!zx_equal(zx_get(wide80, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -339,9 +332,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide86 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
-              zxv_new_bytes(zx_list(0, 216, 65, 0)), zx_bool(1));
+  Value wide86 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf16"),
+                         zxv_new_bytes(zx_list(0, 216, 65, 0)), zx_bool(1));
   if (!zx_equal(zx_get(wide86, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -362,9 +354,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide92 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
-              zxv_new_bytes(zx_list(0, 216, 65)), zx_bool(1));
+  Value wide92 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf16"),
+                         zxv_new_bytes(zx_list(0, 216, 65)), zx_bool(1));
   if (!zx_equal(zx_get(wide92, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -385,9 +376,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide98 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
-              zxv_new_bytes(zxv_array()), zx_bool(0));
+  Value wide98 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf16"),
+                         zxv_new_bytes(zxv_array()), zx_bool(0));
   if (!zx_equal(zx_get(wide98, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -409,7 +399,7 @@ int main(void) {
     return 1;
   };
   Value wide104 = zx_call(
-      zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+      zx_import("ziran/bytes/encoding", "decodeUtf16"),
       zxv_new_bytes(zx_list(0, 65, 0, 233, 117, 76, 216, 61, 222, 0)), zx_bool(0));
   if (!zx_equal(zx_get(wide104, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
@@ -432,7 +422,7 @@ int main(void) {
     return 1;
   };
   Value wide110 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+      zx_call(zx_import("ziran/bytes/encoding", "decodeUtf16"),
               zxv_new_bytes(zx_list(0, 0, 0, 127, 0, 128, 7, 255, 8, 0, 215, 255, 224,
                                     0, 255, 255, 216, 0, 220, 0, 219, 255, 223, 255)),
               zx_bool(0));
@@ -561,9 +551,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide143 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
-              zxv_new_bytes(zx_list(254, 255, 0, 65)), zx_bool(0));
+  Value wide143 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf16"),
+                          zxv_new_bytes(zx_list(254, 255, 0, 65)), zx_bool(0));
   if (!zx_equal(zx_get(wide143, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -584,9 +573,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide149 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
-              zxv_new_bytes(zx_list(65)), zx_bool(0));
+  Value wide149 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf16"),
+                          zxv_new_bytes(zx_list(65)), zx_bool(0));
   if (!zx_equal(zx_get(wide149, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -607,9 +595,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide155 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
-              zxv_new_bytes(zx_list(216, 0)), zx_bool(0));
+  Value wide155 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf16"),
+                          zxv_new_bytes(zx_list(216, 0)), zx_bool(0));
   if (!zx_equal(zx_get(wide155, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -630,9 +617,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide161 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
-              zxv_new_bytes(zx_list(220, 0)), zx_bool(0));
+  Value wide161 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf16"),
+                          zxv_new_bytes(zx_list(220, 0)), zx_bool(0));
   if (!zx_equal(zx_get(wide161, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -653,9 +639,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide167 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
-              zxv_new_bytes(zx_list(216, 0, 0, 65)), zx_bool(0));
+  Value wide167 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf16"),
+                          zxv_new_bytes(zx_list(216, 0, 0, 65)), zx_bool(0));
   if (!zx_equal(zx_get(wide167, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -676,9 +661,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide173 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
-              zxv_new_bytes(zx_list(216, 0, 65)), zx_bool(0));
+  Value wide173 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf16"),
+                          zxv_new_bytes(zx_list(216, 0, 65)), zx_bool(0));
   if (!zx_equal(zx_get(wide173, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -699,9 +683,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide179 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
-              zxv_new_bytes(zxv_array()), zx_bool(1));
+  Value wide179 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf32"),
+                          zxv_new_bytes(zxv_array()), zx_bool(1));
   if (!zx_equal(zx_get(wide179, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -723,7 +706,7 @@ int main(void) {
     return 1;
   };
   Value wide185 = zx_call(
-      zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+      zx_import("ziran/bytes/encoding", "decodeUtf32"),
       zxv_new_bytes(zx_list(65, 0, 0, 0, 233, 0, 0, 0, 76, 117, 0, 0, 0, 246, 1, 0)),
       zx_bool(1));
   if (!zx_equal(zx_get(wide185, "ok"), zx_bool(1))) {
@@ -747,7 +730,7 @@ int main(void) {
     return 1;
   };
   Value wide191 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+      zx_call(zx_import("ziran/bytes/encoding", "decodeUtf32"),
               zxv_new_bytes(zx_list(0, 0, 0, 0, 127, 0, 0, 0, 128, 0, 0, 0, 255, 7, 0,
                                     0, 0, 8, 0, 0, 255, 215, 0, 0, 0, 224, 0, 0, 255,
                                     255, 0, 0, 0, 0, 1, 0, 255, 255, 16, 0)),
@@ -878,7 +861,7 @@ int main(void) {
     return 1;
   };
   Value wide224 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+      zx_call(zx_import("ziran/bytes/encoding", "decodeUtf32"),
               zxv_new_bytes(zx_list(255, 254, 0, 0, 65, 0, 0, 0)), zx_bool(1));
   if (!zx_equal(zx_get(wide224, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
@@ -900,9 +883,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide230 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
-              zxv_new_bytes(zx_list(65)), zx_bool(1));
+  Value wide230 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf32"),
+                          zxv_new_bytes(zx_list(65)), zx_bool(1));
   if (!zx_equal(zx_get(wide230, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -923,9 +905,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide236 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
-              zxv_new_bytes(zx_list(65, 65)), zx_bool(1));
+  Value wide236 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf32"),
+                          zxv_new_bytes(zx_list(65, 65)), zx_bool(1));
   if (!zx_equal(zx_get(wide236, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -946,9 +927,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide242 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
-              zxv_new_bytes(zx_list(65, 65, 65)), zx_bool(1));
+  Value wide242 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf32"),
+                          zxv_new_bytes(zx_list(65, 65, 65)), zx_bool(1));
   if (!zx_equal(zx_get(wide242, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -969,9 +949,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide248 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
-              zxv_new_bytes(zx_list(0, 216, 0, 0)), zx_bool(1));
+  Value wide248 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf32"),
+                          zxv_new_bytes(zx_list(0, 216, 0, 0)), zx_bool(1));
   if (!zx_equal(zx_get(wide248, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -992,9 +971,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide254 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
-              zxv_new_bytes(zx_list(0, 220, 0, 0)), zx_bool(1));
+  Value wide254 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf32"),
+                          zxv_new_bytes(zx_list(0, 220, 0, 0)), zx_bool(1));
   if (!zx_equal(zx_get(wide254, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -1015,9 +993,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide260 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
-              zxv_new_bytes(zx_list(0, 0, 17, 0)), zx_bool(1));
+  Value wide260 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf32"),
+                          zxv_new_bytes(zx_list(0, 0, 17, 0)), zx_bool(1));
   if (!zx_equal(zx_get(wide260, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -1038,9 +1015,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide266 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
-              zxv_new_bytes(zx_list(255, 255, 255, 255)), zx_bool(1));
+  Value wide266 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf32"),
+                          zxv_new_bytes(zx_list(255, 255, 255, 255)), zx_bool(1));
   if (!zx_equal(zx_get(wide266, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -1061,9 +1037,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide272 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
-              zxv_new_bytes(zxv_array()), zx_bool(0));
+  Value wide272 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf32"),
+                          zxv_new_bytes(zxv_array()), zx_bool(0));
   if (!zx_equal(zx_get(wide272, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -1085,7 +1060,7 @@ int main(void) {
     return 1;
   };
   Value wide278 = zx_call(
-      zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+      zx_import("ziran/bytes/encoding", "decodeUtf32"),
       zxv_new_bytes(zx_list(0, 0, 0, 65, 0, 0, 0, 233, 0, 0, 117, 76, 0, 1, 246, 0)),
       zx_bool(0));
   if (!zx_equal(zx_get(wide278, "ok"), zx_bool(1))) {
@@ -1109,7 +1084,7 @@ int main(void) {
     return 1;
   };
   Value wide284 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+      zx_call(zx_import("ziran/bytes/encoding", "decodeUtf32"),
               zxv_new_bytes(zx_list(0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0, 128, 0, 0, 7,
                                     255, 0, 0, 8, 0, 0, 0, 215, 255, 0, 0, 224, 0, 0, 0,
                                     255, 255, 0, 1, 0, 0, 0, 16, 255, 255)),
@@ -1240,7 +1215,7 @@ int main(void) {
     return 1;
   };
   Value wide317 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+      zx_call(zx_import("ziran/bytes/encoding", "decodeUtf32"),
               zxv_new_bytes(zx_list(0, 0, 254, 255, 0, 0, 0, 65)), zx_bool(0));
   if (!zx_equal(zx_get(wide317, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
@@ -1262,9 +1237,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide323 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
-              zxv_new_bytes(zx_list(65)), zx_bool(0));
+  Value wide323 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf32"),
+                          zxv_new_bytes(zx_list(65)), zx_bool(0));
   if (!zx_equal(zx_get(wide323, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -1285,9 +1259,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide329 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
-              zxv_new_bytes(zx_list(65, 65)), zx_bool(0));
+  Value wide329 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf32"),
+                          zxv_new_bytes(zx_list(65, 65)), zx_bool(0));
   if (!zx_equal(zx_get(wide329, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -1308,9 +1281,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide335 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
-              zxv_new_bytes(zx_list(65, 65, 65)), zx_bool(0));
+  Value wide335 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf32"),
+                          zxv_new_bytes(zx_list(65, 65, 65)), zx_bool(0));
   if (!zx_equal(zx_get(wide335, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -1331,9 +1303,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide341 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
-              zxv_new_bytes(zx_list(0, 0, 216, 0)), zx_bool(0));
+  Value wide341 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf32"),
+                          zxv_new_bytes(zx_list(0, 0, 216, 0)), zx_bool(0));
   if (!zx_equal(zx_get(wide341, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -1354,9 +1325,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide347 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
-              zxv_new_bytes(zx_list(0, 0, 220, 0)), zx_bool(0));
+  Value wide347 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf32"),
+                          zxv_new_bytes(zx_list(0, 0, 220, 0)), zx_bool(0));
   if (!zx_equal(zx_get(wide347, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -1377,9 +1347,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide353 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
-              zxv_new_bytes(zx_list(0, 17, 0, 0)), zx_bool(0));
+  Value wide353 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf32"),
+                          zxv_new_bytes(zx_list(0, 17, 0, 0)), zx_bool(0));
   if (!zx_equal(zx_get(wide353, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -1400,9 +1369,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide359 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
-              zxv_new_bytes(zx_list(255, 255, 255, 255)), zx_bool(0));
+  Value wide359 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf32"),
+                          zxv_new_bytes(zx_list(255, 255, 255, 255)), zx_bool(0));
   if (!zx_equal(zx_get(wide359, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -1423,9 +1391,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide365 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
-              zx_list(-1), zx_bool(1));
+  Value wide365 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf16"), zx_list(-1),
+                          zx_bool(1));
   if (!zx_equal(zx_get(wide365, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -1442,9 +1409,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide370 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
-              zx_list(256), zx_bool(1));
+  Value wide370 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf16"),
+                          zx_list(256), zx_bool(1));
   if (!zx_equal(zx_get(wide370, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -1461,9 +1427,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide375 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
-              zx_list(0.5), zx_bool(1));
+  Value wide375 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf16"),
+                          zx_list(0.5), zx_bool(1));
   if (!zx_equal(zx_get(wide375, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
@@ -1480,9 +1445,8 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
-  Value wide380 =
-      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
-              zx_list(65, 0, 999), zx_bool(1));
+  Value wide380 = zx_call(zx_import("ziran/bytes/encoding", "decodeUtf16"),
+                          zx_list(65, 0, 999), zx_bool(1));
   if (!zx_equal(zx_get(wide380, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;

@@ -12,7 +12,7 @@ int main(void) {
   Value moved = zx_call(zx_import("../../state.c", "cell"), "");
   Value drop = zx_call(zx_import("../../state.c", "cell"), "");
   Value gesture =
-      zx_call(zx_import("../../../../modules/ui/drag.ts", "dragGesture"),
+      zx_call(zx_import("ziran/ui/drag", "dragGesture"),
               zx_props("tap", zx_get(tap, "write"), "move", zx_get(moved, "write"),
                        "drop", zx_get(drop, "write"), "handle", zx_bool(1)));
   zx_method(

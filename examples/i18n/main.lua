@@ -1,6 +1,6 @@
 --!view
-local react = require("../../modules/react")
-local i18n = require("../../modules/i18n/i18n.ts")
+local react = require("ziran/react")
+local i18n = require("ziran/i18n/i18n")
 local translate = i18n.createI18n(table.array(
   "greeting|Hello\nnext|Change language\n",
   "greeting|Hallo\nnext|Sprache wechseln\n",

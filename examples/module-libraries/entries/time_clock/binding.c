@@ -11,7 +11,7 @@ static void zx_module_init(void) {
   zxv_export("_record",
              zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
   Value v_monotonicMilliseconds =
-      zx_import("../../../../modules/time/clock.c", "monotonicMilliseconds");
+      zx_import("ziran/time/clock", "monotonicMilliseconds");
   zx_set(api, "monotonicMilliseconds", v_monotonicMilliseconds);
   zxv_export("monotonicMilliseconds", v_monotonicMilliseconds);
   zxv_export("Library", api);

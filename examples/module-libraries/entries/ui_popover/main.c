@@ -10,7 +10,7 @@ static Value add(double a, double b) {
 int main(void) {
   Value open = zx_call(zx_import("../../state.c", "cell"), zx_bool(1));
   Value popover =
-      zx_call(zx_import("../../../../modules/ui/popover.tsx", "Popover"),
+      zx_call(zx_import("ziran/ui/popover", "Popover"),
               zx_props("id", "example-popover", "open", zx_get(open, "read"), "onClose",
                        zx_get(open, "close"), "width", 320, "placement", "top-end",
                        "children", "ZX popover"));

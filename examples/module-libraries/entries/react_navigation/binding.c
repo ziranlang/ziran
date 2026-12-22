@@ -8,7 +8,8 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
   Value _fixture_react_inputs_ts_bind = zx_import("../../react-inputs.ts", "bind");
   zx_set(api, "_fixture_react_inputs_ts_bind", _fixture_react_inputs_ts_bind);
   zxv_export("_fixture_react_inputs_ts_bind", _fixture_react_inputs_ts_bind);
@@ -18,11 +19,11 @@ static void zx_module_init(void) {
   zx_set(api, "_cell", zx_import("../../state.c", "cell"));
   zxv_export("_cell", zx_get(api, "_cell"));
   Value v_NavigationContainer =
-      zx_import("../../../../modules/react/navigation.c", "NavigationContainer");
+      zx_import("ziran/react/navigation", "NavigationContainer");
   zx_set(api, "NavigationContainer", v_NavigationContainer);
   zxv_export("NavigationContainer", v_NavigationContainer);
   Value v_createNativeStackNavigator =
-      zx_import("../../../../modules/react/navigation.c", "createNativeStackNavigator");
+      zx_import("ziran/react/navigation", "createNativeStackNavigator");
   zx_set(api, "createNativeStackNavigator", v_createNativeStackNavigator);
   zxv_export("createNativeStackNavigator", v_createNativeStackNavigator);
   zxv_export("Library", api);

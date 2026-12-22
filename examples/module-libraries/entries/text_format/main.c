@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/text/format.c", "filled"),
-                        "%d of %d", 3, 7),
+  if (!zx_equal(zx_call(zx_import("ziran/text/format", "filled"), "%d of %d", 3, 7),
                 "3 of 7")) {
     zxv_print(zx("FAIL text/format: assertion"));
     return 1;

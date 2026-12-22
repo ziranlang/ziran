@@ -8,33 +8,30 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
   Value v_BaselineSeries =
-      zx_import("../../../../modules/charts/lightweight-charts.ts", "BaselineSeries");
+      zx_import("ziran/charts/lightweight-charts", "BaselineSeries");
   zx_set(api, "BaselineSeries", v_BaselineSeries);
   zxv_export("BaselineSeries", v_BaselineSeries);
-  Value v_CandlestickSeries = zx_import(
-      "../../../../modules/charts/lightweight-charts.ts", "CandlestickSeries");
+  Value v_CandlestickSeries =
+      zx_import("ziran/charts/lightweight-charts", "CandlestickSeries");
   zx_set(api, "CandlestickSeries", v_CandlestickSeries);
   zxv_export("CandlestickSeries", v_CandlestickSeries);
-  Value v_ColorType =
-      zx_import("../../../../modules/charts/lightweight-charts.ts", "ColorType");
+  Value v_ColorType = zx_import("ziran/charts/lightweight-charts", "ColorType");
   zx_set(api, "ColorType", v_ColorType);
   zxv_export("ColorType", v_ColorType);
-  Value v_CrosshairMode =
-      zx_import("../../../../modules/charts/lightweight-charts.ts", "CrosshairMode");
+  Value v_CrosshairMode = zx_import("ziran/charts/lightweight-charts", "CrosshairMode");
   zx_set(api, "CrosshairMode", v_CrosshairMode);
   zxv_export("CrosshairMode", v_CrosshairMode);
   Value v_HistogramSeries =
-      zx_import("../../../../modules/charts/lightweight-charts.ts", "HistogramSeries");
+      zx_import("ziran/charts/lightweight-charts", "HistogramSeries");
   zx_set(api, "HistogramSeries", v_HistogramSeries);
   zxv_export("HistogramSeries", v_HistogramSeries);
-  Value v_LineSeries =
-      zx_import("../../../../modules/charts/lightweight-charts.ts", "LineSeries");
+  Value v_LineSeries = zx_import("ziran/charts/lightweight-charts", "LineSeries");
   zx_set(api, "LineSeries", v_LineSeries);
   zxv_export("LineSeries", v_LineSeries);
-  Value v_LineStyle =
-      zx_import("../../../../modules/charts/lightweight-charts.ts", "LineStyle");
+  Value v_LineStyle = zx_import("ziran/charts/lightweight-charts", "LineStyle");
   zx_set(api, "LineStyle", v_LineStyle);
   zxv_export("LineStyle", v_LineStyle);
   zxv_export("Library", api);

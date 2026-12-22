@@ -10,37 +10,33 @@ static Value add(double a, double b) {
 int main(void) {
   Value url = zx_call(zx_import("../../websocket-inputs.ts", "address"));
   Value connection =
-      zx_call(zx_import("../../../../modules/websocket/websocket.ts", "connect"),
-              zx_props("url", url));
+      zx_call(zx_import("ziran/websocket/websocket", "connect"), zx_props("url", url));
   if (!zx_equal(zx_get(connection, "state"), "started")) {
     zxv_print(zx("FAIL websocket/websocket: assertion"));
     return 1;
   };
   Value opened =
       zx_call(zx_import("../../websocket-inputs.ts", "nextEvent"),
-              zx_import("../../../../modules/websocket/websocket.ts", "poll"),
-              zx_get(connection, "id"));
+              zx_import("ziran/websocket/websocket", "poll"), zx_get(connection, "id"));
   if (!zx_equal(zx_get(opened, "state"), "open")) {
     zxv_print(zx("FAIL websocket/websocket: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/websocket/websocket.ts",
-                                         "send"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/websocket/websocket", "send"),
                                zx_get(connection, "id"), "Hello, ZX"),
                        "state"),
                 "sent")) {
     zxv_print(zx("FAIL websocket/websocket: assertion"));
     return 1;
   };
-  Value echo = zx_call(zx_import("../../websocket-inputs.ts", "nextEvent"),
-                       zx_import("../../../../modules/websocket/websocket.ts", "poll"),
-                       zx_get(connection, "id"));
+  Value echo =
+      zx_call(zx_import("../../websocket-inputs.ts", "nextEvent"),
+              zx_import("ziran/websocket/websocket", "poll"), zx_get(connection, "id"));
   if (!zx_equal(zx_get(zx_get(zx_get(echo, "messages"), 0), "text"), "Hello, ZX")) {
     zxv_print(zx("FAIL websocket/websocket: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/websocket/websocket.ts",
-                                         "send"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/websocket/websocket", "send"),
                                zx_get(connection, "id"), zx_list(0, 127, 128, 255)),
                        "state"),
                 "sent")) {
@@ -49,8 +45,7 @@ int main(void) {
   };
   Value binary =
       zx_call(zx_import("../../websocket-inputs.ts", "nextEvent"),
-              zx_import("../../../../modules/websocket/websocket.ts", "poll"),
-              zx_get(connection, "id"));
+              zx_import("ziran/websocket/websocket", "poll"), zx_get(connection, "id"));
   if (!zx_equal(zx_get(zx_get(zx_get(zx_get(binary, "messages"), 0), "bytes"), 0), 0)) {
     zxv_print(zx("FAIL websocket/websocket: assertion"));
     return 1;
@@ -60,8 +55,7 @@ int main(void) {
     zxv_print(zx("FAIL websocket/websocket: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/websocket/websocket.ts",
-                                         "close"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/websocket/websocket", "close"),
                                zx_get(connection, "id"), 1000),
                        "state"),
                 "closed")) {

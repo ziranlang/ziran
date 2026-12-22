@@ -11,8 +11,7 @@ int main(void) {
   Value location = zx_call(zx_import("../../image-inputs.ts", "folderLocation"));
   Value listing =
       zx_call(zx_import("../../image-inputs.ts", "parse"),
-              zx_call(zx_import("../../../../modules/image-folders/image-folders.ts",
-                                "request"),
+              zx_call(zx_import("ziran/image-folders/image-folders", "request"),
                       zx_call(zx_import("../../image-inputs.ts", "stringify"),
                               zx_props("op", "restore", "location", location))));
   if (!zx_equal(zx_get(listing, "state"), "ready")) {
@@ -49,17 +48,15 @@ int main(void) {
   };
   Value started =
       zx_call(zx_import("../../image-inputs.ts", "parse"),
-              zx_call(zx_import("../../../../modules/image-folders/image-folders.ts",
-                                "request"),
+              zx_call(zx_import("ziran/image-folders/image-folders", "request"),
                       "{\"op\":\"image\",\"index\":1,\"preview\":false}"));
   if (!zx_equal(zx_get(started, "state"), "pending")) {
     zxv_print(zx("FAIL image-folders/image-folders: assertion"));
     return 1;
   };
-  Value photo = zx_call(
-      zx_import("../../image-inputs.ts", "waitFolder"),
-      zx_import("../../../../modules/image-folders/image-folders.ts", "request"),
-      zx_get(started, "image"));
+  Value photo = zx_call(zx_import("../../image-inputs.ts", "waitFolder"),
+                        zx_import("ziran/image-folders/image-folders", "request"),
+                        zx_get(started, "image"));
   if (!zx_equal(zx_get(photo, "state"), "ready")) {
     zxv_print(zx("FAIL image-folders/image-folders: assertion"));
     return 1;
@@ -79,9 +76,7 @@ int main(void) {
   if (!zx_equal(
           zx_get(
               zx_call(zx_import("../../image-inputs.ts", "parse"),
-                      zx_call(zx_import(
-                                  "../../../../modules/image-folders/image-folders.ts",
-                                  "request"),
+                      zx_call(zx_import("ziran/image-folders/image-folders", "request"),
                               zx_call(zx_import("../../image-inputs.ts", "stringify"),
                                       zx_props("op", "release", "image",
                                                zx_get(started, "image"))))),
@@ -92,8 +87,7 @@ int main(void) {
   };
   Value nested =
       zx_call(zx_import("../../image-inputs.ts", "parse"),
-              zx_call(zx_import("../../../../modules/image-folders/image-folders.ts",
-                                "request"),
+              zx_call(zx_import("ziran/image-folders/image-folders", "request"),
                       "{\"op\":\"enter\",\"index\":0}"));
   if (!zx_equal(zx_get(nested, "depth"), 1)) {
     zxv_print(zx("FAIL image-folders/image-folders: assertion"));
@@ -103,27 +97,21 @@ int main(void) {
     zxv_print(zx("FAIL image-folders/image-folders: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(
-              zx_call(zx_import("../../image-inputs.ts", "parse"),
-                      zx_call(zx_import(
-                                  "../../../../modules/image-folders/image-folders.ts",
-                                  "request"),
-                              "{\"op\":\"up\"}")),
-              "depth"),
-          0)) {
+  if (!zx_equal(zx_get(zx_call(zx_import("../../image-inputs.ts", "parse"),
+                               zx_call(zx_import("ziran/image-folders/image-folders",
+                                                 "request"),
+                                       "{\"op\":\"up\"}")),
+                       "depth"),
+                0)) {
     zxv_print(zx("FAIL image-folders/image-folders: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(
-              zx_call(zx_import("../../image-inputs.ts", "parse"),
-                      zx_call(zx_import(
-                                  "../../../../modules/image-folders/image-folders.ts",
-                                  "request"),
-                              "{\"op\":\"close\"}")),
-              "state"),
-          "empty")) {
+  if (!zx_equal(zx_get(zx_call(zx_import("../../image-inputs.ts", "parse"),
+                               zx_call(zx_import("ziran/image-folders/image-folders",
+                                                 "request"),
+                                       "{\"op\":\"close\"}")),
+                       "state"),
+                "empty")) {
     zxv_print(zx("FAIL image-folders/image-folders: assertion"));
     return 1;
   };

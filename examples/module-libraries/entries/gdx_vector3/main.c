@@ -8,19 +8,17 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value vector =
-      zx_call(zx_import("../../../../modules/gdx/vector3.c", "Vector3"), 2, 3, 6);
+  Value vector = zx_call(zx_import("ziran/gdx/vector3", "Vector3"), 2, 3, 6);
   if (!zx_equal(zx_method(vector, "len"), 7)) {
     zxv_print(zx("FAIL gdx/vector3: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_bool(zx_equal(
-                    zx_method(vector, "crs",
-                              zx_call(zx_import("../../../../modules/gdx/vector3.c",
-                                                "Vector3"),
-                                      1, 0, 0)),
-                    vector)),
-                zx_bool(1))) {
+  if (!zx_equal(
+          zx_bool(zx_equal(
+              zx_method(vector, "crs",
+                        zx_call(zx_import("ziran/gdx/vector3", "Vector3"), 1, 0, 0)),
+              vector)),
+          zx_bool(1))) {
     zxv_print(zx("FAIL gdx/vector3: assertion"));
     return 1;
   };

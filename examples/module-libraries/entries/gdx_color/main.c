@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value color =
-      zx_call(zx_import("../../../../modules/gdx/color.c", "Color"), 1, 0.5, 0, 1);
+  Value color = zx_call(zx_import("ziran/gdx/color", "Color"), 1, 0.5, 0, 1);
   if (!zx_equal(zx_method(color, "toString"), "ff7f00ff")) {
     zxv_print(zx("FAIL gdx/color: assertion"));
     return 1;
@@ -24,14 +23,13 @@ int main(void) {
     zxv_print(zx("FAIL gdx/color: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_method(zx_import("../../../../modules/gdx/color.c", "Color"),
-                          "rgba8888", copy),
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/color", "Color"), "rgba8888", copy),
                 -8453889)) {
     zxv_print(zx("FAIL gdx/color: assertion"));
     return 1;
   };
-  Value decoded = zx_method(zx_import("../../../../modules/gdx/color.c", "Color"),
-                            "valueOf", "#12345678");
+  Value decoded =
+      zx_method(zx_import("ziran/gdx/color", "Color"), "valueOf", "#12345678");
   if (!zx_equal(zx_method(decoded, "toString"), "12345678")) {
     zxv_print(zx("FAIL gdx/color: assertion"));
     return 1;

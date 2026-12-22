@@ -8,23 +8,21 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
   Value _fixture_react_inputs_ts_bind = zx_import("../../react-inputs.ts", "bind");
   zx_set(api, "_fixture_react_inputs_ts_bind", _fixture_react_inputs_ts_bind);
   zxv_export("_fixture_react_inputs_ts_bind", _fixture_react_inputs_ts_bind);
   Value _fixture_react_inputs_ts_mount = zx_import("../../react-inputs.ts", "mount");
   zx_set(api, "_fixture_react_inputs_ts_mount", _fixture_react_inputs_ts_mount);
   zxv_export("_fixture_react_inputs_ts_mount", _fixture_react_inputs_ts_mount);
-  Value v_SafeAreaProvider =
-      zx_import("../../../../modules/react/safe-area.c", "SafeAreaProvider");
+  Value v_SafeAreaProvider = zx_import("ziran/react/safe-area", "SafeAreaProvider");
   zx_set(api, "SafeAreaProvider", v_SafeAreaProvider);
   zxv_export("SafeAreaProvider", v_SafeAreaProvider);
-  Value v_SafeAreaView =
-      zx_import("../../../../modules/react/safe-area.c", "SafeAreaView");
+  Value v_SafeAreaView = zx_import("ziran/react/safe-area", "SafeAreaView");
   zx_set(api, "SafeAreaView", v_SafeAreaView);
   zxv_export("SafeAreaView", v_SafeAreaView);
-  Value v_useSafeAreaFrame =
-      zx_import("../../../../modules/react/safe-area.c", "useSafeAreaFrame");
+  Value v_useSafeAreaFrame = zx_import("ziran/react/safe-area", "useSafeAreaFrame");
   zx_set(api, "useSafeAreaFrame", v_useSafeAreaFrame);
   zxv_export("useSafeAreaFrame", v_useSafeAreaFrame);
   zxv_export("Library", api);

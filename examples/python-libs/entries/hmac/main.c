@@ -8,11 +8,11 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value mac = zx_call(zx_import("../../../../modules/python/hmac.c", "HMAC"),
+  Value mac = zx_call(zx_import("ziran/python/hmac", "HMAC"),
                       zxv_new_bytes(zx_list(107, 101, 121)),
                       zxv_new_bytes(zx_list(97, 98, 99)), "sha256");
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python/hmac.c", "compare_digest"),
+          zx_call(zx_import("ziran/python/hmac", "compare_digest"),
                   zx_method(mac, "hexdigest"),
                   "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab"),
           zx_bool(1))) {

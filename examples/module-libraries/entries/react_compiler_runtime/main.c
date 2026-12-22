@@ -9,8 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   if (!zx_equal(zx_call(zx_import("../../react-entries.ts", "renderCached"),
-                        zx_import("../../../../modules/react/compiler-runtime.c", "c"),
-                        "kept"),
+                        zx_import("ziran/react/compiler-runtime", "c"), "kept"),
                 "<i>kept</i>")) {
     zxv_print(zx("FAIL react/compiler-runtime: assertion"));
     return 1;

@@ -8,14 +8,15 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_cancel = zx_import("../../../../modules/crypto/pbkdf2.ts", "cancel");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_cancel = zx_import("ziran/crypto/pbkdf2", "cancel");
   zx_set(api, "cancel", v_cancel);
   zxv_export("cancel", v_cancel);
-  Value v_poll = zx_import("../../../../modules/crypto/pbkdf2.ts", "poll");
+  Value v_poll = zx_import("ziran/crypto/pbkdf2", "poll");
   zx_set(api, "poll", v_poll);
   zxv_export("poll", v_poll);
-  Value v_start = zx_import("../../../../modules/crypto/pbkdf2.ts", "start");
+  Value v_start = zx_import("ziran/crypto/pbkdf2", "start");
   zx_set(api, "start", v_start);
   zxv_export("start", v_start);
   zxv_export("Library", api);

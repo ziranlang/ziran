@@ -9,7 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value rows = zx_call(
-      zx_import("../../../../modules/namespace/directory.ts", "sortFiles"),
+      zx_import("ziran/namespace/directory", "sortFiles"),
       zx_list(zx_props("name", "b.txt", "kind", "file", "size", 1, "link", zx_bool(0),
                        "id", "b", "revision", "1", "modified", 0, "mode", 420),
               zx_props("name", "a.txt", "kind", "file", "size", 9, "link", zx_bool(0),

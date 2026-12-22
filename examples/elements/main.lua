@@ -9,7 +9,7 @@ local function cell(text)
 end
 
 return element("window", { title = "elements", w = 360, h = 360, bg = "#1a1a1a" },
-  element("div", { padding = 16 },
+  element("div", { padding = 16, color = "#fff" },
     element("h1", { color = "#fff" }, "Elements"),
     element("p", { color = "#ccc" }, "A ", element("strong", {}, "paragraph"),
       " with ", element("em", {}, "inline"), " text and ", element("a", { color = "#6cf" }, "a link"), "."),

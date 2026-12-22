@@ -5,8 +5,10 @@ import examples.Values;
 public class Main {
     public static void main(String[] args) {
         if (!(Values.equal(Library.normalize_encoding("UTF--8"), "UTF_8"))) {
-            throw new RuntimeException("Library.normalize_encoding(\"UTF--8\")");
+            throw new RuntimeException(("Library.normalize_encoding(\"UTF--8"
+                + "\")"));
         };
-        System.out.println("PASS encodings -> modules/python-codecs/encodings.c");
+        System.out.println(("PASS encodings -> modules/pyth"
+            + "on-codecs/encodings.c"));
     }
 }

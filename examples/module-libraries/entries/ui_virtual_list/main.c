@@ -9,8 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value window =
-      zx_call(zx_import("../../../../modules/ui/virtual-list.tsx", "rowWindow"), 100,
-              20, -100, 60, 1);
+      zx_call(zx_import("ziran/ui/virtual-list", "rowWindow"), 100, 20, -100, 60, 1);
   if (!zx_equal(zx_get(window, "first"), 4)) {
     zxv_print(zx("FAIL ui/virtual-list: assertion"));
     return 1;
@@ -28,8 +27,7 @@ int main(void) {
     return 1;
   };
   Value empty =
-      zx_call(zx_import("../../../../modules/ui/virtual-list.tsx", "rowWindow"), 0, 20,
-              0, 60, 1);
+      zx_call(zx_import("ziran/ui/virtual-list", "rowWindow"), 0, 20, 0, 60, 1);
   if (!zx_equal(zx_get(empty, "first"), 0)) {
     zxv_print(zx("FAIL ui/virtual-list: assertion"));
     return 1;

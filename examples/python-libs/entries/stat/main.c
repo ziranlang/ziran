@@ -8,17 +8,13 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python-pathlib/stat.c", "S_ISDIR"),
-                  16877),
-          zx_bool(1))) {
+  if (!zx_equal(zx_call(zx_import("ziran/python-pathlib/stat", "S_ISDIR"), 16877),
+                zx_bool(1))) {
     zxv_print(zx("FAIL stat: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python-pathlib/stat.c", "S_IMODE"),
-                  16877),
-          493)) {
+  if (!zx_equal(zx_call(zx_import("ziran/python-pathlib/stat", "S_IMODE"), 16877),
+                493)) {
     zxv_print(zx("FAIL stat: assertion"));
     return 1;
   };

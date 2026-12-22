@@ -9,9 +9,9 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value inputs = zx_call(zx_import("../../print-inputs.ts", "printInputs"));
-  Value page = zx_call(zx_import("../../../../modules/pdf/pdf.ts", "previewBookSide"),
-                       zx_get(inputs, "pages"), zx_get(inputs, "font"),
-                       zx_get(inputs, "layout"));
+  Value page =
+      zx_call(zx_import("ziran/pdf/pdf", "previewBookSide"), zx_get(inputs, "pages"),
+              zx_get(inputs, "font"), zx_get(inputs, "layout"));
   if (!zx_equal(zx_get(page, "mime"), "image/png")) {
     zxv_print(zx("FAIL pdf/pdf: assertion"));
     return 1;
@@ -21,17 +21,15 @@ int main(void) {
     zxv_print(zx("FAIL pdf/pdf: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_bool(zx_equal(
-              zx_call(zx_import("../../../../modules/pdf/pdf.ts", "previewBookSide"),
-                      zxv_array(), zx_get(inputs, "font"), zx_get(inputs, "layout")),
-              zxv_undefined())),
-          zx_bool(1))) {
+  if (!zx_equal(zx_bool(zx_equal(zx_call(zx_import("ziran/pdf/pdf", "previewBookSide"),
+                                         zxv_array(), zx_get(inputs, "font"),
+                                         zx_get(inputs, "layout")),
+                                 zxv_undefined())),
+                zx_bool(1))) {
     zxv_print(zx("FAIL pdf/pdf: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_bool(zx_equal(zx_call(zx_import("../../../../modules/pdf/pdf.ts",
-                                                   "exportBookPdf"),
+  if (!zx_equal(zx_bool(zx_equal(zx_call(zx_import("ziran/pdf/pdf", "exportBookPdf"),
                                          zxv_array(), "Empty", zx_get(inputs, "font"),
                                          zx_get(inputs, "layout")),
                                  zxv_undefined())),

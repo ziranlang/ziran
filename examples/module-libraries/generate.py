@@ -21,6 +21,7 @@ _front_spec.loader.exec_module(front)
 _base_render = front.render
 _base_literal = front.literal
 CALLBACKS = {}
+PROCESS = 'ziran/process/process'
 
 
 def literal(value, lang):
@@ -39,6 +40,11 @@ def literal(value, lang):
 
 
 front.literal = literal
+
+def fixture_path(module):
+    """Import a fixture here by path and a library by its package entry."""
+    return module if module.startswith('ziran/') else '../../' + module
+
 
 def fixture_alias(module, name):
     return '_fixture_' + re.sub(r'[^a-zA-Z0-9_]', '_', module) + '_' + name
@@ -75,7 +81,7 @@ def render(node, lang):
         alias = fixture_alias(module, name)
         args = ', '.join(render(arg, lang) for arg in node.args[2:])
         if lang == 'c99':
-            return 'zx_call(zx_import("../../' + module + '", "' + name + '")' + (', ' + args if args else '') + ')'
+            return 'zx_call(zx_import("' + fixture_path(module) + '", "' + name + '")' + (', ' + args if args else '') + ')'
         return {'python': 'm.', 'java': 'Library.'}.get(lang, '') + alias + '(' + args + ')'
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'cell':
         initial = render(node.args[0], lang)
@@ -259,9 +265,8 @@ static void then_equal(Value promise, Value expected, Value label) {
 
 def generate(entry, operations):
     global CALLBACKS
-    front.PREFIX = '../../../../modules/'
     front.CASES = {Path(entry['source']).name: operations}
-    path = front.PREFIX + entry['source']
+    path = front.library(entry)
     folder = HERE / 'entries' / re.sub(r'[^a-zA-Z0-9_]', '_', entry['module'])
     folder.mkdir(parents=True, exist_ok=True)
     trees = [ast.parse(source) for source, _ in operations]
@@ -284,10 +289,10 @@ def generate(entry, operations):
     bridge = ['#include <zx.h>', 'static Value is_undefined(Value value) { return zx_bool(zxv_equal(value, zxv_undefined())); }', 'static void zx_module_init(void) {', 'Value api = zx_object();', 'zx_set(api, "_isUndefined", zxv_callback(is_undefined));', 'zxv_export("_isUndefined", zx_get(api, "_isUndefined"));', 'zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));']
     for module, name in fixture_imports:
         alias = fixture_alias(module, name)
-        bridge += [f'Value {alias} = zx_import("../../{module}", "{name}");',
+        bridge += [f'Value {alias} = zx_import("{fixture_path(module)}", "{name}");',
                    f'zx_set(api, "{alias}", {alias});', f'zxv_export("{alias}", {alias});']
     if polling:
-        bridge += [f'zx_set(api, "_sleep", zx_import("{front.PREFIX}process/process.ts", "sleep"));', 'zxv_export("_sleep", zx_get(api, "_sleep"));']
+        bridge += [f'zx_set(api, "_sleep", zx_import("{PROCESS}", "sleep"));', 'zxv_export("_sleep", zx_get(api, "_sleep"));']
     if deferred:
         bridge += ['zx_set(api, "_subscribe", zx_import("../../async-values.c", "subscribe"));',
                    'zxv_export("_subscribe", zx_get(api, "_subscribe"));']
@@ -336,7 +341,7 @@ def generate(entry, operations):
             code = re.sub(r'\bm\.', 'Library.', code).replace('.partial(add,', '.partial(Values.add,')
             text = '// ' + notice + '\nimport examples.Library;\nimport examples.Values;\n' + interface + 'public class Main { public static void main(String[] args) {\n' + code + '\n} }\n'
         if lang in ('ts', 'js'):
-            imports = ''.join('import { ' + name + ' as ' + fixture_alias(module, name) + ' } from "../../' + module + '";\n' for module, name in fixture_imports)
+            imports = ''.join('import { ' + name + ' as ' + fixture_alias(module, name) + ' } from "' + fixture_path(module) + '";\n' for module, name in fixture_imports)
             text = text.replace('export function main()', imports + 'export function main()')
         if deferred:
             helper = continuation_helper(lang)
@@ -349,7 +354,7 @@ def generate(entry, operations):
             else:
                 text = text.replace(marker, helper + marker)
         if lang == 'lua':
-            imports = ''.join('local ' + fixture_alias(module, name) + ' = require("../../' + module + '").' + name + '\n' for module, name in fixture_imports)
+            imports = ''.join('local ' + fixture_alias(module, name) + ' = require("' + fixture_path(module) + '").' + name + '\n' for module, name in fixture_imports)
             text = text.replace('local function add', imports + 'local function add')
         if cells and lang in ('ts', 'js'):
             text = text.replace('import * as m', 'import { cell } from "../../state.c";\nimport * as m')
@@ -360,13 +365,13 @@ def generate(entry, operations):
             # This helper does not execute the operation or synthesize its result.
             helpers = {
                 'python': 'def wait_write(write):\n    for attempt in range(500):\n        if write.done() or write.failed() or write.conflict():\n            return True\n        m._sleep(10)\n    return False\n\n',
-                'lua': 'local sleep = require("' + front.PREFIX + 'process/process.ts").sleep\nlocal function wait_write(write)\n  for attempt = 1, 500 do\n    if write.done() or write.failed() or write.conflict() then return true end\n    sleep(10)\n  end\n  return false\nend\n',
-                'c99': 'static Value wait_write(Value write) {\n  for (int attempt = 0; attempt < 500; attempt++) {\n    if (zx_truth(zx_method(write, "done")) || zx_truth(zx_method(write, "failed")) || zx_truth(zx_method(write, "conflict"))) return zx_bool(1);\n    zx_call(zx_import("' + front.PREFIX + 'process/process.ts", "sleep"), zx(10));\n  }\n  return zx_bool(0);\n}\n',
+                'lua': 'local sleep = require("' + PROCESS + '").sleep\nlocal function wait_write(write)\n  for attempt = 1, 500 do\n    if write.done() or write.failed() or write.conflict() then return true end\n    sleep(10)\n  end\n  return false\nend\n',
+                'c99': 'static Value wait_write(Value write) {\n  for (int attempt = 0; attempt < 500; attempt++) {\n    if (zx_truth(zx_method(write, "done")) || zx_truth(zx_method(write, "failed")) || zx_truth(zx_method(write, "conflict"))) return zx_bool(1);\n    zx_call(zx_import("' + PROCESS + '", "sleep"), zx(10));\n  }\n  return zx_bool(0);\n}\n',
                 'java': 'interface PendingWrite { boolean done(); boolean failed(); boolean conflict(); }\nstatic boolean wait_write(PendingWrite write) {\n  for (int attempt = 0; attempt < 500; attempt++) {\n    if (Values.equal(write.done(), true) || Values.equal(write.failed(), true) || Values.equal(write.conflict(), true)) return true;\n    Library._sleep(10);\n  }\n  return false;\n}\n',
             }
             if lang in ('ts', 'js'):
                 annotation = ': any' if lang == 'ts' else ''
-                helper = 'import { sleep } from "' + front.PREFIX + 'process/process.ts";\nfunction wait_write(write' + annotation + ') {\n  for (let attempt = 0; attempt < 500; attempt++) {\n    if (write.done() || write.failed() || write.conflict()) return true;\n    sleep(10);\n  }\n  return false;\n}\n'
+                helper = 'import { sleep } from "' + PROCESS + '";\nfunction wait_write(write' + annotation + ') {\n  for (let attempt = 0; attempt < 500; attempt++) {\n    if (write.done() || write.failed() || write.conflict()) return true;\n    sleep(10);\n  }\n  return false;\n}\n'
                 text = text.replace('export function main()', helper + 'export function main()')
             elif lang == 'java':
                 text = text.replace('public class Main {', 'public class Main {\n' + helpers[lang])

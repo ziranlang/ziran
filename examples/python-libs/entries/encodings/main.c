@@ -8,10 +8,10 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/python-codecs/encodings.c",
-                                  "normalize_encoding"),
-                        "UTF--8"),
-                "UTF_8")) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/python-codecs/encodings", "normalize_encoding"),
+                  "UTF--8"),
+          "UTF_8")) {
     zxv_print(zx("FAIL encodings: assertion"));
     return 1;
   };

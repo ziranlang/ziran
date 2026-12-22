@@ -8,6 +8,7 @@ public class Main {
         if (!(Values.equal(f(5), 12))) {
             throw new RuntimeException("f(5)");
         };
-        System.out.println("PASS _functools -> modules/python-itertools/functools.c");
+        System.out.println(("PASS _functools -> modules/pyt"
+            + "hon-itertools/functools.c"));
     }
 }

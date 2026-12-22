@@ -8,35 +8,28 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/mesh/release.ts", "versionValid"),
-                  "1.2.3"),
-          zx_bool(1))) {
+  if (!zx_equal(zx_call(zx_import("ziran/mesh/release", "versionValid"), "1.2.3"),
+                zx_bool(1))) {
     zxv_print(zx("FAIL mesh/release: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/mesh/release.ts", "versionValid"),
-                  "bad version"),
-          zx_bool(0))) {
+  if (!zx_equal(zx_call(zx_import("ziran/mesh/release", "versionValid"), "bad version"),
+                zx_bool(0))) {
     zxv_print(zx("FAIL mesh/release: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/release.ts", "compare"),
-                        "1.2.3", "1.2.4"),
+  if (!zx_equal(zx_call(zx_import("ziran/mesh/release", "compare"), "1.2.3", "1.2.4"),
                 -1)) {
     zxv_print(zx("FAIL mesh/release: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/release.ts", "compare"),
-                        "2.0.0", "1.9.9"),
+  if (!zx_equal(zx_call(zx_import("ziran/mesh/release", "compare"), "2.0.0", "1.9.9"),
                 1)) {
     zxv_print(zx("FAIL mesh/release: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/mesh/release.ts", "sha256Matches"),
-                  "abc",
+          zx_call(zx_import("ziran/mesh/release", "sha256Matches"), "abc",
                   "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
           zx_bool(1))) {
     zxv_print(zx("FAIL mesh/release: assertion"));

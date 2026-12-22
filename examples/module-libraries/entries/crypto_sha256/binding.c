@@ -8,12 +8,12 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_digestSha256 =
-      zx_import("../../../../modules/crypto/sha256.ts", "digestSha256");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_digestSha256 = zx_import("ziran/crypto/sha256", "digestSha256");
   zx_set(api, "digestSha256", v_digestSha256);
   zxv_export("digestSha256", v_digestSha256);
-  Value v_sha256 = zx_import("../../../../modules/crypto/sha256.ts", "sha256");
+  Value v_sha256 = zx_import("ziran/crypto/sha256", "sha256");
   zx_set(api, "sha256", v_sha256);
   zxv_export("sha256", v_sha256);
   zxv_export("Library", api);

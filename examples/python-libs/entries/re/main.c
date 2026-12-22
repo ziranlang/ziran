@@ -8,11 +8,10 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/python-re/re.c", "findall"),
-                         "[0-9]+", "ports 8080 443"),
-                 1),
-          "443")) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/python-re/re", "findall"), "[0-9]+",
+                               "ports 8080 443"),
+                       1),
+                "443")) {
     zxv_print(zx("FAIL re: assertion"));
     return 1;
   };

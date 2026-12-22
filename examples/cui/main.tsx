@@ -10,7 +10,7 @@ import {
   slider,
   text,
   view
-} from "../../modules/cui/cui";
+} from "ziran/cui/cui";
 
 const surface = create("sampling-console");
 let name = "";

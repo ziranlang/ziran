@@ -8,45 +8,40 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/python/json_strings.c",
-                                  "encode_basestring"),
-                        "ZX\n"),
-                "\"ZX\\n\"")) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/python/json_strings", "encode_basestring"), "ZX\n"),
+          "\"ZX\\n\"")) {
     zxv_print(zx("FAIL _json: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/python/json_strings.c",
-                                  "encode_basestring"),
+  if (!zx_equal(zx_call(zx_import("ziran/python/json_strings", "encode_basestring"),
                         "café 😀"),
                 "\"café 😀\"")) {
     zxv_print(zx("FAIL _json: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/python/json_strings.c",
-                                  "encode_basestring_ascii"),
-                        "café 😀"),
-                "\"caf\\u00e9 \\ud83d\\ude00\"")) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/python/json_strings", "encode_basestring_ascii"),
+                  "café 😀"),
+          "\"caf\\u00e9 \\ud83d\\ude00\"")) {
     zxv_print(zx("FAIL _json: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/python/json_strings.c",
-                                         "scanstring"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/python/json_strings", "scanstring"),
                                "\"café 😀\"", 1),
                        0),
                 "café 😀")) {
     zxv_print(zx("FAIL _json: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/python/json_strings.c",
-                                         "scanstring"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/python/json_strings", "scanstring"),
                                "\"a\nb\"", 1, zx_bool(0)),
                        0),
                 "a\nb")) {
     zxv_print(zx("FAIL _json: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/python/json_strings.c",
-                                         "scanstring"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/python/json_strings", "scanstring"),
                                "\"a\nb\"", 1, zx_array()),
                        0),
                 "a\nb")) {

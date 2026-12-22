@@ -5,8 +5,10 @@ import examples.Values;
 public class Main {
     public static void main(String[] args) {
         if (!(Values.equal(Library.normpath("/var/./log/../lib"), "/var/lib"))) {
-            throw new RuntimeException("Library.normpath(\"/var/./log/../lib\")");
+            throw new RuntimeException(("Library.normpath(\"/var/./log/../lib"
+                + "\")"));
         };
-        System.out.println("PASS os.path -> modules/python-pathlib/os_path.c");
+        System.out.println(("PASS os.path -> modules/python"
+            + "-pathlib/os_path.c"));
     }
 }

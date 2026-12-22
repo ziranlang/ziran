@@ -9,18 +9,15 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value provider = zx_call(zx_import("../../mesh-inputs.ts", "provider"));
-  Value created = zx_call(
-      zx_import("../../../../modules/mesh/device.ts", "createDevice"), provider);
+  Value created = zx_call(zx_import("ziran/mesh/device", "createDevice"), provider);
   if (!zx_equal(zx_get(created, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL mesh/device: assertion"));
     return 1;
   };
-  Value settings =
-      zx_call(zx_import("../../../../modules/mesh/device.ts", "writeDeviceSettings"),
-              zx_get(created, "identity"));
+  Value settings = zx_call(zx_import("ziran/mesh/device", "writeDeviceSettings"),
+                           zx_get(created, "identity"));
   Value reopened =
-      zx_call(zx_import("../../../../modules/mesh/device.ts", "readDeviceSettings"),
-              settings, provider);
+      zx_call(zx_import("ziran/mesh/device", "readDeviceSettings"), settings, provider);
   if (!zx_equal(zx_get(reopened, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL mesh/device: assertion"));
     return 1;

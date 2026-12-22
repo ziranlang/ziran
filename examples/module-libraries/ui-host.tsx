@@ -1,5 +1,5 @@
 // The same real ZX window lifecycle for every hosted frontend example.
-import { exit } from "../../modules/process/process";
+import { exit } from "ziran/process/process";
 import type { Element } from "ziran";
 
 export function scrollViewport(): Element {

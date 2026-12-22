@@ -11,6 +11,7 @@ public class Main {
             throw new RuntimeException("root.title()");
         };
         root.destroy();
-        System.out.println("PASS tkinter -> modules/tkinter/tkinter.c");
+        System.out.println(("PASS tkinter -> modules/tkinte"
+            + "r/tkinter.c"));
     }
 }

@@ -22,12 +22,10 @@ static void zx_module_init(void) {
          _fixture_javascript_console_ts_consoleNamespace);
   zxv_export("_fixture_javascript_console_ts_consoleNamespace",
              _fixture_javascript_console_ts_consoleNamespace);
-  Value v_formatConsole =
-      zx_import("../../../../modules/javascript/console.c", "formatConsole");
+  Value v_formatConsole = zx_import("ziran/javascript/console", "formatConsole");
   zx_set(api, "formatConsole", v_formatConsole);
   zxv_export("formatConsole", v_formatConsole);
-  Value v_getConsole =
-      zx_import("../../../../modules/javascript/console.c", "getConsole");
+  Value v_getConsole = zx_import("ziran/javascript/console", "getConsole");
   zx_set(api, "getConsole", v_getConsole);
   zxv_export("getConsole", v_getConsole);
   zxv_export("Library", api);

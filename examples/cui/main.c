@@ -1,6 +1,6 @@
 #include <zx.h>
 
-#define REACT(name) zx_import("../../modules/react", #name)
+#define REACT(name) zx_import("ziran/react", #name)
 
 Value zx_view(void) {
   Value content = zx_call(zx_import("./main.tsx", "Screen"));

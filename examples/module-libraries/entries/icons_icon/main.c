@@ -10,7 +10,7 @@ static Value add(double a, double b) {
 int main(void) {
   Value iconId = zx_call(zx_import("../../state.c", "cell"), 6);
   Value image = zx_call(
-      zx_import("../../../../modules/icons/icon.tsx", "Icon"),
+      zx_import("ziran/icons/icon", "Icon"),
       zx_props("id", zx_get(iconId, "read"), "size", 24, "label",
                zx_get(zx_call(zx_import("../../state.c", "cell"), "Check"), "read")));
   if (!zx_equal(zx_get(image, "tag"), "img")) {

@@ -8,18 +8,14 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value state =
-      zx_call(zx_import("../../../../modules/ui/scroll-motion.ts", "scrollMotion"));
-  zx_call(zx_import("../../../../modules/ui/scroll-motion.ts", "scrollTo"), state, 200,
-          100);
+  Value state = zx_call(zx_import("ziran/ui/scroll-motion", "scrollMotion"));
+  zx_call(zx_import("ziran/ui/scroll-motion", "scrollTo"), state, 200, 100);
   if (!zx_equal(zx_get(state, "offset"), 100)) {
     zxv_print(zx("FAIL ui/scroll-motion: assertion"));
     return 1;
   };
-  zx_call(zx_import("../../../../modules/ui/scroll-motion.ts", "scrollBegin"), state,
-          100);
-  zx_call(zx_import("../../../../modules/ui/scroll-motion.ts", "scrollDrag"), state, 42,
-          100);
+  zx_call(zx_import("ziran/ui/scroll-motion", "scrollBegin"), state, 100);
+  zx_call(zx_import("ziran/ui/scroll-motion", "scrollDrag"), state, 42, 100);
   if (!zx_equal(zx_get(state, "offset"), 42)) {
     zxv_print(zx("FAIL ui/scroll-motion: assertion"));
     return 1;

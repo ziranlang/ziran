@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value s = zx_call(zx_import("../../../../modules/python-io/io.c", "StringIO"),
-                    "alpha\nbeta");
+  Value s = zx_call(zx_import("ziran/python-io/io", "StringIO"), "alpha\nbeta");
   if (!zx_equal(zx_method(s, "readline"), "alpha\n")) {
     zxv_print(zx("FAIL io: assertion"));
     return 1;

@@ -10,9 +10,9 @@ static Value add(double a, double b) {
 int main(void) {
   Value before =
       zx_call(zx_import("../../runtime-inputs.ts", "bounds"), "sdk-scroll-content");
-  if (!zx_equal(zx_call(zx_import("../../../../modules/scroll/index.ts", "scrollBy"),
-                        40, "sdk-scroll-port"),
-                zx_bool(1))) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/scroll/index", "scrollBy"), 40, "sdk-scroll-port"),
+          zx_bool(1))) {
     zxv_print(zx("FAIL scroll/index: assertion"));
     return 1;
   };
@@ -23,9 +23,9 @@ int main(void) {
     zxv_print(zx("FAIL scroll/index: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/scroll/index.ts", "scrollBy"),
-                        -40, "sdk-scroll-port"),
-                zx_bool(1))) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/scroll/index", "scrollBy"), -40, "sdk-scroll-port"),
+          zx_bool(1))) {
     zxv_print(zx("FAIL scroll/index: assertion"));
     return 1;
   };
@@ -36,26 +36,25 @@ int main(void) {
     zxv_print(zx("FAIL scroll/index: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/scroll/index.ts", "scrollBy"),
-                        10, "missing-sdk-scroll-port"),
-                zx_bool(0))) {
-    zxv_print(zx("FAIL scroll/index: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/scroll/index.ts", "scrollBy"),
-                        0.5, "sdk-scroll-port"),
+  if (!zx_equal(zx_call(zx_import("ziran/scroll/index", "scrollBy"), 10,
+                        "missing-sdk-scroll-port"),
                 zx_bool(0))) {
     zxv_print(zx("FAIL scroll/index: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/scroll/index.ts", "scrollBy"), 10, ""),
+          zx_call(zx_import("ziran/scroll/index", "scrollBy"), 0.5, "sdk-scroll-port"),
           zx_bool(0))) {
     zxv_print(zx("FAIL scroll/index: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/scroll/index.ts", "scrollBy"),
-                        -2147483649, "sdk-scroll-port"),
+  if (!zx_equal(zx_call(zx_import("ziran/scroll/index", "scrollBy"), 10, ""),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL scroll/index: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/scroll/index", "scrollBy"), -2147483649,
+                        "sdk-scroll-port"),
                 zx_bool(0))) {
     zxv_print(zx("FAIL scroll/index: assertion"));
     return 1;

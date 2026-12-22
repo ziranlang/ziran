@@ -7,7 +7,6 @@ import generate as g
 
 
 def write(entries):
-    g.PREFIX = '../../modules/'
     headers = {lang: [] for lang in g.LANGS}
     bodies = {lang: [] for lang in g.LANGS}
     java_bindings = ['examples.Values ./values.c', 'examples.Tk ./tk.c']
@@ -17,13 +16,13 @@ def write(entries):
     for i, entry in enumerate(entries):
         module = entry['module']
         safe = module.replace('.', '_')
-        path = g.PREFIX + entry['source']
+        path = g.library(entry)
         headers['python'].append(f'from entries.{safe}.binding import Library as m{i}' if module in ('builtins.dictionary', 'builtins.system', 'builtins.string_methods') else f'import {"builtins" if module.startswith("builtins.") else module} as m{i}')
         for lang in ('ts', 'js'):
             headers[lang].append(f'import * as m{i} from "{path}";')
         java_bindings.append(f'examples.Module{i} ./bridge.c')
         headers['java'].append(f'import examples.Module{i};')
-        bridge.append(f'zxv_export("Module{i}", zx_import("./entries/{safe}/binding.c", "Library"), "any");')
+        bridge.append(f'zxv_export("Module{i}", zx_import("./entries/{safe}/binding.c", "Library"));')
         g.CALLBACKS = callbacks.collect([ast.parse(source) for source, _ in g.CASES[Path(entry['source']).name]], '_callback_' + str(i) + '_')
         callback_code.append(callbacks.c99(g.CALLBACKS, g.render))
         for lang in g.LANGS:
@@ -55,10 +54,10 @@ def write(entries):
             filename = 'main.py'
         elif lang in ('ts', 'js'):
             callback = '(a: number, b: number)' if lang == 'ts' else '(a, b)'
-            text = '// ' + notice + '\nimport { print } from "ziran";\nimport * as tk from "../../modules/tkinter/tkinter.c";\n' + header + '\nconst add = ' + callback + ' => a + b;\nexport function main() {\n' + body + '\n}\n'
+            text = '// ' + notice + '\nimport { print } from "ziran";\nimport * as tk from "ziran/tkinter/tkinter";\n' + header + '\nconst add = ' + callback + ' => a + b;\nexport function main() {\n' + body + '\n}\n'
             filename = 'main.' + lang
         elif lang == 'lua':
-            text = '-- ' + notice + '\nlocal tk = require("../../modules/tkinter/tkinter.c")\nlocal values = require("./values.c")\nlocal function add(a, b) return a + b end\n' + body + '\n'
+            text = '-- ' + notice + '\nlocal tk = require("ziran/tkinter/tkinter")\nlocal values = require("./values.c")\nlocal function add(a, b) return a + b end\n' + body + '\n'
             filename = 'main.lua'
         elif lang == 'c99':
             text = '// ' + notice + '\n#include <zx.h>\n#include <math.h>\nstatic Value add(double a, double b) { return zx(a + b); }\n' + ''.join(callback_code) + 'int main(void) {\n' + body + '\nreturn 0;\n}\n'

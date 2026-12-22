@@ -8,6 +8,7 @@ public class Main {
         if (!(Values.equal(Values.get(Library.decompress(blob), 2), 90))) {
             throw new RuntimeException("Library.decompress(blob)[2]");
         };
-        System.out.println("PASS zlib -> modules/python-compression/zlib.c");
+        System.out.println(("PASS zlib -> modules/python-co"
+            + "mpression/zlib.c"));
     }
 }

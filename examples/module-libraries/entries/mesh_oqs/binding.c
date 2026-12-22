@@ -8,9 +8,9 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_mlKem768Provider =
-      zx_import("../../../../modules/mesh/oqs.ts", "mlKem768Provider");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_mlKem768Provider = zx_import("ziran/mesh/oqs", "mlKem768Provider");
   zx_set(api, "mlKem768Provider", v_mlKem768Provider);
   zxv_export("mlKem768Provider", v_mlKem768Provider);
   zxv_export("Library", api);

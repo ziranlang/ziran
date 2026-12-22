@@ -8,17 +8,15 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/python-keyword/keyword.c",
-                                  "iskeyword"),
-                        "while"),
-                zx_bool(1))) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/python-keyword/keyword", "iskeyword"), "while"),
+          zx_bool(1))) {
     zxv_print(zx("FAIL keyword: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/python-keyword/keyword.c",
-                                  "iskeyword"),
-                        "ziran"),
-                zx_bool(0))) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/python-keyword/keyword", "iskeyword"), "ziran"),
+          zx_bool(0))) {
     zxv_print(zx("FAIL keyword: assertion"));
     return 1;
   };

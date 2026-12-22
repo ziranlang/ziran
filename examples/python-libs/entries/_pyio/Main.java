@@ -9,6 +9,7 @@ public class Main {
             throw new RuntimeException("s.read()[1]");
         };
         s.close();
-        System.out.println("PASS _pyio -> modules/python-io/pyio.c");
+        System.out.println(("PASS _pyio -> modules/python-i"
+            + "o/pyio.c"));
     }
 }

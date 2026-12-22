@@ -8,12 +8,11 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/python-string/formatter.c",
-                                   "formatter_field_name_split"),
-                         "user.name"),
-                 0),
-          "user")) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/python-string/formatter",
+                                         "formatter_field_name_split"),
+                               "user.name"),
+                       0),
+                "user")) {
     zxv_print(zx("FAIL _string: assertion"));
     return 1;
   };

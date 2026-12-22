@@ -10,6 +10,7 @@ public class Main {
         if (!(Values.equal(Library.weekday(2024, 2, 29), 3))) {
             throw new RuntimeException("Library.weekday(2024, 2, 29)");
         };
-        System.out.println("PASS calendar -> modules/python-datetime/calendar.c");
+        System.out.println(("PASS calendar -> modules/pytho"
+            + "n-datetime/calendar.c"));
     }
 }

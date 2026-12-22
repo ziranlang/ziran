@@ -9,7 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value packed =
-      zx_call(zx_import("../../../../modules/zip/zlib.c", "gzipSync"),
+      zx_call(zx_import("ziran/zip/zlib", "gzipSync"),
               zxv_new_bytes(zx_list(0, 255, 65, 66, 65, 66)), zx_props("level", 6));
   if (!zx_equal(zx_get(packed, 0), 31)) {
     zxv_print(zx("FAIL zip/zlib: assertion"));
@@ -19,8 +19,8 @@ int main(void) {
     zxv_print(zx("FAIL zip/zlib: assertion"));
     return 1;
   };
-  Value plain = zx_call(zx_import("../../../../modules/zip/zlib.c", "gunzipSync"),
-                        packed, zx_props("maxOutputLength", 6));
+  Value plain = zx_call(zx_import("ziran/zip/zlib", "gunzipSync"), packed,
+                        zx_props("maxOutputLength", 6));
   if (!zx_equal(zx_length(plain), 6)) {
     zxv_print(zx("FAIL zip/zlib: assertion"));
     return 1;

@@ -10,7 +10,7 @@ static Value add(double a, double b) {
 int main(void) {
   Value language = zx_call(zx_import("../../state.c", "cell"), 0);
   Value menu = zx_call(
-      zx_import("../../../../modules/mui/language-menu.tsx", "LanguageMenu"),
+      zx_import("ziran/mui/language-menu", "LanguageMenu"),
       zx_props("id", "lang", "label",
                zx_get(zx_call(zx_import("../../state.c", "cell"), "Language"), "read"),
                "value", zx_get(language, "read"), "onChange",

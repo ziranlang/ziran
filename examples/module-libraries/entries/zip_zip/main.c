@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value buffer =
-      zx_call(zx_import("../../../../modules/zip/zip.ts", "beginBytes"), 136);
+  Value buffer = zx_call(zx_import("ziran/zip/zip", "beginBytes"), 136);
   if (!zx_equal(
           zx_method(buffer, "append",
                     zx_list(80, 75, 3, 4, 20, 0, 0, 0, 8, 0, 0, 0, 33, 92, 107, 20, 231,

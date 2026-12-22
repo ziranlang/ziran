@@ -8,15 +8,14 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value generated =
-      zx_call(zx_import("../../../../modules/mldsa44/keys.ts", "generate"));
+  Value generated = zx_call(zx_import("ziran/mldsa44/keys", "generate"));
   if (!zx_equal(zx_get(generated, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL mldsa44/keys: assertion"));
     return 1;
   };
   Value keys = zx_get(generated, "keys");
-  Value derived = zx_call(zx_import("../../../../modules/mldsa44/keys.ts", "publicKey"),
-                          zx_get(keys, "privateKey"));
+  Value derived =
+      zx_call(zx_import("ziran/mldsa44/keys", "publicKey"), zx_get(keys, "privateKey"));
   if (!zx_equal(zx_get(derived, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL mldsa44/keys: assertion"));
     return 1;
@@ -27,36 +26,31 @@ int main(void) {
     zxv_print(zx("FAIL mldsa44/keys: assertion"));
     return 1;
   };
-  Value signature_result =
-      zx_call(zx_import("../../../../modules/mldsa44/keys.ts", "sign"),
-              zx_get(keys, "privateKey"), "SDK example");
+  Value signature_result = zx_call(zx_import("ziran/mldsa44/keys", "sign"),
+                                   zx_get(keys, "privateKey"), "SDK example");
   if (!zx_equal(zx_get(signature_result, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL mldsa44/keys: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/mldsa44/keys.ts", "verify"),
-                         zx_get(derived, "publicKey"), "SDK example",
-                         zx_get(signature_result, "signature")),
-                 "valid"),
-          zx_bool(1))) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/mldsa44/keys", "verify"),
+                               zx_get(derived, "publicKey"), "SDK example",
+                               zx_get(signature_result, "signature")),
+                       "valid"),
+                zx_bool(1))) {
     zxv_print(zx("FAIL mldsa44/keys: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/mldsa44/keys.ts", "verify"),
-                         zx_get(keys, "publicKey"), "altered",
-                         zx_get(signature_result, "signature")),
-                 "valid"),
-          zx_bool(0))) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/mldsa44/keys", "verify"),
+                               zx_get(keys, "publicKey"), "altered",
+                               zx_get(signature_result, "signature")),
+                       "valid"),
+                zx_bool(0))) {
     zxv_print(zx("FAIL mldsa44/keys: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/mldsa44/keys.ts", "publicKey"),
-                         "invalid"),
-                 "ok"),
-          zx_bool(0))) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/mldsa44/keys", "publicKey"), "invalid"),
+                       "ok"),
+                zx_bool(0))) {
     zxv_print(zx("FAIL mldsa44/keys: assertion"));
     return 1;
   };

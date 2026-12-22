@@ -10,7 +10,7 @@ static Value add(double a, double b) {
 int main(void) {
   Value enabled = zx_call(zx_import("../../state.c", "cell"), zx_bool(0));
   Value toggle = zx_call(
-      zx_import("../../../../modules/mui/switch.tsx", "Switch"),
+      zx_import("ziran/mui/switch", "Switch"),
       zx_props("id", "sound", "label",
                zx_get(zx_call(zx_import("../../state.c", "cell"), "Sound"), "read"),
                "checked", zx_get(enabled, "read"), "onChange",

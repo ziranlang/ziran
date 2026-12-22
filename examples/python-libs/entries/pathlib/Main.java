@@ -6,9 +6,10 @@ public class Main {
     public static void main(String[] args) {
         if (!(Values.equal(
                 Library.Path("/var/log").joinpath("server.log").stem, "server"))) {
-            throw new RuntimeException(
-                "Library.Path(\"/var/log\").joinpath(\"server.log\").stem");
+            throw new RuntimeException(("Library.Path(\"/var/log\").joinpath("
+                + "\"server.log\").stem"));
         };
-        System.out.println("PASS pathlib -> modules/python-pathlib/pathlib.c");
+        System.out.println(("PASS pathlib -> modules/python"
+            + "-pathlib/pathlib.c"));
     }
 }

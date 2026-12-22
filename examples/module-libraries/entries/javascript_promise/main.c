@@ -11,20 +11,17 @@ int main(void) {
   Value constructor =
       zx_call(zx_import("../../javascript-realm.ts", "promiseConstructor"));
   if (!zx_equal(
-          zx_bool(zx_equal(zx_call(zx_import("../../../../modules/javascript/promise.c",
-                                             "getPromise")),
+          zx_bool(zx_equal(zx_call(zx_import("ziran/javascript/promise", "getPromise")),
                            constructor)),
           zx_bool(1))) {
     zxv_print(zx("FAIL javascript/promise: assertion"));
     return 1;
   };
   Value open = zx_call(zx_import("../../javascript-realm.ts", "openPromise"));
-  zx_call(zx_import("../../../../modules/javascript/promise.c", "resolve"), open, 43);
+  zx_call(zx_import("ziran/javascript/promise", "resolve"), open, 43);
   if (!zx_equal(
           zx_bool(zx_equal(
-              zx_call(zx_import("../../../../modules/javascript/promise.c", "adopt"),
-                      open),
-              open)),
+              zx_call(zx_import("ziran/javascript/promise", "adopt"), open), open)),
           zx_bool(1))) {
     zxv_print(zx("FAIL javascript/promise: assertion"));
     return 1;

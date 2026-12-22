@@ -3,6 +3,7 @@ import { Runtime, settle, serviceHost } from "./runtime.ts";
 import type { SceneView } from "./ui.ts";
 import { useCExecutor, webBindings } from "./execution.ts";
 import { prepareNatives } from "./native.ts";
+import { pageInput } from "./input.ts";
 
 interface Service {
   start?(): void | Promise<void>;
@@ -51,8 +52,14 @@ export async function openImage(
     ? [...(program.resources ?? [])]
     : (program.resources ?? []);
   const audioResources: NonNullable<ZxProgram["resources"]> = [];
+  const input = pageInput();
   const runtime = new Runtime(program, {
-    write: (text, kind) => write(kind === "line" ? text + "\n" : text),
+    write(text, kind) {
+      const chunk = kind === "line" ? text + "\n" : text;
+      input.wrote(chunk);
+      write(chunk);
+    },
+    readInput: input.read,
     callService(name, request) {
       if (cExecutor) {
         wasm.syncResources(resources);

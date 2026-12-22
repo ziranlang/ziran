@@ -8,8 +8,9 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_createInbox = zx_import("../../../../modules/sync/inbox.ts", "createInbox");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_createInbox = zx_import("ziran/sync/inbox", "createInbox");
   zx_set(api, "createInbox", v_createInbox);
   zxv_export("createInbox", v_createInbox);
   zxv_export("Library", api);

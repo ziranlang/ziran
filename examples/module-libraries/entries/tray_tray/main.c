@@ -8,24 +8,22 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/tray/tray.ts",
-                                         "trayCapabilities")),
-                       "window"),
-                zx_bool(1))) {
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/tray/tray", "trayCapabilities")), "window"),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL tray/tray: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/tray/tray", "showTray"),
+                               zx_props("id", "Invalid", "title", "SDK example", "menu",
+                                        zxv_array())),
+                       "error"),
+                "invalid")) {
     zxv_print(zx("FAIL tray/tray: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/tray/tray.ts", "showTray"),
-                         zx_props("id", "Invalid", "title", "SDK example", "menu",
-                                  zxv_array())),
-                 "error"),
-          "invalid")) {
-    zxv_print(zx("FAIL tray/tray: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/tray/tray.ts", "showTray"),
+          zx_get(zx_call(zx_import("ziran/tray/tray", "showTray"),
                          zx_props("id", "sdk-example", "title", "SDK example", "menu",
                                   zx_list(zx_props("id", "same", "label", "First"),
                                           zx_props("id", "same", "label", "Second")))),
@@ -35,7 +33,7 @@ int main(void) {
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/tray/tray.ts", "showTray"),
+          zx_get(zx_call(zx_import("ziran/tray/tray", "showTray"),
                          zx_props("id", "sdk-example", "title", "SDK example", "menu",
                                   zx_list(zx_props("id", "checked", "label", "Checked",
                                                    "checked", zx_bool(1))))),
@@ -44,10 +42,9 @@ int main(void) {
     zxv_print(zx("FAIL tray/tray: assertion"));
     return 1;
   };
-  Value hidden = zx_call(
-      zx_import("../../../../modules/tray/tray.ts", "setWindowVisible"), zx_bool(0));
-  Value restored = zx_call(
-      zx_import("../../../../modules/tray/tray.ts", "setWindowVisible"), zx_bool(1));
+  Value hidden = zx_call(zx_import("ziran/tray/tray", "setWindowVisible"), zx_bool(0));
+  Value restored =
+      zx_call(zx_import("ziran/tray/tray", "setWindowVisible"), zx_bool(1));
   if (!zx_equal(zx_get(hidden, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL tray/tray: assertion"));
     return 1;
@@ -56,14 +53,12 @@ int main(void) {
     zxv_print(zx("FAIL tray/tray: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/tray/tray.ts", "hideTray")),
-                 "ok"),
-          zx_bool(1))) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/tray/tray", "hideTray")), "ok"),
+                zx_bool(1))) {
     zxv_print(zx("FAIL tray/tray: assertion"));
     return 1;
   };
-  Value events = zx_call(zx_import("../../../../modules/tray/tray.ts", "trayEvents"));
+  Value events = zx_call(zx_import("ziran/tray/tray", "trayEvents"));
   if (!zx_equal(zx_get(events, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL tray/tray: assertion"));
     return 1;

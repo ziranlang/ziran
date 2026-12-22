@@ -8,9 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value lines =
-      zx_call(zx_import("../../../../modules/text/markdown.c", "markdownLines"),
-              "# Title\nplain **bold**");
+  Value lines = zx_call(zx_import("ziran/text/markdown", "markdownLines"),
+                        "# Title\nplain **bold**");
   if (!zx_equal(zx_get(zx_get(lines, 0), "kind"), "heading")) {
     zxv_print(zx("FAIL text/markdown: assertion"));
     return 1;

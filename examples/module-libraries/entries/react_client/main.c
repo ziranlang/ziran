@@ -9,8 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value container = zx_call(zx_import("../../dom-inputs.ts", "container"));
-  Value root =
-      zx_call(zx_import("../../../../modules/react/client.c", "createRoot"), container);
+  Value root = zx_call(zx_import("ziran/react/client", "createRoot"), container);
   zx_method(root, "render", "A ZX document");
   if (!zx_equal(zx_get(container, "textContent"), "A ZX document")) {
     zxv_print(zx("FAIL react/client: assertion"));
@@ -30,8 +29,7 @@ int main(void) {
       container, "appendChild",
       zx_method(zx_get(container, "ownerDocument"), "createTextNode", "Existing"));
   Value hydrated =
-      zx_call(zx_import("../../../../modules/react/client.c", "hydrateRoot"), container,
-              "Existing");
+      zx_call(zx_import("ziran/react/client", "hydrateRoot"), container, "Existing");
   if (!zx_equal(zx_get(container, "textContent"), "Existing")) {
     zxv_print(zx("FAIL react/client: assertion"));
     return 1;

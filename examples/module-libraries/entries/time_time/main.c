@@ -8,17 +8,14 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/time/time.ts", "clockText"),
-                  zx_call(zx_import("../../../../modules/time/time.ts", "clockMinute"),
-                          "09:30")),
-          "09:30")) {
+  if (!zx_equal(zx_call(zx_import("ziran/time/time", "clockText"),
+                        zx_call(zx_import("ziran/time/time", "clockMinute"), "09:30")),
+                "09:30")) {
     zxv_print(zx("FAIL time/time: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/time/time.ts", "dateText"), 20240229),
-          "2024-02-29")) {
+  if (!zx_equal(zx_call(zx_import("ziran/time/time", "dateText"), 20240229),
+                "2024-02-29")) {
     zxv_print(zx("FAIL time/time: assertion"));
     return 1;
   };

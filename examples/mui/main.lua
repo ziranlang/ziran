@@ -1,5 +1,5 @@
 --!view
-local react = require("../../modules/react")
+local react = require("ziran/react")
 local app = require("./main.tsx")
 local content = app.Screen()
 

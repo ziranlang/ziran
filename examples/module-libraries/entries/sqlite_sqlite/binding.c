@@ -8,8 +8,9 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_open = zx_import("../../../../modules/sqlite/sqlite.ts", "open");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_open = zx_import("ziran/sqlite/sqlite", "open");
   zx_set(api, "open", v_open);
   zxv_export("open", v_open);
   zxv_export("Library", api);

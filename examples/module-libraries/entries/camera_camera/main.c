@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value status = zx_call(zx_import("../../../../modules/camera/camera.ts", "poll"));
+  Value status = zx_call(zx_import("ziran/camera/camera", "poll"));
   if (!zx_equal(zx_get(status, "state"), "unavailable")) {
     zxv_print(zx("FAIL camera/camera: assertion"));
     return 1;
@@ -39,7 +39,7 @@ int main(void) {
     zxv_print(zx("FAIL camera/camera: assertion"));
     return 1;
   };
-  Value closed = zx_call(zx_import("../../../../modules/camera/camera.ts", "close"));
+  Value closed = zx_call(zx_import("ziran/camera/camera", "close"));
   if (!zx_equal(zx_get(closed, "state"), "unavailable")) {
     zxv_print(zx("FAIL camera/camera: assertion"));
     return 1;

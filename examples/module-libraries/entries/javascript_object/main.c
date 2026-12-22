@@ -9,7 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value realm = zx_call(zx_import("../../javascript-realm.ts", "objectRealm"));
-  zx_call(zx_import("../../../../modules/javascript/object.c", "installObject"),
+  zx_call(zx_import("ziran/javascript/object", "installObject"),
           zx_get(realm, "target"), zx_get(realm, "descriptor"),
           zx_get(realm, "iterator"), zx_get(realm, "primitive"));
   Value record = zx_method(realm, "fromEntries",

@@ -8,16 +8,14 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/charts/geometry.ts", "chartY"),
-                        25, 0, 100, 200),
+  if (!zx_equal(zx_call(zx_import("ziran/charts/geometry", "chartY"), 25, 0, 100, 200),
                 150)) {
     zxv_print(zx("FAIL charts/geometry: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/charts/geometry.ts", "gridPoints"),
-                  zx_list(10, 20), 100),
-          "10,100 10,0 10,100 20,100 20,0 20,100")) {
+  if (!zx_equal(zx_call(zx_import("ziran/charts/geometry", "gridPoints"),
+                        zx_list(10, 20), 100),
+                "10,100 10,0 10,100 20,100 20,0 20,100")) {
     zxv_print(zx("FAIL charts/geometry: assertion"));
     return 1;
   };

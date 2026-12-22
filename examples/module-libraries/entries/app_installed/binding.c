@@ -8,9 +8,9 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_installedApi =
-      zx_import("../../../../modules/app/installed.ts", "installedApi");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_installedApi = zx_import("ziran/app/installed", "installedApi");
   zx_set(api, "installedApi", v_installedApi);
   zxv_export("installedApi", v_installedApi);
   zxv_export("Library", api);

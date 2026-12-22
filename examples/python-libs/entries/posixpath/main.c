@@ -8,10 +8,9 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python-pathlib/os_path.c", "normpath"),
-                  "/var/./log/../lib"),
-          "/var/lib")) {
+  if (!zx_equal(zx_call(zx_import("ziran/python-pathlib/os_path", "normpath"),
+                        "/var/./log/../lib"),
+                "/var/lib")) {
     zxv_print(zx("FAIL posixpath: assertion"));
     return 1;
   };

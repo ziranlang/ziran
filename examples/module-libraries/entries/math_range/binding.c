@@ -8,8 +8,9 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_plan = zx_import("../../../../modules/math/range.c", "plan");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_plan = zx_import("ziran/math/range", "plan");
   zx_set(api, "plan", v_plan);
   zxv_export("plan", v_plan);
   zxv_export("Library", api);

@@ -8,9 +8,9 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_timedClipboard =
-      zx_import("../../../../modules/clipboard/timed.ts", "timedClipboard");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_timedClipboard = zx_import("ziran/clipboard/timed", "timedClipboard");
   zx_set(api, "timedClipboard", v_timedClipboard);
   zxv_export("timedClipboard", v_timedClipboard);
   zxv_export("Library", api);

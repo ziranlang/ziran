@@ -8,24 +8,19 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/math/math.ts", "gcd"), 84, 30),
-                6)) {
+  if (!zx_equal(zx_call(zx_import("ziran/math/math", "gcd"), 84, 30), 6)) {
     zxv_print(zx("FAIL math/math: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/math/math.ts", "lcm"), 6, 14),
-                42)) {
+  if (!zx_equal(zx_call(zx_import("ziran/math/math", "lcm"), 6, 14), 42)) {
     zxv_print(zx("FAIL math/math: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/math/math.ts", "isqrt"), 81),
-                9)) {
+  if (!zx_equal(zx_call(zx_import("ziran/math/math", "isqrt"), 81), 9)) {
     zxv_print(zx("FAIL math/math: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/math/math.ts", "clamp"), 12, 0, 10),
-          10)) {
+  if (!zx_equal(zx_call(zx_import("ziran/math/math", "clamp"), 12, 0, 10), 10)) {
     zxv_print(zx("FAIL math/math: assertion"));
     return 1;
   };

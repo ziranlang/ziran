@@ -1,5 +1,5 @@
-import { env } from "../../modules/process/command";
-import { sleep } from "../../modules/process/process";
+import { env } from "ziran/process/command";
+import { sleep } from "ziran/process/process";
 
 export function address() {
   const url = env("ZX_EXAMPLE_WS_URL");

@@ -8,37 +8,37 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/namespace/namespace.ts",
-                                         "namespaceRequest"),
-                               zx_props("op", "write", "path", "/adapters-note.txt",
-                                        "text", "ZX namespace")),
-                       "ok"),
-                zx_bool(1))) {
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/namespace/namespace", "namespaceRequest"),
+                         zx_props("op", "write", "path", "/adapters-note.txt", "text",
+                                  "ZX namespace")),
+                 "ok"),
+          zx_bool(1))) {
     zxv_print(zx("FAIL namespace/namespace: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/namespace/namespace.ts",
-                                         "namespaceRequest"),
-                               zx_props("op", "write", "path", "/adapters-note.txt",
-                                        "text", " verified", "append", zx_bool(1))),
-                       "ok"),
-                zx_bool(1))) {
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/namespace/namespace", "namespaceRequest"),
+                         zx_props("op", "write", "path", "/adapters-note.txt", "text",
+                                  " verified", "append", zx_bool(1))),
+                 "ok"),
+          zx_bool(1))) {
     zxv_print(zx("FAIL namespace/namespace: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/namespace/namespace.ts",
-                                         "namespaceRequest"),
-                               zx_props("op", "read", "path", "/adapters-note.txt")),
-                       "text"),
-                "ZX namespace verified")) {
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/namespace/namespace", "namespaceRequest"),
+                         zx_props("op", "read", "path", "/adapters-note.txt")),
+                 "text"),
+          "ZX namespace verified")) {
     zxv_print(zx("FAIL namespace/namespace: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/namespace/namespace.ts",
-                                         "namespaceRequest"),
-                               zx_props("op", "remove", "path", "/adapters-note.txt")),
-                       "ok"),
-                zx_bool(1))) {
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/namespace/namespace", "namespaceRequest"),
+                         zx_props("op", "remove", "path", "/adapters-note.txt")),
+                 "ok"),
+          zx_bool(1))) {
     zxv_print(zx("FAIL namespace/namespace: assertion"));
     return 1;
   };

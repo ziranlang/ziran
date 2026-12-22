@@ -9,8 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value value = zx_call(zx_import("../../state.c", "cell"), 17);
-  zx_call(zx_import("../../../../modules/react/test-utils.c", "act"),
-          zx_get(value, "close"));
+  zx_call(zx_import("ziran/react/test-utils", "act"), zx_get(value, "close"));
   if (!zx_equal(zx_method(value, "read"), zx_bool(0))) {
     zxv_print(zx("FAIL react/test-utils: assertion"));
     return 1;

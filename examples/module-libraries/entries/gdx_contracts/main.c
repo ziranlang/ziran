@@ -8,58 +8,48 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_method(zx_import("../../../../modules/gdx/contracts.c", "Keys"),
-                          "valueOf", "A"),
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/contracts", "Keys"), "valueOf", "A"),
                 29)) {
     zxv_print(zx("FAIL gdx/contracts: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_method(zx_import("../../../../modules/gdx/contracts.c", "Keys"),
-                          "toString", 29),
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/contracts", "Keys"), "toString", 29),
                 "A")) {
     zxv_print(zx("FAIL gdx/contracts: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_method(zx_get(zx_import("../../../../modules/gdx/contracts.c",
-                                           "Touchable"),
-                                 "enabled"),
-                          "name"),
-                "enabled")) {
-    zxv_print(zx("FAIL gdx/contracts: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_method(zx_get(zx_import("../../../../modules/gdx/contracts.c",
-                                           "Touchable"),
-                                 "enabled"),
-                          "ordinal"),
-                0)) {
+  if (!zx_equal(
+          zx_method(zx_get(zx_import("ziran/gdx/contracts", "Touchable"), "enabled"),
+                    "name"),
+          "enabled")) {
     zxv_print(zx("FAIL gdx/contracts: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_bool(zx_equal(
-              zx_method(zx_import("../../../../modules/gdx/contracts.c", "Touchable"),
-                        "valueOf", "disabled"),
-              zx_get(zx_import("../../../../modules/gdx/contracts.c", "Touchable"),
-                     "disabled"))),
-          zx_bool(1))) {
+          zx_method(zx_get(zx_import("ziran/gdx/contracts", "Touchable"), "enabled"),
+                    "ordinal"),
+          0)) {
     zxv_print(zx("FAIL gdx/contracts: assertion"));
     return 1;
   };
-  Value tokens = zx_method(
-      zx_import("../../../../modules/gdx/contracts.c", "Touchable"), "values");
+  if (!zx_equal(zx_bool(zx_equal(
+                    zx_method(zx_import("ziran/gdx/contracts", "Touchable"), "valueOf",
+                              "disabled"),
+                    zx_get(zx_import("ziran/gdx/contracts", "Touchable"), "disabled"))),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  Value tokens = zx_method(zx_import("ziran/gdx/contracts", "Touchable"), "values");
   if (!zx_equal(zx_length(tokens), 3)) {
     zxv_print(zx("FAIL gdx/contracts: assertion"));
     return 1;
   };
   if (!zx_equal(
           zx_bool(zx_equal(
-              zx_get(zx_method(
-                         zx_import("../../../../modules/gdx/contracts.c", "Touchable"),
-                         "values"),
+              zx_get(zx_method(zx_import("ziran/gdx/contracts", "Touchable"), "values"),
                      0),
-              zx_get(zx_import("../../../../modules/gdx/contracts.c", "Touchable"),
-                     "enabled"))),
+              zx_get(zx_import("ziran/gdx/contracts", "Touchable"), "enabled"))),
           zx_bool(1))) {
     zxv_print(zx("FAIL gdx/contracts: assertion"));
     return 1;

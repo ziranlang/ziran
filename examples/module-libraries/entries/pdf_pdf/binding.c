@@ -16,11 +16,10 @@ static void zx_module_init(void) {
          _fixture_print_inputs_ts_printInputs);
   zxv_export("_fixture_print_inputs_ts_printInputs",
              _fixture_print_inputs_ts_printInputs);
-  Value v_exportBookPdf = zx_import("../../../../modules/pdf/pdf.ts", "exportBookPdf");
+  Value v_exportBookPdf = zx_import("ziran/pdf/pdf", "exportBookPdf");
   zx_set(api, "exportBookPdf", v_exportBookPdf);
   zxv_export("exportBookPdf", v_exportBookPdf);
-  Value v_previewBookSide =
-      zx_import("../../../../modules/pdf/pdf.ts", "previewBookSide");
+  Value v_previewBookSide = zx_import("ziran/pdf/pdf", "previewBookSide");
   zx_set(api, "previewBookSide", v_previewBookSide);
   zxv_export("previewBookSide", v_previewBookSide);
   zxv_export("Library", api);

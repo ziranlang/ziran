@@ -8,32 +8,28 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/bytes/array.ts", "validBytes"),
-                        zx_list(0, 127, 255)),
+  if (!zx_equal(
+          zx_call(zx_import("ziran/bytes/array", "validBytes"), zx_list(0, 127, 255)),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/array: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/bytes/array", "validBytes"), zxv_array()),
                 zx_bool(1))) {
     zxv_print(zx("FAIL bytes/array: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/bytes/array.ts", "validBytes"),
-                        zxv_array()),
-                zx_bool(1))) {
-    zxv_print(zx("FAIL bytes/array: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/bytes/array.ts", "validBytes"),
-                        zx_list(256)),
+  if (!zx_equal(zx_call(zx_import("ziran/bytes/array", "validBytes"), zx_list(256)),
                 zx_bool(0))) {
     zxv_print(zx("FAIL bytes/array: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/bytes/array.ts", "validBytes"),
-                        zx_list(-1)),
+  if (!zx_equal(zx_call(zx_import("ziran/bytes/array", "validBytes"), zx_list(-1)),
                 zx_bool(0))) {
     zxv_print(zx("FAIL bytes/array: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/bytes/array.ts", "validBytes"),
-                        zx_list(1.5)),
+  if (!zx_equal(zx_call(zx_import("ziran/bytes/array", "validBytes"), zx_list(1.5)),
                 zx_bool(0))) {
     zxv_print(zx("FAIL bytes/array: assertion"));
     return 1;

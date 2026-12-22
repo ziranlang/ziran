@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value reverse = zx_call(zx_import("../../../../modules/math/range.c", "plan"), 6, -2);
+  Value reverse = zx_call(zx_import("ziran/math/range", "plan"), 6, -2);
   if (!zx_equal(zx_get(reverse, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL math/range: assertion"));
     return 1;
@@ -29,52 +29,41 @@ int main(void) {
     zxv_print(zx("FAIL math/range: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/math/range.c", "plan"), 6,
-                               -2, 5, -1),
-                       "count"),
-                0)) {
-    zxv_print(zx("FAIL math/range: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/math/range.c", "plan"), 6,
-                               2, -4, 99),
-                       "first"),
-                2)) {
-    zxv_print(zx("FAIL math/range: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/math/range.c", "plan"), 6,
-                               2, -4, 99),
-                       "count"),
-                2)) {
-    zxv_print(zx("FAIL math/range: assertion"));
-    return 1;
-  };
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/math/range.c", "plan"), 0, -1),
-                 "count"),
+          zx_get(zx_call(zx_import("ziran/math/range", "plan"), 6, -2, 5, -1), "count"),
           0)) {
     zxv_print(zx("FAIL math/range: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/math/range.c", "plan"), 6, 0),
-                 "ok"),
-          zx_bool(0))) {
+          zx_get(zx_call(zx_import("ziran/math/range", "plan"), 6, 2, -4, 99), "first"),
+          2)) {
     zxv_print(zx("FAIL math/range: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/math/range.c", "plan"), -1, 1),
-                 "ok"),
-          zx_bool(0))) {
+          zx_get(zx_call(zx_import("ziran/math/range", "plan"), 6, 2, -4, 99), "count"),
+          2)) {
     zxv_print(zx("FAIL math/range: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/math/range.c", "plan"), 3, 1.5),
-                 "ok"),
-          zx_bool(0))) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/math/range", "plan"), 0, -1), "count"),
+                0)) {
+    zxv_print(zx("FAIL math/range: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/math/range", "plan"), 6, 0), "ok"),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL math/range: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/math/range", "plan"), -1, 1), "ok"),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL math/range: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/math/range", "plan"), 3, 1.5), "ok"),
+                zx_bool(0))) {
     zxv_print(zx("FAIL math/range: assertion"));
     return 1;
   };

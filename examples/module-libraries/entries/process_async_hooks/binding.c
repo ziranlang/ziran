@@ -8,9 +8,10 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
   Value v_AsyncLocalStorage =
-      zx_import("../../../../modules/process/async-hooks.c", "AsyncLocalStorage");
+      zx_import("ziran/process/async-hooks", "AsyncLocalStorage");
   zx_set(api, "AsyncLocalStorage", v_AsyncLocalStorage);
   zxv_export("AsyncLocalStorage", v_AsyncLocalStorage);
   zxv_export("Library", api);

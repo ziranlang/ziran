@@ -9,19 +9,13 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value series = zx_props(
-      "type",
-      zx_import("../../../../modules/charts/lightweight-charts.ts",
-                "CandlestickSeries"),
+      "type", zx_import("ziran/charts/lightweight-charts", "CandlestickSeries"),
       "lineStyle",
-      zx_get(zx_import("../../../../modules/charts/lightweight-charts.ts", "LineStyle"),
-             "Dashed"),
+      zx_get(zx_import("ziran/charts/lightweight-charts", "LineStyle"), "Dashed"),
       "colorType",
-      zx_get(zx_import("../../../../modules/charts/lightweight-charts.ts", "ColorType"),
-             "Solid"),
+      zx_get(zx_import("ziran/charts/lightweight-charts", "ColorType"), "Solid"),
       "crosshair",
-      zx_get(zx_import("../../../../modules/charts/lightweight-charts.ts",
-                       "CrosshairMode"),
-             "Normal"));
+      zx_get(zx_import("ziran/charts/lightweight-charts", "CrosshairMode"), "Normal"));
   if (!zx_equal(zx_get(series, "type"), "Candlestick")) {
     zxv_print(zx("FAIL charts/lightweight-charts: assertion"));
     return 1;
@@ -38,27 +32,22 @@ int main(void) {
     zxv_print(zx("FAIL charts/lightweight-charts: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_import("../../../../modules/charts/lightweight-charts.ts",
-                                 "LineStyle"),
-                       "Dotted"),
-                1)) {
-    zxv_print(zx("FAIL charts/lightweight-charts: assertion"));
-    return 1;
-  };
   if (!zx_equal(
-          zx_import("../../../../modules/charts/lightweight-charts.ts", "LineSeries"),
-          "Line")) {
+          zx_get(zx_import("ziran/charts/lightweight-charts", "LineStyle"), "Dotted"),
+          1)) {
     zxv_print(zx("FAIL charts/lightweight-charts: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_import("../../../../modules/charts/lightweight-charts.ts",
-                          "HistogramSeries"),
+  if (!zx_equal(zx_import("ziran/charts/lightweight-charts", "LineSeries"), "Line")) {
+    zxv_print(zx("FAIL charts/lightweight-charts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_import("ziran/charts/lightweight-charts", "HistogramSeries"),
                 "Histogram")) {
     zxv_print(zx("FAIL charts/lightweight-charts: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_import("../../../../modules/charts/lightweight-charts.ts",
-                          "BaselineSeries"),
+  if (!zx_equal(zx_import("ziran/charts/lightweight-charts", "BaselineSeries"),
                 "Baseline")) {
     zxv_print(zx("FAIL charts/lightweight-charts: assertion"));
     return 1;

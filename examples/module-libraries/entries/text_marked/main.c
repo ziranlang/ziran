@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/text/marked.c", "parseInline"),
-                        "**ZX**"),
+  if (!zx_equal(zx_call(zx_import("ziran/text/marked", "parseInline"), "**ZX**"),
                 "<strong>ZX</strong>")) {
     zxv_print(zx("FAIL text/marked: assertion"));
     return 1;

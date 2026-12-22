@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value circle =
-      zx_call(zx_import("../../../../modules/gdx/geometry.c", "Circle"), 2, 3, 5);
+  Value circle = zx_call(zx_import("ziran/gdx/geometry", "Circle"), 2, 3, 5);
   if (!zx_equal(zx_method(circle, "contains", 5, 7), zx_bool(1))) {
     zxv_print(zx("FAIL gdx/geometry: assertion"));
     return 1;
@@ -18,8 +17,7 @@ int main(void) {
     zxv_print(zx("FAIL gdx/geometry: assertion"));
     return 1;
   };
-  Value point =
-      zx_call(zx_import("../../../../modules/gdx/geometry.c", "GridPoint3"), 3, 4, 12);
+  Value point = zx_call(zx_import("ziran/gdx/geometry", "GridPoint3"), 3, 4, 12);
   if (!zx_equal(zx_method(point, "dst", 3, 4, 0), 12)) {
     zxv_print(zx("FAIL gdx/geometry: assertion"));
     return 1;
@@ -33,8 +31,7 @@ int main(void) {
     zxv_print(zx("FAIL gdx/geometry: assertion"));
     return 1;
   };
-  Value ellipse =
-      zx_call(zx_import("../../../../modules/gdx/geometry.c", "Ellipse"), 2, 3, 8, 4);
+  Value ellipse = zx_call(zx_import("ziran/gdx/geometry", "Ellipse"), 2, 3, 8, 4);
   if (!zx_equal(zx_method(ellipse, "contains", 2, 3), zx_bool(1))) {
     zxv_print(zx("FAIL gdx/geometry: assertion"));
     return 1;

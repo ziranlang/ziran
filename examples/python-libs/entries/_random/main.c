@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value r =
-      zx_call(zx_import("../../../../modules/python-random/random.c", "Random"), 42);
+  Value r = zx_call(zx_import("ziran/python-random/random", "Random"), 42);
   if (!zx_equal(zx_method(r, "random"), 0.6394267984578837)) {
     zxv_print(zx("FAIL _random: assertion"));
     return 1;

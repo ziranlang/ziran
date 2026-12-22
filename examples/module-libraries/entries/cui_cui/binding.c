@@ -8,16 +8,17 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
   zx_set(api, "_cell", zx_import("../../state.c", "cell"));
   zxv_export("_cell", zx_get(api, "_cell"));
-  Value v_create = zx_import("../../../../modules/cui/cui.c", "create");
+  Value v_create = zx_import("ziran/cui/cui", "create");
   zx_set(api, "create", v_create);
   zxv_export("create", v_create);
-  Value v_slider = zx_import("../../../../modules/cui/cui.c", "slider");
+  Value v_slider = zx_import("ziran/cui/cui", "slider");
   zx_set(api, "slider", v_slider);
   zxv_export("slider", v_slider);
-  Value v_view = zx_import("../../../../modules/cui/cui.c", "view");
+  Value v_view = zx_import("ziran/cui/cui", "view");
   zx_set(api, "view", v_view);
   zxv_export("view", v_view);
   zxv_export("Library", api);

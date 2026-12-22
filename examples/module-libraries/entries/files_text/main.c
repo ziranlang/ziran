@@ -9,7 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/files/text.ts", "openText"),
+          zx_get(zx_call(zx_import("ziran/files/text", "openText"),
                          zx_props("title", "SDK example", "confirm", "Select", "cancel",
                                   "Cancel", "types", zx_list("text/plain")),
                          0),
@@ -19,7 +19,7 @@ int main(void) {
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/files/text.ts", "openText"),
+          zx_get(zx_call(zx_import("ziran/files/text", "openText"),
                          zx_props("title", "SDK example", "confirm", "Select", "cancel",
                                   "Cancel", "types", zx_list("text/plain")),
                          0),
@@ -29,7 +29,7 @@ int main(void) {
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/files/text.ts", "saveText"),
+          zx_get(zx_call(zx_import("ziran/files/text", "saveText"),
                          zx_props("title", "SDK example", "confirm", "Select", "cancel",
                                   "Cancel", "types", zx_list("text/plain")),
                          "../escape.txt", "text"),
@@ -38,17 +38,13 @@ int main(void) {
     zxv_print(zx("FAIL files/text: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/files/text.ts", "poll"), 0),
-                 "error"),
-          "request")) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/files/text", "poll"), 0), "error"),
+                "request")) {
     zxv_print(zx("FAIL files/text: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/files/text.ts", "cancel"), -1),
-                 "error"),
-          "request")) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/files/text", "cancel"), -1), "error"),
+                "request")) {
     zxv_print(zx("FAIL files/text: assertion"));
     return 1;
   };

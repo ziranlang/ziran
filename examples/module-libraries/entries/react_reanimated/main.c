@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value value =
-      zx_call(zx_import("../../../../modules/react/reanimated.c", "makeMutable"), 7);
+  Value value = zx_call(zx_import("ziran/react/reanimated", "makeMutable"), 7);
   if (!zx_equal(zx_method(value, "get"), 7)) {
     zxv_print(zx("FAIL react/reanimated: assertion"));
     return 1;
@@ -19,8 +18,7 @@ int main(void) {
     zxv_print(zx("FAIL react/reanimated: assertion"));
     return 1;
   };
-  zx_call(zx_import("../../../../modules/react/reanimated.c", "cancelAnimation"),
-          value);
+  zx_call(zx_import("ziran/react/reanimated", "cancelAnimation"), value);
   zxv_print(zx("PASS react/reanimated -> modules/react/reanimated.c"));
   return 0;
 }

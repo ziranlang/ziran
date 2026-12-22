@@ -7,6 +7,7 @@ public class Main {
         if (!(Values.equal(Values.get(Library.hsv_to_rgb(0, 1, 1), 0), 1))) {
             throw new RuntimeException("Library.hsv_to_rgb(0, 1, 1)[0]");
         };
-        System.out.println("PASS colorsys -> modules/python-colorsys/colorsys.c");
+        System.out.println(("PASS colorsys -> modules/pytho"
+            + "n-colorsys/colorsys.c"));
     }
 }

@@ -10,8 +10,7 @@ static void zx_module_init(void) {
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
   zxv_export("_record",
              zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_createSha256 =
-      zx_import("../../../../modules/crypto/stream.c", "createSha256");
+  Value v_createSha256 = zx_import("ziran/crypto/stream", "createSha256");
   zx_set(api, "createSha256", v_createSha256);
   zxv_export("createSha256", v_createSha256);
   zxv_export("Library", api);

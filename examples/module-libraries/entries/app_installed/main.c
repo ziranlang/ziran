@@ -8,9 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value identity =
-      zx_call(zx_import("../../../../modules/app/installed.ts", "installedApi"),
-              "{\"id\":\"sdk.notes\",\"api\":2}", "sdk.notes");
+  Value identity = zx_call(zx_import("ziran/app/installed", "installedApi"),
+                           "{\"id\":\"sdk.notes\",\"api\":2}", "sdk.notes");
   if (!zx_equal(zx_get(identity, "id"), "sdk.notes")) {
     zxv_print(zx("FAIL app/installed: assertion"));
     return 1;
@@ -20,19 +19,17 @@ int main(void) {
     return 1;
   };
   if (!zx_equal(
-          zx_bool(zx_equal(
-              zx_call(zx_import("../../../../modules/app/installed.ts", "installedApi"),
-                      "{\"id\":\"other\",\"api\":2}", "sdk.notes"),
-              zxv_undefined())),
+          zx_bool(zx_equal(zx_call(zx_import("ziran/app/installed", "installedApi"),
+                                   "{\"id\":\"other\",\"api\":2}", "sdk.notes"),
+                           zxv_undefined())),
           zx_bool(1))) {
     zxv_print(zx("FAIL app/installed: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_bool(zx_equal(
-              zx_call(zx_import("../../../../modules/app/installed.ts", "installedApi"),
-                      "{\"id\":\"sdk.notes\",\"api\":1.5}", "sdk.notes"),
-              zxv_undefined())),
+          zx_bool(zx_equal(zx_call(zx_import("ziran/app/installed", "installedApi"),
+                                   "{\"id\":\"sdk.notes\",\"api\":1.5}", "sdk.notes"),
+                           zxv_undefined())),
           zx_bool(1))) {
     zxv_print(zx("FAIL app/installed: assertion"));
     return 1;

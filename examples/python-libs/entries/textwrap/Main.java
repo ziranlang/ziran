@@ -5,8 +5,10 @@ import examples.Values;
 public class Main {
     public static void main(String[] args) {
         if (!(Values.equal(Library.fill("shared C99 text", 10), "shared C99\ntext"))) {
-            throw new RuntimeException("Library.fill(\"shared C99 text\", 10)");
+            throw new RuntimeException(("Library.fill(\"shared C99 text\", 10"
+                + ")"));
         };
-        System.out.println("PASS textwrap -> modules/python-string/textwrap.c");
+        System.out.println(("PASS textwrap -> modules/pytho"
+            + "n-string/textwrap.c"));
     }
 }

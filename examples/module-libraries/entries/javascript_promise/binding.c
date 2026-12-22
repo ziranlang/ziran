@@ -22,14 +22,13 @@ static void zx_module_init(void) {
          _fixture_javascript_realm_ts_promiseConstructor);
   zxv_export("_fixture_javascript_realm_ts_promiseConstructor",
              _fixture_javascript_realm_ts_promiseConstructor);
-  Value v_adopt = zx_import("../../../../modules/javascript/promise.c", "adopt");
+  Value v_adopt = zx_import("ziran/javascript/promise", "adopt");
   zx_set(api, "adopt", v_adopt);
   zxv_export("adopt", v_adopt);
-  Value v_getPromise =
-      zx_import("../../../../modules/javascript/promise.c", "getPromise");
+  Value v_getPromise = zx_import("ziran/javascript/promise", "getPromise");
   zx_set(api, "getPromise", v_getPromise);
   zxv_export("getPromise", v_getPromise);
-  Value v_resolve = zx_import("../../../../modules/javascript/promise.c", "resolve");
+  Value v_resolve = zx_import("ziran/javascript/promise", "resolve");
   zx_set(api, "resolve", v_resolve);
   zxv_export("resolve", v_resolve);
   zxv_export("Library", api);

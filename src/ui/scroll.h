@@ -14,6 +14,7 @@ enum { SCROLL_STATIC, SCROLL_SIMPLE, SCROLL_PAN };
 typedef struct ScrollBox {
   char *identity;
   int index, seen, x, y, max_x, max_y;
+  int measured; /* The limits are those of the last layout. */
   LayoutContents content;
   int retained;
   ScrollClip *clips;

@@ -68,6 +68,7 @@ void ui_scroll_sync(UiScroll *state, Bundle *b) {
     s->seen = 1;
     s->index = i;
     s->max_x = s->max_y = 0;
+    s->measured = 0;
     s->retained = 0;
   }
   ScrollBox **at = &state->first;
@@ -88,6 +89,7 @@ void ui_scroll_commit(UiScroll *state) {
   for (ScrollBox *s = state->first; s; s = s->next) {
     s->x = clamp(s->x, s->max_x);
     s->y = clamp(s->y, s->max_y);
+    s->measured = 1;
   }
 }
 

@@ -20,9 +20,20 @@ watermark is reached. Individual disposable cache files can be regenerated
 independently; missing archive manifests or sidecar receipts force a rebuild.
 
 Every compiler and archive build holds a shared lease inherited by descendants.
-Cleanup needs a separate exclusive lease and cannot run while any such job is
-active. Linux also defers for an older compiler using the same cache without
+Some job nearly always holds it, so most of the cache is trimmed without waiting:
+
+- Native objects (`native`, `native/llvm`, `android`) have a lock of their own, and
+  a build reads an object completely before it uses it. Cleanup takes that lock and
+  removes an object that nobody read for two hours. The file system's access time
+  proves it: when an object was read since its last change, cleanup only renews the
+  change time, so that the next read is recorded again also with `relatime`.
+- LLVM's link cache (`thinlto-*`) allows removal at any time.
+
+Everything else needs a separate exclusive lease and stays while any job is active, as
+do objects on a file system without access times and on systems other than Linux.
+Linux also defers these for an older compiler using the same cache without
 a lease, or when process inspection cannot establish its cache location.
+An entry that must stay never keeps cleanup from the next one.
 Running applications, builds and tasks are never stopped. Protected
 working sets can temporarily exceed the bound.
 

@@ -255,6 +255,8 @@ typedef struct {
   unsigned char radius;
   unsigned char border;
   float line_height, letter_spacing;
+  /* A multiple of the font size, or a fixed height. LINE_HEIGHT_PERCENT is a multiple
+   * that the computed style makes a fixed height. */
   unsigned char line_height_relative, text_align;
   unsigned char white_space, text_overflow, overflow_wrap, word_break;
   short min_height, max_height;
@@ -324,7 +326,12 @@ typedef struct {
   unsigned char fill_set;
   unsigned char box_sizing;
   unsigned char color_scheme;
+  /* The font that text in the element has: its own, that of its kind of element or
+   * an ancestor's. Zero size in a style that no element has. */
+  unsigned char text_size, text_font, text_weight, text_italic;
 } Style;
+
+enum { LINE_HEIGHT_PERCENT = 2 };
 
 enum {
   LIST_DISC = 0,

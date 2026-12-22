@@ -104,7 +104,7 @@ enum {
   X(optgroup, ELEM_NONE, 0, 0, 0)                                                      \
   X(option, ELEM_NONE, 0, 0, 0)                                                        \
   X(output, ELEM_INLINE, 0, 0, 0)                                                      \
-  X(p, ELEM_BLOCK, 8, 0, 16)                                                           \
+  X(p, ELEM_BLOCK, 8, 0, 0)                                                            \
   X(param, ELEM_NONE, 0, 0, 0)                                                         \
   X(picture, ELEM_NONE, 0, 0, 0)                                                       \
   X(pre, ELEM_BLOCK, 8, 0, 13)                                                         \

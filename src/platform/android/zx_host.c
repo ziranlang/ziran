@@ -824,7 +824,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStart(JNIEnv *env,
   prepare_image = (*env)->GetMethodID(env, activity_class, "prepareImage", "(I[BI)V");
   drop_image = (*env)->GetMethodID(env, activity_class, "dropImage", "(IZ)V");
   draw_gauge = (*env)->GetMethodID(env, activity_class, "drawGauge",
-                                   "(Landroid/graphics/Canvas;IIIIFFIIIIFI)V");
+                                   "(Landroid/graphics/Canvas;IIIIFFIIIIFIZ)V");
   draw_svg = (*env)->GetMethodID(env, activity_class, "drawSvg",
                                  "(Landroid/graphics/Canvas;[F[IIIII)V");
   backdrop = (*env)->GetMethodID(env, activity_class, "drawBackdrop",
@@ -2135,6 +2135,20 @@ static int visible_paint(AppPaint command, AppClip view) {
   return box.w > 0 && box.h > 0;
 }
 
+static RadialGauge radial_gauge(const AppImage *image) {
+  RadialGauge gauge;
+  if (image->length != sizeof gauge) {
+    zx_error("invalid radial gauge size");
+  }
+  memcpy(&gauge, image->bytes, sizeof gauge);
+  if (!(gauge.radius >= 15 && gauge.radius <= 150 && gauge.progress >= 0 &&
+        gauge.progress <= 1 && gauge.ticks >= 0 && gauge.ticks <= 1000 &&
+        gauge.value >= -1 && gauge.text_size >= 0 && gauge.text_size <= 300)) {
+    zx_error("invalid radial gauge geometry");
+  }
+  return gauge;
+}
+
 enum { FullFrame, CaptureFrame };
 
 static AppClip capture_bounds;
@@ -2287,7 +2301,9 @@ static void paint_scene(JNIEnv *env, jobject canvas, int part, int padding) {
       if (part != CaptureFrame) {
         draw_shadows(env, canvas, &b->shadows, b->x, b->y, b->w, b->h, b->radius);
       }
-      if (b->css_box.active) {
+      /* The scene draws an ordinary button's box; a capture adds its label. */
+      int face_painted = part == CaptureFrame && !b->appearance.kind;
+      if (b->css_box.active && !face_painted) {
         AppRect face = {.x = b->x,
                         .y = b->y,
                         .w = b->w,
@@ -2303,7 +2319,8 @@ static void paint_scene(JNIEnv *env, jobject canvas, int part, int padding) {
           return;
         }
       }
-      if (!b->css_box.active && (style_background_alpha(b->color) || b->border > 0)) {
+      if (!b->css_box.active && !face_painted &&
+          (style_background_alpha(b->color) || b->border > 0)) {
         (*env)->CallVoidMethod(env, activity, box, canvas, b->x, b->y, b->w, b->h,
                                (jint)b->color, (jint)b->radius, (jint)b->border,
                                (jint)b->border_color);
@@ -2318,7 +2335,8 @@ static void paint_scene(JNIEnv *env, jobject canvas, int part, int padding) {
       jstring local, text = draw_text(b->label, &local);
       (*env)->CallVoidMethod(env, activity, label, canvas, text,
                              b->x + (b->w - width) / 2, b->y + (b->h - h) / 2, b->size,
-                             (jint)b->foreground, (jint)b->weight, (jint)b->italic,
+                             (jint)(capture_white ? 0xffffff : b->foreground),
+                             (jint)b->weight, (jint)b->italic,
                              (jdouble)b->letter_spacing);
       if (local) {
         (*env)->DeleteLocalRef(env, local);
@@ -2337,20 +2355,12 @@ static void paint_scene(JNIEnv *env, jobject canvas, int part, int padding) {
         continue;
       }
       if (image->resource < 0 && !strcmp(image->mime, RADIAL_GAUGE_MIME)) {
-        RadialGauge gauge;
-        if (image->length != sizeof gauge) {
-          zx_error("invalid radial gauge size");
-        }
-        memcpy(&gauge, image->bytes, sizeof gauge);
-        if (!(gauge.radius >= 15 && gauge.radius <= 150 && gauge.progress >= 0 &&
-              gauge.progress <= 1 && gauge.ticks >= 0 && gauge.ticks <= 1000 &&
-              gauge.value >= -1 && gauge.text_size >= 0 && gauge.text_size <= 300)) {
-          zx_error("invalid radial gauge geometry");
-        }
+        RadialGauge gauge = radial_gauge(image);
         (*env)->CallVoidMethod(env, activity, draw_gauge, canvas, image->x, image->y,
                                image->w, image->h, gauge.radius, gauge.progress,
                                gauge.ticks, (jint)gauge.face, (jint)gauge.ink,
-                               gauge.value, gauge.text_size, (jint)gauge.text_color);
+                               gauge.value, gauge.text_size, (jint)gauge.text_color,
+                               (jboolean)(part == CaptureFrame));
         if ((*env)->ExceptionCheck(env)) {
           return;
         }
@@ -2393,13 +2403,15 @@ typedef struct {
 
 typedef struct {
   uint64_t key;
-  int id, generation, svg;
+  int id, generation, kind;
   float sx, sy;
   GpuImage *pixels, *mask;
   int width, height, left, top, bitmap_w, bitmap_h, next;
   size_t bytes;
   unsigned stamp;
 } PixelEntry;
+
+enum { PixelsImage, PixelsSvg, PixelsCounter };
 
 enum {
   CaptureBuckets = 1024,
@@ -2717,8 +2729,8 @@ static TextMask *text_insert(const TextKey *key, const char *text, uint64_t hash
   return m;
 }
 
-static TextMask *text_render(const TextKey *key, const AppText *t, uint64_t hash,
-                             int white) {
+static TextMask *text_render(const TextKey *key, const AppText *t, int kind, int index,
+                             uint64_t hash, int white) {
   char *masked = t->password ? text_input_mask(t->text) : NULL;
   if (t->password && !masked) {
     return NULL;
@@ -2736,8 +2748,8 @@ static TextMask *text_render(const TextKey *key, const AppText *t, uint64_t hash
   size_t stride;
   capture_white = white;
   jobject bitmap =
-      capture_raster(PaintText, (int)(t - scene->text), bounds, width, height,
-                     t->x * capture.sx - ox, t->y * capture.sy - oy, &pixels, &stride);
+      capture_raster(kind, index, bounds, width, height, t->x * capture.sx - ox,
+                     t->y * capture.sy - oy, &pixels, &stride);
   capture_white = 0;
   if (!bitmap) {
     return NULL;
@@ -2795,7 +2807,7 @@ static TextMask *text_render(const TextKey *key, const AppText *t, uint64_t hash
   return m;
 }
 
-static const TextMask *text_mask(const AppText *t) {
+static const TextMask *text_mask(const AppText *t, int kind, int index) {
   TextKey key;
   uint64_t hash;
   TextMask *m;
@@ -2803,7 +2815,7 @@ static const TextMask *text_mask(const AppText *t) {
     text_key(&key, t, 0);
     m = text_find(&key, t->text, &hash);
     if (!m) {
-      m = text_render(&key, t, hash, 1);
+      m = text_render(&key, t, kind, index, hash, 1);
     }
     if (!m || !m->colored) {
       return m;
@@ -2811,24 +2823,23 @@ static const TextMask *text_mask(const AppText *t) {
   }
   text_key(&key, t, 1);
   m = text_find(&key, t->text, &hash);
-  return m ? m : text_render(&key, t, hash, 0);
+  return m ? m : text_render(&key, t, kind, index, hash, 0);
 }
 
-static int capture_text(void *user, GpuBuilder *b, const AppText *t) {
-  (void)user;
+/* Draws T, the text of paint command INDEX of KIND, from its cached mask. */
+static int capture_label(GpuBuilder *b, const AppText *t, int kind, int index) {
   if (!t->text || !t->text[0]) {
     return 1;
   }
-  int index = (int)(t - scene->text);
   int pad = t->size + 2;
   int line = platform_text_height(t->font, t->size, t->weight, t->italic);
   AppClip near = t->clip_w > 0
                      ? (AppClip){t->clip_x, t->clip_y, t->clip_w, t->clip_h}
                      : (AppClip){-(1 << 20), t->y - pad, 1 << 21, line + 2 * pad};
-  if (!capture_visible(PaintText, index, near)) {
+  if (!capture_visible(kind, index, near)) {
     return 1;
   }
-  const TextMask *m = text_mask(t);
+  const TextMask *m = text_mask(t, kind, index);
   if (!m) {
     return 0;
   }
@@ -2855,7 +2866,7 @@ static int capture_text(void *user, GpuBuilder *b, const AppText *t) {
   AppClip logical = {
       (int)floorf(shown.x / capture.sx), (int)floorf(shown.y / capture.sy),
       (int)ceilf(shown.w / capture.sx) + 1, (int)ceilf(shown.h / capture.sy) + 1};
-  if (!capture_visible(PaintText, index, logical)) {
+  if (!capture_visible(kind, index, logical)) {
     return 1;
   }
   float u0 = (float)(shown.x - x) / m->width, v0 = (float)(shown.y - y) / m->height;
@@ -2870,12 +2881,17 @@ static int capture_text(void *user, GpuBuilder *b, const AppText *t) {
   return gpu_builder_image(b, m->image, lx, ly, lw, lh, 0, 0xffffffff, u0, v0, u1, v1);
 }
 
-static PixelEntry *pixel_find(uint64_t key, int id, int generation, int svg) {
+static int capture_text(void *user, GpuBuilder *b, const AppText *t) {
+  (void)user;
+  return capture_label(b, t, PaintText, (int)(t - scene->text));
+}
+
+static PixelEntry *pixel_find(uint64_t key, int id, int generation, int kind) {
   for (int i = capture.pixel_buckets[key % CaptureBuckets]; i;
        i = capture.pixels[i - 1].next) {
     PixelEntry *e = &capture.pixels[i - 1];
-    if (e->key == key && e->id == id && e->generation == generation && e->svg == svg &&
-        e->sx == capture.sx && e->sy == capture.sy) {
+    if (e->key == key && e->id == id && e->generation == generation &&
+        e->kind == kind && e->sx == capture.sx && e->sy == capture.sy) {
       e->stamp = capture.stamp;
       return e;
     }
@@ -2883,7 +2899,7 @@ static PixelEntry *pixel_find(uint64_t key, int id, int generation, int svg) {
   return NULL;
 }
 
-static PixelEntry *pixel_insert(uint64_t key, int id, int generation, int svg) {
+static PixelEntry *pixel_insert(uint64_t key, int id, int generation, int kind) {
   if (capture.pixel_count == capture.pixel_capacity) {
     int capacity = capture.pixel_capacity ? capture.pixel_capacity * 2 : 64;
     PixelEntry *pixels = realloc(capture.pixels, (size_t)capacity * sizeof *pixels);
@@ -2898,7 +2914,7 @@ static PixelEntry *pixel_insert(uint64_t key, int id, int generation, int svg) {
   e->key = key;
   e->id = id;
   e->generation = generation;
-  e->svg = svg;
+  e->kind = kind;
   e->sx = capture.sx;
   e->sy = capture.sy;
   e->stamp = capture.stamp;
@@ -3024,9 +3040,9 @@ static PixelEntry *raster_entry(const AppImage *image, int tinted) {
   jint info[5];
   (*jni)->GetIntArrayRegion(jni, capture.info, 0, 5, info);
   uint64_t key = (uint64_t)(uint32_t)image->resource * 1099511628211ull;
-  PixelEntry *e = pixel_find(key, image->resource, info[4], 0);
+  PixelEntry *e = pixel_find(key, image->resource, info[4], PixelsImage);
   if (!e) {
-    e = pixel_insert(key, image->resource, info[4], 0);
+    e = pixel_insert(key, image->resource, info[4], PixelsImage);
     if (e) {
       e->width = info[0];
       e->height = info[1];
@@ -3146,7 +3162,7 @@ static int capture_svg(GpuBuilder *b, const AppImage *image) {
       !capture_visible(PaintImage, (int)(image - scene->image), bounds)) {
     return 1;
   }
-  PixelEntry *e = pixel_find(key, 0, 0, 1);
+  PixelEntry *e = pixel_find(key, 0, 0, PixelsSvg);
   if (!e) {
     int width = (int)ceilf(bounds.w * capture.sx);
     int height = (int)ceilf(bounds.h * capture.sy);
@@ -3160,7 +3176,7 @@ static int capture_svg(GpuBuilder *b, const AppImage *image) {
     }
     GpuImage *made = locked_image(pixels, width, height, stride, 0);
     capture_release(bitmap);
-    e = made ? pixel_insert(key, 0, 0, 1) : NULL;
+    e = made ? pixel_insert(key, 0, 0, PixelsSvg) : NULL;
     if (!e) {
       gpu_image_release(made);
       return 0;
@@ -3187,10 +3203,81 @@ static int capture_box(void *user, GpuBuilder *b, const AppRect *r) {
 
 static int capture_button(void *user, GpuBuilder *b, const AppButton *r) {
   (void)user;
-  int pad = (r->border + 1) / 2 + 1;
-  return capture_command(
-      b, PaintButton, (int)(r - scene->button),
-      (AppClip){r->x - pad, r->y - pad, r->w + 2 * pad, r->h + 2 * pad});
+  int index = (int)(r - scene->button);
+  if (r->appearance.kind) {
+    int pad = (r->border + 1) / 2 + 1;
+    return capture_command(
+        b, PaintButton, index,
+        (AppClip){r->x - pad, r->y - pad, r->w + 2 * pad, r->h + 2 * pad});
+  }
+  if (!r->label) {
+    return 1;
+  }
+  TextFont font = {r->font, r->size, r->weight, r->italic, r->letter_spacing};
+  int width = text_font_width(font, r->label);
+  int height = platform_text_height(r->font, r->size, r->weight, r->italic);
+  AppText label = {.text = r->label,
+                   .x = r->x + (r->w - width) / 2,
+                   .y = r->y + (r->h - height) / 2,
+                   .size = r->size,
+                   .font = r->font,
+                   .weight = r->weight,
+                   .italic = r->italic,
+                   .letter_spacing = r->letter_spacing,
+                   .color = r->foreground};
+  return capture_label(b, &label, PaintButton, index);
+}
+
+/* The dial is shapes. Only its counter is a bitmap, kept while it reads the same. */
+static int capture_gauge(GpuBuilder *b, const AppImage *image,
+                         const AppImage *resolved) {
+  RadialGauge gauge = radial_gauge(resolved);
+  int index = (int)(image - scene->image);
+  app_image_result(resolved, 1);
+  if (!capture_visible(PaintImage, index,
+                       (AppClip){image->x, image->y, image->w, image->h})) {
+    return 1;
+  }
+  if (!gpu_builder_gauge(b, &gauge, (float)image->x, (float)image->y, (float)image->w,
+                         (float)image->h)) {
+    return 0;
+  }
+  if (gauge.value < 0 || gauge.text_size <= 0) {
+    return 1;
+  }
+  int height = (int)ceilf(gauge.text_size * 1.5f * (float)image->h / 300);
+  AppClip bounds = {image->x, image->y + (image->h - height) / 2, image->w, height};
+  int number[] = {gauge.value, image->w, image->h, (int)(gauge.text_color >> 24)};
+  uint64_t key = fnv(14695981039346656037ull, number, sizeof number);
+  key = fnv(key, &gauge.text_size, sizeof gauge.text_size);
+  PixelEntry *e = pixel_find(key, 0, 0, PixelsCounter);
+  if (!e) {
+    int w = (int)ceilf(bounds.w * capture.sx), h = (int)ceilf(bounds.h * capture.sy);
+    const unsigned char *pixels;
+    size_t stride;
+    jobject bitmap =
+        capture_raster(PaintImage, index, bounds, w, h, bounds.x * capture.sx,
+                       bounds.y * capture.sy, &pixels, &stride);
+    if (!bitmap) {
+      return 0;
+    }
+    GpuImage *made = locked_image(pixels, w, h, stride, 1);
+    capture_release(bitmap);
+    e = made ? pixel_insert(key, 0, 0, PixelsCounter) : NULL;
+    if (!e) {
+      gpu_image_release(made);
+      return 0;
+    }
+    e->mask = made;
+    e->bitmap_w = w;
+    e->bitmap_h = h;
+    e->bytes = (size_t)w * h;
+    capture.pixel_bytes += e->bytes;
+  }
+  return gpu_builder_glyph_image(
+      b, e->mask, lroundf(bounds.x * capture.sx) / capture.sx,
+      lroundf(bounds.y * capture.sy) / capture.sy, e->bitmap_w / capture.sx,
+      e->bitmap_h / capture.sy, gauge.text_color & 0xffffff, 0, 0, 1, 1);
 }
 
 static int capture_image(void *user, GpuBuilder *b, const AppImage *image) {
@@ -3203,20 +3290,7 @@ static int capture_image(void *user, GpuBuilder *b, const AppImage *image) {
     return 1;
   }
   if (resolved.resource < 0 && !strcmp(resolved.mime, RADIAL_GAUGE_MIME)) {
-    app_image_result(&resolved, 1);
-    if (resolved.length == sizeof(RadialGauge)) {
-      RadialGauge gauge;
-      memcpy(&gauge, resolved.bytes, sizeof gauge);
-      if (image->w == image->h && radial_gauge_is_disc(&gauge)) {
-        float radius = gauge.radius * (float)image->w / 300;
-        float x = image->x + image->w * .5f - radius;
-        float y = image->y + image->h * .5f - radius;
-        return gpu_builder_round_fill(b, x, y, 2 * radius, 2 * radius, radius,
-                                      gauge.face & 0xffffff);
-      }
-    }
-    return capture_command(b, PaintImage, (int)(image - scene->image),
-                           (AppClip){image->x, image->y, image->w, image->h});
+    return capture_gauge(b, image, &resolved);
   }
   if (!capture_visible(
           PaintImage, (int)(image - scene->image),

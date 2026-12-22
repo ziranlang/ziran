@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Functions that run repeatedly are interpreted faster, and C images with simple `printf` calls are much smaller.
 - React Native animations with `useNativeDriver` keep moving while the program is busy, on Linux, Windows and Android.
 - Frame callbacks can return `transform` and `opacity` to move or fade an element without layout.
 - Stack positioned siblings in tree and `z-index` order, for painting and for pointer input.

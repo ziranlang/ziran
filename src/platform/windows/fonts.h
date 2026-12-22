@@ -15,8 +15,9 @@ typedef struct WindowsTextFont WindowsTextFont;
 struct WindowsTextFont {
   IDWriteFont *font;
   IDWriteFontFace2 *face;
+  IDWriteTextFormat *format;
   int stack, size, weight, italic;
-  float em, boost;
+  float boost;
   int ascent, descent;
   uint64_t cache_id, used;
 };

@@ -49,7 +49,11 @@ export default (
     <div padding={24}>
       <h1>Hello, Windows</h1>
       <p>Clicks: {clicks.value}</p>
-      <button onClick={() => (clicks.value = clicks.value + 1)}>
+      <button
+        onClick={() => {
+          clicks.value = clicks.value + 1;
+        }}
+      >
         Click me
       </button>
     </div>

@@ -807,12 +807,8 @@ static void flex_text_items(Bundle *b, Node *parent, const Style *style,
   size_t start = 0;
   parent->nkids = 0;
   for (int i = 0; i <= count; i++) {
-    size_t end =
-        i == count ? parent->text_length : b->node[children[i]].parent_text_offset;
-    if (end < start || end > parent->text_length) {
-      bundle_fatal("invalid child text range");
-    }
-    if (start < end && strspn(parent->text + start, " \t\r\n\f") < end - start) {
+    char *text = layout_text_piece(b, parent, i < count ? children[i] : -1, &start);
+    if (text) {
       if (b->nnode >= BUNDLE_MAX_NODE || b->nstyle >= BUNDLE_MAX_STYLE) {
         bundle_fatal("the view has element %d, but at most %d are possible",
                      (b->nnode > b->nstyle ? b->nnode : b->nstyle) + 1,
@@ -829,11 +825,8 @@ static void flex_text_items(Bundle *b, Node *parent, const Style *style,
                      .pointer_event = {0xffff},
                      .drag_event = 0xffff,
                      .drop_event = 0xffff,
-                     .text = strndup(parent->text + start, end - start),
-                     .text_length = end - start};
-      if (!item->text) {
-        bundle_fatal("cannot allocate flex text");
-      }
+                     .text = text,
+                     .text_length = strlen(text)};
       b->style[item->style_id] =
           (Style){.html = 1,
                   .flags = style->flags & (STYLE_LINE_HEIGHT | STYLE_LETTER_SPACING |
@@ -843,13 +836,18 @@ static void flex_text_items(Bundle *b, Node *parent, const Style *style,
                   .letter_spacing = style->letter_spacing,
                   .text_align = style->text_align,
                   .white_space = style->white_space,
+                  .overflow_wrap = style->overflow_wrap,
+                  .word_break = style->word_break,
+                  .decoration = style->decoration,
+                  .decoration_color = style->decoration_color,
+                  .decoration_set = style->decoration_set,
+                  .decoration_color_set = style->decoration_color_set,
                   .text_transform = style->text_transform};
       parent->kids[parent->nkids++] = id;
     }
     if (i < count) {
       parent->kids[parent->nkids++] = children[i];
     }
-    start = end;
   }
 }
 
@@ -941,12 +939,15 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
   int border_paint = b->scene.npaint;
   uint16_t *original = n->kids;
   int count = n->nkids, first = b->nnode;
-  int mixed = style->html && style->display == STYLE_DISPLAY_FLEX && count && n->text &&
-              n->text[strspn(n->text, " \t\n\r\f")];
+  char *text = n->text;
+  size_t text_length = n->text_length;
+  int mixed = layout_text_parted(n, style);
   if (mixed) {
     /* Text can come before, between and after the children. */
     n->kids = layout_items(2 * count + 1, sizeof *n->kids);
     flex_text_items(b, n, style, original, count);
+    n->text = "";
+    n->text_length = 0;
   }
   int bottom = layout_node_inner(b, idx, x, y, avail, color, size, font, weight, italic,
                                  &content);
@@ -954,6 +955,8 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
     free(n->kids);
     n->kids = original;
     n->nkids = count;
+    n->text = text;
+    n->text_length = text_length;
     while (b->nnode > first) {
       free(b->node[--b->nnode].text);
       b->nstyle--;

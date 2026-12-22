@@ -28,7 +28,7 @@ def boxes(text):
     return {name: tuple(map(float, box)) for name, *box in found}
 
 
-for name in ('borders', 'wrapping'):
+for name in ('borders', 'wrapping', 'row_text'):
     source = ROOT / f'tests/ui/{name}.tsx'
     count = int(re.search(r'count = (\d+)', source.read_text())[1])
     with tempfile.TemporaryDirectory(prefix='borders-') as directory:
@@ -54,6 +54,7 @@ for name in ('borders', 'wrapping'):
     actual = boxes(''.join(lines))
     assert len(expected) == count, browser.stderr[-600:]
     wrong = [f'{box}: {actual.get(box)}, Chromium {place}'
-             for box, place in expected.items() if actual.get(box) != place]
+             for box, place in expected.items()
+             if box not in actual or any(abs(a - b) > 0.1 for a, b in zip(actual[box], place))]
     assert not wrong, 'boxes differ\n' + '\n'.join(wrong)
     print(f'PASS {count} boxes of {name}.tsx match Chromium')

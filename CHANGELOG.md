@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- TypeScript: `const [a, b] = value` takes its values from any iterable, such as a `Set`, `Map`, string or generator. It gave `undefined` before. Generators may use such patterns too.
 - TypeScript: `Array.fromAsync(generator())`, `new Set(generator())` and other uses of generators as iterables compile and give the same result as Node.
 - The set operations of `Set`, `Map.groupBy` and `getOrInsert` are a C module, linked only when used. Rebuild older images that use `Map.groupBy`.
 - `Boolean`, `Symbol` and `BigInt` prototype methods come from `ziran/javascript` instead of the runner.

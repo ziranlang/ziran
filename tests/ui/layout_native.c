@@ -32,6 +32,7 @@ static unsigned flags(const char *id) {
 static void click(const char *id) {
   Node *node = find(id);
   int x = node->x + 5, y = node->y + node->h / 2;
+  assert(y < zx_ui.bundle->scene.h);
   zx_ui_pointer_down(x, y, "mouse");
   zx_ui_pointer_tap(x, y);
   zx_ui_update();

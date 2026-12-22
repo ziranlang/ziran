@@ -116,16 +116,16 @@ int ui_form_disabled_by_fieldset(const Bundle *b, int index) {
   for (int at = b->node[child].parent; at >= 0; at = b->node[child].parent) {
     const Node *fieldset = &b->node[at];
     if (ui_node_tag(fieldset, "fieldset") && ui_node_flag(fieldset, SEM_DISABLED)) {
-      int legend = -1;
-      for (int i = 0; i < fieldset->nkids; i++) {
-        int candidate = fieldset->kids[i];
-        if (ui_node_tag(&b->node[candidate], "legend")) {
-          legend = candidate;
-          break;
-        }
-      }
-      if (legend != child) {
+      if (!ui_node_tag(&b->node[child], "legend")) {
         return 1;
+      }
+      /* Semantics are also assigned while the tree is being built, before
+         bundle_link_children populates kids. Siblings are linked in node order,
+         so an earlier direct legend is enough to exclude this legend. */
+      for (int i = 0; i < child; i++) {
+        if (b->node[i].parent == at && ui_node_tag(&b->node[i], "legend")) {
+          return 1;
+        }
       }
     }
     child = at;

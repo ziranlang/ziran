@@ -94,8 +94,8 @@ static char *transform_text(const char *source, int mode) {
   return text;
 }
 
-char *layout_copy_text(const Node *node) {
-  char *text = strdup(node->text ? node->text : "");
+static char *copy_text(const char *source) {
+  char *text = strdup(source);
   if (!text) {
     bundle_fatal("cannot allocate layout text");
   }
@@ -302,11 +302,10 @@ TextBreakMode layout_break_mode(const Style *style) {
   return (TextBreakMode)mode;
 }
 
-/* The node's text as it is drawn. Buttons keep the case of their label. */
-static char *styled_text(const Node *node, const Style *style) {
-  char *text = style->text_transform && ui_elements[node->tag].kind != ELEM_BUTTON
-                   ? transform_text(node->text ? node->text : "", style->text_transform)
-                   : layout_copy_text(node);
+char *layout_styled_text(const Node *node, const Style *style) {
+  const char *source = node->text ? node->text : "";
+  char *text = style->text_transform ? transform_text(source, style->text_transform)
+                                     : copy_text(source);
   if (style->white_space == WHITE_SPACE_PRE_LINE) {
     collapse_spaces_keep_breaks(text, &(InlineRuns){0});
   } else if (style->white_space == WHITE_SPACE_NORMAL ||
@@ -317,7 +316,7 @@ static char *styled_text(const Node *node, const Style *style) {
 }
 
 int layout_text_minimum(const Node *node, const Style *style, TextFont font) {
-  char *text = styled_text(node, style);
+  char *text = layout_styled_text(node, style);
   TextBreakMode mode = layout_break_mode(style);
   if ((mode & TEXT_WRAP) && style->overflow_wrap == OVERFLOW_WRAP_BREAK_WORD) {
     /* It splits a word only once the box has its width. */
@@ -333,7 +332,7 @@ int layout_text_width(const Node *node, const Style *style, TextFont font) {
   if (!style->html && !style->text_transform && !strchr(plain, '\n')) {
     return text_font_width(font, plain);
   }
-  char *text = styled_text(node, style);
+  char *text = layout_styled_text(node, style);
   /* Breaks in the text itself end its lines. */
   int width = text_layout_minimum(
       text, strchr(text, '\n') ? TEXT_HARD_BREAKS : TEXT_SINGLE_LINE, font);

@@ -32,11 +32,17 @@ const logical = ["Start", "End", "Inline", "InlineStart", "InlineEnd"];
 const blocks = ["Block", "BlockStart", "BlockEnd"];
 const edges = [...sides, ...logical, ...blocks];
 
-const leaf = (type: any, style: string, value: any, rest: any, root: any = {}) =>
-  add(type, style, value, {
-    style: root,
-    children: [{ as: type, style: { ...rest, [style]: value } }, sibling]
-  });
+const leaf = (
+  type: any,
+  style: string,
+  value: any,
+  rest: any,
+  root: any = {},
+  note = ""
+) => {
+  const child = { as: type, style: { ...rest, [style]: value } };
+  add(type, style, value, { style: root, children: [child, sibling] }, note);
+};
 
 for (const type of ["View", "Text", "Image"]) {
   leaf(type, "width", 50, { height: 20 });
@@ -48,6 +54,12 @@ for (const type of ["View", "Text", "Image"]) {
   leaf(type, "minHeight", 40, { width: 10, height: 20 });
   leaf(type, "maxHeight", 30, { width: 10, height: 50 });
   leaf(type, "aspectRatio", 2, { width: 60 });
+  leaf(type, "aspectRatio", 2, { height: 40 }, {}, " of a height");
+  leaf(type, "aspectRatio", 2, {}, {}, " of the parent's width");
+  leaf(type, "aspectRatio", 2, { width: 60 }, { flexDirection: "row" }, " in a row");
+  const grid = { flexDirection: "row", height: "auto" };
+  leaf(type, "aspectRatio", 1, { flex: 1 }, grid, " of a flex item");
+  leaf(type, "aspectRatio", 2, { width: "50%", maxHeight: 30 }, {}, " with a limit");
   leaf(type, "flex", 1, {});
   leaf(type, "flexGrow", 2, { height: 20 });
   leaf(type, "flexShrink", 1, { height: 200 });
@@ -122,6 +134,11 @@ for (const value of [
 ]) {
   inner("alignContent", value, { flexDirection: "row", flexWrap: "wrap" }, lines);
 }
+const uneven = [wide, { style: { width: 80, height: 10 } }, wide];
+for (const alignItems of ["flex-start", "flex-end", "center", "stretch"]) {
+  const row = { flexDirection: "row", alignItems };
+  inner("flexWrap", "wrap-reverse", row, uneven, ` with ${alignItems}`);
+}
 for (const style of ["gap", "rowGap", "columnGap"]) {
   inner(style, 10, { flexDirection: "row", flexWrap: "wrap" }, lines);
 }
@@ -192,6 +209,12 @@ for (const flexDirection of ["row", "row-reverse", "column", "column-reverse"]) 
     );
   }
 }
+// Contents taller than the ratio stick out.
+const tall = {
+  style: { width: 60, aspectRatio: 2 },
+  children: [{ style: { height: 50 } }]
+};
+inner("aspectRatio", 1.25, {}, [tall, sibling], " around a taller box");
 const search = { flex: 1, maxWidth: 60, height: 20, marginHorizontal: "auto" };
 add(
   "View",

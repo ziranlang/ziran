@@ -105,6 +105,11 @@ explicit `--token`, so configured credentials never leak elsewhere.
 `python3 tools/packages/align.py check` lists every pin between modules that
 differs from the commit in the SDK. It is part of `npm run check`: whoever
 raises a module also raises the modules that pin it, in the same SDK push.
+`python3 tools/packages/align.py raise NAME` does that after the module's own
+push: it pins the module again in every module above it, commits and pushes
+them in order, and then the SDK. It stops before the first change when a
+repository has unpushed commits or an edited manifest. `--app DIRECTORY` also
+pins and checks an app outside the SDK, and `--dry-run` only lists the modules.
 
 For the pinned cohort, run `python3 tools/packages/cohort.py build`, then
 `python3 tools/packages/cohort.py publish --dry-run` to preview publication.

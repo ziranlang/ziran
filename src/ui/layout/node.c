@@ -7,6 +7,7 @@
 #include "../scroll.h"
 #include "../tree.h"
 #include "../scene3d.h"
+#include <math.h>
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
@@ -91,7 +92,8 @@ static void layout_deferred(Bundle *b, const DeferredPosition *d) {
   }
   /* Insets reduce the space for auto sizing. An explicit percentage still
    * measures the whole containing block, just like percentage height. */
-  if ((st->flags & STYLE_WIDTH) && st->width_mode == STYLE_PERCENT) {
+  if ((st->flags & STYLE_WIDTH) &&
+      (st->width_mode == STYLE_PERCENT || st->width_mode == STYLE_CALC)) {
     avail = cbw;
   }
   if (top != INT_MIN) {
@@ -334,6 +336,37 @@ static void flush_deferred(Bundle *b, int parent) {
 
 static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
                              unsigned long inh_color, int inh_size, int inh_font,
+                             int inh_weight, int inh_italic, LayoutContents *content);
+
+/* aspect-ratio gives a box of automatic height the HEIGHT that suits its width.
+ * Contents that need more still make it taller, unless its minimum says otherwise. */
+static int layout_ratio_box(Bundle *b, int idx, int x, int y, int avail,
+                            unsigned long color, int size, int font, int weight,
+                            int italic, LayoutContents *content, int height) {
+  Node *n = &b->node[idx];
+  Style *st = &b->style[n->style_id], saved = *st;
+  if (layout_automatic_minimum(st, STYLE_MIN_HEIGHT) && (n->nkids || n->text)) {
+    LayoutMark start = layout_scene_mark(b);
+    st->aspect_ratio = 0;
+    layout_node_inner(b, idx, x, y, avail, color, size, font, weight, italic, content);
+    *st = saved;
+    height = n->h > height ? n->h : height;
+    layout_scene_restore(b, start);
+    layout_clear_clips(b, idx);
+  }
+  st->flags |= STYLE_HEIGHT;
+  st->height_mode = STYLE_BORDER_PX;
+  st->height = (short)(height < 0 ? 0 : height > 32767 ? 32767 : height);
+  /* The width is known, so the height must not decide it again. */
+  st->aspect_ratio = 0;
+  int bottom = layout_node_inner(b, idx, x, y, avail, color, size, font, weight, italic,
+                                 content);
+  *st = saved;
+  return bottom;
+}
+
+static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
+                             unsigned long inh_color, int inh_size, int inh_font,
                              int inh_weight, int inh_italic, LayoutContents *content) {
   Node *n = &b->node[idx];
   Style *st = &b->style[n->style_id];
@@ -412,6 +445,16 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   bx = x + ml;
   by = y + mt;
   bw = layout_resolve_width(st, avail, ml + mr, edges_x);
+  if (kind == ELEM_BLOCK && st->aspect_ratio > 0) {
+    int width = layout_ratio_width(st, dp);
+    if (width >= 0) {
+      bw = layout_limit_width(st, width, avail, edges_x);
+    } else if (!(st->flags & STYLE_HEIGHT) || st->height_mode == STYLE_AUTO) {
+      return layout_ratio_box(b, idx, x, y, avail, inh_color, inh_size, inh_font,
+                              inh_weight, inh_italic, content,
+                              (int)round((bw - edges_x) / st->aspect_ratio) + edges_y);
+    }
+  }
   if (bw < 0) {
     bw = 0;
   }

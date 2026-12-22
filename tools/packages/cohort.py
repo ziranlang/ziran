@@ -391,6 +391,49 @@ def command_provenance(options):
     return 0
 
 
+def unpublished(pins, index):
+    '''The packages of PINS whose pinned commit is not the one in the index.'''
+    return sorted(name for name, commit in pins.items()
+                  if (index.get(name) or {}).get('commit') != commit)
+
+
+def publication_report(pins, index, published_at):
+    '''Whether the index has every pin, and one line that says so.'''
+    behind = unpublished(pins, index)
+    if not behind:
+        return True, 'PASS the package index has all %d packages at the SDK pins' % len(pins)
+    builds = [row['build'] for row in index.values() if row.get('build')]
+    last = max(set(builds), key=builds.count) if builds else None
+    return False, ('%d of %d packages are not published at the SDK pins (last publication: SDK %s, %s): %s'
+                   % (len(behind), len(pins), last[:9] if last else 'none',
+                      published_at(last) if last else 'never', ', '.join(behind)))
+
+
+def command_published(options):
+    rows, missing = cohort_modules()
+    warn_missing(missing)
+    pins = {name: gitlink_commit('HEAD', 'modules/' + directory) for directory, _slug, name in rows}
+    try:
+        reg = pkg_registry.Registry(options.registry, token='')
+        index = {'%s/%s' % (owner, package): row
+                 for owner in sorted({name.split('/')[0] for name in pins})
+                 for package, row in reg.read_latest_index(owner)['packages'].items()}
+    except pkg_registry.RegistryError as error:
+        raise CohortError('cannot read the package index: %s' % error) from error
+
+    def published_at(commit):
+        result = subprocess.run(['git', '-C', CORE, 'log', '-1', '--format=%cd', '--date=iso', commit],
+                                capture_output=True, text=True)
+        return result.stdout.strip() or 'unknown date'
+
+    passed, line = publication_report(pins, index, published_at)
+    print(line if passed else ('::error::' if options.markdown else 'cohort: ') + line)
+    if options.markdown and not passed and os.environ.get('GITHUB_STEP_SUMMARY'):
+        with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
+            summary.write('## Packages are not published\n\n%s\n' % line)
+    return 0 if passed else 1
+
+
 # ---- publish ------------------------------------------------------------
 
 
@@ -735,6 +778,11 @@ def parser():
     provenance = sub.add_parser('provenance', help='print the core and module commits')
     provenance.add_argument('--markdown', action='store_true', help='emit a CI job-summary Markdown list')
 
+    published = sub.add_parser(
+        'published', help='compare the public package index with the SDK pins')
+    published.add_argument('--registry', default=DEFAULT_REGISTRY, help='Gitea base URL')
+    published.add_argument('--markdown', action='store_true', help='report as a CI error and in the job summary')
+
     publish = sub.add_parser(
         'publish',
         help='publish the pinned gitlink cohort from clean staged module builds',
@@ -760,6 +808,7 @@ def main(argv=None):
         'check': command_check,
         'build': command_build,
         'provenance': command_provenance,
+        'published': command_published,
         'publish': command_publish,
     }
     try:

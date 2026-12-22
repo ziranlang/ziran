@@ -198,6 +198,11 @@ jobs:
         run: |
           python3 tools/packages/cohort.py provenance --markdown >> $GITHUB_STEP_SUMMARY
 
+      # Also after a failed step: it names what users cannot install.
+      - name: Compare the public package index with the SDK pins
+        if: always() && env.PACKAGE_GROUP == 'cohort'
+        run: python3 tools/packages/cohort.py published --markdown
+
       - name: Remove the checkout credential
         if: always()
         run: |

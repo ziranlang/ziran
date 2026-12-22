@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Python programs using types match CPython and link no further ECMAScript module."""
+"""Python programs using types match CPython and link only the object model and the operator rules."""
 import json
 import os
 from pathlib import Path
@@ -9,7 +9,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 PROGRAMS = ('types_mapping', 'types_aliases', 'types_namespace', 'typing_aliases', 'pprint_records')
-ALLOWED = {'object.c', 'reflect.c'}
+ALLOWED = {'object.c', 'reflect.c', 'operands.c', 'operators.c', 'primitive.c', 'function.c'}
 
 
 def run(*args):

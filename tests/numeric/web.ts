@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { OP, type ZxProgram, type ZxFunction } from "../../src/zx/format.ts";
-import { V3, V3_TYPE } from "../../src/zx/opcodes.ts";
+import { ZX01, ZX01_TYPE } from "../../src/zx/opcodes.ts";
 import { linkNumeric } from "../../src/platform/web/numeric.ts";
 import { LinearMemory } from "../../src/platform/web/typed.ts";
 import { Runtime } from "../../src/platform/web/runtime.ts";
@@ -86,9 +86,9 @@ const loop = setup([
   [OP.ARGUMENT, 0, 0],
   number(1, 0),
   number(2, 1),
-  [OP.BINARY, 3, 8, 1, 0],
+  [OP.ARITH, 3, 8, 1, 0],
   [OP.BRANCH, 3, 8],
-  [OP.BINARY, 4, 0, 1, 2],
+  [OP.ARITH, 4, 0, 1, 2],
   [OP.MOVE, 1, 4],
   [OP.JUMP, 3],
   [OP.RETURN, 1]
@@ -106,7 +106,7 @@ assert.equal(word.run(-1), false);
 const sum = setup([
   [OP.ARGUMENT, 0, 0],
   number(1, 1),
-  [OP.I32, 2, V3.ADD, 0, 0, 1],
+  [OP.I32, 2, ZX01.ADD, 0, 0, 1],
   [OP.RETURN, 2]
 ]);
 assert.equal(sum.run(-1), 0);
@@ -114,38 +114,38 @@ assert.equal(sum.run(0x7fffffff), 0x80000000);
 for (const mode of [3, 4]) {
   const convert = setup([
     [OP.ARGUMENT, 0, 0],
-    [OP.I32, 1, V3.CONVERT, mode, 0, 31],
+    [OP.I32, 1, ZX01.CONVERT, mode, 0, 31],
     [OP.RETURN, 1]
   ]);
   for (const value of [-0x80000000, -1, 0, 1, 0x7fffffff]) {
     assert.equal(
       convert.run(value),
-      Runtime.prototype.i32.call(null, V3.CONVERT, mode, value, undefined)
+      Runtime.prototype.i32.call(null, ZX01.CONVERT, mode, value, undefined)
     );
   }
 }
 const unsignedValues = [0, 1, 31, 32, 0x7fffffff, 0x80000000, 0xffffffff];
 const negate = setup([
   [OP.I32_ARGUMENT, 0, 0],
-  [OP.I32, 1, V3.NEG, 0, 0, 31],
+  [OP.I32, 1, ZX01.NEG, 0, 0, 31],
   [OP.RETURN, 1]
 ]);
 for (const value of unsignedValues) {
   assert.equal(
     negate.run(value),
-    Runtime.prototype.i32.call(null, V3.NEG, 0, value, undefined)
+    Runtime.prototype.i32.call(null, ZX01.NEG, 0, value, undefined)
   );
 }
 for (const operation of [
-  V3.ADD,
-  V3.SUB,
-  V3.MUL,
-  V3.BAND,
-  V3.BOR,
-  V3.XOR,
-  V3.SHL,
-  V3.LSHR,
-  V3.ASHR
+  ZX01.ADD,
+  ZX01.SUB,
+  ZX01.MUL,
+  ZX01.BAND,
+  ZX01.BOR,
+  ZX01.XOR,
+  ZX01.SHL,
+  ZX01.LSHR,
+  ZX01.ASHR
 ]) {
   const test = setup(
     [
@@ -170,7 +170,7 @@ for (let mode = 0; mode < 10; mode++) {
     [
       [OP.I32_ARGUMENT, 0, 0],
       [OP.I32_ARGUMENT, 1, 1],
-      [OP.I32, 2, V3.COMPARE, mode, 0, 1],
+      [OP.I32, 2, ZX01.COMPARE, mode, 0, 1],
       [OP.BRANCH, 2, 6],
       number(3, 1),
       [OP.JUMP, 7],
@@ -183,7 +183,7 @@ for (let mode = 0; mode < 10; mode++) {
     for (const y of unsignedValues) {
       assert.equal(
         test.run(x, y),
-        +Runtime.prototype.i32.call(null, V3.COMPARE, mode, x, y)
+        +Runtime.prototype.i32.call(null, ZX01.COMPARE, mode, x, y)
       );
     }
   }
@@ -205,7 +205,7 @@ const direct = setup([
   [OP.RETURN, 1]
 ]);
 direct.program.functions.push(
-  body([[OP.ARGUMENT, 0, 0], number(1, 3), [OP.BINARY, 2, 2, 0, 1], [OP.RETURN, 2]])
+  body([[OP.ARGUMENT, 0, 0], number(1, 3), [OP.ARITH, 2, 2, 0, 1], [OP.RETURN, 2]])
 );
 assert.equal(direct.run(7), 21);
 
@@ -214,20 +214,20 @@ assert.equal(direct.run(7), 21);
 const mixedCalls = setup([
   [OP.ARGUMENT, 0, 0],
   number(1, 4),
-  [OP.BINARY, 2, 4, 0, 1],
+  [OP.ARITH, 2, 4, 0, 1],
   [OP.DIRECT, 3, 2, 2],
   number(4, 1.5),
   [OP.DIRECT, 5, 2, 4],
-  [OP.BINARY, 6, 0, 3, 5],
+  [OP.ARITH, 6, 0, 3, 5],
   [OP.RETURN, 6]
 ]);
 mixedCalls.program.functions.push(
   body([
     [OP.ARGUMENT, 0, 0],
     number(1, 2),
-    [OP.BINARY, 2, 2, 0, 1],
+    [OP.ARITH, 2, 2, 0, 1],
     number(3, 0),
-    [OP.BINARY, 4, 17, 2, 3],
+    [OP.ARITH, 4, 17, 2, 3],
     [OP.RETURN, 4]
   ])
 );
@@ -250,7 +250,7 @@ const movedDivisor = setup(
     number(4, 2),
     [OP.MOVE, 5, 4],
     number(4, 0),
-    [OP.BINARY, 6, 4, 3, 5],
+    [OP.ARITH, 6, 4, 3, 5],
     [OP.GET, 7, 2, 6],
     [OP.RETURN, 7]
   ],
@@ -275,7 +275,7 @@ const selectedDivisor = setup(
     [OP.MOVE, 4, 2],
     [OP.JUMP, 8],
     [OP.MOVE, 4, 3],
-    [OP.BINARY, 1, 4, 1, 4],
+    [OP.ARITH, 1, 4, 1, 4],
     [OP.RETURN, 1]
   ],
   2
@@ -303,7 +303,7 @@ const unusedCall = setup(
 unusedCall.program.functions.push(
   body([
     ...load.slice(0, 4),
-    [OP.BINARY, 4, 17, 3, 1],
+    [OP.ARITH, 4, 17, 3, 1],
     [OP.SET, 2, 1, 4],
     [OP.RETURN, 3]
   ])
@@ -320,8 +320,8 @@ const reusedWord = setup([
   [OP.JUMP, 5],
   number(1, 1),
   number(2, 0),
-  [OP.BINARY, 1, 17, 0, 2],
-  [OP.I32, 3, V3.NEG, 0, 1, 31],
+  [OP.ARITH, 1, 17, 0, 2],
+  [OP.I32, 3, ZX01.NEG, 0, 1, 31],
   [OP.RETURN, 3]
 ]);
 for (const x of [0, 1, -1, -0x80000000]) {
@@ -334,7 +334,7 @@ const joinedIndex = setup(
   [
     ...load.slice(0, 4),
     [OP.BRANCH, 3, 7],
-    [OP.BINARY, 4, 17, 3, 1],
+    [OP.ARITH, 4, 17, 3, 1],
     [OP.JUMP, 8],
     number(4, 0),
     [OP.GET, 5, 2, 4],
@@ -361,14 +361,14 @@ const joinedProduct = setup([
   number(1, 2 ** 26),
   number(2, 1),
   [OP.BRANCH, 0, 6],
-  [OP.BINARY, 3, 0, 2, 2],
+  [OP.ARITH, 3, 0, 2, 2],
   [OP.JUMP, 8],
-  [OP.BINARY, 3, 2, 1, 1],
-  [OP.BINARY, 3, 0, 3, 2],
+  [OP.ARITH, 3, 2, 1, 1],
+  [OP.ARITH, 3, 0, 3, 2],
   number(4, 3),
-  [OP.BINARY, 5, 2, 3, 4],
+  [OP.ARITH, 5, 2, 3, 4],
   number(6, 0),
-  [OP.BINARY, 7, 17, 5, 6],
+  [OP.ARITH, 7, 17, 5, 6],
   [OP.RETURN, 7]
 ]);
 assert.equal(joinedProduct.run(1), 6);
@@ -379,16 +379,16 @@ const growingProduct = setup([
   [OP.ARGUMENT, 0, 0],
   number(1, 1),
   number(2, 0),
-  [OP.BINARY, 3, 0, 1, 2],
+  [OP.ARITH, 3, 0, 1, 2],
   [OP.BRANCH, 0, 9],
-  [OP.BINARY, 3, 0, 3, 3],
-  [OP.BINARY, 4, 1, 0, 1],
-  [OP.BINARY, 0, 13, 4, 2],
+  [OP.ARITH, 3, 0, 3, 3],
+  [OP.ARITH, 4, 1, 0, 1],
+  [OP.ARITH, 0, 13, 4, 2],
   [OP.JUMP, 4],
-  [OP.BINARY, 5, 0, 3, 1],
+  [OP.ARITH, 5, 0, 3, 1],
   number(6, 3),
-  [OP.BINARY, 7, 2, 5, 6],
-  [OP.BINARY, 8, 17, 7, 2],
+  [OP.ARITH, 7, 2, 5, 6],
+  [OP.ARITH, 8, 17, 7, 2],
   [OP.RETURN, 8]
 ]);
 for (const count of [0, 2, 52]) {
@@ -400,7 +400,7 @@ const movedIndex = setup(
   [
     ...load.slice(0, 4),
     number(4, 1),
-    [OP.BINARY, 5, 0, 3, 4],
+    [OP.ARITH, 5, 0, 3, 4],
     [OP.MOVE, 6, 5],
     number(5, 0),
     [OP.GET, 7, 2, 6],
@@ -420,7 +420,7 @@ const calledIndex = setup(
   [
     [OP.ARGUMENT, 0, 0],
     number(1, 4),
-    [OP.BINARY, 2, 4, 0, 1],
+    [OP.ARITH, 2, 4, 0, 1],
     [OP.DIRECT, 3, 2, 2],
     [OP.RETURN, 3]
   ],
@@ -442,11 +442,11 @@ const movedLoop = setup(
     number(5, 1),
     number(6, 0),
     [OP.BRANCH, 3, 14],
-    [OP.BINARY, 7, 0, 4, 5],
-    [OP.BINARY, 8, 17, 7, 6],
+    [OP.ARITH, 7, 0, 4, 5],
+    [OP.ARITH, 8, 17, 7, 6],
     [OP.MOVE, 4, 8],
-    [OP.BINARY, 9, 1, 3, 5],
-    [OP.BINARY, 3, 13, 9, 6],
+    [OP.ARITH, 9, 1, 3, 5],
+    [OP.ARITH, 3, 13, 9, 6],
     [OP.JUMP, 7],
     [OP.GET, 10, 2, 4],
     [OP.RETURN, 10]
@@ -471,11 +471,11 @@ const widened = setup(
     number(5, 0),
     number(6, 1),
     number(8, 0),
-    [OP.BINARY, 7, 8, 5, 3],
+    [OP.ARITH, 7, 8, 5, 3],
     [OP.BRANCH, 7, 15],
-    [OP.BINARY, 4, 12, 5, 6],
+    [OP.ARITH, 4, 12, 5, 6],
     [OP.GET, 8, 2, 4],
-    [OP.BINARY, 9, 0, 5, 6],
+    [OP.ARITH, 9, 0, 5, 6],
     [OP.MOVE, 5, 9],
     [OP.JUMP, 8],
     [OP.RETURN, 8]
@@ -492,8 +492,8 @@ for (const factor of [65536, -65536]) {
       ...load.slice(0, 4),
       number(4, factor),
       number(5, 65536),
-      [OP.BINARY, 6, 2, 4, 5],
-      [OP.BINARY, 7, 0, 3, 6],
+      [OP.ARITH, 6, 2, 4, 5],
+      [OP.ARITH, 7, 0, 3, 6],
       [OP.MOVE, 9, 7],
       [OP.GET, 8, 2, 9],
       [OP.RETURN, 8]
@@ -511,7 +511,7 @@ const fractional = setup(
   [
     ...load.slice(0, 4),
     number(4, 0.5),
-    [OP.BINARY, 5, 0, 3, 4],
+    [OP.ARITH, 5, 0, 3, 4],
     [OP.GET, 6, 2, 5],
     [OP.RETURN, 6]
   ],
@@ -526,7 +526,7 @@ assert.equal(
 const leaf = setup(
   [
     ...load.slice(0, -1),
-    ...Array.from({ length: 16 }, () => [OP.BINARY, 4, 0, 4, 3]),
+    ...Array.from({ length: 16 }, () => [OP.ARITH, 4, 0, 4, 3]),
     [OP.RETURN, 4]
   ],
   1,
@@ -635,7 +635,7 @@ for (const words of [new Uint32Array([7, 9])]) {
     [
       ...load.slice(0, 4),
       number(4, 0),
-      [OP.BINARY, 5, 17, 3, 4],
+      [OP.ARITH, 5, 17, 3, 4],
       [OP.SET, 2, 4, 5],
       [OP.STRING, 6, 2],
       [OP.THROW, 6]
@@ -774,16 +774,16 @@ assert.equal(
 );
 const unbox = setup([
   [OP.I32_ARGUMENT, 0, 0],
-  [OP.TYPED_UNBOX, 1, V3_TYPE.F64, 0],
+  [OP.TYPED_UNBOX, 1, ZX01_TYPE.F64, 0],
   number(2, 0),
-  [OP.I32, 3, V3.COMPARE, 1, 1, 2],
-  [OP.TYPED_UNBOX, 4, V3_TYPE.BOOL, 3],
+  [OP.I32, 3, ZX01.COMPARE, 1, 1, 2],
+  [OP.TYPED_UNBOX, 4, ZX01_TYPE.BOOL, 3],
   [OP.TYPED_SELECT, 5, 4, 1, 2],
   [OP.RETURN, 5]
 ]);
 assert.equal(unbox.run(0xffffffff), 0xffffffff);
 assert.equal(unbox.run(0), 0);
-unbox.program.functions[1].code[1][2] = V3_TYPE.BOOL;
+unbox.program.functions[1].code[1][2] = ZX01_TYPE.BOOL;
 assert.equal(unbox.link(), undefined, "a mismatched unbox must still throw in JS");
 const typedLoop = setup([
   [OP.I32_ARGUMENT, 0, 0],
@@ -791,12 +791,12 @@ const typedLoop = setup([
   number(2, 0),
   number(3, 1),
   number(4, 4),
-  [OP.I32, 5, V3.COMPARE, 6, 2, 4],
+  [OP.I32, 5, ZX01.COMPARE, 6, 2, 4],
   [OP.BRANCH, 5, 12],
-  [OP.I32, 6, V3.ADD, 0, 1, 2],
+  [OP.I32, 6, ZX01.ADD, 0, 1, 2],
   [OP.TYPED_STORE, 0, 6, 0],
-  [OP.I32, 2, V3.ADD, 0, 2, 3],
-  [OP.I32, 0, V3.ADD, 0, 0, 3],
+  [OP.I32, 2, ZX01.ADD, 0, 2, 3],
+  [OP.I32, 0, ZX01.ADD, 0, 0, 3],
   [OP.JUMP, 5],
   [OP.TYPED_LOAD, 7, 4, 1],
   [OP.RETURN, 7]
@@ -839,7 +839,7 @@ byteRead.program.functions[1].code.splice(
   2,
   1,
   number(2, 17),
-  [OP.I32, 3, V3.XOR, 0, 1, 2],
+  [OP.I32, 3, ZX01.XOR, 0, 1, 2],
   [OP.RETURN, 3]
 );
 const byteMask = linkLinear(byteRead);
@@ -852,21 +852,21 @@ for (const predicate of [6, 7, 8, 9]) {
     number(1, 0x80000000),
     number(2, 1),
     number(3, 0),
-    [OP.I32, 4, V3.COMPARE, predicate, 0, 1],
+    [OP.I32, 4, ZX01.COMPARE, predicate, 0, 1],
     [OP.TYPED_SELECT, 5, 4, 2, 3],
     [OP.RETURN, 5]
   ]);
   assert.equal(
     comparison.run(-1),
-    Number(Runtime.prototype.i32.call(null, V3.COMPARE, predicate, -1, 0x80000000))
+    Number(Runtime.prototype.i32.call(null, ZX01.COMPARE, predicate, -1, 0x80000000))
   );
 }
-for (const operation of [V3.SREM, V3.UREM, V3.UDIV]) {
+for (const operation of [ZX01.SREM, ZX01.UREM, ZX01.UDIV]) {
   const division = setup([
     [OP.I32_ARGUMENT, 0, 0],
     number(1, 7),
     [OP.I32, 2, operation, 0, 0, 1],
-    [OP.I32, 3, V3.COMPARE, 0, 0, 1],
+    [OP.I32, 3, ZX01.COMPARE, 0, 0, 1],
     [OP.TYPED_SELECT, 4, 3, 0, 2],
     [OP.RETURN, 4]
   ]);

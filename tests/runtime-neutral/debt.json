@@ -16,28 +16,21 @@
       "path": "src/compiler/codegen/native/llvm.c",
       "statements": {
         "13af365ea685354d2306c3c29b5014dc5c3d81a43cd9e7c13c3aa0bb5e59a9d2": 1,
-        "1af8d94d4449f27ce365f64b3966af4fead6cb7bd0cec6d065e44f2820e174b6": 1,
-        "1c8f3107064a5fe1d01c2da9e7363d19ee19baf8281e3944f276d1502729ccce": 1,
-        "2ea31602ffd1fbd8d31f18ea60308a933b7a03b3c8b91f91129861d5ef5051e4": 4,
         "327c6900c77c28d8928a373f4001b1fe3364e2c113908b3be111fe8d030def6f": 1,
         "52f00c20094bf0ca04699344e1dde6c81f002199eb6b5bb4d6987086ccc40335": 1,
-        "54a449493fcbb335cc76bf5ac4a49fa33536e002e9b106fcffffd1b086f44a5b": 4,
+        "54a449493fcbb335cc76bf5ac4a49fa33536e002e9b106fcffffd1b086f44a5b": 5,
         "709ba37bee2bfb8fe470d0c5fa22ec7f04a0e6a925b8c65c2c254c917ff76328": 1,
-        "71996017f81b586238157ec1080e0ea1d312a2778876b75b5923a261d435fbe5": 1,
-        "795c6b1165c6c61a3032a2779fc45189a36e3fc8447a697e51fe985e295ba492": 2
+        "71996017f81b586238157ec1080e0ea1d312a2778876b75b5923a261d435fbe5": 1
       }
     },
     {
       "rule": "compatibility-selector",
       "path": "src/platform/web/compile.ts",
       "statements": {
-        "5a4bc2a295df5e9a033cf0177fbbb310b659231e10326ca37a488656ff8c36f4": 1,
         "5ae3058055ccf72334d9de3a2266a3c45b281657062c5d6c12cc270f19541445": 1,
         "65442d24eb428bda174f4d478cac4afe91e98011e2720dd9db91c2b2379caa2f": 1,
-        "67b71bda4890b7cab807045882ef7ab46fb525521dd1bde8fdbd2ca3772def22": 1,
         "77ed1ad08c0262a831c827cf290569570d92ba9fa53c85d7b5c0b26bfb8036d5": 1,
         "7e477983fdb69c91712a2b57e5d1690f5649d8bb86f652ed24676b22ed1829ab": 1,
-        "ba68a07de1a39e93d3eaf986832e9e362672bccbc0911895131df9756d7f715d": 1,
         "fea8a99b2236e49e907006d5932045305e52316aafbe32cd4a89ec4eebcc9979": 1
       }
     },
@@ -53,7 +46,6 @@
       "path": "src/platform/web/numeric.ts",
       "statements": {
         "5ae3058055ccf72334d9de3a2266a3c45b281657062c5d6c12cc270f19541445": 1,
-        "67b71bda4890b7cab807045882ef7ab46fb525521dd1bde8fdbd2ca3772def22": 1,
         "a61a95b11acb7583b567655ab47cf40ea43c9410333039c9977ec2c311eca01c": 1
       }
     },
@@ -62,7 +54,6 @@
       "path": "src/platform/web/runtime.ts",
       "statements": {
         "5ae3058055ccf72334d9de3a2266a3c45b281657062c5d6c12cc270f19541445": 1,
-        "8fab0b9ec3e242dac78146b94742153273958f6f1da922121fec4a63a1c9cd6b": 1,
         "fea8a99b2236e49e907006d5932045305e52316aafbe32cd4a89ec4eebcc9979": 1
       }
     },
@@ -77,16 +68,15 @@
       "rule": "compatibility-selector",
       "path": "src/zx/instructions.def",
       "statements": {
-        "2cb34e2920da1ca7778262c13ed1dc2f4cc75ab937dabe29fb854a65e8da3289": 1,
-        "5c31fd46e78bfdadbbd0cf7a2c96bfe3c6179c36856c2c128426514ea1ac9e6d": 1,
+        "9701c9762a9ba7137086ef46bfa5874c562d5e0fe24b4358fdd90fb201c259ce": 1,
         "fbc4524ef559d352eec864406e415532211c55d825babf38a45fc2a46d1d0483": 1
       }
     },
     {
       "rule": "compatibility-selector",
-      "path": "src/zx/packed_leaf.h",
+      "path": "src/zx/ops01.h",
       "statements": {
-        "795c6b1165c6c61a3032a2779fc45189a36e3fc8447a697e51fe985e295ba492": 1
+        "54a449493fcbb335cc76bf5ac4a49fa33536e002e9b106fcffffd1b086f44a5b": 1
       }
     },
     {
@@ -94,14 +84,13 @@
       "path": "src/zx/read01.h",
       "statements": {
         "09ab1982e0e900c8f34169ec829e0c49fa4640a717c9df97017f42a024703069": 1,
-        "2ea31602ffd1fbd8d31f18ea60308a933b7a03b3c8b91f91129861d5ef5051e4": 1,
         "53ffc86965bb4f6100a7a82662b9df042586544d99c876266231bc537e57ceb9": 1,
         "54a449493fcbb335cc76bf5ac4a49fa33536e002e9b106fcffffd1b086f44a5b": 1,
         "709ba37bee2bfb8fe470d0c5fa22ec7f04a0e6a925b8c65c2c254c917ff76328": 1,
         "8236bfcb1d508bb23cfc5bd59377b3ba76bbd9ebcab2f61474ebe2f57bc962e9": 1,
         "904e84d30bc445d212bdb9cf7792502f8dce5a576f72e680582e04f6a29c20db": 1,
         "accd95bd2d952f8eb3697dd1687013356af1a5e85cb88e6dea78332d894fedb5": 1,
-        "f22b9b76acf814bfe2883989a6bfbd488a8b69a9a6d8739fa2c79eeb3ab777cf": 2
+        "f1ac75db94aa958310c61e949ba79896631fedf1ab96c34f15a6f1df3798f013": 1
       }
     },
     {
@@ -116,14 +105,9 @@
       "rule": "compatibility-selector",
       "path": "src/zx/scalar_trace.h",
       "statements": {
-        "2ea31602ffd1fbd8d31f18ea60308a933b7a03b3c8b91f91129861d5ef5051e4": 1,
         "52f00c20094bf0ca04699344e1dde6c81f002199eb6b5bb4d6987086ccc40335": 1,
         "54a449493fcbb335cc76bf5ac4a49fa33536e002e9b106fcffffd1b086f44a5b": 1,
-        "709ba37bee2bfb8fe470d0c5fa22ec7f04a0e6a925b8c65c2c254c917ff76328": 2,
-        "795c6b1165c6c61a3032a2779fc45189a36e3fc8447a697e51fe985e295ba492": 1,
-        "831f94cdd0d0e3d6654a51f509b5ce88e28fd5f56612116a4b1a5b94e53e51f0": 1,
-        "db6d39446221b82fa86f1ce09f4e3c041d110d276beca70b02ce924fb3ebd180": 1,
-        "f16790417fb9ef7bf445a689ac886bff6ebf88624041948df6adc5556a705b95": 1
+        "709ba37bee2bfb8fe470d0c5fa22ec7f04a0e6a925b8c65c2c254c917ff76328": 2
       }
     },
     {
@@ -152,7 +136,7 @@
       "rule": "conversion-policy",
       "path": "src/zx/instructions.def",
       "statements": {
-        "2cb34e2920da1ca7778262c13ed1dc2f4cc75ab937dabe29fb854a65e8da3289": 1
+        "4778266d42944230650b52df3383a44883769d429c3df8b9e63d763e305ceeec": 1
       }
     },
     {
@@ -176,7 +160,6 @@
       "statements": {
         "1b0b4b5067c958e2a375e76d09e98bbcb60c977bc3c8a59b3f3b14573359718c": 1,
         "4cbccf4084bcc112c012146757e1147e520be4f0585f1062a12623b8e1e1d5dd": 1,
-        "7b12772c722e0990ea5396d7de46bc63cb6ac078f722f17742f933645b34a41b": 1,
         "8d9856872c513c47230c83c1dcb07b0144b77f6b408377956a1437ff978dff0a": 1
       }
     },

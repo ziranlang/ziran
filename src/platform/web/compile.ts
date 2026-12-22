@@ -40,10 +40,7 @@ const operators = [
   "^",
   "<<",
   ">>",
-  ">>>",
-  " in ",
-  "==",
-  "!="
+  ">>>"
 ];
 const names = (prefix: string, count: number, start = 0) =>
   Array.from({ length: count - start }, (_, i) => prefix + (i + start));
@@ -305,7 +302,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
   const numeric =
     !fn.captures &&
     fn.parameters.every((type) => type === 1) &&
-    code.some(([op]) => op === OP.BINARY || op === OP.I32) &&
+    code.some(([op]) => op === OP.ARITH || op === OP.I32) &&
     !code.some(
       ([op, , id, ...captures]) =>
         op === OP.METHOD ||
@@ -314,7 +311,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
           (captures.length > 0 || program.functions[id]?.captures !== 0))
     ) &&
     (flow.before.some((labels) => labels.some(({ kind }) => kind === "loop")) ||
-      (code.filter(([op]) => op === OP.BINARY).length >= 16 &&
+      (code.filter(([op]) => op === OP.ARITH).length >= 16 &&
         !code.some(([op]) => op === OP.GET || op === OP.SET)));
   if (numeric) {
     out.push(
@@ -463,20 +460,31 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
       case OP.THROW:
         out.push(`throw ${reg(a)};`);
         continue;
-      case OP.BINARY: {
+      case OP.ARITH: {
         if (b >= operators.length) {
           return;
         }
         const left = reg(c),
           right = reg(d);
         const numeric = kinds.get(c) === "number" && kinds.get(d) === "number";
-        expression = `${left}${operators[b]}${right}`;
-        // Dynamic arithmetic can produce BigInt. Only propagate a Number
-        // when a numeric operand rules that out on a successful operation.
+        // The function that takes over for other operands, then its extra ones.
+        const rest = instruction.slice(5).map((x, i) => (i ? reg(x) : x));
+        const plain =
+          b === 5 ? `power(${left},${right})` : `${left}${operators[b]}${right}`;
+        if (numeric || b === 6 || b === 7) {
+          expression = plain;
+        } else {
+          const checks = [c, d]
+            .filter((r) => kinds.get(r) !== "number")
+            .map((r) => `typeof ${reg(r)}==="number"`);
+          const slow = `arith(${["vm", b, left, right, ...rest]})`;
+          expression = `(${checks.join("&&")}?${plain}:${slow})`;
+        }
+        // Without such a function a Number operand rules out every other result.
         if (
-          (b === 0 && numeric) ||
-          (((b >= 1 && b <= 5) || (b >= 12 && b <= 17)) &&
-            (kinds.get(c) === "number" || kinds.get(d) === "number"))
+          (b <= 5 || b >= 12) &&
+          (numeric ||
+            (!rest.length && (kinds.get(c) === "number" || kinds.get(d) === "number")))
         ) {
           kind = "number";
         }
@@ -489,8 +497,9 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
           expression = (b === 1 ? "-" : b === 2 ? "+" : "~") + reg(c);
           kind = "number";
         } else {
-          expression = `unary(${b},${reg(c)})`;
-          if (b === 2) {
+          const rest = instruction.slice(4).map((x, i) => (i ? reg(x) : x));
+          expression = `unary(${["vm", b, reg(c), ...rest]})`;
+          if (b === 2 && !rest.length) {
             kind = "number";
           }
         }
@@ -856,7 +865,7 @@ export function compileBundle(program: ZxProgram) {
     return;
   }
   const source = [
-    `function(vm, binary, get, set, valueType, missing, method, spread, unary){`,
+    `function(vm, arith, get, set, valueType, missing, method, spread, unary, power){`,
     `const compiled=Object.create(null),globals=vm.globals,strings=vm.program.strings,apply=vm.builtin(${callThis});`,
     // Each factory belongs to one runtime. Keep checks and numeric array
     // access in small, shared functions instead of repeating them at each use.

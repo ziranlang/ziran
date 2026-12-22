@@ -19,6 +19,7 @@
 #include <sys/epoll.h>
 #include <unistd.h>
 #include "../../zx/ui.h"
+#include "../../zx/image.h"
 #include "../../accessibility.h"
 #include "../../platform.h"
 #include "../../ui/text_input.h"
@@ -169,6 +170,16 @@ void zx_host_prepare(ZxRuntime *);
 void zx_native_bind(ZxRuntime *);
 
 #if !defined(ZIRAN_ANDROID_RUNNER) || defined(ZIRAN_ANDROID_APP_RUNNER)
+/* A resident image reads the asset in place until the runtime closes. */
+static AAsset *packaged_image;
+
+static void release_packaged_image(const unsigned char *bytes, size_t size) {
+  (void)bytes;
+  (void)size;
+  AAsset_close(packaged_image);
+  packaged_image = NULL;
+}
+
 static void load_packaged_image(ZxRuntime *runtime, AAssetManager *manager) {
   AAsset *asset = AAssetManager_open(manager, "app.zx", AASSET_MODE_BUFFER);
   if (!asset) {
@@ -185,12 +196,14 @@ static void load_packaged_image(ZxRuntime *runtime, AAssetManager *manager) {
     zx_error("cannot access ZX asset buffer");
   }
   STARTUP_MARK("asset_buffer");
-  /* Keep the asset alive throughout the full checked decode. The resident
-   * loader defers cold-body validation, so it cannot replace this load.
-   * Eager loading owns its decoded data and resources after returning. */
-  zx_load(runtime, bytes, (size_t)length);
+  /* The header is checked here and each function body before its first call.
+   * An application starts without decoding the functions it does not use. */
+  packaged_image = asset;
+  runtime->program.mapped = bytes;
+  runtime->program.mapped_size = (size_t)length;
+  runtime->program.release_image = release_packaged_image;
+  zx_load_resident(runtime, bytes, (size_t)length, NULL);
   STARTUP_MARK("image_validate_decode");
-  AAsset_close(asset);
 #ifndef ZIRAN_ANDROID_RUNNER
   zx_native_bind(runtime);
   STARTUP_MARK("native_bind");

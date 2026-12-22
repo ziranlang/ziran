@@ -205,6 +205,9 @@ if [ "$EXECUTION" = runner ]; then
         CFLAGS="$CFLAGS -DZIRAN_ANDROID_APP_RUNNER"
     fi
     APP_SOURCE=src/zx/launch.c
+    # The app checks a function only at its first call. Refuse a damaged image here;
+    # emit-native checks it in the other mode.
+    "$COMPILER_BUILD/ziran-compile" inspect "$IMAGE" >/dev/null
 else
     APP_SOURCE=$BUILD/app.ll
     CFLAGS="$CFLAGS -DZIRAN_NATIVE"
@@ -796,7 +799,8 @@ if [ -n "$RES" ]; then
     set -- "$@" "$BUILD/resources.zip"
 fi
 
-"$BT/aapt2" link -o $BUILD/ziran-unsigned.apk \
+# The runtime reads the image in place. Compressed, it would have to unpack it first.
+"$BT/aapt2" link -o $BUILD/ziran-unsigned.apk -0 .zx \
     -I "$JAR" \
     --manifest "$MANIFEST" \
     "$@" \

@@ -43,20 +43,10 @@ function createRealm(builtins: vm.Script | undefined, reference = false) {
 }
 
 if (process.argv[2] === "portable") {
-  const { escapeRegExp } = await import("../../../src/platform/web/regexp.ts");
-  // Compile the portable implementation in the child context so it uses
-  // that realm's intrinsics and creates errors belonging to the same realm.
-  const installRegExp = new vm.Script(`Object.defineProperty(RegExp, "escape", {
-    value: (${escapeRegExp.toString()}), configurable: true, writable: true
-  });`);
   const { Runtime } = await import("../../../src/platform/web/runtime.ts");
   const { decode } = await import("../../../src/zx/format.ts");
   await new Runtime(decode(fs.readFileSync(process.argv[3])), {
-    createRealm: () => {
-      const { context } = createRealm(undefined);
-      installRegExp.runInContext(context, { timeout: 1500 });
-      return context;
-    },
+    createRealm: () => createRealm(undefined).context,
     write: (text) => {
       process.stdout.write(text + "\n");
     }

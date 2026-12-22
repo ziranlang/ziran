@@ -73,7 +73,6 @@
         "1d289808d8b8f303242d607e0d66e0a4f9284e1dee1c14180793f3fdb03ed96d": 1,
         "1fd839501b1d1b73f380c9880d19f8e5d194722777d27fe538eae1a738156551": 1,
         "20f33a265aeabdc5b82a63e0c7a0b383260d013245a2db7844de4cc261e30878": 1,
-        "2147a8202e0a383c3f0d1513ef538f107226c684a80bfe0ecb237c269d31bffc": 1,
         "2273bffb55c8974de4310380775edc45307291525d0166a21d9320db761e4917": 1,
         "23c1b0416a46778569d9983f8738b8c1163545bbe81de91c7e25dd8f67d4f120": 1,
         "29b6af4ac3ee6786c0f8f86824f92275e1a06f3071d1725dcaa47b12eb76f56a": 1,
@@ -141,7 +140,6 @@
         "e995e20380e377a76cf83c0dd3042309c3883986019d76838c9dfabcb1bbc160": 1,
         "f4f76f4dd3ddcee043387229b3a1841ce17867a47e544d5ead190e69fa48de5e": 1,
         "f5af909d5521b565dd1ecf9f329b74291e90c2415998228aeaa903ec6d353a20": 1,
-        "fd4bc027c9df1bb7ec773e3bb9d28a2d2f36a518998e7b1b85cc54ec1c839d96": 1,
         "fffbaf50c6507e7e251d052b9a3ae52e09381c0bb653a7f5d32c92fa5d328f89": 1
       }
     },
@@ -251,16 +249,6 @@
     },
     {
       "rule": "language-spelling",
-      "path": "src/zx/regexp.h",
-      "statements": {
-        "e933199dc975eefaedb809bd6a944ee785c74ce771940f4258ce3cea720d08ac": 1,
-        "f98526d3541dc2bf73585d29b9a96c1db080f0f21e3fa0a9eee79ee50290cb52": 1,
-        "f9f52e6c36e773590e3b14e6a53046ba2b7a0fcdfea67beea5cdc9fff250acff": 1,
-        "fd4ae93382f444ad935d2aa6df5c8407686b121d7cfba308aaa779ad8862c20b": 1
-      }
-    },
-    {
-      "rule": "language-spelling",
       "path": "src/zx/shadow_realm.h",
       "statements": {
         "82653939f06594f07936d624db3d223628e4632b47396229ae8d9062b611ba96": 1,
@@ -290,15 +278,11 @@
       "rule": "object-policy",
       "path": "src/zx/function_members.h",
       "statements": {
-        "37286fc45040d4da8d60c57ce6fdcab4ad91f5a281077d96e5992f825acd65c3": 1,
-        "382c7a893037947d2e0543522efc87d9164ca65ebe357ed9c63d1c98d221c7fc": 1,
         "3c4ef09356a984d85f27785abffaa834b2ada712f93513309a743cb0f707f42d": 1,
         "552e21193486042b6762553d760fd683bde49de26bf45d760d6a9451a20b9abb": 1,
         "5dc76bdd216f4e0c4ca9228385ce9624339d635814b5b7325c10338f54533226": 1,
         "a2a3f27a707c7ebd20160ba6a9543ee0a0dbdc03e411d5b17666cc8cfe8f4446": 1,
-        "a39476d56fa7d0a786a96a85f9c6b4db0133aace6252900727668fd0ccd28c90": 1,
-        "e9a26621052c0727486640a6e897d5342056c8709a79af9d271df1c3123ed933": 1,
-        "ee9224a2b93bd908cb832fd0338edd92116cdc1144a2693af13697c19d902807": 1
+        "e9a26621052c0727486640a6e897d5342056c8709a79af9d271df1c3123ed933": 1
       }
     },
     {
@@ -312,20 +296,11 @@
     },
     {
       "rule": "object-policy",
-      "path": "src/zx/realm.h",
-      "statements": {
-        "051a261c8a1ff31f114ed1e01a4cc94b2dc0c0f371efa704eabea54ddb79148b": 1,
-        "b413e9695f461a8bce79298119956c932698a547cc37941f27a7edf2eb414ceb": 1
-      }
-    },
-    {
-      "rule": "object-policy",
       "path": "src/zx/reflection.h",
       "statements": {
         "37b36d713a2571c4b05fa424358bc967970dfa2385bdc1f6f48daed8bf616413": 1,
         "44ad548fbfa21fc1fd63a67a7dea2391e357a8a3db8c6c1f5e93bf4ac1c6580d": 1,
         "48909a39e1a9f70cf69055852030f79fee8985bf9083fcc64a4b0a08df76e3ae": 1,
-        "6f020cd0f17f5030165ef2566866b9d1ec9e301f5fecb3161c38f9a98c46291c": 1,
         "7c6b19ac77eab26378dd8a3480a90f7d0a51ff9c764294e99ca6f2855dfae288": 1,
         "7eae8b00d7b270a7105c1154df8085d6b7c7067401fac69358bb08d8f6be6447": 1,
         "9ee3424133e83639e02a2f0cd059a401c5110b1771d9be2ac766f701944cf40a": 1,
@@ -333,16 +308,6 @@
         "e57881525a6eaebaa83163f3145cf792a5938c52fa552b9888c89339eff19a2a": 1,
         "e6c9bd58c33bd3efedf335b5c7464a4413ee3808ceb9bf626ab3361acf6a0b38": 1,
         "f0500b094ea129c660d29b63cd86f8dafdd564d7d194ab2a469b3a114a074a4c": 1
-      }
-    },
-    {
-      "rule": "object-policy",
-      "path": "src/zx/regexp.h",
-      "statements": {
-        "4a9de281d1f554ff0868426b7d38ca718a3c8e81a857621f1e5fe1d54936620c": 1,
-        "502134d2cd3800645a4117327c92ba84db343d09086a62cebd27e9cd11b6d503": 1,
-        "de2bfcc9cb6af1db9bbbfdda59c108e68b69db172031d4a788c970e2a49bbf4b": 1,
-        "f98526d3541dc2bf73585d29b9a96c1db080f0f21e3fa0a9eee79ee50290cb52": 1
       }
     },
     {
@@ -386,7 +351,6 @@
         "2f8763521ccbc6bed521572e180ee562d1def9afeb0d00e744fe0898d1c0f9ee": 2,
         "30a5810cf6677ccc84ec1d31be608698197d31b0f0d2d4fca95443ae7b5a19a4": 1,
         "3aad4b3113463243500452941fae857596873de5adf97a1e9567544b1bfb0470": 1,
-        "5390200bb7fbde67c40bc8b3177acea489097bbdfbf5bf4dd676100895338be2": 1,
         "6eb9557ea95757e00ad6cef1ef60fd08447d2b115db2284ff474c88090377fd0": 1,
         "8530e11b608b7e4df20d6fe4dc760736f1b63d597f221f2fc0d6b5d229ecf60e": 1,
         "889ccc8b123a6189db4f5bfcd442ed7ea57a2320e1c8c2b8a55fdd6deb99452e": 1,
@@ -459,19 +423,6 @@
     },
     {
       "rule": "prototype-policy",
-      "path": "src/platform/web/regexp.ts",
-      "statements": {
-        "21a2dad5a32cacde7d7e25faa135e38a1971c19b96d5e34f38a7d6391c4272dd": 1,
-        "55899ca2975da94c9959d43c6ff99446d8d192ade57bc6e8930de78e340f2c6d": 1,
-        "82c210d6420e0b6e5ab1a48112be1d9973e08468771e003c346aa683c7b5137a": 1,
-        "9c0a1d85538d33d88967e7cca519ed20c8ec3560b75e103e61991e43cde70e42": 1,
-        "b801cb3a009c0776f62d2210251b6111d64e1c1f8885ca7d3566833351a0ecd2": 1,
-        "d49fb3cf536654d420a36f701be4e8f8e1b5ba5bfa1f8f4bb956acf071fb66b0": 1,
-        "f14bc33e55a65108cd27456d898cbc92c02a90308849c82c739ff171727f9511": 1
-      }
-    },
-    {
-      "rule": "prototype-policy",
       "path": "src/platform/web/resources.ts",
       "statements": {
         "0de216a57631a395712359752d214fc41d3629e6a7db6522d532f33d8ccdfdd0": 1,
@@ -495,7 +446,6 @@
         "071eb3625eae812d2f47eb6c8717e44e354fccc0f65ffca681f5838df4cf9cb1": 1,
         "09e844304509257840e856f9c4cc4f622b2e23ca98a0bc96fb33a6379e57e83b": 1,
         "0dd32edbf785d1bc82a118d39080bb2c390d39a6f85b322327ac3c9c7f28fbfa": 1,
-        "0eac62bb02b8c2844cd930e05d8cd94bd0829c5606d76f309940d4e22801e69b": 1,
         "0eb29f1fca4fdab3691c140618252f97f4c2fd2f4f1d4aeeb0d5793b27e470f7": 1,
         "11be26980a40c925143c708e6c058a688679d0ab7bc1da56969ad823a66b018f": 1,
         "1261c1c974ed79851f066cbb8ff3ab34310307cad7de483ad41ce4a76311966e": 1,

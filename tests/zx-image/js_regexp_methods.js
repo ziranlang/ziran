@@ -335,3 +335,18 @@ console.log(out.join("\n"));
     "aab".match(/a/gy)
   );
 }
+
+// Patterns that the compiler knows from strings.
+const joined = new RegExp("(a)" + "b?" + "\\d", "g");
+console.log(
+  joined.source,
+  joined.flags,
+  joined.lastIndex,
+  "ab1a2".replace(joined, "<$1>")
+);
+console.log(new RegExp("x/y").source, new RegExp("").source, new RegExp("\n").source);
+for (const text of ["q", "1"]) {
+  const fresh = new RegExp("\\d");
+  fresh.count = (fresh.count ?? 0) + 1;
+  console.log(fresh.test(text), fresh.count);
+}

@@ -50,12 +50,6 @@ import {
   viewMember
 } from "./views.ts";
 import { linkNumeric } from "./numeric.ts";
-import {
-  escapeRegExp,
-  portableRegExp,
-  regexpDescriptors,
-  stringMatchAll
-} from "./regexp.ts";
 import { compilePattern, matchPattern } from "./pattern.ts";
 import { decodeBytes, encodeBytes } from "./byte-codecs.ts";
 import { iteratorPrototype, iteratorExtension } from "./iterators.ts";
@@ -425,10 +419,6 @@ function userdataClass(value: unknown) {
       return name;
     }
   }
-  // Patterns inherit from the program's own RegExp.prototype.
-  if (Object.prototype.toString.call(value) === "[object RegExp]") {
-    return "RegExp";
-  }
   return isZxPromise(value) ? "Promise" : undefined;
 }
 
@@ -487,8 +477,6 @@ export class Runtime {
   private promiseCatch: Function;
   private atomicsNamespace: object;
   private arrayConstructor: Function;
-  private regexpPrototype = Object.create(this.objectPrototype);
-  private regexpConstructor: Function;
   private errorPrototype = Object.create(this.objectPrototype, {
     ...Object.getOwnPropertyDescriptors(Error.prototype),
     ...(stackAccessor?.get && { stack: stackAccessor })
@@ -702,34 +690,6 @@ export class Runtime {
       this.errors.get("Error") as ErrorConstructor,
       this.errorPrototype
     );
-    // These accessors distinguish the intrinsic prototype from other objects
-    // without RegExp internal slots. Keep that distinction for the guest.
-    const descriptors = regexpDescriptors();
-    for (const descriptor of Object.values(descriptors)) {
-      const getter = descriptor.get;
-      if (getter) {
-        descriptor.get = function () {
-          return getter.call(
-            this === runtime.regexpPrototype ? RegExp.prototype : this
-          );
-        };
-      }
-    }
-    Object.defineProperties(this.regexpPrototype, descriptors);
-    this.regexpConstructor = this.realmConstructor(
-      RegExp,
-      this.regexpPrototype,
-      new Proxy(
-        function (pattern?: unknown, flags?: unknown) {
-          return portableRegExp(pattern, flags, runtime.regexpConstructor);
-        },
-        {
-          construct(_target, [pattern, flags], newTarget) {
-            return portableRegExp(pattern, flags, runtime.regexpConstructor, newTarget);
-          }
-        }
-      )
-    );
     this.stringConstructor = this.realmConstructor(
       String,
       this.stringPrototype,
@@ -739,9 +699,6 @@ export class Runtime {
           : Reflect.apply(String, undefined, arguments);
       }
     );
-    Object.defineProperty(this.stringPrototype, "matchAll", {
-      value: stringMatchAll(this.regexpConstructor)
-    });
     // Generic intrinsic methods must use the same ToObject / GetV as guest code.
     Object.defineProperty(this.objectPrototype, "toString", {
       value: {
@@ -1001,7 +958,9 @@ export class Runtime {
       id === 24 ||
       (id >= 139 && id <= 141) ||
       (id >= 157 && id <= 168) ||
-      (id >= 170 && id <= 173)
+      (id >= 170 && id <= 173) ||
+      id === 175 ||
+      id === 176
     ) {
       throw Error(`invalid builtin ${id} in the browser runner`);
     }
@@ -1024,9 +983,6 @@ export class Runtime {
     }
     if (id === 177) {
       return Boolean;
-    }
-    if (id === 175) {
-      return this.regexpConstructor;
     }
     if (intrinsicFunctions[id]) {
       return intrinsicFunctions[id];
@@ -1561,8 +1517,6 @@ export class Runtime {
             throw Error("DIGITS takes a big integer and a radix from 2 to 36");
           }
           return BigInt.prototype.toString.call(args[0], args[1]);
-        case 176:
-          return escapeRegExp(args[0]);
         case 174:
           return this.atomicsNamespace;
         case 169:
@@ -1626,9 +1580,6 @@ export class Runtime {
           }
           if (args[0] === "String") {
             return this.stringPrototype;
-          }
-          if (args[0] === "RegExp") {
-            return this.regexpPrototype;
           }
           if (args[0] === "Object") {
             return this.objectPrototype;

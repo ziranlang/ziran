@@ -29,8 +29,8 @@ REJECTED = {
     '@print\ndef h():\n    return go()': PLACE,
     'def h():\n    yield go()': PLACE,
     'print(globals()["go"])': 'globals() cannot hand out',
-    'asyncio.create_task(later())': 'asyncio.create_task is not supported',
-    'from asyncio import gather': 'asyncio.gather is not supported',
+    'asyncio.wait_for(later(), 1)': 'asyncio.wait_for is not supported',
+    'from asyncio import Lock': 'asyncio.Lock is not supported',
 }
 
 

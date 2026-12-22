@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "../events.h"
 #include "../../ui/text_layout.h"
 #include "../../ui/rich_text.h"
 #include "../../ui/css/border.h"
@@ -32,6 +33,16 @@ Node *zx_ui_input_node(void) {
   return NULL;
 }
 
+/* The handler gets the text of the field, which only the editor knows for sure. */
+static void focus_changed(const Node *node, int event) {
+  if (event != EVENT_ENTRY) {
+    const char *text =
+        zx_ui.editor.value ? zx_ui.editor.value : zx_ui_node_string(node, SEM_VALUE);
+    ZxValue value = zx_utf8(zx_ui.runtime, text);
+    zx_event_call(zx_ui.runtime, zx_ui.events.heap->items[event], value);
+  }
+}
+
 static void input_focus(int index, int caret, int notify) {
   if (index >= 0 && index < zx_ui.bundle->nnode &&
       (choice_kind(&zx_ui.bundle->node[index]) ||
@@ -49,8 +60,8 @@ static void input_focus(int index, int caret, int notify) {
   if (same && caret < 0) {
     return;
   }
-  if (previous && !same && previous->blur_event != EVENT_ENTRY) {
-    zx_call(zx_ui.runtime, zx_ui.events.heap->items[previous->blur_event], NULL, 0);
+  if (previous && !same) {
+    focus_changed(previous, previous->blur_event);
   }
   free(zx_ui.focused_input);
   zx_ui.focused_input = NULL;
@@ -78,6 +89,9 @@ static void input_focus(int index, int caret, int notify) {
         text_input_select(&zx_ui.editor, strlen(zx_ui.editor.value), 0);
       }
     }
+  }
+  if (!same && zx_ui.focused_input) {
+    focus_changed(&zx_ui.bundle->node[index], zx_ui.bundle->node[index].focus_event);
   }
   if (notify && zx_ui.focused_input) {
     zx_ui_input_selection(zx_ui_input_node());

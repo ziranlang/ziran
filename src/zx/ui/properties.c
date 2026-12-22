@@ -673,6 +673,7 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
       {"onDismiss", offsetof(Node, dismiss_event)},
       {"onInput", offsetof(Node, input_event)},
       {"onSelectionChange", offsetof(Node, selection_event)},
+      {"onFocus", offsetof(Node, focus_event)},
       {"onBlur", offsetof(Node, blur_event)},
       {"onChange", offsetof(Node, change_event)},
       {"onError", offsetof(Node, error_event)},

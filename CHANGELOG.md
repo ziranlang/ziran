@@ -6,6 +6,7 @@ Short notes only. Older entries are in the git history.
 
 - Draw Android pages at their new size when the keyboard opens or closes on Android 15.
 - Programs without a window now wait for timers, and a failed async main ends with an error status.
+- The return value of a C program's `main` is its exit status.
 - TypeScript: call Map, Set and WeakMap methods on values with several types, such as `(c ? a : b).set(k, v)`.
 - `WeakMap` no longer gets slower with many short-lived keys.
 - `except Exception` in Python catches errors thrown by packages.

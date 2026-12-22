@@ -77,5 +77,6 @@ with tempfile.TemporaryDirectory() as directory:
         run(BUILD / 'ziran-compile', 'emit-native', image, '--functions-only', '-o', ir, cwd=work)
         add = next(i for i, f in enumerate(functions) if f['name'] == 'add')
         body = re.search(rf'^define [^\n]*@fn_zx_{add}\(.*?^}}', ir.read_text(), re.M | re.S)[0]
-        assert re.search(rf'call [^\n]*@(fn|storage)_zx_{pick}\(', body), f'{name}: pick is not known'
+        # A known function is called directly or named in the shared call sequence.
+        assert re.search(rf'call [^\n]*@(fn|storage)_zx_{pick}[()]', body), f'{name}: pick is not known'
 print('PASS native call targets of a module whose data is read early')

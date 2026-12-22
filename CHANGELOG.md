@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- An app built with an older Ziran says so and what to do, instead of `invalid builtin at byte N`.
 - Web pages that use React DOM, `Promise` or `await` keep their document; classes may extend `Promise` there.
 - An element can ask where layout placed it in its parent (`onLayout`); it is told once and again only when that changes.
 - A program whose main body waits for something that can no longer happen ends with an error instead of waiting forever.

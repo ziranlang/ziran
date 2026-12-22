@@ -273,7 +273,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/ui:tooltip` | [ui/tooltip.tsx](../../modules/ui/tooltip.tsx) | P | P | P | P | P | P |
 | `ziran/ui:virtual-list` | [ui/virtual-list.tsx](../../modules/ui/virtual-list.tsx) | P | P | P | P | P | P |
 | `ziran/ui:rich-editor` | [ui/rich-editor.tsx](../../modules/ui/rich-editor.tsx) | P | P | P | P | P | P |
-| `ziran/wasm4:index` | [wasm4/index.ts](../../modules/wasm4/index.ts) | P | P | P | P | P | P |
+| `ziran/wasm4:index` | [wasm4/index.c](../../modules/wasm4/index.c) | P | P | P | P | P | P |
 | `ziran/websocket:websocket` | [websocket/websocket.ts](../../modules/websocket/websocket.ts) | P | P | P | P | P | P |
 | `ziran/x25519:keys` | [x25519/keys.ts](../../modules/x25519/keys.ts) | P | P | P | P | P | P |
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |

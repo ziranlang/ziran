@@ -129,6 +129,12 @@ class PolicyGateTests(unittest.TestCase):
         self.source("src/zx/value.c", value.replace("zx_number(", "zx_call("))
         self.assertEqual(POLICY.reviewed_operations(self.root), set())
 
+    def test_parent_link_of_a_list_is_storage(self):
+        self.source("src/zx/array.h", "if (list->array_prototype) return 0;\n")
+        self.assertEqual(self.scan(), Counter())
+        self.source("src/zx/array.h", "list->array_prototype = object_prototype(r, list).heap;\n")
+        self.assertEqual({key[0] for key in self.scan()}, {"object-policy"})
+
     def test_truth_of_untyped_values_is_a_rule(self):
         self.source("src/zx/value.c", "int zx_truth(ZxValue v) {\n  return v.number != 0;\n}\n")
         self.source("src/zx/runtime.h", "int zx_truth(ZxValue);\n")

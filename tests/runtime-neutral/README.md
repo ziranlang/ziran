@@ -51,7 +51,8 @@ values, such as `zx_binary`, each with a reason and everything its body may call
 a body that calls more counts again everywhere. `LANGUAGE_FUNCTIONS` lists the
 engine functions that are one language's library, such as `ZX_BUILTIN_MAP`. Each
 counts once until no runner source names it any more. `zx_truth`, JavaScript's
-truth rule for untyped values, counts at its definition.
+truth rule for untyped values, counts at its definition. `STORAGE` lists fields
+that only hold storage, such as a list's parent link.
 
 The scanner rejects the retired `ZX_TABLE` value tag and the 17 former engine
 operations for tables, metatables, value packs, conversions and tail calls.

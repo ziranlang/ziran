@@ -67,6 +67,7 @@ typedef struct {
   PopoverState popovers;
   UiPointer pointer;
   UiScroll scrolling;
+  struct PendingScroll *pending_scrolls;
   const char *pointer_type;
   int pointer_button;
 
@@ -146,6 +147,9 @@ int zx_ui_text_frame(int index, ZxValue result);
 int zx_ui_scroll_frame(int index, ZxValue result);
 int zx_ui_present_scroll_frame(void);
 void zx_ui_tree_refresh(void);
+int zx_ui_tree_building(void);
+/* Runs or forgets the scroll commands that waited for the tree. */
+void zx_ui_scroll_pending(int apply);
 int zx_ui_scene3d_frame(int index, ZxValue result);
 int zx_ui_bindings_frame(int index, ZxValue result);
 /* Moves or fades one element in the finished scene, without layout if possible. */

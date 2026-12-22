@@ -36,6 +36,7 @@ Short notes only. Older entries are in the git history.
 - Borders push contents inward in every window, as in browsers, so bordered buttons, fields and boxes of automatic size grow by their border; `transparent` borders are invisible.
 - Rows stretch their children to one height by default, and automatic margins share the free space of rows and columns, as in browsers and React Native.
 - Wrapped lines share the free height unless `align-content` says otherwise, `wrap-reverse` starts at the bottom, and `aspect-ratio` works on every box, as in browsers. Centered content rounds half pixels up.
+- `scrollTo(element, x, y)` in `ziran/scroll` moves contents to a place on both axes, also from an effect whose contents are new.
 - `contain: size` ignores a picture's own size; a picture of unknown size takes no room.
 - Buttons in native windows follow `text-transform`: Material labels are uppercase, as in the browser; in the look of a Linux desktop they keep their case.
 - Windows without an HTML document run timers in `ziran run`, and native programs may call `performance.now()`.

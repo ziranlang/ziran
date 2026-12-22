@@ -2335,6 +2335,7 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
       b->style[b->node[i].style_id] = retained[i].base;
     }
     ui_scroll_sync(&zx_ui.scrolling, b);
+    zx_ui_scroll_pending(1);
     select_prepare(&zx_ui.dropdown, b);
   } else {
     for (int i = index; i < built; i++) {
@@ -2356,6 +2357,10 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
   zx_frames_dispose(&next_frames);
   zx_ui.runtime->roots = guard.parent;
   return same ? ZX_FRAME_LAYOUT : ZX_FRAME_REBUILD;
+}
+
+int zx_ui_tree_building(void) {
+  return building_tree || building_bindings;
 }
 
 void zx_ui_tree_refresh(void) {
@@ -2470,6 +2475,7 @@ void zx_ui_tree_refresh(void) {
   zx_ui.runtime->roots = gesture_root.parent;
   styles_settled = styles_before == zx_ui.stylesheet_count;
   ui_scroll_sync(&zx_ui.scrolling, zx_ui.bundle);
+  zx_ui_scroll_pending(1);
   choice_end(&zx_ui.choices);
   range_end(&zx_ui.ranges);
   field_end(&zx_ui.fields);

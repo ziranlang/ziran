@@ -60,7 +60,10 @@ ZIRAN = '''#!/usr/bin/env python3
 import json, re, sys
 if sys.argv[1] == "update":
     names = re.findall('"(t/.+)" = "([0-9a-f]{40})"', open("ziran.toml").read())
-    json.dump({"packages": {n: {"commit": c} for n, c in names}}, open("ziran.lock", "w"))
+    links = set(re.findall('"(t/.+)" = "/', open("ziran.local.toml").read()))
+    if links != {"t/top", "t/mid", "t/base"}:
+        sys.exit("wrong links: %s" % sorted(links))
+    json.dump({"packages": {**{n: {"commit": c} for n, c in names}, "t/mid": {"local": True}}}, open("ziran.lock", "w"))
 elif open("app.ts").read() == "wrong":
     sys.exit("app.ts:1:1: wrong")
 '''
@@ -163,6 +166,15 @@ with tempfile.TemporaryDirectory(prefix="ziran-raise-") as directory:
     assert code == 1 and "ziran check failed: app.ts:1:1" in text, text
     assert not git(app, "status", "--porcelain")
     assert (app / "ziran.local.toml").read_text() == "# mine\n"
+
+    # A checkout that is only behind the SDK moves to its commit.
+    side = git(modules / "side", "rev-parse", "HEAD")
+    git(modules / "side", "reset", "-q", "--soft", "HEAD~1")
+    git(modules / "side", "reset", "-q")
+    (modules / "side/code.c").write_text("int one;\n")
+    code, text = align(sdk, "raise", "--app", str(app), "--ziran", str(ziran))
+    assert code == 1 and "ziran check failed: app.ts:1:1" in text, text
+    assert git(modules / "side", "rev-parse", "HEAD") == side
 
     # check reads the commit that a push sends.
     assert align(sdk, "check", "--commit", before)[0] == 0

@@ -90,6 +90,7 @@ def main():
         print(run('node', '--experimental-transform-types',
                   'tests/zx-image/web-contract.ts').strip())
         print(run(sys.executable, 'tests/zx-image/lua_coroutine_web.py').strip())
+        print(run(sys.executable, 'tests/zx-image/web_programs.py').strip())
         print(f'PASS ZX01: reference vector and add block, {len(malformed)} malformed images '
               'rejected by runtime and inspector, inspector byte spans, TS/C99 bodies, '
               'eager/resident ownership; standalone archive, inspector and core runner')

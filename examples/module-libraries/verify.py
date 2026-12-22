@@ -102,7 +102,7 @@ def main():
                         shutil.copyfile(examples.HERE / 'fixtures/qr.png', album / name)
                     (album / 'ignored.txt').write_text('not an image\n')
                     env['ZX_EXAMPLE_IMAGE_FOLDER'] = str(album)
-                command = ['xvfb-run', '-a', str(examples.ROOT / 'ziran'), 'run', str(runner_entry)]
+                command = [str(examples.ROOT / 'tools/private-display'), str(examples.ROOT / 'ziran'), 'run', str(runner_entry)]
                 started = time.monotonic()
                 peer = nullcontext()
                 if module == 'websocket/websocket':

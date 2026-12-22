@@ -37,7 +37,7 @@ def main():
                 "-O2", "-Wall", "-Wextra", "-Werror", "-Isrc",
                 *[f"-Wl,--wrap,{name}" for name in wraps], *sources,
                 "-o", binary, *flags, "-lm"], cwd=ROOT, check=True)
-            subprocess.run(["xvfb-run", "-a", "-s",
+            subprocess.run([ROOT / "tools/private-display", "-s",
                             "-screen 0 256x256x24 -nolisten tcp", binary],
                            cwd=ROOT, env=env, check=True, timeout=180)
 

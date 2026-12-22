@@ -61,7 +61,7 @@ def audio_peak(pcm, offset):
 
 def main():
     assert os.environ.get('HARMONY_DESKTOP_RECOVERY') == '0'
-    assert os.environ.get('DISPLAY'), 'Run under private xvfb-run'
+    assert os.environ.get('DISPLAY'), 'Run under tools/private-display'
     entries = (
         ('tests/wasm4/main.ts', 'wasm4-providers.zx'),
         ('tests/wasm4/main.c', 'wasm4-providers-c.zx'),

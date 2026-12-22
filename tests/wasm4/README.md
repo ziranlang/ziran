@@ -3,7 +3,7 @@
 Run the fresh C and TypeScript cartridge builds and private-display checks:
 
 ```sh
-env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS HARMONY_DESKTOP_RECOVERY=0 xvfb-run -a python3 tests/wasm4/verify.py
+env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS HARMONY_DESKTOP_RECOVERY=0 tools/private-display python3 tests/wasm4/verify.py
 ```
 
 Star Drift has a 32 KiB limit for both Python and TypeScript. The silent cartridge has a 20 KiB limit and both save-enabled entries have a 48 KiB limit. All five images must exclude the JSON codec, Lua, LÖVE, TypeScript wrappers and embedded resources.

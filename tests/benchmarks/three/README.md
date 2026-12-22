@@ -5,7 +5,7 @@ Xvfb and Chromium installed. `CHROMIUM` can point to a specific browser binary.
 
 ```sh
 env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS \
-  HARMONY_DESKTOP_RECOVERY=0 xvfb-run -a npm run bench:three -- --json /tmp/three-benchmarks.json
+  HARMONY_DESKTOP_RECOVERY=0 tools/private-display npm run bench:three -- --json /tmp/three-benchmarks.json
 ```
 
 Use `--parity-only` instead of `--json ...` to run every app once on both

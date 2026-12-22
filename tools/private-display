@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Run a command on a virtual X display of its own, which always ends with the command.
+
+    tools/private-display [-s "-screen 0 800x600x24"] COMMAND [ARGUMENT...]
+
+Use it instead of `xvfb-run -a`: that leaves the server running when it can't remove its folder
+or is stopped itself, so displays pile up.
+"""
+
+import ctypes
+import os
+import shlex
+import shutil
+import signal
+import struct
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+PR_SET_PDEATHSIG = 1
+FAMILY_LOCAL = 256
+ENDING = {signal.SIGTERM, signal.SIGINT, signal.SIGHUP}
+STARTING = {signal.SIGUSR1, signal.SIGCHLD}
+libc = ctypes.CDLL(None, use_errno=True)
+
+
+def start(command, server=False, **options):
+    """Start a program that ends with this one, however this one ends."""
+
+    def prepare():
+        libc.prctl(PR_SET_PDEATHSIG, signal.SIGTERM)
+        if server:  # asks the server to send this signal when it is ready
+            signal.signal(signal.SIGUSR1, signal.SIG_IGN)
+        signal.pthread_sigmask(signal.SIG_UNBLOCK, STARTING | ENDING)
+
+    return subprocess.Popen(command, preexec_fn=prepare, **options)
+
+
+def end(process):
+    """Ask until the program is gone."""
+    for _ in range(100):
+        process.terminate()
+        try:
+            return process.wait(0.1)
+        except subprocess.TimeoutExpired:
+            pass
+    process.kill()
+    return process.wait()
+
+
+def authority_entry(number):
+    """The entry `xauth add` writes: for local connections on this computer."""
+    fields = (os.uname().nodename.encode(), b'%d' % number, b'MIT-MAGIC-COOKIE-1', os.urandom(16))
+    return struct.pack('>H', FAMILY_LOCAL) + b''.join(
+        struct.pack('>H', len(field)) + field for field in fields
+    )
+
+
+def start_display(options, folder):
+    log = folder / 'log'
+    authority = folder / 'Xauthority'
+    for number in range(99, 1000):
+        if Path(f'/tmp/.X{number}-lock').exists():
+            continue
+        authority.write_bytes(authority_entry(number))
+        with log.open('wb') as output:
+            server = start(
+                ['Xvfb', f':{number}', *options, '-nolisten', 'tcp', '-auth', str(authority)],
+                server=True,
+                stdin=subprocess.DEVNULL,
+                stdout=output,
+                stderr=output,
+            )
+        ready = signal.sigtimedwait(STARTING, 60)
+        if ready and ready.si_signo == signal.SIGUSR1:
+            return server, number, authority
+        end(server)
+        text = log.read_text(errors='replace')
+        if 'already active' not in text and 'already running' not in text:
+            sys.exit(f'private-display: Xvfb did not start\n{text}')
+    sys.exit('private-display: no free display number')
+
+
+def end_display(server, number):
+    end(server)
+    lock = Path(f'/tmp/.X{number}-lock')  # still there if the server had to be killed
+    if lock.exists() and lock.read_text().strip() == str(server.pid):
+        lock.unlink()
+        Path(f'/tmp/.X11-unix/X{number}').unlink(missing_ok=True)
+
+
+def stop(number, _frame):
+    sys.exit(128 + number)
+
+
+def main():
+    command = sys.argv[1:]
+    options = '-screen 0 1280x1024x24'
+    if command[:1] == ['-s']:
+        options = command[1]
+        command = command[2:]
+    if not command:
+        sys.exit(__doc__)
+    signal.pthread_sigmask(signal.SIG_BLOCK, STARTING)
+    for number in ENDING:
+        signal.signal(number, stop)
+    # Tests recognise a private display by this folder name, the one xvfb-run uses.
+    folder = Path(tempfile.mkdtemp(prefix='xvfb-run.'))
+    server = program = None
+    try:
+        server, display, authority = start_display(shlex.split(options), folder)
+        environment = dict(os.environ, DISPLAY=f':{display}', XAUTHORITY=str(authority))
+        environment.pop('WAYLAND_DISPLAY', None)
+        program = start(command, env=environment)
+        status = program.wait()
+        return 128 - status if status < 0 else status
+    finally:
+        signal.pthread_sigmask(signal.SIG_BLOCK, ENDING)
+        if program:
+            end(program)
+        if server:
+            end_display(server, display)
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

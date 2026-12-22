@@ -27,7 +27,7 @@ def boxes(source, last):
                        stdout=subprocess.DEVNULL)
         log = Path(directory) / 'log'
         with log.open('w') as output:
-            window = subprocess.Popen(['xvfb-run', '-a', '-s', '-screen 0 640x900x24', 'stdbuf',
+            window = subprocess.Popen([ROOT / 'tools/private-display', '-s', '-screen 0 640x900x24', 'stdbuf',
                                        '-oL', program], env=env, stdout=output,
                                       stderr=subprocess.STDOUT, start_new_session=True)
         try:

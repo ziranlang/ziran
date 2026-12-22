@@ -105,7 +105,7 @@ test().catch(error=>{{console.error(error); throw error;}});
             assert run('build/zx-core', work / (name + '.zx'), env=env).strip() == expected
             assert run(work / (name + '-native'), env=env).strip() == expected
         assert run('node', work / 'driver.mjs', env=env).strip() == '43'
-        print(run('xvfb-run', '-a', 'node', 'tests/zx-image/js_math_browser.mjs', work, 'object', env=env).strip())
+        print(run(ROOT / 'tools/private-display', 'node', 'tests/zx-image/js_math_browser.mjs', work, 'object', env=env).strip())
     print('PASS Object adapter: core/native/Node/Chromium, external dependency identity, retired dispatch and no copied host methods')
 
 

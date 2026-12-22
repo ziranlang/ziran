@@ -1,7 +1,7 @@
 """A sticky heading stays, and is measured, at the top while the window scrolls.
 
 First: make build/ziran-ui
-Then: xvfb-run -a python3 tests/ui/sticky_window.py
+Then: tools/private-display python3 tests/ui/sticky_window.py
 """
 import os
 from pathlib import Path

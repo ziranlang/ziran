@@ -5,7 +5,7 @@ Xvfb and Chromium installed. `CHROMIUM` can point to a specific browser binary.
 
 ```sh
 env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS \
-  HARMONY_DESKTOP_RECOVERY=0 xvfb-run -a npm run bench:mui -- --json /tmp/mui-benchmarks.json
+  HARMONY_DESKTOP_RECOVERY=0 tools/private-display npm run bench:mui -- --json /tmp/mui-benchmarks.json
 ```
 
 Use `--build-only` to stop after both type-checks and every build, without

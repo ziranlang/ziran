@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 PRIVATE = ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS")
 
 
@@ -67,7 +68,7 @@ if __name__ == "__main__":
     if len(sys.argv) == 2:
         env = {k: v for k, v in os.environ.items() if k not in PRIVATE}
         env["HARMONY_DESKTOP_RECOVERY"] = "0"
-        subprocess.run(["xvfb-run", "-a", sys.executable, __file__,
+        subprocess.run([ROOT / "tools/private-display", sys.executable, __file__,
                         os.path.abspath(sys.argv[1]), "--private"], check=True, env=env)
     else:
         check(sys.argv[1])

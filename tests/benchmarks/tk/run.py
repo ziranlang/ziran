@@ -183,7 +183,7 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='ziran-tk-') as directory:
         code = ('import runpy,sys,json,pathlib; m=runpy.run_path(sys.argv[1]); '
                 'print(json.dumps(m["run"](pathlib.Path(sys.argv[2]), int(sys.argv[3]))))')
-        data = json.loads(subprocess.check_output(['xvfb-run', '-a', '-s', '-screen 0 1280x900x24 -noreset',
+        data = json.loads(subprocess.check_output([ROOT / 'tools/private-display', '-s', '-screen 0 1280x900x24 -noreset',
                           sys.executable, '-I', '-c', code, str(Path(__file__).resolve()), directory,
                           str(args.runs)], text=True))
     if args.output:

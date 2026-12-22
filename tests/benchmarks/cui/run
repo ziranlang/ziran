@@ -1,4 +1,4 @@
 #!/bin/sh
 set -eu
 exec env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS \
-    HARMONY_DESKTOP_RECOVERY=0 xvfb-run -a python3 "$(dirname "$0")/run.py" "$@"
+    HARMONY_DESKTOP_RECOVERY=0 "$(dirname "$0")/../../../tools/private-display" python3 "$(dirname "$0")/run.py" "$@"

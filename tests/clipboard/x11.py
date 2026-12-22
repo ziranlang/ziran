@@ -99,7 +99,7 @@ if __name__ == '__main__':
         env = dict(os.environ, HARMONY_DESKTOP_RECOVERY='0', XMODIFIERS='@im=none')
         for name in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):
             env.pop(name, None)
-        subprocess.run(['xvfb-run', '-a', sys.executable, __file__, '--private'],
+        subprocess.run([Path(__file__).resolve().parents[2] / 'tools/private-display', sys.executable, __file__, '--private'],
                        check=True, env=env)
     else:
         with tempfile.TemporaryDirectory() as root:

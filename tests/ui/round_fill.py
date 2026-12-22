@@ -37,7 +37,7 @@ with tempfile.TemporaryDirectory(prefix='ziran-round-fill-') as directory:
     subprocess.run([str(root / 'build/ziran-compile'), 'build', 'tests/ui/round_fill.tsx',
                     '-o', str(image)], cwd=root, env=env, check=True)
     captured = args.keep or Path(directory) / 'round.ppm'
-    subprocess.run(['xvfb-run', '-a', str(runner), str(image), str(captured)],
+    subprocess.run([root / 'tools/private-display', str(runner), str(image), str(captured)],
                    cwd=root, env=env, check=True, timeout=120)
     data = Path(captured).read_bytes()
 _, size, _, pixels = data.split(b'\n', 3)

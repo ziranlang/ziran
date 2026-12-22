@@ -2,6 +2,9 @@
 import os
 import signal
 import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def execute(command, log, cwd, env, timeout=90):
@@ -42,4 +45,4 @@ def private_dialogs(command):
     wait "$app"
     trap - EXIT
     '''
-    return ['xvfb-run', '-a', 'sh', '-c', driver, 'dialog-check', *command]
+    return [str(ROOT / 'tools/private-display'), 'sh', '-c', driver, 'dialog-check', *command]

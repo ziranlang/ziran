@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Let a window sleep until a stored document changes, and wake it once per change on Linux.
 - Android apps check a function before its first call instead of all functions at the start, and use less memory.
 - Android apps start their program while the window is prepared, and show the first picture sooner.
 - Android paints each button once, which speeds up every page and fixes half-transparent buttons.

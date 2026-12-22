@@ -18,6 +18,7 @@
 #include <strings.h>
 #include <poll.h>
 #include <pthread.h>
+#include <sys/epoll.h>
 #include <sys/eventfd.h>
 #include <time.h>
 #include <unistd.h>
@@ -1251,10 +1252,8 @@ static void modifiers(unsigned state) {
 
 static int service_listener = -1;
 
-enum { WAKE_SLOTS = 8 };
-
-static int wake_descriptors[WAKE_SLOTS];
-static int wake_count;
+/* Waits for new data on the descriptors that modules added. */
+static int wake_queue = -1;
 
 void platform_poll_with(int descriptor) {
   service_listener = descriptor;
@@ -1267,23 +1266,32 @@ int platform_key_pending(void) {
   return key;
 }
 
+/* Reports new data once, as on Android. A module that reads its descriptor late
+   or never therefore can't keep the loop spinning. */
 int platform_wake(int descriptor, int on) {
-  for (int i = 0; i < wake_count; i++) {
-    if (wake_descriptors[i] == descriptor) {
-      if (!on) {
-        wake_descriptors[i] = wake_descriptors[--wake_count];
-      }
-      return 0;
-    }
-  }
-  if (!on) {
-    return 0;
-  }
-  if (descriptor < 0 || wake_count == WAKE_SLOTS) {
+  if (descriptor < 0) {
     return -1;
   }
-  wake_descriptors[wake_count++] = descriptor;
-  return 0;
+  if (!on) {
+    if (wake_queue >= 0) {
+      epoll_ctl(wake_queue, EPOLL_CTL_DEL, descriptor, NULL);
+    }
+    return 0;
+  }
+  if (wake_queue < 0) {
+    wake_queue = epoll_create1(EPOLL_CLOEXEC);
+    if (wake_queue < 0) {
+      return -1;
+    }
+  }
+  struct epoll_event edge = {.events = EPOLLIN | EPOLLET};
+  return epoll_ctl(wake_queue, EPOLL_CTL_ADD, descriptor, &edge) && errno != EEXIST ? -1
+                                                                                    : 0;
+}
+
+static int wake_ready(void) {
+  struct epoll_event ready[16];
+  return epoll_wait(wake_queue, ready, 16, 0) > 0;
 }
 
 void platform_open_url(const char *url) {
@@ -1586,24 +1594,19 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
     if (timeout_ms && x11_gpu_images_prepare()) {
       return 0;
     }
-    struct pollfd watch[3 + WAKE_SLOTS] = {
-        {.fd = pump.events_fd, .events = POLLIN},
-        {.fd = service_listener, .events = POLLIN},
-        {.fd = x11_gpu_images_descriptor(), .events = POLLIN}};
-    for (int i = 0; i < wake_count; i++) {
-      watch[3 + i] = (struct pollfd){.fd = wake_descriptors[i], .events = POLLIN};
-    }
-    if (poll(watch, (nfds_t)(3 + wake_count), timeout_ms) <= 0) {
+    struct pollfd watch[] = {{.fd = pump.events_fd, .events = POLLIN},
+                             {.fd = service_listener, .events = POLLIN},
+                             {.fd = x11_gpu_images_descriptor(), .events = POLLIN},
+                             {.fd = wake_queue, .events = POLLIN}};
+    if (poll(watch, sizeof watch / sizeof *watch, timeout_ms) <= 0) {
       return 0;
     }
     if (watch[2].revents && x11_gpu_images_collect()) {
       x11_gpu_view_invalidate(app.gpu);
       return PlatformExpose;
     }
-    for (int i = 0; i < wake_count; i++) {
-      if (watch[3 + i].revents) {
-        return PlatformWake;
-      }
+    if (watch[3].revents && wake_ready()) {
+      return PlatformWake;
     }
     if (watch[1].revents) {
       return 0;

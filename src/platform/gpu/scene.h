@@ -1,6 +1,7 @@
 #ifndef ZIRAN_GPU_SCENE_H
 #define ZIRAN_GPU_SCENE_H
 #include "../../app.h"
+#include "../../ui/radial_gauge.h"
 #include <stdint.h>
 typedef struct GpuScene GpuScene;
 typedef struct GpuBuilder GpuBuilder;
@@ -34,6 +35,8 @@ size_t gpu_scene_batch_count(const GpuScene *);
 /* A single-colour rounded box whose smoothed edge is drawn in full. */
 int gpu_builder_round_fill(GpuBuilder *, float, float, float, float, float,
                            unsigned long);
+/* The gauge's circle, ring and marks as shapes; its counter is text. */
+int gpu_builder_gauge(GpuBuilder *, const RadialGauge *, float, float, float, float);
 int gpu_builder_rect(GpuBuilder *, float, float, float, float, float, float,
                      unsigned long, unsigned long);
 int gpu_builder_texture(GpuBuilder *, const GpuPixels *, float, float, float, float,

@@ -1062,11 +1062,17 @@ int scene3d_hit(const Bundle *b, int index, int x, int y) {
 
 static uint64_t mix(uint64_t hash, const void *data, size_t length) {
   const unsigned char *bytes = data;
-  for (size_t i = 0; i < length; i++) {
-    hash ^= bytes[i];
-    hash *= 1099511628211ull;
+  uint64_t word;
+  hash ^= length;
+  for (; length >= sizeof word; bytes += sizeof word, length -= sizeof word) {
+    memcpy(&word, bytes, sizeof word);
+    hash = (hash ^ word) * 0xff51afd7ed558ccdull;
+    hash ^= hash >> 32;
   }
-  return hash;
+  word = 0;
+  memcpy(&word, bytes, length);
+  hash = (hash ^ word) * 0xc4ceb9fe1a85ec53ull;
+  return hash ^ hash >> 29;
 }
 
 static uint64_t hash_image(uint64_t hash, const AppImage *image) {

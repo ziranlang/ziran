@@ -1140,10 +1140,11 @@ public class ZxActivity extends ResultActivity {
             .isEnabled();
     }
 
-    private void notifySceneChanged() {
+    // FIELDS come from the frame itself. Asking for them here would hold up touches
+    // while the program works on the next frame.
+    private void notifySceneChanged(String[] fields) {
         if (Build.VERSION.SDK_INT >= 26 && started)
-            view.autofill.update(CheckedRuntime.call(this::runtimeAutofill),
-                getResources().getDisplayMetrics().density);
+            view.autofill.update(fields, getResources().getDisplayMetrics().density);
         // A reactive render can replace or renumber any virtual child.
         if (accessibilityEnabled()) {
             AccessibilityEvent event = AccessibilityEvent.obtain(
@@ -1631,11 +1632,11 @@ public class ZxActivity extends ResultActivity {
 
     public void drawGauge(Canvas canvas, int x, int y, int w, int h, float radius,
         float progress, int ticks, int face, int ink, int value, float textSize,
-        int textColor) {
+        int textColor, boolean counterOnly) {
         if (gauge == null)
             gauge = new RadialGauge();
         gauge.draw(canvas, x, y, w, h, radius, progress, ticks, face, ink, value,
-            textSize, textColor);
+            textSize, textColor, counterOnly);
     }
 
     public Bitmap gpuImage(int id, boolean paged, int[] info) {
@@ -2585,6 +2586,9 @@ public class ZxActivity extends ResultActivity {
                 if (background != -1 || layout) {
                     int capturedBackground = background;
                     String[] input = layout ? runtimeInput() : null;
+                    String[] fields = layout && Build.VERSION.SDK_INT >= 26
+                        ? runtimeAutofill()
+                        : null;
                     int revision = textRevision;
                     runOnUiThread(() -> {
                         if (!started)
@@ -2593,7 +2597,10 @@ public class ZxActivity extends ResultActivity {
                             updateSystemBars(capturedBackground);
                         if (layout) {
                             applyEditor(input, revision);
-                            notifySceneChanged();
+                            // Fields from before the latest edit are out of date.
+                            // The edit brings its own frame.
+                            notifySceneChanged(
+                                revision == editorRevision ? fields : null);
                         }
                     });
                 }

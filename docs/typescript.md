@@ -21,6 +21,11 @@ Put `--` first when the first argument starts with a dash.
 Serve web output over HTTP. Its runtime needs a browser, not Node or npm.
 Building a library as a native executable initializes it and exits; exports
 are available for reuse through the ZX image and the C embedding API.
+Because the entry file's exports can be called from outside with anything, an
+untyped JavaScript parameter of an exported function or component there takes
+the rules for every kind of value. One that only the program itself calls,
+also an export of a file it imports, holds what its calls give it, unless the
+program has C or Lua modules, which could call it too.
 
 ## Temporal dates and times
 

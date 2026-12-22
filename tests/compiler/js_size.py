@@ -25,16 +25,26 @@ def libraries(image):
 def main():
     with tempfile.TemporaryDirectory(prefix='js-size-') as temp:
         js, ts = Path(temp) / 'js.zx', Path(temp) / 'ts.zx'
-        for name in ('sum', 'greetings'):
+        for name, script, typed in (('sum', 'main.js', 'main.ts'),
+                                    ('greetings', 'main.js', 'main.ts'),
+                                    ('counter', 'main.jsx', 'main.tsx')):
             example = ROOT / 'examples' / name
-            run('build/ziran-compile', 'build', example / 'main.js', '-o', js)
-            run('build/ziran-compile', 'build', example / 'main.ts', '-o', ts)
+            run('build/ziran-compile', 'build', example / script, '-o', js)
+            run('build/ziran-compile', 'build', example / typed, '-o', ts)
             size, reference = js.stat().st_size, ts.stat().st_size
             print(name, size, reference, flush=True)
-            assert run('build/ziran-run', js) == run('build/ziran-run', ts), name
+            if name != 'counter':  # A view prints nothing.
+                assert run('build/ziran-run', js) == run('build/ziran-run', ts), name
             linked = libraries(js) - libraries(ts)
             assert not linked, f'{name}.js links {sorted(linked)}'
             assert size <= reference + 256, f'{name}.js is {size} bytes, TypeScript {reference}'
+        # The entry's exports can be called from outside with anything, so a
+        # component it exports takes any properties: only the result counts.
+        exported = Path(temp) / 'main.jsx'
+        exported.write_text('export function Label(props) {\n  return props.start + 1;\n}\n'
+                            'console.log(<Label start="5" />);\n')
+        run('build/ziran-compile', 'build', exported, '-o', js)
+        assert run('build/ziran-run', js) == b'51\n'
     print('PASS untyped JavaScript as small as TypeScript')
 
 

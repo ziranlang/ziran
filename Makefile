@@ -236,9 +236,15 @@ ZX_VIEW_FLAGS = $(CPPFLAGS) $(shell pkg-config --cflags $(ZX_VIEW_PACKAGES)) -st
 ZX_VIEW_LIBS = -lm -ldl -lpthread $(LDLIBS) $(shell pkg-config --libs $(ZX_VIEW_PACKAGES))
 ZX_VIEW_HEADERS := src/zx/ui.h $(ZX_HEADERS) Makefile $(HDRS) src/data.h src/ui/css/css.h
 
+# A program's first build or run makes these files, often from several builds at
+# once, and make takes any file that exists for finished. Write to $(PARTIAL),
+# which keeps the suffix compilers go by, and end the recipe with $(PUBLISH).
+PARTIAL = $(@D)/.$$$$-$(@F)
+PUBLISH = { test -s "$(PARTIAL)" || { echo "$@: the build wrote no data" >&2; exit 1; }; } && mv -f "$(PARTIAL)" "$@"
+
 $(BUILD_DIR)/ziran-ui: $(ZX_RUN_SRCS) $(ZX_RUN_HEADERS) $(ZX_VIEW_HEADERS) $(ZX_UI_HOST)
 	@mkdir -p $(BUILD_DIR)
-	$(CC) $(ZX_VIEW_FLAGS) $(ZX_RUN_FLAGS) -Wl,--export-dynamic -o $@ $(ZX_RUN_SRCS) $(ZX_UI_HOST) $(ZX_VIEW_LIBS)
+	$(CC) $(ZX_VIEW_FLAGS) $(ZX_RUN_FLAGS) -Wl,--export-dynamic -o "$(PARTIAL)" $(ZX_RUN_SRCS) $(ZX_UI_HOST) $(ZX_VIEW_LIBS) && $(PUBLISH)
 
 $(BUILD_DIR)/zx-view.so: src/zx/provider_abi.c $(ZX_VIEW_HEADERS) $(ZX_UI_HOST)
 	@mkdir -p $(BUILD_DIR)
@@ -246,7 +252,7 @@ $(BUILD_DIR)/zx-view.so: src/zx/provider_abi.c $(ZX_VIEW_HEADERS) $(ZX_UI_HOST)
 
 $(BUILD_DIR)/zx-data.so: src/zx/provider_abi.c src/platform/posix/zx_data.c src/platform/posix/data.c src/data.h $(ZX_HEADERS) Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -fPIC -shared -o $@ $(filter %.c,$^) -lsqlite3 -lm
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -fPIC -shared -o "$(PARTIAL)" $(filter %.c,$^) -lsqlite3 -lm && $(PUBLISH)
 
 ZX_PACK_MODULES := modules/math modules/json modules/host
 ZX_PACK_INPUTS := tools/runner/sources.py tools/runner/register.c $(foreach module,$(ZX_PACK_MODULES),$(wildcard $(module)/*.c $(module)/*.h $(module)/native.json)) src/compiler/core/arena.c src/compiler/core/strings.c src/compiler/core/source.h src/compiler/core/frontend.h src/compiler/codegen/emit.h src/compiler/codegen/zx01.c src/compiler/codegen/inline_number.h src/compiler/codegen/word_range.h $(ZX_HEADERS)
@@ -390,9 +396,9 @@ endif
 
 # Compile the shared graph reader only for clients of the JavaScript VM.
 EMCC ?= $(if $(shell command -v emcc),emcc,$(HOME)/emsdk/upstream/emscripten/emcc)
-$(BUILD_DIR)/zx-reader.wasm: tools/web/reader.c src/zx/load.c src/zx/value.c src/zx/native.c src/pcre2.c $(ZX_HEADERS)
+$(BUILD_DIR)/zx-reader.wasm: tools/web/reader.c src/zx/load.c src/zx/value.c src/zx/native.c src/pcre2.c $(ZX_HEADERS) Makefile
 	@mkdir -p $(@D)
 	EMCC_CORES=1 $(EMCC) -Oz -Isrc -ffunction-sections -fdata-sections --no-entry \
 		-sSTANDALONE_WASM -sALLOW_MEMORY_GROWTH -sFILESYSTEM=0 \
 		-sEXPORTED_FUNCTIONS=_malloc,_read_graph,_zx_numeric_shape,_zx_numeric_start,_zx_numeric_apply \
-		$(filter %.c,$^) -o $@
+		$(filter %.c,$^) -o "$(PARTIAL)" && $(PUBLISH)

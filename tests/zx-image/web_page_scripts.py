@@ -9,6 +9,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -63,12 +64,43 @@ def build(directory, name):
     assert result.returncode == 0, f"{name}: {result.stdout}"
 
 
+def first_builds(directory):
+    """Build two pages at once in a build folder that has no image reader yet.
+
+    The second build starts when the first one's reader appears, so it stops on
+    a reader that is not complete. Without Emscripten the build names it."""
+    build_folder = directory / "first-build"
+    build_folder.mkdir()
+    page = directory / "module/index.html"
+    command = [os.environ.get("ZIRAN_COMPILER", ROOT / "build/ziran-compile"), "build", page,
+               "--target", "web", "-o"]
+    environment = {**os.environ, "ZIRAN_ROOT": str(ROOT), "BUILD_DIR": str(build_folder)}
+    missing = subprocess.run([*command, directory / "without/index"], text=True, timeout=120,
+                             env={**environment, "EMCC": "/missing/emcc"},
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    assert missing.returncode and "Emscripten" in missing.stdout, missing.stdout
+    reader = build_folder / "zx-reader.wasm"
+    assert not reader.exists(), "a failed build left an image reader"
+    with ThreadPoolExecutor(2) as pool:
+        def run(name):
+            return subprocess.run([*command, directory / name / "index"], env=environment,
+                                  text=True, timeout=300, stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT)
+        first = pool.submit(run, "first")
+        while not reader.exists() and not first.done():
+            time.sleep(0.002)
+        second = pool.submit(run, "second")
+        for result in (first.result(), second.result()):
+            assert result.returncode == 0, result.stdout
+
+
 def main():
     chromium = os.environ.get("CHROMIUM") or shutil.which("chromium")
     with tempfile.TemporaryDirectory() as scratch:
         directory = Path(scratch)
         with ThreadPoolExecutor(3) as pool:
             list(pool.map(lambda name: build(directory, name), PAGES))
+        first_builds(directory)
         for name, (_, lines, calculates) in PAGES.items():
             web = directory / name / "web"
             expected = ["--text=#out=after", "--text=title=page!"] if name == "quiet" else lines

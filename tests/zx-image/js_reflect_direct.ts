@@ -122,4 +122,13 @@ if (Reflect.get(frozen, "a") !== ("changed a" as any)) {
   print("replaced");
 }
 methods.get = original;
+const replacing = () => {
+  methods.get = () => "late";
+  return "a";
+};
+if (Reflect.get(frozen, replacing()) !== original.call(Reflect, frozen, "a")) {
+  failed++;
+  print("argument order");
+}
+methods.get = original;
 print(failed ? "FAILED " + failed : "Reflect calls: " + count + " results equal PASS");

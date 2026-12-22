@@ -69,6 +69,11 @@ REVIEWED = {
                  {"zx_boolean", "zx_truth", "big_data", "big_copy", "big_value", "big_binary", "zx_bigint_i64",
                   "operand_error", "zx_number", "signed32", "uint32"}),
 }
+# Fields whose name a rule matches although they only hold storage.
+STORAGE = {
+    "array_prototype": "The parent link of a list. PARENT_SET stores it for every language, and code that "
+                       "takes the short way through a list's items checks that it is empty.",
+}
 # Engine functions that are the library of one language. Each counts once, for as
 # long as a runner source other than the list of numbers still names it.
 FUNCTION_IDS = "src/zx/builtin_ids.h"
@@ -250,7 +255,7 @@ def inspect_sources(root, inputs):
                 # language_functions counts these numbers.
                 if rule == "object-policy" and str(path) == FUNCTION_IDS:
                     continue
-                if any(match[0] not in intact for match in pattern.finditer(line)):
+                if any(match[0] not in intact and match[0] not in STORAGE for match in pattern.finditer(line)):
                     key = finding(rule, path, line)
                     hits[key] += 1
                     locations[key] = (number, line.strip()[:180])

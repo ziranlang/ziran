@@ -61,7 +61,7 @@ def main():
         run('spec/zx-spec/build/zx01-check', image)
         if suffix == 'ts':
             result = run('build/ziran-run', '--call', 'probe', '[]', image)
-            assert result.strip().endswith('45'), result
+            assert json.loads(result.splitlines()[-1]) == 45, result
         elif suffix == 'c':
             run('build/zx-core', image)
         else:

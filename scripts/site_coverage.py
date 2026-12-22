@@ -562,7 +562,7 @@ def capture(name):
         paths.update(["tests/coverage/native.ts", "tests/coverage/freeze.ts",
                       "tests/coverage/portable.ts", "tools/native-env"])
         directories += ["tests/coverage/pylibs", "src/compiler", "src/zx",
-                        "src/ui/html", "src/platform/posix", "modules/host"]
+                        "src/ui/html", "src/platform/posix", "modules/host", "modules/lua"]
         if name == "requests":
             directories += ["tools/runner", "modules/http"]
     elif name == "libgdx":

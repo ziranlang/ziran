@@ -16,6 +16,8 @@ export class PreviewInputs extends Set<string> {
   prepared?: PreparedNative;
   native?: Pick<PreparedNative, "identity" | "sources">;
   readonly generated = new Map<string, bigint>();
+  /** The compiler's own files, which are inputs but not sources. */
+  readonly tools = new Set<string>();
 }
 
 export interface NativeBuild {
@@ -200,16 +202,19 @@ export function buildNatives(
       if (!executable) {
         throw Error(`Cannot locate compiler: ${compiler}`);
       }
-      inputs.add(executable);
+      inputs.tools.add(executable);
       const directory = path.dirname(fs.realpathSync(executable));
       for (const name of ["emcc.py", "emscripten-version.txt", ".emscripten"]) {
         const file = path.join(directory, name);
         if (fs.existsSync(file)) {
-          inputs.add(file);
+          inputs.tools.add(file);
         }
       }
       if (process.env.EM_CONFIG) {
-        inputs.add(path.resolve(process.env.EM_CONFIG));
+        inputs.tools.add(path.resolve(process.env.EM_CONFIG));
+      }
+      for (const file of inputs.tools) {
+        inputs.add(file);
       }
     }
     const libraries = [...new Set(natives.ports)];
@@ -341,7 +346,7 @@ export function buildNatives(
       "-std=gnu11",
       // Ask the actual SDK compile which headers it used. Keep depfiles out
       // of the checkout and collect each translation unit on stdout.
-      ...(mode === "prepare" ? ["-MMD", "-MF", "-", "-MT", "zx"] : []),
+      ...["-MMD", "-MF", "-", "-MT", "zx"],
       // Asyncify can expand unoptimized functions past WebKit’s 50,000-local limit.
       mode === "1" ? (asyncify ? "-O1" : "-O0") : "-O2",
       ...(preview ? ["-sASSERTIONS=0", "-DZIRAN_WEB_PREVIEW"] : []),
@@ -483,7 +488,7 @@ export function buildNatives(
       return;
     }
     const dependencies = execFileSync(compiler, arguments_, {
-      stdio: ["ignore", mode === "prepare" ? "pipe" : "inherit", "inherit"],
+      stdio: ["ignore", "pipe", "inherit"],
       encoding: "utf8",
       maxBuffer: 16 * 1024 * 1024
     });

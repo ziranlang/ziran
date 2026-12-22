@@ -1,0 +1,21 @@
+true false true
+true false
+false
+true true
+false false
+[object Undefined] [object Null] [object Array] [object Function]
+[object Number] [object String] [object Boolean] [object Error]
+[object Date] [object RegExp] [object Object]
+[object Map] [object Custom]
+[object Object] [object Object] [object Object]
+[object Object] [object Object]
+object true true
+custom
+hasOwnProperty 1 hasOwnProperty false true true
+isPrototypeOf 1 isPrototypeOf false true true
+propertyIsEnumerable 1 propertyIsEnumerable false true true
+toLocaleString 0 toLocaleString false true true
+toString 0 toString false true true
+valueOf 0 valueOf false true true
+TypeError
+false true 0

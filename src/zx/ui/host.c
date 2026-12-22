@@ -9,6 +9,10 @@
 #include <string.h>
 #ifdef __ANDROID__
 #include <android/log.h>
+#elif defined(__linux__)
+#define ZX_UI_STOPS_THREADS
+#include <pthread.h>
+#include <time.h>
 #endif
 
 ZxUiState zx_ui = {.editor_preferred_x = -1};
@@ -33,7 +37,7 @@ void bundle_fatal(const char *fmt, ...) {
 #endif
   va_end(ap);
   fputc('\n', stderr);
-  exit(1);
+  zx_exit(1);
 }
 
 Bundle *bundle_active(void) {
@@ -291,6 +295,40 @@ static int ui_wake(ZxRuntime *r, int descriptor, int on) {
   return platform_wake(descriptor, on);
 }
 
+#ifdef ZX_UI_STOPS_THREADS
+enum { STOP_SECONDS = 2 };
+
+static pthread_t window_thread;
+
+/* A graphics driver that never returns must not keep the process alive. */
+static void *exit_anyway(void *status) {
+  nanosleep(&(struct timespec){.tv_sec = STOP_SECONDS}, NULL);
+  _Exit(*(int *)status);
+}
+
+/* A program may exit while the drawing thread still opens the display. Unloading
+   the graphics libraries under it crashes, so the window closes first. */
+static void stop_threads(int status) {
+  static int code;
+  pthread_t limit;
+  if (!pthread_equal(pthread_self(), window_thread)) {
+    return;
+  }
+  code = status;
+  /* Save now: the limit skips exit handlers, and a driver's own run first. */
+  ZxRuntime *r = zx_ui.runtime;
+  if (r && r->flush_services) {
+    r->flush_services(r);
+  }
+  fflush(NULL);
+  if (!pthread_create(&limit, NULL, exit_anyway, &code)) {
+    platform_close();
+    pthread_cancel(limit);
+    pthread_join(limit, NULL);
+  }
+}
+#endif
+
 void zx_ui_open(ZxRuntime *r) {
   css_reset();
   site_open(r);
@@ -321,6 +359,10 @@ void zx_ui_open(ZxRuntime *r) {
   if (!platform_open(&zx_ui.bundle->scene)) {
     zx_error("cannot open UI platform");
   }
+#ifdef ZX_UI_STOPS_THREADS
+  window_thread = pthread_self();
+  zx_before_exit = stop_threads;
+#endif
   double now = zx_frame_clock();
   zx_ui_motion_refresh(now);
   zx_ui_update_frame(now, 0);
@@ -458,6 +500,9 @@ int zx_ui_frame(double time) {
 }
 
 void zx_ui_close(void) {
+#ifdef ZX_UI_STOPS_THREADS
+  zx_before_exit = NULL;
+#endif
   zx_ui_pinch_reconcile(zx_ui_pinch_handler(), 1);
   text_layout_clear_cache();
   platform_close();

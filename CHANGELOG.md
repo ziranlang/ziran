@@ -4,6 +4,8 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Class fields without a type, such as `items = new Set([1, 2])`, get the type TypeScript gives them; an empty `new Map()` holds anything.
+- A page opens faster the first time: rules that cannot apply to an element are left out early.
 - A method that uses `this` works when it is called through an interface, an object type or a ref.
 - Building an Android app again after a small change takes a quarter of the time: unchanged Java and generated code are found at once, and the linker optimizes only what changed.
 ### Language rules leave the runner

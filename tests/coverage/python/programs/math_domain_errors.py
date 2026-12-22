@@ -1,3 +1,4 @@
+# Covers: stdlib.math stdlib.math.log stdlib.math.sqrt stdlib.math.exp stdlib.math.pow stdlib.math.sin stdlib.math.cos
 import math
 from math import log
 

@@ -1,3 +1,4 @@
+# Covers: builtin.map builtin.zip builtin.enumerate builtin.pow builtin.round builtin.sum
 def show(call):
     try:
         print(repr(call()))

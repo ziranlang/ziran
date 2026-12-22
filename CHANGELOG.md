@@ -4,6 +4,8 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Android paints each button once, which speeds up every page and fixes half-transparent buttons.
+- Android draws round breathing clocks on the graphics chip and answers touches without waiting for autofill.
 - Keep the style cache when a stylesheet uses :has(), so pages with it are restyled much less.
 - Smooth GPU-drawn rounded edges over one pixel.
 - Draw flat gauges and evenly rounded boxes on the GPU instead of making a bitmap for each size.

@@ -7,7 +7,7 @@ Short notes only. Older entries are in the git history.
 - Terminal and other native programs that draw their pictures in a C component start again; the build had left the picture part out.
 - `Intl` and the locale methods of numbers and strings are C modules with every option, linked only when used.
 - A box that borders on a changing part of the window no longer loses a row of pixels there.
-- Number methods keep only their neutral core in the runner; the language module converts any other operand.
+- Number and string methods keep only their neutral core in the runner; a language module converts any other operand. Most string methods are two to five times faster. Rebuild older images.
 - Linux windows keep drawn icons and buttons on the GPU, so changing pages takes about a third less work.
 - `bounds(id)` also gives an element's offset in its parent, its border widths and its scroll position and size.
 - `Function.prototype.call`, `apply`, `bind` and `toString` come from the JavaScript language module; the runner keeps only the neutral `BIND` builtin.

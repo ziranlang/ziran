@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- A solid page background costs the GPU nothing; it is what the picture is cleared to.
 - Android: when the GPU is slower than the display, a tap shows in the next picture instead of behind older ones.
 - `<b>` and `<strong>` are bold in apps, as in browsers.
 - Programs without a window that use React Native link as native programs again.

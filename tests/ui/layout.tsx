@@ -1,4 +1,4 @@
-import { signal, type KeyEvent } from "ziran";
+import { native, signal, type ImageHandle, type KeyEvent } from "ziran";
 
 const name = signal("Ada");
 const escapes = signal(0);
@@ -8,6 +8,8 @@ const submits = signal(0);
 const touched = signal("");
 
 const opened = signal(false);
+const picture: (step: number) => ImageHandle = native("layout.picture");
+let step = 0;
 
 function touch(event: any): boolean {
   touched.value = "at " + event.offsetX + " " + event.offsetY;
@@ -34,6 +36,18 @@ export default (
       >
         Positioned
       </span>
+      <div style="width:100px;height:40px">
+        <img
+          id="animated"
+          style="width:50%;height:50%"
+          src={picture(0)}
+          onFrame={() => ({
+            offsetX: 0,
+            offsetY: 0,
+            source: picture(step++)
+          })}
+        />
+      </div>
       <div id="frame" style="position:relative;width:200px;height:100px">
         <div id="cover" style="position:absolute;inset:0" />
       </div>

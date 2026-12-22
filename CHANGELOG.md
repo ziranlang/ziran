@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- An animated picture with a percentage height no longer lays out the whole page for each new picture.
 - A control placed directly in a window takes its own row, like any other block.
 - C modules such as gdx, terminal, text and zip give importers their exact TypeScript types; their classes need `new`.
 - Android: pages with large pictures and carousels draw faster; hidden neighbors and square clips cost no shader work.

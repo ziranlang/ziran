@@ -60,7 +60,7 @@ export const hooks: Probe[] = [
     imports: ["useRef", "useState"],
     source: `function App(){const handle=useRef<{ read: () => number }>(null);const [n,set]=useState(1);
       useImperativeHandle(handle,()=>({read:()=>n*4}),[n]);
-      return <button id="probe" onClick={()=>set(handle.current.read())}>{n}</button>;}`,
+      return <button id="probe" onClick={()=>set(handle.current!.read())}>{n}</button>;}`,
     steps: ["#probe", "#probe"],
     expected: ["1", "4", "16"]
   },

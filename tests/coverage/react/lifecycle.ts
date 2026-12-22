@@ -172,7 +172,7 @@ export const lifecycle: Probe[] = [
         const [text, set] = useState("AB");
         const input = useRef<{value: string}>(null);
         return <div id="probe">
-          <input id="edit" ref={input} value={text} onInput={() => set(input.current.value)} />
+          <input id="edit" ref={input} value={text} onInput={() => set(input.current!.value)} />
           <button disabled>Blocked</button><button id="save">{text}</button>
         </div>;
       }`

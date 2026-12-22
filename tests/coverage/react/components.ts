@@ -140,7 +140,7 @@ export const components: Probe[] = [
     feature: "forwardRef",
     imports: ["useRef"],
     source: `const Field=forwardRef((_props: any, ref: any)=><input ref={ref} id="field" />);
-      function App(){const input=useRef<{ focus: () => void }>(null); return <div id="probe"><Field ref={input}/><button onClick={()=>input.current.focus()}>Focus</button></div>;}`,
+      function App(){const input=useRef<{ focus: () => void }>(null); return <div id="probe"><Field ref={input}/><button onClick={()=>input.current!.focus()}>Focus</button></div>;}`,
     read: (node) => String(node.querySelector("input") === document.activeElement),
     steps: ["#probe button"],
     expected: ["false", "true"]

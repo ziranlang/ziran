@@ -70,6 +70,7 @@ int x11_gpu_images_prepare(void) {
 }
 
 void x11_gpu_capture_close(void) {
+  x11_gpu_controls_forget();
   x11_gpu_text_close();
   if (host.close) {
     host.close();
@@ -85,19 +86,18 @@ int x11_gpu_capture_text(void *user, GpuBuilder *builder, const AppText *text) {
   return font && x11_gpu_text(builder, font, text);
 }
 
-static int surface_texture(GpuBuilder *builder, cairo_surface_t *surface, float x,
-                           float y, float radius) {
+static unsigned char *surface_pixels(cairo_surface_t *surface, GpuPixels *pixels) {
   cairo_surface_flush(surface);
   int width = cairo_image_surface_get_width(surface);
   int height = cairo_image_surface_get_height(surface);
   if (cairo_surface_status(surface) || width <= 0 || height <= 0) {
-    return 0;
+    return NULL;
   }
   size_t stride = (size_t)cairo_image_surface_get_stride(surface);
   const unsigned char *data = cairo_image_surface_get_data(surface);
   unsigned char *rgba = malloc((size_t)width * height * 4);
   if (!rgba) {
-    return 0;
+    return NULL;
   }
   for (int row = 0; row < height; ++row) {
     const uint32_t *source = (const uint32_t *)(data + row * stride);
@@ -110,11 +110,59 @@ static int surface_texture(GpuBuilder *builder, cairo_surface_t *surface, float 
       out[column * 4 + 3] = (unsigned char)(pixel >> 24);
     }
   }
-  GpuPixels pixels = {rgba, width, height, (size_t)width * 4, 0};
-  int result =
-      gpu_builder_texture(builder, &pixels, x, y, width, height, radius, 0xffffffff);
+  *pixels = (GpuPixels){rgba, width, height, (size_t)width * 4, 0};
+  return rgba;
+}
+
+static int surface_texture(GpuBuilder *builder, cairo_surface_t *surface, float x,
+                           float y, float radius) {
+  GpuPixels pixels;
+  unsigned char *rgba = surface_pixels(surface, &pixels);
+  int result = rgba && gpu_builder_texture(builder, &pixels, x, y, pixels.width,
+                                           pixels.height, radius, 0xffffffff);
   free(rgba);
   return result;
+}
+
+/* A desktop control looks the same until the theme changes. */
+typedef struct {
+  GpuPixels pixels;
+  unsigned char *rgba;
+  AppAppearance appearance;
+  unsigned long foreground;
+  int has_foreground;
+  unsigned used;
+} NativeBox;
+
+static struct {
+  NativeBox box[48];
+  unsigned clock;
+} natives;
+
+void x11_gpu_controls_forget(void) {
+  for (size_t i = 0; i < sizeof natives.box / sizeof *natives.box; i++) {
+    free(natives.box[i].rgba);
+  }
+  memset(&natives, 0, sizeof natives);
+}
+
+static NativeBox *find_native(int w, int h, AppAppearance appearance, int foreground) {
+  NativeBox *oldest = natives.box;
+  for (size_t i = 0; i < sizeof natives.box / sizeof *natives.box; i++) {
+    NativeBox *box = &natives.box[i];
+    if (box->rgba && box->pixels.width == w && box->pixels.height == h &&
+        box->appearance.kind == appearance.kind &&
+        box->appearance.state == appearance.state &&
+        box->has_foreground >= foreground) {
+      return box;
+    }
+    if (box->used < oldest->used) {
+      oldest = box;
+    }
+  }
+  free(oldest->rgba);
+  *oldest = (NativeBox){.appearance = appearance, .has_foreground = foreground};
+  return oldest;
 }
 
 static int native_box(GpuBuilder *builder, int x, int y, int w, int h,
@@ -122,15 +170,30 @@ static int native_box(GpuBuilder *builder, int x, int y, int w, int h,
   if (w <= 0 || h <= 0) {
     return 1;
   }
-  cairo_surface_t *surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, w, h);
-  cairo_t *cr = cairo_create(surface);
-  int result =
-      host.appearance &&
-      host.appearance(host.appearance_state, cr, w, h, appearance, foreground) &&
-      !cairo_status(cr) && surface_texture(builder, surface, x, y, 0);
-  cairo_destroy(cr);
-  cairo_surface_destroy(surface);
-  return result;
+  NativeBox *box = find_native(w, h, appearance, foreground != NULL);
+  if (!box->rgba) {
+    cairo_surface_t *surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, w, h);
+    cairo_t *cr = cairo_create(surface);
+    if (foreground) {
+      box->foreground = *foreground;
+    }
+    if (host.appearance &&
+        host.appearance(host.appearance_state, cr, w, h, appearance,
+                        foreground ? &box->foreground : NULL) &&
+        !cairo_status(cr)) {
+      box->rgba = surface_pixels(surface, &box->pixels);
+    }
+    cairo_destroy(cr);
+    cairo_surface_destroy(surface);
+  }
+  if (!box->rgba) {
+    return 0;
+  }
+  box->used = ++natives.clock;
+  if (foreground) {
+    *foreground = box->foreground;
+  }
+  return gpu_builder_texture(builder, &box->pixels, x, y, w, h, 0, 0xffffffff);
 }
 
 static int capture_box(void *user, GpuBuilder *builder, const AppRect *box) {

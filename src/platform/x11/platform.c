@@ -1197,6 +1197,7 @@ int platform_apply(const App *a) {
 }
 
 void x11_appearance_changed(void) {
+  x11_gpu_controls_forget();
   x11_gpu_view_invalidate(app.gpu);
 }
 

@@ -59,28 +59,34 @@ static int installed(const WCHAR *family) {
 }
 
 /* The family Windows writes its messages and menus in: Segoe UI, or the one a language
- * like Japanese needs. GDI picks the font as it does for the controls. */
+ * like Japanese needs. DirectWrite finds it, because GDI names some styles, such as
+ * Segoe UI Semibold, as families of their own. */
 static int controls_family(WCHAR out[FAMILY_MAX]) {
   NONCLIENTMETRICSW metrics = {.cbSize = sizeof metrics};
-  if (!SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, sizeof metrics, &metrics, 0)) {
-    return 0;
+  IDWriteGdiInterop *gdi = NULL;
+  IDWriteFont *font = NULL;
+  IDWriteFontFamily *family = NULL;
+  IDWriteLocalizedStrings *names = NULL;
+  int ok =
+      SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, sizeof metrics, &metrics, 0) &&
+      SUCCEEDED(IDWriteFactory2_GetGdiInterop(fonts.factory, &gdi)) &&
+      SUCCEEDED(IDWriteGdiInterop_CreateFontFromLOGFONT(gdi, &metrics.lfMessageFont,
+                                                        &font)) &&
+      SUCCEEDED(IDWriteFont_GetFontFamily(font, &family)) &&
+      SUCCEEDED(IDWriteFontFamily_GetFamilyNames(family, &names)) &&
+      SUCCEEDED(IDWriteLocalizedStrings_GetString(names, 0, out, FAMILY_MAX));
+  if (names) {
+    IDWriteLocalizedStrings_Release(names);
   }
-  HDC dc = CreateCompatibleDC(NULL);
-  HFONT font = CreateFontIndirectW(&metrics.lfMessageFont);
-  HGDIOBJ before = SelectObject(dc, font);
-  UINT size = GetOutlineTextMetricsW(dc, 0, NULL);
-  OUTLINETEXTMETRICW *outline = size ? malloc(size) : NULL;
-  int ok = outline && GetOutlineTextMetricsW(dc, size, outline);
-  if (ok) {
-    /* Windows stores an offset where the type has a pointer. */
-    lstrcpynW(out,
-              (const WCHAR *)((char *)outline + (uintptr_t)outline->otmpFamilyName),
-              FAMILY_MAX);
+  if (family) {
+    IDWriteFontFamily_Release(family);
   }
-  free(outline);
-  SelectObject(dc, before);
-  DeleteObject(font);
-  DeleteDC(dc);
+  if (font) {
+    IDWriteFont_Release(font);
+  }
+  if (gdi) {
+    IDWriteGdiInterop_Release(gdi);
+  }
   return ok && installed(out);
 }
 

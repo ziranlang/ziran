@@ -427,6 +427,18 @@ class Retention(unittest.TestCase):
         self.assertLessEqual(sum(p.stat().st_blocks * 512 for p in paths if p.exists()),
                              16384)
 
+    @unittest.skipUnless(sys.platform == "linux", "needs recorded reads")
+    def test_wrapper_reports_its_own_pass(self):
+        self.hold()
+        self.data("projects/" + "b" * 64 + "/compiler/compiler.a")
+        self.data("projects/" + "b" * 64 + "/compiler/native/llvm/thinlto-0/llvmcache-0")
+        (self.root / ".retention-scan").unlink(missing_ok=True)
+        self.env["ZIRAN_CACHE_RESERVE_GIB"] = "1048576"
+        result = subprocess.run([self.wrapper], env=self.env, check=True,
+                                stdout=subprocess.PIPE, text=True)
+        self.assertEqual(result.stdout, "ziran cache: deferred: active cache lease; "
+                                        "before=16384 after=8192 bytes\n")
+
     def test_wrapper_exit_and_signal_status(self):
         result = subprocess.run([self.wrapper, "sh", "-c", "exit 23"], env=self.env)
         self.assertEqual(result.returncode, 23)

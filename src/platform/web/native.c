@@ -1058,6 +1058,15 @@ static void install_document(ZxRuntime *r) {
 }
 #endif
 
+/* The page's document as the platform import html.document. */
+static ZxValue html_document(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  (void)fn;
+  (void)args;
+  (void)n;
+  ZxValue document = r->builtins[ZX_BUILTIN_DOCUMENT];
+  return document.type == ZX_FUNCTION ? zx_call(r, document, NULL, 0) : document;
+}
+
 static ZxValue register_modules(ZxRuntime *r, ZxValue self, const ZxValue *args,
                                 size_t count) {
   (void)self;
@@ -1075,6 +1084,9 @@ static ZxValue register_modules(ZxRuntime *r, ZxValue self, const ZxValue *args,
     install_document(r);
   }
 #endif
+  if (program_loaded) {
+    zx_register_native(r, "html.document", html_document);
+  }
   zx_web_register(r);
   return zx_void();
 }

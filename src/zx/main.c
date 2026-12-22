@@ -296,7 +296,7 @@ int main(int argc, char **argv) {
     zx_view_prepare(&runtime);
 #ifdef ZIRAN_POSIX_RUNNER
     /* The runner's document keeps the timers and the window runs them. */
-    zx_ui_timers = zx_run_html_timers;
+    zx_run_timers_take(&zx_ui_timers);
 #endif
     show = zx_ui_run;
     /* A UI-dependent provider requires the platform exactly like a view

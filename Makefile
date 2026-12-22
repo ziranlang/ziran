@@ -158,7 +158,7 @@ ziran-compiler-inputs:
 	@$(CC) $(COMPILER_FLAGS) -MM -MT ziran-compile $(COMPILER_SRCS) $(ZX_CORE)
 
 ZX_LAUNCH := src/zx/main.c src/zx/launch.c src/zx/execute.c $(ZX_CORE) $(ZX_JSON_HOST)
-ZX_RUN_SRCS := $(ZX_LAUNCH) src/zx/runner.c modules/host/services.c modules/host/c_service.c
+ZX_RUN_SRCS := $(ZX_LAUNCH) src/zx/runner.c src/zx/ui/timers.c modules/host/services.c modules/host/c_service.c
 RUNNER_GLOBS := src/ui/css/*.h
 # The HTML document is a provider beside the runner, loaded only by images that use it.
 ZX_HTML_SRCS := src/zx/provider_abi.c src/ui/html/provider.c src/ui/html/dom.c $(HTML_DOCUMENT_SRCS)
@@ -251,7 +251,7 @@ PUBLISH = { test -s "$(PARTIAL)" || { echo "$@: the build wrote no data" >&2; ex
 
 $(BUILD_DIR)/ziran-ui: $(ZX_RUN_SRCS) $(ZX_RUN_HEADERS) $(ZX_VIEW_HEADERS) $(ZX_UI_HOST) | $(BUILD_DIR)/zx-html.so
 	@mkdir -p $(BUILD_DIR)
-	$(CC) $(ZX_VIEW_FLAGS) $(ZX_RUN_FLAGS) -Wl,--export-dynamic -o "$(PARTIAL)" $(ZX_RUN_SRCS) $(ZX_UI_HOST) $(ZX_VIEW_LIBS) && $(PUBLISH)
+	$(CC) $(ZX_VIEW_FLAGS) $(ZX_RUN_FLAGS) -Wl,--export-dynamic -o "$(PARTIAL)" $(filter-out src/zx/ui/timers.c,$(ZX_RUN_SRCS)) $(ZX_UI_HOST) $(ZX_VIEW_LIBS) && $(PUBLISH)
 
 $(BUILD_DIR)/zx-view.so: src/zx/provider_abi.c $(ZX_VIEW_HEADERS) $(ZX_UI_HOST)
 	@mkdir -p $(BUILD_DIR)

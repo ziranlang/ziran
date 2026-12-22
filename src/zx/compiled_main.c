@@ -43,7 +43,21 @@ static ZxValue fetch_missing(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_void();
 }
 
+/* Native programs have no HTML document; pages run in ziran run or a browser. */
+static ZxValue html_missing(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                            size_t count) {
+  (void)fn;
+  (void)args;
+  (void)count;
+  zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR,
+                 "the HTML document (ziran/html) and fetch aren't available in native "
+                 "programs yet. For requests use the HTTP module: "
+                 "import { start, poll } from \"ziran/http/text\"");
+  return zx_void();
+}
+
 static void globals_install(ZxRuntime *r) {
+  zx_register_native(r, "html.document", html_missing);
   zx_ui_timers_install(r);
   ZxValue document = zx_call(r, r->builtins[ZX_BUILTIN_DOCUMENT], NULL, 0);
   ZxValue live[] = {zx_get(r, document, zx_utf8(r, "defaultView")), zx_void(),

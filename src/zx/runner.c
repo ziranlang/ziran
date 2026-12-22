@@ -362,6 +362,30 @@ static void read_program(ZxRuntime *r, int fd, const char *name,
   zx_load_image_fd(r, fd, name, &bindings);
 }
 
+/* Launches normally name no provider for scalar data. Packages ship it beside
+ * the runner. Add it only when the program itself reads or writes data. */
+static void provide_data(ZxRuntime *r, RunProviders *providers,
+                         const unsigned char *needed) {
+  const RunLibrary *data = &standard[PACK_DATA];
+  // The graphical host already owns its data store.
+  if (!needed[PACK_DATA] || providers->needs_view || r->program.view >= 0) {
+    return;
+  }
+  for (size_t i = 0; i < providers->count; i++) {
+    if (!strcmp(providers->libraries[i].entry, data->entry)) {
+      return;
+    }
+  }
+  RunLibrary *libraries =
+      realloc(providers->libraries, (providers->count + 1) * sizeof *libraries);
+  if (!libraries) {
+    zx_error("out of memory");
+  }
+  libraries[providers->count] = *data;
+  libraries[providers->count++].built_in = 1;
+  providers->libraries = libraries;
+}
+
 static RunProviders direct_providers(ZxRuntime *r, const char *image) {
   unsigned char needed[PACK_COUNT] = {0};
   RunProviders providers = {0};
@@ -369,12 +393,8 @@ static RunProviders direct_providers(ZxRuntime *r, const char *image) {
   for (int k = FIRST_SERVICE; k < PACK_COUNT; k++) {
     providers.needs_view |= needed[k] && standard[k].ui;
   }
-  // The graphical host already owns its data store.
-  if (providers.needs_view || r->program.view >= 0) {
-    needed[PACK_DATA] = 0;
-  }
   for (int k = 0; k < PACK_COUNT; k++) {
-    if (needed[k]) {
+    if (needed[k] && k != PACK_DATA) {
       if (!providers.libraries) {
         providers.libraries = calloc(PACK_COUNT, sizeof *standard);
         if (!providers.libraries) {
@@ -386,6 +406,7 @@ static RunProviders direct_providers(ZxRuntime *r, const char *image) {
       library->built_in = 1;
     }
   }
+  provide_data(r, &providers, needed);
   return providers;
 }
 
@@ -409,7 +430,9 @@ static RunProviders descriptor_providers(ZxRuntime *runtime, const char *descrip
   strcpy(zx_app_root, root);
   free(root);
   RunProviders providers = providers_load(&r, modules, "");
-  read_program(runtime, (int)image_fd.number, "ZX image", &providers, NULL, NULL);
+  unsigned char needed[PACK_COUNT] = {0};
+  read_program(runtime, (int)image_fd.number, "ZX image", &providers, needed, NULL);
+  provide_data(runtime, &providers, needed);
   zx_dispose(&r);
   return providers;
 }
@@ -421,7 +444,9 @@ static RunProviders descriptor_providers(ZxRuntime *runtime, const char *descrip
 static void *load_aot(ZxRuntime *runtime, const char *image, const char *library,
                       RunProviders *providers) {
   ZxImageLayout layout = {0};
-  read_program(runtime, open(image, O_RDONLY), image, providers, NULL, &layout);
+  unsigned char needed[PACK_COUNT] = {0};
+  read_program(runtime, open(image, O_RDONLY), image, providers, needed, &layout);
+  provide_data(runtime, providers, needed);
   free(layout.module_offsets);
   free(layout.function_offsets);
   free(layout.resource_payloads);
@@ -485,7 +510,9 @@ static RunProviders configured_providers(ZxRuntime *runtime, const char *configu
 #ifdef _WIN32
     load_image(runtime, image);
 #else
-    read_program(runtime, open(image, O_RDONLY), image, &providers, NULL, NULL);
+    unsigned char needed[PACK_COUNT] = {0};
+    read_program(runtime, open(image, O_RDONLY), image, &providers, needed, NULL);
+    provide_data(runtime, &providers, needed);
 #endif
   } else {
 #ifdef __linux__

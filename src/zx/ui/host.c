@@ -541,6 +541,7 @@ void zx_ui_close(void) {
   ui_dialog_dispose(&zx_ui.dialogs);
   zx_ui.page = (PageGesture){0};
   ui_pointer_dispose(&zx_ui.pointer);
+  zx_ui_scroll_pending(0);
   ui_scroll_dispose(&zx_ui.scrolling);
   zx_frames_dispose(&zx_ui.frames);
   zx_ui_motion_dispose();

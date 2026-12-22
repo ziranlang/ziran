@@ -59,6 +59,8 @@ void zx_ui_scroll_input(int pixels);
 /* Apply scroll state during a handler; the host refreshes after dispatch. */
 int zx_ui_scroll_by(ZxRuntime *, int pixels);
 int zx_ui_scroll_element_by(ZxRuntime *, const char *id, int pixels);
+/* Moves an element's contents to a place. An axis without one stays where it is. */
+int zx_ui_scroll_element_to(ZxRuntime *, const char *id, const int *x, const int *y);
 void zx_ui_resize(int width, int height);
 void zx_ui_selection(int anchor, int caret);
 /* Pending focus caret request for system editors: token changes on each request. */

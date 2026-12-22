@@ -963,6 +963,12 @@ class Frame {
         }
         return;
       }
+      case OP.TYPED_CONVERT: {
+        const x = this.reg(ins[5]);
+        requireStatic(b === 10 && numeric(x));
+        this.set(a, "u32", asWord(x));
+        return;
+      }
       case OP.TYPED_SELECT: {
         const yes = this.reg(c),
           no = this.reg(d);

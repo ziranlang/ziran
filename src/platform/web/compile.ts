@@ -178,6 +178,8 @@ function conversion(mode: number, from: number, to: number, x: string) {
       return x;
     case 8:
       return `Math.fround(${x})`;
+    case 10:
+      return `(${x}>>>0)`;
   }
 }
 
@@ -602,7 +604,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
         kind =
           b === 7
             ? kinds.get(instruction[5])
-            : b < 9 && (d === I32 || d === F32 || d === F64)
+            : b !== 9 && (d === I32 || d === F32 || d === F64)
               ? "number"
               : "";
         break;

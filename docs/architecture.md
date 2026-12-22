@@ -47,6 +47,25 @@ To inspect the LLVM IR, pass a saved image or read it from standard input.
   The ZX interpreter runs the remaining functions and dynamically loaded code.
   See [LLVM lowering and measurements](https://git.waozi.xyz/ziran/ziran/src/commit/7c5b86ce5646ad1fbc3b78398fa9d0ad442c2233/plans/zx01/llvm.md).
 
+### Functions compiled for the browser
+
+The browser engine interprets ZX. When a web build compiles its engine with Emscripten
+anyway, it also compiles the functions named in `compiled-functions.txt` and links them
+in. A package lists its own functions beside `zx-package.json`, an app beside its
+`ziran.toml`. All other functions are interpreted, so the list only changes speed and
+download size, never what a program does. Editor previews interpret everything.
+
+Record the file by using the program once:
+
+```sh
+python3 tools/compiled-functions.py main.lua
+python3 tools/compiled-functions.py main.lua --package ziran/lua modules/lua --add
+```
+
+The command runs the program and, when it ends, writes the functions that did 99 % of the
+work. `--share` changes that figure, `--add` keeps the functions already listed. If a
+listed function no longer exists, the build names it and goes on; record the file again.
+
 ## Source ownership
 
 | Path | Owns |

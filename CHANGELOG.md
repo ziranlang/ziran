@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Web apps with their own engine can compile their busiest functions; `tools/compiled-functions.py` records which.
 - `ziran-run --call` and stored data write numbers as `42` instead of `4.2e1`.
 - Python's `except TypeError` and `except ValueError` catch errors of C modules and the runner.
 - Linux: a program that exits or fails while its window opens no longer crashes, and saves first.

@@ -1177,6 +1177,8 @@ static struct LayoutCache *save_layout(const Bundle *b, int index, const LayoutK
     AppPaint *command = &cache->paint[i];
     if (command->kind < PaintBackdrop) {
       command->index -= bases[command->kind];
+    } else if (app_transform_group(command)) {
+      command->index -= index;
     }
   }
   for (int i = 0; i < count.lines; i++) {
@@ -1284,6 +1286,8 @@ static void restore_layout(Bundle *b, int index, const struct LayoutCache *cache
     AppPaint command = cache->paint[i];
     if (command.kind < PaintBackdrop) {
       command.index += bases[command.kind];
+    } else if (app_transform_group(&command)) {
+      command.index += index;
     }
     b->scene.paint[b->scene.npaint++] = command;
   }

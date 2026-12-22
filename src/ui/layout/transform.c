@@ -122,14 +122,11 @@ void ui_layout_clip_path(Bundle *b, int index, int first_paint, int end_paint,
   ui_shape_propagate(b, index, &n->shape);
 }
 
-void ui_layout_transform(Bundle *b, int index, int reserved, LayoutMark from) {
-  Node *n = &b->node[index];
+/* The matrix of a transformed element in scene coordinates. */
+static void scene_matrix(const Bundle *b, int index, float m[6]) {
+  const Node *n = &b->node[index];
   const Style *style = &b->style[n->style_id];
-  if (!style->transform_set) {
-    return;
-  }
-  float m[6];
-  memcpy(m, style->transform, sizeof m);
+  memcpy(m, style->transform, 6 * sizeof *m);
   const float *percent = style->translate_percent;
   m[4] += (percent[0] * n->w + percent[2] * n->h) / 100.0f;
   m[5] += (percent[1] * n->w + percent[3] * n->h) / 100.0f;
@@ -144,6 +141,54 @@ void ui_layout_transform(Bundle *b, int index, int reserved, LayoutMark from) {
       bundle_fatal("CSS transform exceeds finite coordinates");
     }
   }
+}
+
+int ui_layout_repaint_group(Bundle *b, int index, int was_faded) {
+  Node *n = &b->node[index];
+  const Style *style = &b->style[n->style_id];
+  if (!n->transformed || !ui_layout_transform_reserve(b, index)) {
+    return 0;
+  }
+  float m[6];
+  scene_matrix(b, index, m);
+  if (linear_identity(m) && whole(m[4]) && whole(m[5])) {
+    return 0;
+  }
+  int at = -1;
+  for (int i = 0; i < b->scene.npaint; i++) {
+    const AppPaint *p = &b->scene.paint[i];
+    if (p->kind == PaintTransformBegin && p->index == index + 1 &&
+        !memcmp(p->transform, n->transform, sizeof p->transform)) {
+      if (at >= 0) {
+        return 0;
+      }
+      at = i;
+    }
+  }
+  if (at < 0) {
+    return 0;
+  }
+  AppPaint *inner = &b->scene.paint[at + 1];
+  int faded = style->opacity_set && style->opacity < 1;
+  if (was_faded != faded || (faded && inner->kind != PaintOpacityBegin)) {
+    return 0;
+  }
+  if (faded) {
+    inner->index = (int)(style->opacity * 65535 + 0.5f);
+  }
+  memcpy(b->scene.paint[at].transform, m, sizeof m);
+  memcpy(n->transform, m, sizeof m);
+  return 1;
+}
+
+void ui_layout_transform(Bundle *b, int index, int reserved, LayoutMark from) {
+  Node *n = &b->node[index];
+  const Style *style = &b->style[n->style_id];
+  if (!style->transform_set) {
+    return;
+  }
+  float m[6];
+  scene_matrix(b, index, m);
   if (linear_identity(m) && whole(m[4]) && whole(m[5])) {
     int dx = (int)nearbyint(m[4]), dy = (int)nearbyint(m[5]);
     if (dx || dy) {
@@ -157,7 +202,7 @@ void ui_layout_transform(Bundle *b, int index, int reserved, LayoutMark from) {
   /* An element that painted nothing still hit-tests through its matrix. */
   if (reserved >= 0) {
     AppPaint *open = &b->scene.paint[reserved];
-    open->index = 1;
+    open->index = index + 1;
     memcpy(open->transform, m, sizeof m);
     layout_paint(b, PaintTransformEnd, 1);
   }

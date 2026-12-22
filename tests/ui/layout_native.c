@@ -52,6 +52,56 @@ static int pressed(const char *id) {
   return -1;
 }
 
+static int move(const char *id, const char *transform, double opacity) {
+  ZxRuntime *r = zx_ui.runtime;
+  ZxValue keys[] = {zx_utf8(r, "transform"), zx_utf8(r, "opacity")};
+  ZxValue values[] = {zx_utf8(r, transform), zx_number(opacity)};
+  return zx_ui_transform_frame(ui_node_find(zx_ui.bundle, id),
+                               zx_object(r, keys, values, 2));
+}
+
+/* A frame that moves or fades an element paints what a new layout would. */
+static void check_moving(void) {
+  static AppPaint paint[MAX_PAINT];
+  App *scene = &zx_ui.bundle->scene;
+  assert(move("moving", "scale(0.5)", 0.5) == ZX_FRAME_IDLE);
+  assert(move("moving", "translate(50%, 3px) scale(0.75) rotate(10deg)", 0.25) ==
+         ZX_FRAME_PAINT);
+  int count = scene->npaint;
+  memcpy(paint, scene->paint, (size_t)count * sizeof *paint);
+  float matrix[6];
+  memcpy(matrix, find("moving")->transform, sizeof matrix);
+  zx_ui_update_frame(zx_frame_clock(), 0);
+  assert(scene->npaint == count);
+  for (int i = 0; i < count; i++) {
+    assert(scene->paint[i].kind == paint[i].kind);
+    assert(scene->paint[i].index == paint[i].index);
+    assert(!memcmp(scene->paint[i].transform, paint[i].transform,
+                   sizeof paint[i].transform));
+  }
+  assert(!memcmp(matrix, find("moving")->transform, sizeof matrix));
+
+  /* Hits follow the moved element, and pointer styles keep its place. */
+  assert(move("moving", "translate(200px, 0.5px)", 0.25) == ZX_FRAME_PAINT);
+  Node *moved = find("moved");
+  int x = moved->x + 20, y = moved->y + 20;
+  assert(ui_node_pointer_hit(zx_ui.bundle, ui_node_find(zx_ui.bundle, "moving"),
+                             x + 200, y) == ui_node_find(zx_ui.bundle, "moved"));
+  assert(ui_node_pointer_hit(zx_ui.bundle, ui_node_find(zx_ui.bundle, "moving"), x, y) <
+         0);
+  memcpy(matrix, find("moving")->transform, sizeof matrix);
+  zx_ui_pointer_down(x + 200, y, "mouse");
+  assert(!memcmp(matrix, find("moving")->transform, sizeof matrix));
+  zx_ui_pointer_tap(x + 200, y);
+
+  /* Without a transform or without fading, the scene has other commands. */
+  assert(move("moving", "translate(200px, 0.5px)", 1) == ZX_FRAME_LAYOUT);
+  zx_ui_update_frame(zx_frame_clock(), 0);
+  assert(move("moving", "none", 1) == ZX_FRAME_LAYOUT);
+  zx_ui_update();
+  assert(find("moving")->transformed && find("moving")->transform[0] == 0.5f);
+}
+
 int main(int argc, char **argv) {
   assert(argc == 2);
   FILE *file = fopen(argv[1], "rb");
@@ -105,6 +155,8 @@ int main(int argc, char **argv) {
   assert(painted(0x040506) < painted(0x0a0b0c));
   assert(painted(0x0a0b0c) < painted(0x070809));
   assert(pressed("behind") < pressed("pair") && pressed("pair") < pressed("raised"));
+
+  check_moving();
 
   Node *label = find("agree-label");
   assert(label->w > 0 && label->h > 0);

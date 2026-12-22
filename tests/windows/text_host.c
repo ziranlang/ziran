@@ -6,6 +6,8 @@
 #include "ui/text_input.h"
 #include <stddef.h>
 
+unsigned long (*app_theme_text)(AppAppearance, unsigned long);
+
 char *text_input_mask(const char *text) {
   (void)text;
   return NULL;

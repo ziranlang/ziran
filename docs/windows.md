@@ -220,6 +220,10 @@ Windows settings decide how the edges of letters look:
 Gamma and contrast also come from Windows, for the display the window is on. A
 change in the settings reaches open windows at once.
 
+Letters are kerned and joined to ligatures as the font asks, like in a browser.
+`letter-spacing` takes ligatures apart. A letter that the font lacks comes from
+another installed font.
+
 A font list means its first font that is installed. These names stand for fonts of
 Windows, as in a browser:
 

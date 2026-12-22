@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Terminal and other native programs that draw their pictures in a C component start again; the build had left the picture part out.
 - `Intl` and the locale methods of numbers and strings are C modules with every option, linked only when used.
 - A box that borders on a changing part of the window no longer loses a row of pixels there.
 - Number methods keep only their neutral core in the runner; the language module converts any other operand.

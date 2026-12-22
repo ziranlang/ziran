@@ -74,14 +74,7 @@ CASES = {
     'wasm4/index': [
         ('cart = fixture("runtime-cart.c", "cartridge")', None),
         ('m.play("sdk-bounded-example", cart.update, cart.start)', None),
-        ('cart.frames()', 2),
-        ('cart.pixel(3, 5)', 1),
-        ('cart.pixel(8, 8)', 1),
-        ('cart.pixel(9, 8)', 0),
-        ('cart.pixel(20, 20)', 1),
-        ('cart.pixel(23, 20)', 1),
-        ('cart.pixel(24, 20)', 0),
-        ('cart.pixel(0, 0)', 0),
+        ('then_equal(cart.completed(), "2,1,1,0,1,1,0,0")', None),
     ],
 }
 
@@ -91,7 +84,10 @@ FIXTURES = {
                      'examples/module-libraries/fixtures/runtime-tone.wav'],
     'gdx/audio': ['examples/module-libraries/runtime-inputs.ts',
                   'examples/module-libraries/fixtures/runtime-tone.wav'],
-    'wasm4/index': ['examples/module-libraries/runtime-cart.c'],
+    'wasm4/index': ['examples/module-libraries/runtime-cart.c',
+                    'modules/wasm4/provider.c', 'modules/wasm4/player.c',
+                    'modules/wasm4/console.c', 'modules/wasm4/storage.c',
+                    'modules/wasm4/audio.c', 'modules/wasm4/synth.h'],
 }
 
 HOSTED = {'cui/cui', 'scroll/index'}

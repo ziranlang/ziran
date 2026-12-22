@@ -32,6 +32,11 @@ typedef struct {
  * tree pass, where ancestors have already been styled and are immutable. */
 static Ancestor ancestors[512];
 static int cache_tree;
+static unsigned long hits;
+
+unsigned long css_cache_hits(void) {
+  return hits;
+}
 
 static void clear_ancestors(void) {
   for (size_t i = 0; i < sizeof ancestors / sizeof *ancestors; i++) {
@@ -41,6 +46,7 @@ static void clear_ancestors(void) {
 
 void css_cache_tree(int active) {
   clear_ancestors();
+  css_relation_pass(active);
   cache_tree = active;
 }
 
@@ -142,15 +148,17 @@ static int append_node(const CssNode *p, unsigned observed) {
     }
   }
   memcpy(key + count_position, &attribute_count, sizeof attribute_count);
+  for (int i = 0; i < css_relation_words(); i++) {
+    uint64_t related = css_relation_word(p, i);
+    if (!append(&related, sizeof related)) {
+      return 0;
+    }
+  }
   return 1;
 }
 
 int css_cache_get(const CssNode *node, Style *style) {
   key_length = 0;
-  /* Ancestry keys cannot describe the descendants observed by :has(). */
-  if (css_relative_info_needed(node)) {
-    return 0;
-  }
   key_node = cache_tree && !node->pseudo_element ? node : NULL;
   const Style *inherited = node->pseudo_element ? node->computed
                            : node->parent       ? node->parent->computed
@@ -222,6 +230,7 @@ int css_cache_get(const CssNode *node, Style *style) {
       }
       remember_ancestor(entry, style);
       *style = entry->style;
+      hits++;
       return 1;
     }
   }

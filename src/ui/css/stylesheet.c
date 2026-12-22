@@ -1348,11 +1348,6 @@ unsigned css_ancestor_states(void) {
 
 /* Rules that need sibling counts or child presence re-style after the whole
  * element tree exists. */
-int css_relative_info_needed(const CssNode *node) {
-  return relative_tags &&
-         (relative_tags == UINT64_MAX || (relative_tags & css_node_path_tags(node)));
-}
-
 int css_sibling_info_needed(void) {
   return needs_sibling_info;
 }
@@ -2038,10 +2033,10 @@ static void key_text(const char *text) {
 }
 
 static void append_node_key(const CssNode *node) {
-  /* A relative scope must not survive when its last relative disappears. */
-  if (relative_tags) {
-    unsigned char linked = node->first_child || node->next_sibling;
-    key_append(&linked, sizeof linked);
+  /* A scope must not survive a change in what :has() sees from here. */
+  for (int i = 0; i < css_relation_words(); i++) {
+    uint64_t related = css_relation_word(node, i);
+    key_append(&related, sizeof related);
   }
   key_append(&node->state, sizeof node->state);
   key_text(node->tag);
@@ -2109,8 +2104,7 @@ static int scoped_variables(const CssNode **path, int count, Match *own,
                             const CssProperty *inline_style) {
   root_scope();
   int depth = 0;
-  int reusable = !css_relative_info_needed(path[0]);
-  while (reusable && depth < nscopes && depth < count - 1) {
+  while (depth < nscopes && depth < count - 1) {
     build_node_key(path[count - 1 - depth]);
     if (scopes[depth].length != node_key_length ||
         memcmp(scopes[depth].key, node_key, node_key_length)) {

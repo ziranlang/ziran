@@ -172,7 +172,13 @@ if (
       import {Runtime} from './src/platform/web/runtime.ts';
       installReader(reader);
       const program=decode(fs.readFileSync(process.argv[2]));
-      await new Runtime(program,{
+      if (process.argv[3] === 'inspect') {
+        const ids = program.modules.map(m => program.strings[m.id]);
+        const adapter = program.modules.find(m => program.strings[m.id].endsWith('/javascript/console.c'));
+        const methods = adapter ? adapter.exports.map(e => program.strings[e.name])
+          .filter(name => ['log','info','debug','warn','error'].includes(name)).sort() : [];
+        process.stdout.write(JSON.stringify({ids, methods}));
+      } else await new Runtime(program,{
         write(t,k){process.stdout.write(k==='line'?t+'\\n':t)},
         writeError(t){process.stderr.write(t)}
       }).start();`,
@@ -187,6 +193,35 @@ if (
     });
     for (const language of ["js", "ts"]) {
       const file = base + "." + language;
+      // Keep size checks outside the public member inventory. A single
+      // string has no substitutions, even with percent directives or NUL.
+      for (const [snippet, methods] of [
+        ['console.log("Hello World");', []],
+        ['globalThis.console["log"]("%s %% \\0 😀"); console.info("i"); console.debug("d");', []],
+        ['console.log({ answer: 42 });', ["log"]],
+        ['console.info(1); console.debug(-0);', ["debug", "info"]],
+        ['const c = console; c.log("alias"); c.warn("warn");', ["debug", "error", "info", "log", "warn"]],
+        ['console["warn"]("warning");', ["warn"]],
+        ['const report = console.error; report("failure");', ["error"]],
+        ['const saved = console.log; console.log = () => saved("changed"); console.log("original");', ["log"]]
+      ] as const) {
+        fs.writeFileSync(file, snippet);
+        run("build/ziran-compile", "build", file, "-o", image);
+        const output = run(process.execPath, "--input-type=module", "-e", snippet);
+        deepStrictEqual(run("build/zx-core", image), output);
+        deepStrictEqual(run(process.execPath, web, image), output);
+        const linked = JSON.parse(run(process.execPath, web, image, "inspect")[0]);
+        deepStrictEqual(linked.methods, methods);
+        if (!methods.length) {
+          const bytes = fs.statSync(image).size;
+          if (linked.ids.length !== 1 || bytes >= 1024) {
+            throw Error(`${language} literal console linked ${linked.ids} in ${bytes} bytes`);
+          }
+          run("build/ziran-compile", "build", image, "--target", "native", "-o", native);
+          deepStrictEqual(run(native), output);
+          console.log(language, snippet, bytes, "bytes");
+        }
+      }
       fs.writeFileSync(file, source);
       run("build/ziran-compile", "build", file, "-o", image);
       run("build/ziran-compile", "build", image, "--target", "native", "-o", native);

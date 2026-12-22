@@ -20,7 +20,7 @@ EXPLORE = {
                     [('typescript', 'TypeScript', 'main.ts'), ('tsx', 'TSX', 'main.tsx'),
                      ('javascript', 'JavaScript', 'main.js'),
                      ('lua', 'Lua', 'main.lua'), ('python', 'Python', 'main.py'),
-                     ('java', 'Java', 'Main.java'), ('c', 'C', 'main.c')]),
+                     ('java', 'Java', 'main.java'), ('c', 'C', 'main.c')]),
     'hello-window': ('Hello World · window',
                      'Opens a window titled “hello” with one heading.',
                      [('tsx', 'TSX', 'main.tsx')]),
@@ -608,6 +608,12 @@ def example_variant(image: Image, variant: str, language: str, source: Path, url
 def explore_examples(work: Path, write=False):
     """Compile each SDK example in every language with this checkout's compiler."""
     for key, (title, description, variants) in EXPLORE.items():
+        if key == 'hello-world':
+            expected = [('typescript', 'main.ts'), ('tsx', 'main.tsx'), ('javascript', 'main.js'),
+                        ('lua', 'main.lua'), ('python', 'main.py'), ('java', 'main.java'),
+                        ('c', 'main.c')]
+            if [(variant, entry) for variant, _, entry in variants] != expected:
+                raise SystemExit('Hello World must compare all seven entries against main.ts')
         folder = ROOT / 'examples' / key
         base = f'{SDK_REPO}/src/commit/{example_revision(folder)}/examples/{key}'
         records, outputs, first = [], {}, None
@@ -624,6 +630,29 @@ def explore_examples(work: Path, write=False):
                 record['differs'] = [name for name in TABLES
                                      if (name in first or name in tables)
                                      and first.get(name) != tables.get(name)]
+            if key == 'hello-world':
+                stem = Path(entry).stem
+                if record['modules'] != [stem] or tables['Locations'] != bytes(4):
+                    raise SystemExit(f'{entry} requires one root named {stem} and no locations')
+                if outputs:
+                    reference = next(iter(outputs.values()))
+                    original = records[0]['modules'][0]
+                    if stem == original:
+                        if image.data != reference:
+                            raise SystemExit(f'{entry} differs in {record["differs"]}')
+                    else:
+                        # Check the exact identity payload. No other text or bytes can differ.
+                        start = image.strings[image.graph['text'].index(stem)] + 4
+                        end = start + len(stem)
+                        if (record['differs'] != ['Text'] or len(stem) != len(original)
+                                or image.data[start:end] != stem.encode('ascii')
+                                or reference[start:end] != original.encode('ascii')
+                                or image.data[:start] != reference[:start]
+                                or image.data[end:] != reference[end:]):
+                            raise SystemExit(f'{entry} differs beyond its entry filename stem')
+                        record['differenceReason'] = (
+                            f'The Text table preserves the entry filename stem “{stem}” '
+                            f'from {entry}. The reference uses “{original}”. All other bytes match.')
             records.append(record)
             outputs[path.name] = image.data
         manifest = {'format': 1, 'title': title, 'description': description,

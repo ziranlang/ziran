@@ -318,6 +318,12 @@ int main(int argc, char **argv) {
   zx_ui_pointer_up(left - 12, top + 16, 0);
   assert(!strcmp(find("touch")->text, "at -6 8"));
 
+  /* Insets in an open dialog count from the dialog. */
+  Node *open = find("open-dialog");
+  zx_ui_click(open->x + open->w / 2, open->y + open->h / 2);
+  Node *head = find("dialog-head"), *corner = find("dialog-corner");
+  assert(head->w == 260 && corner->x == head->x && corner->y == head->y);
+
   zx_ui_close();
   zx_dispose(&runtime);
   free(bytes);

@@ -216,6 +216,10 @@ executable link flags in `linkFlags` and a provider that opens its own window
 with `windowed`; see
 [Windows compiler hosts](windows.md#prebuilt-c-libraries).
 
+A module whose C provider calls the HTML document itself, such as
+`html_document_parse`, says so with `"html": true` in its `service.json`. The
+Linux runner then loads the document before the provider.
+
 ## App-owned host services
 
 An app that provides its own host service declares it under `[services]`.

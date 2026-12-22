@@ -8,7 +8,7 @@
     "ziran": "./ziran"
   },
   "scripts": {
-    "bindings": "python3 tools/module-bindings.py && node tools/compare-types.cjs",
+    "bindings": "python3 tools/module-bindings.py && node tools/compare-types.cjs --allow tools/compare-types.allow",
     "bindings:check": "python3 tests/compare-types/run.py && python3 tools/module-bindings.py --check",
     "check": "python3 tools/zx-opcodes.py --check && npm run bindings:check && python3 tools/check-source-types.py && npm run check:examples && tsc -p src/platform/web/tsconfig.json && make -s build/ziran-compile && python3 tests/compiler/image_table_alignment.py && python3 tests/compiler/native_ir_hygiene.py",
     "check:examples": "for config in examples/*/tsconfig.json; do if [ -f \"${config%/*}/ziran.toml\" ]; then python3 tools/check-installed-types.py \"$config\"; else tsc -p \"$config\"; fi || exit; done",

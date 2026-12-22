@@ -14,5 +14,6 @@ void x11_gpu_capture_close(void);
 
 /* Desktop controls are painted again after their theme changed. */
 void x11_gpu_controls_forget(void);
+unsigned long x11_gpu_control_text(AppAppearance, unsigned long color);
 int x11_gpu_capture_text(void *, GpuBuilder *, const AppText *);
 #endif

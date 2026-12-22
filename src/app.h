@@ -40,6 +40,10 @@ typedef struct {
   unsigned kind, state;
 } AppAppearance;
 
+/* The text color a desktop theme gives a control. NULL where the page's own color
+ * stays. */
+extern unsigned long (*app_theme_text)(AppAppearance, unsigned long color);
+
 typedef struct {
   int x, y, w, h;
 } AppClip;

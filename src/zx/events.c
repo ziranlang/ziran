@@ -44,12 +44,17 @@ ZxValue zx_pointer_event(ZxRuntime *r, int x, int y, int button, unsigned modifi
 }
 
 ZxValue zx_wheel_event(ZxRuntime *r, int x, int y, int pixels, unsigned modifiers) {
+  return zx_wheel_delta_event(r, x, y, 0, pixels, modifiers);
+}
+
+ZxValue zx_wheel_delta_event(ZxRuntime *r, int x, int y, int dx, int dy,
+                             unsigned modifiers) {
   const char *names[] = {"clientX",   "clientY",  "deltaX",  "deltaY", "deltaZ",
                          "deltaMode", "shiftKey", "ctrlKey", "altKey"};
   ZxValue values[] = {zx_number(x),
                       zx_number(y),
-                      zx_number(0),
-                      zx_number(pixels),
+                      zx_number(dx),
+                      zx_number(dy),
                       zx_number(0),
                       zx_number(0),
                       zx_boolean(modifiers & PlatformShift),
@@ -82,7 +87,8 @@ ZxValue zx_layout_event(ZxRuntime *r, int x, int y, int width, int height) {
 
 ZxValue zx_key_event(ZxRuntime *r, unsigned long key, const char *text,
                      unsigned modifiers) {
-  const char *name = text ? text : "";
+  /* X11 gives shortcuts such as Control+/ a control character as text. */
+  const char *name = text && (unsigned char)*text >= ' ' && *text != 0x7f ? text : "";
   static char letter[2];
   if ((modifiers & PlatformControl) &&
       !((modifiers & PlatformAlt) && (modifiers & PlatformShift)) &&
@@ -143,6 +149,30 @@ ZxValue zx_key_event(ZxRuntime *r, unsigned long key, const char *text,
   case 0xffff:
     name = "Delete";
     break;
+  case 0xffe1:
+  case 0xffe2:
+    name = "Shift";
+    break;
+  case 0xffe3:
+  case 0xffe4:
+    name = "Control";
+    break;
+  case 0xffe9:
+  case 0xffea:
+    name = "Alt";
+    break;
+  case 0xffe7:
+  case 0xffe8:
+  case 0xffeb:
+  case 0xffec:
+    name = "Meta";
+    break;
+  case 0xfe03:
+    name = "AltGraph";
+    break;
+  case 0xffe5:
+    name = "CapsLock";
+    break;
   case ' ':
     name = " ";
     break;
@@ -151,6 +181,22 @@ ZxValue zx_key_event(ZxRuntime *r, unsigned long key, const char *text,
                                         "F7", "F8", "F9", "F10", "F11", "F12"};
   if (key >= 0xffbe && key <= 0xffc9) {
     name = function_keys[key - 0xffbe];
+  } else if (key >= 0xfe50 && key <= 0xfe93) {
+    name = "Dead";
+  }
+  /* A shortcut has a key but enters no text. */
+  char character[5];
+  uint32_t point = key >= 0x1000000 ? (uint32_t)(key - 0x1000000) : (uint32_t)key;
+  if (!*name && ((key > ' ' && key < 0x7f) || (key > 0xa0 && key < 0x100) ||
+                 (key >= 0x1000100 && key <= 0x110ffff))) {
+    int length = point < 0x80 ? 1 : point < 0x800 ? 2 : point < 0x10000 ? 3 : 4;
+    static const unsigned char lead[] = {0, 0, 0xc0, 0xe0, 0xf0};
+    character[length] = 0;
+    for (int i = length - 1; i > 0; i--, point >>= 6) {
+      character[i] = (char)(0x80 | (point & 0x3f));
+    }
+    character[0] = (char)(lead[length] | point);
+    name = character;
   }
   const char *names[] = {"key", "shiftKey", "ctrlKey", "altKey"};
   ZxValue values[] = {zx_utf8(r, name), zx_boolean(modifiers & PlatformShift),

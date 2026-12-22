@@ -96,6 +96,7 @@ def main():
         print(run(sys.executable, 'tests/zx-image/web_programs.py').strip())
         print(run(sys.executable, 'tests/zx-image/web_page_scripts.py').strip())
         print(run(sys.executable, 'tests/zx-image/view_hosts.py').strip())
+        print(run(sys.executable, 'tests/zx-image/view_limit.py').strip())
         print(f'PASS ZX01: reference vector and add block, {len(malformed)} malformed images '
               'rejected by runtime and inspector, inspector byte spans, TS/C99 bodies, '
               'eager/resident ownership; standalone archive, inspector and core runner')

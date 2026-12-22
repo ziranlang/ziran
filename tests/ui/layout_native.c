@@ -29,6 +29,19 @@ static unsigned flags(const char *id) {
   return 0;
 }
 
+static void click(const char *id) {
+  Node *node = find(id);
+  int x = node->x + 5, y = node->y + node->h / 2;
+  zx_ui_pointer_down(x, y, "mouse");
+  zx_ui_pointer_tap(x, y);
+  zx_ui_update();
+}
+
+static int focused(const char *id) {
+  int index = ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle);
+  return index >= 0 && find(id) == &zx_ui.bundle->node[index];
+}
+
 /* The last command that paints COLOR, as a rectangle or as a button. */
 static int painted(unsigned long color) {
   const App *scene = &zx_ui.bundle->scene;
@@ -342,6 +355,29 @@ int main(int argc, char **argv) {
   assert(!zx_ui_autofill("send", zx_utf8(&runtime, "not editable")));
   assert(!zx_ui_autofill("missing-field", zx_utf8(&runtime, "stale")));
 
+  /* A click focuses the nearest element that can have the focus. */
+  click("terminal");
+  assert(focused("terminal"));
+  zx_ui_key('l', "l");
+  zx_ui_key(0xffe1, "");
+  zx_ui_key(0xffe5, "");
+  zx_ui_key(0xfe51, "");
+  zx_ui_key('/', "");
+  zx_ui_key('/', "\x1f");
+  zx_ui_update();
+  assert(!strcmp(find("typed")->text, "l Shift CapsLock Dead / / "));
+  Node *terminal = find("terminal");
+  zx_ui_pointer_move(terminal->x + 5, terminal->y + 5);
+  assert(zx_ui_wheel_delta(7, 9, 1));
+  zx_ui_update();
+  assert(!strcmp(find("wheeled")->text, "7 9 false"));
+  click("area-field");
+  assert(zx_ui_input_node() == find("area-field"));
+  click("area-row");
+  assert(!zx_ui_input_node() && focused("area-row"));
+  zx_ui_key('n', "n");
+  zx_ui_update();
+  assert(!strcmp(find("row-typed")->text, "n "));
   /* A label on several lines, or in a child, has the color of the theme's face. */
   zx_ui_update();
   int lines = 0;

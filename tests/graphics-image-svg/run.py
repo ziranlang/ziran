@@ -102,9 +102,14 @@ with tempfile.TemporaryDirectory(prefix='graphics-image-svg-') as temporary:
                     assert app.poll() is None, 'native image consumer exited'
                     window = command('xdotool', 'search', '--onlyvisible', '--name',
                                      '^Graphics SVG image regression$', env=private).decode().splitlines()[0]
-                    time.sleep(.2)
                     capture = artifacts / 'svg-native.png'
-                    command('import', '-window', window, str(capture), env=private)
+                    # The decoder reports before the first frame shows its picture.
+                    deadline = time.monotonic() + 20
+                    while time.monotonic() < deadline:
+                        time.sleep(.2)
+                        command('import', '-window', window, str(capture), env=private)
+                        if int(command('identify', '-format', '%k', str(capture))) > 100:
+                            break
                     evidence['native'] = native_pixels(capture)
                     evidence['native']['status'] = 'passed'
                 finally:

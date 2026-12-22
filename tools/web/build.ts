@@ -42,9 +42,9 @@ export async function buildWeb(
   const preview = !runner && (mode === "1" || mode === "prepare");
   const view = program.view >= 0 || runner;
   const cExecutor = useCExecutor(
-    program,
     bindings,
-    view || linked.features?.includes("c-executor")
+    view || linked.features?.includes("c-executor"),
+    linked.engine
   );
   if (!view && !linked.features?.includes("c-executor")) {
     requireDocument(program, bindings);
@@ -229,7 +229,8 @@ export async function buildWeb(
         hasNatives,
         nativeStringServices.map((s) => s.name),
         nativeServices.filter((s) => !s.native!.adapter).map((s) => s.name),
-        [...unbound]
+        [...unbound],
+        linked.engine ?? []
       )
     : applicationEntry;
   if (runner) {
@@ -311,7 +312,8 @@ function runnerEntry(
   natives: boolean,
   nativeServices: string[],
   executorServices: string[],
-  unbound: string[]
+  unbound: string[],
+  engine: string[]
 ) {
   const imports = [
     `import {openImage} from './src/platform/web/runner.ts'`,
@@ -337,7 +339,7 @@ function runnerEntry(
   return [
     ...imports,
     `const services = new Map([${services.join(",")}])`,
-    `export const open=(bytes,write)=>openImage(bytes,write,services,${loader},${JSON.stringify(nativeServices)},${JSON.stringify(executorServices)},${JSON.stringify(unbound)})`
+    `export const open=(bytes,write)=>openImage(bytes,write,services,${loader},${JSON.stringify(nativeServices)},${JSON.stringify(executorServices)},${JSON.stringify(unbound)},${JSON.stringify(engine)})`
   ].join(";\n");
 }
 

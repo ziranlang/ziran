@@ -8,7 +8,7 @@ import { useCExecutor, webBindings } from "../../../src/platform/web/execution.t
 const names = new Set();
 for (const file of process.argv.slice(2)) {
   const program = decode(new Uint8Array(fs.readFileSync(file)));
-  if (useCExecutor(program, webBindings(program))) {
+  if (useCExecutor(webBindings(program))) {
     names.add(path.basename(file).split("__")[0]);
   }
 }

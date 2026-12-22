@@ -34,7 +34,7 @@ function placed(event: any): boolean {
 }
 
 export default (
-  <window title="Layout fixes" w={640} h={1500}>
+  <window title="Layout fixes" w={640} h={2000}>
     <div id="stage" style="position:relative;width:400px;height:300px">
       <img id="empty" width={120} height={60} />
       <svg id="icon" viewBox="0 0 16 16" width={16} height={16}>
@@ -53,10 +53,10 @@ export default (
       >
         Positioned
       </span>
-      <div style="width:100px;height:40px">
+      <div style="width:40px;height:40px">
         <img
           id="animated"
-          style="width:50%;height:50%"
+          style="width:50%"
           src={picture(0)}
           onFrame={() => ({
             offsetX: 0,

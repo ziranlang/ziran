@@ -16,17 +16,27 @@ function refuse(reason: string): never {
 }
 
 export class Pattern {
-  private search?: RegExp;
   private sticky?: RegExp;
+  private search: RegExp;
+  private source: string;
+  private flags: string;
+  private points: boolean;
+  // The pattern checks its start with callout 2, which became a lookbehind.
+  private leading: boolean;
+  private groups: number;
 
   constructor(
-    private source: string,
-    private flags: string,
-    readonly points: boolean,
-    // The pattern checks its start with callout 2, which became a lookbehind.
-    private leading: boolean,
-    private groups: number
+    source: string,
+    flags: string,
+    points: boolean,
+    leading: boolean,
+    groups: number
   ) {
+    this.source = source;
+    this.flags = flags;
+    this.points = points;
+    this.leading = leading;
+    this.groups = groups;
     this.search = this.expression("g");
   }
 
@@ -42,7 +52,7 @@ export class Pattern {
     const expression =
       options & AT_START && !whole
         ? (this.sticky ??= this.expression("y"))
-        : this.search!;
+        : this.search;
     expression.lastIndex = whole ? 0 : start;
     const found = expression.exec(text);
     if (!found) {

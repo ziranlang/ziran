@@ -10,7 +10,8 @@ import reader from "./build/zx-reader.wasm";
 import { Runtime } from "./src/platform/web/runtime.ts";
 installReader(reader);
 const program = decode(fs.readFileSync(IMAGE));
-await new Runtime(program, { write: (text) => process.stdout.write(text) }).start();
+const write = (text, kind) => process.stdout.write(kind === "line" ? text + "\\n" : text);
+await new Runtime(program, { write }).start();
 '''
 
 

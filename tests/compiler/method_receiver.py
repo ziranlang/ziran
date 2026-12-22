@@ -17,7 +17,8 @@ import reader from "./tools/web/zx-reader.wasm";
 import { Runtime } from "./src/platform/web/runtime.ts";
 installReader(reader);
 const program = decode(fs.readFileSync(process.argv[2]));
-await new Runtime(program, { write: (text) => process.stdout.write(text) }).start();
+const write = (text, kind) => process.stdout.write(kind === "line" ? text + "\\n" : text);
+await new Runtime(program, { write }).start();
 '''
 PROGRAM = '''
 interface Named { label(): string }

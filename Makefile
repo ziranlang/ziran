@@ -322,9 +322,14 @@ $(BUILD_DIR)/ziran-run.exe: $(ZX_PACK_INPUTS) $(ZX_LAUNCH) src/zx/runner.c src/z
 	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_UI -Imodules/host -I$(WINDOWS_ANGLE_SYSROOT)/include -L$(WINDOWS_ANGLE_SYSROOT)/lib -Wl,--export-all-symbols,--out-implib,$(BUILD_DIR)/libziran-run.a -o $@ $(ZX_LAUNCH) src/zx/runner.c modules/host/c_service.c $(HOST_COMMON) $(HOST_WINDOWS) $(WINDOWS_UI_HOST) src/platform/posix/data.c tools/runner/register.c $(filter-out $(ZX_JSON_HOST),$(shell python3 tools/runner/sources.py windows $(addsuffix /native.json,$(ZX_PACK_MODULES)))) -lbcrypt -ladvapi32 -lEGL -lGLESv2 -lshell32 -limm32 -lsqlite3 -ld2d1 -lwindowscodecs -lole32 -lwinpthread -lm
 
 # Small, statically selected host for headless machines without a plugin loader.
-$(BUILD_DIR)/zx-core: src/platform/posix/image.h $(ZX_LAUNCH) $(ZX_POSIX_HOST) src/zx/launch.h $(ZX_HEADERS) Makefile
+# Only the interpreter is built for speed; everything else is built for size.
+$(BUILD_DIR)/zx-core-execute.o: src/zx/execute.c $(ZX_HEADERS) Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(CC) $(CFLAGS) -Isrc $(LDFLAGS) -o $@ $(ZX_LAUNCH) $(ZX_POSIX_HOST) -lm
+	$(CC) $(CFLAGS) -O2 -Isrc -c $< -o $@
+
+$(BUILD_DIR)/zx-core: src/platform/posix/image.h $(BUILD_DIR)/zx-core-execute.o $(ZX_LAUNCH) $(ZX_POSIX_HOST) src/zx/launch.h $(ZX_HEADERS) Makefile
+	@mkdir -p $(BUILD_DIR)
+	$(CC) $(CFLAGS) -Isrc $(LDFLAGS) -o $@ $(BUILD_DIR)/zx-core-execute.o $(filter-out src/zx/execute.c,$(ZX_LAUNCH)) $(ZX_POSIX_HOST) -lm
 
 # A port supplies the context switches in zx/context.h and its own host.
 # Keep the registry, OS mapping code, dynamic loader and UI out of the archive.

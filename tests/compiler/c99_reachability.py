@@ -109,6 +109,74 @@ int main(void) {
   return 0;
 }
 '''
+# Statements print piece by piece. Arguments still run first and in order.
+PIECES = r'''
+#include <stdio.h>
+#include <limits.h>
+static int calls;
+static int next(const char *name) { printf("[%s]", name); return ++calls; }
+static const char *word(int n) { puts(n ? "word" : "none"); return n ? "yes" : ""; }
+int main(void) {
+  int i = 5;
+  printf("a%db%dc\n", i, next("one"));
+  printf("%d\n", next("only"));
+  printf("tail %s %d\n", word(1), i++);
+  printf("%s|%s|\n", word(0), "");
+  printf("%d %i %u %o %x %X %% %c%c\n", INT_MIN, INT_MAX, UINT_MAX, UINT_MAX,
+         UINT_MAX, 0xabcdefu, 'Q', 0);
+  printf("%u %x %o %d\n", 0u, 0u, 0u, 0);
+  printf("%d %u %c\n", (short)-3, (unsigned char)200, (char)65);
+  if (i == 6)
+    printf("%d\n", i);
+  else
+    printf("wrong\n");
+  for (i = 0; i < 3; i++)
+    printf("%d%s", i, i < 2 ? "," : "\n");
+  switch (i) {
+  case 3: printf("%%"); printf(""); putchar(300); putchar('\n');
+  }
+  goto end;
+end: printf("%s", "end\n");
+  return 0;
+}
+'''
+HANDLER = r'''
+#include <stdio.h>
+#include <stdlib.h>
+static void last(void) { printf("%s\n", "last"); }
+static void first(void) { puts("first"); }
+int main(void) {
+  atexit(last);
+  atexit(first);
+  printf("%d\n", 1);
+  return 0;
+}
+'''
+STREAM = r'''
+#include <stdio.h>
+int main(void) {
+  printf("%d\n", 7);
+  puts("put");
+  if (fflush(stdout) || ferror(stdout)) return 1;
+  fputs("same stream\n", stdout);
+  return 0;
+}
+'''
+# Literals that only static initializers use still get their bytes, before any
+# initializer that reads them.
+LITERALS = r'''
+#include <stdio.h>
+#include <string.h>
+static const char *names[] = {"first", "second"};
+static struct { const char *text; int length; } record = {"record", 6};
+static const char *point(void) { static struct { char *a, *b; } l = {".", ""}; return l.a; }
+int main(void) {
+  puts(names[1]);
+  puts(record.text);
+  puts(point());
+  return strlen(names[0]) != 5 || strlen(record.text) != (size_t)record.length;
+}
+'''
 
 
 def run(*cmd):
@@ -122,10 +190,16 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp) / 'program.c'
         image, native = src.with_suffix('.zx'), src.with_suffix('.native')
-        for name, code, plain in [('branches', BRANCHES, True), ('plain', PLAIN, True),
-                                  ('oriented', ORIENTED, True), ('runtime', RUNTIME, False),
-                                  ('mixed', MIXED, False), ('shared', SHARED, False),
-                                  ('indirect', INDIRECT, False), ('pointers', POINTERS, True)]:
+        # The smallest console output each program can use.
+        for name, code, output in [('branches', BRANCHES, None),
+                                   ('plain', PLAIN, '__c_printf_direct'),
+                                   ('oriented', ORIENTED, '__c_printf_plain'),
+                                   ('runtime', RUNTIME, '__print'), ('mixed', MIXED, '__print'),
+                                   ('shared', SHARED, '__print'),
+                                   ('indirect', INDIRECT, '__print'), ('pointers', POINTERS, None),
+                                   ('pieces', PIECES, None), ('handler', HANDLER, None),
+                                   ('literals', LITERALS, None),
+                                   ('stream', STREAM, '__c_printf_plain')]:
             src.write_text(code)
             run(os.environ.get('CC', 'cc'), '-std=c99', '-O2', '-fno-builtin', src, '-o', native)
             expected = run(native)
@@ -139,9 +213,13 @@ def main():
                                              '__c_value_partial', '__c_value_forward',
                                              '__c_bind_method'}), (name, symbols)
             assert 'unused' not in symbols, (name, symbols)
-            assert ('__print' in symbols) != plain, (name, symbols)
-            assert ('__c_fixed_digits' in symbols) != plain, (name, symbols)
-            assert ('__c_printf_plain' in symbols) == plain, (name, symbols)
+            formatters = symbols & {'__print', '__c_printf_plain', '__c_printf_direct'}
+            assert formatters == ({output} if output else set()), (name, symbols)
+            assert ('__c_fixed_digits' in symbols) == (output == '__print'), (name, symbols)
+            stream = output in ('__print', '__c_printf_plain')
+            assert ('__c_write_byte' in symbols) == stream, (name, symbols)
+            handlers = '__c_run_exit_handlers' in symbols
+            assert handlers == (name == 'handler'), (name, symbols)
             if name == 'pointers':
                 names = [f['name'] for f in graph['functions']]
                 assert names.count('direct') == 1 and names.count('address') == 2, names

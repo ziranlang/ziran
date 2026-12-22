@@ -364,16 +364,17 @@ int css_grid_line(const char *text, short *out) {
   if (span) {
     next(&p);
   }
-  if (p.token.kind != CSS_TOKEN_NUMBER || !p.token.integer || p.token.number < 1 ||
+  if (p.token.kind != CSS_TOKEN_NUMBER || !p.token.integer || !p.token.number ||
+      p.token.number < (span ? 1 : -(CSS_GRID_TRACKS + 1)) ||
       p.token.number > CSS_GRID_TRACKS + (span ? 0 : 1)) {
     return 0;
   }
-  unsigned number = p.token.number;
+  int number = p.token.number;
   next(&p);
   if (!span && word(&p, "span")) {
     span = 1;
     next(&p);
-    if (number > CSS_GRID_TRACKS) {
+    if (number < 1 || number > CSS_GRID_TRACKS) {
       return 0;
     }
   }
@@ -384,8 +385,17 @@ int css_grid_line(const char *text, short *out) {
   return 1;
 }
 
-static void axis(const short lines[2], int *start, unsigned *span) {
-  int a = lines[0], b = lines[1];
+/* Negative lines count back from the end of the explicit grid. */
+static int line_from_start(int line, unsigned tracks) {
+  if (line >= 0) {
+    return line;
+  }
+  int counted = (int)tracks + 2 + line;
+  return counted < 1 ? 1 : counted;
+}
+
+static void axis(const short lines[2], unsigned tracks, int *start, unsigned *span) {
+  int a = line_from_start(lines[0], tracks), b = line_from_start(lines[1], tracks);
   unsigned length = a > CSS_GRID_SPAN   ? a - CSS_GRID_SPAN
                     : b > CSS_GRID_SPAN ? b - CSS_GRID_SPAN
                                         : 1;
@@ -450,7 +460,7 @@ int css_grid_place(CssGridItem *items, unsigned count, unsigned *columns,
       const short *lines = axis ? items[i].row : items[i].column;
       for (unsigned end = 0; end < 2; end++) {
         int value = lines[end];
-        if (value < 0 ||
+        if (value < -(CSS_GRID_TRACKS + 1) ||
             (value > CSS_GRID_TRACKS + 1 &&
              (value <= CSS_GRID_SPAN || value > CSS_GRID_SPAN + CSS_GRID_TRACKS))) {
           return 0;
@@ -468,6 +478,7 @@ int css_grid_place(CssGridItem *items, unsigned count, unsigned *columns,
     return 0;
   }
   unsigned cols = flow & 1 ? *rows : *columns, rs = flow & 1 ? *columns : *rows;
+  const unsigned explicit_cols = cols, explicit_rows = rs;
   if (!cols) {
     cols = 1;
   }
@@ -477,8 +488,10 @@ int css_grid_place(CssGridItem *items, unsigned count, unsigned *columns,
   unsigned char occupied[CSS_GRID_TRACKS][CSS_GRID_TRACKS] = {0};
   for (unsigned i = 0; i < count; i++) {
     placed[i] = items[i];
-    axis(flow & 1 ? items[i].row : items[i].column, &xs[i], &placed[i].width);
-    axis(flow & 1 ? items[i].column : items[i].row, &ys[i], &placed[i].height);
+    axis(flow & 1 ? items[i].row : items[i].column, explicit_cols, &xs[i],
+         &placed[i].width);
+    axis(flow & 1 ? items[i].column : items[i].row, explicit_rows, &ys[i],
+         &placed[i].height);
     if (xs[i] >= 0 && (unsigned)xs[i] + placed[i].width > cols) {
       cols = xs[i] + placed[i].width;
     }

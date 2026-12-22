@@ -15,10 +15,10 @@ export function syntax(p: Probes) {
       source: `${declarations}\nexport function main() {\n${body}\n}`
     });
   }
-  function reject(name: string, source: string, diagnostic: string) {
+  function reject(name: string, source: string, diagnostic: string, feature = name) {
     p.rejections.push({
       id: `invalid-${name}`,
-      feature: `syntax/${name}`,
+      feature: `syntax/${feature}`,
       source,
       diagnostic
     });
@@ -206,6 +206,116 @@ while (n < 1) {
     "5",
     "class Base { value() { return 4; } } class Child extends Base { value() { return super.value() + 1; } }"
   );
+  const effects =
+    "function flag(): boolean { return true; } function text(): string | null { return 'abc'; }";
+  run(
+    "DoStatementAssigns",
+    `let done: boolean, value: string | null = null;
+do { done = flag(); value = text(); } while (!done || value === null);
+let n: number, i = 0;
+do { n = i; if (i++ < 2) continue; } while (i < 3);
+let last: number;
+outer: do { last = 1; for (;;) { if (flag()) break outer; continue outer; } } while (true);
+print(done, value.length, n, last);`,
+    "true 3 2 1",
+    effects,
+    "DoStatement"
+  );
+  for (const [name, body] of [
+    ["Skipped", "do { if (flag()) n = 1; } while (flag()); print(n);"],
+    ["Continue", "do { if (flag()) continue; n = 1; } while (n > 2);"],
+    ["Break", "do { if (flag()) break; n = 1; } while (flag()); print(n);"],
+    [
+      "Label",
+      "outer: do { for (;;) { if (flag()) break outer; else break; } n = 1; } while (flag()); print(n);"
+    ]
+  ]) {
+    reject(
+      `DoStatement${name}`,
+      `${effects} export function main() { let n: number; ${body} }`,
+      "TS2454",
+      "DoStatement"
+    );
+  }
+  for (const [name, declarations, body, expected] of [
+    [
+      "Recursive",
+      `function settle(value: unknown): unknown {
+  return typeof value === "function" ? settle((value as () => unknown)()) : value;
+}`,
+      "print(settle(() => () => 3));",
+      "3"
+    ],
+    [
+      "Cast",
+      `function keep(value: unknown): unknown {
+  return typeof value === "function" ? (value as () => unknown) : value;
+}`,
+      "print(typeof keep(() => 3));",
+      "function"
+    ],
+    [
+      "Arguments",
+      `function call(value: unknown): unknown {
+  return typeof value === "function"
+    ? (value as (first: number, ...rest: string[]) => unknown)(1)
+    : value;
+}`,
+      "print(call((first: number) => first));",
+      "1"
+    ],
+    [
+      "Constructor",
+      `class Item { size = 4; }
+function size(value: unknown): unknown {
+  return typeof value === "function" ? new (value as new () => Item)().size : value;
+}`,
+      "print(size(Item));",
+      "4"
+    ],
+    [
+      "RecursiveType",
+      `type Again = () => Again | number;
+function settle(value: Again | number): number {
+  return typeof value === "function" ? settle(value()) : value;
+}`,
+      "print(settle(() => () => 3));",
+      "3"
+    ]
+  ]) {
+    run(`TypeOfFunction${name}`, body, expected, declarations, "TypeOfExpression");
+  }
+  reject(
+    "TypeOfFunctionSignature",
+    `export function main() {
+  const value: unknown = main;
+  if (typeof value === "function") { const call: () => unknown = value; print(call); }
+}`,
+    "TS2322",
+    "TypeOfExpression"
+  );
+  const reference =
+    "function ref<T>(value: T): { current: T } { return { current: value }; }";
+  run(
+    "ObjectLiteralWidensConstants",
+    `const box = ref({ a: SIZE, b: ALIAS, c: { d: SIZE }, e: true ? SIZE : 2 });
+box.current.a = 5; box.current.b = 6; box.current.c.d = 7; box.current.e = 8;
+print(box.current.a, box.current.b, box.current.c.d, box.current.e);`,
+    "5 6 7 8",
+    `const SIZE = 1000; const ALIAS = SIZE; ${reference}`,
+    "ObjectLiteralExpression"
+  );
+  for (const [name, constant] of [
+    ["Annotation", "const SIZE: 1 = 1;"],
+    ["Assertion", "const SIZE = 1 as const;"]
+  ]) {
+    reject(
+      `ObjectLiteralConstant${name}`,
+      `${constant} ${reference} export function main() { ref({ size: SIZE }).current.size = 5; }`,
+      "TS2322",
+      "ObjectLiteralExpression"
+    );
+  }
   run("IfStatement", "let n = 2; if (n > 3) n = 0; else n++; print(n);", "3");
   run(
     "ImportAttribute",
@@ -218,6 +328,19 @@ while (n < 1) {
     "print(data.n + 2);",
     "9",
     'import data from "./data.json" with {"type": "json",};'
+  );
+  run(
+    "ImportSpecifierJson",
+    "print(twice, n + 1, m === n);",
+    "14 8 true",
+    'const twice = n * 2; import {n, n as m} from "./data.json"; export {n as again} from "./data.json";',
+    "ImportSpecifier"
+  );
+  reject(
+    "ImportSpecifierJson",
+    'import {absent} from "./data.json"; export function main() { print(absent); }',
+    "TS2305",
+    "ImportSpecifier"
   );
   run(
     "ImportClause",

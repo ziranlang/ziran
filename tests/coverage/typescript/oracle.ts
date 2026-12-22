@@ -146,7 +146,34 @@ export function prepareOracle(directory: string, probes: Probes, command: Comman
   );
   write(
     "oracle-run.js",
-    `const results = {};
+    `import { readFileSync } from "node:fs";
+    import { registerHooks } from "node:module";
+    // The checker resolves modules as a bundler does. There a JSON module also
+    // exports each of its keys, which Node's own JSON modules do not.
+    registerHooks({
+      resolve(name, context, next) {
+        return name.endsWith(".json")
+          ? {
+              url: new URL(name, context.parentURL).href + "?module",
+              format: "module",
+              importAttributes: {},
+              shortCircuit: true
+            }
+          : next(name, context);
+      },
+      load(url, context, next) {
+        if (!url.endsWith(".json?module")) return next(url, context);
+        const value = JSON.parse(readFileSync(new URL(url), "utf8"));
+        const names = Object.keys(value).filter(key => /^[A-Za-z_$][\\w$]*$/.test(key));
+        const source = [
+          "const value = " + JSON.stringify(value),
+          "export default value",
+          ...names.map(key => "export const " + key + " = value." + key)
+        ].join(";\\n");
+        return { format: "module", source, shortCircuit: true };
+      }
+    });
+    const results = {};
     globalThis.Fragment = props => props;
     globalThis.createElement = (tag, props, ...children) => ({tag, props, children});
     for (const id of ${JSON.stringify(probes.programs.map(({ id }) => id))}) {

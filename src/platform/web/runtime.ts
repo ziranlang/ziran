@@ -1728,6 +1728,9 @@ export class Runtime {
             String,
             Function
           };
+          if (args[0] === "Float16Array" && !Object.hasOwn(constructors, args[0])) {
+            return {}; // A browser without this format has no values of it either.
+          }
           if (!Object.hasOwn(constructors, args[0])) {
             throw Error("unknown intrinsic");
           }

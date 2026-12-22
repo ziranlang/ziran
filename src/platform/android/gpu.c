@@ -201,6 +201,19 @@ static void bind_window(void) {
   gpu.width = gpu.height = 0;
 }
 
+static void draw(void *unused);
+
+/* Presents again through the queue, so a new scene still gets its turn. */
+static void present_later(void) {
+  pthread_mutex_lock(&gpu.lock);
+  int queued = gpu.queued;
+  gpu.queued = 1;
+  pthread_mutex_unlock(&gpu.lock);
+  if (!queued && zx_executor_submit(gpu.executor, (ZxTask){.run = draw})) {
+    fail("render executor rejected a resized frame");
+  }
+}
+
 static int present(int force) {
   if (!gpu.renderer || !gpu.current || gpu.surface == EGL_NO_SURFACE) {
     return 0;
@@ -253,6 +266,14 @@ static int present(int force) {
     gpu.presented_width = width;
     gpu.presented_height = height;
     pthread_mutex_unlock(&gpu.lock);
+    /* EGL may report a new window size only after the swap, with no frame to follow.
+       A surface lost by now is replaced through android_gpu_surface(). */
+    EGLint next_width, next_height;
+    if (eglQuerySurface(gpu.display, gpu.surface, EGL_WIDTH, &next_width) &&
+        eglQuerySurface(gpu.display, gpu.surface, EGL_HEIGHT, &next_height) &&
+        (next_width != width || next_height != height)) {
+      present_later();
+    }
   }
   if (!shown) {
     if (eglGetError() != EGL_CONTEXT_LOST) {

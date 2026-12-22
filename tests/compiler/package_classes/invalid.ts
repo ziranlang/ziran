@@ -1,0 +1,10 @@
+import { Point, opt, pairs, Multi, Pair } from "./library";
+import type { Side } from "./library";
+new Point("a");
+new Point(1, 2);
+opt(1, 2, 3);
+new Point(1).add("x");
+new Multi(true);
+opt();
+new Pair(1);
+export const side: Side = "up";

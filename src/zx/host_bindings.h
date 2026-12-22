@@ -24,8 +24,15 @@ static inline int zx_window_binding(const ZxHeap *name) {
 
 /* Both the packager and standalone image loader must leave host operations
  * to the platform host. They never require a module provider library. */
+/* The HTML document of a page. A runner with a document platform serves it;
+ * the POSIX runner loads it from zx-html.so beside itself. */
+static inline int zx_html_binding(const ZxHeap *name) {
+  return name->length == sizeof u"html.document" / 2 - 1 &&
+         !memcmp(name->text, u"html.document", name->length * 2);
+}
+
 static inline int zx_host_binding(const ZxHeap *name) {
-  return zx_window_binding(name) ||
+  return zx_window_binding(name) || zx_html_binding(name) ||
          (name->length == sizeof u"platform.tk" / 2 - 1 &&
           !memcmp(name->text, u"platform.tk", name->length * 2)) ||
          (name->length == sizeof u"platform.linux.syscall" / 2 - 1 &&

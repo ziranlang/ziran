@@ -1,0 +1,50 @@
+# Accepted losses for tools/compare-types.cjs: "MODULE/FILE NAME [KIND]  # reason".
+# Every line needs a reason and the release coordinator's approval.
+records/keymap create any  # bigint keys have no ZX type yet; declared as any for 0.12.0
+records/keymap.c create any  # the same export, as the C entry declares it
+react/async-storage BackResult missing  # BackHandler helper type, belongs to react/native
+react/async-storage BackSubscription missing  # BackHandler helper type, belongs to react/native
+react/async-storage BackHandlerAPI missing  # BackHandler helper type, belongs to react/native
+react/gesture-handler BackResult missing  # BackHandler helper type, belongs to react/native
+react/gesture-handler BackSubscription missing  # BackHandler helper type, belongs to react/native
+react/gesture-handler BackHandlerAPI missing  # BackHandler helper type, belongs to react/native
+react/navigation BackResult missing  # BackHandler helper type, belongs to react/native
+react/navigation BackSubscription missing  # BackHandler helper type, belongs to react/native
+react/navigation BackHandlerAPI missing  # BackHandler helper type, belongs to react/native
+react/netinfo BackResult missing  # BackHandler helper type, belongs to react/native
+react/netinfo BackSubscription missing  # BackHandler helper type, belongs to react/native
+react/netinfo BackHandlerAPI missing  # BackHandler helper type, belongs to react/native
+react/reanimated BackResult missing  # BackHandler helper type, belongs to react/native
+react/reanimated BackSubscription missing  # BackHandler helper type, belongs to react/native
+react/reanimated BackHandlerAPI missing  # BackHandler helper type, belongs to react/native
+react/safe-area BackResult missing  # BackHandler helper type, belongs to react/native
+react/safe-area BackSubscription missing  # BackHandler helper type, belongs to react/native
+react/safe-area BackHandlerAPI missing  # BackHandler helper type, belongs to react/native
+react/screens BackResult missing  # BackHandler helper type, belongs to react/native
+react/screens BackSubscription missing  # BackHandler helper type, belongs to react/native
+react/screens BackHandlerAPI missing  # BackHandler helper type, belongs to react/native
+react/sound BackResult missing  # BackHandler helper type, belongs to react/native
+react/sound BackSubscription missing  # BackHandler helper type, belongs to react/native
+react/sound BackHandlerAPI missing  # BackHandler helper type, belongs to react/native
+react/webview BackResult missing  # BackHandler helper type, belongs to react/native
+react/webview BackSubscription missing  # BackHandler helper type, belongs to react/native
+react/webview BackHandlerAPI missing  # BackHandler helper type, belongs to react/native
+react/dom JSXNamespace missing  # helper type of react/index, not used by any react/dom export
+react/dom ContextChild missing  # helper type of react/index, not used by any react/dom export
+react/dom ContextProviderProps missing  # helper type of react/index, not used by any react/dom export
+react/dom Context missing  # helper type of react/index, not used by any react/dom export
+react/dom FunctionComponent missing  # helper type of react/index, not used by any react/dom export
+react/dom FragmentProps missing  # helper type of react/index, not used by any react/dom export
+react/dom ActivityProps missing  # helper type of react/index, not used by any react/dom export
+react/dom SuspenseProps missing  # helper type of react/index, not used by any react/dom export
+react/dom ChildrenMap missing  # helper type of react/index, not used by any react/dom export
+react/dom ChildrenAPI missing  # helper type of react/index, not used by any react/dom export
+react/dom FormEvent missing  # helper type of react/index, not used by any react/dom export
+react/dom JSXFormEvent missing  # helper type of react/index, not used by any react/dom export
+react/dom ReactNode missing  # helper type of react/index, not used by any react/dom export
+react/index forwardRef any  # gained type parameters
+react/index createContext any  # gained a type parameter
+react/index useReducer any  # gained its callback and result types
+react/native Dimensions any  # members were unknown; their open arguments count as any
+react/native DevSettings any  # members were unknown; their open arguments count as any
+react/native NativeComponentRegistry any  # members were unknown; their open arguments count as any

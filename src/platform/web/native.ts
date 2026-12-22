@@ -1,6 +1,6 @@
 import { rgbaCanvas } from "./images.ts";
 import type { Runtime } from "./runtime.ts";
-import { mountScene, type SceneModule } from "./ui.ts";
+import { mountScene, sceneSize, type SceneModule } from "./ui.ts";
 
 // These tags are the ZX value tags in runtime.h.
 const enum Kind {
@@ -55,8 +55,6 @@ type Host = Pick<
   | "now"
   | "write"
   | "viewport"
-  | "bounds"
-  | "focus"
   | "readData"
   | "writeData"
   | "program"
@@ -365,18 +363,6 @@ export async function prepareNatives(
             throw Error("viewport host is unavailable");
           }
           result = callback();
-        } else if (kind === 4) {
-          const callback = activeHost().bounds;
-          if (!callback) {
-            throw Error("bounds host is unavailable");
-          }
-          result = callback(args[0] as string);
-        } else if (kind === 5) {
-          const callback = activeHost().focus;
-          if (!callback) {
-            throw Error("focus host is unavailable");
-          }
-          callback(args[0] as string, args[1] as number | undefined);
         } else if (kind === 6) {
           result = activeHost().readData(
             args[0] as string,
@@ -1263,7 +1249,7 @@ export async function prepareNatives(
       }
       return { FS: wasm.FS, IDBFS: wasm.IDBFS };
     },
-    async start(): Promise<void> {
+    async start(container?: HTMLElement): Promise<void> {
       if (closed) {
         throw Error("native module runtime is closed");
       }
@@ -1274,6 +1260,9 @@ export async function prepareNatives(
         throw Error("ZX image has already started");
       }
       started = true;
+      if (container) {
+        host().viewport = () => sceneSize(container);
+      }
       await new Promise<void>((resolve, reject) => {
         entryCompletion = { resolve, reject };
         entryActive = true;

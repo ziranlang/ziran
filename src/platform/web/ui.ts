@@ -103,6 +103,25 @@ function modifiers(event: KeyboardEvent | PointerEvent | MouseEvent) {
 
 const pointerTypes: Record<string, number> = { mouse: 0, touch: 1, pen: 2 };
 
+function sceneCanvas() {
+  const canvas = document.createElement("canvas");
+  canvas.style.cssText =
+    "position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none";
+  return canvas;
+}
+
+/** The size that a view mounted into the container has now. */
+export function sceneSize(container: HTMLElement) {
+  const canvas = sceneCanvas();
+  canvas.style.visibility = "hidden";
+  container.append(canvas);
+  try {
+    return { width: canvas.clientWidth, height: canvas.clientHeight };
+  } finally {
+    canvas.remove();
+  }
+}
+
 export function mountScene(
   wasm: SceneModule,
   container: HTMLElement,
@@ -110,11 +129,9 @@ export function mountScene(
 ): SceneView {
   const decoder = new TextDecoder();
   const encoder = new TextEncoder();
-  const canvas = document.createElement("canvas");
+  const canvas = sceneCanvas();
   canvas.id = "ziran-ui";
   canvas.tabIndex = 0;
-  canvas.style.cssText =
-    "position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none";
   let closed = false;
   let frame = 0;
   let timer = 0;

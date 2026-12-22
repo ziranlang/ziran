@@ -265,10 +265,11 @@ viewport coordinates, or `undefined` when it is absent. On the first render a
 new element has no bounds yet. Bindings that measure an element are evaluated
 again after layout settles; changing its own size based on its bounds must
 converge. The hosts reject a layout that still changes after eight passes.
-Native measurements live in the optional `src/ui/bounds.c` module. Browser
-measurements use DOM rectangles from a completed layout, so expressions never
-read a partially updated dialog or popover. Both hosts refresh measured bindings
-when scrolling.
+Every host, the browser included, measures the completed layout in
+`src/ui/bounds.c`, so expressions never read a partially updated dialog or
+popover, and refreshes measured bindings when scrolling. While a program starts,
+its view is not open yet: `viewport()` already answers, `bounds()` and `focus()`
+fail.
 
 For a stable, uniquely identified sizing element, `data-ziran-measure="retain"`
 lets the native renderer start with its previous rectangle when the element

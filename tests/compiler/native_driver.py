@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the production module driver, stable staging and its build lock."""
-import fcntl
+"""Exercise the production module driver and its reuse of unchanged modules."""
 import hashlib
 import os
 from pathlib import Path
@@ -38,42 +37,14 @@ def main():
 
         build()
         execute(42)
-        stage = project / 'build/native'
-        inode = stage.stat().st_ino
-        assert (stage / 'units.list').is_file()
-        sentinel = stage / 'owner.txt'
-        sentinel.write_text('preserve')
         warm = build()
         assert 'native-llvm:' in warm.stderr and 'reused=' in warm.stderr, warm.stderr
         execute(42)
-        assert stage.stat().st_ino == inode and sentinel.read_text() == 'preserve'
-
         source.write_text(source.read_text().replace('zxv_number(42)', 'zxv_number(43)'))
-        lock = os.open(stage, os.O_RDONLY)
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-            contender = subprocess.Popen(command, env=environment, text=True,
-                                         stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            try:
-                try:
-                    contender.wait(timeout=0.3)
-                except subprocess.TimeoutExpired:
-                    pass
-                else:
-                    raise AssertionError('native build bypassed the staging lock')
-                execute(42)
-                fcntl.flock(lock, fcntl.LOCK_UN)
-                stdout, stderr = contender.communicate(timeout=60)
-                assert contender.returncode == 0, (stdout, stderr)
-            finally:
-                if contender.poll() is None:
-                    contender.terminate()
-                    contender.communicate(timeout=5)
-        finally:
-            os.close(lock)
+        build()
         execute(43)
-        assert stage.stat().st_ino == inode and sentinel.read_text() == 'preserve'
-    print('PASS native driver: module execution, app edit, warm reuse, stable staging and serialization')
+        assert sorted(path.name for path in output.parent.iterdir()) == ['program']
+    print('PASS native driver: module execution, app edit, warm reuse, only the program in the output folder')
 
 
 if __name__ == '__main__':

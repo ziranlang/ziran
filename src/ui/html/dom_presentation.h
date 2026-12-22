@@ -164,7 +164,10 @@ static ZxValue fullscreen_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       reason = "no presentation viewport";
     } else {
       put(r, activation, "isActive", zx_boolean(0));
+      ZxRoots roots = {r->roots, &promise, 1};
+      r->roots = &roots;
       dismiss_popovers(r, doc, node, NULL, 1);
+      r->roots = roots.parent;
       doc->fullscreen = node->self;
     }
   }

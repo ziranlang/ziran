@@ -146,10 +146,12 @@ def descriptor_entries(image: Page, reader: Path) -> list[tuple[int, int, int, i
     """Use the checked-out public C99 reader for tags, lengths and optional fields."""
     begin = image.start('Descriptors') + 4
     end = image.end('Descriptors')
-    data = image.data[begin - 4:end]
-    result = subprocess.check_output([reader, str(len(data)), str(image.info['version']),
-                                      str(len(image.graph['text']))], input=data)
-    starts = [int(word) for word in result.splitlines()]
+    result = subprocess.check_output(
+        [reader, str(len(image.data)), str(image.info['version']),
+         str(len(image.graph['text'])), str(begin - 4)], input=image.data)
+    *starts, stop = [int(word) for word in result.splitlines()]
+    if stop != end:
+        raise SystemExit(f'{image.name}: descriptors end at {stop}, not at {end}')
     if image.info.get('descriptors', {}).get('count', 0) != len(starts):
         raise SystemExit(f'{image.name}: descriptor count differs from inspect')
     offsets = [begin + 4 * word for word in starts] + [end]

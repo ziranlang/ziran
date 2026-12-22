@@ -1,6 +1,7 @@
 import { ASYNC_RESULT, OP, type ZxFunction, type ZxProgram } from "../../zx/format.ts";
-import { VALUE_BUILTIN } from "../../zx/opcodes.ts";
+import { VALUE_BUILTIN, ZX01, ZX01_TYPE } from "../../zx/opcodes.ts";
 import { blocks, type Label } from "./flow.ts";
+import { typedConst } from "./typed.ts";
 
 function label({ kind, pc }: Label) {
   switch (kind) {
@@ -55,6 +56,146 @@ function invokes(op: number) {
   return op === OP.CALL || op === OP.METHOD || op === OP.GUARDED || op === OP.DIRECT;
 }
 
+const { I32, I64, F32, F64 } = ZX01_TYPE;
+const comparisons = ["===", "!==", "<", "<=", ">", ">=", "<", "<=", ">", ">="];
+const signed64 = (x: string) => `BigInt.asIntN(64,${x})`;
+const word64 = (x: string) => `BigInt.asUintN(64,${x})`;
+
+// Direct JavaScript for the typed operations which cannot fail. The result
+// equals Runtime.i32, typedWide, typedCompare and typedConvert. Undefined
+// leaves an operation, such as division, to the shared runtime function.
+function wordOperation(op: number, mode: number, x: string, y: string) {
+  const symbol = {
+    [ZX01.ADD]: "+",
+    [ZX01.SUB]: "-",
+    [ZX01.BAND]: "&",
+    [ZX01.BOR]: "|",
+    [ZX01.XOR]: "^",
+    [ZX01.SHL]: "<<"
+  }[op];
+  if (symbol) {
+    return `((${x}${symbol}${y})>>>0)`;
+  }
+  switch (op) {
+    case ZX01.CONVERT:
+      return mode === 3 ? `(${x}|0)` : mode === 4 ? x : undefined;
+    case ZX01.MUL:
+      return `(Math.imul(${x},${y})>>>0)`;
+    case ZX01.NEG:
+      return `(-${x}>>>0)`;
+    case ZX01.LSHR:
+      return `(${x}>>>${y})`;
+    case ZX01.ASHR:
+      return `((${x}>>${y})>>>0)`;
+    case ZX01.COMPARE:
+      return mode < 6
+        ? `((${x}|0)${comparisons[mode]}(${y}|0))`
+        : mode < 10
+          ? `(${x}${comparisons[mode]}${y})`
+          : undefined;
+  }
+}
+
+function typedOperation(type: number, op: number, x: string, y: string) {
+  if (type === I32) {
+    return wordOperation(op, 0, x, y);
+  }
+  if (type === I64) {
+    const wrapped = { [ZX01.ADD]: "+", [ZX01.SUB]: "-", [ZX01.MUL]: "*" }[op];
+    const bits = { [ZX01.BAND]: "&", [ZX01.BOR]: "|", [ZX01.XOR]: "^" }[op];
+    if (op === ZX01.SHL) {
+      return word64(`${x}<<(${y}&63n)`);
+    }
+    if (op === ZX01.LSHR) {
+      return `(${x}>>(${y}&63n))`;
+    }
+    if (op === ZX01.ASHR) {
+      return word64(`${signed64(x)}>>(${y}&63n)`);
+    }
+    return wrapped
+      ? word64(x + wrapped + y)
+      : bits
+        ? `(${x}${bits}${y})`
+        : op === ZX01.NEG
+          ? word64("-" + x)
+          : undefined;
+  }
+  const symbol = {
+    [ZX01.ADD]: "+",
+    [ZX01.SUB]: "-",
+    [ZX01.MUL]: "*",
+    [ZX01.DIV]: "/",
+    [ZX01.FREM]: "%"
+  }[op];
+  if (!symbol) {
+    return op === ZX01.NEG ? `(-${x})` : undefined;
+  }
+  return type === F32 ? `Math.fround(${x}${symbol}${y})` : `(${x}${symbol}${y})`;
+}
+
+function typedComparison(type: number, predicate: number, x: string, y: string) {
+  if (type === F32 || type === F64) {
+    const symbol = { 0: "===", 1: "!==", 10: "<", 11: "<=", 12: ">", 13: ">=" }[
+      predicate
+    ];
+    return symbol && `(${x}${symbol}${y})`;
+  }
+  const symbol = comparisons[predicate];
+  if (symbol && predicate >= 2 && predicate <= 5) {
+    return type === I64
+      ? `(${signed64(x)}${symbol}${signed64(y)})`
+      : `((${x}|0)${symbol}(${y}|0))`;
+  }
+  return symbol && `(${x}${symbol}${y})`;
+}
+
+function conversion(mode: number, from: number, to: number, x: string) {
+  switch (mode) {
+    case 0:
+      return `Number(${x}&0xffffffffn)`;
+    case 1:
+      return word64(`BigInt(${x}|0)`);
+    case 2:
+      return `BigInt(${x})`;
+    case 3:
+    case 4:
+      if (from === I32) {
+        const value = mode === 3 ? `(${x}|0)` : x;
+        return to === F32 ? `Math.fround(${value})` : value;
+      }
+      return to === F32 ? undefined : `Number(${mode === 3 ? signed64(x) : x})`;
+    case 5:
+    case 6:
+      return to === I32 ? `${mode === 5 ? "signedWord" : "word"}(${x})` : undefined;
+    case 7:
+      return x;
+    case 8:
+      return `Math.fround(${x})`;
+  }
+}
+
+// Inline the reads and writes of C memory, as in LinearMemory. Pointers and
+// dynamic values keep the shared functions.
+const loads = [
+  (at: string) => `vm.memory.bytes[${at}]`,
+  (at: string) => `(vm.memory.view.getInt8(${at})>>>0)`,
+  (at: string) => `vm.memory.view.getUint16(${at},true)`,
+  (at: string) => `(vm.memory.view.getInt16(${at},true)>>>0)`,
+  (at: string) => `vm.memory.view.getUint32(${at},true)`,
+  (at: string) => `vm.memory.view.getBigUint64(${at},true)`,
+  (at: string) => `vm.memory.view.getFloat32(${at},true)`,
+  (at: string) => `vm.memory.view.getFloat64(${at},true)`,
+  (at: string) => `vm.memory.view.getUint32(${at},true)`
+];
+const stores = [
+  "",
+  "setUint16",
+  "setUint32",
+  "setBigUint64",
+  "setFloat32",
+  "setFloat64"
+];
+
 function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean) {
   // Bound the number of JS locals, nested labels and expanded assignments.
   // A Runtime can also be constructed directly from an in-memory program.
@@ -80,7 +221,9 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
     return;
   }
   const out: string[] = [];
-  const calls = new Set<number>();
+  const calls = new Set<number>(),
+    builtins = new Set<number>(),
+    directs = new Map<string, number[]>();
   const bits = new DataView(new ArrayBuffer(8));
   let valid = true;
   // A read of a known field on a fresh record needs only the captured
@@ -205,7 +348,8 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
     }
     let expression: string;
     let record: Map<string, string> | undefined;
-    let kind = "";
+    let kind = "",
+      literal = false;
     switch (op) {
       case OP.LINE:
         continue;
@@ -356,7 +500,10 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
         expression = `callMethod(${reg(b)},${c},[${instruction.slice(4).map(reg)}])`;
         break;
       case OP.BUILTIN:
-        expression = `vm.builtin(${b})`;
+        // A runtime returns the same function for each number. Look it up on
+        // its first use, so an invalid number fails at the same place.
+        builtins.add(b);
+        expression = `(builtin${b}??=vm.builtin(${b}))`;
         if (b === typeOf) {
           kind = "typeOf";
         } else if (b === isArray) {
@@ -371,7 +518,11 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
         }
         break;
       case OP.DIRECT:
-        expression = `vm.normalizeArray(vm.direct(${b})(${instruction.slice(3).map(reg)}))`;
+        directs.set(`direct${b}_${instruction.length - 3}`, [
+          b,
+          instruction.length - 3
+        ]);
+        expression = `own(direct${b}_${instruction.length - 3}(${instruction.slice(3).map(reg)}))`;
         break;
       case OP.GUARDED:
         expression = `vm.normalizeArray(vm.guarded(${b},${reg(c)},[${instruction.slice(4).map(reg)}]))`;
@@ -404,37 +555,80 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
         break;
       }
       case OP.I32_ARGUMENT:
-        expression = `vm.i32Argument(arguments[${b}])`;
+        expression = `wordArgument(arguments[${b}])`;
+        kind = "number";
         break;
       case OP.I32:
-        expression = `vm.i32(${b},${c},${reg(d)},${reg(instruction[5])})`;
+        expression =
+          wordOperation(b, c, reg(d), reg(instruction[5])) ??
+          `vm.i32(${b},${c},${reg(d)},${reg(instruction[5])})`;
+        kind = b === ZX01.COMPARE ? "" : "number";
         break;
       case OP.TYPED:
-        expression = `vm.typed(${b},${c},${reg(d)},${reg(instruction[5])})`;
+        expression =
+          typedOperation(b, c, reg(d), reg(instruction[5])) ??
+          `vm.typed(${b},${c},${reg(d)},${reg(instruction[5])})`;
+        kind =
+          (b === I32 && c !== ZX01.COMPARE) || b === F32 || b === F64 ? "number" : "";
         break;
       case OP.TYPED_COMPARE:
-        expression = `vm.typedCompare(${b},${c},${reg(d)},${reg(instruction[5])})`;
+        expression =
+          typedComparison(b, c, reg(d), reg(instruction[5])) ??
+          `vm.typedCompare(${b},${c},${reg(d)},${reg(instruction[5])})`;
         break;
       case OP.TYPED_CONVERT:
-        expression = `vm.typedConvert(${b},${c},${d},${reg(instruction[5])})`;
+        expression =
+          conversion(b, c, d, reg(instruction[5])) ??
+          `vm.typedConvert(${b},${c},${d},${reg(instruction[5])})`;
+        kind =
+          b === 7
+            ? kinds.get(instruction[5])
+            : b < 9 && (d === I32 || d === F32 || d === F64)
+              ? "number"
+              : "";
         break;
-      case OP.TYPED_CONST:
-        expression = `vm.typedConst(${b},${c},${d})`;
+      case OP.TYPED_CONST: {
+        const value = typedConst(b, c, d);
+        // A NaN keeps its bits only when the runtime reads them.
+        literal = value === value;
+        expression = !literal
+          ? `vm.typedConst(${b},${c},${d})`
+          : typeof value === "bigint"
+            ? `${value}n`
+            : `(${Object.is(value, -0) ? "-0" : value})`;
+        kind = typeof value === "number" ? "number" : "";
         break;
+      }
       case OP.TYPED_SELECT:
         expression = `(${reg(b)}?${reg(c)}:${reg(d)})`;
         break;
       case OP.TYPED_UNBOX:
-        expression = `vm.typedUnbox(${b},${reg(c)})`;
+        expression =
+          b === ZX01_TYPE.BOOL
+            ? `unboxBoolean(${reg(c)})`
+            : kinds.get(c) === "number"
+              ? reg(c)
+              : `unboxNumber(${reg(c)})`;
+        kind = b === ZX01_TYPE.BOOL ? "" : "number";
         break;
       case OP.TYPED_ARGUMENT:
-        expression = `vm.typedArgument(${c},arguments[${b}])`;
+        expression =
+          c === F64
+            ? `numberArgument(arguments[${b}])`
+            : `vm.typedArgument(${c},arguments[${b}])`;
+        kind = c === F64 ? "number" : "";
         break;
       case OP.TYPED_LOAD:
-        expression = `vm.load(${b},${reg(c)})`;
+        expression = loads[b]?.(reg(c)) ?? `vm.load(${b},${reg(c)})`;
         break;
       case OP.TYPED_STORE:
-        out.push(`vm.store(${a},${reg(b)},${reg(c)});`);
+        out.push(
+          a === 0
+            ? `vm.memory.bytes[${reg(b)}]=${reg(c)};`
+            : stores[a]
+              ? `vm.memory.view.${stores[a]}(${reg(b)},${reg(c)},true);`
+              : `vm.store(${a},${reg(b)},${reg(c)});`
+        );
         continue;
       case OP.TYPED_MEMORY:
         expression = `vm.memoryOperation(${b},${reg(c)},${reg(d)},${reg(instruction[5])})`;
@@ -528,6 +722,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
     // Inline immutable operands within a basic block. Keep the write when
     // another block reads that register, including on a loop back edge.
     const constant =
+      literal ||
       op === OP.NUMBER ||
       op === OP.STRING ||
       op === OP.UNDEFINED ||
@@ -562,7 +757,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
     `}${lambda ? `}).zx${id}` : ""};`
   );
   dropUnused(code, reads, writes, removable, out);
-  return { source: out.join("\n"), numeric, calls };
+  return { source: out.join("\n"), numeric, calls, builtins, directs };
 }
 
 type Assignment = { pc: number; line: number; bit: bigint; replacement?: string };
@@ -620,7 +815,10 @@ export function compileBundle(program: ZxProgram) {
   // this budget continue to use the VM's ordinary lazy execution frames.
   const sources: string[] = [];
   const numeric: number[] = [];
-  const calls = new Set<number>();
+  const calls = new Set<number>(),
+    builtins = new Set<number>(),
+    directs = new Map<string, number[]>(),
+    emitted = new Set<number>();
   const services = program.functions.some((fn) =>
     fn.code.some(([op]) => op === OP.VALUE_SERVICE || op === OP.SERVICE)
   );
@@ -633,6 +831,9 @@ export function compileBundle(program: ZxProgram) {
         break;
       }
       sources.push(body.source);
+      emitted.add(id);
+      body.builtins.forEach((id) => builtins.add(id));
+      body.directs.forEach((call, name) => directs.set(name, call));
       for (const count of body.calls) {
         calls.add(count);
       }
@@ -660,6 +861,26 @@ export function compileBundle(program: ZxProgram) {
     `function inBounds(obj,key){return Array.isArray(obj) && (key>>>0)===key && key<obj.length;}`,
     `function getIndex(obj,key){return inBounds(obj,key)?obj[key]:get(obj,key);}`,
     `function setIndex(obj,key,value){if(inBounds(obj,key))obj[key]=value;else set(obj,key,value);}`,
+    // Only an object can be an array from the host.
+    `function own(value){return typeof value==="object"&&value!==null?vm.normalizeArray(value):value;}`,
+    `function range(){throw Error("out of range integer conversion");}`,
+    `function signedWord(x){x=Math.trunc(x);return x>=-0x80000000&&x<=0x7fffffff?x>>>0:range();}`,
+    `function word(x){x=Math.trunc(x);return x>=0&&x<=0xffffffff?x>>>0:range();}`,
+    `function wordArgument(x){return x>>>0===x?x>>>0:vm.i32Argument(x);}`,
+    `function numberArgument(x){return typeof x==="number"?x:vm.typedArgument(${F64},x);}`,
+    `function unboxNumber(x){return typeof x==="number"?x:vm.typedUnbox(${F64},x);}`,
+    `function unboxBoolean(x){return typeof x==="boolean"?x:vm.typedUnbox(${ZX01_TYPE.BOOL},x);}`,
+    ...Array.from(builtins, (id) => `let builtin${id};`),
+    // A direct call names its function by number, so nothing can observe a
+    // closure. Enter the compiled body without creating one.
+    ...Array.from(directs, ([name, [id, count]]) => {
+      const args = names("arg", count);
+      const target =
+        emitted.has(id) && !program.functions[id].captures
+          ? `compiled[${id}]`
+          : `vm.direct(${id})`;
+      return `function ${name}(${args}){return ${target}(${args});}`;
+    }),
     // Share checks without allocating a rest array on each VM call.
     ...Array.from(calls, (count) => {
       const args = names("arg", count);

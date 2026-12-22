@@ -11,6 +11,8 @@ typedef struct {
   char **external_services;
   size_t external_count;
   int needs_view;
+  /* The image uses the HTML document, which lives in zx-html.so. */
+  int needs_html;
   void *aot;
   struct RunImport *imports;
   size_t import_count, import_capacity;
@@ -22,5 +24,9 @@ RunView zx_run_view_prepare(ZxRuntime *);
 RunProviders zx_run_image_load(ZxRuntime *, int, char **);
 void zx_run_providers_prepare(ZxRuntime *, RunProviders);
 void zx_run_providers_dispose(RunProviders);
+/* Timers of the HTML document: -1 when no document is loaded or none is due. */
+double zx_run_html_timers(ZxRuntime *, int run);
+/* Puts the runner's timers into SLOT; the host's earlier timers stay reachable. */
+void zx_run_timers_take(double (**slot)(ZxRuntime *, int));
 
 #endif

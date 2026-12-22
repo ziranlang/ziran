@@ -66,6 +66,14 @@ function usesFibers(bindings: WebBindings) {
   );
 }
 
+// Awaitables and jobs run on the C engine's queue.
+function usesAwaitables(bindings: WebBindings) {
+  return Object.entries(VALUE_BUILTIN).some(
+    ([name, id]) =>
+      /^(AWAITABLE_|JOB_|TASK_)/.test(name) && bindings.builtins.has(id)
+  );
+}
+
 export function useCExecutor(
   program: ZxProgram,
   bindings: WebBindings,
@@ -85,6 +93,7 @@ export function usesAsync(program: ZxProgram, bindings: WebBindings) {
     program.functions.some((fn) => fn.result === ASYNC_RESULT) ||
     [...bindings.builtins].some((id) => asyncBuiltins.has(id)) ||
     usesFibers(bindings) ||
+    usesAwaitables(bindings) ||
     (bindings.builtins.has(documentBuiltin) &&
       timers.some((name) => program.strings.includes(name)))
   );

@@ -4,6 +4,8 @@ import path from "node:path";
 import { build } from "esbuild";
 import { compileSource } from "../../src/platform/web/compile.ts";
 import { decode, type ZxProgram } from "../../src/zx/format.ts";
+import { readerSetup } from "../../src/zx/reader.ts";
+import { webBindings } from "../../src/platform/web/execution.ts";
 import type { Binding, ScriptEntry } from "../../src/platform/web/website.ts";
 
 const siteIndex = "application/vnd.ziran.site+json";
@@ -47,22 +49,33 @@ async function scriptFiles(
   }
   // The script image has no resources. Validate and decode it once at export,
   // so the parser-blocking bootstrap only has to read ZX instruction data.
-  const image = decode(fs.readFileSync(path.resolve(staging, "scripts.zx")));
+  const file = path.resolve(staging, "scripts.zx");
+  const image = decode(fs.readFileSync(file));
   if (image.resources?.length) {
     throw Error("Unexpected resources in website script image");
   }
   // Use the same ZX-to-JavaScript compiler as standalone web builds. The
   // factory is part of the static bundle, before parser-ordered scripts run.
   const factory = compileSource(image);
-  const instructions = JSON.stringify(image);
+  // Numeric operations run in the image reader's C core, so a page that has one
+  // carries the reader and decodes the image itself. JSON would drop the core.
+  const { numeric, ...graph } = image;
+  const calculates = [...webBindings(image).builtins].some((id) => numeric!.shape(id));
+  const load = calculates
+    ? `${readerSetup()}
+        import {decode} from "./src/zx/format.ts";
+        import bytes from ${JSON.stringify(file)};
+        const image = decode(bytes);`
+    : `const image = JSON.parse(${JSON.stringify(JSON.stringify(graph))});`;
   const root = path.resolve(import.meta.dirname, "../..");
   const bundle = await build({
     stdin: {
       contents: `import {install} from "./src/platform/web/website.ts";
-        const image = JSON.parse(${JSON.stringify(instructions)});
+        ${load}
         install(image, ${JSON.stringify(entries)}, ${JSON.stringify(bindings)}, ${factory ?? "undefined"});`,
       resolveDir: root
     },
+    loader: { ".wasm": "binary", ".zx": "binary" },
     bundle: true,
     write: false,
     platform: "browser",

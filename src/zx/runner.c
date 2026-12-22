@@ -24,8 +24,11 @@
 #include "native_abi.h"
 #include <link.h>
 #endif
-#include "ui/html/dom.h"
 #include "platform/posix/image.h"
+#include "ui.h"
+#ifndef ZIRAN_UI
+double (*zx_ui_timers)(ZxRuntime *, int run);
+#endif
 #endif
 
 void zx_register_c_service(ZxRuntime *, const char *, ZxCService);
@@ -145,7 +148,7 @@ RunView zx_run_view_prepare(ZxRuntime *r) {
     zx_error("incompatible ZX graphical host");
   }
   /* The runner's document keeps the timers and the window runs them. */
-  *timers = html_dom_timers;
+  zx_run_timers_take(timers);
   prepare(r);
   return run;
 }
@@ -326,6 +329,14 @@ static void require_binding(void *host, const ZxRuntime *r, uint32_t op, uint32_
       providers->import_capacity = n;
     }
     providers->imports[providers->import_count++] = (RunImport){op, id};
+  } else if (id == ZX_BUILTIN_QUERY_SELECTOR || id == ZX_BUILTIN_ELEMENT_BY_ID ||
+             id == ZX_BUILTIN_DOM_PARSER || id == ZX_BUILTIN_PARSE_HTML_UNSAFE ||
+             id == ZX_BUILTIN_DYNAMIC_IMPORT) {
+    /* import() of a URL goes through the document's module loader. */
+    providers->needs_html = 1;
+  }
+  if (op == ZX_OP_NATIVE && zx_html_binding(r->program.strings[id].heap)) {
+    providers->needs_html = 1;
   }
   unsigned char *needed = bindings->needed;
   if (!needed) {
@@ -661,11 +672,67 @@ static void load_library(RunLibrary *library) {
 
 #endif
 
+#ifndef _WIN32
+static double (*html_timers)(ZxRuntime *, int);
+static double (*host_timers)(ZxRuntime *, int);
+
+double zx_run_html_timers(ZxRuntime *r, int run) {
+  return html_timers ? html_timers(r, run) : host_timers ? host_timers(r, run) : -1;
+}
+
+void zx_run_timers_take(double (**slot)(ZxRuntime *, int)) {
+  if (*slot != zx_run_html_timers) {
+    host_timers = *slot;
+    *slot = zx_run_html_timers;
+  }
+}
+
+/* The HTML document is a browser platform, not part of the ZX runner. Only
+ * an image that uses it loads it, from beside the runner. */
+static void load_html(ZxRuntime *r) {
+  void *html = dlopen("$ORIGIN/zx-html.so", RTLD_NOW | RTLD_GLOBAL);
+  if (!html) {
+    zx_error("this program uses the HTML document, but zx-html.so cannot be loaded: %s",
+             dlerror());
+  }
+#ifdef __linux__
+  check_provider_layout(html, "zx-html");
+#endif
+  void (*prepare)(ZxRuntime *) = dlsym(html, "zx_html_prepare");
+  html_timers = dlsym(html, "zx_html_timers");
+  if (!prepare || !html_timers) {
+    zx_error("zx-html.so does not match this runner");
+  }
+  prepare(r);
+}
+#else
+void zx_run_timers_take(double (**slot)(ZxRuntime *, int)) {
+  (void)slot;
+}
+
+double zx_run_html_timers(ZxRuntime *r, int run) {
+  (void)r;
+  (void)run;
+  return -1;
+}
+#endif
+
 void zx_run_providers_prepare(ZxRuntime *r, RunProviders providers) {
 #ifdef _WIN32
   register_builtins(r, providers);
 #else
-  html_dom_install(r);
+  if (providers.needs_html) {
+    load_html(r);
+  }
+#ifndef ZIRAN_UI
+  /* Timers are a host service of every program. A loaded HTML document keeps
+   * them in its window, with its other tasks; without one the timer host
+   * serves them. */
+  if (!providers.needs_html) {
+    zx_ui_timers_install(r);
+    zx_run_timers_take(&zx_ui_timers);
+  }
+#endif
   /* Headless apps can supply a platform for UI-dependent host services. */
   for (size_t i = 0; i < providers.count; i++) {
     if (providers.libraries[i].ui) {

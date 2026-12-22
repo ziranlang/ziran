@@ -23,8 +23,11 @@ console.log(
   readState(null)
 );
 if (typeof structuredClone === "function") {
-  const k = structuredClone(c);
-  console.log(tag(k), readState(k));
+  try {
+    structuredClone(c);
+  } catch (error) {
+    console.log(error.name);
+  }
 }
 try {
   forge(c);

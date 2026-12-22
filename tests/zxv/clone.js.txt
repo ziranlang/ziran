@@ -1,0 +1,48 @@
+numbers: true,NaN,1e+300,12
+nothing: ,,true,é😀
+record: {"2":"x","b":1,"a":[1,{"c":null}]}
+order: 1,3,b,a
+cycle: true,true,true,true
+shared: true,true
+holes: 5,false,true,false
+array fields: kept
+class: true,x,
+getter: 1,1,1
+getter throws: throws RangeError undefined
+hidden: a,0
+frozen: false
+null parent: true
+inherited: 0
+__proto__: __proto__,true
+boxed: object[object Number]5,object[object String]ab,object[object Boolean]false,object[object BigInt]7
+date: true,86400000,true
+date fields: 
+map: true,2,true,true,2,
+set: true,3,1
+error: true,TypeError,bad,,[object Error]
+named error: true,Error,bad
+error subclass: true,false,RangeError,deep
+pattern: true,a(b),gi,0,true
+bytes: 3-4,2,8,true,Uint16Array,2,1,2,true
+buffer: true,2,2
+transfer: 7-8,0,0
+transfer twice: throws DataCloneError 25
+transfer record: throws DataCloneError 25
+transfer detached: throws DataCloneError 25
+failure keeps input: 4
+function: throws DataCloneError 25
+method: throws DataCloneError 25
+symbol: throws DataCloneError 25
+boxed symbol: throws DataCloneError 25
+weak map: throws DataCloneError 25
+weak set: throws DataCloneError 25
+weak ref: throws DataCloneError 25
+promise: throws DataCloneError 25
+generator: throws DataCloneError 25
+proxy: throws DataCloneError 25
+math: {}
+no value: TypeError
+null options: 1
+deep: 1000
+name: structuredClone,function
+error object: true,DataCloneError,25,DOMException

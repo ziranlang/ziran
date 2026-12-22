@@ -393,7 +393,7 @@ for (const name of ["replace", "replaceAll", "search"]) {
 
 declare const __ZIRAN_INCLUDE_NUMERIC__: boolean;
 
-// Match the native value ABI for host-backed collection handles.
+// The native runners' class names of values that are not ordinary objects.
 function userdataClass(value: unknown) {
   if (typeof value === "symbol") {
     return "Symbol";
@@ -401,8 +401,11 @@ function userdataClass(value: unknown) {
   if (typeof value === "bigint") {
     return "BigInt";
   }
-  if (typeof value !== "object" || !value || delegates.has(value)) {
+  if (typeof value !== "object" || !value) {
     return undefined;
+  }
+  if (delegates.has(value)) {
+    return "Exotic";
   }
   if (value instanceof Map) {
     return "Map";
@@ -410,8 +413,34 @@ function userdataClass(value: unknown) {
   if (value instanceof Set) {
     return "Set";
   }
+  if (Array.isArray(value)) {
+    return undefined;
+  }
+  if (ArrayBuffer.isView(value)) {
+    return value instanceof DataView ? "DataView" : "TypedArray";
+  }
+  for (const [name, type] of userdataTypes) {
+    if (value instanceof type) {
+      return name;
+    }
+  }
+  // Patterns inherit from the program's own RegExp.prototype.
+  if (Object.prototype.toString.call(value) === "[object RegExp]") {
+    return "RegExp";
+  }
   return isZxPromise(value) ? "Promise" : undefined;
 }
+
+const userdataTypes: [string, Function][] = [
+  "ArrayBuffer",
+  "WeakMap",
+  "WeakSet",
+  "WeakRef",
+  "FinalizationRegistry",
+  "SharedArrayBuffer" // Absent on pages without cross-origin isolation.
+]
+  .filter((name) => typeof Reflect.get(globalThis, name) === "function")
+  .map((name) => [name, Reflect.get(globalThis, name) as Function]);
 
 export class Runtime {
   // Raw C memory, created on first use and owned by this runtime.

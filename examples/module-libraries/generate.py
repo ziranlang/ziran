@@ -138,9 +138,11 @@ def render(node, lang):
         return value + '.length'
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'construct':
         # Every frontend invokes the constructor API as an ordinary call: the
-        # C export builds and returns the value, so no frontend needs `new`.
+        # C export builds and returns the value. Only TypeScript checks the
+        # declared type, and a declared class needs `new` there.
         call = ast.Call(func=node.args[0], args=node.args[1:], keywords=[])
-        return render(call, lang)
+        declared = front.CURRENT and front.CURRENT['module'] in ('react/sound', 'three/three')
+        return ('new ' if lang == 'ts' and declared else '') + render(call, lang)
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'equal':
         args = [render(arg, lang) for arg in node.args]
         if lang in ('java', 'c99'):

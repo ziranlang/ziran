@@ -24,8 +24,10 @@ static int dispatch(int index, int secondary, ZxValue payload) {
 }
 
 int zx_ui_dispatch_click(int index, int x, int y, int detail) {
-  if (dispatch(index, 0,
-               zx_click_event(zx_ui.runtime, x, y, detail, platform_modifiers()))) {
+  static const char *const names[] = {"offsetX", "offsetY"};
+  ZxValue packet = zx_click_event(zx_ui.runtime, x, y, detail, platform_modifiers());
+  zx_ui_offset(packet, names, index, x, y);
+  if (dispatch(index, 0, packet)) {
     return 1;
   }
   for (int at = index; at >= 0; at = zx_ui.bundle->node[at].parent) {

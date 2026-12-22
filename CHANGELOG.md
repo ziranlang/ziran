@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Fixed rare crashes when memory was cleaned up during `finally`, scroll handlers, HTML streams or entering fullscreen.
 - Python (early): not fully tested yet; some operations still give wrong results, and large dictionaries are slow; see the [known issues](docs/known-issues.md).
 - Packages share the files they hold of each other: one identity and one state per file in every image.
 - A type table made by a newer version is refused with an error that says so.

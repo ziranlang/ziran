@@ -21,6 +21,11 @@ CASES = {
     "scientific-boundary": ('print(100000000000000);print(-100000000000000)',
                             b"1e+14\n-1e+14\n", True),
     "division-zero": ('print(1/0);print(-1/0)', b"inf\n-inf\n", True),
+    "empty-arguments": ('print();print("done")', b"\ndone\n", True),
+    "scalar-arguments": ('print("a",2,true,false,nil,"z")', b"a\t2\ttrue\tfalse\tnil\tz\n", True),
+    "scalar-reassignment": ('local a=true;local b=a;a=nil;print(a,b);a=false;print(a)',
+                            b"nil\ttrue\nfalse\n", True),
+    "fraction-arguments": ('print(true,1/3,nil)', b"true\t0.33333333333333\tnil\n", True),
     "long-text": ('local s="' + 'x' * 96 + '";print(s.."%j")', b"x" * 96 + b"%j\n", True),
     "replace": ('print=function(x) return x end;print(42)', b"", False),
     "tostring": ('tostring=function(x) return "changed" end;print(42)', b"changed\n", False),
@@ -69,10 +74,11 @@ def main():
                 assert not any(module["identity"].endswith("/lua/lua.c")
                                for module in graph["modules"]), name
             if name in ('number', 'assign', 'types', 'shadow-local', 'reassign-values',
-                        'negative-zero', 'integer-boundary'):
+                        'negative-zero', 'integer-boundary', 'empty-arguments',
+                        'scalar-arguments', 'scalar-reassignment'):
                 assert not any(module['identity'].endswith('/lua/number_format.c')
                                for module in graph['modules']), name
-            if name in ('fraction', 'scientific-boundary', 'division-zero'):
+            if name in ('fraction', 'scientific-boundary', 'division-zero', 'fraction-arguments'):
                 assert any(module['identity'].endswith('/lua/number_format.c')
                            for module in graph['modules']), name
             if args.native:
@@ -80,6 +86,25 @@ def main():
                 run(ROOT / 'build/ziran-compile', 'build', image, '--target', 'native', '-o', native)
                 assert run(native) == expected, (name, 'native')
             print(f"PASS {name}: {image.stat().st_size} bytes", flush=True)
+        for name, literal in (('boolean-concat', 'true'), ('nil-concat', 'nil')):
+            if args.case and name not in args.case:
+                continue
+            source.with_name('conf.lua').unlink(missing_ok=True)
+            source.write_text('print(' + literal + '.."!")\n')
+            image = ROOT / 'build' / ('lua-scalar-' + name + '.zx')
+            run(ROOT / 'build/ziran-compile', 'encode', source, '--sdk-from', ROOT, '-o', image)
+            run(ROOT / 'spec/zx-spec/build/zx01-check', image)
+            graph = json.loads(run(ROOT / 'build/ziran-compile', 'inspect', image, '--graph'))['graph']
+            assert any(function['name'] == 'base_globals_entry' for function in graph['functions']), name
+            commands = [[ROOT / 'build/ziran-run', image]]
+            if args.native:
+                native = image.with_suffix('.native')
+                run(ROOT / 'build/ziran-compile', 'build', image, '--target', 'native', '-o', native)
+                commands.append([native])
+            for command in commands:
+                failed = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, timeout=90)
+                assert failed.returncode and b'attempt to concatenate' in failed.stderr, (name, failed.stderr)
+            print(f'PASS {name}: invalid concatenation still raises', flush=True)
 
 
 if __name__ == "__main__":

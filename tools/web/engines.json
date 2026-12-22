@@ -169,17 +169,17 @@
     "src/zx/styles.h": "cff1a58e48199be900efd51e33092db911ea432cc78078925d39c69df66066c8",
     "src/zx/ui.h": "522f904b7115903cde509a01e4434cec936b4ada2e03270bf90dfc6bb28a3666",
     "src/zx/ui/ahead.c": "423a49632012f2ead4a83052e67520283e93f4aa7f6885107718f360ffde2dc9",
-    "src/zx/ui/click.c": "2c5a2a1f88045648cc3c23725be20121a99f7faa8d6db5424708189430ca521a",
+    "src/zx/ui/click.c": "aeae392bf5792d91e05965e3f152b4c89a36cd09ca91c43ced629f6203481563",
     "src/zx/ui/controls.c": "669eec8172a8c2457174cccf0e2866a614ef3486debdc555baaf717c176b36dd",
     "src/zx/ui/host.c": "befc3d6cd8d803981465a3b52656a5a6d61760d530198f6866f9e3595a391a16",
     "src/zx/ui/hover.c": "265a885f6b3527a75b66fdd5884899d59f9cf49ce2532ab3f5246f240ac23c33",
     "src/zx/ui/input.c": "f4c05e432dbb233bc2fa4b57a607a2f0837df03629301ea57229a4d1bfcb68ce",
-    "src/zx/ui/internal.h": "5e6c9dd2b8b0b944a6daa54ebe651ccd9c941715e48058be6d44d922b2a3a804",
+    "src/zx/ui/internal.h": "ebc447ffa2648cf96ae902e7dc9d58c2aea1263656820deea7b565c62d0e8972",
     "src/zx/ui/motion.c": "49aabeaf013d4e40a48b7b6bf0e48ca2159d475c73564470545bb86eda4cfad8",
-    "src/zx/ui/pointer.c": "5b8966d21b0f96145396aa965ff5190159e17d6f67e66c1ed736b611a940ddfe",
+    "src/zx/ui/pointer.c": "c4e31debc5a440be755cd19b9ef219dc6ddd22807ab24dfc96e2a5fd8b748ff6",
     "src/zx/ui/properties.c": "553bd9d19c09415c67bb98c83e05f00546e002c2cdeac28f2e07e35cafc7ae09",
     "src/zx/ui/tree.c": "a5c32715c1ad025508d61644491f77840aa625fa26e56f3b97ce0db6d27d049a",
-    "src/zx/ui/view.c": "d7a3eb7b13207220c2c721e640daf8d0e321777ee7d232157f0546f4832dfa97",
+    "src/zx/ui/view.c": "da2e086e0994fc488d3777bc8c20302f267808e2a21f3f89b3818cf9e7c4caf0",
     "tools/web/host-cache.ts": "ae82ce374e71eafed9f2e3d2aab2367e2ee57b3fcf70b449bbd27ad0d34ad59c",
     "tools/web/natives.ts": "7f36e093bc5a4d24d6945d17a2d753efe429f588686f87e245b2c6d944c6858f",
     "zx-runtime/src/numeric_text.h": "dffd9435c4261b004f8d3cb00ab79d84e4a9e6b3c8728bf12c0dcbcf351bb804",
@@ -270,11 +270,11 @@
     },
     "view": {
       "native-module.mjs": "ff5e0a97e433d4d167c980ca610458d4c94ba7b17e41187e9a762276cad0664a",
-      "native-module.wasm": "de777ad04f6fe930bb129384dcc6ecd3913469b4b794a7839d3a424999078d05"
+      "native-module.wasm": "504d17a4596079086aa465c74e602419ad27f3e464567d056c5c00575ed220cd"
     },
     "view-async": {
       "native-module.mjs": "ecbf630a5f7286c62d43a15be6cdf8ce2ffdc578f7d977869a77c8c0b77d9109",
-      "native-module.wasm": "66c82b0ada6b6245db44e1b7708422ddccfe890a35bdf24861a097cc4a23940c"
+      "native-module.wasm": "6b3f09a1fed5e4cb3163c80f6f80947c588ed1e2a3f00097d761e31eb708ec13"
     }
   }
 }

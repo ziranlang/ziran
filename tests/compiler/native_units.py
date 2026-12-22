@@ -165,7 +165,7 @@ def main():
                             assert f'reused={expected_hits}' in stream.getvalue(), stream.getvalue()
 
                         cached_build(plan, len(files))
-                        corrupt = next(llvm_cache.glob('*.bc'))
+                        corrupt = next(llvm_cache.glob('*.o'))
                         corrupt.write_bytes(b'corrupt bitcode')
                         cached_build(plan, len(files) - 1)
                         cached_build([[*plan[0], '-fno-unroll-loops'], *plan[1:]], 0)

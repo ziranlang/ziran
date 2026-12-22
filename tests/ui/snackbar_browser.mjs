@@ -2,6 +2,7 @@
 // ./ziran build tests/ui/snackbar.tsx --target web -o DIRECTORY/snackbar
 // node tests/ui/snackbar_browser.mjs DIRECTORY
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright-core";
@@ -28,6 +29,26 @@ const browser = await chromium.launch({
     "--enable-unsafe-swiftshader"
   ]
 });
+
+/** The contrast between the lightest and darkest pixels of a painted element. */
+async function contrast(page, locator) {
+  const clip = await locator.boundingBox();
+  const image = await page.screenshot({ clip });
+  const levels = execFileSync(
+    "convert",
+    [
+      "png:-",
+      "-colorspace",
+      "LinearGray",
+      "-format",
+      "%[fx:minima] %[fx:maxima]",
+      "info:-"
+    ],
+    { input: image, encoding: "utf8" }
+  );
+  const [low, high] = levels.split(" ").map(Number);
+  return (high + 0.05) / (low + 0.05);
+}
 
 async function check(width, height) {
   const margin = width < 600 ? 8 : 16;
@@ -72,6 +93,18 @@ async function check(width, height) {
   );
   await at("failed-close").click();
   await gone("failed");
+  await at("delete").click();
+  for (const scheme of ["light", "dark"]) {
+    const message = page.locator("#undo .mui-snackbar-message");
+    const ratio = await contrast(page, message);
+    assert(ratio > 4.5, `${scheme} message contrast ${ratio}`);
+    // One 20px line and its padding, whatever the app's paragraphs use.
+    assert.equal((await message.boundingBox()).height, 36);
+    await at("dark").click();
+    await page.waitForTimeout(300);
+  }
+  await at("undo-close").click();
+  await gone("undo");
   await at("open").click();
   await at("reset").click();
   await at("failed-close").click();

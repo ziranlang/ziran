@@ -5,10 +5,11 @@ Short notes only. Older entries are in the git history.
 ## [Unreleased]
 
 - `Boolean`, `Symbol` and `BigInt` prototype methods come from `ziran/javascript` instead of the runner.
+- A program links one copy of `ziran/host`, also when it is linked from outside the SDK.
 - A control placed directly in a window takes its own row, like any other block.
 - C modules such as gdx, terminal, text and zip give importers their exact TypeScript types; their classes need `new`.
 - Android: pages with large pictures and carousels draw faster; hidden neighbors and square clips cost no shader work.
-- `asyncio` in Python has `sleep`, `gather` and `create_task` with cancelling; async programs run again after the promise change.
+- `asyncio` in Python has tasks, `gather`, `wait_for`, `timeout`, `TaskGroup`, `Lock`, `Event` and `Queue`; async programs run again after the promise change.
 - Web apps with their own engine can compile their busiest functions; `tools/compiled-functions.py` records which.
 - `ziran-run --call` and stored data write numbers as `42` instead of `4.2e1`.
 - Python's `except TypeError` and `except ValueError` catch errors of C modules and the runner.

@@ -275,11 +275,18 @@ static void prepare_counts(void) {
  * a host struct layout or uses the C aggregate-return ABI for Values. */
 const uint32_t zx_ir_context_size = sizeof(Invocation);
 
+static int collection_due(const ZxRuntime *r) {
+  return r->heap_count > r->next_collection ||
+         (r->next_collection_bytes && r->allocation_bytes >= r->next_collection_bytes);
+}
+
 /* A run of code units for a path without a frame. It refuses other operands,
- * so the original call reports them. */
+ * so the original call reports them. It also refuses when a collection is due:
+ * a path has no safepoint, so its loops would allocate without limit. */
 int zx_ir_units(Invocation *ctx, ZxValue *out, const ZxValue *text, const ZxValue *from,
                 const ZxValue *count) {
-  if (text->type != ZX_STRING || from->type != ZX_NUMBER || count->type != ZX_NUMBER) {
+  if (text->type != ZX_STRING || from->type != ZX_NUMBER || count->type != ZX_NUMBER ||
+      collection_due(ctx->runtime)) {
     return 0;
   }
   *out = zx_string_units(ctx->runtime, *text, from->number, count->number);
@@ -295,8 +302,7 @@ int zx_ir_units(Invocation *ctx, ZxValue *out, const ZxValue *text, const ZxValu
 int zx_ir_scalar_leaf(Invocation *parent, uint32_t id, uint32_t height) {
   ZxRuntime *r = parent->runtime;
   (void)id; /* Only profiling and guest builds count entries. */
-  if (r->depth + height > 512 || r->heap_count > r->next_collection ||
-      (r->next_collection_bytes && r->allocation_bytes >= r->next_collection_bytes)) {
+  if (r->depth + height > 512 || collection_due(r)) {
     return 0;
   }
 #if defined(ZIRAN_POSIX_RUNNER) || defined(ZIRAN_AOT)

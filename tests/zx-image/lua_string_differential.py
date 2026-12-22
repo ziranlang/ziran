@@ -231,6 +231,26 @@ case("err-pattern-close", function() local r = ("x"):find("x)") return r end)
 case("err-pattern-index", function() local r = ("x"):find("%1") return r end)
 case("err-pattern-balance", function() local r = ("x"):find("%b") return r end)
 case("err-pattern-frontier", function() local r = ("x"):find("%fx") return r end)
+-- One bracket class alone is searched directly; captured, it takes the general matcher.
+case("gsub-class", function()
+  local text, checked = 'a"b\\c\n\0d\1e "" z]-^%\200' .. ("x"):rep(70), 0
+  local sets = {'[%z\1-\31\\"]', "[^%w]", "[a-c]", "[]]", "[^]]", "[%-^]", "[^%z]", "[%a%d]", "[z-a]", "[\128-\255]"}
+  local values = {"<%0>", "%1%%", "", {a = "A", ['"'] = false, [" "] = 7}, function() end,
+    function(c) return (string.gsub(c .. "x1", "[%d]", "#")) .. string.find("q,w", "[,]") end}
+  for _, set in ipairs(sets) do
+    for _, value in ipairs(values) do
+      for _, limit in ipairs({-1, 0, 2, 1000}) do
+        for _, subject in ipairs({text, "", "a"}) do
+          local direct, count = string.gsub(subject, set, value, limit)
+          local general, total = string.gsub(subject, "(" .. set .. ")", value, limit)
+          assert(direct == general and count == total, set)
+          checked = checked + 1
+        end
+      end
+    end
+  end
+  return checked
+end)
 case("err-gsub-repl", function() local r = ("x"):gsub("x") return r end)
 case("err-gsub-percent", function() local r = ("x"):gsub("x", "%") return r end)
 case("err-gsub-capture", function() local r = ("x"):gsub("x", "%2") return r end)

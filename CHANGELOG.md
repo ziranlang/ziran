@@ -5,6 +5,7 @@ Short notes only. Older entries are in the git history.
 ## [Unreleased]
 
 - Python dictionaries hash and compare keys in `ziran/python`; the engine only hashes text and counts writes to a table. Rebuild older images.
+- Pictures with large empty borders draw only their visible part, which saves phones most of the work.
 - `Date` and `Temporal` are C modules, linked only when used, and give the same results in the runner, native programs and browsers. `toString()` of a date is about 90 times faster; creating and changing dates is slower for now.
 - `structuredClone` copies dates.
 - A solid page background costs the GPU nothing; it is what the picture is cleared to.

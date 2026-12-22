@@ -16,7 +16,7 @@ RUNNER = Path(os.environ.get('ZIRAN_RUN', BUILD / 'ziran-run'))
 
 
 class Window:
-    def __init__(self, image, display, directory, size):
+    def __init__(self, image, display, directory, size, title='Toast check'):
         env = {key: value for key, value in os.environ.items()
                if key not in ('WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS')}
         env.update(DISPLAY=display, HARMONY_DESKTOP_RECOVERY='0', XMODIFIERS='@im=none')
@@ -25,10 +25,10 @@ class Window:
         self.process = subprocess.Popen(['stdbuf', '-oL', RUNNER, image], env=env,
                                         stdout=self.output, stderr=subprocess.STDOUT)
         self.id = self.until(lambda: self.tool('search', '--onlyvisible', '--name',
-                                               'Toast check').split())[-1]
+                                               title).split())[-1]
         self.tool('windowsize', self.id, *map(str, size))
         self.tool('windowmove', self.id, '0', '0')
-        self.until(lambda: self.state().get('view') == size and 'page' in self.state())
+        self.until(lambda: self.state().get('view') == size and len(self.state()) > 1)
 
     def tool(self, *arguments):
         return subprocess.run(['xdotool', *arguments], env=self.env, capture_output=True,

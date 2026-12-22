@@ -32,7 +32,7 @@ export const ziran = {
 };
 
 
-export function Counter(props) {
+function Counter(props) {
   const n = signal(props.start ?? 0);
   const onChange = props.onChange;
   const inc = () => {

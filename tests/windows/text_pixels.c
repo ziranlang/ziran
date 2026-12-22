@@ -10,7 +10,8 @@
  *   - a clip cuts the text without changing a pixel of the rest;
  *   - a line matches what DirectWrite lays out and draws by itself.
  * A second page shows one line for every kind of font list and checks the family
- * each of them gets. Then come kerning, letter-spacing and missing letters.
+ * each of them gets. Then come kerning, letter-spacing, missing letters and the font
+ * files of a page, which are in the current directory.
  * With a directory as argument it also writes the frames as PPM pictures. With
  * "every-setting" after it, a run on Windows switches ClearType on, off and all
  * smoothing off for the session, and then back.
@@ -582,6 +583,85 @@ static void check_shaping(void) {
   free(a);
 }
 
+/* ---- font files of a page ---- */
+static int add_file(const char *family, const char *path) {
+  static unsigned char bytes[4][4096]; /* the host keeps a page's resources */
+  static int files;
+  must(files < 4, "room for a font file");
+  FILE *file = fopen(path, "rb");
+  must(file != NULL, path);
+  size_t length = fread(bytes[files], 1, sizeof *bytes, file);
+  fclose(file);
+  int added = windows_fonts_add(family, bytes[files], length);
+  must(windows_fonts_add(family, bytes[files], length) == added, "the same file twice");
+  files++;
+  return added;
+}
+
+/* The width of the ink of one A at 100 units, which tells the test's fonts apart. */
+static int square(int stack, int weight) {
+  WindowsTextFont *font = windows_font(stack, 100, weight, 0);
+  GpuPixels pixels = {0};
+  int left, top;
+  must(font &&
+           windows_text_mask(font, "A", 1, 0, 1, GPU_TEXT_GRAY, &pixels, &left, &top),
+       "a letter of a page's font");
+  int ink = 0;
+  const unsigned char *row = (const unsigned char *)pixels.pixels +
+                             (size_t)(pixels.height / 2) * pixels.stride;
+  for (int x = 0; pixels.pixels && x < pixels.width; x++) {
+    ink += row[x * 4] > 127;
+  }
+  free((void *)pixels.pixels);
+  return ink;
+}
+
+static void check_files(void) {
+  static const char *const lists[][2] = {{"Page Sans", "Arial"},
+                                         {"Packed", "Arial"},
+                                         {"Packed 2", "Arial"},
+                                         {"Broken", "Arial"},
+                                         {"Arial"}};
+  App *a = calloc(1, sizeof *a);
+  must(a != NULL, "memory");
+  a->nfontstacks = sizeof lists / sizeof *lists;
+  for (int i = 0; i < a->nfontstacks; i++) {
+    for (int n = 0; n < 2 && lists[i][n]; n++) {
+      strcpy(a->fontstacks[i][n], lists[i][n]);
+      a->fontstack_len[i] = n + 1;
+    }
+  }
+  windows_fonts_set_stacks(a);
+  int arial = square(4, 0);
+  check(square(0, 0) == arial, "a page's font is missing before its file is there",
+        "font files", 1);
+  must(add_file("Page Sans", "regular.ttf") && add_file("page sans", "heavy.ttf"),
+       "a page's font files");
+  check(windows_fonts_set_stacks(a) == 1 && windows_fonts_set_stacks(a) == 0,
+        "a page's font is noticed once", "font files", 1);
+  check(abs(square(0, 0) - 80) <= 1 && abs(square(0, 1) - 100) <= 1,
+        "two files make one family with two weights", "font files", 1);
+  check(windows_text_width(windows_font(0, 20, 0, 0), "AAA", 3, 0) == 60 &&
+            windows_font(0, 20, 0, 0)->ascent == 20,
+        "a page's font gives the size of its text", "font files", 1);
+  check(square(4, 0) == arial, "other text keeps its font", "font files", 1);
+  if (!running_on_wine()) {
+    /* Wine cannot unpack these. */
+    must(add_file("Packed", "regular.woff") && add_file("Packed 2", "regular.woff2"),
+         "a page's packed font files");
+    windows_fonts_set_stacks(a);
+    check(abs(square(1, 0) - 80) <= 1, "WOFF is unpacked", "font files", 1);
+    check(abs(square(2, 0) - 80) <= 1, "WOFF2 is unpacked", "font files", 1);
+  }
+  static const unsigned char broken[64] = "not a font";
+  check(!windows_fonts_add("Broken", broken, sizeof broken), "a broken file is refused",
+        "font files", 1);
+  windows_fonts_remove();
+  windows_fonts_set_stacks(a);
+  check(square(0, 0) == arial, "a closed page takes its fonts along", "font files", 1);
+  free(a);
+}
+
 int main(int argc, char **argv) {
   static const Mode wine[] = {
       {"cleartype", {1.8f, .5f, 1, 1, 2, DWRITE_PIXEL_GEOMETRY_RGB}, 1, 0},
@@ -670,6 +750,7 @@ int main(int argc, char **argv) {
   windows_capture_close();
   check_fonts(renderer, pictures);
   check_shaping();
+  check_files();
   must(windows_fonts_set_stacks(a) >= 0, "fonts");
   /* At 200 % this line is wider than an image can be. */
   char *letters = calloc(3000, 1);

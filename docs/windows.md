@@ -238,8 +238,10 @@ Windows, as in a browser:
 | `math` | Cambria Math |
 
 Text without a font name, or with a list of fonts that are all missing, also gets
-the font of Windows' own controls. Font files, such as those from `@font-face`, do not
-load on Windows yet: use installed fonts.
+the font of Windows' own controls.
+
+`@font-face` loads the font files packed with an HTML page: TrueType, OpenType, WOFF
+and WOFF2. They go before an installed font of the same name.
 
 Text is always gray in a layer with opacity, in a rotated or resized element and
 in an animation that runs with `useNativeDriver`. Separate stripes would leave
@@ -253,7 +255,7 @@ Windows 10 version 1703 or later is needed.
 
 `tests/windows/text.py` checks all of this. It reads the pixels of drawn text,
 compares a line with what DirectWrite lays out and draws by itself, checks the font
-of each kind of list, and opens windows at 100, 125, 150 and 200 %. On Linux it runs under Wine:
+of each kind of list, loads font files, and opens windows at 100, 125, 150 and 200 %. On Linux it runs under Wine:
 
 ```sh
 make test-windows-text

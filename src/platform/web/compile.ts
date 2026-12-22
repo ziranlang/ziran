@@ -285,7 +285,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
   const head = lambda ? "({" : "function ";
   out.push(
     `compiled[${id}]=${fn.captures ? "captures=>" : ""}${head}zx${id}(${params}){`,
-    fn.arity ? `checkFrame(${id},arguments.length,${fn.arity});` : `checkFrame();`
+    `checkFrame();`
   );
   fn.parameters.forEach((type, i) => {
     if (type === 255) {
@@ -865,14 +865,12 @@ export function compileBundle(program: ZxProgram) {
     return;
   }
   const source = [
-    `function(vm, arith, get, set, valueType, missing, method, spread, unary, power){`,
+    `function(vm, arith, get, set, valueType, method, spread, unary, power){`,
     `const compiled=Object.create(null),globals=vm.globals,strings=vm.program.strings,apply=vm.builtin(${callThis});`,
     // Each factory belongs to one runtime. Keep checks and numeric array
     // access in small, shared functions instead of repeating them at each use.
     `const objectPrototype=vm.objectPrototype,isArray=vm.builtin(${isArray}),objectKeys=vm.builtin(${objectKeys});`,
-    `function checkFrame(id,actual,required){`,
-    `if(vm.depth>=512)vm.tooDeep();`,
-    `if(actual<required)missing(id,actual);}`,
+    `function checkFrame(){if(vm.depth>=512)vm.tooDeep();}`,
     `function badArgument(){throw Error("function argument type mismatch");}`,
     `function badCapture(){throw Error("bad capture");}`,
     `function array(items){return Object.setPrototypeOf(items,vm.arrayPrototype);}`,

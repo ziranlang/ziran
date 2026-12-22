@@ -12,7 +12,7 @@ Short notes only. Older entries are in the git history.
 ### Language rules leave the runner
 - Operators on other values than numbers and text call a function that the image names; rebuild older images.
 - C functions called directly, through pointers or by `qsort` run four to five times faster in native code.
-- JavaScript's `Object.prototype`, `Function.prototype`, `Boolean`, `Symbol`, `BigInt`, number, string, array and typed array methods, `Intl`, `Date`, `Temporal`, promises, collections, `Reflect`, `Proxy` and JSON are C modules of `ziran/javascript`, kept only where a program can reach them. Python and Java images carry none of them.
+- JavaScript's `Object.prototype`, `Function.prototype`, `Boolean`, `Symbol`, `BigInt`, number, string, array and typed array methods, `Intl`, `Date`, `Temporal`, promises, maps and sets, `Reflect`, `Proxy` and JSON are C modules of `ziran/javascript`, kept only where a program can reach them. Python and Java images carry none of them.
 - Lua and Python dictionaries moved to their own modules; the runner keeps only neutral builtins. Rebuild older images; an image from an older Ziran says so.
 - A program whose main body waits for something that can never happen ends with an error.
 - An app whose saved data another process holds opens and waits for it instead of ending after three seconds.

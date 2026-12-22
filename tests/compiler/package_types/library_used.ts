@@ -9,6 +9,8 @@ import {
   isLinks,
   mustBe,
   mustBeLinks,
+  lookup,
+  type Lookup,
   point,
   year
 } from "./library";
@@ -35,3 +37,10 @@ export const when: number = year(new Date(), new Set(["a"])) + day.getTime();
 export const count: number | undefined = counts.get("a");
 export const packed: Float32Array = floats();
 export const x: 1 = point[0];
+export function looked(): string {
+  let found: Lookup | undefined;
+  found = lookup("a");
+  const clear: () => void = found!.clear;
+  clear();
+  return found!.get("a") ?? (lookup(undefined) === undefined ? "none" : "one");
+}

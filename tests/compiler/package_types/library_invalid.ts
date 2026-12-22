@@ -6,6 +6,8 @@ import {
   floats,
   isLinks,
   type Links,
+  lookup,
+  type Lookup,
   point,
   year
 } from "./library";
@@ -26,3 +28,6 @@ export const h: Float32Array = bytes;
 export const d: string[] = fixed.list;
 export const e: 2 = point[0];
 point[0] = 1;
+export const j: Lookup = lookup("a");
+export const k: string = lookup("a")!.get("a");
+export const l: undefined = lookup("a")!.clear();

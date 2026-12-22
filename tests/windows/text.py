@@ -19,8 +19,10 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import subprocess
 import struct
+import sys
 import tempfile
 import zlib
 
@@ -121,7 +123,10 @@ def private_wine(prefix):
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         yield environment
     finally:
-        subprocess.run(["wineserver", "-k"], env=environment, check=False, timeout=30)
+        # Wait as well: its programs still write to the prefix, which is removed next.
+        for option in ("-k", "-w"):
+            subprocess.run(["wineserver", option], env=environment, check=False,
+                           timeout=30)
         server.terminate()
         server.wait(timeout=10)
 
@@ -193,8 +198,10 @@ def main():
     parser.add_argument("--every-setting", action="store_true",
                         help="on Windows, try ClearType, gray and hard edges in turn")
     arguments = parser.parse_args()
+    # A stopped test removes its folder too; a Wine prefix takes more than a gigabyte.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit("stopped"))
     with tempfile.TemporaryDirectory(prefix="ziran-text-",
-                                     ignore_cleanup_errors=True) as scratch:
+                                     ignore_cleanup_errors=NATIVE) as scratch:
         work = Path(scratch)
         frames = work / "frames"
         frames.mkdir()

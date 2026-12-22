@@ -201,6 +201,19 @@ with tempfile.TemporaryDirectory(prefix="ziran-raise-") as directory:
     assert code == 1 and "ziran check failed: app.ts:1:1" in text, text
     assert git(modules / "side", "rev-parse", "HEAD") == side
 
+    # A module that comes to need one above it stops the raise before any push.
+    tip = git(sdk, "rev-parse", "HEAD")
+    edits = git(modules / "mid", "status", "--porcelain")
+    data = json.loads((modules / "base/zx-package.json").read_text())
+    data["dependencies"]["t/top"] = "0" * 40
+    (modules / "base/zx-package.json").write_text(json.dumps(data, indent=2) + "\n")
+    commit(modules / "base", "needs top")
+    git(modules / "base", "push", "-q", "origin", "HEAD:master")
+    code, text = align(sdk, "raise", "base")
+    assert code == 1 and "pin cycle: t/base -> t/" in text, text
+    assert git(sdk, "rev-parse", "HEAD") == tip
+    assert git(modules / "mid", "status", "--porcelain") == edits
+
     # check reads the commit that a push sends.
     assert align(sdk, "check", "--commit", before)[0] == 0
 

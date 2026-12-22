@@ -112,6 +112,22 @@ def load(root, commit="HEAD"):
     return modules
 
 
+def cycle(needs, done):
+    """A shortest cycle in NEEDS, starting at its first name."""
+    found = None
+    for start in sorted(needs):
+        ways, seen = [[start]], set()
+        while ways:
+            way = ways.pop(0)
+            for name in sorted(needs[way[-1]] - done):
+                if name == start and (not found or len(way) < len(found) - 1):
+                    found = [*way, name]
+                if name not in seen:
+                    seen.add(name)
+                    ways.append([*way, name])
+    return found
+
+
 def graph(modules):
     """Bare sibling edges; self pins, cycles and missing ziran siblings are errors."""
     edges, kinds = [], {"bare": 0, "latest": 0, "qualified": 0, "other": 0}
@@ -140,7 +156,7 @@ def graph(modules):
     while needs:
         ready = sorted(name for name, wanted in needs.items() if wanted <= done)
         if not ready:
-            raise AlignError("sibling pin cycle among: %s" % ", ".join(sorted(needs)))
+            raise AlignError("sibling pin cycle: %s" % " -> ".join(cycle(needs, done)))
         for name in ready:
             ordered.append(name)
             done.add(name)

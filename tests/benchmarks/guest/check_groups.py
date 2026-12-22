@@ -52,7 +52,7 @@ def main():
             for ordinal in set(map(int, direct)):
                 runtime_id = dict(ids)[ordinal]
                 # Identity guard and managed entry must use original runtime ID.
-                assert re.search(r'@zx_ir_scalar_target\([^\n]*i32 ' + str(runtime_id) + r'\)', ir)
+                assert re.search(r'@zx_closure_is\([^\n]*i32 ' + str(runtime_id) + r'\)', ir)
                 assert re.search(r'@zx_ir_scalar_enter\([^\n]*i32 ' + str(runtime_id) + r'\)', ir)
             groups.append(dict(ids=ids, direct_ordinals=direct,
                                ir_sha256=hashlib.sha256(ir.encode()).hexdigest()))

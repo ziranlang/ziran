@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Compile Lua games to faster native code: direct calls without argument lists,
+  storage reads without frames and in-place constants. Add the neutral
+  RESULT_TYPE operation on every runner.
+
 - Compare Lua `debug` (32 cases) and `coroutine` (29 cases) with recorded
   LuaJIT 2.1 output on the interpreter and native code.
 

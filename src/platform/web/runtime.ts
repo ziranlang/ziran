@@ -71,6 +71,7 @@ import { mappingProtocol } from "./mapping.ts";
 // creating closures. Keep its function metadata independent of those hooks.
 const { get: weakMapGet, has: weakMapHas, set: weakMapSet } = WeakMap.prototype;
 const closureArities = new WeakMap<Function, number>();
+const closureResults = new WeakMap<Function, number>();
 
 // Older hosts seal typed-array indices even though their descriptors remain
 // configurable. Use the current integer-indexed property rules on every host.
@@ -967,7 +968,8 @@ export class Runtime {
       VALUE_BUILTIN.FIBER_YIELD,
       VALUE_BUILTIN.FIBER_STATE,
       VALUE_BUILTIN.FIBER_CURRENT,
-      VALUE_BUILTIN.HANDLE_CALL
+      VALUE_BUILTIN.HANDLE_CALL,
+      VALUE_BUILTIN.RESULT_TYPE
     ].includes(id);
     if (
       !Number.isInteger(id) ||
@@ -1149,6 +1151,14 @@ export class Runtime {
           }[name];
           return functionShape(receiving, name, length);
         }
+        case VALUE_BUILTIN.RESULT_TYPE:
+          if (args.length !== 1) {
+            throw Error("a result type requires one value");
+          }
+          // Only a closure declares one. Every other value gives -1.
+          return weakMapHas.call(closureResults, args[0])
+            ? weakMapGet.call(closureResults, args[0])
+            : -1;
         case VALUE_BUILTIN.VALUE_TYPE:
           return userdataClass(args[0]) ? 9 : valueType(args[0]);
         case VALUE_BUILTIN.USERDATA_CLASS:
@@ -2383,6 +2393,7 @@ export class Runtime {
       length: { value: target.arity, configurable: true }
     });
     weakMapSet.call(closureArities, fn, target.arity);
+    weakMapSet.call(closureResults, fn, target.result);
     weakMapSet.call(functionNames, fn, fn.name);
     return fn;
   }

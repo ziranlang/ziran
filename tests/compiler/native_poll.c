@@ -19,10 +19,10 @@ static void check_poll(int byte_limit) {
                                 .strings = &text,
                                 .string_count = 1};
   Invocation ctx = {.runtime = &runtime};
-  ctx.activation = (ZxFrame){.registers = registers,
-                             .nregisters = 4,
-                             .closure = zx_closure(&runtime, 0, &cell, 1)};
-  runtime.frame = &ctx.activation;
+  ctx.native.frame = (ZxFrame){.registers = registers,
+                               .nregisters = 4,
+                               .closure = zx_closure(&runtime, 0, &cell, 1)};
+  runtime.frame = &ctx.native.frame;
   zx_array(&runtime, NULL, 0);
   size_t before = runtime.heap_count;
   runtime.next_collection = byte_limit ? SIZE_MAX : before - 1;
@@ -32,7 +32,7 @@ static void check_poll(int byte_limit) {
   zx_op_STRING(&ctx, (uint32_t[]){0, 0}, 2);
   zx_op_GLOBAL_GET(&ctx, (uint32_t[]){1, 0, 0}, 3);
   zx_op_CAPTURE_GET(&ctx, (uint32_t[]){2, 0}, 2);
-  assert(runtime.heap_count == before && ctx.activation.line == 37);
+  assert(runtime.heap_count == before && ctx.native.frame.line == 37);
   /* Drop the original references. The next poll must keep the copies alive. */
   text = global = *cell.heap->items = zx_void();
   zx_ir_poll(&ctx);

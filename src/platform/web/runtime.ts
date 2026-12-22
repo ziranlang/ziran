@@ -34,6 +34,7 @@ import {
 import { compile } from "./compile.ts";
 import { ModuleNamespaces } from "./modules.ts";
 import { CompatibilityModuleUnavailable } from "./execution.ts";
+import { browserBuiltin } from "./operations.ts";
 import {
   DataView,
   bufferConstructor,
@@ -923,58 +924,10 @@ export class Runtime {
         arity: { value: 3 }
       }));
     }
-    const valueABI = [
-      VALUE_BUILTIN.SAME_VALUE,
-      VALUE_BUILTIN.CALL_WITH_RECEIVER,
-      VALUE_BUILTIN.VALUE_TYPE,
-      VALUE_BUILTIN.USERDATA_CLASS,
-      VALUE_BUILTIN.LENGTH_OF,
-      VALUE_BUILTIN.UNIT_AT,
-      VALUE_BUILTIN.UNITS,
-      VALUE_BUILTIN.JOIN,
-      VALUE_BUILTIN.UNIT_STRING,
-      VALUE_BUILTIN.ITEMS_APPEND,
-      VALUE_BUILTIN.ITEMS_SPLICE,
-      VALUE_BUILTIN.ITEMS_RANGE,
-      VALUE_BUILTIN.ITEMS_FIND,
-      VALUE_BUILTIN.UNITS_FIND,
-      VALUE_BUILTIN.OWN_KEYS,
-      VALUE_BUILTIN.PROPERTY_GET,
-      VALUE_BUILTIN.PROPERTY_SET,
-      VALUE_BUILTIN.PROPERTY_HAS,
-      VALUE_BUILTIN.PROPERTY_DEFINE,
-      VALUE_BUILTIN.PROPERTY_DELETE,
-      VALUE_BUILTIN.PROPERTY_KEYS,
-      VALUE_BUILTIN.PARENT_SET,
-      VALUE_BUILTIN.EXTENSIONS_PREVENT,
-      VALUE_BUILTIN.CONSTRUCT,
-      VALUE_BUILTIN.IS_CONSTRUCTOR,
-      VALUE_BUILTIN.EXOTIC_NEW,
-      VALUE_BUILTIN.EXOTIC_STATE,
-      VALUE_BUILTIN.EXOTIC_REVOKE,
-      VALUE_BUILTIN.RECEIVER_FUNCTION,
-      VALUE_BUILTIN.FRAME_AT,
-      VALUE_BUILTIN.FUNCTION_INFO,
-      VALUE_BUILTIN.FUNCTION_LINES,
-      VALUE_BUILTIN.CAPTURE,
-      VALUE_BUILTIN.SET_CAPTURE,
-      VALUE_BUILTIN.FRAME_LOCAL,
-      VALUE_BUILTIN.SET_FRAME_LOCAL,
-      VALUE_BUILTIN.GC_COLLECT,
-      VALUE_BUILTIN.GC_COUNT,
-      VALUE_BUILTIN.GC_AUTOMATIC,
-      VALUE_BUILTIN.FIBER_NEW,
-      VALUE_BUILTIN.FIBER_RESUME,
-      VALUE_BUILTIN.FIBER_YIELD,
-      VALUE_BUILTIN.FIBER_STATE,
-      VALUE_BUILTIN.FIBER_CURRENT,
-      VALUE_BUILTIN.HANDLE_CALL,
-      VALUE_BUILTIN.RESULT_TYPE
-    ].includes(id);
     if (
       !Number.isInteger(id) ||
       id < 0 ||
-      (id >= 198 && !valueABI) ||
+      !browserBuiltin(id) ||
       (id >= 15 && id <= 17) ||
       id === 23 ||
       id === 24 ||
@@ -982,7 +935,7 @@ export class Runtime {
       (id >= 157 && id <= 168) ||
       (id >= 170 && id <= 172)
     ) {
-      throw Error("invalid builtin");
+      throw Error(`invalid builtin ${id} in the browser runner`);
     }
     // Return the intrinsic itself where identity is observable through a
     // constructor, prototype or descriptor. Never attach ZX metadata to it.
@@ -1159,6 +1112,8 @@ export class Runtime {
           return weakMapHas.call(closureResults, args[0])
             ? weakMapGet.call(closureResults, args[0])
             : -1;
+        case VALUE_BUILTIN.IS_BYTES:
+          return 0;
         case VALUE_BUILTIN.VALUE_TYPE:
           return userdataClass(args[0]) ? 9 : valueType(args[0]);
         case VALUE_BUILTIN.USERDATA_CLASS:
@@ -1345,28 +1300,10 @@ export class Runtime {
           error.name = "SharedEngineRequired";
           throw error;
         }
-        case VALUE_BUILTIN.FRAME_AT:
-        case VALUE_BUILTIN.FUNCTION_INFO:
-        case VALUE_BUILTIN.FUNCTION_LINES:
-        case VALUE_BUILTIN.CAPTURE:
-        case VALUE_BUILTIN.SET_CAPTURE:
-        case VALUE_BUILTIN.FRAME_LOCAL:
-        case VALUE_BUILTIN.SET_FRAME_LOCAL:
-          throw Error("reflection of running code is not available in this runner");
-        // The browser schedules its own collections and does not report its
-        // heap, so only an explicit collection request can be honored: it
+        // The browser schedules its own collections, so an explicit request
         // has nothing to do.
         case VALUE_BUILTIN.GC_COLLECT:
           return undefined;
-        case VALUE_BUILTIN.GC_COUNT:
-        case VALUE_BUILTIN.GC_AUTOMATIC:
-          throw Error("the collector is not controllable in this runner");
-        case VALUE_BUILTIN.FIBER_NEW:
-        case VALUE_BUILTIN.FIBER_RESUME:
-        case VALUE_BUILTIN.FIBER_YIELD:
-        case VALUE_BUILTIN.FIBER_STATE:
-        case VALUE_BUILTIN.FIBER_CURRENT:
-          throw Error("fibers are not available in this runner");
         case 0:
           let line = "";
           for (let i = 0; i < args.length; i++) {

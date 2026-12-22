@@ -5,6 +5,7 @@ Short notes only. Older entries are in the git history.
 ## [Unreleased]
 
 - Run native Lua code faster: JSON decoding takes a third of the time.
+- Run Lua programs on web pages again: pages and editor previews pick the engine from what a program uses.
 - Read a linked package's Android service through relative and symlinked links.
 - Name the missing resource when an Android image is drawn before it is registered.
 - Give windowless programs their scalar data store in `ziran run` and `ziran package`.

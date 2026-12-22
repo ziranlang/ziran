@@ -9,7 +9,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 PROGRAMS = ('types_mapping', 'types_aliases', 'types_namespace', 'typing_aliases', 'pprint_records')
-ALLOWED = {'object.c', 'reflect.c', 'operands.c', 'operators.c', 'primitive.c', 'function.c'}
+# Python's values need the object model and the operator rules, never the
+# methods of JavaScript's wrappers or functions.
+ALLOWED = {'object.c', 'reflect.c', 'operands.c', 'operators.c'}
 
 
 def run(*args):

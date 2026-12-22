@@ -1,0 +1,5 @@
+[app]
+source = "main.tsx"
+[services]
+dropped = "provider"
+[dependencies]

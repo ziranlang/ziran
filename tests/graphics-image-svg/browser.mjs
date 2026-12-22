@@ -19,47 +19,44 @@ try {
   page.on("console", (message) => messages.push(message.text()));
   page.on("pageerror", (error) => errors.push(String(error)));
   await page.goto(url);
-  await page.waitForFunction(() => {
-    const image = document.querySelector("#architecture canvas");
-    return (
-      image instanceof HTMLCanvasElement && image.width === 540 && image.height === 280
-    );
-  });
-  await page.waitForFunction(() => {
-    const image = document.querySelector("#architecture canvas");
-    const pixels = image
-      .getContext("2d")
-      .getImageData(0, 0, image.width, image.height).data;
-    let green = 0;
-    for (let i = 0; i < pixels.length; i += 4) {
-      if (
-        pixels[i] < 50 &&
-        pixels[i + 1] > 65 &&
-        pixels[i + 1] < 140 &&
-        pixels[i + 2] < 110 &&
-        pixels[i + 3] > 240
-      ) {
-        green++;
+  // The view paints one canvas. The picture starts below the heading at 16, 52.
+  const read = async () => {
+    const image = (await page.screenshot()).toString("base64");
+    return page.evaluate(async (image) => {
+      const bitmap = new Image();
+      bitmap.src = "data:image/png;base64," + image;
+      await bitmap.decode();
+      const context = new OffscreenCanvas(540, 280).getContext("2d");
+      context.drawImage(bitmap, -16, -52);
+      const pixels = context.getImageData(0, 0, 540, 280).data;
+      let green = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (
+          pixels[i] < 50 &&
+          pixels[i + 1] > 65 &&
+          pixels[i + 1] < 140 &&
+          pixels[i + 2] < 110
+        ) {
+          green++;
+        }
       }
-    }
-    return green > 8000;
-  });
-  const observed = await page.locator("#architecture canvas").evaluate((image) => {
-    const pixels = image
-      .getContext("2d")
-      .getImageData(0, 0, image.width, image.height).data;
-    const pixel = (x, y) =>
-      Array.from(
-        pixels.slice((y * image.width + x) * 4, (y * image.width + x) * 4 + 4)
-      );
-    return {
-      width: image.width,
-      height: image.height,
-      center: pixel(190, 100),
-      left: pixel(10, 200),
-      right: pixel(520, 200)
-    };
-  });
+      const pixel = (x, y) => [
+        ...pixels.slice((y * 540 + x) * 4, (y * 540 + x) * 4 + 4)
+      ];
+      return {
+        green,
+        center: pixel(190, 100),
+        left: pixel(10, 200),
+        right: pixel(520, 200)
+      };
+    }, image);
+  };
+  let observed = await read();
+  for (const end = Date.now() + 10000; observed.green <= 8000 && Date.now() < end;) {
+    await page.waitForTimeout(100);
+    observed = await read();
+  }
+  assert(observed.green > 8000, `green diagram pixels: ${observed.green}`);
   assert.deepEqual(
     observed.center,
     [18, 104, 79, 255],
@@ -92,7 +89,7 @@ try {
     path.join(directory, "web-results.json"),
     JSON.stringify({ status: "passed", observed, messages }, null, 2) + "\n"
   );
-  console.log("PASS SVG graphics handle actual web decoder and canvas pixels");
+  console.log("PASS SVG graphics handle actual web decoder and pixels");
 } catch (error) {
   if (page) {
     await page.screenshot({ path: path.join(directory, "svg-web-failed.png") });

@@ -5,6 +5,9 @@ const escapes = signal(0);
 const outside = signal(0);
 const styled = signal(true);
 const submits = signal(0);
+const terminal = signal("");
+const row = signal("");
+const wheel = signal("");
 const touched = signal("");
 
 const opened = signal(false);
@@ -31,7 +34,7 @@ function placed(event: any): boolean {
 }
 
 export default (
-  <window title="Layout fixes" w={640} h={1200}>
+  <window title="Layout fixes" w={640} h={1500}>
     <div id="stage" style="position:relative;width:400px;height:300px">
       <img id="empty" width={120} height={60} />
       <svg id="icon" viewBox="0 0 16 16" width={16} height={16}>
@@ -309,6 +312,37 @@ export default (
         </button>
         <p id="submits">Submits {submits.value}</p>
       </form>
+      <pre
+        id="terminal"
+        tabIndex={0}
+        onKeyDown={(event: KeyEvent) => {
+          terminal.value += event.key + " ";
+          return true;
+        }}
+        onWheel={(event: WheelEvent) => {
+          wheel.value = `${event.deltaX} ${event.deltaY} ${event.ctrlKey}`;
+          return true;
+        }}
+      >
+        Terminal
+      </pre>
+      <div
+        id="area"
+        style="width:300px"
+        onClick={() => {}}
+        onKeyDown={(event: KeyEvent) => {
+          row.value += event.key + " ";
+          return false;
+        }}
+      >
+        <input id="area-field" style="width:100px" />
+        <p id="area-row" tabIndex={-1}>
+          Row
+        </p>
+      </div>
+      <p id="typed">{terminal.value}</p>
+      <p id="row-typed">{row.value}</p>
+      <p id="wheeled">{wheel.value}</p>
     </div>
   </window>
 );

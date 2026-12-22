@@ -211,11 +211,8 @@ class FileDrops {
     }
   }
 
-  poll() {
-    if (!this.pending.length) {
-      return [];
-    }
-    return this.pending.splice(0).map((file) => this.mount(file));
+  poll(limit = dropLimit) {
+    return this.pending.splice(0, limit).map((file) => this.mount(file));
   }
 
   mount(file: File) {

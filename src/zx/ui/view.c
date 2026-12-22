@@ -708,26 +708,40 @@ void zx_ui_scroll_input(int pixels) {
   }
 }
 
-void zx_ui_scroll_delta(int x, int y) {
-  if (select_scroll(&zx_ui.dropdown, y)) {
+static int scroll_delta(int x, int y, int wheel, int wheel_x, int scroll) {
+  if (scroll && select_scroll(&zx_ui.dropdown, y)) {
     zx_ui_update();
-    return;
+    return 1;
   }
   int hit = zx_ui.pointer.valid
                 ? ui_pointer_hit(zx_ui.bundle, zx_ui.pointer.x, zx_ui.pointer.y)
                 : ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle);
-  int handled = y && zx_ui.pointer.valid ? zx_ui_wheel(y, hit) : 0;
+  int handled =
+      wheel && (wheel_x || y) && zx_ui.pointer.valid ? zx_ui_wheel(wheel_x, y, hit) : 0;
   if (handled == 2) {
-    return;
+    return 1;
   }
-  if (handled > 0) {
+  if (handled > 0 || (handled && !scroll)) {
     zx_ui_update();
-    return;
+    return handled > 0;
+  }
+  if (!scroll) {
+    return 0;
   }
   if (handled && zx_ui.pointer.valid) {
     hit = ui_pointer_hit(zx_ui.bundle, zx_ui.pointer.x, zx_ui.pointer.y);
   }
   scroll_target(hit, x, y, zx_ui.pointer.x, zx_ui.pointer.y, handled);
+  return 0;
+}
+
+void zx_ui_scroll_delta(int x, int y) {
+  /* Only a touch drag scrolls a page this way, and HTML has no wheel event for it. */
+  scroll_delta(x, y, !zx_ui.html_input, 0, 1);
+}
+
+int zx_ui_wheel_delta(int x, int y, int scroll) {
+  return scroll_delta(x, y, 1, x, scroll);
 }
 
 static int page_scrollport(const Bundle *bundle, int index) {

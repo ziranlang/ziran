@@ -1,6 +1,6 @@
 import { rgbaCanvas } from "./images.ts";
 import type { Runtime } from "./runtime.ts";
-import { mountScene, sceneSize, type SceneModule } from "./ui.ts";
+import { mountScene, sceneSize, type SceneModule, type SceneView } from "./ui.ts";
 
 // These tags are the ZX value tags in runtime.h.
 const enum Kind {
@@ -63,6 +63,7 @@ type Host = Pick<
   | "resources"
   | "resourceObject"
   | "onAsyncProgress"
+  | "drops"
 >;
 type ResourceData = { mime: string; bytes: Uint8Array };
 type Callable = (...args: unknown[]) => unknown;
@@ -112,6 +113,7 @@ export async function prepareNatives(
   let nextCallback = 0;
   const utf16 = new TextDecoder("utf-16le", { ignoreBOM: true });
   const serviceIndexes = new Map<string, number>();
+  let mounted: SceneView | undefined;
   const graphicsImages = new Map<number, ImageBitmap>();
   const texts: (string | undefined)[] = [undefined];
   const freeTexts: number[] = [];
@@ -481,8 +483,8 @@ export async function prepareNatives(
     },
     zxHostNow: () => activeHost().now(),
     zxHostWrite(bytes: number, length: number) {
+      // One write can end inside a character.
       activeHost().write(
-        // C writes single bytes, which can split a character.
         output.decode(wasm.HEAPU8.subarray(bytes, bytes + length), { stream: true })
       );
     },
@@ -1296,7 +1298,12 @@ export async function prepareNatives(
         throw Error("the ZX view has not started");
       }
       const runtime = host();
-      const view = mountScene(wasm as unknown as SceneModule, container, failure);
+      const view = mountScene(
+        wasm as unknown as SceneModule,
+        container,
+        runtime.drops,
+        failure
+      );
       runtime.onAsyncProgress = () => view.invalidate();
       resumed = view.resumed;
       // Promises settled between the program's start and this mount.
@@ -1307,6 +1314,7 @@ export async function prepareNatives(
         runtime.onAsyncProgress = undefined;
         resumed = undefined;
       });
+      mounted = view;
       return view;
     },
     rgbaImage(id: number, target?: HTMLCanvasElement): HTMLCanvasElement | undefined {
@@ -1478,6 +1486,8 @@ export async function prepareNatives(
       if (closed) {
         return;
       }
+      // A picture that is still being decoded must not wake a closed engine.
+      mounted?.dispose();
       closed = true;
       clearTimeout(pumpTimer);
       serviceAbort.abort(Error("native module runtime is closed"));

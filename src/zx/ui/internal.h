@@ -52,6 +52,8 @@ typedef struct {
   /* A handler fired outside the input path left state dirty; the next frame
    * must rebuild before the host may go idle. */
   int refresh_pending;
+  int hidden;     /* the page is in the background: nothing is drawn */
+  int html_input; /* web pages: focus, Escape and touch scrolling follow HTML */
   unsigned form_submission;
   unsigned selection_request_token;
   int pending_caret, pending_caret_valid, pending_caret_token;
@@ -171,6 +173,7 @@ void zx_ui_refs_refresh(int id);
 void zx_ui_refs_end(void);
 void zx_ui_ref_attach(int id, ZxValue ref);
 void zx_ui_transition_watch(int id, ZxValue handler, ZxValue name);
+void zx_ui_view_transition_begin(ZxValue types);
 int zx_ui_view_transition_end(ZxValue types);
 ZxValue zx_ui_lookup_element(ZxRuntime *r, const char *query, int by_id);
 void zx_ui_dispatch_image_errors(void);
@@ -207,7 +210,7 @@ int zx_ui_choice_activate(Node *node);
 int zx_ui_form_button(int index);
 int zx_ui_form_submit(int index);
 void zx_ui_range_publish(Node *node, double value, int input, int change);
-int zx_ui_wheel(int pixels, int hit);
+int zx_ui_wheel(int x, int y, int hit);
 void zx_ui_scroll_page(int direction);
 void zx_ui_popover_outside(int x, int y);
 

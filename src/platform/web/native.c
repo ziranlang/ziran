@@ -442,9 +442,22 @@ static int service_name(const char *known, const uint16_t *name, size_t length) 
   return at == length && !known[at];
 }
 
+/* A service that C registered with this engine, for strings and values alike. */
+static WebValueService *own_service(ZxValue name) {
+  WebValueService *s = web_value_services;
+  while (s && !service_name(s->name, name.heap->text, name.heap->length)) {
+    s = s->next;
+  }
+  return s;
+}
+
 static ZxValue call_service(ZxRuntime *r, ZxValue name, ZxValue request) {
   if (service_name("distribution", name.heap->text, name.heap->length)) {
     return zx_distribution_state(r, request);
+  }
+  WebValueService *own = own_service(name);
+  if (own) {
+    return own->call(r, own->state, request);
   }
   ZxValue args[] = {name, request};
 #ifdef ZIRAN_WEB_HOST_SUSPENSION
@@ -475,10 +488,9 @@ static ZxValue call_service(ZxRuntime *r, ZxValue name, ZxValue request) {
 }
 
 static ZxValue call_value_service(ZxRuntime *r, ZxValue name, ZxValue request) {
-  for (WebValueService *s = web_value_services; s; s = s->next) {
-    if (service_name(s->name, name.heap->text, name.heap->length)) {
-      return s->call(r, s->state, request);
-    }
+  WebValueService *own = own_service(name);
+  if (own) {
+    return own->call(r, own->state, request);
   }
   ZxValue args[] = {name, request};
   return call_host(2, 0, args, 2);

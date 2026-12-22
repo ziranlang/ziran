@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Name the missing resource when an Android image is drawn before it is registered.
 - Give windowless programs their scalar data store in `ziran run` and `ziran package`.
   `readData` and `writeData` stopped with `data host is unavailable` there.
 

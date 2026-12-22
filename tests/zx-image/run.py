@@ -3,6 +3,7 @@
 from pathlib import Path
 import os
 import subprocess
+import sys
 import tempfile
 from ssa_fixtures import block, image as ssa_image, op
 from wire_framing import (FUNCTION, FUNCTION_SIZE, RETURN, inspect_graph,

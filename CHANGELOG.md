@@ -12,6 +12,7 @@ Short notes only. Older entries are in the git history.
   `readData` and `writeData` stopped with `data host is unavailable` there.
 
 - Lua coroutines work in web builds again.
+- Modules in other languages receive Lua strings as text, and bytes that are not text stay unchanged.
 - Compile Lua into standalone ZX and native programs, with faster numeric code and table access.
 - Run Lua programs from any project without naming `ziran/host` in its manifest.
 - Move Lua, Reflect, Proxy and JSON out of the engine into modules that programs link only when they use them.

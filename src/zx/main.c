@@ -295,6 +295,10 @@ int main(int argc, char **argv) {
     zx_host_prepare(&runtime);
 #ifdef ZIRAN_UI
     zx_view_prepare(&runtime);
+#ifdef ZIRAN_POSIX_RUNNER
+    /* The runner's document keeps the timers and the window runs them. */
+    zx_ui_timers = html_dom_timers;
+#endif
     show = zx_ui_run;
     /* A UI-dependent provider requires the platform exactly like a view
        function does; without a display the launch fails with a named
@@ -319,7 +323,8 @@ int main(int argc, char **argv) {
     ZIRAN_PREPARE_SERVICES(&runtime, NULL);
 #endif
     if (name) {
-      ZiranJsonHostResult args = ziran_json_host_read(&runtime, zx_utf8(&runtime, arguments));
+      ZiranJsonHostResult args =
+          ziran_json_host_read(&runtime, zx_utf8(&runtime, arguments));
       if (args.error) {
         zx_error("invalid export argument JSON at %zu: %s", args.offset, args.error);
       }

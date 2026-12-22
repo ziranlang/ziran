@@ -12,7 +12,7 @@ COMPATIBILITY = COVERAGE / 'compatibility'
 
 def export_reports():
     entries = json.loads((COMPATIBILITY / 'exports.json').read_text())
-    for name, title in [('react-native', 'React Native'), ('react-dom', 'React DOM')]:
+    for name, title in [('react-dom', 'React DOM')]:
         report, = json.loads(subprocess.check_output(
             [sys.executable, COMPATIBILITY / 'run.py', name, '--json']))
         report['entries'] = [entry for entry in entries if entry['name'].split('/')[0] == name]

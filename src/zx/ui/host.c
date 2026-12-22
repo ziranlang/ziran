@@ -58,10 +58,20 @@ void bundle_run_handler(Bundle *b, int event, int arg) {
 
 static ZxValue ui_viewport(ZxRuntime *r) {
   ZxValue keys[] = {zx_utf8(r, "width"), zx_utf8(r, "height")};
-  ZxValue values[] = {
-      zx_number(zx_ui.viewport_w > 0 ? zx_ui.viewport_w : zx_ui.bundle->scene.w),
-      zx_number(zx_ui.viewport_h > 0 ? zx_ui.viewport_h : zx_ui.bundle->scene.h)};
+  int width = DEFAULT_WIDTH, height = DEFAULT_HEIGHT;
+  if (zx_ui.viewport_w > 0 && zx_ui.viewport_h > 0) {
+    width = zx_ui.viewport_w;
+    height = zx_ui.viewport_h;
+  } else if (zx_ui.bundle && zx_ui.bundle->scene.w > 0) {
+    width = zx_ui.bundle->scene.w;
+    height = zx_ui.bundle->scene.h;
+  }
+  ZxValue values[] = {zx_number(width), zx_number(height)};
   return zx_object(r, keys, values, 2);
+}
+
+void zx_ui_prepare(ZxRuntime *r) {
+  r->viewport = ui_viewport;
 }
 
 static ZxValue ui_monitor_bounds(ZxRuntime *r) {
@@ -315,6 +325,21 @@ void zx_ui_open(ZxRuntime *r) {
 
 enum { QUIET_FRAMES = 30, QUIET_INTERVAL = 250 };
 
+double (*zx_ui_timers)(ZxRuntime *, int run);
+
+/* Run the script timers that are due. A timer that queues another one shares the
+ * frame's budget with ready tasks, so input and drawing still get their turn. */
+static int run_timers(ZxRuntime *r) {
+  int ran = 0;
+  while (zx_ui_timers && ran < ZX_FRAME_TASK_LIMIT && zx_ui_timers(r, 1) == 0) {
+    ran++;
+#ifndef ZX_NO_ASYNC
+    zx_async_step(r, ZX_FRAME_TASK_LIMIT);
+#endif
+  }
+  return ran;
+}
+
 /* The WebAssembly C executor is built without the ZX async scheduler. */
 static int ui_work_pending(void) {
 #ifndef ZX_NO_ASYNC
@@ -340,6 +365,12 @@ static int frame_delay(int unchanged, int proved) {
     int remaining = (int)fmax(0, ceil(zx_ui.editor_refresh_at - zx_frame_clock()));
     if (delay < 0 || remaining < delay) {
       delay = remaining;
+    }
+  }
+  if (zx_ui_timers) {
+    double timer = zx_ui_timers(zx_ui.runtime, 0);
+    if (timer >= 0 && (delay < 0 || timer < delay)) {
+      delay = (int)ceil(timer);
     }
   }
 #ifndef ZX_NO_ASYNC
@@ -379,6 +410,9 @@ int zx_ui_frame(double time) {
     changed = ZX_FRAME_REBUILD;
   }
 #endif
+  if (run_timers(zx_ui.runtime)) {
+    changed = ZX_FRAME_REBUILD;
+  }
   if (zx_ui.refresh_pending) {
     zx_ui.refresh_pending = 0;
     changed = ZX_FRAME_REBUILD;

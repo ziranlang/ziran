@@ -34,7 +34,7 @@
     "coverage:typescript": "node tests/coverage/run.ts typescript",
     "coverage:ui": "node --experimental-transform-types tests/coverage/run.ts ui --require-complete",
     "coverage:compatibility": "python3 tests/coverage/compatibility/run.py",
-    "coverage:react-native": "python3 tests/coverage/compatibility/run.py react-native",
+    "coverage:react-native": "node --experimental-transform-types tests/coverage/run.ts react-native",
     "coverage:react-dom": "python3 tests/coverage/compatibility/run.py react-dom",
     "coverage:android": "python3 tests/coverage/android/run.py",
     "coverage:android-ndk": "python3 tests/coverage/compatibility/native.py android-ndk",

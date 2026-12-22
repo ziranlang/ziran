@@ -107,6 +107,7 @@ void x11_scene3d_prepare(void);
 void x11_avif_prepare(void);
 
 void zx_view_prepare(ZxRuntime *runtime) {
+  zx_ui_prepare(runtime);
   zx_data_prepare(runtime);
   zx_ui_font_face = site_font;
   x11_images_prepare();

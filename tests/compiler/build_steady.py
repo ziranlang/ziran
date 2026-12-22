@@ -94,5 +94,6 @@ with tempfile.TemporaryDirectory(prefix='steady-') as temp:
     assert archives(temp / 'once', 1, archive) == (22, 2)
     assert archives(temp / 'always', 9, archive) == (None, 3)
     assert archives(temp / 'program', 0, program)[0] == 11
-    assert archives(temp / 'edited', 1, program)[0] is None
+    assert archives(temp / 'edited', 1, program)[0] == 22
+    assert archives(temp / 'edits', 99, program)[0] is None
 print('PASS the compiler cache never links units of two versions of a header')

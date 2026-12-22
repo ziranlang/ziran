@@ -4,9 +4,11 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Linux windows keep drawn icons and buttons on the GPU, so changing pages takes about a third less work.
 - `bounds(id)` also gives an element's offset in its parent, its border widths and its scroll position and size.
 - `Function.prototype.call`, `apply`, `bind` and `toString` come from the JavaScript language module; the runner keeps only the neutral `BIND` builtin.
 - TypeScript: `const [a, b] = value` takes its values from any iterable, such as a `Set`, `Map`, string or generator. It gave `undefined` before. Generators may use such patterns too.
+- A long word stays whole and flex rows and grids make room for it, as in browsers; `overflow-wrap` and `word-break` split it. React Native `Text` still splits it. Lines may end after a hyphen.
 - TypeScript: `Array.fromAsync(generator())`, `new Set(generator())` and other uses of generators as iterables compile and give the same result as Node.
 - The set operations of `Set`, `Map.groupBy` and `getOrInsert` are a C module, linked only when used. Rebuild older images that use `Map.groupBy`.
 - `Boolean`, `Symbol` and `BigInt` prototype methods come from `ziran/javascript` instead of the runner.

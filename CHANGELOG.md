@@ -43,6 +43,7 @@ Short notes only. Older entries are in the git history.
 - Keep the style cache when a stylesheet uses :has(), so pages with it are restyled much less.
 - Smooth GPU-drawn rounded edges over one pixel.
 - Draw flat gauges and evenly rounded boxes on the GPU instead of making a bitmap for each size.
+- A program that reads or writes outside its memory ends with `trap: memory access out of range`.
 - Run native Lua code faster: JSON decoding takes a third of the time.
 - Scripts in compiled HTML pages run in the browser again.
 - Web builds started at the same time no longer pick up a half-written image reader.

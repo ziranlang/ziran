@@ -18,7 +18,7 @@
     "check:web-engines": "python3 tests/zx-image/web_engines.py",
     "check:compiler": "make -s build/ziran-compile && ./ziran check examples/greetings/main.ts && ./ziran check examples/two-counters/main.tsx",
     "check:direct-calls": "python3 tests/zx-image/js_direct_calls.py",
-    "check:zx-image": "python3 tests/zx-image/run.py",
+    "check:zx-image": "python3 tests/zx-image/run.py && python3 tests/zx-image/programs.py",
     "check:runtime-policy": "python3 tests/runtime-neutral/test_check.py && python3 tests/runtime-neutral/test_math_core.py && make -s -j1 \"${BUILD_DIR:-build}/libzx.a\" && python3 tests/runtime-neutral/check.py --archive \"${BUILD_DIR:-build}/libzx.a\"",
     "check:runtime-neutral": "make -s -j1 \"${BUILD_DIR:-build}/libzx.a\" && python3 tests/runtime-neutral/check.py --strict --archive \"${BUILD_DIR:-build}/libzx.a\"",
     "coverage": "node tests/coverage/run.ts all",

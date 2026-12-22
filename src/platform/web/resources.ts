@@ -39,7 +39,8 @@ export function resourceIntrinsics(
   functionPrototype: Function,
   ErrorCtor: ErrorConstructor,
   errorPrototype: object,
-  ZxPromise: PromiseClass
+  ZxPromise: PromiseClass,
+  checkTrap: () => void
 ) {
   const home = {} as Constructors;
   realms.set(functionPrototype, home);
@@ -175,6 +176,7 @@ export function resourceIntrinsics(
           try {
             entries.pop()!();
           } catch (error) {
+            checkTrap();
             result = failure(result, error);
           }
         }
@@ -200,6 +202,7 @@ export function resourceIntrinsics(
             try {
               promiseState(current).settle({ ok: true, value: entries.pop()!() });
             } catch (error) {
+              checkTrap();
               result = failure(result, error);
               continue;
             }
@@ -234,13 +237,18 @@ export function resourceIntrinsics(
   return home;
 }
 
-export function installRealmResources(realm: any, ZxPromise: PromiseClass) {
+export function installRealmResources(
+  realm: any,
+  ZxPromise: PromiseClass,
+  checkTrap: () => void
+) {
   const intrinsics = resourceIntrinsics(
     realm.Object.prototype,
     realm.Function.prototype,
     realm.Error,
     realm.Error.prototype,
-    ZxPromise
+    ZxPromise,
+    checkTrap
   );
   for (const name of Object.keys(intrinsics)) {
     Object.defineProperty(realm, name, field(intrinsics[name]));

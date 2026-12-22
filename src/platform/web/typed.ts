@@ -296,6 +296,18 @@ function sizeClass(bytes: number) {
   return c;
 }
 
+// A trap ends the program. The runtime that raised it runs no guest code again,
+// so no guest handler or cleanup can observe it.
+export class ZxTrap extends Error {
+  constructor(reason: string) {
+    super(`trap: ${reason}`);
+    this.name = "ZxTrap";
+  }
+}
+
+const loadWidths = [1, 1, 2, 2, 4, 8, 4, 8, 4, 4];
+const storeWidths = [1, 2, 4, 8, 4, 8, 8, 4];
+
 // One linear byte array per runtime, as in the native runtime: power-of-two
 // size classes behind eight-byte headers, a shadow stack, and dynamic values
 // held in a table keyed by address and validated by a marker word.
@@ -307,19 +319,38 @@ export class LinearMemory {
   stackLimit = 0;
   bins = new Uint32Array(32);
   refs = new Map<number, unknown>();
+  trap: (reason: string) => never;
 
+  constructor(trap: (reason: string) => never) {
+    this.trap = trap;
+  }
+
+  // Every access lies inside the memory's current size.
+  check(address: number, bytes: number) {
+    if (address + bytes > this.bytes.length) {
+      this.trap("memory access out of range");
+    }
+  }
+
+  // Report failure to the caller, which returns the null address.
   grow(needed: number) {
     let size = this.bytes.length || 65536;
     while (size < needed) {
       size *= 2;
     }
     if (size > 0xfffff000) {
-      throw Error("out of memory");
+      return false;
     }
-    const bytes = new Uint8Array(size);
+    let bytes: Uint8Array<ArrayBuffer>;
+    try {
+      bytes = new Uint8Array(size);
+    } catch {
+      return false;
+    }
     bytes.set(this.bytes);
     this.bytes = bytes;
     this.view = new DataView(bytes.buffer);
+    return true;
   }
 
   alloc(bytes: number) {
@@ -332,8 +363,8 @@ export class LinearMemory {
       this.bins[c] = this.view.getUint32(address - 4, true);
     } else {
       const end = this.top + 8 + 2 ** c;
-      if (end > this.bytes.length) {
-        this.grow(end);
+      if (end > this.bytes.length && !this.grow(end)) {
+        return 0;
       }
       address = this.top + 8;
       this.top = end;
@@ -344,6 +375,7 @@ export class LinearMemory {
   }
 
   capacity(address: number) {
+    this.check(address - 8, 8);
     return 2 ** (this.view.getUint32(address - 8, true) & 31);
   }
 
@@ -351,8 +383,10 @@ export class LinearMemory {
     if (!address) {
       return;
     }
-    const c = this.view.getUint32(address - 8, true) & 31;
-    this.dropRefs(address, address + 2 ** c);
+    const capacity = this.capacity(address);
+    const c = 31 - Math.clz32(capacity);
+    this.check(address, capacity);
+    this.dropRefs(address, address + capacity);
     this.view.setUint32(address - 4, this.bins[c], true);
     this.bins[c] = address;
   }
@@ -379,13 +413,18 @@ export class LinearMemory {
       return 0;
     }
     const address = this.alloc(bytes);
-    this.bytes.fill(0, address, address + bytes);
+    if (address) {
+      this.bytes.fill(0, address, address + bytes);
+    }
     return address;
   }
 
   enter(bytes: number) {
     if (!this.stackLimit) {
       this.stackLimit = this.alloc(STACK);
+      if (!this.stackLimit) {
+        throw Error("out of memory");
+      }
       this.stack = this.stackLimit + STACK;
     }
     const frame = (bytes + 15) & ~15;
@@ -429,6 +468,11 @@ export class LinearMemory {
   }
 
   copy(to: number, from: number, bytes: number) {
+    if (!bytes) {
+      return;
+    }
+    this.check(from, bytes);
+    this.check(to, bytes);
     const moved: [number, unknown][] = [];
     for (const [address, value] of this.refs) {
       if (
@@ -446,6 +490,7 @@ export class LinearMemory {
   }
 
   load(kind: number, address: number): unknown {
+    this.check(address, loadWidths[kind]);
     const view = this.view;
     switch (kind) {
       case Load.U8:
@@ -471,6 +516,7 @@ export class LinearMemory {
   }
 
   store(kind: number, address: number, value: unknown) {
+    this.check(address, storeWidths[kind]);
     const view = this.view;
     switch (kind) {
       case Store.I8:
@@ -517,9 +563,16 @@ export class LinearMemory {
         this.copy(x, y, z);
         return undefined;
       case Memory.Fill:
+        if (z) {
+          this.check(x, z);
+        }
         this.bytes.fill(y & 255, x, x + z);
         return undefined;
       case Memory.Compare: {
+        if (z) {
+          this.check(x, z);
+          this.check(y, z);
+        }
         for (let i = 0; i < z; i++) {
           const left = this.bytes[x + i],
             right = this.bytes[y + i];
@@ -541,7 +594,13 @@ export class LinearMemory {
       case Memory.Length:
         return this.length(x);
       case Memory.Data: {
-        const text = b as string;
+        if (typeof b !== "string") {
+          throw Error("data requires a string");
+        }
+        const text = b;
+        if (text.length) {
+          this.check(x, text.length);
+        }
         for (let i = 0; i < text.length; i++) {
           this.bytes[x + i] = text.charCodeAt(i);
         }
@@ -550,13 +609,16 @@ export class LinearMemory {
       case Memory.Utf8: {
         const encoded = new TextEncoder().encode(a as string);
         const address = this.alloc(encoded.length + 1);
+        if (!address) {
+          return 0;
+        }
         this.bytes.set(encoded, address);
         this.bytes[address + encoded.length] = 0;
         return address;
       }
       case Memory.Array: {
-        if (y > this.bytes.length >>> 2 || x > this.bytes.length - 4 * y) {
-          throw Error("invalid memory operation");
+        if (y) {
+          this.check(x, 4 * y);
         }
         const values = new Array(y);
         for (let i = 0; i < y; i++) {
@@ -565,16 +627,16 @@ export class LinearMemory {
         return values;
       }
       case Memory.TextBytes: {
-        if (y > this.bytes.length || x > this.bytes.length - y) {
-          throw Error("invalid memory operation");
+        if (y) {
+          this.check(x, y);
         }
         return new TextDecoder("utf-8", { ignoreBOM: true }).decode(
           this.bytes.subarray(x, x + y)
         );
       }
       case Memory.Units: {
-        if (x > this.bytes.length || y > (this.bytes.length - x) / 2) {
-          throw Error("invalid memory operation");
+        if (y) {
+          this.check(x, 2 * y);
         }
         let text = "";
         for (let i = 0; i < y; i += 8192) {
@@ -592,8 +654,8 @@ export class LinearMemory {
           throw Error("unit data requires a string");
         }
         const count = Math.min(b.length, z);
-        if (x > this.bytes.length || count > (this.bytes.length - x) / 2) {
-          throw Error("invalid memory operation");
+        if (count) {
+          this.check(x, 2 * count);
         }
         for (let i = 0; i < count; i++) {
           const unit = b.charCodeAt(i);
@@ -608,9 +670,10 @@ export class LinearMemory {
   }
 
   length(address: number) {
-    let end = address;
-    while (this.bytes[end]) {
-      end++;
+    this.check(address, 1);
+    const end = this.bytes.indexOf(0, address);
+    if (end < 0) {
+      this.trap("memory access out of range");
     }
     return end - address;
   }

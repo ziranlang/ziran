@@ -28,6 +28,7 @@ export interface ZxModule {
   id: number;
   init: number;
   slots: number;
+  types?: number[]; // Wire type of each slot; absent when every slot is dyn.
   exports: ZxExport[];
 }
 
@@ -136,6 +137,10 @@ export function decode(
   const bytes = new Uint8Array(memory);
   let at = start / 4;
   const word = () => words[at++];
+  const slotTypes = (slots: number, types: number) => ({
+    slots,
+    ...(types && { types: Array.from(bytes.subarray(types, types + slots)) })
+  });
   const root = word(),
     entry = word() | 0,
     view = word() | 0;
@@ -149,7 +154,7 @@ export function decode(
   const modules = Array.from({ length: moduleCount }, () => ({
     id: word(),
     init: word(),
-    slots: word(),
+    ...slotTypes(word(), word()),
     exports: Array.from({ length: word() }, () => ({
       name: word(),
       slot: word(),

@@ -24,7 +24,7 @@ const uint32_t *read_graph(const unsigned char *bytes, size_t size) {
   ZxRuntime runtime = {0};
   zx_load(&runtime, bytes, size);
   const ZxProgram *p = &runtime.program;
-  uint64_t count = 8 + 2ull * p->string_count + 4ull * p->module_count +
+  uint64_t count = 8 + 2ull * p->string_count + 5ull * p->module_count +
                    10ull * p->function_count + 4ull * p->resource_count;
   for (uint32_t i = 0; i < p->module_count; i++) {
     count += 3ull * p->modules[i].export_count;
@@ -51,6 +51,7 @@ const uint32_t *read_graph(const unsigned char *bytes, size_t size) {
     *at++ = m->id;
     *at++ = m->init;
     *at++ = m->slots;
+    *at++ = (uintptr_t)m->types; /* Zero when every slot is dyn. */
     *at++ = m->export_count;
     for (uint32_t j = 0; j < m->export_count; j++) {
       const ZxExport *e = &m->exports[j];

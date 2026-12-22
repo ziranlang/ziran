@@ -96,13 +96,15 @@ def overlap(a, b):
 def check(image, display, size, shots):
     phone = size[0] < 600
     margin = 8 if phone else 16
+    # A phone keeps its 72 px top bar free above the first toast.
+    top = 72 + margin if phone else margin
     with tempfile.TemporaryDirectory(prefix='toast-window-') as directory:
         window = Window(image, display, directory, size)
         try:
             window.click('save')
             box = window.until(lambda: window.state().get('saved'))
             opened = time.monotonic()
-            assert box[0] + box[2] == size[0] - margin and box[1] == margin, box
+            assert box[0] + box[2] == size[0] - margin and box[1] == top, box
             assert box[3] == 56, ('one line of text keeps its size', box)
             close = window.state()['saved-close']
             assert close[2] >= 48 and close[3] >= 48, close
@@ -118,7 +120,7 @@ def check(image, display, size, shots):
             assert 'saved' in state and 'failed' in state, state
             window.until(lambda: 'saved' not in window.state())
             assert 2.5 < time.monotonic() - opened < 4.5, time.monotonic() - opened
-            moved = window.until(lambda: window.state()['failed'][1] == margin and window.state())
+            moved = window.until(lambda: window.state()['failed'][1] == top and window.state())
             assert moved['failed'][3] >= 48
             # The × closes a toast whose app keeps reporting the condition.
             window.click('failed-close')

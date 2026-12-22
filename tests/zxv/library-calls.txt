@@ -1,0 +1,92 @@
+library-calls.lua:7: bad argument #1 to 'floor' (number expected, got string)
+library-calls.lua:7: bad argument #1 to 'floor' (number expected, got no value)
+library-calls.lua:7: bad argument #1 to 'floor' (number expected, got table)
+library-calls.lua:8: bad argument #2 to 'max' (number expected, got no value)
+library-calls.lua:8: bad argument #1 to 'max' (number expected, got no value)
+library-calls.lua:8: bad argument #1 to 'random' (interval is empty)
+library-calls.lua:8: bad argument #2 to 'random' (interval is empty)
+library-calls.lua:8: bad argument #1 to 'random' (number expected, got no value)
+library-calls.lua:9: attempt to call method 'foo' (a nil value)
+library-calls.lua:9: bad argument #1 to 'rep' (number expected, got table)
+library-calls.lua:9: bad argument #1 to 'byte' (number expected, got table)
+library-calls.lua:9: attempt to index a nil value
+library-calls.lua:10: bad argument #1 to 'sub' (number expected, got no value)
+library-calls.lua:10: bad argument #1 to 'sub' (string expected, got no value)
+library-calls.lua:10: attempt to call method 'bad' (a nil value)
+wrong number of arguments to 'insert'
+library-calls.lua:11: bad argument #1 to 'insert' (table expected, got number)
+wrong number of arguments to 'insert'
+library-calls.lua:11: bad argument #1 to 'remove' (table expected, got number)
+library-calls.lua:11: bad argument #2 to 'insert' (number expected, got string)
+library-calls.lua:12: bad argument #1 to 'type' (value expected)
+library-calls.lua:12: bad argument #1 to 'tostring' (value expected)
+library-calls.lua:12: bad argument #1 to 'tonumber' (value expected)
+library-calls.lua:12: bad argument #2 to 'tonumber' (base out of range)
+library-calls.lua:12: bad argument #1 to 'rawget' (table expected, got number)
+library-calls.lua:12: bad argument #2 to 'rawget' (value expected)
+table index is nil
+table index is NaN
+library-calls.lua:13: bad argument #1 to 'setmetatable' (table expected, got number)
+library-calls.lua:13: bad argument #2 to 'setmetatable' (nil or table expected)
+nil
+library-calls.lua:13: cannot change a protected metatable
+invalid key to 'next'
+library-calls.lua:14: bad argument #1 to 'next' (table expected, got number)
+library-calls.lua:14: bad argument #1 to 'ipairs' (table expected, got no value)
+library-calls.lua:14: bad argument #1 to 'ipairs' (table expected, got number)
+library-calls.lua:14: bad argument #1 to 'pairs' (table expected, got nil)
+library-calls.lua:14: bad argument #1 to 'unpack' (table expected, got no value)
+library-calls.lua:14: too many results to unpack
+library-calls.lua:14: bad argument #1 to 'select' (index out of range)
+library-calls.lua:14: bad argument #1 to 'select' (number expected, got no value)
+library-calls.lua:15: attempt to call a number value
+library-calls.lua:15: attempt to call a nil value
+library-calls.lua:15: attempt to call a table value
+library-calls.lua:15: body 1
+a table
+library-calls.lua:16: bad argument #2 to '?' (number expected, got string)
+library-calls.lua:16: bad argument #2 to '?' (number expected, got no value)
+library-calls.lua:16: bad argument #1 to '?' (table expected, got number)
+invalid key to 'next'
+bad argument #1 to '?' (string expected, got no value)
+bad argument #1 to '?' (number expected, got string)
+bad argument #1 to '?' (table expected, got number)
+bad argument #1 to '?' (table expected, got nil)
+bad argument #1 to '?' (table expected, got no value)
+bad argument #1 to '?' (table expected, got no value)
+false	library-calls.lua:18: bad argument #1 to 'floor' (number expected, got string) | stack traceback: | library-calls.lua:18: in function <library-calls.lua:18> | [C]: ? | library-calls.lua:18: in function <library-calls.lua:18> | [C]: ? | library-calls.lua:18: in main chunk
+mine	2
+2
+anything	byte
+120
+b	120
+abab
+false	library-calls.lua:22: attempt to call method 'twice' (a nil value)
+1	own
+2	own
+z	1
+195 "?" 1;169 "?" 2;240 "?" 3;159 "?" 4;152 "?" 5;128 "?" 6;120 "x" 7;
+195	169
+7	x	120	true
+1=1 
+1=1 2=2 3=10 4=20 5=100 6=200 
+3	nil
+7	2	2
+1	7	nil
+1 2 
+1	5
+1false 33 
+1	4
+2	5
+
+2	5
+1:1 2:4 3:9 
+1	nil	2	nil
+2	nil	3	nil
+a1 b2 
+p1	p11	q2
+10 
+9 8 
+false	in cb
+1	0	0	0
+C	C	[C]	function:	function

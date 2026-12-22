@@ -41,7 +41,8 @@ See the Lua tab in the [CUI button](https://ziran-lang.org/cui/button) and
 For dynamically typed parameters or nested properties, `table.array(a, b, c)`
 builds a ZX array and preserves `nil` positions. `table.torecord(t)` copies
 string keys into a ZX object. Both operations are shallow. Convert nested tables
-explicitly.
+explicitly. Other languages can read, set and loop over a Lua table as it is. They
+can't yet list its keys or turn it into JSON; use `table.torecord` for that.
 
 A Lua program that uses a global provided by a module, such as `love`, gets
 that module automatically. The module's `native.json` declares it under

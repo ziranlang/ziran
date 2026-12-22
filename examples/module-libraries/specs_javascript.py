@@ -2,7 +2,9 @@
 
 FIXTURES = {name: ['examples/module-libraries/javascript-realm.ts']
             for name in ('javascript/math', 'javascript/object', 'javascript/json',
-                         'javascript/reflect', 'javascript/proxy')}
+                         'javascript/reflect', 'javascript/proxy',
+                         'javascript/promise', 'javascript/array-async',
+                         'javascript/disposable', 'javascript/async-disposable')}
 
 FIXTURES['javascript/console'] = ['examples/module-libraries/javascript-console.ts']
 
@@ -62,5 +64,24 @@ CASES = {
         ('pair = constructor.revocable({"answer": 43}, {})', None),
         ('pair.proxy.answer', 43),
         ('pair.revoke()', None),
+    ],
+    'javascript/promise': [
+        ('constructor = fixture("javascript-realm.ts", "promiseConstructor")', None),
+        ('m.getPromise() == constructor', True),
+        ('open = fixture("javascript-realm.ts", "openPromise")', None),
+        ('m.resolve(open, 43)', None),
+        ('m.adopt(open) == open', True),
+    ],
+    'javascript/array-async': [
+        ('fromAsync = fixture("javascript-realm.ts", "fromAsyncFunction")', None),
+        ('m.getFromAsync() == fromAsync', True),
+    ],
+    'javascript/disposable': [
+        ('constructor = fixture("javascript-realm.ts", "stackConstructor")', None),
+        ('m.getDisposable() == constructor', True),
+    ],
+    'javascript/async-disposable': [
+        ('constructor = fixture("javascript-realm.ts", "asyncStackConstructor")', None),
+        ('m.getAsyncDisposable() == constructor', True),
     ],
 }

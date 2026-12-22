@@ -236,6 +236,10 @@ three-layer box shadows and viewport width/height media queries. These are
 partial CSS implementations; the opt-in coverage suite
 records missing behavior separately.
 
+`style` takes CSS text or an object as in React, for example
+`style={{ marginTop: 8, flexGrow: 1, "--ink": "#0a7" }}`: names in camel case, and
+numbers are pixels unless the property has no unit.
+
 Native text blocks also support inherited `white-space: nowrap` and
 `text-overflow: clip | ellipsis`. No-wrap text collapses ASCII spaces and line
 breaks and retains inline font/color runs; ellipsis requires horizontal overflow

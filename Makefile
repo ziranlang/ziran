@@ -284,7 +284,7 @@ WINDOWS_TOOLCHAIN ?= $(CACHE_HOME)/ziran/windows-toolchain
 # runner's cross compile needs; system sysroots stay untouched (CI runners
 # keep them read-only).
 WINDOWS_ANGLE_SYSROOT := $(CACHE_HOME)/ziran/windows-angle/sysroot
-.PHONY: windows compiler-windows runner-windows windows-toolchain test-windows test-windows-pixels test-windows-gui test-host
+.PHONY: windows compiler-windows runner-windows windows-toolchain test-windows test-windows-pixels test-windows-gui test-host test-android-presentation
 windows: $(BUILD_DIR)/ziran-compile.exe $(BUILD_DIR)/ziran-run.exe
 compiler-windows: $(BUILD_DIR)/ziran-compile.exe
 windows-toolchain:
@@ -308,6 +308,10 @@ test-windows-pixels: windows-toolchain
 # driven through tests/windows/gui.c with message-posted input only.
 test-windows-gui: windows windows-toolchain
 	python3 tests/windows/gui.py --toolchain $(WINDOWS_TOOLCHAIN) --build-dir $(BUILD_DIR)
+# Android's GPU frame queue and window sizes, with EGL replaced by test functions.
+test-android-presentation:
+	python3 tests/android/presentation-queue.py
+	python3 tests/android/presentation-size.py
 test-host:
 	python3 tests/windows/host.py
 

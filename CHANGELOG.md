@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Draw Android pages at their new size when the keyboard opens or closes on Android 15.
 - Run native Lua code faster: JSON decoding takes a third of the time.
 - Run Lua programs on web pages again: pages and editor previews pick the engine from what a program uses.
 - Read a linked package's Android service through relative and symlinked links.

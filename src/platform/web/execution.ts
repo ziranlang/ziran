@@ -66,11 +66,10 @@ function usesFibers(bindings: WebBindings) {
   );
 }
 
-// Awaitables and jobs run on the C engine's queue.
+// Awaitables and jobs run on a queue of the executor.
 function usesAwaitables(bindings: WebBindings) {
   return Object.entries(VALUE_BUILTIN).some(
-    ([name, id]) =>
-      /^(AWAITABLE_|JOB_|TASK_)/.test(name) && bindings.builtins.has(id)
+    ([name, id]) => /^(AWAITABLE_|JOB_|TASK_)/.test(name) && bindings.builtins.has(id)
   );
 }
 
@@ -85,6 +84,39 @@ export function useCExecutor(
     bindings.memory.has(Memory.Bytes) ||
     [...bindings.natives].some((name) => liveBindings.has(name))
   );
+}
+
+const creators = ["createElement", "createElementNS", "createTextNode"];
+
+// The Wasm engine has no DOM. A function that names document and creates an
+// element cannot work there, so the build says which operation asked for the
+// engine. A document that reaches its use another way fails when it runs.
+export function requireDocument(program: ZxProgram, bindings: WebBindings) {
+  const creates = program.functions.some(
+    ({ code }) =>
+      code.some(
+        ([op, , id]) => op === OP.NATIVE && program.strings[id] === "html.document"
+      ) &&
+      code.some(
+        ([op, , id]) => op === OP.STRING && creators.includes(program.strings[id])
+      )
+  );
+  if (!creates) {
+    return;
+  }
+  const missing = Object.entries(VALUE_BUILTIN)
+    .filter(([, id]) => bindings.builtins.has(id) && !browserBuiltin(id))
+    .map(([name]) => name);
+  if (bindings.memory.has(Memory.Bytes)) {
+    missing.push("BYTES");
+  }
+  if (missing.length) {
+    throw new Error(
+      `this page creates elements with document, but ${missing.join(", ")} ` +
+        "exist only in the WebAssembly engine, which has no DOM. Show the page in a " +
+        "<window>, or leave out the module that uses them"
+    );
+  }
 }
 
 export function usesAsync(program: ZxProgram, bindings: WebBindings) {

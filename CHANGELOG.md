@@ -5,6 +5,9 @@ Short notes only. Older entries are in the git history.
 ## [Unreleased]
 
 - `Boolean`, `Symbol` and `BigInt` prototype methods come from `ziran/javascript` instead of the runner.
+- Windows apps can have an icon, a version and a publisher: `icon`, `version` and `publisher` under `[package]` in `ziran.toml`.
+- `floor`, `ceil`, `trunc` and `sqrt` in C are single operations, about eight times faster in native programs.
+- A web build stops when a page creates elements with `document` but uses something only the WebAssembly engine has, and names it.
 - An app built with an older Ziran says so and what to do, instead of `invalid builtin at byte N`.
 - Web pages that use React DOM, `Promise` or `await` keep their document; classes may extend `Promise` there.
 - An element can ask where layout placed it in its parent (`onLayout`); it is told after each layout. React Native's `onLayout` uses this.

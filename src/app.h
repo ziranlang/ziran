@@ -93,7 +93,8 @@ static inline int app_shape_contains(const AppShape *shape, float px, float py) 
  * element; the opening command's TRANSFORM maps them into the enclosing
  * coordinates, x' = a x + c y + e and y' = b x + d y + f, where its own clip
  * and shape apply. Layout reserves the opening before it knows the final
- * matrix and leaves it unused, with index zero, for an exact pixel move. */
+ * matrix and leaves it unused, with index zero, for an exact pixel move. A used
+ * opening holds the one-based number of its element. */
 typedef struct {
   int kind, index, clipped;
   AppClip clip;

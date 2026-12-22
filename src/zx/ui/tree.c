@@ -5,6 +5,7 @@
 #include "../../ui/scene3d.h"
 #include "../scene3d_values.h"
 #include "../../ui/css/internal.h"
+#include "../../ui/layout/internal.h"
 #include "../../platform/compat.h"
 #include <stdlib.h>
 #include <math.h>
@@ -12,9 +13,17 @@
 #include <string.h>
 #include <strings.h>
 
+/* A frame callback can move an element without styling it again. Its values stay
+ * in force until the element is built anew. */
+typedef struct {
+  unsigned char moved, faded, transform_set;
+  float transform[6], percent[4], opacity;
+} FrameStyle;
+
 typedef struct {
   CssNode css;
   Style base;
+  FrameStyle frame;
 } StyleInput;
 
 static StyleInput retained[BUNDLE_MAX_NODE];
@@ -440,12 +449,25 @@ static int text_attachment(const Node *node, const Style *style,
   return !flex_item && flattens_text(node, style) ? 2 : 0;
 }
 
+static void apply_frame_style(const FrameStyle *frame, Style *style) {
+  if (frame->moved) {
+    style->transform_set = frame->transform_set;
+    memcpy(style->transform, frame->transform, sizeof style->transform);
+    memcpy(style->translate_percent, frame->percent, sizeof style->translate_percent);
+  }
+  if (frame->faded) {
+    style->opacity = frame->opacity;
+    style->opacity_set = 1;
+  }
+}
+
 static void apply_style(int index) {
   Node *node = &zx_ui.bundle->node[index];
   CssNode *css = &retained[index].css;
   Style *base = &retained[index].base;
   css->computed = NULL;
   css_compute(css, base);
+  apply_frame_style(&retained[index].frame, base);
   css->computed = base;
   if (node->placeholder_style) {
     CssNode pseudo = *css;
@@ -1160,6 +1182,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   }
   node->control_state = control_state;
   char *css_inline = zx_css_inline(zx_ui.runtime, props);
+  retained[id].frame = (FrameStyle){0};
   CssNode *css_node = &retained[id].css;
   *css_node = (CssNode){.tag = tag_name,
                         .id = css_id,
@@ -2007,6 +2030,59 @@ static void bindings_storage_advance(void) {
       }
     }
   }
+}
+
+int zx_ui_transform_frame(int index, ZxValue result) {
+  ZxValue transform = zx_ui_get(result, "transform"),
+          opacity = zx_ui_get(result, "opacity");
+  if (transform.type == ZX_VOID && opacity.type == ZX_VOID) {
+    return -1;
+  }
+  Bundle *b = zx_ui.bundle;
+  Style *style = &b->style[b->node[index].style_id];
+  /* A running CSS animation owns the styles it samples. */
+  if (style->motion) {
+    return ZX_FRAME_REBUILD;
+  }
+  FrameStyle next = retained[index].frame;
+  if (transform.type != ZX_VOID) {
+    if (transform.type != ZX_STRING) {
+      zx_error("frame transform requires a CSS transform list");
+    }
+    Style parsed = {0};
+    char *text = zx_to_utf8(zx_ui.runtime, transform);
+    /* As in a style, a list that CSS cannot read changes nothing. */
+    if (css_transform_read(&parsed, text)) {
+      next.moved = 1;
+      next.transform_set = parsed.transform_set;
+      memcpy(next.transform, parsed.transform, sizeof next.transform);
+      memcpy(next.percent, parsed.translate_percent, sizeof next.percent);
+    }
+    free(text);
+  }
+  if (opacity.type != ZX_VOID) {
+    if (opacity.type != ZX_NUMBER || !isfinite(opacity.number)) {
+      zx_error("frame opacity requires a finite number");
+    }
+    next.faded = 1;
+    next.opacity = (float)fmin(1, fmax(0, opacity.number));
+  }
+  Style moved = *style;
+  apply_frame_style(&next, &moved);
+  retained[index].frame = next;
+  apply_frame_style(&next, &retained[index].base);
+  if (!memcmp(&moved, style, sizeof moved)) {
+    return ZX_FRAME_IDLE;
+  }
+  int was_faded = style->opacity_set && style->opacity < 1;
+  *style = moved;
+  /* Editors, popups and the focus ring copy the matrices around them. */
+  if (zx_ui.focused_input || zx_ui.popovers.count || zx_ui.dropdown.open ||
+      zx_ui.dialogs.keyboard || ui_bounds_inside_read(&zx_ui.measurements, b, index) ||
+      !ui_layout_repaint_group(b, index, was_faded)) {
+    return ZX_FRAME_LAYOUT;
+  }
+  return ZX_FRAME_PAINT;
 }
 
 int zx_ui_bindings_frame(int index, ZxValue result) {

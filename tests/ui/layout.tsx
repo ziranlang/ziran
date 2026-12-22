@@ -122,6 +122,12 @@ export default (
         />
         <div id="fills" style="align-self:stretch;height:20px" />
       </div>
+      <div
+        id="moving"
+        style="position:relative;width:40px;height:40px;opacity:0.5;transform:scale(0.5);background:#0d0e0f"
+      >
+        <button id="moved" style="width:40px;height:40px" onClick={() => {}} />
+      </div>
       <div id="art" style='background-image:url("/art.png");border-collapse:collapse' />
       <svg
         id="filled"

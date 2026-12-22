@@ -134,6 +134,8 @@ int zx_ui_present_scroll_frame(void);
 void zx_ui_tree_refresh(void);
 int zx_ui_scene3d_frame(int index, ZxValue result);
 int zx_ui_bindings_frame(int index, ZxValue result);
+/* Moves or fades one element in the finished scene, without layout if possible. */
+int zx_ui_transform_frame(int index, ZxValue result);
 /* Host element handles: refs, lookups, view transitions and image errors.
  * Refs detach at the start of the build that drops them, so a replacement
  * cleans up before the next attach runs. */

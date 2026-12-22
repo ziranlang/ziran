@@ -627,6 +627,10 @@ static int transform_parse(Style *style, const char *v) {
   return 1;
 }
 
+int css_transform_read(Style *style, const char *text) {
+  return transform_parse(style, text);
+}
+
 /* One position component for transform-origin and circle centers. */
 static int position_component(CssLexeme *token, float *value, unsigned char *mode,
                               int vertical) {

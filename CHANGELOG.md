@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Frame callbacks can return `transform` and `opacity` to move or fade an element without layout.
 - Stack positioned siblings in tree and `z-index` order, for painting and for pointer input.
 - Size items of a flex column to their contents unless they stretch, and honor `align-self: flex-start`.
 - Show a focus ring after a dialog opens or closes only if the focus before it had one.

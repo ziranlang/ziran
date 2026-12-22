@@ -255,6 +255,9 @@ int zx_frames_call_with_types(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r,
       r->roots = &roots;
       mode = zx_ui_bindings_frame(index, result);
       if (mode < 0) {
+        mode = zx_ui_transform_frame(index, result);
+      }
+      if (mode < 0) {
         mode = zx_ui_scene3d_frame(index, result);
       }
       if (mode < 0) {

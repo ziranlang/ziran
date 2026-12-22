@@ -220,6 +220,17 @@ int ui_bounds_scrollport_moves_read(const UiBounds *cache, const Bundle *bundle)
   return 0;
 }
 
+int ui_bounds_inside_read(const UiBounds *cache, const Bundle *bundle, int index) {
+  for (size_t i = 0; i < cache->count; i++) {
+    const UiMeasurement *item = &cache->items[i];
+    if (item->read && item->found &&
+        (item->duplicate || ui_node_contains(bundle, index, item->node_index))) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 void ui_bounds_dispose(UiBounds *cache) {
   for (size_t i = 0; i < cache->count; i++) {
     free(cache->items[i].id);

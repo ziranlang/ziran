@@ -108,6 +108,7 @@ def raise_modules(root, names, dry):
                 data = json.loads(manifest(module["path"], tips[name]))
                 module["dependencies"] = dict(data.get("dependencies") or {})
         chain = dependents(modules, start)
+    align.graph(modules)  # refuses a cycle, which no raise can settle
     if dry:
         print("would raise: %s" % (", ".join(modules[n]["dir"] for n in chain) or "nothing"))
         return

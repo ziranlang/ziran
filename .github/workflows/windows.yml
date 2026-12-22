@@ -149,7 +149,7 @@ jobs:
           $found = $info.ProductName, $info.CompanyName, $info.FileVersion, $info.FileVersionRaw -join '|'
           if ($found -ne 'Grüße 你好|Ñandú & Söhne|1.2.0|1.2.0.0') { throw "Wrong details: $found" }
           [System.Drawing.Icon]::ExtractAssociatedIcon("$PWD\build\hello.exe").ToBitmap().Save("$env:GITHUB_WORKSPACE\icon-of-exe.png")
-          & "$env:GITHUB_WORKSPACE\tests\windows\open-app.ps1" "$PWD\build\hello.exe" 'Hello Windows' "$env:GITHUB_WORKSPACE\window-with-icon.png"
+          & "$env:GITHUB_WORKSPACE\tests\windows\open-app.ps1" "$PWD\build\hello.exe" 'Hello Windows' "$env:GITHUB_WORKSPACE\window-with-icon.png" -Details
       - name: Keep the app and its picture
         if: always()
         uses: actions/upload-artifact@v4
@@ -166,6 +166,9 @@ jobs:
           "$tools\w64devkit\bin" >> $env:GITHUB_PATH
           "$env:GITHUB_WORKSPACE" >> $env:GITHUB_PATH
           "ZIRAN_CLANG=$tools\llvm\bin\clang.exe" >> $env:GITHUB_ENV
+      - name: Measure what a second build does again
+        continue-on-error: true
+        run: python tests/windows/build_time.py --cc gcc --clang "$env:ZIRAN_CLANG"
       - name: Build the runner
         shell: cmd
         run: make windows

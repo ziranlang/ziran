@@ -105,6 +105,16 @@ def run_app_tests(root, build_dir, work, path, capture, wine, cc, clang):
         assert code != 0 and message in output and f'ziran.toml:{line}' in output, \
             (field, output)
 
+    # A name with a slip gets a warning, and any other unknown name is allowed.
+    manifest.write_text(f'{plain}[package]\nverison = "1"\npublsher = "Me"\nother = "1"\n'
+                        'icons = "icon.png"\nversion = "x"\n', encoding='utf-8')
+    _, output = build(path(root / 'zx2exe.cmd'))
+    for number, wrong, right in ((0, 'verison', 'version'), (1, 'publsher', 'publisher'),
+                                 (3, 'icons', 'icon')):
+        assert f'ziran.toml:{line + number}: warning: [package] has no "{wrong}". ' \
+               f'Did you mean "{right}"?' in output, output
+    assert output.count('warning:') == 3, output
+
     # The icon in all sizes, and names in every script, also from an editor that ends
     # lines the Windows way.
     manifest.write_bytes((plain + '[package]\nname = "Grüße 你好 😀"\nversion = "1.2.0"\n'

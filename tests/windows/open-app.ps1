@@ -1,5 +1,6 @@
 # Open an app, save a picture of the screen, close the app, and fail if it wrote errors.
-param([string]$Program, [string]$Title, [string]$Picture)
+# With -Details, the picture also shows the Details tab of the program's properties.
+param([string]$Program, [string]$Title, [string]$Picture, [switch]$Details)
 $ErrorActionPreference = 'Stop'
 $log = $Program -replace '\.exe$', '-errors.log'
 $app = Start-Process $Program -PassThru
@@ -11,6 +12,28 @@ while (!$app.HasExited -and $app.MainWindowTitle -ne $Title -and (Get-Date) -lt 
 if ($app.HasExited -or $app.MainWindowTitle -ne $Title) {
   Get-Content $log -ErrorAction SilentlyContinue
   throw "The window of $Program did not open"
+}
+if ($Details) {
+  try {
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    $folder = (New-Object -ComObject Shell.Application).Namespace((Split-Path $Program))
+    $folder.ParseName((Split-Path $Program -Leaf)).InvokeVerb('properties')
+    $any = [System.Windows.Automation.Condition]::TrueCondition
+    $end = (Get-Date).AddSeconds(20)
+    do {
+      Start-Sleep -Milliseconds 500
+      $window = [System.Windows.Automation.AutomationElement]::RootElement.FindAll('Children', $any) |
+        Where-Object { $_.Current.Name -like '* Properties' } | Select-Object -First 1
+    } while (!$window -and (Get-Date) -lt $end)
+    $window.GetCurrentPattern([System.Windows.Automation.TransformPattern]::Pattern).Move(560, 60)
+    $tab = $window.FindAll('Descendants', $any) | Where-Object {
+      $_.Current.Name -eq 'Details' -and
+      $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::TabItem }
+    $tab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+  } catch {
+    # The picture is for people. The details themselves are checked elsewhere.
+    Write-Warning "No Details tab in the picture: $_"
+  }
 }
 Start-Sleep -Seconds 3
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms

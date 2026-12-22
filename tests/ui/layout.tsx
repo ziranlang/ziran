@@ -51,6 +51,15 @@ export default (
       <div id="frame" style="position:relative;width:200px;height:100px">
         <div id="cover" style="position:absolute;inset:0" />
       </div>
+      <p>
+        Plain <b id="bold">bold</b>
+      </p>
+      <p style="font-weight:700">
+        <strong id="bolder">bolder</strong>
+        <strong id="light" style="font-weight:400">
+          light
+        </strong>
+      </p>
       <p id="consent">
         <label id="agree-label" for="agree">
           Agree

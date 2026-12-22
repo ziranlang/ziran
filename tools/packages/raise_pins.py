@@ -148,6 +148,20 @@ def raise_modules(root, names, dry):
     print("SDK %s" % head(root))
 
 
+def needed(kept, commits):
+    """The packages an app reaches: Ziran refuses a link to any other."""
+    found = set()
+    todo = re.findall(r'"([\w.-]+/[\w.-]+)"\s*=', kept["ziran.toml"].decode())
+    todo += json.loads(kept[MANIFEST]).get("dependencies") or {}
+    while todo:
+        name = todo.pop()
+        if name in commits and name not in found:
+            found.add(name)
+            commit, path = commits[name]
+            todo += json.loads(manifest(path, commit)).get("dependencies") or {}
+    return sorted(found)
+
+
 def raise_app(root, directory, commits, ziran):
     """Pin one app to the SDK's modules and to the apps raised before it."""
     label = os.path.basename(directory)
@@ -166,8 +180,8 @@ def raise_app(root, directory, commits, ziran):
             with open(os.path.join(directory, file), "w", encoding="utf-8") as handle:
                 handle.write(pinned(text, {n: c for n, (c, _path) in commits.items()}))
         with open(os.path.join(directory, LINKS), "w", encoding="utf-8") as handle:
-            handle.write("[links]\n" + "".join('"%s" = "%s"\n' % (name, path)
-                                              for name, (_commit, path) in sorted(commits.items())))
+            handle.write("[links]\n" + "".join('"%s" = "%s"\n' % (name, commits[name][1])
+                                              for name in needed(kept, commits)))
         entry = re.search(r'^(?:source|entry) = "(.+)"', kept["ziran.toml"].decode(), re.M)[1]
         environment = dict(os.environ, ZIRAN_ROOT=root)
         for step in (["update"], ["check", entry]):
@@ -179,7 +193,8 @@ def raise_app(root, directory, commits, ziran):
         with open(os.path.join(directory, "ziran.lock"), encoding="utf-8") as handle:
             locked = json.load(handle)["packages"]
         for name, package_lock in locked.items():
-            if name in commits and package_lock.get("commit") != commits[name][0]:
+            # A package that only the app names, as "latest", has no commit here.
+            if name in commits and package_lock.get("commit") not in (None, commits[name][0]):
                 raise align.AlignError("%s: the lock has %s at %s, the SDK at %s; is its checkout "
                                        "at the SDK's commit?" % (label, name, package_lock.get("commit"),
                                                                  commits[name][0][:12]))
@@ -206,6 +221,9 @@ def run(root, names, apps, dry, ziran):
     raise_modules(root, names, dry)
     if dry or not apps:
         return
+    for module in align.load(root).values():
+        if module["relation"] == "behind":
+            align.git(module["path"], "merge", "-q", "--ff-only", module["gitlink"])
     modules = align.load(root)
     away = [m["dir"] for m in modules.values() if m["relation"] != "same"]
     if away:

@@ -35,7 +35,7 @@ def main(image):
                 window = xdo('search', '--onlyvisible', '--name', '^WASM-4$', check=False)
                 if window: break
                 time.sleep(.1)
-            assert window, 'Star Drift window missing'
+            assert window, ('Star Drift window missing', process.poll(), os.pread(log.fileno(), 4000, 0), subprocess.getoutput('xwininfo -root -tree')[:1000])
             xdo('windowfocus', window)
             time.sleep(.5)
             def raster():

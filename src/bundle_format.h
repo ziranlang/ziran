@@ -377,13 +377,17 @@ enum {
 enum { EVENT_ENTRY = 0xFFFF };
 
 enum {
+#ifdef __EMSCRIPTEN__
+  /* Tables of this length take all their memory at once in a browser. */
+  BUNDLE_MAX_NODE = 8192,
+#else
   /* Native working scenes use the complete child-index range. A supported
    * 480 by 120 terminal can have a distinct styled span in every cell. */
   BUNDLE_MAX_NODE = 65536,
-  BUNDLE_MAX_KIDS = 512,
+#endif
   BUNDLE_MAX_SEM = 16,
   BUNDLE_MAX_DEPTH = 64,
-  BUNDLE_MAX_STYLE = 65536,
+  BUNDLE_MAX_STYLE = BUNDLE_MAX_NODE,
 };
 
 #endif

@@ -13,16 +13,18 @@
 #include "ui/labels.h"
 #include "ui/dialog.h"
 
-static A11yNode tree[BUNDLE_MAX_NODE + 1];
+/* Allocated for the first tree. */
+static A11yNode *tree;
 static int tree_count;
 static int tree_revision = 1;
 static int focused_id;
 static int document_mode;
-static char valuepool[BUNDLE_MAX_NODE + 1][32];
-static char labelledpool[BUNDLE_MAX_NODE + 1][256];
-static char native_labelpool[BUNDLE_MAX_NODE + 1][256];
-static const Node *source_nodes[BUNDLE_MAX_NODE + 1];
-static const char *base_names[BUNDLE_MAX_NODE + 1];
+static char (*valuepool)[32];
+static char (*labelledpool)[256];
+static char (*native_labelpool)[256];
+static const Node **source_nodes;
+static int *childpool;
+static const char **base_names;
 
 static const char *tag_name(int tag) {
   return bundle_tag_valid(tag) ? ui_elements[tag].name : "unknown";
@@ -177,7 +179,7 @@ static int visible(Bundle *b, const Node *n) {
 static int add_node(int parent, int x, int y, int w, int h) {
   A11yNode *n;
 
-  if (tree_count >= (int)(sizeof tree / sizeof tree[0])) {
+  if (tree_count > BUNDLE_MAX_NODE) {
     return -1;
   }
   n = &tree[tree_count];
@@ -189,8 +191,8 @@ static int add_node(int parent, int x, int y, int w, int h) {
   n->y = y;
   n->w = w;
   n->h = h;
-  if (parent >= 0 && parent < tree_count && tree[parent].nkids < BUNDLE_MAX_KIDS) {
-    tree[parent].kids[tree[parent].nkids++] = tree_count;
+  if (parent >= 0 && parent < tree_count) {
+    tree[parent].nkids++;
   }
   return tree_count++;
 }
@@ -387,6 +389,20 @@ static void append_name(char *out, size_t size, size_t *used, const char *name) 
   out[*used] = 0;
 }
 
+/* The child lists follow each other in one table, in creation order. */
+static void link_children(void) {
+  int *next = childpool;
+  for (int i = 0; i < tree_count; i++) {
+    tree[i].kids = next;
+    next += tree[i].nkids;
+    tree[i].nkids = 0;
+  }
+  for (int i = 1; i < tree_count; i++) {
+    A11yNode *parent = &tree[tree[i].parent];
+    childpool[parent->kids - childpool + parent->nkids++] = i;
+  }
+}
+
 static void collect_label(int id, int skip, char *out, size_t size, size_t *used) {
   if (id == skip) {
     return;
@@ -557,12 +573,29 @@ static int contains_allowed(const Bundle *b, int ancestor) {
   return 0;
 }
 
+static void *table(size_t size) {
+  void *entries = calloc(BUNDLE_MAX_NODE + 1, size);
+  if (!entries) {
+    bundle_fatal("cannot allocate the accessibility tree");
+  }
+  return entries;
+}
+
 static int build(Bundle *b, int inert) {
   int requested_focus = focused_id;
   document_mode = inert;
 
   if (!b || !b->has_window) {
     return -1;
+  }
+  if (!base_names) {
+    tree = table(sizeof *tree);
+    valuepool = table(sizeof *valuepool);
+    labelledpool = table(sizeof *labelledpool);
+    native_labelpool = table(sizeof *native_labelpool);
+    source_nodes = table(sizeof *source_nodes);
+    childpool = table(sizeof *childpool);
+    base_names = table(sizeof *base_names);
   }
   tree_count = 0;
   add_node(-1, 0, 0, b->scene.w, b->scene.h);
@@ -594,6 +627,7 @@ static int build(Bundle *b, int inert) {
       tree[i].flags |= A11Y_INERT;
     }
   }
+  link_children();
   resolve_names(b);
   focused_id =
       requested_focus >= 0 && requested_focus < tree_count ? requested_focus : 0;

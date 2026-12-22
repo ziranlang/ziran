@@ -481,7 +481,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   }
 
   if (kind == ELEM_ROW) {
-    int kids[BUNDLE_MAX_KIDS];
+    int *kids = layout_items(n->nkids, sizeof *kids);
     int nk = 0;
     int slotw;
     int maxbottom = cy;
@@ -502,6 +502,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
       }
       xcur += slotw;
     }
+    free(kids);
     n->x = bx;
     n->y = by;
     n->w = bw;
@@ -572,9 +573,10 @@ static void flex_text_items(Bundle *b, Node *parent, const Style *style,
       bundle_fatal("invalid child text range");
     }
     if (start < end && strspn(parent->text + start, " \t\r\n\f") < end - start) {
-      if (b->nnode >= BUNDLE_MAX_NODE || b->nstyle >= BUNDLE_MAX_STYLE ||
-          parent->nkids >= BUNDLE_MAX_KIDS) {
-        bundle_fatal("too many flex items");
+      if (b->nnode >= BUNDLE_MAX_NODE || b->nstyle >= BUNDLE_MAX_STYLE) {
+        bundle_fatal("the view has element %d, but at most %d are possible",
+                     (b->nnode > b->nstyle ? b->nnode : b->nstyle) + 1,
+                     BUNDLE_MAX_NODE);
       }
       int id = b->nnode++;
       Node *item = &b->node[id];
@@ -605,9 +607,6 @@ static void flex_text_items(Bundle *b, Node *parent, const Style *style,
       parent->kids[parent->nkids++] = id;
     }
     if (i < count) {
-      if (parent->nkids >= BUNDLE_MAX_KIDS) {
-        bundle_fatal("too many flex items");
-      }
       parent->kids[parent->nkids++] = children[i];
     }
     start = end;
@@ -686,18 +685,20 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
   LayoutContents content = {layout_scene_mark(b), layout_scene_mark(b)};
   LayoutMark self_from = content.from;
   int border_paint = b->scene.npaint;
-  uint16_t original[BUNDLE_MAX_KIDS];
+  uint16_t *original = n->kids;
   int count = n->nkids, first = b->nnode;
   int mixed = style->html && style->display == STYLE_DISPLAY_FLEX && count && n->text &&
               n->text[strspn(n->text, " \t\n\r\f")];
   if (mixed) {
-    memcpy(original, n->kids, count * sizeof *original);
+    /* Text can come before, between and after the children. */
+    n->kids = layout_items(2 * count + 1, sizeof *n->kids);
     flex_text_items(b, n, style, original, count);
   }
   int bottom = layout_node_inner(b, idx, x, y, avail, color, size, font, weight, italic,
                                  &content);
   if (mixed) {
-    memcpy(n->kids, original, count * sizeof *original);
+    free(n->kids);
+    n->kids = original;
     n->nkids = count;
     while (b->nnode > first) {
       free(b->node[--b->nnode].text);

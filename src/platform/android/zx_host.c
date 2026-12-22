@@ -2028,7 +2028,8 @@ static void prepare_pages(JNIEnv *env, int restore_only) {
 static int prune_images(JNIEnv *env) {
   // Unmount off-strip pages on every move. Only packaged page images can
   // enter the Android cache, whether switching tabs or leaving the pager.
-  int departing[MAX_IMAGE], count = 0;
+  static int departing[MAX_IMAGE];
+  int count = 0;
   for (int slot = 0; slot < page_image_count;) {
     int id = page_images[slot];
     int i = 0;
@@ -3396,12 +3397,15 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_runtimeNode(JNIEnv 
   if (!node) {
     return NULL;
   }
-  char bounds[96], parent[24], children[BUNDLE_MAX_KIDS * 12 + 1], flags[24];
-  size_t at = 0;
-  children[0] = 0;
+  char bounds[96], parent[24], flags[24];
+  size_t at = 0, room = (size_t)node->nkids * 12 + 1;
+  char *children = calloc(room, 1);
+  if (!children) {
+    return NULL;
+  }
   for (int i = 0; i < node->nkids; i++) {
-    at += (size_t)snprintf(children + at, sizeof children - at, "%s%d", i ? "," : "",
-                           node->kids[i]);
+    at +=
+        (size_t)snprintf(children + at, room - at, "%s%d", i ? "," : "", node->kids[i]);
   }
   snprintf(bounds, sizeof bounds, "%d,%d,%d,%d", node->x, node->y, node->w, node->h);
   snprintf(parent, sizeof parent, "%d", node->parent);
@@ -3423,6 +3427,7 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_runtimeNode(JNIEnv 
     (*env)->SetObjectArrayElement(env, result, i, value);
     (*env)->DeleteLocalRef(env, value);
   }
+  free(children);
   return result;
 }
 

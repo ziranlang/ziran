@@ -25,7 +25,7 @@ typedef struct {
   int parent;
   int source;
   int nkids;
-  int kids[BUNDLE_MAX_KIDS];
+  const int *kids;
   const char *name;
   const char *role;
   const char *value;

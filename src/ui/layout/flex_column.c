@@ -18,8 +18,10 @@ static int natural_minimum(const Style *s) {
  * natural minimum unless the stylesheet explicitly sets min-height. */
 static void distribute(Bundle *b, const int *kids, int count, int available,
                        int basis_available, int *heights) {
-  int minimum[BUNDLE_MAX_KIDS], maximum[BUNDLE_MAX_KIDS], frozen[BUNDLE_MAX_KIDS] = {0};
-  double weights[BUNDLE_MAX_KIDS], factors[BUNDLE_MAX_KIDS];
+  int *minimum = layout_items(count, 3 * sizeof *minimum), *maximum = minimum + count,
+      *frozen = maximum + count;
+  double *weights = layout_items(count, 2 * sizeof *weights),
+         *factors = weights + count;
   for (int i = 0; i < count; i++) {
     Node *n = &b->node[kids[i]];
     Style *s = &b->style[n->style_id];
@@ -99,15 +101,18 @@ static void distribute(Bundle *b, const int *kids, int count, int available,
       break;
     }
   }
+  free(weights);
+  free(minimum);
 }
 
 int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int cw,
                        int cy, unsigned long color, int size, int font, int weight,
                        int italic, int fixed_h) {
-  int kids[BUNDLE_MAX_KIDS], heights[BUNDLE_MAX_KIDS], margins[BUNDLE_MAX_KIDS],
-      widths[BUNDLE_MAX_KIDS];
-  LayoutMark marks[BUNDLE_MAX_KIDS], ends[BUNDLE_MAX_KIDS],
-      start = layout_scene_mark(b);
+  const int most = n->nkids;
+  int *kids = layout_items(most, 5 * sizeof *kids), *heights = kids + most;
+  int *margins = heights + most, *widths = margins + most, *sizes = widths + most;
+  LayoutMark *marks = layout_items(2 * most, sizeof *marks), *ends = marks + most,
+             start = layout_scene_mark(b);
   int count = 0, gap = (st->flags & STYLE_GAP) ? st->row_gap : 0, ycur = 0,
       margin_sum = 0;
   int align = (st->flags & STYLE_ALIGN) ? st->align : ALIGN_START;
@@ -179,7 +184,6 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
     height = layout_limit_height(st, ycur + padding, edges_y);
   }
   int available = height - padding - margin_sum - (count > 1 ? gap * (count - 1) : 0);
-  int sizes[BUNDLE_MAX_KIDS];
   for (int i = 0; i < count; i++) {
     sizes[i] = heights[i];
   }
@@ -241,6 +245,8 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
       layout_shift_nodes(b, kids[i], dx, dy);
     }
   }
+  free(marks);
+  free(kids);
   n->x = bx;
   n->y = by;
   n->w = bw;

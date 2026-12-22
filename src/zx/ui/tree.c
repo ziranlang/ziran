@@ -595,9 +595,6 @@ static void rebase_node(Node *node, int offset, int styles, int events) {
   if (offset) {
     node->arg += offset;
     node->parent += offset;
-    for (int i = 0; i < node->nkids; i++) {
-      node->kids[i] += offset;
-    }
   }
   if (!events) {
     return;
@@ -710,9 +707,6 @@ static int restore_region(ZxValue token, Node *parent) {
                                   event_offset)) {
     bundle_layout_cache_free(parent->layout_cache);
     parent->layout_cache = NULL;
-  }
-  for (int i = 0; i < old->nkids; i++) {
-    parent->kids[i] = old->kids[i] + offset;
   }
   for (int i = id + 1; i < end; i++) {
     int previous = i - offset;
@@ -916,6 +910,14 @@ int zx_ui_text_frame(int index, ZxValue result) {
   return 1;
 }
 
+/* Every element has a style; a text field has a second one for its placeholder. */
+static void reserve_style(void) {
+  if (zx_ui.bundle->nstyle >= BUNDLE_MAX_STYLE) {
+    zx_error("the view has style %d, but at most %d are possible",
+             zx_ui.bundle->nstyle + 1, BUNDLE_MAX_STYLE);
+  }
+}
+
 static void build_inner(ZxValue *root, Node *parent, int depth,
                         const CssNode *css_parent) {
   if (building_bindings && binding_invalid) {
@@ -1019,8 +1021,6 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
       zx_error("window text must be inside an element");
     }
     free(root.text);
-    zx_ui.bundle->nrootkids = root.nkids;
-    memcpy(zx_ui.bundle->rootkids, root.kids, (size_t)root.nkids * sizeof *root.kids);
     return;
   }
   if (!parent) {
@@ -1041,10 +1041,11 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     binding_invalid = 1;
     return;
   }
-  if (zx_ui.bundle->nnode >= BUNDLE_MAX_NODE ||
-      zx_ui.bundle->nstyle >= BUNDLE_MAX_STYLE) {
-    zx_error("UI scene too large");
+  if (zx_ui.bundle->nnode >= BUNDLE_MAX_NODE) {
+    zx_error("the view has element %d, but at most %d are possible",
+             zx_ui.bundle->nnode + 1, BUNDLE_MAX_NODE);
   }
+  reserve_style();
   int id = zx_ui.bundle->nnode++;
   Node *node = &zx_ui.bundle->node[id];
   memset(node, 0, sizeof *node);
@@ -1175,9 +1176,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   if (node->tag == UI_TAG_input || node->tag == UI_TAG_textarea) {
     node->editing = zx_ui.focused_input &&
                     !strcmp(zx_ui.focused_input, select_string(node, SEM_ID));
-    if (zx_ui.bundle->nstyle >= BUNDLE_MAX_STYLE) {
-      zx_error("UI scene too large");
-    }
+    reserve_style();
     node->placeholder_style = ++zx_ui.bundle->nstyle;
   }
   node->dialog_open = node->tag == UI_TAG_dialog;
@@ -1253,11 +1252,8 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
       build(input_value, node, depth + 1, css_node);
     }
   }
-  if (parent->nkids >= BUNDLE_MAX_KIDS) {
-    zx_error("too many child elements");
-  }
   node->parent_text_offset = parent->text_length;
-  parent->kids[parent->nkids++] = id;
+  parent->nkids++;
   build_children(value, node, depth, css_node);
   if (!node->text) {
     node->text = empty_text;
@@ -1709,6 +1705,9 @@ static void lookup_snapshot(void) {
     free(lookup_names.ids[i]);
     free(lookup_names.values[i]);
   }
+  free(lookup_names.ids);
+  free(lookup_names.values);
+  lookup_names.ids = lookup_names.values = NULL;
   lookup_names.count = 0;
   Bundle *b = zx_ui.bundle;
   if (!b || !b->nnode) {
@@ -2084,14 +2083,12 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
   zx_ui.runtime->jsx_generation++;
   int built = b->nnode;
   int same = !binding_invalid && parent.nkids == first_child + 1 &&
-             parent.kids[first_child] == index && built == mount.end_node &&
-             b->nstyle == binding_style_limit;
+             built == mount.end_node && b->nstyle == binding_style_limit;
   for (int i = index; same && i < mount.end_node; i++) {
     BindingBackup *old = &binding_backup[i - index];
     Node *a = &old->node, *next = &b->node[i];
     same = a->tag == next->tag && a->parent == next->parent &&
            same_text(a->key, next->key) && a->nkids == next->nkids &&
-           !memcmp(a->kids, next->kids, a->nkids * sizeof *a->kids) &&
            a->style_id == next->style_id &&
            a->placeholder_style == next->placeholder_style && !next->dialog_open &&
            !next->popover_open && (i != index || !next->inline_offset) &&
@@ -2135,6 +2132,8 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
       zx_set(zx_ui.runtime, binding_values, zx_number(i),
              roots[3].heap->items[i - index]);
       bindings[i] = old->binding;
+      /* The parents and counts are the same, so the child lists are too. */
+      b->node[i].kids = old->node.kids;
       b->node[i].image.frame_x = old->node.image.frame_x;
       b->node[i].image.frame_y = old->node.image.frame_y;
       dispose_node(&old->node);
@@ -2150,8 +2149,8 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
     for (int i = 0; i < nodes; i++) {
       Node *node = &b->node[i];
       int attached = node->inline_object ? 1 : node->inline_offset ? 2 : 0;
-      if (attached !=
-          text_attachment(node, &retained[i].base, retained[i].css.parent)) {
+      int wanted = text_attachment(node, &retained[i].base, retained[i].css.parent);
+      if (attached != wanted && !(wanted == 1 && node->parent < 0)) {
         same = 0;
       }
       b->style[b->node[i].style_id] = retained[i].base;
@@ -2241,6 +2240,7 @@ void zx_ui_tree_refresh(void) {
   building_tree = 1;
   build(zx_ui.runtime->root, NULL, 0, NULL);
   building_tree = 0;
+  bundle_link_children(zx_ui.bundle);
   css_cache_tree(0);
   zx_ui_evaluations_close();
   zx_ui.runtime->jsx_generation++;

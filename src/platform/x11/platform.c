@@ -1198,6 +1198,7 @@ int platform_open(const App *a) {
   }
   pthread_mutex_lock(&pump.lock);
   pump.gpu = app.gpu;
+  app_theme_text = x11_gpu_control_text;
   pthread_mutex_unlock(&pump.lock);
   return 1;
 }

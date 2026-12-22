@@ -1,6 +1,7 @@
 #include "../../src/zx/ui/internal.h"
 #include "../../src/accessibility.h"
 #include "../../src/ui/svg.h"
+#include "../../src/platform/x11/appearance.h"
 #include "../../src/ui/tree.h"
 #include "../../src/platform/x11/svg.h"
 #include <assert.h>
@@ -102,6 +103,15 @@ static void check_moving(void) {
   assert(find("moving")->transformed && find("moving")->transform[0] == 0.5f);
 }
 
+static int theme_face(void *state, cairo_t *cr, int w, int h, AppAppearance appearance,
+                      unsigned long *text) {
+  (void)state, (void)cr, (void)w, (void)h;
+  if (text && appearance.kind == AppNativePrimaryButton) {
+    *text = 0xabcdef;
+  }
+  return 1;
+}
+
 int main(int argc, char **argv) {
   assert(argc == 2);
   FILE *file = fopen(argv[1], "rb");
@@ -116,6 +126,7 @@ int main(int argc, char **argv) {
   zx_load(&runtime, bytes, size);
   x11_svg_prepare();
   zx_start(&runtime);
+  x11_appearance_host(theme_face, NULL);
   zx_ui_open(&runtime);
 
   Node *stage = find("stage"), *empty = find("empty");
@@ -287,11 +298,32 @@ int main(int argc, char **argv) {
   assert(!zx_ui_autofill("send", zx_utf8(&runtime, "not editable")));
   assert(!zx_ui_autofill("missing-field", zx_utf8(&runtime, "stale")));
 
+  /* A label on several lines, or in a child, has the color of the theme's face. */
+  zx_ui_update();
+  int lines = 0;
+  for (int i = 0; i < zx_ui.bundle->scene.ntext; i++) {
+    lines += zx_ui.bundle->scene.text[i].color == 0xabcdef;
+    assert(zx_ui.bundle->scene.text[i].color != 0x112233);
+  }
+  assert(lines >= 3);
+
+  /* A touch is measured in the box under it, in that box's own pixels, until it
+   * lifts. */
+  Node *touched = find("touched");
+  int left = touched->x + 2 * 20, top = touched->y + 2 * 10;
+  zx_ui_pointer_down(left + 8, top + 10, "touch");
+  assert(!strcmp(find("touch")->text, "at 4 5"));
+  zx_ui_pointer_move(left + 120, top + 14);
+  assert(!strcmp(find("touch")->text, "at 60 7"));
+  zx_ui_pointer_up(left - 12, top + 16, 0);
+  assert(!strcmp(find("touch")->text, "at -6 8"));
+
   zx_ui_close();
   zx_dispose(&runtime);
   free(bytes);
-  puts("PASS layout: images, SVG title and text, positioned and stretched boxes, "
-       "stacking order, "
-       "labels, Tab selection, document keys, outside clicks, style elements, sticky "
-       "headings, table display, uncontrolled fields and field sizing");
+  puts(
+      "PASS layout: images, SVG title and text, positioned and stretched boxes, "
+      "stacking order, "
+      "labels, Tab selection, document keys, outside clicks, style elements, sticky "
+      "headings, table display, uncontrolled fields, field sizing and touch positions");
 }

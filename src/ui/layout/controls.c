@@ -318,6 +318,8 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
   return by + ih + mb;
 }
 
+unsigned long (*app_theme_text)(AppAppearance, unsigned long);
+
 int layout_button(Bundle *b, int idx, const LayoutBox *box) {
   Node *n = &b->node[idx];
   Style *st = &b->style[n->style_id];
@@ -405,8 +407,13 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
     } else if (st->native_appearance == STYLE_NATIVE_FLAT) {
       kind = AppNativeFlatButton;
     }
-    b->scene.button[b->scene.nbutton - 1].appearance =
-        (AppAppearance){kind, n->control_state};
+    AppAppearance appearance = {kind, n->control_state};
+    b->scene.button[b->scene.nbutton - 1].appearance = appearance;
+    /* The host colors a label on one line. Lines and children are texts of the
+     * page and need the same color. */
+    if (app_theme_text && (wrapped || visual_children)) {
+      color = app_theme_text(appearance, color);
+    }
   }
   if (wrapped) {
     b->scene.button[b->scene.nbutton - 1].label = NULL;

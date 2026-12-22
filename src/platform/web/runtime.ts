@@ -1699,6 +1699,7 @@ export class Runtime {
           }
           const constructors = {
             ...numericViewConstructors,
+            Float16Array: (globalThis as any).Float16Array,
             Error,
             EvalError,
             RangeError,
@@ -1729,13 +1730,10 @@ export class Runtime {
             String,
             Function
           };
-          if (args[0] === "Float16Array" && !Object.hasOwn(constructors, args[0])) {
-            return {}; // A browser without this format has no values of it either.
-          }
           if (!Object.hasOwn(constructors, args[0])) {
             throw Error("unknown intrinsic");
           }
-          return constructors[args[0]].prototype;
+          return constructors[args[0]]?.prototype;
         }
         case 18:
           if (args.length) {

@@ -40,3 +40,23 @@ this small helper automatically. Focused isolated checks:
 ```sh
 python3 tests/cache_retention.py
 ```
+
+## Native builds on Windows
+
+A build that runs on Windows keeps the objects of its C sources without Python, in
+`%LOCALAPPDATA%\ziran\projects\<sha256>\compiler\native`
+(`src/compiler/driver/windows_objects.c`). It follows the rules of
+`tools/compiler-cache.py`: the key covers the compiler's own programs, the flags and
+the text of every file GCC read, each object has a checksum, and new files are renamed
+into place under a lock.
+
+Two things differ, because starting a program is slow on Windows. Linux preprocesses
+every source on every build. Windows keeps the list of headers that GCC wrote, and also
+each place where GCC looked for a header and found none, so that a new header in such a
+place compiles the source again. Sources with `__DATE__`, `__TIME__` or `__TIMESTAMP__`
+aren't kept. And the limit is 1 GiB: a build that compiled something and finds more
+removes the objects used least lately down to 768 MiB, but none from the last hour.
+
+One processor stays free, and each running GCC gets 512 MiB beyond 1 GiB of free
+memory; the largest source of Ziran needs 245 MiB. `python3 tests/windows/run.py`
+covers the rules, `python3 tests/windows/build_time.py` a whole app.

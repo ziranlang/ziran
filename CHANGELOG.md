@@ -50,7 +50,7 @@ Short notes only. Older entries are in the git history.
 - Pointer events tell the position inside the pressed element; buttons and screen readers follow updates that waited for the network.
 
 ### Platforms
-- Windows: `zx2exe` builds an app with its DLLs, an icon, version and publisher; text uses the page's fonts and ClearType at every scale.
+- Windows: `zx2exe` builds an app with its DLLs, an icon, version and publisher; a second build compiles only what changed; text uses the page's fonts and ClearType at every scale.
 - Android: faster pages with large pictures and carousels, earlier first picture, sub-pixel scrolling, autofill, keyboard resizing on Android 15, and every sound on Android 9.
 - Web: Lua runs again with coroutines; pages pick the right engine; JSON is much faster; React DOM, `Promise` and `await` keep their document; programs that read a line ask in a dialog.
 - Browser views decode every picture format once and handle right-click, both wheel directions and Escape.

@@ -184,8 +184,7 @@ jobs:
           "$tools\w64devkit\bin" >> $env:GITHUB_PATH
           "$env:GITHUB_WORKSPACE" >> $env:GITHUB_PATH
           "ZIRAN_CLANG=$tools\llvm\bin\clang.exe" >> $env:GITHUB_ENV
-      - name: Measure what a second build does again
-        continue-on-error: true
+      - name: Build the same app again and check that no C source compiles twice
         run: python tests/windows/build_time.py --cc gcc --clang "$env:ZIRAN_CLANG"
       - name: Build the runner
         shell: cmd

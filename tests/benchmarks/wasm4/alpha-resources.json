@@ -1,0 +1,11 @@
+{
+  "command_id": "8400dd73c00561b722aaa27ada18f1702671",
+  "host": "Alpha",
+  "scope": "standalone C99 synth assertions, not full ZX cartridge",
+  "compile_seconds": 0.21,
+  "compile_peak_rss_kib": 29596,
+  "test_seconds_resolution": 0.01,
+  "test_peak_rss_kib": 1992,
+  "status": "passed",
+  "full_cartridge_peak": "not measured"
+}

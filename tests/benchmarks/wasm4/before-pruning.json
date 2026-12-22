@@ -1,0 +1,174 @@
+[
+  {
+    "image": "wasm4-silent-before.zx",
+    "bytes": 89900,
+    "sha256": "d815f183ca0726746728685735ab07979bc4ed517fe27c3cadf67b63bb6d3022",
+    "inventory": {
+      "services": [
+        "host",
+        "audio"
+      ],
+      "modules": [
+        {
+          "id": "package://ziran/files/workspace-client.c",
+          "nativeBindings": []
+        },
+        {
+          "id": "package://ziran/javascript/json.c",
+          "nativeBindings": []
+        },
+        {
+          "id": "package://ziran/wasm4/provider.c",
+          "nativeBindings": []
+        },
+        {
+          "id": "package://ziran/wasm4/console.c",
+          "nativeBindings": []
+        },
+        {
+          "id": "package://ziran/wasm4/index.c",
+          "nativeBindings": [
+            "files.workspace"
+          ]
+        },
+        {
+          "id": "silent.c",
+          "nativeBindings": []
+        },
+        {
+          "id": "silent",
+          "nativeBindings": []
+        }
+      ]
+    }
+  },
+  {
+    "image": "star-drift.zx",
+    "bytes": 90768,
+    "sha256": "335fae9d3819fcfa86f558284ed43eb6cd01d221dc3133bc84ae39099bbae6aa",
+    "inventory": {
+      "services": [
+        "host",
+        "audio"
+      ],
+      "modules": [
+        {
+          "id": "package://ziran/files/workspace-client.c",
+          "nativeBindings": []
+        },
+        {
+          "id": "package://ziran/javascript/json.c",
+          "nativeBindings": []
+        },
+        {
+          "id": "package://ziran/wasm4/provider.c",
+          "nativeBindings": []
+        },
+        {
+          "id": "package://ziran/wasm4/console.c",
+          "nativeBindings": []
+        },
+        {
+          "id": "package://ziran/wasm4/index.c",
+          "nativeBindings": [
+            "files.workspace"
+          ]
+        },
+        {
+          "id": "cart.c",
+          "nativeBindings": []
+        },
+        {
+          "id": "main",
+          "nativeBindings": []
+        }
+      ]
+    }
+  },
+  {
+    "image": "wasm4-providers.zx",
+    "bytes": 90832,
+    "sha256": "e8e5c43e02136470b47738d213f6e1f411e77a5618f5fc0a0e7a674292a10e3c",
+    "inventory": {
+      "services": [
+        "host",
+        "audio"
+      ],
+      "modules": [
+        {
+          "id": "package://ziran/files/workspace-client.c",
+          "nativeBindings": []
+        },
+        {
+          "id": "package://ziran/javascript/json.c",
+          "nativeBindings": []
+        },
+        {
+          "id": "package://ziran/wasm4/provider.c",
+          "nativeBindings": []
+        },
+        {
+          "id": "package://ziran/wasm4/console.c",
+          "nativeBindings": []
+        },
+        {
+          "id": "package://ziran/wasm4/index.c",
+          "nativeBindings": [
+            "files.workspace"
+          ]
+        },
+        {
+          "id": "cart.c",
+          "nativeBindings": []
+        },
+        {
+          "id": "main",
+          "nativeBindings": []
+        }
+      ]
+    }
+  },
+  {
+    "image": "wasm4-providers-c.zx",
+    "bytes": 91332,
+    "sha256": "a34f8cc96c314e9543a922828c53848d36ca47b41210893c35c10438c96e8992",
+    "inventory": {
+      "services": [
+        "host",
+        "audio"
+      ],
+      "modules": [
+        {
+          "id": "package://ziran/javascript/json.c",
+          "nativeBindings": []
+        },
+        {
+          "id": "package://ziran/wasm4/provider.c",
+          "nativeBindings": []
+        },
+        {
+          "id": "cart.c",
+          "nativeBindings": []
+        },
+        {
+          "id": "package://ziran/files/workspace-client.c",
+          "nativeBindings": []
+        },
+        {
+          "id": "package://ziran/wasm4/console.c",
+          "nativeBindings": []
+        },
+        {
+          "id": "package://ziran/wasm4/index.c",
+          "nativeBindings": [
+            "files.workspace"
+          ]
+        },
+        {
+          "id": "main",
+          "nativeBindings": []
+        }
+      ]
+    }
+  }
+]

@@ -1118,6 +1118,36 @@ static void background_test(GpuRenderer *renderer) {
   gpu_renderer_forget(renderer);
 }
 
+/* What must stay drawn: covers that let something through, and covers over content. */
+static void cover_test(void) {
+  enum { WINDOW, SHEER, ABOVE, ROUND, CLIPPED, CASES };
+
+  for (int i = 0; i < CASES; i++) {
+    App *a = calloc(1, sizeof *a);
+    assert(a);
+    a->w = a->h = 128;
+    a->bg = i == WINDOW ? STYLE_TRANSPARENT : 0x123456;
+    if (i == ABOVE) {
+      rect(a, 20, 20, 30, 30, 0, 0xff8000);
+    }
+    rect(a, 0, 0, 128, 128, i == ROUND ? 12 : 0,
+         i == SHEER ? style_background_color(0x102030, 128) : 0x336699);
+    if (i == CLIPPED) {
+      a->paint[a->npaint - 1].clipped = 1;
+      a->paint[a->npaint - 1].clip = (AppClip){0, 0, 100, 100};
+    }
+    char error[128];
+    GpuScene *s = gpu_scene_capture(a, &(GpuCapture){0}, error, sizeof error);
+    assert(s && s->vertex_count == (i == ABOVE ? 12 : 6));
+    float window[4] = {0x12 / 255.f, 0x34 / 255.f, 0x56 / 255.f, 1};
+    for (int k = 0; k < 4; k++) {
+      assert(fabsf(s->background[k] - (i == WINDOW ? 0 : window[k])) < .001f);
+    }
+    gpu_scene_destroy(s);
+    free(a);
+  }
+}
+
 static GpuImage *figure_image;
 static float figure_x, figure_w, figure_u, figure_turn;
 
@@ -1446,6 +1476,7 @@ int main(void) {
   glyph_image_test(renderer);
   clip_test(renderer);
   background_test(renderer);
+  cover_test();
   figure_test(renderer);
   move_test(renderer);
   pace_test();

@@ -720,7 +720,9 @@ static void large_css_test(GpuRenderer *renderer) {
   } cases[] = {{96, 18762, 10, -18400, 1},
                {96, 18762, 10, -18700, 1.25f},
                {18762, 96, -18700, 10, 2},
-               {5000, 5000, -4900, -4900, 1}};
+               {5000, 5000, -4900, -4900, 1},
+               // Small enough for one picture, but larger than the view.
+               {900, 3000, -800, -2900, 1}};
 
   char error[128];
   GpuScene *original = gpu_scene_capture(a, NULL, error, sizeof error);

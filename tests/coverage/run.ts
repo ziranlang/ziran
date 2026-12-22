@@ -1160,7 +1160,7 @@ try {
       javascript(reference, scratch, env, javascriptLimit, javascriptSeed),
     lua,
     c,
-    python: () => python(root, scratch, env),
+    python: () => python(root, scratch, env, only),
     java: () => java(root, scratch, env),
     raylib: () => raylib(root, scratch, env),
     raygui: () => raylib(root, scratch, env, "raygui"),

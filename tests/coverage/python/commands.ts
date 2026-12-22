@@ -1,0 +1,34 @@
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+
+/** Run a command and return its output. DIRECTORY holds the program being compiled. */
+export function commands(root: string, directory: string, env: NodeJS.ProcessEnv) {
+  return function run(command: string, args: string[], input?: string) {
+    // A small import can pull a whole library into the native translation
+    // unit. Allow time for optimization without extending program execution.
+    const timeout = args.includes(path.join(directory, "program.ll")) ? 600000 : 120000;
+    const result = spawnSync(command, args, {
+      env,
+      // Programs may create files. Keep reference I/O in the suite scratch space.
+      cwd: input === undefined ? root : fs.mkdtempSync(path.join(directory, "run-")),
+      input,
+      encoding: "utf8",
+      timeout
+    });
+    if (result.error && "code" in result.error && result.error.code === "ETIMEDOUT") {
+      // One slow program is one failed case. It must not end the whole suite.
+      throw Error(`${path.basename(command)} did not finish in ${timeout / 1000} s`);
+    }
+    if (result.error) {
+      throw result.error;
+    }
+    if (result.status !== 0) {
+      throw Error(
+        result.stderr ||
+          `${path.basename(command)} exited with ${result.signal ?? result.status}`
+      );
+    }
+    return result.stdout;
+  };
+}

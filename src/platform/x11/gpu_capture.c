@@ -165,11 +165,8 @@ static NativeBox *find_native(int w, int h, AppAppearance appearance, int foregr
   return oldest;
 }
 
-static int native_box(GpuBuilder *builder, int x, int y, int w, int h,
-                      AppAppearance appearance, unsigned long *foreground) {
-  if (w <= 0 || h <= 0) {
-    return 1;
-  }
+static NativeBox *native_face(int w, int h, AppAppearance appearance,
+                              unsigned long *foreground) {
   NativeBox *box = find_native(w, h, appearance, foreground != NULL);
   if (!box->rgba) {
     cairo_surface_t *surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, w, h);
@@ -187,13 +184,30 @@ static int native_box(GpuBuilder *builder, int x, int y, int w, int h,
     cairo_surface_destroy(surface);
   }
   if (!box->rgba) {
-    return 0;
+    return NULL;
   }
   box->used = ++natives.clock;
   if (foreground) {
     *foreground = box->foreground;
   }
-  return gpu_builder_texture(builder, &box->pixels, x, y, w, h, 0, 0xffffffff);
+  return box;
+}
+
+static int native_box(GpuBuilder *builder, int x, int y, int w, int h,
+                      AppAppearance appearance, unsigned long *foreground) {
+  if (w <= 0 || h <= 0) {
+    return 1;
+  }
+  const NativeBox *box = native_face(w, h, appearance, foreground);
+  return box && gpu_builder_texture(builder, &box->pixels, x, y, w, h, 0, 0xffffffff);
+}
+
+/* The color doesn't depend on the size, so one small face answers for all. */
+unsigned long x11_gpu_control_text(AppAppearance appearance, unsigned long color) {
+  if (host.appearance) {
+    native_face(64, 32, appearance, &color);
+  }
+  return color;
 }
 
 static int capture_box(void *user, GpuBuilder *builder, const AppRect *box) {

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Build the package cohort with `cohort.py build --jobs N`; publishing builds four
+  modules at a time and stages the same bytes as a sequential build.
+
 - Compile Lua games to faster native code: direct calls without argument lists,
   storage reads without frames and in-place constants. Add the neutral
   RESULT_TYPE operation on every runner.

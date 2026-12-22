@@ -24,6 +24,7 @@ Module repositories stage and test candidates only and never publish.
 
 import argparse
 import base64
+import concurrent.futures
 import json
 import os
 import re
@@ -305,6 +306,21 @@ def command_check(options):
     return 1 if problems else 0
 
 
+def build_module(row, staging, registry):
+    '''Stage one module and return its exit code and combined output.'''
+    directory, _slug, _name = row
+    command = [
+        sys.executable, os.path.join(TOOLS, 'zxpm.py'), 'build',
+        '--root', os.path.join(MODULES, directory),
+        '--out', os.path.join(staging, directory),
+    ]
+    if registry:
+        command += ['--registry', registry]
+    result = subprocess.run(command, cwd=CORE, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True)
+    return result.returncode, result.stdout
+
+
 def command_build(options):
     rows, missing = cohort_modules()
     warn_missing(missing)
@@ -314,20 +330,25 @@ def command_build(options):
         unknown = sorted(wanted - {row[0] for row in rows})
         if unknown:
             raise CohortError('no checked-out module directory: %s' % ', '.join(unknown))
+    if options.jobs < 1:
+        raise CohortError('--jobs must be at least 1')
     staging = cohort_staging_root(module_commit(CORE))
+    if options.jobs > 1:
+        # Every module build starts the ./ziran launcher, which rebuilds the
+        # shared compiler when it is out of date. Bring it up to date once here
+        # so the concurrent builds only read it.
+        build_dir = os.environ.get('BUILD_DIR') or 'build'
+        subprocess.run(['make', '-sr', '-C', CORE, os.path.join(build_dir, 'ziran-compile')],
+                       check=True)
     results = []
-    for directory, slug, _name in rows:
-        root = os.path.join(MODULES, directory)
-        print('== building modules/%s (%s)' % (directory, slug))
-        output = os.path.join(staging, directory)
-        command = [
-            sys.executable, os.path.join(TOOLS, 'zxpm.py'), 'build',
-            '--root', root, '--out', output,
-        ]
-        if options.registry:
-            command += ['--registry', options.registry]
-        result = subprocess.run(command, cwd=CORE)
-        results.append((directory, slug, result.returncode))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=options.jobs) as pool:
+        futures = [pool.submit(build_module, row, staging, options.registry) for row in rows]
+        # Print each module's output in cohort order as soon as it is ready.
+        for (directory, slug, _name), future in zip(rows, futures):
+            code, output = future.result()
+            print('== building modules/%s (%s)' % (directory, slug))
+            print(output, end='', flush=True)
+            results.append((directory, slug, code))
     print()
     print('%-12s %-24s %-14s %s' % ('module', 'slug', 'commit', 'result'))
     ok = 0
@@ -705,10 +726,11 @@ def parser():
 
     build = sub.add_parser(
         'build',
-        help='build the whole cohort sequentially (staging only; continues past failures to report every module)',
+        help='build the whole cohort (staging only; continues past failures to report every module)',
     )
     build.add_argument('--registry', default=DEFAULT_REGISTRY, help='Gitea base URL')
     build.add_argument('--only', action='append', help='restrict the build to these module directories')
+    build.add_argument('--jobs', type=int, default=1, help='modules to build at the same time')
 
     provenance = sub.add_parser('provenance', help='print the core and module commits')
     provenance.add_argument('--markdown', action='store_true', help='emit a CI job-summary Markdown list')

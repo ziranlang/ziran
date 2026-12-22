@@ -40,6 +40,7 @@ Short notes only. Older entries are in the git history.
 - Add Python `cmath`, half-precision floats and more `print()` options.
 - Scalar math gives the same results on every platform through one portable library.
 - Build published packages in parallel.
+- Run function calls and C modules in web builds faster.
 
 ## [0.11.0] - 2026-12-13
 

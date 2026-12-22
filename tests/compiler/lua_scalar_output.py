@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Private scalar chunks omit globals only when no Lua behavior can observe them."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+CASES = {
+    "number": ("print(42)", b"42\n", True),
+    "fraction": ("print(1/3)", b"0.33333333333333\n", True),
+    "assign": ('local a=2;local b=3;a=a+b;print("sum: "..a);print("done")', b"sum: 5\ndone\n", True),
+    "types": ('local a=2;a="text";print(a);a=3;print(a)', b"text\n3\n", True),
+    "shadow-local": ('local a=2;local a=a+3;print(a)', b"5\n", True),
+    "long-text": ('local s="' + 'x' * 96 + '";print(s.."%j")', b"x" * 96 + b"%j\n", True),
+    "replace": ('print=function(x) return x end;print(42)', b"", False),
+    "tostring": ('tostring=function(x) return "changed" end;print(42)', b"changed\n", False),
+    "alias": ('local f=print;f(42)', b"42\n", False),
+    "multiple": ('local function f() return 1,2 end;print(f())', b"1\t2\n", False),
+    "partial-proof": ('local a=2;print(a);a={};print(type(a))', b"2\ntable\n", False),
+    "unicode": ('print("café")', "café\n".encode(), False),
+    "nul": ('print("a\\0b")', b"a\0b\n", False),
+    "metatable": ('local t=setmetatable({},{__tostring=function() return "meta" end});print(t)', b"meta\n", False),
+    "startup": ('print(42)', b"", False),
+    "import": ('local t=require("./setup.lua");print(42)', b"", False),
+}
+
+
+def main():
+    env = dict(os.environ, ZIRAN_ROOT=str(ROOT), ZIRAN_BUILD_JOBS="1")
+
+    def run(*args):
+        return subprocess.check_output([str(x) for x in args], cwd=ROOT, env=env, timeout=90)
+
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as directory:
+        source = Path(directory) / "main.lua"
+        for name, (text, expected, scalar) in CASES.items():
+            conf = source.with_name("conf.lua")
+            conf.unlink(missing_ok=True)
+            if name == "startup":
+                conf.write_text('print=function() end\n')
+            if name == "import":
+                source.with_name("setup.lua").write_text('print=function() end;return 1\n')
+            source.write_text(text + "\n")
+            image = ROOT / "build" / ("lua-scalar-" + name + ".zx")
+            run(ROOT / "build/ziran-compile", "encode", source, "--sdk-from", ROOT, "-o", image)
+            run(ROOT / "spec/zx-spec/build/zx01-check", image)
+            actual = run(ROOT / "build/ziran-run", image)
+            assert actual == expected, (name, expected, actual)
+            graph = json.loads(run(ROOT / "build/ziran-compile", "inspect", image, "--graph"))["graph"]
+            names = {function["name"] for function in graph["functions"]}
+            assert ("base_globals_entry" not in names) == scalar, (name, names)
+            if scalar:
+                assert not any(module["identity"].endswith("/lua/lua.c")
+                               for module in graph["modules"]), name
+            print(f"PASS {name}: {image.stat().st_size} bytes", flush=True)
+
+
+if __name__ == "__main__":
+    main()

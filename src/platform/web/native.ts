@@ -54,6 +54,8 @@ type Host = Pick<
   | "callValueService"
   | "now"
   | "write"
+  | "readInput"
+  | "writeError"
   | "viewport"
   | "readData"
   | "writeData"
@@ -214,7 +216,17 @@ export async function prepareNatives(
       }
     }
   );
+  const { readInput, writeError } = host();
+  const output = new TextDecoder("utf-8", { ignoreBOM: true });
   const wasm = await createModule({
+    // The C library takes null as the end of the input.
+    ...(readInput && {
+      stdin() {
+        const byte = readInput();
+        return byte < 0 ? null : byte;
+      }
+    }),
+    ...(writeError && { printErr: (line: string) => writeError(line + "\n") }),
     zxHostProcess: process,
     zxServiceComplete(ticket: number, pointer: number, length: number) {
       const completion = pendingServices.get(ticket);
@@ -470,7 +482,8 @@ export async function prepareNatives(
     zxHostNow: () => activeHost().now(),
     zxHostWrite(bytes: number, length: number) {
       activeHost().write(
-        new TextDecoder().decode(wasm.HEAPU8.subarray(bytes, bytes + length))
+        // C writes single bytes, which can split a character.
+        output.decode(wasm.HEAPU8.subarray(bytes, bytes + length), { stream: true })
       );
     },
     zxHostRandom(bytes: number, length: number) {

@@ -25,6 +25,28 @@ From the SDK checkout, run the program directly or save an image and reopen it.
 
 Both runs print `[1, 9, 25, 49]`. The entry runs the module body once. A function named `main` runs only when Python code calls it. Directory discovery recognizes `main.py`, `app.py` and `index.py`.
 
+## Open a window
+
+A top-level function named `zx_view` makes the program a window. The module body runs once, before the first picture. [main.py](../examples/hello-window/main.py) is the smallest example. This counter keeps React state, so each click draws the window again:
+
+```python
+from types import SimpleNamespace as props
+
+from ziran.react import createElement, createRoot, useState
+
+
+def counter():
+    count, set_count = useState(0)
+    return createElement("button", props(onClick=lambda event: set_count(count + 1)), f"Count {count}")
+
+
+def zx_view():
+    return createElement("window", props(title="Counter", w=320, h=200),
+                         createElement("div", props(padding=20), createRoot(counter)))
+```
+
+Pass properties as an object such as `SimpleNamespace`; React ignores the entries of a `dict`. Event handlers take the event as their argument. As in React, changing a global variable does not redraw the window. `zx_view` cannot be `async` or take arguments.
+
 ## Imports and execution
 
 Use `import helper` or `from helper import scale` for a sibling `helper.py` or a portable C99 `helper.c` that publishes exports with `zxv_export`. When both files exist, the Python source takes precedence. Use `from ziran.i18n.i18n import createI18n` to import the `i18n` entry of a locked `ziran/i18n` package. The usual [package workflow](packaging.md) applies. The linker resolves these imports while building the image.

@@ -21,6 +21,41 @@ The [playable game](libgdx.md#play-petal-catch) uses the same class from TSX.
 The console entry runs only when you launch the Java file itself. The companion
 `Catch.java.d.ts` supplies editor types.
 
+## Open a window
+
+A `public static Object zx_view()` makes the program a window. Use it instead of
+`main`. [Main.java](../examples/hello-window/Main.java) is the smallest example.
+`ziran.React` supplies `createElement`, `createRoot`, `useState` and `props`,
+which takes names and values in turn. This counter draws again after each click:
+
+```java
+import ziran.React;
+
+interface Press { void run(Object event); }
+
+interface Component { Object render(); }
+
+public class Counter {
+    static Object counter() {
+        var count = React.useState(0);
+        Press press = event -> count.set((int) count.get() + 1);
+        return React.createElement("button",
+            React.props("onClick", press), "Count " + count.get());
+    }
+
+    public static Object zx_view() {
+        Component component = Counter::counter;
+        return React.createElement("window",
+            React.props("title", "Counter", "w", 320, "h", 200),
+            React.createElement("div", React.props("padding", 20),
+                React.createRoot(component)));
+    }
+}
+```
+
+The handler and the component are lambdas or method references of an interface
+with one method, declared in the program.
+
 ## Imports and modules
 
 An explicit import such as `import com.badlogic.gdx.math.Vector2;` selects

@@ -252,7 +252,7 @@ prediction, then run `cohort.py publish`.
 `render` and `render --check` manage the per-module workflow files;
 `check` compares the rendered workflows with the local trees and the
 files registered on the Gitea master branches; `build` builds every
-module sequentially with the current core, staging only; `publish`
+module with the current core (`--jobs N` builds N at once), staging only; `publish`
 publishes immutable versions for the pinned gitlink cohort
 (`--dry-run` predicts uploads and pointer moves without writing);
 `provenance` prints the core and module commits. The token is read the

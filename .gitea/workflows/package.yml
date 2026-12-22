@@ -177,7 +177,7 @@ jobs:
 
       - name: Build the whole module cohort (staging only, no publish)
         if: env.PACKAGE_GROUP == 'cohort'
-        run: python3 tools/packages/cohort.py build
+        run: python3 tools/packages/cohort.py build --jobs 4
 
       - name: Publish verified artifacts and advance the cohort index
         if: env.PACKAGE_GROUP == 'cohort'

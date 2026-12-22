@@ -3,9 +3,12 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { build } from "esbuild";
+import { scenes } from "./layout.ts";
+import { yoga } from "./reference/yoga.ts";
 
 /* Record what React Native itself answers. Its packages are large and only this
- * script needs them, so install them in a folder of their own first:
+ * script needs them, so install them in a folder of their own first. Its layout
+ * engine also needs g++:
  *   npm install --ignore-scripts react-native@0.88.1 react@19.3.1 react-test-renderer@19.3.1 \
  *     @react-native/babel-preset @babel/core babel-plugin-transform-flow-enums
  *   node tests/coverage/react-native/refresh.ts FOLDER */
@@ -100,6 +103,9 @@ try {
   const cases = lines
     .filter((line) => line.startsWith("case "))
     .map((line) => JSON.parse(line.slice(5)));
+  cases.push(
+    ...yoga(scenes, path.join(packages, "node_modules/react-native"), scratch)
+  );
   const failed = cases.filter(([, text]) => text.startsWith("failed: "));
   if (failed.length) {
     throw Error(`Invalid cases:\n${failed.map((item) => item.join(": ")).join("\n")}`);

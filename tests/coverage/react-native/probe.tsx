@@ -56,9 +56,11 @@ import {
   usePressability,
   useWindowDimensions
 } from "ziran/react/native";
-import { measure } from "./case.ts";
+import { measure, wait } from "./case.ts";
 import { animated } from "./animated.ts";
+import { Boxes, measured } from "./boxes.tsx";
 import { hooks, useHooks } from "./hooks.ts";
+import { layout } from "./layout.ts";
 import { notifications } from "./notifications.ts";
 import { platform } from "./platform.ts";
 import { services } from "./services.ts";
@@ -125,6 +127,7 @@ const native: any = {
 // Effects need a mounted view, and services such as window sizes need a window.
 const Main = component(() => {
   const [turn, setTurn] = useState(1);
+  const [boxes, setBoxes] = useState(false);
   const renders: any = useRef([]);
   const log: any = useRef([]);
   renders.current.push(useHooks(native, log.current));
@@ -139,11 +142,17 @@ const Main = component(() => {
       ...platform(native),
       ...services(native),
       ...notifications(native),
-      ...hooks(native, renders.current)
+      ...hooks(native, renders.current),
+      ...layout(async () => {
+        // Many boxes slow the frames that the animation cases need, so they come last.
+        setBoxes(true);
+        await wait(1000);
+        return measured();
+      })
     ];
     measure(cases, (line: any) => console.log(line));
   }, [turn]);
-  return <div>React Native coverage</div>;
+  return boxes ? <Boxes /> : <div>React Native coverage</div>;
 });
 const render = createRoot(Main);
 

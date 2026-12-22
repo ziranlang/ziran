@@ -44,19 +44,24 @@ def main():
 
         declared = work / 'declared.c'
         declared.write_text(r'''#include <ziran_value.h>
-static zx_value text(void) { return zxv_promise_resolve(zxv_string("ok")); }
-static zx_value truth(void) { return zxv_promise_resolve(zxv_boolean(1)); }
-static zx_value count(void) { return zxv_promise_resolve(zxv_number(42)); }
-static zx_value empty(void) { return zxv_promise_resolve(zxv_undefined()); }
+static zx_value settled(zx_value value) {
+  zx_value promise = zxv_awaitable_new();
+  zxv_awaitable_settle(promise, value, 0);
+  return promise;
+}
+static zx_value text(void) { return settled(zxv_string("ok")); }
+static zx_value truth(void) { return settled(zxv_boolean(1)); }
+static zx_value count(void) { return settled(zxv_number(42)); }
+static zx_value empty(void) { return settled(zxv_undefined()); }
 static zx_value items(void) {
   zx_value item = zxv_object(), values = zxv_array();
   zxv_set(item, zxv_string("name"), zxv_string("item"));
   zxv_set(values, zxv_number(0), item);
-  return zxv_promise_resolve(values);
+  return settled(values);
 }
-static zx_value nested(void) { return zxv_promise_resolve(text()); }
+static zx_value nested(void) { return text(); }
 static zx_value handler(double n) { (void)n; return zxv_string("handled"); }
-static zx_value callback(void) { return zxv_promise_resolve(zxv_callback(handler)); }
+static zx_value callback(void) { return settled(zxv_callback(handler)); }
 static void zx_module_init(void) {
   zxv_type_source("export interface Item { name: string; }\n"
                   "export declare function text(): Promise<string>;\n"

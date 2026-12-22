@@ -40,9 +40,9 @@ extern const ShapeAPI Shape;
 ZX_NAME("default") extern const PlayerClass player_class;
 static zx_value make(zx_value x) { return zxv_record("x", x); }
 static zx_value later(zx_value x) {
-  zx_value promise = zxv_promise_with_resolvers();
-  zxv_call1(zxv_get(promise, zxv_string("resolve")), x);
-  return zxv_get(promise, zxv_string("promise"));
+  zx_value promise = zxv_awaitable_new();
+  zxv_awaitable_settle(promise, x, 0);
+  return promise;
 }
 static zx_value play(zx_value id, zx_value args) { return id; }
 static zx_value player(zx_value id, zx_value ready) {

@@ -17,7 +17,7 @@ def run(*args, input=None):
     result = subprocess.run(
         [str(arg) for arg in args], cwd=ROOT, text=True, input=input,
         stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        env=dict(os.environ, ZIRAN_ROOT=str(ROOT), ZIRAN_REGEXP_MODULE='1'),
+        env=dict(os.environ, ZIRAN_ROOT=str(ROOT)),
     )
     if result.returncode:
         raise RuntimeError(f'{args}: exit {result.returncode}\n{result.stderr[-6000:]}')

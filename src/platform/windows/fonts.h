@@ -2,19 +2,21 @@
 #define ZIRAN_WINDOWS_FONTS_H
 #include "../../app.h"
 #include "../gpu/scene.h"
-#include <dwrite.h>
+#include <dwrite_2.h>
 #include <stddef.h>
 #include <stdint.h>
 
 /* One resolved font: the DirectWrite match behind a stack/size/weight/
- * italic combination, its scaled pixel metrics, and an identity the mask
- * cache can key on. */
+ * italic combination, its metrics in layout units, and an identity the mask
+ * cache can key on. boost is the extra contrast DirectWrite gives a few
+ * families whose strokes are too thin. */
 typedef struct WindowsTextFont WindowsTextFont;
+
 struct WindowsTextFont {
   IDWriteFont *font;
-  IDWriteFontFace *face;
+  IDWriteFontFace2 *face;
   int stack, size, weight, italic;
-  float em;
+  float em, boost;
   int ascent, descent;
   uint64_t cache_id, used;
 };
@@ -23,11 +25,22 @@ int windows_fonts_set_stacks(const App *app);
 WindowsTextFont *windows_font(int stack, int size, int weight, int italic);
 int windows_text_width(WindowsTextFont *, const char *, size_t, float spacing);
 int windows_text_height(WindowsTextFont *);
-/* Rasterizes grayscale coverage into a freshly allocated single-channel
- * mask; the caller owns pixels.pixels. left/top offset the mask from the
- * draw position, with the baseline one ascent below the position's y. */
-int windows_text_mask(WindowsTextFont *, const char *text, size_t length,
-                      float spacing, GpuPixels *pixels, int *left, int *top);
+/* Reads the user's text settings for one display: smooth edges and ClearType on
+ * or off, the order of the panel's stripes, gamma and contrast. Returns 1 when they
+ * differ from the ones in use, 0 when not, -1 when DirectWrite has none. */
+int windows_text_settings(HMONITOR monitor);
+/* The gamma factors of those settings, for GpuCapture.text_gamma. */
+const float *windows_text_gamma(void);
+/* The kind to rasterize where the scene allows ALLOWED: gray when the user
+ * turned ClearType off or the text is large enough to be drawn as outlines. */
+int windows_text_kind(WindowsTextFont *, float scale, int allowed);
+/* How much stronger a mask of KIND is drawn in this color. */
+float windows_text_contrast(const WindowsTextFont *, int kind, unsigned long color);
+/* Rasterizes a line at its real size, SCALE device pixels per layout unit,
+ * into a freshly allocated mask of KIND; the caller owns pixels.pixels.
+ * left/top are device pixels from the line's start on the baseline. */
+int windows_text_mask(WindowsTextFont *, const char *text, size_t length, float spacing,
+                      float scale, int kind, GpuPixels *pixels, int *left, int *top);
 void windows_fonts_close(void);
 
 #endif

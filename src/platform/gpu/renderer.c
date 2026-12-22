@@ -8,6 +8,13 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* From GL_EXT_blend_func_extended, whose header not every platform's SDK carries. */
+#ifndef GL_SRC1_COLOR_EXT
+#define GL_SRC1_COLOR_EXT 0x88F9
+#define GL_ONE_MINUS_SRC1_COLOR_EXT 0x88FA
+#define GL_ONE_MINUS_SRC1_ALPHA_EXT 0x88FB
+#endif
+
 typedef struct {
   GLuint framebuffer, texture, depth;
   int w, h;
@@ -28,7 +35,7 @@ typedef struct {
 
 typedef struct {
   GLuint program;
-  GLint size, clips, clip_a, clip_b, clip_c, tile_bounds, tile_mapping;
+  GLint size, clips, clip_a, clip_b, clip_c, tile_bounds, tile_mapping, gamma;
 } Program;
 
 typedef struct {
@@ -57,7 +64,7 @@ struct GpuRenderer {
   size_t match_capacity;
   int previous_valid, previous_w, previous_h;
   unsigned previous_target;
-  float previous_background[4];
+  float previous_background[4], previous_span[2], previous_gamma[4];
   float history[HISTORY][4];
   int history_count;
   int scissoring, scissor[4], damaged, damage[4];
@@ -65,7 +72,7 @@ struct GpuRenderer {
 };
 
 static const char *vertex_source =
-    "#version 300 es\nprecision highp float;\n"
+    "precision highp float;\n"
     "layout(location=0) in vec2 position;layout(location=1) in vec2 "
     "local;layout(location=2) in vec2 uv;layout(location=3) in vec4 "
     "color;layout(location=4) in vec4 box;layout(location=5) in vec4 params;uniform "
@@ -81,11 +88,30 @@ static const char *vertex_source =
   "if(shape.z>.5&&(any(lessThan(tex,tileBounds.xy))||any(greaterThanEqual(tex,"        \
   "tileBounds.zw))))discard;"
 
+/* With TEXT_KINDS a second output carries each channel's own coverage to the blender.
+ * Contrast and gamma follow DirectWrite's correction as Microsoft publishes it for
+ * shaders (Windows Terminal, src/renderer/atlas/dwrite_helpers.hlsl, MIT license,
+ * Copyright (c) Microsoft Corporation). shape.z holds the kind in its whole part and
+ * (contrast + 1) / 32 in the rest. */
+#define OUTPUTS                                                                        \
+  "\n#ifdef TEXT_KINDS\n"                                                              \
+  "layout(location=0,index=0) out vec4 outputColor;"                                   \
+  "layout(location=0,index=1) out vec4 outputCover;uniform vec4 gamma;"                \
+  "vec4 textCover(vec4 a){float k=fract(shape.z)*32.-1.;a=a*(k+1.)/(a*k+1.);"          \
+  "vec4 f=tint/max(tint.a,.001);if(shape.z<4.)f=vec4(dot(f,vec4(.25,.5,.25,0.)));"     \
+  "return a+a*(1.-a)*((gamma.x*f+gamma.y)*a+gamma.z*f+gamma.w);}"                      \
+  "\n#else\nout vec4 outputColor;\n#endif\n"
+#define TEXT_COLOR                                                                     \
+  "\n#ifdef TEXT_KINDS\nvec4 m;if(shape.z>=3.){m=textCover(" TILE_SAMPLE               \
+  ");c=tint*m;m*=tint.a;}else\n#endif\n"
+#define TEXT_COVER(COVER)                                                              \
+  "\n#ifdef TEXT_KINDS\noutputCover=(shape.z>=3.?m:c.aaaa)" COVER ";\n#endif\n"
+
 static const char *fragment_source =
-    "#version 300 es\nprecision highp float;\n"
+    "precision highp float;\n"
     "in vec2 p;in vec2 screen;in vec2 tex;in vec4 tint;in vec4 bounds;in vec4 "
     "shape;uniform sampler2D image;" TILE_UNIFORMS "uniform int clips;uniform "
-    "vec4 clipA[16];uniform vec4 clipB[16];uniform vec4 clipC[16];out vec4 outputColor;"
+    "vec4 clipA[16];uniform vec4 clipB[16];uniform vec4 clipC[16];" OUTPUTS
     "float distanceBox(vec2 p,vec4 b,float r){vec2 "
     "q=abs(p-b.xy-b.zw*.5)-b.zw*.5+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}"
     /* The gradient's length, not fwidth's sum of its parts: that sum blurs a
@@ -107,15 +133,16 @@ static const char *fragment_source =
     "if(shape.w>0.){vec2 v=p-bounds.xy-bounds.zw*.5;float h=shape.w*.5;float "
     "e=-v.x*cos(shape.w)-v.y*sin(shape.w);float m=v.x*sin(h)-v.y*cos(h);"
     "cover*=coverage(-(shape.w>3.14159265?max(max(v.x,e),m):min(min(v.x,e),m)));}"
-    "vec4 c=tint;if(shape.z>1.5)c*=" TILE_SAMPLE ".r;else "
-    "if(shape.z>.5)c*=" TILE_SAMPLE ";" TILE_CLIP "outputColor=c*cover;}";
+    "vec4 c=tint;" TEXT_COLOR "if(shape.z>1.5)c*=" TILE_SAMPLE ".r;else "
+    "if(shape.z>.5)c*=" TILE_SAMPLE ";" TILE_CLIP
+    "outputColor=c*cover;" TEXT_COVER("*cover") "}";
+
 static const char *simple_source =
-    "#version 300 es\nprecision highp float;\n"
-    "in vec2 tex;in vec4 tint;in vec4 shape;uniform sampler2D image;" TILE_UNIFORMS
-    "out vec4 "
-    "outputColor;"
-    "void main(){vec4 c=tint;if(shape.z>1.5)c*=" TILE_SAMPLE ".r;else "
-    "if(shape.z>.5)c*=" TILE_SAMPLE ";" TILE_CLIP "outputColor=c;}";
+    "precision highp float;\n"
+    "in vec2 tex;in vec4 tint;in vec4 shape;uniform sampler2D "
+    "image;" TILE_UNIFORMS OUTPUTS "void main(){vec4 c=tint;" TEXT_COLOR
+    "if(shape.z>1.5)c*=" TILE_SAMPLE ".r;else if(shape.z>.5)c*=" TILE_SAMPLE
+    ";" TILE_CLIP "outputColor=c;" TEXT_COVER("") "}";
 
 static int fail(GpuRenderer *r, const char *s) {
   snprintf(r->error, sizeof r->error, "%s", s);
@@ -147,7 +174,13 @@ static void info_log(GpuRenderer *r, GLuint object, int program) {
 
 static GLuint shader(GpuRenderer *r, GLenum kind, const char *source) {
   GLuint s = glCreateShader(kind);
-  glShaderSource(s, 1, &source, NULL);
+  const char *parts[] = {
+      "#version 300 es\n",
+      r->host.text_kinds && kind == GL_FRAGMENT_SHADER
+          ? "#extension GL_EXT_blend_func_extended:require\n#define TEXT_KINDS\n"
+          : "",
+      source};
+  glShaderSource(s, 3, parts, NULL);
   glCompileShader(s);
   GLint ok = 0;
   glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
@@ -176,6 +209,8 @@ static void clip_to_damage(GpuRenderer *r) {
 }
 
 static void state(GpuRenderer *r, const GpuScene *s, GLuint fbo, int w, int h) {
+  float span[2];
+  gpu_scene_span(s, span);
   glBindFramebuffer(GL_FRAMEBUFFER, fbo);
   glViewport(0, 0, w, h);
   glDisable(GL_DEPTH_TEST);
@@ -189,14 +224,21 @@ static void state(GpuRenderer *r, const GpuScene *s, GLuint fbo, int w, int h) {
   glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
   glEnable(GL_BLEND);
   glBlendEquation(GL_FUNC_ADD);
-  glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+  if (r->host.text_kinds) {
+    glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC1_COLOR_EXT, GL_ONE,
+                        GL_ONE_MINUS_SRC1_ALPHA_EXT);
+  } else {
+    glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+  }
   glBindVertexArray(r->vao);
   glActiveTexture(GL_TEXTURE0);
   glBindSampler(0, 0);
   glUseProgram(r->simple.program);
-  glUniform2f(r->simple.size, s->width, s->height);
+  glUniform2f(r->simple.size, span[0], span[1]);
+  glUniform4fv(r->simple.gamma, 1, s->capture.text_gamma);
   glUseProgram(r->general.program);
-  glUniform2f(r->general.size, s->width, s->height);
+  glUniform2f(r->general.size, span[0], span[1]);
+  glUniform4fv(r->general.gamma, 1, s->capture.text_gamma);
   r->current = &r->general;
 }
 
@@ -290,6 +332,7 @@ static int build(GpuRenderer *r, Program *p, GLuint vs, const char *fragment) {
   p->size = glGetUniformLocation(p->program, "size");
   p->tile_bounds = glGetUniformLocation(p->program, "tileBounds");
   p->tile_mapping = glGetUniformLocation(p->program, "tileMapping");
+  p->gamma = glGetUniformLocation(p->program, "gamma");
   p->clips = glGetUniformLocation(p->program, "clips");
   p->clip_a = glGetUniformLocation(p->program, "clipA[0]");
   p->clip_b = glGetUniformLocation(p->program, "clipB[0]");
@@ -309,6 +352,12 @@ GpuRenderer *gpu_renderer_create(const GpuRenderHost *host, char *error, size_t 
   }
   if (host) {
     r->host = *host;
+  }
+  const char *extensions = (const char *)glGetString(GL_EXTENSIONS);
+  if (r->host.text_kinds &&
+      (!extensions || !strstr(extensions, "GL_EXT_blend_func_extended"))) {
+    fail(r, "text needs GL_EXT_blend_func_extended, which this GPU driver lacks");
+    goto failed;
   }
   GLuint vs = shader(r, GL_VERTEX_SHADER, vertex_source);
   int built = vs && build(r, &r->general, vs, fragment_source) &&
@@ -455,12 +504,15 @@ static int upload(GpuRenderer *r, const GpuScene *s) {
     if (t->width <= 0 || t->height <= 0 || r->texture_limit < 3) {
       return fail(r, "invalid scene texture dimensions or GPU limit");
     }
+    if (t->mask > GPU_MASK && !r->host.text_kinds) {
+      return fail(r, "this renderer was created without the text kinds");
+    }
     int step_x = t->width > r->texture_limit ? r->texture_limit - 2 : t->width;
     int step_y = t->height > r->texture_limit ? r->texture_limit - 2 : t->height;
     size_t cols = 1 + (t->width - 1) / step_x;
     size_t rows = 1 + (t->height - 1) / step_y;
     if (cols > SIZE_MAX / rows / sizeof(Tile) ||
-        (size_t)t->width > SIZE_MAX / (size_t)t->height / (t->mask ? 1 : 4)) {
+        (size_t)t->width > SIZE_MAX / (size_t)t->height / gpu_pixel_bytes(t->mask)) {
       return fail(r, "GPU tile size overflow");
     }
     out->tiles = calloc(cols * rows, sizeof *out->tiles);
@@ -491,8 +543,9 @@ static int upload(GpuRenderer *r, const GpuScene *s) {
         glBindTexture(GL_TEXTURE_2D, tile->id);
         glPixelStorei(GL_UNPACK_SKIP_PIXELS, x - left);
         glPixelStorei(GL_UNPACK_SKIP_ROWS, y - top);
-        glTexImage2D(GL_TEXTURE_2D, 0, t->mask ? GL_R8 : GL_RGBA8, tw, th, 0,
-                     t->mask ? GL_RED : GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+        int single = gpu_pixel_bytes(t->mask) == 1;
+        glTexImage2D(GL_TEXTURE_2D, 0, single ? GL_R8 : GL_RGBA8, tw, th, 0,
+                     single ? GL_RED : GL_RGBA, GL_UNSIGNED_BYTE, pixels);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -577,8 +630,11 @@ static int changes(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h
                    float *area) {
   area[0] = area[1] = INFINITY;
   area[2] = area[3] = -INFINITY;
+  float span[2];
+  gpu_scene_span(s, span);
   if (!r->previous_valid || r->previous_target != fbo || r->previous_w != w ||
-      r->previous_h != h ||
+      r->previous_h != h || memcmp(r->previous_span, span, sizeof span) ||
+      memcmp(r->previous_gamma, s->capture.text_gamma, sizeof r->previous_gamma) ||
       memcmp(r->previous_background, s->background, sizeof s->background)) {
     return 0;
   }
@@ -657,6 +713,8 @@ static int remember(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int 
   r->previous_w = w;
   r->previous_h = h;
   memcpy(r->previous_background, s->background, sizeof s->background);
+  gpu_scene_span(s, r->previous_span);
+  memcpy(r->previous_gamma, s->capture.text_gamma, sizeof r->previous_gamma);
   r->previous_valid = 1;
   return 1;
 }
@@ -691,9 +749,13 @@ int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force
   }
   r->error[0] = 0;
   r->drawn_id = 0;
-  int w = r->output_w ? r->output_w : s->width,
-      h = r->output_h ? r->output_h : s->height;
-  float sx = w / (float)s->width, sy = h / (float)s->height;
+  const GpuCapture *capture = &s->capture;
+  int sized = capture->output_width > 0 && capture->output_height > 0;
+  int w = r->output_w ? r->output_w : sized ? capture->output_width : s->width;
+  int h = r->output_h ? r->output_h : sized ? capture->output_height : s->height;
+  float span[2];
+  gpu_scene_span(s, span);
+  float sx = w / span[0], sy = h / span[1];
   float changed[4], repair[4];
   int age = r->host.buffer_age ? r->host.buffer_age(r->host.user) : 0;
   int partial = !force && changes(r, s, fbo, w, h, changed) && age > 0 &&
@@ -705,8 +767,8 @@ int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force
     }
   } else {
     changed[0] = changed[1] = 0;
-    changed[2] = s->width;
-    changed[3] = s->height;
+    changed[2] = span[0];
+    changed[3] = span[1];
     memcpy(repair, changed, sizeof repair);
   }
   memmove(r->history + 1, r->history, (HISTORY - 1) * sizeof *r->history);

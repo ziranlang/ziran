@@ -7,12 +7,16 @@
 #include <string.h>
 
 /* Slice-4 capture: text through DirectWrite glyph masks (fonts.c resolves
- * the stacks and rasterizes grayscale coverage, gpu_text.c caches and draws
- * the masks), native chrome as flat fills with hairline borders. Plain
- * rectangles, borders, radii, gradients, CSS boxes and shadows never reach
- * the capture: the shared scene code rasterizes them itself. Images decode
- * through WIC and SVG rasters through a Direct2D software target
- * (images.c); 3D frames stay explicit later-slice work. */
+ * the stacks and rasterizes coverage, gpu_text.c caches and draws the masks), native
+ * chrome as flat fills with hairline borders. Plain rectangles, borders, radii,
+ * gradients, CSS boxes and shadows never reach the capture: the shared scene code
+ * rasterizes them itself. Images decode through WIC and SVG rasters through a Direct2D
+ * software target (images.c); 3D frames stay explicit later-slice work. */
+
+static struct {
+  GpuCapture capture;
+  GpuRenderHost render;
+} host;
 
 int windows_capture_text(void *user, GpuBuilder *builder, const AppText *text) {
   (void)user;
@@ -21,7 +25,7 @@ int windows_capture_text(void *user, GpuBuilder *builder, const AppText *text) {
   }
   WindowsTextFont *font =
       windows_font(text->font, text->size, text->weight, text->italic);
-  return font ? windows_gpu_text(builder, font, text) : 0;
+  return font ? windows_gpu_text(builder, font, text, host.capture.scale) : 0;
 }
 
 /* Neutral light chrome until the slice-4 theme work reads the real system
@@ -36,14 +40,12 @@ static int border(GpuBuilder *builder, int x, int y, int w, int h, int width,
   if (width <= 0 || w <= 0 || h <= 0) {
     return 1;
   }
-  return gpu_builder_rect(builder, (float)x, (float)y, (float)w, (float)width, 0, 0,
-                          color, 0) &&
-         gpu_builder_rect(builder, (float)x, (float)(y + h - width), (float)w,
-                          (float)width, 0, 0, color, 0) &&
-         gpu_builder_rect(builder, (float)x, (float)(y + width), (float)width,
-                          (float)(h - 2 * width), 0, 0, color, 0) &&
-         gpu_builder_rect(builder, (float)(x + w - width), (float)(y + width),
-                          (float)width, (float)(h - 2 * width), 0, 0, color, 0);
+  float scale = host.capture.scale;
+  return windows_gpu_line(builder, x, y, w, width, color, scale) &&
+         windows_gpu_line(builder, x, y + h - width, w, width, color, scale) &&
+         windows_gpu_line(builder, x, y + width, width, h - 2 * width, color, scale) &&
+         windows_gpu_line(builder, x + w - width, y + width, width, h - 2 * width,
+                          color, scale);
 }
 
 /* Only native-appearance boxes arrive here: the scene code paints plain
@@ -230,8 +232,8 @@ static int capture_editor(void *user, GpuBuilder *builder, const AppEditor *edit
       int top = y + (int)row * line_height +
                 (editor->multiline ? (line_height - font_height) / 2 : 0);
       int underline = top + font->ascent + font->descent / 2 + 1;
-      ok = gpu_builder_rect(builder, (float)(x + left), (float)underline,
-                            (float)(right - left), 1, 0, 0, editor->color, 0);
+      ok = windows_gpu_line(builder, x + left, underline, right - left, 1,
+                            editor->color, host.capture.scale);
     }
   }
   if (ok && layout.count) {
@@ -240,8 +242,8 @@ static int capture_editor(void *user, GpuBuilder *builder, const AppEditor *edit
     int caret = text_layout_width(&layout, line.start, editor->cursor);
     int top = y + (int)row * line_height +
               (editor->multiline ? (line_height - font_height) / 2 : 0);
-    ok = gpu_builder_rect(builder, x + caret, top, 1, font_height, 0, 0, editor->color,
-                          0);
+    ok = windows_gpu_line(builder, x + caret, top, 1, font_height, editor->color,
+                          host.capture.scale);
   }
   text_layout_dispose(&layout);
   gpu_builder_pop(builder);
@@ -249,7 +251,7 @@ static int capture_editor(void *user, GpuBuilder *builder, const AppEditor *edit
 }
 
 static int capture_image(void *user, GpuBuilder *builder, const AppImage *image) {
-  return windows_capture_image(user, builder, image);
+  return windows_capture_image(user, builder, image, host.capture.scale);
 }
 
 static void *retain_three(void *user, const AppImage *image) {
@@ -273,24 +275,37 @@ static int draw_three(void *user, void *frame, unsigned framebuffer, int width,
   return 0;
 }
 
-static struct {
-  GpuCapture capture;
-  GpuRenderHost render;
-} host;
-
 const GpuCapture *windows_gpu_capture(void) {
-  host.capture = (GpuCapture){.text = windows_capture_text,
-                              .image = capture_image,
-                              .box = capture_box,
-                              .button = capture_button,
-                              .editor = capture_editor,
-                              .retain_three = retain_three,
-                              .release_three = release_three};
+  host.capture.text = windows_capture_text;
+  host.capture.image = capture_image;
+  host.capture.box = capture_box;
+  host.capture.button = capture_button;
+  host.capture.editor = capture_editor;
+  host.capture.retain_three = retain_three;
+  host.capture.release_three = release_three;
   return &host.capture;
 }
 
+int windows_capture_window(float scale, int width, int height, HMONITOR monitor) {
+  GpuCapture *capture = &host.capture;
+  int text = windows_text_settings(monitor);
+  if (text < 0) {
+    return -1;
+  }
+  if (text) {
+    windows_gpu_text_close();
+    memcpy(capture->text_gamma, windows_text_gamma(), sizeof capture->text_gamma);
+  }
+  int changed = text || capture->scale != scale || capture->output_width != width ||
+                capture->output_height != height;
+  capture->scale = scale;
+  capture->output_width = width;
+  capture->output_height = height;
+  return changed;
+}
+
 const GpuRenderHost *windows_gpu_render_host(void) {
-  host.render = (GpuRenderHost){.three = draw_three};
+  host.render = (GpuRenderHost){.three = draw_three, .text_kinds = 1};
   return &host.render;
 }
 

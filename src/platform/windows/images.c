@@ -31,6 +31,7 @@ typedef struct {
 typedef struct {
   uint64_t hash, used;
   int width, height;
+  float scale;
   GpuImage *image;
 } SvgRaster;
 
@@ -135,8 +136,7 @@ static GpuImage *decode_pixels(const unsigned char *bytes, size_t length, int ed
   }
   IWICFormatConverter *converter = NULL;
   GpuImage *image = NULL;
-  if (SUCCEEDED(
-          IWICImagingFactory_CreateFormatConverter(images.factory, &converter)) &&
+  if (SUCCEEDED(IWICImagingFactory_CreateFormatConverter(images.factory, &converter)) &&
       SUCCEEDED(IWICFormatConverter_Initialize(
           converter, (IWICBitmapSource *)source, &GUID_WICPixelFormat32bppPBGRA,
           WICBitmapDitherTypeNone, NULL, 0.0, WICBitmapPaletteTypeCustom))) {
@@ -144,15 +144,14 @@ static GpuImage *decode_pixels(const unsigned char *bytes, size_t length, int ed
     unsigned char *rgba = malloc(stride * scaled_h);
     if (rgba) {
       WICRect all = {0, 0, scaled_w, scaled_h};
-      if (SUCCEEDED(IWICFormatConverter_CopyPixels(
-              converter, &all, (UINT)stride, (UINT)(stride * scaled_h), rgba))) {
+      if (SUCCEEDED(IWICFormatConverter_CopyPixels(converter, &all, (UINT)stride,
+                                                   (UINT)(stride * scaled_h), rgba))) {
         for (size_t i = 0; i < stride * scaled_h; i += 4) {
           unsigned char blue = rgba[i];
           rgba[i] = rgba[i + 2];
           rgba[i + 2] = blue;
         }
-        image = gpu_image_create(
-            &(GpuPixels){rgba, scaled_w, scaled_h, stride, 0});
+        image = gpu_image_create(&(GpuPixels){rgba, scaled_w, scaled_h, stride, 0});
         if (image) {
           *width = scaled_w;
           *height = scaled_h;
@@ -206,8 +205,8 @@ static GpuImage *raw_rgba(const AppImage *loaded) {
     rgba[i + 2] = (unsigned char)((p[8 + i + 2] * alpha + 127) / 255);
     rgba[i + 3] = (unsigned char)alpha;
   }
-  GpuImage *image =
-      gpu_image_create(&(GpuPixels){rgba, (int)width, (int)height, (size_t)width * 4, 0});
+  GpuImage *image = gpu_image_create(
+      &(GpuPixels){rgba, (int)width, (int)height, (size_t)width * 4, 0});
   free(rgba);
   return image;
 }
@@ -232,8 +231,12 @@ static Bitmap *bitmap(const AppImage *loaded, int *created) {
     images.bitmap_capacity = capacity;
   }
   Bitmap *b = &images.bitmaps[images.bitmap_count++];
-  *b = (Bitmap){loaded->bytes,     loaded->length, loaded->resource,
-                loaded->decode_edge, 0,            ++images.bitmap_clock,
+  *b = (Bitmap){loaded->bytes,
+                loaded->length,
+                loaded->resource,
+                loaded->decode_edge,
+                0,
+                ++images.bitmap_clock,
                 NULL};
   *created = 1;
   return b;
@@ -284,7 +287,8 @@ static int ellipse_sink(ID2D1GeometrySink *sink, float cx, float cy, float rx,
   return 1;
 }
 
-static GpuImage *svg_raster(const SvgImage *svg, int width, int height) {
+/* WIDTH and HEIGHT are device pixels; SCALE of them make one unit of the drawing. */
+static GpuImage *svg_raster(const SvgImage *svg, int width, int height, float scale) {
   if (!images.factory || !images.d2d || width <= 0 || height <= 0 || width > 16384 ||
       height > 16384) {
     return NULL;
@@ -300,10 +304,10 @@ static GpuImage *svg_raster(const SvgImage *svg, int width, int height) {
   size_t at = 0;
   for (size_t i = 0; i < svg->count; i++) {
     const SvgPath *path = &svg->paths[i];
-    double header[8] = {(double)path->count,   path->fill,
-                        path->stroke,          path->stroke_width,
-                        (double)path->closed,  (double)path->ellipse,
-                        (double)path->cap,     (double)path->join};
+    double header[8] = {(double)path->count,  path->fill,
+                        path->stroke,         path->stroke_width,
+                        (double)path->closed, (double)path->ellipse,
+                        (double)path->cap,    (double)path->join};
     memcpy(data + at, header, sizeof header);
     at += 8;
     for (size_t j = 0; j < path->count; j++) {
@@ -315,7 +319,8 @@ static GpuImage *svg_raster(const SvgImage *svg, int width, int height) {
   uint64_t hash = hash_doubles(data, count);
   for (size_t i = 0; i < images.svg_count; i++) {
     SvgRaster *r = &images.svgs[i];
-    if (r->hash == hash && r->width == width && r->height == height) {
+    if (r->hash == hash && r->width == width && r->height == height &&
+        r->scale == scale) {
       free(data);
       r->used = ++images.svg_clock;
       gpu_image_retain(r->image);
@@ -334,6 +339,8 @@ static GpuImage *svg_raster(const SvgImage *svg, int width, int height) {
       .type = D2D1_RENDER_TARGET_TYPE_SOFTWARE,
       .pixelFormat = {.format = DXGI_FORMAT_B8G8R8A8_UNORM,
                       .alphaMode = D2D1_ALPHA_MODE_PREMULTIPLIED},
+      .dpiX = 96 * scale,
+      .dpiY = 96 * scale,
       .usage = D2D1_RENDER_TARGET_USAGE_NONE,
       .minLevel = D2D1_FEATURE_LEVEL_DEFAULT};
   GpuImage *image = NULL;
@@ -358,10 +365,9 @@ static GpuImage *svg_raster(const SvgImage *svg, int width, int height) {
         ID2D1GeometrySink_SetFillMode(sink, D2D1_FILL_MODE_WINDING);
         int shaped = 0;
         if (path->ellipse && path->count >= 2) {
-          shaped = ellipse_sink(sink, (float)path->points[0].x,
-                                (float)path->points[0].y,
-                                (float)fabs(path->points[1].x),
-                                (float)fabs(path->points[1].y));
+          shaped = ellipse_sink(
+              sink, (float)path->points[0].x, (float)path->points[0].y,
+              (float)fabs(path->points[1].x), (float)fabs(path->points[1].y));
         } else if (path->count) {
           ID2D1GeometrySink_BeginFigure(
               sink, pt((float)path->points[0].x, (float)path->points[0].y),
@@ -392,19 +398,19 @@ static GpuImage *svg_raster(const SvgImage *svg, int width, int height) {
                 .startCap = path->cap == 1   ? D2D1_CAP_STYLE_ROUND
                             : path->cap == 2 ? D2D1_CAP_STYLE_SQUARE
                                              : D2D1_CAP_STYLE_FLAT,
-                .endCap = path->cap == 1     ? D2D1_CAP_STYLE_ROUND
-                          : path->cap == 2   ? D2D1_CAP_STYLE_SQUARE
-                                             : D2D1_CAP_STYLE_FLAT,
+                .endCap = path->cap == 1   ? D2D1_CAP_STYLE_ROUND
+                          : path->cap == 2 ? D2D1_CAP_STYLE_SQUARE
+                                           : D2D1_CAP_STYLE_FLAT,
                 .dashCap = D2D1_CAP_STYLE_FLAT,
-                .lineJoin = path->join == 1     ? D2D1_LINE_JOIN_ROUND
-                            : path->join == 2   ? D2D1_LINE_JOIN_BEVEL
-                                                : D2D1_LINE_JOIN_MITER,
+                .lineJoin = path->join == 1   ? D2D1_LINE_JOIN_ROUND
+                            : path->join == 2 ? D2D1_LINE_JOIN_BEVEL
+                                              : D2D1_LINE_JOIN_MITER,
                 .miterLimit = 4.0f,
                 .dashStyle = D2D1_DASH_STYLE_SOLID,
                 .dashOffset = 0.0f};
             ID2D1StrokeStyle *stroke = NULL;
-            if (SUCCEEDED(ID2D1Factory_CreateStrokeStyle(images.d2d, &properties2,
-                                                         NULL, 0, &stroke))) {
+            if (SUCCEEDED(ID2D1Factory_CreateStrokeStyle(images.d2d, &properties2, NULL,
+                                                         0, &stroke))) {
               D2D1_COLOR_F stroke_color = color(path->stroke);
               if (!brush) {
                 ID2D1RenderTarget_CreateSolidColorBrush(target, &stroke_color, NULL,
@@ -414,8 +420,8 @@ static GpuImage *svg_raster(const SvgImage *svg, int width, int height) {
               }
               if (brush) {
                 ID2D1RenderTarget_DrawGeometry(target, (ID2D1Geometry *)geometry,
-                                               (ID2D1Brush *)brush,
-                                               path->stroke_width, stroke);
+                                               (ID2D1Brush *)brush, path->stroke_width,
+                                               stroke);
               }
               ID2D1StrokeStyle_Release(stroke);
             }
@@ -440,8 +446,8 @@ static GpuImage *svg_raster(const SvgImage *svg, int width, int height) {
             rgba[i] = rgba[i + 2];
             rgba[i + 2] = blue;
           }
-          image = gpu_image_create(
-              &(GpuPixels){rgba, width, height, (size_t)width * 4, 0});
+          image =
+              gpu_image_create(&(GpuPixels){rgba, width, height, (size_t)width * 4, 0});
         }
         free(rgba);
       }
@@ -473,24 +479,29 @@ static GpuImage *svg_raster(const SvgImage *svg, int width, int height) {
   if (images.svg_count < images.svg_capacity) {
     gpu_image_retain(image);
     images.svgs[images.svg_count++] =
-        (SvgRaster){hash, ++images.svg_clock, width, height, image};
+        (SvgRaster){hash, ++images.svg_clock, width, height, scale, image};
   }
   return image;
 }
 
-int windows_capture_image(void *user, GpuBuilder *builder, const AppImage *image) {
+int windows_capture_image(void *user, GpuBuilder *builder, const AppImage *image,
+                          float scale) {
   (void)user;
   if (image->w <= 0 || image->h <= 0) {
     return 1;
   }
   if (image->svg) {
-    GpuImage *svg = svg_raster(image->svg, image->w, image->h);
+    int width = (int)lroundf(image->w * scale);
+    int height = (int)lroundf(image->h * scale);
+    GpuImage *svg = svg_raster(image->svg, width, height, scale);
     if (!svg) {
       return 0;
     }
-    int ok = gpu_builder_image(builder, svg, (float)image->x, (float)image->y,
-                               (float)image->w, (float)image->h, (float)image->radius,
-                               0xffffffff, 0, 0, 1, 1);
+    /* Pixel for pixel: a drawing off the grid would be blurred by the filter. */
+    float x = (float)image->x, y = (float)image->y;
+    gpu_builder_align(builder, &x, &y);
+    int ok = gpu_builder_image(builder, svg, x, y, width / scale, height / scale,
+                               (float)image->radius, 0xffffffff, 0, 0, 1, 1);
     gpu_image_release(svg);
     return ok;
   }
@@ -519,8 +530,7 @@ int windows_capture_image(void *user, GpuBuilder *builder, const AppImage *image
         u1 = (loaded.sx + loaded.sw) / natural_w;
         v1 = (loaded.sy + loaded.sh) / natural_h;
       }
-      uint32_t tint =
-          loaded.tinted ? (uint32_t)(loaded.tint << 8) | 255 : 0xffffffff;
+      uint32_t tint = loaded.tinted ? (uint32_t)(loaded.tint << 8) | 255 : 0xffffffff;
       ok = gpu_builder_image(builder, frame, (float)(loaded.x + loaded.frame_x),
                              (float)(loaded.y + loaded.frame_y), (float)loaded.w,
                              (float)loaded.h, (float)loaded.radius, tint, u0, v0, u1,
@@ -555,8 +565,8 @@ int windows_capture_image(void *user, GpuBuilder *builder, const AppImage *image
   }
   float natural_w =
       loaded.natural_w > 0 ? (float)loaded.natural_w : (float)gpu_image_width(ready);
-  float natural_h = loaded.natural_h > 0 ? (float)loaded.natural_h
-                                         : (float)gpu_image_height(ready);
+  float natural_h =
+      loaded.natural_h > 0 ? (float)loaded.natural_h : (float)gpu_image_height(ready);
   float u0 = 0, v0 = 0, u1 = 1, v1 = 1;
   if (loaded.sw > 0 && loaded.sh > 0) {
     u0 = loaded.sx / natural_w;
@@ -565,10 +575,10 @@ int windows_capture_image(void *user, GpuBuilder *builder, const AppImage *image
     v1 = (loaded.sy + loaded.sh) / natural_h;
   }
   uint32_t tint = loaded.tinted ? (uint32_t)(loaded.tint << 8) | 255 : 0xffffffff;
-  int ok = gpu_builder_image(builder, ready, (float)(loaded.x + loaded.frame_x),
-                             (float)(loaded.y + loaded.frame_y), (float)loaded.w,
-                             (float)loaded.h, (float)loaded.radius, tint, u0, v0, u1,
-                             v1);
+  int ok =
+      gpu_builder_image(builder, ready, (float)(loaded.x + loaded.frame_x),
+                        (float)(loaded.y + loaded.frame_y), (float)loaded.w,
+                        (float)loaded.h, (float)loaded.radius, tint, u0, v0, u1, v1);
   app_image_result(&loaded, ok);
   return ok;
 }
@@ -579,8 +589,7 @@ int windows_images_prepare(void) {
   }
   CoInitializeEx(NULL, COINIT_MULTITHREADED);
   if (FAILED(CoCreateInstance(&CLSID_WICImagingFactory, NULL, CLSCTX_INPROC_SERVER,
-                              &IID_IWICImagingFactory,
-                              (void **)&images.factory))) {
+                              &IID_IWICImagingFactory, (void **)&images.factory))) {
     return 0;
   }
   D2D1_FACTORY_OPTIONS options = {D2D1_DEBUG_LEVEL_NONE};

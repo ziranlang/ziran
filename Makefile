@@ -288,7 +288,7 @@ WINDOWS_TOOLCHAIN ?= $(CACHE_HOME)/ziran/windows-toolchain
 # pins every file.
 WINDOWS_DLLTOOL := $(or $(ZIRAN_WINDOWS_DLLTOOL),x86_64-w64-mingw32-dlltool)
 WINDOWS_LIBRARIES := $(addprefix $(BUILD_DIR)/,av_libglesv2.dll sqlite3.dll windows/lib/libangle.a windows/lib/libsqlite3.a)
-.PHONY: windows compiler-windows runner-windows windows-toolchain test-windows test-windows-pixels test-windows-gui test-host
+.PHONY: windows compiler-windows runner-windows windows-toolchain test-windows test-windows-pixels test-windows-text test-windows-gui test-host
 windows: $(BUILD_DIR)/ziran-compile.exe $(BUILD_DIR)/ziran-run.exe
 compiler-windows: $(BUILD_DIR)/ziran-compile.exe $(WINDOWS_LIBRARIES)
 windows-toolchain:
@@ -304,6 +304,9 @@ test-windows: windows windows-toolchain
 # Wine on a private display (Wine-observed, never real-Windows pixels).
 test-windows-pixels: windows-toolchain $(WINDOWS_LIBRARIES)
 	python3 tests/windows/pixels.py --toolchain $(WINDOWS_TOOLCHAIN)
+# Text edges against DirectWrite's own drawing, and windows at every display scale.
+test-windows-text: $(WINDOWS_LIBRARIES)
+	python3 tests/windows/text.py --cc $(WINDOWS_CC) --build-dir $(BUILD_DIR)
 # Headless GUI checks for both flavors: the runner and a --target native exe
 # each open a real window under Wine (Wine-observed) on a private display,
 # driven through tests/windows/gui.c with message-posted input only.

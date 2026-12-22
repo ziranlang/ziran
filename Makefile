@@ -394,11 +394,10 @@ install-cli: ziran
 	install -Dm755 "$$launcher" "$(BINDIR)/zx"
 endif
 
-# Compile the shared graph reader only for clients of the JavaScript VM.
+# Compile the shared graph reader only for clients of the JavaScript VM. Web
+# builds use the finished copy in tools/web while its sources are unchanged.
 EMCC ?= $(if $(shell command -v emcc),emcc,$(HOME)/emsdk/upstream/emscripten/emcc)
-$(BUILD_DIR)/zx-reader.wasm: tools/web/reader.c src/zx/load.c src/zx/value.c src/zx/native.c src/pcre2.c $(ZX_HEADERS) Makefile
+READER_FLAGS := tools/web/reader.flags
+$(BUILD_DIR)/zx-reader.wasm: $(READER_FLAGS) $(filter %.c,$(file <$(READER_FLAGS))) $(ZX_HEADERS) Makefile
 	@mkdir -p $(@D)
-	EMCC_CORES=1 $(EMCC) -Oz -Isrc -ffunction-sections -fdata-sections --no-entry \
-		-sSTANDALONE_WASM -sALLOW_MEMORY_GROWTH -sFILESYSTEM=0 \
-		-sEXPORTED_FUNCTIONS=_malloc,_read_graph,_zx_numeric_shape,_zx_numeric_start,_zx_numeric_apply \
-		$(filter %.c,$^) -o "$(PARTIAL)" && $(PUBLISH)
+	EMCC_CORES=1 $(EMCC) @$(READER_FLAGS) -o "$(PARTIAL)" && $(PUBLISH)

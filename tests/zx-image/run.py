@@ -89,6 +89,8 @@ def main():
         # The web header gate and its linked-header host cache use the same feature word.
         print(run('node', '--experimental-transform-types',
                   'tests/zx-image/web-contract.ts').strip())
+        print(run('node', '--experimental-transform-types',
+                  'tests/zx-image/web_host_cache.ts').strip())
         print(run(sys.executable, 'tests/zx-image/lua_coroutine_web.py').strip())
         print(run(sys.executable, 'tests/zx-image/web_programs.py').strip())
         print(run(sys.executable, 'tests/zx-image/web_page_scripts.py').strip())

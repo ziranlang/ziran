@@ -19,11 +19,13 @@ if ($Details) {
     $folder = (New-Object -ComObject Shell.Application).Namespace((Split-Path $Program))
     $folder.ParseName((Split-Path $Program -Leaf)).InvokeVerb('properties')
     $any = [System.Windows.Automation.Condition]::TrueCondition
+    # Windows itself may show a message called "System Properties".
+    $name = (Split-Path $Program -LeafBase) + '* Properties'
     $end = (Get-Date).AddSeconds(20)
     do {
       Start-Sleep -Milliseconds 500
       $window = [System.Windows.Automation.AutomationElement]::RootElement.FindAll('Children', $any) |
-        Where-Object { $_.Current.Name -like '* Properties' } | Select-Object -First 1
+        Where-Object { $_.Current.Name -like $name } | Select-Object -First 1
     } while (!$window -and (Get-Date) -lt $end)
     $window.GetCurrentPattern([System.Windows.Automation.TransformPattern]::Pattern).Move(560, 60)
     $named = [System.Windows.Automation.PropertyCondition]::new(

@@ -145,7 +145,7 @@ export const randomCases = [
     assign("bits", method(gen, "getrandbits", 31)),
     expr(
       `try:\n        generator.getstate()\n    except NotImplementedError:\n        caught = NotImplementedError.__name__`,
-      `let caught = ""; try { generator.getstate(); } catch (e) { caught = e.kind; }`,
+      `let caught = ""; try { generator.getstate(); } catch (e: any) { caught = e.kind; }`,
       `local ok,failure=pcall(generator.getstate);local caught=failure.kind`,
       `Value caught=zx_get(zx_get(zxv_protect(zx_get(generator,"getstate")),1),"kind");`
     )
@@ -223,7 +223,7 @@ export const randomCases = [
     [
       expr(
         `try:\n        statistics.mean([])\n    except statistics.StatisticsError:\n        caught = statistics.StatisticsError.__name__`,
-        `let caught = ""; try { stat.mean([]); } catch (error) { caught=error.kind; }`,
+        `let caught = ""; try { stat.mean([]); } catch (error: any) { caught=error.kind; }`,
         `local ok,error=pcall(stat.mean, table.array());local caught=error.kind`,
         `Value caught=zx_get(zx_get(zxv_protect(zx_call(fn(partial),stat(mean),zx_array())),1),"kind");`
       )

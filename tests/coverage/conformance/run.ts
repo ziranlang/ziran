@@ -424,6 +424,10 @@ try {
   if (!stable) {
     throw Error("Inputs changed during measurement. Rerun before publishing.");
   }
+  for (const { name } of suites.filter((s) => s.selected && !s.passed)) {
+    console.error(`${name}: NO RESULT: none of the selected cases passes`);
+    process.exitCode = 1;
+  }
   if (values["require-complete"] && suites.some((s) => s.passed !== s.selected)) {
     process.exitCode = 1;
   }

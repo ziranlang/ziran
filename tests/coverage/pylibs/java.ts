@@ -75,7 +75,9 @@ export function buildJavaDriver(
     }
     if (ts.isNumericLiteral(node)) {
       // Keep decimal points and exponents: Java uses them to select floating arithmetic.
-      return node.getText();
+      // An int literal beyond 32 bits is an error in Java, so write it as a double.
+      const text = node.getText();
+      return /^\d+$/.test(text) && Number(text) > 0x7fffffff ? `${text}.0` : text;
     }
     if (ts.isIdentifier(node)) {
       if (node.text === "HTTP_BASE" && !httpBase) {
@@ -263,7 +265,8 @@ export function buildJavaDriver(
   }
   const fields = [...symbols.keys()].map((key) => `${key}: any`).join("; ");
   imports.push(
-    `  zxv_export("Imports", api, ${JSON.stringify(`{ ${fields} }`)});`,
+    `  zxv_type_source(${JSON.stringify(`export declare const Imports: { ${fields} };\n`)});`,
+    '  zxv_export("Imports", api);',
     "}"
   );
   return {

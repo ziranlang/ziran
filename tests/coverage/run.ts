@@ -61,7 +61,12 @@ import { cases as backgroundCases } from "./css/background.ts";
 import { cases as cornerCases } from "./css/corner.ts";
 import { cases as borderCases } from "./css/border.ts";
 import { cases as gridCases } from "./css/grid.ts";
-import { backendCounts, featureStatus } from "./scoring.ts";
+import {
+  backendCounts,
+  reportExpected,
+  featureStatus,
+  silentBackends
+} from "./scoring.ts";
 import { publish } from "./publish.ts";
 
 type Feature = {
@@ -1370,7 +1375,16 @@ try {
     fs.mkdirSync(path.dirname(output), { recursive: true });
     fs.writeFileSync(output, text);
   }
+  // Unsupported features are a result. A program that never ran is none.
+  const problems = suites.flatMap((suite) =>
+    suite.results.length
+      ? silentBackends(suite.results).map((text) => `${suite.name}: ${text}`)
+      : [`${suite.name}: NO RESULT: no cases ran`]
+  );
   if (selected === "publish") {
+    if (problems.length) {
+      throw Error(`Nothing published:\n${problems.join("\n")}`);
+    }
     if (rootCommit() !== commit) {
       throw Error("Checkout changed during measurement");
     }
@@ -1394,6 +1408,20 @@ try {
           `  FAIL ${result.id}: ${result.detail?.replace(/\u001b\[[0-9;]*m/g, "").slice(0, 350)}`
         );
       }
+    }
+  }
+  for (const problem of problems) {
+    console.error(problem);
+    process.exitCode = 1;
+  }
+  const expected = JSON.parse(
+    fs.readFileSync(path.join(root, "tests/coverage/expected.json"), "utf8")
+  );
+  for (const { name, results } of suites) {
+    const whole =
+      !only && !(name === "javascript" && javascriptLimit < expected[name].passes);
+    if (!reportExpected(name, results, expected[name], whole)) {
+      process.exitCode = 1;
     }
   }
   if (

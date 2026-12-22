@@ -1,4 +1,5 @@
 #include "images.h"
+#include "gpu_view.h"
 #include "../../runtime/threading.h"
 #include "../../ui/layout/images.h"
 #include <gdk-pixbuf/gdk-pixbuf.h>
@@ -62,7 +63,7 @@ void x11_images_prepare(void) {
 
 static _Noreturn void fail(const char *message) {
   fprintf(stderr, "x11 image: %s\n", message);
-  exit(1);
+  x11_gpu_exit();
 }
 
 static int dimensions(unsigned w, unsigned h) {

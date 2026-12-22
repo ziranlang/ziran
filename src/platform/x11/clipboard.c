@@ -1,4 +1,5 @@
 #include "clipboard.h"
+#include "gpu_view.h"
 #include "../../platform.h"
 #include <X11/Xatom.h>
 #include <errno.h>
@@ -49,7 +50,7 @@ static Transfer *transfers;
 
 static void fail(void) {
   fputs("x11: clipboard transfer failed\n", stderr);
-  exit(1);
+  x11_gpu_exit();
 }
 
 void x11_clipboard_open(Display *d, Window w) {

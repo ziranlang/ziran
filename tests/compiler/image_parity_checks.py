@@ -144,6 +144,15 @@ class EvidenceChecks(unittest.TestCase):
             (example / 'main.lua').write_text('return 43\n')
             self.assertNotEqual(added['id'], audit.snapshot(root)['id'])
 
+            # Imported helpers and assets are inputs even before Git tracks
+            # them, and even when their names are not discovered entry names.
+            for helper in (example / 'helper.lua', root / 'modules/pkg/data.bin'):
+                helper.parent.mkdir(parents=True, exist_ok=True)
+                helper.write_bytes(b'before')
+                first = audit.snapshot(root)
+                helper.write_bytes(b'after')
+                self.assertNotEqual(first['id'], audit.snapshot(root)['id'])
+
 
 if __name__ == '__main__':
     unittest.main()

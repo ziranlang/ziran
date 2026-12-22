@@ -20,7 +20,7 @@ import tomllib
 
 EXTENSIONS = {'.ts', '.tsx', '.js', '.jsx', '.lua', '.py', '.java', '.c'}
 EXCLUDED = {'modules', 'node_modules', 'vendor', 'build', '.git'}
-AUDIT_SCHEMA = 5
+AUDIT_SCHEMA = 6
 
 
 def digest(data):
@@ -77,6 +77,31 @@ def git(root, *args):
     return subprocess.check_output(['git', '-C', str(root), *args], text=True).strip()
 
 
+def source_inventory(root):
+    """Include untracked helpers/assets that Git diffs and entry lists omit."""
+    paths = [root / path for path in ('examples', 'modules', 'src/compiler')
+             if (root / path).is_dir()]
+    if not paths:
+        return digest(b'')
+    listing = subprocess.run(['rg', '--files', '--hidden', '-0', *map(str, paths)],
+                             stdout=subprocess.PIPE, check=False)
+    if listing.returncode not in (0, 1):
+        listing.check_returncode()
+    result = hashlib.sha256()
+    for raw in sorted(listing.stdout.split(b'\0')):
+        if not raw:
+            continue
+        path = Path(os.fsdecode(raw))
+        relative = path.relative_to(root)
+        if {'.git', 'build', '__pycache__'}.intersection(relative.parts):
+            continue
+        result.update(os.fsencode(relative))
+        result.update(b'\0')
+        with path.open('rb') as stream:
+            result.update(hashlib.file_digest(stream, 'sha256').digest())
+    return result.hexdigest()
+
+
 def snapshot(root):
     compiler = root / 'build/ziran-compile'
     revisions = {
@@ -85,6 +110,7 @@ def snapshot(root):
         'compiler': git(root / 'src/compiler', 'rev-parse', 'HEAD'),
         'compiler_binary_sha256': digest(compiler.read_bytes()),
         'independent_reader_sha256': digest((root / 'spec/zx-spec/build/zx01-check').read_bytes()),
+        'source_inventory_sha256': source_inventory(root),
         'entry_sources_sha256': digest(json.dumps({source: digest((root / source).read_bytes())
             for sources in discover(root).values() for source in sources}, sort_keys=True).encode()),
         'module_revisions': git(root, 'submodule', 'status', '--recursive'),

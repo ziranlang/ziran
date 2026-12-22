@@ -157,7 +157,9 @@ export async function openImage(
     }
     if (!library) {
       const start = async () => {
-        await (cExecutor ? wasm.start() : runtime.start());
+        await (cExecutor
+          ? wasm.start(program.view >= 0 ? document.body : undefined)
+          : runtime.start());
       };
       const command = services.get("process");
       if (command?.run) {

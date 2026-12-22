@@ -598,19 +598,11 @@ EMSCRIPTEN_KEEPALIVE void zx_web_service_dispose(int index) {
 }
 
 /* UI queries use the same host callbacks as frontend UI builtins. */
+/* Answers while the program starts, as zx_ui_prepare does on native hosts. The
+ * view replaces it when it opens and adds bounds and focus. */
 static ZxValue viewport(ZxRuntime *r) {
   (void)r;
   return call_host(3, 0, NULL, 0);
-}
-
-static ZxValue bounds(ZxRuntime *r, const char *id) {
-  ZxValue arg = zx_utf8(r, id);
-  return call_host(4, 0, &arg, 1);
-}
-
-static void focus(ZxRuntime *r, const char *id, int caret, int has_caret) {
-  ZxValue args[] = {zx_utf8(r, id), zx_number(caret)};
-  call_host(5, 0, args, has_caret ? 2 : 1);
 }
 
 /* Native providers use the same scoped browser storage as the TS runtime. */
@@ -1177,9 +1169,7 @@ EMSCRIPTEN_KEEPALIVE int zx_web_init(int has_view) {
   runtime.random_bytes = random_bytes;
   runtime.call_service = call_service;
   runtime.call_value_service = call_value_service;
-  runtime.viewport = viewport;
-  runtime.bounds = bounds;
-  runtime.focus = focus;
+  runtime.viewport = has_view ? viewport : NULL;
   runtime.read_data = read_data;
   runtime.write_data = write_data;
   runtime.explicit_services = 1;

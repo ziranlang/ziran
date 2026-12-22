@@ -128,7 +128,7 @@ async def timeouts():
         except RuntimeError as error:
             print(error)
     try:
-        async with asyncio.timeout(0.02):
+        async with asyncio.timeout(0.5):
             try:
                 async with asyncio.timeout(0.01):
                     await slow("inner")

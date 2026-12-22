@@ -134,6 +134,27 @@ with tempfile.TemporaryDirectory(prefix="ziran-shared-files-") as directory:
                 "longjmp cannot cross a file of another package" in output), output
     print("PASS a jump leaves another package's files or is refused by name")
 
+    # A library names methods that the app does not, some only while it runs.
+    inner = package(work, "inner", {"inner.ts":
+        'export function use(value: any, name: string, argument: any): any {\n'
+        '  return value[name](argument);\n}\n'})
+    ziran(inner, "build", "inner.ts", "-o", str(app / "inner.zx"), cache=cache)
+    outer = package(work, "outer", {"outer.ts":
+        'import { use } from "../app/inner.zx";\n'
+        'export const early: string[] = "a,b".split(",");\n'
+        'export function trim(text: any): any { return (use as any)(text, "trim"); }\n'})
+    ziran(outer, "build", "outer.ts", "-o", str(app / "outer.zx"), cache=cache)
+    (app / "names.ts").write_text(
+        'import { trim, early } from "./outer.zx";\nimport { print } from "ziran";\n'
+        'export function main() { print((trim as any)(" x "), early.length, "Y".toLowerCase()); }\n')
+    ziran(app, "build", "names.ts", "-o", "names.zx", cache=cache)
+    assert ziran(app, "run", "names.zx", cache=cache).split() == ["x", "2", "y"]
+    lists = [[m["id"] for m in modules(app / f"{name}.zx", cache)["modules"]
+              if m["id"].startswith("package://ziran/methods")]
+             for name in ("inner", "outer", "names")]
+    assert lists == [["package://ziran/methods"]] * 2 + [[]], lists
+    print("PASS an app registers the methods its packages use")
+
     # The app's own JSON comes from the SDK as source, the library's as a copy.
     library = package(work, "text", {"text.ts":
         'export const early: string = JSON.stringify({ a: 1 });\n'

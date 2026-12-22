@@ -411,6 +411,9 @@ def service_referenced_files(root, service_path, link_service, module_name):
     return files
 
 
+WEB_FEATURES = ("webgl2", "host-suspension")
+
+
 def native_referenced_files(root, descriptor_path, module_name):
     """Collect the sources selected by a native module descriptor."""
     with open(os.path.join(root, descriptor_path), encoding="utf-8") as handle:
@@ -442,10 +445,17 @@ def native_referenced_files(root, descriptor_path, module_name):
             build_keys.add("libraries")
         provider_keys = build_keys | {"load"}
         if target == "web":
-            provider_keys.add("files")
+            provider_keys |= {"files", "features", "engine"}
         if not isinstance(provider, dict) or set(provider) - provider_keys:
             raise PackageError("invalid %s provider in %s" % (target, descriptor_path))
         if target == "web":
+            features, engine = provider.get("features", []), provider.get("engine", [])
+            if not isinstance(features, list) or any(name not in WEB_FEATURES for name in features):
+                raise PackageError("web.features may list %s in %s" % (", ".join(WEB_FEATURES), descriptor_path))
+            if not isinstance(engine, list) or any(
+                not isinstance(name, str) or not name.startswith(module_name + ".") for name in engine
+            ):
+                raise PackageError("web.engine must list the module's native functions in %s" % descriptor_path)
             add_native_files(root, descriptor_path, module_name, provider.get("files", []), files)
         groups = [(target, provider)]
         if "load" in provider:

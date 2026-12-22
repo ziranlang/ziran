@@ -102,24 +102,33 @@ function text(units: Uint16Array) {
 
 // Cold functions keep compact instructions. Copy only their code out of the
 // temporary reader instance so a single cold body cannot retain its heap.
-function unpackOnDemand(fn: ZxFunction, code: Uint32Array, length: number) {
-  function set(value: number[][]) {
-    Object.defineProperty(fn, "code", { value, writable: true });
-  }
-  Object.defineProperty(fn, "code", {
-    set,
-    get() {
-      let at = 0;
-      const body = Array.from({ length }, () => {
-        const count = code[at++];
-        const start = at;
-        at += count;
-        return Array.from(code.subarray(start, at));
-      });
-      set(body);
+function unpackOnDemand(
+  fields: Omit<ZxFunction, "code">,
+  length: number,
+  packed: Uint32Array
+): ZxFunction {
+  let compact: Uint32Array | null = packed;
+  let body: number[][] = [];
+  return {
+    ...fields,
+    get code() {
+      if (compact) {
+        const words = compact;
+        let at = 0;
+        body = Array.from({ length }, () => {
+          const start = at + 1;
+          at = start + words[at];
+          return Array.from(words.subarray(start, at));
+        });
+        compact = null;
+      }
       return body;
+    },
+    set code(value) {
+      compact = null;
+      body = value;
     }
-  });
+  };
 }
 
 export function decode(
@@ -163,7 +172,7 @@ export function decode(
       module = word(),
       arity = word(),
       parameters = word();
-    const fn: ZxFunction = {
+    const fields = {
       name,
       module,
       arity,
@@ -171,8 +180,7 @@ export function decode(
       result: word(),
       captures: word(),
       locals: word(),
-      registers: word(),
-      code: []
+      registers: word()
     };
     const length = word(),
       first = word() / 4;
@@ -207,8 +215,7 @@ export function decode(
         bindings?.services.add(name);
       }
     }
-    unpackOnDemand(fn, code, length);
-    return fn;
+    return unpackOnDemand(fields, length, code);
   });
   const decoder = new TextDecoder();
   const resources = Array.from({ length: resourceCount }, () => {

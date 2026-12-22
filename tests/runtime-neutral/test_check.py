@@ -103,6 +103,47 @@ class PolicyGateTests(unittest.TestCase):
         rules = {key[0] for key in self.scan()}
         self.assertTrue({"compatibility-selector", "frontend-dispatch", "prototype-policy", "web-math-dispatch"} <= rules)
 
+    def test_names_of_operations_are_not_rules(self):
+        self.source("src/zx/instructions.def", "ZX_INSTRUCTION(UNARY, 1)\nZX_INSTRUCTION(BUILTIN, 2)\n")
+        self.source("src/zx/format.ts", "const known = op === OP.BUILTIN || op === OP.UNARY;\n")
+        self.assertEqual(self.scan(), Counter())
+        self.source("src/zx/format.ts", "const retired = op === OP.BINARY;\n")
+        self.assertEqual({key[0] for key in self.scan()}, {"compatibility-selector"})
+
+    def test_reviewed_operation_counts_again_when_it_converts(self):
+        plain = "uint32_t zx_to_uint32(double v) {\n  return isfinite(v) ? (uint32_t)fmod(v, 0x1p32) : 0;\n}\n"
+        self.source("src/zx/i32.h", plain)
+        self.source("src/zx/use.c", "uint32_t bits = zx_to_uint32(number);\n")
+        self.assertEqual(self.scan(), Counter())
+        self.source("src/zx/i32.h", plain.replace("isfinite(v)", "zx_get(r, v, name).number"))
+        self.assertEqual({key[1] for key in self.scan()}, {"src/zx/i32.h", "src/zx/use.c"})
+        # Without the reviewed definition there is nothing to trust.
+        (self.root / "src/zx/i32.h").unlink()
+        self.assertEqual({key[1] for key in self.scan()}, {"src/zx/use.c"})
+
+    def test_reviewed_operation_depends_on_those_it_calls(self):
+        self.source("src/zx/heap.h", "ZxValue zx_eval_binary(ZxValue a) {\n  return zx_binary_plain(a);\n}\n")
+        value = "ZxValue zx_binary_plain(ZxValue a) {\n  return zx_number(a.number);\n}\nZxValue zx_binary(ZxValue a) {\n  return zx_eval_binary(a);\n}\n"
+        self.source("src/zx/value.c", value)
+        self.assertIn("zx_binary", POLICY.reviewed_operations(self.root))
+        self.source("src/zx/value.c", value.replace("zx_number(", "zx_call("))
+        self.assertEqual(POLICY.reviewed_operations(self.root), set())
+
+    def test_truth_of_untyped_values_is_a_rule(self):
+        self.source("src/zx/value.c", "int zx_truth(ZxValue v) {\n  return v.number != 0;\n}\n")
+        self.source("src/zx/runtime.h", "int zx_truth(ZxValue);\n")
+        self.source("src/zx/ui.c", "if (zx_truth(flag)) draw();\n")
+        self.assertEqual([key[:2] for key in self.scan()], [("conversion-policy", "src/zx/value.c")])
+
+    def test_language_functions_count_while_the_runner_has_them(self):
+        self.source("src/zx/builtin_ids.h", "enum {\n ZX_BUILTIN_MAP = 105,\n ZX_BUILTIN_SYMBOL,\n ZX_BUILTIN_SQRT\n};\n")
+        use = self.source("src/zx/value.c", "case ZX_BUILTIN_MAP: case ZX_BUILTIN_SYMBOL_FOR_NOW: case ZX_BUILTIN_SQRT:;\n")
+        hits = self.scan()
+        self.assertEqual(sum(count for key, count in hits.items() if key[0] == "language-function"), 1)
+        self.assertFalse(POLICY.result(hits, Counter(), False)[0])
+        use.write_text("case ZX_BUILTIN_SQRT:;\n")
+        self.assertEqual(self.scan(), Counter())
+
     def test_retired_guards_are_observable(self):
         for name in ("INT", "FLOAT", "ABS", "MEMBER", "POSITIONAL", "LENGTH", "RANGE_LIST", "RANGE_SUM", "TEXT", "TEXT_CHAIN"):
             with self.subTest(name=name):

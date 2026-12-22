@@ -56,6 +56,14 @@ class PolicyGateTests(unittest.TestCase):
         path.write_text('const char *text = "True";\n')
         self.assertFalse(POLICY.result(self.scan(), trimmed, False)[0])
 
+    def test_service_flags_are_booleans(self):
+        path = self.source("service.json", '{"prepare": "prepare", "ui": true, "html": true}')
+        manifest = POLICY.manifest
+        self.assertEqual(manifest.service_referenced_files(self.root, path, None, "sample"), [path])
+        path.write_text('{"prepare": "prepare", "html": "yes"}')
+        with self.assertRaises(manifest.PackageError):
+            manifest.service_referenced_files(self.root, path, None, "sample")
+
     def test_linked_header_counted_once_under_sdk_path(self):
         self.source("src/zx/entry.c", '#include "wire.h"\n')
         header = self.source("spec/schema/wire.h", 'const char *text = "True";\n')

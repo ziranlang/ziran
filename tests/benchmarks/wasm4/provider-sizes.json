@@ -1,0 +1,87 @@
+{
+  "compiler_sha256": "d6a84bad8259261f271627583275dd0bf69736eab573bf11a281bd3f2be84251",
+  "images": [
+    {
+      "image": "star-drift-before.zx",
+      "bytes": 309964,
+      "sha256": "931190590ad4c657daeb0f1c9650d079790beeae4d8bf04ad7f7b8bdb68720a6",
+      "functions": 362,
+      "modules": [
+        "package://ziran/lua/state.c",
+        "package://ziran/lua/lua.c",
+        "package://ziran/lua/base.c",
+        "package://ziran/love/callbacks.c",
+        "package://ziran/love/love.ts",
+        "package://ziran/wasm4/console.c",
+        "package://ziran/wasm4/player.c",
+        "package://ziran/wasm4/index.ts",
+        "cart.c",
+        "main"
+      ],
+      "services": []
+    },
+    {
+      "image": "star-drift.zx",
+      "bytes": 90756,
+      "sha256": "454d14c58605f17d98b3abae115660579c4865e0b0a68dcb441482d926f6e115",
+      "functions": 193,
+      "modules": [
+        "package://ziran/files/workspace-client.c",
+        "package://ziran/files/workspace.ts",
+        "package://ziran/wasm4/console.c",
+        "package://ziran/javascript/json.c",
+        "package://ziran/wasm4/provider.c",
+        "package://ziran/wasm4/index.ts",
+        "cart.c",
+        "main"
+      ],
+      "services": [
+        "host",
+        "audio"
+      ]
+    },
+    {
+      "image": "wasm4-providers.zx",
+      "bytes": 90528,
+      "sha256": "1044d18d90b5b772b969bff84e2b448e5f1a3b747a1cef5aa439b9f50415eec0",
+      "functions": 193,
+      "modules": [
+        "package://ziran/files/workspace-client.c",
+        "package://ziran/files/workspace.ts",
+        "package://ziran/wasm4/console.c",
+        "package://ziran/javascript/json.c",
+        "package://ziran/wasm4/provider.c",
+        "package://ziran/wasm4/index.ts",
+        "cart.c",
+        "main"
+      ],
+      "services": [
+        "host",
+        "audio"
+      ]
+    }
+  ],
+  "sdk_base": "2446571f9a2564a3767dd968220810e150a85c25",
+  "wasm4_base": "3adedfec3f601bf358aaeb546b48588db2fe70e4",
+  "baseline_wasm4_checkout": "3c42ae7a23c6f827f98f5b5e9dc25dfe38e4f22e",
+  "status": "Local image inventory, private Xvfb functional cartridge and check:core passed",
+  "wasm4_commit": "1f767a5997ef2acd1424bdb38be06267f19bc406",
+  "verification": {
+    "command_id": "4844c47396debc24d90cfc2bbb1ece2b93c4",
+    "checks": [
+      "102400-byte absolute limit",
+      "Lua/L\u00d6VE body and native import exclusions",
+      "private Xvfb pixel readback",
+      "X11 keyboard and mouse delivery",
+      "PCM playback and same-channel replacement with SDL dummy sink",
+      "binary save roundtrip",
+      "check:core output, work and timing budgets",
+      "documented manual migration: full 1024-byte legacy hex save read before write; original unchanged"
+    ],
+    "audible_speaker_output": "not checked",
+    "CI": "not run",
+    "installed": "no",
+    "released": "no",
+    "migration_command_id": "2df775f9050fa779110194ec591ba51fd8c2"
+  }
+}

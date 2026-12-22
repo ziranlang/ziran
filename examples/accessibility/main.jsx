@@ -15,7 +15,7 @@ export function Semantic({ on = false }) {
         href="#panel"
         id="toggle"
         role="button"
-        aria-disabled={active}
+        aria-disabled={active.value}
         aria-labelledby="status"
         onClick={toggle}
       >
@@ -30,7 +30,7 @@ export function Semantic({ on = false }) {
         placeholder="Ada Lovelace"
         aria-required={!active.value}
         aria-controls="status"
-        aria-expanded={active}
+        aria-expanded={active.value}
       />
     </div>
   );

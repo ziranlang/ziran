@@ -67,6 +67,12 @@ typedef struct {
   struct Scene3dNode *scene3d;
   char *option_label, *option_value;
   int select_prepared, select_choice, select_open, select_visible, select_disabled;
+  /* The rows a list box shows, or 0 for a drop-down field. Its options and groups
+   * are listed: they are boxes of their own. */
+  int select_rows, select_listed, select_picked;
+  size_t select_label_length;
+  char **select_values;
+  size_t select_value_count;
   int dialog_open, cancel_event;
   unsigned int dialog_backdrop;
   unsigned int selection_bg, selection_color;

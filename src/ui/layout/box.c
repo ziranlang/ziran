@@ -16,6 +16,9 @@ int layout_node_kind(const Bundle *b, const Node *node) {
   const Style *style = &b->style[node->style_id];
   const Style *parent =
       node->parent >= 0 ? &b->style[b->node[node->parent].style_id] : NULL;
+  if (node->select_rows || node->select_listed) {
+    return ELEM_BLOCK;
+  }
   if ((style->flags & STYLE_DISPLAY) && style->display >= STYLE_DISPLAY_TABLE) {
     return style->display == STYLE_DISPLAY_TABLE_ROW    ? ELEM_ROW
            : style->display == STYLE_DISPLAY_TABLE_CELL ? ELEM_CELL

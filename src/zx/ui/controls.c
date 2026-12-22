@@ -229,6 +229,9 @@ static int form_invalid_control(int form) {
       continue;
     }
     const char *value = select_string(c, SEM_VALUE);
+    if (select_tag(c, "select")) {
+      value = c->select_choice >= 0 ? b->node[c->select_choice].option_value : "";
+    }
     if (required && !*value) {
       return i;
     }
@@ -490,11 +493,14 @@ void zx_ui_key(unsigned long key, const char *text) {
     }
   }
   int option = -1,
-      result = select_key(
-          &zx_ui.dropdown, zx_ui.bundle, key,
-          platform_modifiers() & (PlatformControl | PlatformAlt) ? "" : text, &option);
+      result =
+          select_key(&zx_ui.dropdown, zx_ui.bundle, key,
+                     platform_modifiers() & (PlatformControl | PlatformAlt) ? "" : text,
+                     zx_ui_select_mode(), &option);
   if (result == 2) {
     zx_ui_select_commit(option);
+  } else if (result == 3) {
+    zx_ui_select_picked();
   }
   if (!result) {
     if (key == 0xff55 || key == 0xff56) {

@@ -263,13 +263,8 @@ static void record(const Bundle *b, const A11yNode *a) {
     flags |= 1u << 20;
   }
   if (s && s->tag == UI_TAG_option) {
-    int owner = s->parent;
-    while (owner >= 0 && b->node[owner].tag != UI_TAG_select) {
-      owner = b->node[owner].parent;
-    }
     flags &= ~(unsigned)A11Y_SELECTED;
-    if (owner >= 0 && b->node[owner].select_prepared &&
-        b->node[owner].select_choice == a->source) {
+    if (s->select_picked) {
       flags |= A11Y_SELECTED;
     }
   }

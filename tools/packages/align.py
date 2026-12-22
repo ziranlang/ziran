@@ -14,6 +14,8 @@ are compared separately and never trusted for the graph.
                   dependencies), everything blocked with its reason, and the
                   local state of unsettled checkouts (remote head, whether
                   the gitlink..HEAD difference touches only zx-package.json).
+  check           read-only. Lists every pin that differs from the SDK's gitlink
+                  and exits 1 when there is one.
   rewrite MODULE  edits only the zx-package.json of each named module whose
                   rewrite is ready now: its checkout must equal its gitlink,
                   hold no staged or tracked changes, and its manifest bytes
@@ -176,6 +178,22 @@ def plan(modules):
             "closure": closure, "blocked": blocked, "ready": ready, "unsettled": unsettled}
 
 
+def check(modules):
+    result = plan(modules)
+    for name in result["order"]:
+        for dependency, pin, link in result["wrong"].get(name, []):
+            print("align: %s pins %s %s, the SDK has %s"
+                  % (name, dependency, pin[:12], link[:12]), file=sys.stderr)
+    count = sum(len(edges) for edges in result["wrong"].values())
+    if not count:
+        print("PASS %d pins between modules match the SDK" % result["kinds"]["bare"])
+        return 0
+    print("align: %d pins differ. Pin these modules again and commit them in the SDK: %s"
+          % (count, ", ".join(modules[n]["dir"] for n in result["order"]
+                              if n in result["closure"])), file=sys.stderr)
+    return 1
+
+
 def ahead_detail(module):
     remote = git(module["path"], "ls-remote", "origin", "refs/heads/master").split()
     remote_head = remote[0] if remote else ""
@@ -264,7 +282,7 @@ def rewrite(root, names):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("stage", choices=("plan", "rewrite"))
+    parser.add_argument("stage", choices=("plan", "check", "rewrite"))
     parser.add_argument("modules", nargs="*", help="rewrite: module directories")
     parser.add_argument("--root", default=os.path.dirname(os.path.dirname(os.path.dirname(
         os.path.abspath(__file__)))), help=argparse.SUPPRESS)
@@ -273,6 +291,8 @@ def main(argv=None):
         if args.stage == "plan":
             modules = load(args.root)
             report(modules, plan(modules))
+        elif args.stage == "check":
+            return check(load(args.root))
         else:
             if not args.modules:
                 raise AlignError("rewrite needs module directories")

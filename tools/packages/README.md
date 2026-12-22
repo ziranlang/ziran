@@ -102,6 +102,10 @@ explicit `--token`, so configured credentials never leak elsewhere.
 
 ## Publishing
 
+`python3 tools/packages/align.py check` lists every pin between modules that
+differs from the commit in the SDK. It is part of `npm run check`: whoever
+raises a module also raises the modules that pin it, in the same SDK push.
+
 For the pinned cohort, run `python3 tools/packages/cohort.py build`, then
 `python3 tools/packages/cohort.py publish --dry-run` to preview publication.
 Cohort staging lives under `${XDG_CACHE_HOME:-~/.cache}/ziran/cohort/<root-commit>/`.

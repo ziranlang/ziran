@@ -4,6 +4,10 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Stack positioned siblings in tree and `z-index` order, for painting and for pointer input.
+- Size items of a flex column to their contents unless they stretch, and honor `align-self: flex-start`.
+- Show a focus ring after a dialog opens or closes only if the focus before it had one.
+- Add `performance.now()` to compiled apps and Android; it was undefined there.
 - Type faster in long desktop texts.
 - A minimized Linux window keeps running but draws nothing until it is shown again.
 - Paint an unchanged desktop button or field once instead of for every picture on Linux.

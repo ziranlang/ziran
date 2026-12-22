@@ -3,8 +3,8 @@
 #include <math.h>
 #include <string.h>
 
-/* Timers for native windows without an HTML document. Programs reach them through
- * the window of the active document, as they do in a browser. */
+/* Timers and their clock for native windows without an HTML document. Programs reach
+ * them through the window of the active document, as they do in a browser. */
 enum {
   TIMER_CALLBACK,
   TIMER_ARGUMENTS,
@@ -126,6 +126,15 @@ static ZxValue timer_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   return id;
 }
 
+/* Frame callbacks receive the same clock. */
+static ZxValue timer_now(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)r;
+  (void)fn;
+  (void)args;
+  (void)count;
+  return zx_number(zx_async_time());
+}
+
 void zx_ui_timers_install(ZxRuntime *r) {
   if (r->builtins[ZX_BUILTIN_DOCUMENT].type == ZX_FUNCTION) {
     return;
@@ -151,6 +160,11 @@ void zx_ui_timers_install(ZxRuntime *r) {
     live[2] = zx_native_closure(r, timer_call, &op, 1);
     zx_set(r, live[0], live[1], live[2]);
   }
+  live[1] = zx_utf8(r, "now");
+  live[2] = zx_native_closure(r, timer_now, NULL, 0);
+  live[2] = zx_object(r, &live[1], &live[2], 1);
+  live[1] = zx_utf8(r, "performance");
+  zx_set(r, live[0], live[1], live[2]);
   live[1] = zx_utf8(r, "defaultView");
   live[1] = zx_object(r, &live[1], &live[0], 1);
   live[2] = zx_array(r, NULL, 0);

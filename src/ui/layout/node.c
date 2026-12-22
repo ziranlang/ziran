@@ -149,53 +149,176 @@ static void defer_positioned(Bundle *b, const Node *n, int x, int y, int avail,
   }
 }
 
-/* Stable insertion sort keeps document order inside one z-index level. */
-static void sort_deferred(DeferredPosition *items, int count) {
-  for (int i = 1; i < count; i++) {
-    DeferredPosition item = items[i];
-    int j = i - 1;
-    while (j >= 0 && ((items[j].has_z && !item.has_z) ||
-                      ((items[j].has_z == item.has_z) && items[j].z > item.z))) {
-      items[j + 1] = items[j];
-      j--;
-    }
-    items[j + 1] = item;
+/* A positioned child of one parent: either DEFERRED, still to be laid out, or
+ * already in the scene at its place in the flow. */
+typedef struct {
+  int index, z, has_z, order, pending;
+  DeferredPosition deferred;
+} PositionedChild;
+
+static int paints_after(const PositionedChild *a, const PositionedChild *b) {
+  if (a->has_z != b->has_z) {
+    return a->has_z;
+  }
+  return a->z != b->z ? a->z > b->z : a->order > b->order;
+}
+
+/* Reverse [FIRST, END) of items of SIZE bytes. */
+static void reverse_items(char *items, size_t size, int first, int end) {
+  char
+      swap[sizeof(AppButton) > sizeof(AppPaint) ? sizeof(AppButton) : sizeof(AppPaint)];
+  for (end--; first < end; first++, end--) {
+    memcpy(swap, items + first * size, size);
+    memcpy(items + first * size, items + end * size, size);
+    memcpy(items + end * size, swap, size);
   }
 }
 
-static void flush_deferred(Bundle *b, int parent) {
-  int count = 0;
-  for (int i = 0; i < ndef; i++) {
-    if (deferred[i].parent == parent) {
-      count++;
+static void move_to_end(void *items, size_t size, const int range[2], int end) {
+  reverse_items(items, size, range[0], range[1]);
+  reverse_items(items, size, range[1], end);
+  reverse_items(items, size, range[0], end);
+}
+
+/* Where [*FROM, *TO) lies after RANGE moved behind everything up to END. */
+static void moved_range(int *from, int *to, const int range[2], int end) {
+  int by = *from >= range[0] && *to <= range[1] ? end - range[1]
+           : *from >= range[1]                  ? range[0] - range[1]
+                                                : 0;
+  *from += by;
+  *to += by;
+}
+
+/* Paint and hit-test elements that are already placed above everything the scene
+ * holds. Their text, boxes and images stay where they are stored. */
+static void raise_range(Bundle *b, const int painted[2], const int pressed[2],
+                        PositionedChild *children, int count) {
+  int paint = b->scene.npaint, button = b->scene.nbutton;
+  for (int i = painted[0]; i < paint; i++) {
+    AppPaint *command = &b->scene.paint[i];
+    if (command->kind == PaintButton) {
+      int from = command->index, to = from + 1;
+      moved_range(&from, &to, pressed, button);
+      command->index = from;
     }
   }
-  if (!count) {
+  move_to_end(b->scene.paint, sizeof *b->scene.paint, painted, paint);
+  move_to_end(b->scene.button, sizeof *b->scene.button, pressed, button);
+  for (int i = 0; i < b->nnode; i++) {
+    ScrollBox *scroll = b->node[i].scroll;
+    if (scroll && scroll->retained) {
+      LayoutContents *content = &scroll->content;
+      moved_range(&content->from.paint, &content->to.paint, painted, paint);
+      moved_range(&content->from.button, &content->to.button, pressed, button);
+    }
+  }
+  for (int i = 0; i < nsticky; i++) {
+    moved_range(&sticky[i].from.paint, &sticky[i].to.paint, painted, paint);
+    moved_range(&sticky[i].from.button, &sticky[i].to.button, pressed, button);
+  }
+  for (int i = 0; i < count; i++) {
+    Node *n = &b->node[children[i].index];
+    if (!children[i].pending) {
+      moved_range(&n->painted[0], &n->painted[1], painted, paint);
+      moved_range(&n->pressed[0], &n->pressed[1], pressed, button);
+    }
+  }
+}
+
+/* Positioned siblings paint in z-index order and then in document order, whether
+ * or not they take part in the flow. */
+static void flush_deferred(Bundle *b, int parent) {
+  const uint16_t *kids = parent < 0 ? b->rootkids : b->node[parent].kids;
+  int nkids = parent < 0 ? b->nrootkids : b->node[parent].nkids;
+  int count = 0, ordered = 0;
+  for (int i = 0; i < ndef; i++) {
+    count += deferred[i].parent == parent;
+  }
+  int pending = count;
+  for (int i = 0; i < nkids; i++) {
+    const Style *style = &b->style[b->node[kids[i]].style_id];
+    if (style->position == POSITION_RELATIVE) {
+      count++;
+      ordered |= style->z_index_set;
+    }
+  }
+  if (!pending && !ordered) {
     return;
   }
-  DeferredPosition *mine = malloc((size_t)count * sizeof *mine);
-  if (!mine) {
+  PositionedChild *children = malloc((size_t)count * sizeof *children);
+  if (!children) {
     bundle_fatal("cannot retain positioned children");
   }
-  int at = 0;
-  for (int i = 0; i < ndef; i++) {
-    if (deferred[i].parent == parent) {
-      mine[at++] = deferred[i];
-    }
-  }
-  sort_deferred(mine, count);
-  /* Compact the pending list, then lay the children out on top. */
+  count = 0;
   int kept = 0;
   for (int i = 0; i < ndef; i++) {
-    if (deferred[i].parent != parent) {
+    if (deferred[i].parent == parent) {
+      children[count++] = (PositionedChild){.index = deferred[i].index,
+                                            .z = deferred[i].z,
+                                            .has_z = deferred[i].has_z,
+                                            .pending = 1,
+                                            .deferred = deferred[i]};
+    } else {
       deferred[kept++] = deferred[i];
     }
   }
   ndef = kept;
-  for (int i = 0; i < count; i++) {
-    layout_deferred(b, &mine[i]);
+  for (int i = 0; i < nkids; i++) {
+    const Style *style = &b->style[b->node[kids[i]].style_id];
+    if (style->position == POSITION_RELATIVE && layout_node_visible(b, kids[i])) {
+      children[count++] = (PositionedChild){.index = kids[i],
+                                            .z = style->z_index,
+                                            .has_z = style->z_index_set,
+                                            .order = i};
+    }
+    for (int j = 0; j < pending; j++) {
+      if (children[j].index == kids[i]) {
+        children[j].order = i;
+      }
+    }
   }
-  free(mine);
+  for (int i = 1; i < count; i++) {
+    PositionedChild item = children[i];
+    int j = i;
+    for (; j > 0 && paints_after(&children[j - 1], &item); j--) {
+      children[j] = children[j - 1];
+    }
+    children[j] = item;
+  }
+  /* A placed child stays where it is until something that belongs below it has
+   * been painted above it. */
+  int top = -1, raised = 0;
+  for (int i = 0; i < count; i++) {
+    if (children[i].pending) {
+      layout_deferred(b, &children[i].deferred);
+      top = b->scene.npaint + 1;
+      continue;
+    }
+    const Node *node = &b->node[children[i].index];
+    if (node->painted[0] < top) {
+      /* Neighbours in the scene move together. */
+      int painted[] = {node->painted[0], node->painted[1]};
+      int pressed[] = {node->pressed[0], node->pressed[1]};
+      for (; i + 1 < count && !children[i + 1].pending; i++) {
+        node = &b->node[children[i + 1].index];
+        if (node->painted[0] != painted[1] || node->pressed[0] != pressed[1]) {
+          break;
+        }
+        painted[1] = node->painted[1];
+        pressed[1] = node->pressed[1];
+      }
+      raise_range(b, painted, pressed, children, count);
+      raised = 1;
+      node = &b->node[children[i].index];
+    }
+    if (node->painted[1] > top) {
+      top = node->painted[1];
+    }
+  }
+  if (raised && parent >= 0 && b->node[parent].scroll) {
+    b->node[parent].scroll->retained = 0;
+  }
+  free(children);
 }
 
 static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
@@ -1166,6 +1289,10 @@ static void restore_layout(Bundle *b, int index, const struct LayoutCache *cache
   }
 }
 
+static int layout_in_flow(Bundle *b, int index, int x, int y, int avail,
+                          unsigned long color, int size, int font, int weight,
+                          int italic);
+
 int layout_node(Bundle *b, int index, int x, int y, int avail, unsigned long color,
                 int size, int font, int weight, int italic) {
   Node *node = &b->node[index];
@@ -1197,6 +1324,18 @@ int layout_node(Bundle *b, int index, int x, int y, int avail, unsigned long col
     }
     return y;
   }
+  node->painted[0] = b->scene.npaint;
+  node->pressed[0] = b->scene.nbutton;
+  int bottom = layout_in_flow(b, index, x, y, avail, color, size, font, weight, italic);
+  node->painted[1] = b->scene.npaint;
+  node->pressed[1] = b->scene.nbutton;
+  return bottom;
+}
+
+static int layout_in_flow(Bundle *b, int index, int x, int y, int avail,
+                          unsigned long color, int size, int font, int weight,
+                          int italic) {
+  Node *node = &b->node[index];
   if (!node->retained_end || b->overlay_root || b->modal_root || node->sticky_within) {
     return layout_node_uncached(b, index, x, y, avail, color, size, font, weight,
                                 italic);

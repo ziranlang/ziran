@@ -26,6 +26,32 @@ static unsigned flags(const char *id) {
   return 0;
 }
 
+/* The last command that paints COLOR, as a rectangle or as a button. */
+static int painted(unsigned long color) {
+  const App *scene = &zx_ui.bundle->scene;
+  int found = -1;
+  for (int i = 0; i < scene->npaint; i++) {
+    const AppPaint *paint = &scene->paint[i];
+    if ((paint->kind == PaintRect && scene->rect[paint->index].color == color) ||
+        (paint->kind == PaintButton && scene->button[paint->index].color == color)) {
+      found = i;
+    }
+  }
+  assert(found >= 0);
+  return found;
+}
+
+static int pressed(const char *id) {
+  int index = ui_node_find(zx_ui.bundle, id);
+  for (int i = 0; i < zx_ui.bundle->scene.nbutton; i++) {
+    if (zx_ui.bundle->scene.button[i].arg == index) {
+      return i;
+    }
+  }
+  assert(!"missing hit surface");
+  return -1;
+}
+
 int main(int argc, char **argv) {
   assert(argc == 2);
   FILE *file = fopen(argv[1], "rb");
@@ -70,6 +96,15 @@ int main(int argc, char **argv) {
   Node *frame = find("frame"), *cover = find("cover");
   assert(cover->x == frame->x && cover->y == frame->y);
   assert(cover->w == frame->w && cover->h == frame->h && cover->h == 100);
+
+  /* Only stretching fills a column. Positioned siblings stack in tree order. */
+  Node *column = find("column"), *pair = find("pair");
+  assert(pair->w == 50 && pair->x == column->x + 75);
+  assert(find("starts")->x == column->x && find("fills")->w == 200);
+  assert(painted(0x010203) < painted(0x040506));
+  assert(painted(0x040506) < painted(0x0a0b0c));
+  assert(painted(0x0a0b0c) < painted(0x070809));
+  assert(pressed("behind") < pressed("pair") && pressed("pair") < pressed("raised"));
 
   Node *label = find("agree-label");
   assert(label->w > 0 && label->h > 0);
@@ -204,6 +239,7 @@ int main(int argc, char **argv) {
   zx_dispose(&runtime);
   free(bytes);
   puts("PASS layout: images, SVG title and text, positioned and stretched boxes, "
+       "stacking order, "
        "labels, Tab selection, document keys, outside clicks, style elements, sticky "
        "headings, table display, uncontrolled fields and field sizing");
 }

@@ -166,8 +166,9 @@ int ui_dialog_sync(DialogState *state, Bundle *b) {
     free(state->focus);
     state->focus = layer->restore;
     free(layer->id);
-    state->keyboard = 1;
   }
+  /* Focus that a dialog moves stays as visible as the focus it takes over. */
+  int visible = !state->focus || state->keyboard;
   for (size_t i = same; i < (size_t)count; i++) {
     DialogLayer *p = realloc(state->layers, (state->count + 1) * sizeof *p);
     if (!p) {
@@ -189,7 +190,7 @@ int ui_dialog_sync(DialogState *state, Bundle *b) {
         }
       }
     }
-    ui_dialog_focus(state, b, first >= 0 ? first : nodes[i], 1);
+    ui_dialog_focus(state, b, first >= 0 ? first : nodes[i], visible);
   }
   b->modal_root = count ? nodes[count - 1] + 1 : 0;
   char **seen = NULL;

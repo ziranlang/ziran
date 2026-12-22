@@ -95,6 +95,33 @@ export default (
           style="width:80px;height:30px;padding:10px;border:2px solid #000"
         />
       </div>
+      <div
+        id="column"
+        style="position:relative;display:flex;flex-direction:column;align-items:center;width:200px"
+      >
+        <div
+          id="behind"
+          style="position:absolute;left:0;right:0;top:0;height:60px;background:#010203"
+          onClick={() => {}}
+        />
+        <div
+          id="pair"
+          style="position:relative;display:flex;gap:10px"
+          onClick={() => {}}
+        >
+          <div style="width:20px;height:20px;background:#040506" />
+          <div style="width:20px;height:20px;background:#040506" />
+        </div>
+        <button
+          id="raised"
+          style="position:relative;z-index:2;width:40px;background:#070809"
+        />
+        <div
+          id="starts"
+          style="position:relative;align-self:flex-start;width:30px;height:20px;background:#0a0b0c"
+        />
+        <div id="fills" style="align-self:stretch;height:20px" />
+      </div>
       <div id="art" style='background-image:url("/art.png");border-collapse:collapse' />
       <svg
         id="filled"

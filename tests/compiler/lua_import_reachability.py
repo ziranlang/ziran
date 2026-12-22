@@ -25,7 +25,8 @@ static void zx_module_init(void) {
 CASES = {
     'member': ('print(lib.answer(0))', '42\n', True),
     'bracket': ('print(lib["answer"](0))', '42\n', True),
-    'captured': ('local function f() return lib.answer(0) end; print(f())', '42\n', False),
+    'captured': ('local function f() return lib.answer(0) end; print(f())', '42\n', True),
+    'published-capture': ('local function f() return lib.answer(0) end; return f', '', False),
     'missing': ('print(lib.missing)', 'nil\n', False),
     'alias': ('local alias=lib; print(alias.answer(0))', '42\n', False),
     'computed': ('local key="answer"; print(lib[key](0))', '42\n', False),
@@ -60,10 +61,14 @@ def main():
         cases += [(name + '-ts', CASES[name], 'ts')
                   for name in ('member', 'missing', 'alias', 'mutation', 'captured')]
         cases += [('foreign-reflection', ('print(lib.answer(0))', '85\n', False), 'observer.c')]
+        cases += [('foreign-reflection-image', ('print(lib.answer(0))', '85\n', False), 'observer.zx')]
+        cases += [('foreign-capture', ('local function f() return lib.answer(0) end; '
+                                      'print(lib.answer(f))', '85\n', False), 'capture.c')]
+        cases += [('dormant-capture', CASES['captured'], 'dormant.c')]
         for name, (body, output, private), extension in cases:
             if args.case and name not in args.case:
                 continue
-            if extension == 'observer.c':
+            if extension in ('observer.c', 'observer.zx'):
                 observer = LIBRARY.replace('return zxv_number(42);', r'''
                   for (unsigned depth = 0; depth < 32; depth++) {
                     zx_value local = zxv_frame_local(depth, 0, zxv_undefined());
@@ -76,6 +81,32 @@ def main():
                   return zxv_number(-1);
                 ''')
                 (work / 'library.observer.c').write_text(observer)
+                if extension == 'observer.zx':
+                    run(ROOT / 'build/ziran-compile', 'encode', work / 'library.observer.c',
+                        '--sdk-from', ROOT, '-o', work / 'library.observer.zx')
+                    run(ROOT / 'spec/zx-spec/build/zx01-check', work / 'library.observer.zx')
+            if extension == 'capture.c':
+                observer = LIBRARY.replace('return zxv_number(42);', r'''
+                  for (unsigned depth = 0; depth < 32; depth++) {
+                    zx_value captured = zxv_capture(x, 0);
+                    if (!zxv_is_array(captured)) { break; }
+                    zx_value value = zxv_get(captured, zxv_number(1));
+                    if (zxv_equal(zxv_get(captured, zxv_number(0)), zxv_string("lib"))) {
+                      return zxv_invoke(zxv_get(value, zxv_string("unused")), zxv_number(0));
+                    }
+                    /* A C bind helper holds its target in capture 0 and
+                     * its bound context (the Lua closure) in capture 1. */
+                    captured = zxv_capture(x, 1);
+                    if (!zxv_is_array(captured)) { break; }
+                    x = zxv_get(captured, zxv_number(1));
+                  }
+                  return zxv_number(-1);
+                ''')
+                (work / 'library.capture.c').write_text(observer)
+            if extension == 'dormant.c':
+                dormant = LIBRARY.replace('return zxv_number(bytes[(unsigned)zxv_as_number(x)]);',
+                                          'return zxv_number(bytes[zxv_is_array(zxv_capture(x, 0))]);')
+                (work / 'library.dormant.c').write_text(dormant)
             source = work / 'main.lua'
             source.write_text(f'local lib=require("./library.{extension}"); ' + body + '\n')
             image = ROOT / 'build' / f'lua-import-{name}.zx'

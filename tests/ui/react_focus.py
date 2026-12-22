@@ -1,6 +1,6 @@
 """React Native text fields report focus, blur and the end of editing once per change.
 
-The program moves the focus itself, then the test clicks and presses keys on a private
+A view that lets touches through covers the fields. The program moves the focus itself, then the test clicks and presses keys on a private
 display.
 """
 import ctypes
@@ -67,10 +67,13 @@ def inside():
     expect('return', lines(), 'one submit onex', 'one blur onex', 'one end onex', 'two focus two')
     key(0xff09)  # Tab
     expect('tab', lines(), 'two blur two', 'two end two', 'three focus three')
+    key(0xff57)
+    for letter in 'abcd':
+        key(ord(letter))
     key(0xff0d)
     expect('return without blur', lines(), 'three submit')
     click(150)
-    expect('outside', lines(), 'three blur three', 'three end three')
+    expect('outside', lines(), 'three blur threeab', 'three end threeab')
     app.terminate()
     app.wait(20)
 

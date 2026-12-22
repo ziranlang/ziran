@@ -250,6 +250,12 @@ def write_ledger(path, hits):
     path.write_text(json.dumps(data, indent=2) + "\n")
 
 
+# The browser runner executes programs on the host's own JavaScript objects. Its
+# findings go together, with the choice of running every web build on the C
+# engine instead; the owner decides that on measured size and start time.
+WEB_RUNNER = "src/platform/web/"
+
+
 def result(hits, baseline, strict):
     additions = hits - baseline
     # These rules have no historical exceptions.
@@ -284,6 +290,8 @@ def main():
         print(f"FAIL: trim {sum((baseline - hits).values())} resolved fingerprints; stale debt must not permit reintroduction.")
     print(f"Inspected {len(visited)} source/header/backend files, {len(inputs)} expanded build lists and linked archive.")
     print(f"INCOMPLETE: {sum(hits.values())} language-policy observations ({sum(additions.values())} new); {sum((baseline - hits).values())} prior observations resolved.")
+    web = sum(count for key, count in hits.items() if key[1].startswith(WEB_RUNNER))
+    print(f"Groups: {web} in {WEB_RUNNER} wait for the web runner decision; {sum(hits.values()) - web} elsewhere.")
     if passed:
         print("PASS: no new observed debt; this is NOT runtime conformance." if hits else "PASS: no observed debt; semantic review and behavioral checks are still required.")
     else:

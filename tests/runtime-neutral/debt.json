@@ -171,14 +171,6 @@
     },
     {
       "rule": "conversion-policy",
-      "path": "src/zx/reflection.h",
-      "statements": {
-        "108ada4215c34887ac6eed592bd08ac05c83f873f39c80de8b1b9c6919633331": 1,
-        "ff38093d6505810e558911ed526984111f3a3e34516ec4629947f780296ff6eb": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
       "path": "src/zx/runtime.h",
       "statements": {
         "0b83db49422647dc80e0726321186b77090aa6a46380699c78837e7aef3f176a": 1,
@@ -279,13 +271,6 @@
     },
     {
       "rule": "language-spelling",
-      "path": "src/zx/bigint.h",
-      "statements": {
-        "da922b43f043fc3eac1a9b557b7674855f274533bbd906e0661a267917a082ab": 1
-      }
-    },
-    {
-      "rule": "language-spelling",
       "path": "src/zx/function_members.h",
       "statements": {
         "0e2213f44dd6e4f353424bf98f2eda03b6627ecf33125fc44969124855b63cfe": 1,
@@ -297,8 +282,6 @@
         "5add3f468e95118fc75682694709307efd9f0d1a25a911f2d3019b6b010862b2": 1,
         "60f201e6a1a97a8f8c05da5e689e98000a44209db68d72a39b9de7a4a7161263": 1,
         "6ebb2f40f2ba94ae4eabb386d6ea48d249741a2dcee182229efc91657fc397c4": 3,
-        "79f65ed0bdccaac4fc77c8e4558c6fd262a5c6f555144cc80655649dc34133aa": 1,
-        "af50045e96de2f6d91388f79ca40b7b5703d19bece4be6648ae64b8a109e0275": 1,
         "bd183bfc021af8d1990adb59e513c7a45d8d2fe517255d938be81dd7178432b9": 1,
         "d5a9ca22409dc2bc75848766005ffbdf492093a563f6c244cc7a4e00e546a421": 1
       }
@@ -337,7 +320,6 @@
       "statements": {
         "0c2343476fb2a2b3450c2aa5b38aa031b0a4f0ca58b5eed77f5385906f325c03": 1,
         "0ff2dd5e6241bf2c2bf576caf764d176b8ab7d4906ee71e956b987dd37da31b2": 1,
-        "1c7e1cc6453b7319973e445dc728b3645eb2eaf26c6de1b97aa73e3c488b5e6d": 1,
         "1d3fa3daf2f14d3bcbc351e39992b74f0ec5cab7ef211eff45b6867532d7a16a": 1,
         "23d698bac35b2a1565d0b5bbf61ec44b54f9954c099466a7cc159dd2a4d14c37": 1,
         "26381a361522bc6997e748eb85c9f725ab9be6327de91adfc93b1d855928a8b2": 1,
@@ -362,7 +344,6 @@
         "91a9dd29fa21b0df6e2b944b2a2d7dc7065aa473b1f1e73a06b2d7c831833eac": 1,
         "b4cb35c3e584c80432545972801aae36319a26ec2845b36af5ef2fa5179377e5": 1,
         "c75576bd6768d8d09ac1327e7a4638c6e539dccdc1f221eadde8c631f4180008": 1,
-        "d34d115c5f49d9d7c5b139facfba1744a0befb9bdee21ca7fa709e8b3ac0f271": 1,
         "d5a9ca22409dc2bc75848766005ffbdf492093a563f6c244cc7a4e00e546a421": 1,
         "d977e65265bc17598419a9c19252d904f4110e220ca6917e0868e7eb3dc933a1": 1,
         "dd73f3b5ba60405fcd3ebbc2e984681029fa509a833ae6a0cf96c836cecfa838": 2,
@@ -873,8 +854,7 @@
       "rule": "prototype-policy",
       "path": "src/zx/reflection.h",
       "statements": {
-        "428632e76b9764b85b21220ab65f46abdf0f2f43ef34f2b54d006fbbc24e4aed": 1,
-        "ff38093d6505810e558911ed526984111f3a3e34516ec4629947f780296ff6eb": 1
+        "428632e76b9764b85b21220ab65f46abdf0f2f43ef34f2b54d006fbbc24e4aed": 1
       }
     },
     {

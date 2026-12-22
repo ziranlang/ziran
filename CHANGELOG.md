@@ -7,6 +7,7 @@ Short notes only. Older entries are in the git history.
 - Draw Android pages at their new size when the keyboard opens or closes on Android 15.
 - Run native Lua code faster: JSON decoding takes a third of the time.
 - Scripts in compiled HTML pages run in the browser again.
+- Web builds started at the same time no longer pick up a half-written image reader.
 - `npm run bindings` stops when a regenerated declaration loses a name or becomes less precise.
 - Run Lua programs on web pages again: pages and editor previews pick the engine from what a program uses.
 - Read a linked package's Android service through relative and symlinked links.

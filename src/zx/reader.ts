@@ -13,11 +13,18 @@ function readerPath() {
     env.ZIRAN_ROOT ||
     getBuiltinModule("node:url").fileURLToPath(new URL("../../", import.meta.url));
   const file = path.resolve(root, env.BUILD_DIR || "build", "zx-reader.wasm");
-  getBuiltinModule("node:child_process").execFileSync(
+  const { status, error } = getBuiltinModule("node:child_process").spawnSync(
     "make",
     ["-s", "BUILD_DIR=" + path.dirname(file), file],
     { cwd: root, stdio: ["ignore", "ignore", "inherit"] }
   );
+  if (error || status !== 0) {
+    const reason = error?.message ?? `make exited with status ${status}`;
+    throw Error(
+      `Cannot build the ZX image reader ${file}: ${reason}. It needs make and ` +
+        "Emscripten. Set EMCC to the emcc executable if it is not on PATH."
+    );
+  }
   return file;
 }
 

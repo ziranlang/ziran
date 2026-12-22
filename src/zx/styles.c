@@ -250,6 +250,7 @@ static const char *property_name(const char *key) {
 /* A style is CSS text or an object as in React: names in camel case, and numbers are
  * pixels unless the property has no unit. */
 static void append_style(ZxRuntime *r, char **out, ZxValue style) {
+  style = zx_ui_evaluate(style); /* `style={() => text}` is a function in a binding. */
   if (style.type == ZX_ARRAY) {
     zx_error("style takes CSS text or one object, not a list");
   }

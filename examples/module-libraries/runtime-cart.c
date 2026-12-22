@@ -7,7 +7,7 @@ static zx_value close_player, pending;
 
 static void cart_start(void) {
   frames = 0;
-  pending = zxv_promise_with_resolvers();
+  pending = zxv_awaitable_new();
   *DRAW_COLORS = 0x0002;
 }
 
@@ -19,7 +19,7 @@ static void cart_update(void) {
   hline(20, 20, 4);
   if (frames == 2) {
     zxv_call0(close_player);
-    zxv_call1(zxv_get(pending, zxv_string("resolve")), snapshot());
+    zxv_awaitable_settle(pending, snapshot(), 0);
   }
 }
 
@@ -50,7 +50,7 @@ static zx_value snapshot(void) {
 }
 
 static zx_value completed(void) {
-  return zxv_get(pending, zxv_string("promise"));
+  return pending;
 }
 
 static zx_value cartridge(void) {

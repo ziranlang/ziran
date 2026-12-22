@@ -3609,6 +3609,7 @@ const weakMapInsertions = insertionMethods(true);
 // Delegating objects and their states. Membership is checked without
 // running any of their methods.
 const delegates = new WeakSet<object>();
+let delegated = false;
 const delegateStates = new WeakMap<object, unknown>();
 // EXOTIC_REVOKE revokes the host carrier itself, so host operations that
 // never reach a method, such as IsArray, also see the revocation.
@@ -3686,6 +3687,7 @@ function delegatingObject(args: unknown[]) {
       operation(12, "construct", list, newTarget) as object
   });
   delegates.add(carrier);
+  delegated = true;
   delegateStates.set(carrier, state);
   delegateRevokers.set(carrier, revoke);
   return carrier;
@@ -3796,15 +3798,9 @@ const boxedTags = new Map<unknown, string>([
 ]);
 
 // Whether reading this name from a value finds nothing and runs no code of the
-// program. Getters are not called, and a Proxy anywhere in the chain counts as
-// a program that would notice.
+// program. The test itself calls no getter, only a delegating object could see it.
 function lacksName(value: object, name: PropertyKey): boolean {
-  for (let link: object | null = value; link; link = Object.getPrototypeOf(link)) {
-    if (delegates.has(link) || Object.hasOwn(link, name)) {
-      return false;
-    }
-  }
-  return true;
+  return !delegated && !(name in value);
 }
 
 // Whether an object wraps a plain value of this kind. The built-in tag tells it

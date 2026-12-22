@@ -951,7 +951,7 @@ async function webRun(
   let natives: Awaited<ReturnType<typeof prepareNatives>> | undefined;
   try {
     const runtime = new Runtime(decode(image), {
-      write: (text) => chunks.push(text)
+      write: (text, kind) => chunks.push(kind === "line" ? text + "\n" : text)
     });
     natives = await environment.prepareNatives(
       environment.createModule,

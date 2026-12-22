@@ -1,7 +1,7 @@
 import { signal } from "ziran";
 import flower from "./flower.png";
-import { TextField } from "../../modules/mui/text-field";
-import "../../modules/mui";
+import { TextField } from "ziran/mui/text-field";
+import "ziran/mui/index.ts";
 import "./showcase.css";
 
 const screen = signal("account");

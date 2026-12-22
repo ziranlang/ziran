@@ -1,5 +1,5 @@
-import { Icon } from "../../modules/icons/icon";
-import { icons } from "../../modules/icons/catalog";
+import { Icon } from "ziran/icons/icon";
+import { icons } from "ziran/icons/catalog";
 
 export function Screen() {
   return (

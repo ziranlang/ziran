@@ -1,6 +1,6 @@
 --!view
-local react = require("../../modules/react")
-local cui = require("../../modules/cui/cui.c")
+local react = require("ziran/react")
+local cui = require("ziran/cui/cui")
 local surface = cui.create("sampling-console")
 local target, name = 45, ""
 local dark, reset = false, false

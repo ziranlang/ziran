@@ -359,6 +359,55 @@
     select(0);
     explorers.push({ fields, select, lab });
   }
+  // Each example's source has one tab per language. The choice is shared by
+  // every example and remembered, so the reader stays in one language.
+  const tablists = [...document.querySelectorAll(".zx-code-tabs")];
+  function showLanguage(language, remember) {
+    for (const list of tablists) {
+      const tabs = [...list.querySelectorAll('[role="tab"]')];
+      const chosen = tabs.find((tab) => tab.dataset.language === language);
+      if (!chosen) {
+        continue;
+      }
+      for (const tab of tabs) {
+        const selected = tab === chosen;
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        document.getElementById(tab.getAttribute("aria-controls")).hidden = !selected;
+      }
+    }
+    if (remember) {
+      try {
+        localStorage.setItem("zx-source-language", language);
+      } catch {}
+    }
+  }
+  for (const list of tablists) {
+    list.addEventListener("click", (event) => {
+      const tab = event.target.closest('[role="tab"]');
+      if (tab) {
+        showLanguage(tab.dataset.language, true);
+      }
+    });
+    list.addEventListener("keydown", (event) => {
+      const tabs = [...list.querySelectorAll('[role="tab"]')];
+      const at = tabs.indexOf(document.activeElement);
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+      if (at < 0 || !step) {
+        return;
+      }
+      event.preventDefault();
+      const next = tabs[(at + step + tabs.length) % tabs.length];
+      showLanguage(next.dataset.language, true);
+      next.focus();
+    });
+  }
+  try {
+    const saved = localStorage.getItem("zx-source-language");
+    if (saved) {
+      showLanguage(saved, false);
+    }
+  } catch {}
   // One example shows at a time, and one language within it. Each choice is
   // its own address, such as #explore/hello-world/lua.
   const chooser = document.getElementById("zx-example");

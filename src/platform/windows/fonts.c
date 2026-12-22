@@ -1,6 +1,7 @@
 #define COBJMACROS
 #include "fonts.h"
 #include "host.h"
+#include <dwrite_3.h>
 #include <limits.h>
 #include <math.h>
 #include <stdint.h>
@@ -37,6 +38,16 @@ typedef struct {
   int smooth, subpixel, bgr;
 } TextSettings;
 
+/* The files a page brings along for one CSS family. */
+typedef struct PageFont {
+  struct PageFont *next;
+  char family[FAMILY_MAX];
+  IDWriteFontSetBuilder1 *files;
+  IDWriteFontCollection1 *collection;
+  const unsigned char **bytes; /* the files that are loaded, by their address */
+  size_t count;
+} PageFont;
+
 static struct {
   IDWriteFactory2 *factory;
   IDWriteRenderingParams *params;
@@ -47,6 +58,10 @@ static struct {
   int length[FONT_STACKS];
   char names[FONT_STACKS][NAMES][FAMILY_MAX];
   WCHAR family[FONT_STACKS][FAMILY_MAX];
+  PageFont *from[FONT_STACKS]; /* instead of an installed family */
+  PageFont *page;
+  IDWriteFactory5 *files;
+  IDWriteInMemoryFontFileLoader *memory;
   WindowsTextFont table[FONT_SETS];
   size_t used;
   uint64_t clock, next_id;
@@ -198,10 +213,19 @@ static const struct {
                {"cursive", L"Comic Sans MS"}, {"fantasy", L"Impact"},
                {"math", L"Cambria Math"}};
 
-/* The installed family behind one name of a font list; 0 when there is none. */
-static int find_family(const char *name, WCHAR out[FAMILY_MAX]) {
+/* Finds the family behind one name of a font list: the page's own, or an installed
+ * one. 0 when there is none. */
+static int find_family(const char *name, int stack) {
+  WCHAR *out = fonts.family[stack];
+  fonts.from[stack] = fonts.page;
+  while (fonts.from[stack] && _stricmp(fonts.from[stack]->family, name)) {
+    fonts.from[stack] = fonts.from[stack]->next;
+  }
   if (MultiByteToWideChar(CP_UTF8, 0, name, -1, out, FAMILY_MAX) <= 0) {
     return 0;
+  }
+  if (fonts.from[stack]) {
+    return 1;
   }
   for (size_t i = 0; i < sizeof generic / sizeof *generic; i++) {
     if (!_stricmp(name, generic[i].name)) {
@@ -243,7 +267,7 @@ int windows_fonts_set_stacks(const App *app) {
     memcpy(fonts.names[stack], app->fontstacks[stack], sizeof fonts.names[stack]);
     int found = 0;
     for (int i = 0; i < length && !found; i++) {
-      found = find_family(fonts.names[stack][i], fonts.family[stack]);
+      found = find_family(fonts.names[stack][i], stack);
     }
     if (!found) {
       lstrcpynW(fonts.family[stack], fonts.controls, FAMILY_MAX);
@@ -276,6 +300,48 @@ static float thin_boost(const WCHAR *family) {
   return 0;
 }
 
+/* The font of a collection's families FIRST to END - 1 that is nearest to a weight
+ * and style, and the name of its family. */
+static IDWriteFont *nearest_font(IDWriteFontCollection *all, UINT32 first, UINT32 end,
+                                 int weight, int italic, WCHAR name[FAMILY_MAX]) {
+  DWRITE_FONT_WEIGHT wanted = windows_font_weight(weight);
+  DWRITE_FONT_STYLE style =
+      italic ? DWRITE_FONT_STYLE_ITALIC : DWRITE_FONT_STYLE_NORMAL;
+  IDWriteFont *best = NULL;
+  int distance = INT_MAX;
+  for (UINT32 i = first; i < end; i++) {
+    IDWriteFontFamily *family = NULL;
+    IDWriteLocalizedStrings *names = NULL;
+    IDWriteFont *font = NULL;
+    if (SUCCEEDED(IDWriteFontCollection_GetFontFamily(all, i, &family)) &&
+        SUCCEEDED(IDWriteFontFamily_GetFirstMatchingFont(
+            family, wanted, DWRITE_FONT_STRETCH_NORMAL, style, &font))) {
+      int off =
+          abs((int)IDWriteFont_GetWeight(font) - (int)wanted) +
+          1000 * (IDWriteFont_GetStyle(font) != style) +
+          500 * (IDWriteFont_GetSimulations(font) != DWRITE_FONT_SIMULATIONS_NONE);
+      if (off < distance &&
+          SUCCEEDED(IDWriteFontFamily_GetFamilyNames(family, &names)) &&
+          SUCCEEDED(IDWriteLocalizedStrings_GetString(names, 0, name, FAMILY_MAX))) {
+        IDWriteFont *previous = best;
+        best = font;
+        font = previous;
+        distance = off;
+      }
+    }
+    if (font) {
+      IDWriteFont_Release(font);
+    }
+    if (names) {
+      IDWriteLocalizedStrings_Release(names);
+    }
+    if (family) {
+      IDWriteFontFamily_Release(family);
+    }
+  }
+  return best;
+}
+
 WindowsTextFont *windows_font(int stack, int size, int weight, int italic) {
   if (size < 1 || !windows_fonts_init()) {
     return NULL;
@@ -299,25 +365,26 @@ WindowsTextFont *windows_font(int stack, int size, int weight, int italic) {
     }
     windows_font_release(slot);
   }
-  const WCHAR *name = stack >= 0 && stack < FONT_STACKS && fonts.family[stack][0]
-                          ? fonts.family[stack]
-                          : fonts.controls;
-  UINT32 index = 0;
-  BOOL exists = FALSE;
-  IDWriteFontFamily *family = NULL;
-  if (FAILED(IDWriteFontCollection_FindFamilyName(fonts.collection, name, &index,
-                                                  &exists)) ||
-      !exists ||
-      FAILED(IDWriteFontCollection_GetFontFamily(fonts.collection, index, &family)) ||
-      !family) {
-    return NULL;
+  int known = stack >= 0 && stack < FONT_STACKS && fonts.family[stack][0];
+  PageFont *page = known ? fonts.from[stack] : NULL;
+  IDWriteFontCollection *collection = fonts.collection;
+  WCHAR name[FAMILY_MAX];
+  UINT32 first = 0, end = 0;
+  if (page) {
+    /* CSS gives these files one family, whatever names they carry themselves. */
+    collection = (IDWriteFontCollection *)page->collection;
+    end = IDWriteFontCollection_GetFontFamilyCount(collection);
+  } else {
+    BOOL exists = FALSE;
+    if (SUCCEEDED(IDWriteFontCollection_FindFamilyName(
+            collection, known ? fonts.family[stack] : fonts.controls, &first,
+            &exists)) &&
+        exists) {
+      end = first + 1;
+    }
   }
-  IDWriteFont *match = NULL;
-  HRESULT found = family->lpVtbl->GetFirstMatchingFont(
-      family, windows_font_weight(weight), DWRITE_FONT_STRETCH_NORMAL,
-      italic ? DWRITE_FONT_STYLE_ITALIC : DWRITE_FONT_STYLE_NORMAL, &match);
-  family->lpVtbl->Release(family);
-  if (FAILED(found) || !match) {
+  IDWriteFont *match = nearest_font(collection, first, end, weight, italic, name);
+  if (!match) {
     return NULL;
   }
   DWRITE_FONT_METRICS metrics;
@@ -336,7 +403,7 @@ WindowsTextFont *windows_font(int stack, int size, int weight, int italic) {
   WCHAR locale[LOCALE_NAME_MAX_LENGTH] = L"";
   GetUserDefaultLocaleName(locale, LOCALE_NAME_MAX_LENGTH);
   if (FAILED(IDWriteFactory2_CreateTextFormat(
-          fonts.factory, name, fonts.collection, windows_font_weight(weight),
+          fonts.factory, name, collection, windows_font_weight(weight),
           italic ? DWRITE_FONT_STYLE_ITALIC : DWRITE_FONT_STYLE_NORMAL,
           DWRITE_FONT_STRETCH_NORMAL, (float)size, locale, &format)) ||
       FAILED(IDWriteTextFormat_SetWordWrapping(format, DWRITE_WORD_WRAPPING_NO_WRAP))) {
@@ -689,11 +756,153 @@ int windows_text_mask(WindowsTextFont *font, const char *text, size_t length,
   return ok;
 }
 
-void windows_fonts_close(void) {
-  for (size_t i = 0; i < FONT_SETS; i++) {
+/* ---- font files from @font-face ---- */
+static int files_init(void) {
+  static const IID iid = {
+      0x958db99a, 0xbe2a, 0x4f09, {0xaf, 0x7d, 0x65, 0x18, 0x98, 0x03, 0xd1, 0xd3}};
+  if (fonts.memory) {
+    return 1;
+  }
+  if (!windows_fonts_init() ||
+      (!fonts.files && FAILED(IDWriteFactory2_QueryInterface(fonts.factory, &iid,
+                                                             (void **)&fonts.files))) ||
+      FAILED(
+          IDWriteFactory5_CreateInMemoryFontFileLoader(fonts.files, &fonts.memory))) {
+    return 0;
+  }
+  if (FAILED(IDWriteFactory5_RegisterFontFileLoader(
+          fonts.files, (IDWriteFontFileLoader *)fonts.memory))) {
+    IDWriteInMemoryFontFileLoader_Release(fonts.memory);
+    fonts.memory = NULL;
+    return 0;
+  }
+  return 1;
+}
+
+/* Copies a font file for DirectWrite, which unpacks WOFF and WOFF2 itself. */
+static IDWriteFontFile *open_file(const unsigned char *bytes, UINT32 length) {
+  DWRITE_CONTAINER_TYPE container =
+      IDWriteFactory5_AnalyzeContainerType(fonts.files, bytes, length);
+  IDWriteFontFileStream *stream = NULL;
+  IDWriteFontFile *file = NULL;
+  const void *data = bytes;
+  void *fragment = NULL;
+  UINT64 size = length;
+  int unpacked = 0;
+  if (container != DWRITE_CONTAINER_TYPE_UNKNOWN) {
+    unpacked = SUCCEEDED(IDWriteFactory5_UnpackFontFile(fonts.files, container, bytes,
+                                                        length, &stream)) &&
+               SUCCEEDED(IDWriteFontFileStream_GetFileSize(stream, &size)) &&
+               size <= UINT32_MAX &&
+               SUCCEEDED(IDWriteFontFileStream_ReadFileFragment(stream, &data, 0, size,
+                                                                &fragment));
+  }
+  if ((container == DWRITE_CONTAINER_TYPE_UNKNOWN || unpacked) &&
+      FAILED(IDWriteInMemoryFontFileLoader_CreateInMemoryFontFileReference(
+          fonts.memory, (IDWriteFactory *)fonts.files, data, (UINT32)size, NULL,
+          &file))) {
+    file = NULL;
+  }
+  if (unpacked) {
+    IDWriteFontFileStream_ReleaseFileFragment(stream, fragment);
+  }
+  if (stream) {
+    IDWriteFontFileStream_Release(stream);
+  }
+  return file;
+}
+
+int windows_fonts_add(const char *family, const unsigned char *bytes, size_t length) {
+  if (!length || length > UINT32_MAX || !files_init()) {
+    return 0;
+  }
+  PageFont *font = fonts.page;
+  while (font && _stricmp(font->family, family)) {
+    font = font->next;
+  }
+  for (size_t i = 0; font && i < font->count; i++) {
+    if (font->bytes[i] == bytes) {
+      return 1; /* the page's styles were read again */
+    }
+  }
+  IDWriteFontSetBuilder1 *files = font ? font->files : NULL;
+  IDWriteFontFile *file = open_file(bytes, (UINT32)length);
+  IDWriteFontSet *set = NULL;
+  IDWriteFontCollection1 *collection = NULL;
+  int ok =
+      file &&
+      (files || SUCCEEDED(IDWriteFactory5_CreateFontSetBuilder(fonts.files, &files))) &&
+      SUCCEEDED(IDWriteFontSetBuilder1_AddFontFile(files, file)) &&
+      SUCCEEDED(IDWriteFontSetBuilder1_CreateFontSet(files, &set)) &&
+      SUCCEEDED(IDWriteFactory5_CreateFontCollectionFromFontSet(fonts.files, set,
+                                                                &collection));
+  if (set) {
+    IDWriteFontSet_Release(set);
+  }
+  if (file) {
+    IDWriteFontFile_Release(file);
+  }
+  if (ok && !font) {
+    font = calloc(1, sizeof *font);
+    if (font) {
+      lstrcpynA(font->family, family, FAMILY_MAX);
+      font->files = files;
+      font->next = fonts.page;
+      fonts.page = font;
+    }
+  }
+  const unsigned char **list =
+      ok && font ? realloc(font->bytes, (font->count + 1) * sizeof *list) : NULL;
+  if (!list) {
+    if (collection) {
+      IDWriteFontCollection1_Release(collection);
+    }
+    if (files && !font) {
+      IDWriteFontSetBuilder1_Release(files);
+    }
+    return 0;
+  }
+  list[font->count++] = bytes;
+  font->bytes = list;
+  if (font->collection) {
+    IDWriteFontCollection1_Release(font->collection);
+  }
+  font->collection = collection;
+  memset(fonts.length, -1, sizeof fonts.length); /* look every font list up again */
+  return 1;
+}
+
+void windows_fonts_remove(void) {
+  for (size_t i = 0; i < fonts.used; i++) {
     windows_font_release(fonts.table + i);
   }
   fonts.used = 0;
+  while (fonts.page) {
+    PageFont *next = fonts.page->next;
+    if (fonts.page->collection) {
+      IDWriteFontCollection1_Release(fonts.page->collection);
+    }
+    IDWriteFontSetBuilder1_Release(fonts.page->files);
+    free(fonts.page->bytes);
+    free(fonts.page);
+    fonts.page = next;
+  }
+  memset(fonts.from, 0, sizeof fonts.from);
+  memset(fonts.length, -1, sizeof fonts.length);
+  if (fonts.memory) {
+    IDWriteFactory5_UnregisterFontFileLoader(fonts.files,
+                                             (IDWriteFontFileLoader *)fonts.memory);
+    IDWriteInMemoryFontFileLoader_Release(fonts.memory);
+    fonts.memory = NULL;
+  }
+  if (fonts.files) {
+    IDWriteFactory5_Release(fonts.files);
+    fonts.files = NULL;
+  }
+}
+
+void windows_fonts_close(void) {
+  windows_fonts_remove();
   fonts.clock = 0;
   if (fonts.collection) {
     fonts.collection->lpVtbl->Release(fonts.collection);

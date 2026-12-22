@@ -148,6 +148,16 @@ static ZxValue prop(ZxRuntime *r, ZxValue props, const char *name) {
   return zx_ui_evaluate(zx_ui_get(props, name));
 }
 
+static void append_text(char **text, const char *more) {
+  size_t used = *text ? strlen(*text) : 0, size = strlen(more) + 1;
+  char *next = realloc(*text, used + size);
+  if (!next) {
+    zx_error("out of memory");
+  }
+  *text = next;
+  memcpy(next + used, more, size);
+}
+
 static void declaration(char **text, const char *name, const char *value) {
   size_t used = *text ? strlen(*text) : 0, a = strlen(name), b = strlen(value);
   char *next = realloc(*text, used + a + b + 3);
@@ -162,12 +172,122 @@ static void declaration(char **text, const char *name, const char *value) {
   next[used + a + b + 2] = 0;
 }
 
+/* Numbers of these properties have no unit, in React too. */
+static int unitless(const char *name) {
+  static const char *const names[] = {"animation-iteration-count",
+                                      "aspect-ratio",
+                                      "border-image-outset",
+                                      "border-image-slice",
+                                      "border-image-width",
+                                      "column-count",
+                                      "columns",
+                                      "fill-opacity",
+                                      "flex",
+                                      "flex-grow",
+                                      "flex-shrink",
+                                      "flood-opacity",
+                                      "font-weight",
+                                      "grid-area",
+                                      "grid-column",
+                                      "grid-column-end",
+                                      "grid-column-start",
+                                      "grid-row",
+                                      "grid-row-end",
+                                      "grid-row-start",
+                                      "line-clamp",
+                                      "-webkit-line-clamp",
+                                      "line-height",
+                                      "opacity",
+                                      "order",
+                                      "orphans",
+                                      "scale",
+                                      "stop-opacity",
+                                      "stroke-dasharray",
+                                      "stroke-dashoffset",
+                                      "stroke-miterlimit",
+                                      "stroke-opacity",
+                                      "stroke-width",
+                                      "tab-size",
+                                      "widows",
+                                      "z-index",
+                                      "zoom"};
+  for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
+    if (!strcmp(name, names[i])) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/* The CSS name of a property that a style object writes in camel case. */
+static const char *property_name(const char *key) {
+  if (!strcmp(key, "cssFloat")) {
+    return "float";
+  }
+  size_t capitals = 0;
+  for (const char *p = key; *p; p++) {
+    capitals += *p >= 'A' && *p <= 'Z';
+  }
+  if (!capitals || (key[0] == '-' && key[1] == '-')) {
+    return key;
+  }
+  char *name = css_storage_allocate(strlen(key) + capitals + 2), *out = name;
+  if (!strncmp(key, "ms", 2) && key[2] >= 'A' && key[2] <= 'Z') {
+    *out++ = '-';
+  }
+  for (const char *p = key; *p; p++) {
+    if (*p >= 'A' && *p <= 'Z') {
+      *out++ = '-';
+      *out++ = (char)(*p - 'A' + 'a');
+    } else {
+      *out++ = *p;
+    }
+  }
+  *out = 0;
+  return name;
+}
+
+/* A style is CSS text or an object as in React: names in camel case, and numbers are
+ * pixels unless the property has no unit. */
+static void append_style(ZxRuntime *r, char **out, ZxValue style) {
+  if (style.type == ZX_ARRAY) {
+    zx_error("style takes CSS text or one object, not a list");
+  }
+  if (style.type != ZX_OBJECT) {
+    if (style.type != ZX_VOID && style.type != ZX_NULL && style.type != ZX_BOOLEAN) {
+      append_text(out, zx_css_text(r, style));
+    }
+    return;
+  }
+  ZxRoots roots = {r->roots, &style, 1};
+  r->roots = &roots;
+  for (size_t i = 0; i < style.heap->length; i++) {
+    ZxValue value = zx_ui_evaluate(style.heap->items[i]);
+    if (value.type == ZX_VOID || value.type == ZX_NULL || value.type == ZX_BOOLEAN) {
+      continue;
+    }
+    const char *name = property_name(zx_css_text(r, style.heap->keys[i]));
+    const char *text = zx_css_text(r, value);
+    if (!*text) {
+      continue;
+    }
+    declaration(out, name, text);
+    if (value.type == ZX_NUMBER && value.number && strncmp(name, "--", 2) &&
+        !unitless(name)) {
+      (*out)[strlen(*out) - 1] = 0;
+      append_text(out, "px;");
+    }
+  }
+  r->roots = roots.parent;
+}
+
 char *zx_css_inline(ZxRuntime *r, ZxValue props) {
   /* HTML attributes are presentational hints below the author cascade.
    * Only JSX treats properties such as width as inline declarations. */
   if (zx_ui_is_site()) {
-    ZxValue style = prop(r, props, "style");
-    return style.type == ZX_VOID ? NULL : zx_to_utf8(r, style);
+    char *style = NULL;
+    append_style(r, &style, prop(r, props, "style"));
+    return style;
   }
   static const ZxUiField fields[] = {{"margin", 0},
                                      {"padding", 0},
@@ -222,17 +342,7 @@ char *zx_css_inline(ZxRuntime *r, ZxValue props) {
   } else if (bg.type != ZX_VOID) {
     declaration(&out, "background", zx_css_text(r, bg));
   }
-  ZxValue value = prop(r, props, "style");
-  if (value.type != ZX_VOID) {
-    const char *text = zx_css_text(r, value);
-    size_t a = out ? strlen(out) : 0, b = strlen(text);
-    char *next = realloc(out, a + b + 1);
-    if (!next) {
-      zx_error("out of memory");
-    }
-    out = next;
-    memcpy(out + a, text, b + 1);
-  }
+  append_style(r, &out, prop(r, props, "style"));
   if (out && !*out) {
     free(out);
     return NULL;

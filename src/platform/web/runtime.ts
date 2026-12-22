@@ -432,15 +432,16 @@ function userdataClass(value: unknown) {
 }
 
 const userdataTypes: [string, Function][] = [
-  "ArrayBuffer",
-  "WeakMap",
-  "WeakSet",
-  "WeakRef",
-  "FinalizationRegistry",
-  "SharedArrayBuffer" // Absent on pages without cross-origin isolation.
-]
-  .filter((name) => typeof Reflect.get(globalThis, name) === "function")
-  .map((name) => [name, Reflect.get(globalThis, name) as Function]);
+  ["ArrayBuffer", ArrayBuffer],
+  ["WeakMap", WeakMap],
+  ["WeakSet", WeakSet],
+  ["WeakRef", WeakRef],
+  ["FinalizationRegistry", FinalizationRegistry]
+];
+// Absent on pages without cross-origin isolation.
+if (typeof SharedArrayBuffer === "function") {
+  userdataTypes.push(["SharedArrayBuffer", SharedArrayBuffer]);
+}
 
 export class Runtime {
   // Raw C memory, created on first use and owned by this runtime.

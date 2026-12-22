@@ -304,4 +304,22 @@ if (changed !== 102.5 || missing !== "TypeError" || Math.floor(2.5) !== 2) {
   failed++;
   print("replaced " + changed + " " + missing);
 }
+// JavaScript reads the method before the arguments: a method replaced while
+// an argument runs is not the one called.
+{
+  const cos = Math.cos;
+  const swap = (): number => {
+    (Math as any).cos = () => "replaced";
+    return 0;
+  };
+  const counted = { n: 0, valueOf(): number { this.n++; (Math as any).sin = () => "late"; return 0; } };
+  const sin = Math.sin;
+  const results = [Math.cos(swap()), Math.sin(counted as any), Math.max(1, (Math as any).cos(0) === "replaced" ? 2 : 3)];
+  (Math as any).cos = cos;
+  (Math as any).sin = sin;
+  if (results[0] !== 1 || results[1] !== 0 || results[2] !== 2 || counted.n !== 1) {
+    failed++;
+    print("argument order " + results.join(" ") + " " + counted.n);
+  }
+}
 print(failed ? "FAILED " + failed : "Math calls: " + count + " results equal PASS");

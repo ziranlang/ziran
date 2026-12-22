@@ -266,16 +266,13 @@ ZX_PACK_INPUTS := tools/runner/sources.py tools/runner/register.c $(foreach modu
 
 ZX_SERVICE_NAMES := clipboard desktop namespace process scroll terminal theme
 ZX_SERVICES := $(addprefix $(BUILD_DIR)/zx-,$(addsuffix .so,$(ZX_SERVICE_NAMES)))
-$(BUILD_DIR)/zx-clipboard.so: SERVICE_PACKAGES = glib-2.0
-$(BUILD_DIR)/zx-desktop.so: SERVICE_PACKAGES = gio-unix-2.0 gtk+-3.0
 $(BUILD_DIR)/zx-clipboard.so $(BUILD_DIR)/zx-desktop.so: modules/namespace/path-codec.h
-$(BUILD_DIR)/zx-http.so: SERVICE_PACKAGES = libcurl
-$(BUILD_DIR)/zx-terminal.so: SERVICE_PACKAGES = pangocairo fontconfig gdk-pixbuf-2.0
 $(BUILD_DIR)/zx-terminal.so: $(wildcard modules/terminal/vendor/libvterm/include/*.h)
-$(BUILD_DIR)/zx-theme.so: SERVICE_PACKAGES = gtk+-3.0
 $(ZX_SERVICES) $(BUILD_DIR)/zx-http.so: $(BUILD_DIR)/zx-%.so: src/zx/provider_abi.c $(ZX_JSON_HOST) modules/%/service.json tools/runner/sources.py $(ZX_RUN_HEADERS) $(ZX_HEADERS) Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(CC) -std=gnu11 -Os -s -fPIC -shared -Isrc -Imodules/host -o $@ src/zx/provider_abi.c $(ZX_JSON_HOST) $$(python3 tools/runner/sources.py native modules/$*/service.json) $(if $(SERVICE_PACKAGES),$(shell pkg-config --cflags --libs $(SERVICE_PACKAGES))) -lm -ldl
+	set -e; packages=$$(python3 tools/runner/sources.py --packages native modules/$*/service.json); \
+	libraries=$$(test -z "$$packages" || pkg-config --cflags --libs $$packages); \
+	$(CC) -std=gnu11 -Os -s -fPIC -shared -Isrc -Imodules/host -o $@ src/zx/provider_abi.c $(ZX_JSON_HOST) $$(python3 tools/runner/sources.py native modules/$*/service.json) $$libraries -lm -ldl
 $(foreach name,$(ZX_SERVICE_NAMES) http,$(eval $(BUILD_DIR)/zx-$(name).so: $(wildcard modules/$(name)/*.c modules/$(name)/*.h)))
 
 $(BUILD_DIR)/zx-modules.so: src/zx/provider_abi.c $(ZX_PACK_INPUTS) Makefile

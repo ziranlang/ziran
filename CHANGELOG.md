@@ -1,10 +1,6 @@
 # Changelog
 
-Short notes only. Older entries are in the git history.
-
 ## [Unreleased]
-
-### Language rules leave the runner
 - C functions called directly, through pointers or by `qsort` run four to five times faster in native code.
 - JavaScript's `Object.prototype`, `Function.prototype`, `Boolean`, `Symbol`, `BigInt`, number and string methods, `Intl`, `Date`, `Temporal`, promises, collections, `Reflect`, `Proxy` and JSON are C modules of `ziran/javascript`, kept only where a program can reach them. Python and Java images carry none of them.
 - Lua and Python dictionaries moved to their own modules; the runner keeps only neutral builtins. Rebuild older images; an image from an older Ziran says so.
@@ -14,21 +10,15 @@ Short notes only. Older entries are in the git history.
 - Most string methods run two to five times faster.
 - Repeated functions interpret faster; `WeakMap`, Python dictionaries, sets and Counter stay fast with many keys; `Date` `toString()` is about 90 times faster.
 - Scalar math gives the same results on every platform. Out-of-memory accesses end with `trap: memory access out of range`.
-
-### TypeScript and JavaScript
 - `const [a, b] = value` takes any iterable; `Array.fromAsync`, `new Set` and others take generators.
 - Map, Set and WeakMap methods work on values of several types; better overloads, generics, regular expressions and class checks.
 - `new Date(2020, 1e100)` gives an invalid date again; `structuredClone` copies dates; `performance.now()` exists everywhere.
-
-### Python, Java, Lua and C
 - Python: `asyncio` (tasks, `gather`, `wait_for`, `TaskGroup`, locks, queues) works with promises of other languages; `except TypeError`/`ValueError`/`Exception` catch errors of modules and the runner.
 - Python has most `str`, `bytes`, `int`, `float`, list, set, Counter and `math` methods, `cmath`, `IntEnum` and full formatting; integer code is several times faster. Python is early: see the [known issues](docs/known-issues.md).
 - Java and Python open windows with `zx_view`.
 - Python raises an error where it calculated by JavaScript's rules; dates, paths and namedtuples work as dictionary keys; floats pass to packages as plain numbers.
 - Every language can use LÖVE and other Lua libraries; Lua compiles to standalone ZX and native programs, runs faster and loads its own files by name.
 - C: `floor`, `ceil`, `trunc` and `sqrt` are single operations; `main`'s return value is the exit status; small `printf` images are much smaller; modules give exact TypeScript types.
-
-### Layout and drawing
 - `style` takes an object in every window; text elements can stand directly in a `<window>`; `<b>` and `<strong>` are bold.
 - Grid lines can count back from the end, as in `grid-column: 1 / -1`.
 - Long words stay whole and flex rows and grids make room, as in browsers; `overflow-wrap` and `word-break` split them.
@@ -46,8 +36,6 @@ Short notes only. Older entries are in the git history.
 - A box next to a changing part of the window no longer loses a row of pixels.
 - Lists of any practical length, faster typing and cursor-stable corrections in long texts, the style cache kept with `:has()`, and focus rings only where focus had one.
 - Pointer events tell the position inside the pressed element; buttons and screen readers follow updates that waited for the network.
-
-### Platforms
 - Windows: `zx2exe` builds an app with its DLLs, an icon, version and publisher; text uses the page's fonts and ClearType at every scale.
 - Android: faster pages with large pictures and carousels, earlier first picture, sub-pixel scrolling, autofill, keyboard resizing on Android 15, and every sound on Android 9.
 - Web: Lua runs again with coroutines; pages pick the right engine; JSON is much faster; React DOM, `Promise` and `await` keep their document; programs that read a line ask in a dialog.
@@ -57,20 +45,15 @@ Short notes only. Older entries are in the git history.
 - Android checks a function before its first call, paints each button once, draws round clocks on the GPU, and names a missing resource; a linked package's Android service is found through links.
 - Linux: a program that exits while its window opens no longer crashes.
 - Terminal and other programs that draw in a C component start again; windowless React Native programs link again.
-
-### Tools and packages
 - A program links one copy of each shared package file; published packages build in parallel.
 - Builds keep all workers; Android builds every ABI at once and reuses unchanged native code.
 - `ziran-run --call` and stored data write `42`, not `4.2e1`.
 - Public types are part of the image (`zxv_types` is gone); a type table from a newer version is refused; packages share one identity and state per file.
 - `npm run bindings` stops when a declaration loses a name or precision.
 - React DOM and React Native entries, animations, gestures and timers match their references more closely; the accessibility example's ARIA states follow its state.
-- Fixed rare crashes during `finally`, scroll handlers, HTML streams, fullscreen and window exit.
+- Fixed rare crashes during `finally`, scroll handlers, HTML streams, disabled fieldset construction, fullscreen and window exit.
 
 ## [0.11.0] - 2026-12-13
-
-- Compile an experimental subset of Java directly to ZX. Try [Petal Catch](https://ziran-lang.org/docs/libgdx) with the shared math and libGDX bindings. Running the game requires no JVM.
-- Use Java array initializers, enhanced loops, switch expressions, numeric casts, text blocks and simple generic classes. The [Java guide](https://ziran-lang.org/docs/java) explains the supported forms of overloading, boxing, lambdas and class checks.
-- Translate a saved ZX image into C with the standalone `zx2c` tool. Java, TypeScript, JavaScript, Lua and C programs share the ZX execution model.
+- Compile an experimental subset of Java directly to ZX. Try [Petal Catch](https://ziran-lang.org/docs/libgdx) with the shared math and libGDX bindings. Running the game requires no JVM. Use Java array initializers, enhanced loops, switch expressions, numeric casts, text blocks and simple generic classes. The [Java guide](https://ziran-lang.org/docs/java) explains the supported forms of overloading, boxing, lambdas and class checks. Translate a saved ZX image into C with the standalone `zx2c` tool. Java, TypeScript, JavaScript, Lua and C programs share the ZX execution model.
 - Explore separate [Java](https://ziran-lang.org/coverage/java) and [libGDX](https://ziran-lang.org/coverage/libgdx) reports. The [coverage page](https://ziran-lang.org/coverage) links to individual failures, identifies overlapping TypeScript checks and shows SDK and platform results.
 - See multiple TypeScript errors in one run, including uninitialized fields, implicit parameter types and reads before assignment. Material controls expose consistent accessible names, and CSS scale factors accept percentages and reject lengths.

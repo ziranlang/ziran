@@ -211,7 +211,7 @@ def continuation_helper(lang):
         assert value == expected, "Promise result"
         print(label)
         return value
-    promise.then(completed)
+    m._subscribe(promise, completed)
 
 ''',
         'lua': '''local subscribe = require("../../async-values.c").subscribe
@@ -233,7 +233,7 @@ end
 }
 static void then_equal(Value promise, Value expected, Value label) {
   Value context = zx_props("expected", expected, "label", label);
-  zx_method(promise, "then", zxv_bind(completed, context));
+  zx_call(zx_import("../../async-values.c", "subscribe"), promise, zxv_bind(completed, context));
 }
 ''',
         'java': '''static void then_equal(Object promise, Object expected, String label) {

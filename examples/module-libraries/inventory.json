@@ -1887,7 +1887,7 @@
   },
   {
     "module": "wasm4/index",
-    "source": "wasm4/index.ts",
+    "source": "wasm4/index.c",
     "package": "ziran/wasm4",
     "entry": "index",
     "example": true

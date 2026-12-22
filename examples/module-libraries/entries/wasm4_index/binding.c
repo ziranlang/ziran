@@ -14,6 +14,8 @@ static void zx_module_init(void) {
       zx_import("../../runtime-cart.c", "cartridge");
   zx_set(api, "_fixture_runtime_cart_c_cartridge", _fixture_runtime_cart_c_cartridge);
   zxv_export("_fixture_runtime_cart_c_cartridge", _fixture_runtime_cart_c_cartridge);
+  zx_set(api, "_subscribe", zx_import("../../async-values.c", "subscribe"));
+  zxv_export("_subscribe", zx_get(api, "_subscribe"));
   Value v_play = zx_import("ziran/wasm4/index", "play");
   zx_set(api, "play", v_play);
   zxv_export("play", v_play);

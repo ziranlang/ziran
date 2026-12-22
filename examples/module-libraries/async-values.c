@@ -1,8 +1,18 @@
-// Generic receiver-preserving Promise invocation for Lua callbacks.
 #include <zx.h>
 
-static Value subscribe(Value promise, Value completed) {
-  return zx_method(promise, "then", completed);
+static Value deliver(Value completed, Value value) {
+  return zxv_call1(completed, value);
+}
+
+static Value rejected(Value completed, Value error) {
+  (void)completed;
+  zxv_throw(error);
+  return zxv_undefined();
+}
+
+static void subscribe(Value promise, Value completed) {
+  zxv_awaitable_react(promise, zxv_callback(deliver), zxv_callback(rejected),
+                      completed);
 }
 
 static void zx_module_init(void) {

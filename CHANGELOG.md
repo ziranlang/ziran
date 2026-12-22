@@ -4,10 +4,11 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
-- Show lists and texts of any practical length; more than 512 children or buttons no longer ends the app.
-- Draw only the visible part of tall borders, so typing in a long text takes a third of the time.
+- Android apps start their program while the window is prepared, and show the first picture sooner.
 - Android paints each button once, which speeds up every page and fixes half-transparent buttons.
 - Android draws round breathing clocks on the graphics chip and answers touches without waiting for autofill.
+- Show lists and texts of any practical length; more than 512 children or buttons no longer ends the app.
+- Draw only the visible part of tall borders, so typing in a long text takes a third of the time.
 - Keep the style cache when a stylesheet uses :has(), so pages with it are restyled much less.
 - Smooth GPU-drawn rounded edges over one pixel.
 - Draw flat gauges and evenly rounded boxes on the GPU instead of making a bitmap for each size.

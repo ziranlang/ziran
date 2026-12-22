@@ -33,6 +33,11 @@ CASES = {
     "zero-loop": ("local s=5; for i=2,1 do s=s+i end; return s", "", False, False),
     "assigned-loop": ("local s=0; for i=1,3 do i=2;s=s+i end; return s", "", False, False),
     "loop-string": ('local s=0; for i=1,2 do s="x" end; return s', "", False, False),
+    "scalar-branch": ('local s=3; if s>2 then s="large" else s="small" end; return s', "", False, False),
+    "scalar-while": ('local i=0; local s="x"; while i<2 do i=i+1;s="done" end; return s', "", False, False),
+    "scalar-repeat": ('local s="start"; repeat s="done" until true; return s', "", False, False),
+    "scalar-do": ('local s="before"; do s="after" end; return s', "", False, False),
+    "loop-table": ('local s=0; for i=1,2 do s={score=i} end; return s', "", False, False),
     "table-string": ('local t={name="native", 6, 7}; return t.name .. t[1]*t[2]', "", False, False),
     "method": ('print(("native"):upper(), ("abc"):sub(2))', "NATIVE\tbc\n", True, False),
     "closure": ('local n=40; local function f(x) n=n+x; return n end; print(f(2),f(3))', "42\t45\n", True, False),
@@ -90,6 +95,10 @@ def check(name, source, expected, base=None, math=None):
     if name in ("loop", "nested-loop", "reverse-loop", "zero-loop", "assigned-loop"):
         assert not any(module['identity'].startswith('package://ziran/lua/')
                        for module in graph['modules']), (name, names)
+    if name in ("loop-string", "scalar-branch", "scalar-while", "scalar-repeat", "scalar-do"):
+        assert "foreign_table" not in names, (name, names)
+    if name == "loop-table":
+        assert {"foreign_table", "foreign_get"} <= names, names
     if name == "c-module":
         assert "unused_bound" not in names and {"answer", "factory", "unused"} <= names, names
     if base is not None:
@@ -103,6 +112,9 @@ def check(name, source, expected, base=None, math=None):
                 "nested-loop": ("number", "18"), "reverse-loop": ("number", "6"),
                 "zero-loop": ("number", "5"), "assigned-loop": ("number", "6"),
                 "loop-string": ("string", "x"),
+                "scalar-branch": ("string", "large"), "scalar-while": ("string", "done"),
+                "scalar-repeat": ("string", "done"), "scalar-do": ("string", "after"),
+                "loop-table": ("table-score", "2"),
                 "table-string": ("string", "native42")}
     if name in returned:
         run(ROOT / "build/lua-reachability-values", image, *returned[name])

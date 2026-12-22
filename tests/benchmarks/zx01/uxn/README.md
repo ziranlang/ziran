@@ -26,8 +26,9 @@ The harness pins these commits and both complete source-archive SHA-256
 digests in `DEPENDENCIES`. It compiles the unmodified source files with
 `cc -std=c99 -D_POSIX_C_SOURCE=200809L -DNDEBUG -Os -g0 -s`. Source archives
 are read in memory; extracted C files exist only in temporary storage and
-are removed after compilation. Binaries, the MIT license notices and a
-provenance manifest remain in the canonical SDK `build/` directory.
+are removed after compilation. The tools are installed for the current account
+as `~/bin/uxnasm` and `~/bin/uxncli`; the MIT license notices and provenance
+manifest are in `~/.local/share/doc/uxn/`. ROMs and reports stay in `build/`.
 The [author's opcode reference](https://wiki.xxiivv.com/site/uxntal_reference.html)
 defines short arithmetic and shift behavior.
 

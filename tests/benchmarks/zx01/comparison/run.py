@@ -462,11 +462,11 @@ def main():
         report['versions']['luajit-pkg-config'] = run(
             ['pkg-config', '--modversion', 'luajit']).decode().strip()
 
-    uxn = None
-    if enabled and (BUILD / 'zx01-uxn-tools.json').exists():
-        spec = importlib.util.spec_from_file_location('official_uxn', HERE.parent / 'uxn/run.py')
-        uxn = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(uxn)
+    spec = importlib.util.spec_from_file_location('official_uxn', HERE.parent / 'uxn/run.py')
+    official = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(official)
+    uxn = official if enabled and official.MANIFEST.exists() else None
+    if uxn:
         report['uxn_provenance'] = uxn.tools(False)
     if args.pairs:
         build([tools['cc'], '-std=c99', '-O2', HERE.parent / 'uxn/resource.c',
@@ -495,7 +495,7 @@ def main():
             executable = {'c': tools['cc'], 'zx01': str(BUILD / 'zx-core'),
                           'wasm-node': tools['node'], 'lua': tools['lua'],
                           'luajit': tools['luajit'], 'jvm': tools['java'],
-                          'uxn': str(BUILD / 'zx01-uxncli')}[runtime]
+                          'uxn': str(official.HOST)}[runtime]
             if not executable:
                 cell.update(status='unavailable', reason='Named runtime absent from PATH; no substitute selected')
                 continue
@@ -539,7 +539,7 @@ def main():
                         artifact = stem.with_suffix('.rom')
                         source = stem.with_suffix('.tal')
                         source.write_text(uxn_source(case, n))
-                        build([BUILD / 'zx01-uxnasm', source, artifact], cwd=HERE)
+                        build([uxn.ASSEMBLER, source, artifact], cwd=HERE)
                         command = [executable, artifact]
                     elif runtime == 'jvm':
                         classname = 'Zx01Comparison' + case.title() + variant.title()
@@ -600,8 +600,8 @@ def main():
                 else:
                     artifact = stem.with_suffix('.rom')
                     tal = HERE.parent / 'uxn' / ('startup.tal' if variant == 'startup' else 'workload.tal')
-                    build([BUILD / 'zx01-uxnasm', tal, artifact], cwd=tal.parent)
-                    command = [BUILD / 'zx01-uxncli', artifact]
+                    build([uxn.ASSEMBLER, tal, artifact], cwd=tal.parent)
+                    command = [uxn.HOST, artifact]
                 expected = uxn.reference(rounds)
                 try:
                     if run(command) != expected:

@@ -118,7 +118,7 @@
     "src/zx/typed_array.h": "2f840d2eac4974ad3939365cdf60696e1a9cee8a0c1bd76a557233a0100e24a2",
     "src/zx/typed_encoding.h": "5894c94ec7961aac6bae0fb7596e58ea48b152de5b4fe9e24b534bc5ba4bc302",
     "src/zx/uri.h": "fdb34b32e2391960cc957cd0c4c874b0a6278846f74b924c853001544b89c4e5",
-    "src/zx/value.c": "83aab8e8534778cd0a856f01b43911263fc10cec5e92e06960856dda118f3cc0",
+    "src/zx/value.c": "8b6b25dd759bfbd2d3579f3a480c5b5d4a768d905de0005140181b3fc1fc6055",
     "src/zx/wire.h": "0e9aafe7b9556e9578b0219cc9493bb9e2a9cdd84d8f0de29c4750fd86df4ae2",
     "src/zx/zone_name.h": "9157f0a691ab3f00b812c40466255ad88bc85d986bc22b9001104969ca1a09a2",
     "tools/web/reader.c": "e27568477fbcb8a46b5afa38a1716055b58d67183b39a72d624c57ae14852bba",

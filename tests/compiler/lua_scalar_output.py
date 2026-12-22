@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Private scalar chunks omit globals only when no Lua behavior can observe them."""
+import argparse
 import json
 import os
 from pathlib import Path
@@ -13,6 +14,13 @@ CASES = {
     "assign": ('local a=2;local b=3;a=a+b;print("sum: "..a);print("done")', b"sum: 5\ndone\n", True),
     "types": ('local a=2;a="text";print(a);a=3;print(a)', b"text\n3\n", True),
     "shadow-local": ('local a=2;local a=a+3;print(a)', b"5\n", True),
+    "reassign-values": ('local a=2;local b=a;print(a);a=7;print(b);print(a)', b"2\n2\n7\n", True),
+    "negative-zero": ('local a=-0;print(a);print(0+a)', b"-0\n0\n", True),
+    "integer-boundary": ('print(99999999999999);print(-99999999999999)',
+                         b"99999999999999\n-99999999999999\n", True),
+    "scientific-boundary": ('print(100000000000000);print(-100000000000000)',
+                            b"1e+14\n-1e+14\n", True),
+    "division-zero": ('print(1/0);print(-1/0)', b"inf\n-inf\n", True),
     "long-text": ('local s="' + 'x' * 96 + '";print(s.."%j")', b"x" * 96 + b"%j\n", True),
     "replace": ('print=function(x) return x end;print(42)', b"", False),
     "tostring": ('tostring=function(x) return "changed" end;print(42)', b"changed\n", False),
@@ -28,6 +36,10 @@ CASES = {
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--case', action='append')
+    parser.add_argument('--native', action='store_true')
+    args = parser.parse_args()
     env = dict(os.environ, ZIRAN_ROOT=str(ROOT), ZIRAN_BUILD_JOBS="1")
 
     def run(*args):
@@ -36,6 +48,8 @@ def main():
     with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as directory:
         source = Path(directory) / "main.lua"
         for name, (text, expected, scalar) in CASES.items():
+            if args.case and name not in args.case:
+                continue
             conf = source.with_name("conf.lua")
             conf.unlink(missing_ok=True)
             if name == "startup":
@@ -54,6 +68,17 @@ def main():
             if scalar:
                 assert not any(module["identity"].endswith("/lua/lua.c")
                                for module in graph["modules"]), name
+            if name in ('number', 'assign', 'types', 'shadow-local', 'reassign-values',
+                        'negative-zero', 'integer-boundary'):
+                assert not any(module['identity'].endswith('/lua/number_format.c')
+                               for module in graph['modules']), name
+            if name in ('fraction', 'scientific-boundary', 'division-zero'):
+                assert any(module['identity'].endswith('/lua/number_format.c')
+                           for module in graph['modules']), name
+            if args.native:
+                native = image.with_suffix('.native')
+                run(ROOT / 'build/ziran-compile', 'build', image, '--target', 'native', '-o', native)
+                assert run(native) == expected, (name, 'native')
             print(f"PASS {name}: {image.stat().st_size} bytes", flush=True)
 
 

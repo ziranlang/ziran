@@ -160,6 +160,11 @@ def check(seen, output):
                if line.startswith('stopped ')]
     assert len(stopped) == 1 and abs(seen[-1][1]['stopped'] - stopped[0]) < 0.6, stopped
     assert output.count('pressed') == 1, 'the press missed the moving box'
+    for name in ('touched', 'pressed'):
+        at = [line.split()[1:] for line in output.splitlines() if line.startswith(name)]
+        assert len(at) == 1 and float(at[0][1]) == 10, (name, at)
+        # The box moves on under the finger that is lifted.
+        assert name == 'pressed' or 0 <= float(at[0][0]) < 20, (name, at)
     assert abs(seen[-1][1]['linear'] - 300) < 0.1 and seen[-1][1]['fade'] == 0
     print('native driver: animations kept moving, stopped in place and took a press')
 

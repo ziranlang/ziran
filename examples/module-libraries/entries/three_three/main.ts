@@ -5,14 +5,14 @@ import * as m from "../../../../modules/three/three.ts";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
-  const vector: any = m.Vector3(3, 4, 0);
+  const vector: any = new m.Vector3(3, 4, 0);
   if (!((vector as any).length() == 5)) {
     throw new Error("vector.length()");
   }
   if (!((vector as any).lengthSq() == 25)) {
     throw new Error("vector.lengthSq()");
   }
-  const other: any = m.Vector3(1, 2, 3);
+  const other: any = new m.Vector3(1, 2, 3);
   if (!((vector as any).dot(other) == 11)) {
     throw new Error("vector.dot(other)");
   }
@@ -34,8 +34,8 @@ export function main() {
   if (!((vector as any).x == 4)) {
     throw new Error("vector.x");
   }
-  const axis: any = m.Vector3(1, 0, 0);
-  (axis as any).cross(m.Vector3(0, 1, 0));
+  const axis: any = new m.Vector3(1, 0, 0);
+  (axis as any).cross(new m.Vector3(0, 1, 0));
   if (!((axis as any).x == 0)) {
     throw new Error("axis.x");
   }

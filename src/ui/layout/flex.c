@@ -87,13 +87,41 @@ int layout_fitted_width(Bundle *b, int idx, int available, int size, int font,
   return minimum > available ? (minimum < width ? minimum : width) : available;
 }
 
+/* Whether the direct text of a flex or grid box stands beside elements. Each piece of
+ * it is an item then. */
+int layout_text_parted(const Node *n, const Style *st) {
+  return n->nkids && n->text && (st->flags & STYLE_DISPLAY) &&
+         (st->display == STYLE_DISPLAY_FLEX || st->display == STYLE_DISPLAY_GRID) &&
+         n->text[strspn(n->text, " \t\n\r\f")];
+}
+
+/* A copy of the direct text of N from START up to CHILD, or to its end for -1. Moves
+ * START there. Returns NULL for white space, which is not drawn. */
+char *layout_text_piece(const Bundle *b, const Node *n, int child, size_t *start) {
+  size_t from = *start;
+  size_t end = child < 0 ? n->text_length : b->node[child].parent_text_offset;
+  if (end < from || end > n->text_length) {
+    bundle_fatal("invalid child text range");
+  }
+  *start = end;
+  if (strspn(n->text + from, " \t\r\n\f") >= end - from) {
+    return NULL;
+  }
+  char *text = strndup(n->text + from, end - from);
+  if (!text) {
+    bundle_fatal("cannot allocate the text of an item");
+  }
+  return text;
+}
+
 int layout_content_width(Bundle *b, const Node *n, int available, int size, int font,
                          int weight, int italic, int sizing) {
   const Style *st = &b->style[n->style_id];
-  const char *text = n->text ? n->text : "";
   const TextFont face = {font, size, weight, italic, st->letter_spacing};
-  int width = sizing & SIZE_MINIMUM ? layout_text_minimum(n, st, face)
-                                    : layout_text_width(n, st, face);
+  int (*measure)(const Node *, const Style *, TextFont) =
+      sizing & SIZE_MINIMUM ? layout_text_minimum : layout_text_width;
+  const int parted = layout_text_parted(n, st);
+  int width = parted ? 0 : measure(n, st, face);
   if (n->select_label_length) {
     width += 2 * LIST_LABEL_INSET;
   }
@@ -101,12 +129,19 @@ int layout_content_width(Bundle *b, const Node *n, int available, int size, int 
             st->direction != FLEX_COLUMN && st->direction != FLEX_COLUMN_REVERSE &&
             !((sizing & SIZE_MINIMUM) && st->wrap);
   int children = 0, count = 0;
-  if (row && st->html && text[strspn(text, " \t\n\r\f")]) {
-    children = width;
-    count++;
-  }
-  for (int i = 0; i < n->nkids; i++) {
-    int child = n->kids[i];
+  size_t start = 0;
+  for (int i = 0; i <= n->nkids; i++) {
+    int child = i < n->nkids ? n->kids[i] : -1;
+    char *text = parted ? layout_text_piece(b, n, child, &start) : NULL;
+    if (text) {
+      int w = measure(&(Node){.text = text, .text_length = strlen(text)}, st, face);
+      children = row ? children + w : w > children ? w : children;
+      count++;
+      free(text);
+    }
+    if (child < 0) {
+      break;
+    }
     if (!layout_node_visible(b, child) ||
         layout_out_of_flow(&b->style[b->node[child].style_id]) ||
         layout_node_kind(b, &b->node[child]) == ELEM_INLINE) {

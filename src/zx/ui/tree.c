@@ -992,6 +992,10 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     zx_error("UI tree too deep");
   }
   value = zx_ui_evaluate(value);
+  if (value.type == ZX_FUNCTION) {
+    /* {() => text} is a binding that returns the function of the page. */
+    value = zx_ui_evaluate(value);
+  }
   *root = value;
   if (value.type == ZX_VOID || value.type == ZX_NULL || value.type == ZX_BOOLEAN) {
     return;

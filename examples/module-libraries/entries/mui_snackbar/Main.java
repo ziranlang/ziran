@@ -13,7 +13,7 @@ public class Main {
         if (!(Values.equal(notice.props.id, "saved"))) {
             throw new RuntimeException("notice.props.id");
         };
-        if (!(Values.equal(Values.get(Values.get(notice.children, 0), 0).tag, "p"))) {
+        if (!(Values.equal(Values.get(Values.get(notice.children, 0), 0).tag, "div"))) {
             throw new RuntimeException("notice.children[0][0].tag");
         };
         notice.props.onDismiss();

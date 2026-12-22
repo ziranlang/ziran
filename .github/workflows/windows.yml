@@ -65,8 +65,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Load the shared headers
         run: git submodule update --init -- spec/zx-spec zx-runtime
+      - name: Fetch the GCC of the guide, whose shell has unzip
+        run: |
+          python tests/windows/toolchain.py "$env:RUNNER_TEMP/tools"
+          "$env:RUNNER_TEMP\tools\w64devkit\bin" >> $env:GITHUB_PATH
       - name: Install the pinned graphics library
-        shell: bash
+        shell: cmd
         run: sh tools/windows/libraries.sh build dlltool
       - name: Draw text with ClearType, gray and hard edges
         run: python tests/windows/text.py --cc gcc --every-setting --pictures text-pictures

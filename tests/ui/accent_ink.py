@@ -58,7 +58,10 @@ def check(image, display, theme, dark, shots):
             for name, (x, y, width, height) in list(window.state().items())[1:]:
                 # Stay inside the frame, where only the background and the text are drawn.
                 pad = 0 if name in ('link', 'on-surface', 'step') else 6
-                ratio = drawn(window, x + pad, y + pad, width - 2 * pad, height - 2 * pad)
+                area = x + pad, y + pad, width - 2 * pad, height - 2 * pad
+                # Layout is ready before the first picture: wait until any text is drawn.
+                window.until(lambda: drawn(window, *area) > 1.2)
+                ratio = drawn(window, *area)
                 ratios[name] = round(ratio, 2)
                 # GTK picks both colors of a selected row itself.
                 assert ratio >= (3 if name == 'selected' else 4.5), (theme, name, ratio)

@@ -73,7 +73,7 @@ def cached_image(path):
         offset += 1
     image = payload[offset:]
     magic, revision, size, flags = struct.unpack('<4sIII', image[:16])
-    if magic != b'ZX01' or revision not in (1, 2) or size != len(image) or flags != 0:
+    if magic != b'ZX01' or revision not in (1, 2) or size != len(image) or flags != 7:
         raise RuntimeError('Invalid cached ZX01 header')
     return image
 

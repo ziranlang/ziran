@@ -110,17 +110,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 558b07924</p>
+          <p class="eyebrow">C99 module · 919cc6689</p>
           <a
-            href="https://git.waozi.xyz/ziran/http/src/commit/558b079242f17d2015f119459605b9c690899a90/validation.h"
+            href="https://git.waozi.xyz/ziran/http/src/commit/919cc668904761361375413bd1c9bcecbe884676/validation.h"
             >validation.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/http/src/commit/558b079242f17d2015f119459605b9c690899a90/zx-package.json"
+            href="https://git.waozi.xyz/ziran/http/src/commit/919cc668904761361375413bd1c9bcecbe884676/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/http/commit/558b079242f17d2015f119459605b9c690899a90"
+            href="https://git.waozi.xyz/ziran/http/commit/919cc668904761361375413bd1c9bcecbe884676"
             >Pinned commit ↗</a
           >
         </div>
@@ -500,12 +500,14 @@ export interface BinaryRequest {
   headers: Header[];
   timeout: number;
   maxBytes: number;
+  localOnly?: boolean;
 }
 export interface Request {
   url: string;
   headers: Header[];
   timeout: number;
   maxBytes: number;
+  localOnly?: boolean;
   method: &quot;GET&quot; | &quot;POST&quot; | &quot;PUT&quot; | &quot;PATCH&quot; | &quot;DELETE&quot; | &quot;HEAD&quot; | &quot;OPTIONS&quot;;
   body: string;
 }
@@ -514,6 +516,7 @@ export interface ExecuteBinaryRequest {
   headers: Header[];
   timeout: number;
   maxBytes: number;
+  localOnly?: boolean;
   method: &quot;GET&quot; | &quot;POST&quot; | &quot;PUT&quot; | &quot;PATCH&quot; | &quot;DELETE&quot; | &quot;HEAD&quot; | &quot;OPTIONS&quot;;
   body: number[];
 }
@@ -564,7 +567,7 @@ export type BinaryExecuteResult =
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/558b079242f17d2015f119459605b9c690899a90/text.c"
+                href="https://git.waozi.xyz/ziran/http/src/commit/919cc668904761361375413bd1c9bcecbe884676/text.c"
                 >Source · text.c ↗</a
               >
               <div class="tags">
@@ -629,7 +632,7 @@ export type BinaryExecuteResult =
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/558b079242f17d2015f119459605b9c690899a90/mime.c"
+                href="https://git.waozi.xyz/ziran/http/src/commit/919cc668904761361375413bd1c9bcecbe884676/mime.c"
                 >Source · mime.c ↗</a
               >
               <div class="tags">
@@ -674,7 +677,7 @@ export type BinaryExecuteResult =
         <details class="entry header-entry" id="header-protocol-h">
           <summary>
             <div class="entry-title">
-              <code>protocol.h</code><span class="entry-count">12 fns · 2 types</span>
+              <code>protocol.h</code><span class="entry-count">13 fns · 2 types</span>
             </div>
             <span class="entry-symbols">#include &quot;protocol.h&quot;</span>
           </summary>
@@ -693,7 +696,7 @@ export type BinaryExecuteResult =
   HTTP_BYTES_RESERVED = 2 * HTTP_BYTES_LIMIT
 };
 typedef struct {
-  int op, id;
+  int op, id, local_only;
   char *url, *method, *body;
   size_t body_length, max_bytes;
   long timeout;
@@ -705,6 +708,7 @@ typedef struct {
 int zx_http_request_with_url(ZxRuntime *, ZxValue, ZxHttpRequest *, int (*browser_url)(const char *));
 void zx_http_request_free(ZxHttpRequest *);
 ZxValue zx_http_error(ZxRuntime *, const char *);
+ZxValue zx_http_wire(ZxRuntime *, ZxValue);
 ZxValue zx_http_text_result(ZxRuntime *, long, const char *, size_t, ZxValue headers);
 ZxValue zx_http_bytes_ready(ZxRuntime *, long, size_t);
 ZxValue zx_http_bytes_part(ZxRuntime *, const char *, size_t, int);
@@ -716,7 +720,7 @@ int zx_http_utf8(const unsigned char *, size_t);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/558b079242f17d2015f119459605b9c690899a90/protocol.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/919cc668904761361375413bd1c9bcecbe884676/protocol.h"
                 >Header · protocol.h ↗</a
               >
             </div>
@@ -747,7 +751,7 @@ static inline void zx_multipart_end(ZxMultipart *out, const char *boundary);</co
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/558b079242f17d2015f119459605b9c690899a90/multipart.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/919cc668904761361375413bd1c9bcecbe884676/multipart.h"
                 >Header · multipart.h ↗</a
               >
             </div>
@@ -771,7 +775,7 @@ static inline int http_start_fields_with_url(ZxRuntime *r, ZxValue v, ZxHttpRequ
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/558b079242f17d2015f119459605b9c690899a90/request.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/919cc668904761361375413bd1c9bcecbe884676/request.h"
                 >Header · request.h ↗</a
               >
             </div>
@@ -780,7 +784,7 @@ static inline int http_start_fields_with_url(ZxRuntime *r, ZxValue v, ZxHttpRequ
         <details class="entry header-entry" id="header-validation-h">
           <summary>
             <div class="entry-title">
-              <code>validation.h</code><span class="entry-count">3 fns · 1 type</span>
+              <code>validation.h</code><span class="entry-count">5 fns · 1 type</span>
             </div>
             <span class="entry-symbols">#include &quot;validation.h&quot;</span>
           </summary>
@@ -798,17 +802,19 @@ static inline int http_start_fields_with_url(ZxRuntime *r, ZxValue v, ZxHttpRequ
   HTTP_TEXT_LIMIT = 5242880,
   HTTP_BYTES_LIMIT = 33554448,
   HTTP_BYTES_PART = 32768,
-  
-  HTTP_EXECUTE_BODY_LIMIT = 3670016
+  HTTP_EXECUTE_BODY_LIMIT = HTTP_BYTES_LIMIT,
+  HTTP_WIRE_LIMIT = 2 * HTTP_EXECUTE_BODY_LIMIT + 1048576
 };</code></pre>
             <h4>C functions</h4>
             <pre><code class="language-c">static inline int http_valid_url(const char *url, int browser);
+static inline int http_loopback_url(const char *url);
 static inline int http_valid_method(const char *method, int binary, size_t body_length);
+static inline int http_valid_execute_method(const char *method, size_t length);
 static inline int http_valid_header(const char *name, const char *value);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/558b079242f17d2015f119459605b9c690899a90/validation.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/919cc668904761361375413bd1c9bcecbe884676/validation.h"
                 >Header · validation.h ↗</a
               >
             </div>
@@ -852,7 +858,7 @@ static inline zx_value http_mime_extensions(zx_value inverse, zx_value key);</co
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/558b079242f17d2015f119459605b9c690899a90/mime.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/919cc668904761361375413bd1c9bcecbe884676/mime.h"
                 >Header · mime.h ↗</a
               >
             </div>
@@ -873,6 +879,8 @@ static inline zx_value http_mime_extensions(zx_value inverse, zx_value key);</co
           <div class="tags">
             <a href="/core/bytes">bytes</a>
             <a href="https://git.waozi.xyz/ziran/host">host</a>
+            <a href="/core/json">json</a>
+            <a href="https://git.waozi.xyz/ziran/process">process</a>
             <a href="/core/text">text</a>
           </div>
         </div>

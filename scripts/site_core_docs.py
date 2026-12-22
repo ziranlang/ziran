@@ -33,7 +33,6 @@ EXAMPLES = {
 
 # One note per manifest entry. The generator reads value signatures and types from the SDK.
 NOTES = {
-    'argon2id/password': 'Hash byte passwords to an Argon2id v19 PHC string with explicit costs and a fresh salt, or verify an existing bounded PHC string asynchronously. A mismatch resolves false; malformed input, unsupported costs, provider failure or busy state rejects. Passwords are limited to 1024 bytes. This entry reuses the existing OpenSSL-backed job provider.',
     'ocr/ocr': 'Recognize a live grayscale image with a real host engine, poll word bounds, then extract ISO dated blocks and original bounded M/L geometry. Rotation is shared between recognition and tracing. No inferred dates, image-embedded paths or replacement handwriting fonts. Arbitrary printed task text remains without original template metadata.',
     'app/installed': 'Discover verified app identities by exact contract and invoke or poll their current installation. Providers enforce data scope. Missing installations return unavailable.',
     'app/protocol': 'Dispatch lifecycle identification, frame, command, save and back requests. Identification does not open the app or prepare rendering.',
@@ -133,6 +132,7 @@ NOTES = {
     'time/month': 'Offset a month across year boundaries and build a calendar grid with a chosen first weekday.',
     'time/picker': 'Clamp, select and step through time-picker values. A value of −1 means no time has been chosen.',
     'time/rfc3339': 'Parse a timestamp with its UTC offset and fractional seconds into Unix milliseconds.',
+    'time/sky': 'Estimate the geocentric longitude of the Sun and Moon in degrees and the lunar phase in turns for a Gregorian YYYYMMDD date and UTC hour. These are calendar estimates only.',
     'time/time': 'Convert between local dates, seconds and clock minutes. Persisted minutes range from 1 to 1440. Zero represents unknown time.',
     'time/utc': 'Convert between UTC strings and Unix milliseconds. Formatted output includes milliseconds when they are nonzero.',
     'ui/animation': 'Feed frame timestamps to the animation clock and read elapsed time from the returned object.',

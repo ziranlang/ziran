@@ -112,17 +112,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 9b8bd23d7</p>
+          <p class="eyebrow">C99 module · 997f9ce73</p>
           <a
-            href="https://git.waozi.xyz/ziran/app/src/commit/9b8bd23d7ee50482695f82dbe6370a552a3065b6/links-core.c"
+            href="https://git.waozi.xyz/ziran/app/src/commit/997f9ce73364fea8cdef71b7503e0f958f7ae2d0/links-core.c"
             >links-core.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/app/src/commit/9b8bd23d7ee50482695f82dbe6370a552a3065b6/zx-package.json"
+            href="https://git.waozi.xyz/ziran/app/src/commit/997f9ce73364fea8cdef71b7503e0f958f7ae2d0/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/app/commit/9b8bd23d7ee50482695f82dbe6370a552a3065b6"
+            href="https://git.waozi.xyz/ziran/app/commit/997f9ce73364fea8cdef71b7503e0f958f7ae2d0"
             >Pinned commit ↗</a
           >
         </div>
@@ -446,23 +446,9 @@ linkCapability: string</code></pre>
             </div>
             <div class="api-sub">
               <h3>Types</h3>
-              <pre><code class="language-typescript">export interface LinkStore {
-  read?: () =&gt; LinkRead;
-  edit?: (arg0: LinkEdit) =&gt; LinkReceipt;
-  open?: (arg0: LinkOpen) =&gt; Status | LinkOpenOperation;
-}
-export interface LinkRead {
-  status: Status;
-  data?: Links;
-}
-export type Status =
+              <pre><code class="language-typescript">export type Status =
   &quot;failed&quot; | &quot;ok&quot; | &quot;missing&quot; | &quot;unavailable&quot; | &quot;conflict&quot; | &quot;invalid&quot;;
-export interface Links {
-  [field: string]: unknown;
-  revision: string;
-  targets: LinkTarget[];
-  days: LinkDay[];
-}
+export type LinkView = &quot;open&quot; | &quot;rounds&quot; | &quot;duration&quot; | &quot;repetitions&quot;;
 export interface LinkTarget {
   [field: string]: unknown;
   source: number;
@@ -478,7 +464,17 @@ export interface LinkTarget {
   editable?: boolean;
   openable?: boolean;
 }
-export type LinkView = &quot;open&quot; | &quot;rounds&quot; | &quot;duration&quot; | &quot;repetitions&quot;;
+export interface LinkDetails {
+  [field: string]: unknown;
+  version: number;
+  duration_seconds: number;
+  repetitions: number;
+  start_seconds: number;
+  end_seconds: number;
+  cycles: number;
+  item: string;
+  title: string;
+}
 export interface LinkDay {
   [field: string]: unknown;
   source: number;
@@ -492,16 +488,11 @@ export interface LinkDay {
   rounds: number[];
   details: LinkDetails;
 }
-export interface LinkDetails {
+export interface Links {
   [field: string]: unknown;
-  version: number;
-  duration_seconds: number;
-  repetitions: number;
-  start_seconds: number;
-  end_seconds: number;
-  cycles: number;
-  item: string;
-  title: string;
+  revision: string;
+  targets: LinkTarget[];
+  days: LinkDay[];
 }
 export interface LinkEdit {
   [field: string]: unknown;
@@ -513,15 +504,6 @@ export interface LinkEdit {
   rounds: number[];
   deleted: boolean;
 }
-export interface LinkReceipt {
-  status: Status;
-  revision: string;
-  poll?: () =&gt; LinkResult | undefined;
-}
-export interface LinkResult {
-  status: Status;
-  revision: string;
-}
 export interface LinkOpen {
   [field: string]: unknown;
   source: number;
@@ -529,12 +511,31 @@ export interface LinkOpen {
   id: string;
   local_date: number;
 }
+export interface SyncState {
+  [field: string]: unknown;
+  pending: boolean;
+  revision: string;
+}
+export interface LinkRead {
+  status: Status;
+  data?: Links;
+}
+export interface LinkResult {
+  status: Status;
+  revision: string;
+}
+export interface LinkReceipt {
+  status: Status;
+  revision: string;
+  poll?: () =&gt; LinkResult | undefined;
+}
 export interface LinkOpenOperation {
   poll: () =&gt; Status | undefined;
 }
-export interface LinkRegistry {
-  register: (arg0: LinkProvider) =&gt; (() =&gt; void) | undefined;
-  store: LinkStore;
+export interface LinkStore {
+  read?: () =&gt; LinkRead;
+  edit?: (arg0: LinkEdit) =&gt; LinkReceipt;
+  open?: (arg0: LinkOpen) =&gt; Status | LinkOpenOperation;
 }
 export interface LinkProvider {
   id: string;
@@ -544,20 +545,19 @@ export interface LinkProvider {
   open?: (arg0: LinkOpen) =&gt; Status;
   openRemote?: (arg0: LinkOpen) =&gt; LinkOpenOperation;
 }
+export interface LinkServiceSession {
+  scope: { owner: string; node: string };
+  provider: LinkProvider;
+}
+export interface LinkRegistry {
+  register: (arg0: LinkProvider) =&gt; (() =&gt; void) | undefined;
+  store: LinkStore;
+}
 export interface InstalledLinks {
   store: LinkStore;
   frame: () =&gt; boolean;
   refresh: () =&gt; boolean;
   release: () =&gt; void;
-}
-export interface LinkServiceSession {
-  scope: { owner: string; node: string };
-  provider: LinkProvider;
-}
-export interface SyncState {
-  [field: string]: unknown;
-  pending: boolean;
-  revision: string;
 }</code></pre>
             </div>
             <div class="api-sub">
@@ -585,7 +585,7 @@ export interface SyncState {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/app/src/commit/9b8bd23d7ee50482695f82dbe6370a552a3065b6/links.c"
+                href="https://git.waozi.xyz/ziran/app/src/commit/997f9ce73364fea8cdef71b7503e0f958f7ae2d0/links.c"
                 >Source · links.c ↗</a
               >
               <div class="tags">
@@ -706,7 +706,7 @@ export interface InstalledInvocation {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/app/src/commit/9b8bd23d7ee50482695f82dbe6370a552a3065b6/installed.ts"
+                href="https://git.waozi.xyz/ziran/app/src/commit/997f9ce73364fea8cdef71b7503e0f958f7ae2d0/installed.ts"
                 >Source · installed.ts ↗</a
               >
               <div class="tags">
@@ -794,7 +794,7 @@ export interface Application {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/app/src/commit/9b8bd23d7ee50482695f82dbe6370a552a3065b6/protocol.ts"
+                href="https://git.waozi.xyz/ziran/app/src/commit/997f9ce73364fea8cdef71b7503e0f958f7ae2d0/protocol.ts"
                 >Source · protocol.ts ↗</a
               >
               <div class="tags">

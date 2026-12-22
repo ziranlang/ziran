@@ -33,3 +33,15 @@ export function entries() {
     ["__proto__", 7]
   ];
 }
+
+export function jsonNamespace() {
+  return JSON;
+}
+
+export function reflectNamespace() {
+  return Reflect;
+}
+
+export function proxyConstructor() {
+  return Proxy;
+}

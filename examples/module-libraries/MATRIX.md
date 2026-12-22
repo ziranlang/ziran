@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no example authored. U is not a pass or a proven implementation defect.
 
-248 example entries / 264 manifest library entries outside the Python compatibility inventory.
+271 example entries / 271 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -90,10 +90,10 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/javascript:console` | [javascript/console.c](../../modules/javascript/console.c) | P | P | P | P | P | P |
 | `ziran/javascript:object` | [javascript/object.c](../../modules/javascript/object.c) | P | P | P | P | P | P |
 | `ziran/javascript:math` | [javascript/math.c](../../modules/javascript/math.c) | P | P | P | P | P | P |
-| `ziran/javascript:json` | [javascript/json.c](../../modules/javascript/json.c) | U | U | U | U | U | U |
-| `ziran/javascript:date` | [javascript/date.c](../../modules/javascript/date.c) | U | U | U | U | U | U |
-| `ziran/javascript:reflect` | [javascript/reflect.c](../../modules/javascript/reflect.c) | U | U | U | U | U | U |
-| `ziran/javascript:proxy` | [javascript/proxy.c](../../modules/javascript/proxy.c) | U | U | U | U | U | U |
+| `ziran/javascript:json` | [javascript/json.c](../../modules/javascript/json.c) | P | P | P | P | P | P |
+| `ziran/javascript:date` | [javascript/date.c](../../modules/javascript/date.c) | P | P | P | P | P | P |
+| `ziran/javascript:reflect` | [javascript/reflect.c](../../modules/javascript/reflect.c) | P | P | P | P | P | P |
+| `ziran/javascript:proxy` | [javascript/proxy.c](../../modules/javascript/proxy.c) | P | P | P | P | P | P |
 | `ziran/json:json` | [json/json.ts](../../modules/json/json.ts) | P | P | P | P | P | P |
 | `ziran/json:members` | [json/members.ts](../../modules/json/members.ts) | P | P | P | P | P | P |
 | `ziran/json:patch` | [json/patch.ts](../../modules/json/patch.ts) | P | P | P | P | P | P |
@@ -104,16 +104,16 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/love:love` | [love/love.ts](../../modules/love/love.ts) | P | P | P | P | P | P |
 | `ziran/love:ui` | [love/ui.ts](../../modules/love/ui.ts) | P | P | P | P | P | P |
 | `ziran/lua:lua` | [lua/lua.c](../../modules/lua/lua.c) | P | P | P | P | P | P |
-| `ziran/lua:base` | [lua/base.c](../../modules/lua/base.c) | U | U | U | U | U | U |
-| `ziran/lua:bit` | [lua/bit.c](../../modules/lua/bit.c) | U | U | U | U | U | U |
-| `ziran/lua:io` | [lua/io.c](../../modules/lua/io.c) | U | U | U | U | U | U |
-| `ziran/lua:os` | [lua/os.c](../../modules/lua/os.c) | U | U | U | U | U | U |
-| `ziran/lua:string` | [lua/string.c](../../modules/lua/string.c) | U | U | U | U | U | U |
-| `ziran/lua:state` | [lua/state.c](../../modules/lua/state.c) | U | U | U | U | U | U |
-| `ziran/lua:table` | [lua/table.c](../../modules/lua/table.c) | U | U | U | U | U | U |
-| `ziran/lua:package` | [lua/package.c](../../modules/lua/package.c) | U | U | U | U | U | U |
-| `ziran/lua:debug` | [lua/debug.c](../../modules/lua/debug.c) | U | U | U | U | U | U |
-| `ziran/lua:coroutine` | [lua/coroutine.c](../../modules/lua/coroutine.c) | U | U | U | U | U | U |
+| `ziran/lua:base` | [lua/base.c](../../modules/lua/base.c) | P | P | P | P | P | P |
+| `ziran/lua:bit` | [lua/bit.c](../../modules/lua/bit.c) | P | P | P | P | P | P |
+| `ziran/lua:io` | [lua/io.c](../../modules/lua/io.c) | P | P | P | P | P | P |
+| `ziran/lua:os` | [lua/os.c](../../modules/lua/os.c) | P | P | P | P | P | P |
+| `ziran/lua:string` | [lua/string.c](../../modules/lua/string.c) | P | P | P | P | P | P |
+| `ziran/lua:state` | [lua/state.c](../../modules/lua/state.c) | P | P | P | P | P | P |
+| `ziran/lua:table` | [lua/table.c](../../modules/lua/table.c) | P | P | P | P | P | P |
+| `ziran/lua:package` | [lua/package.c](../../modules/lua/package.c) | P | P | P | P | P | P |
+| `ziran/lua:debug` | [lua/debug.c](../../modules/lua/debug.c) | P | P | P | P | P | P |
+| `ziran/lua:coroutine` | [lua/coroutine.c](../../modules/lua/coroutine.c) | P | P | P | P | P | P |
 | `ziran/math:math` | [math/math.ts](../../modules/math/math.ts) | P | P | P | P | P | P |
 | `ziran/math:range` | [math/range.c](../../modules/math/range.c) | P | P | P | P | P | P |
 | `ziran/mesh:account` | [mesh/account.ts](../../modules/mesh/account.ts) | P | P | P | P | P | P |
@@ -131,7 +131,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/mesh:login` | [mesh/login.ts](../../modules/mesh/login.ts) | P | P | P | P | P | P |
 | `ziran/mesh:oqs` | [mesh/oqs.ts](../../modules/mesh/oqs.ts) | P | P | P | P | P | P |
 | `ziran/mesh:origin` | [mesh/origin.ts](../../modules/mesh/origin.ts) | P | P | P | P | P | P |
-| `ziran/mesh:password` | [mesh/password.ts](../../modules/mesh/password.ts) | U | U | U | U | U | U |
+| `ziran/mesh:password` | [mesh/password.ts](../../modules/mesh/password.ts) | P | P | P | P | P | P |
 | `ziran/mesh:records` | [mesh/records.ts](../../modules/mesh/records.ts) | P | P | P | P | P | P |
 | `ziran/mesh:records-http` | [mesh/records-http.ts](../../modules/mesh/records-http.ts) | P | P | P | P | P | P |
 | `ziran/mesh:recovery` | [mesh/recovery.ts](../../modules/mesh/recovery.ts) | P | P | P | P | P | P |
@@ -176,7 +176,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/paint:paint` | [paint/paint.ts](../../modules/paint/paint.ts) | P | P | P | P | P | P |
 | `ziran/pdf:pdf` | [pdf/pdf.ts](../../modules/pdf/pdf.ts) | P | P | P | P | P | P |
 | `ziran/place:place` | [place/place.ts](../../modules/place/place.ts) | P | P | P | P | P | P |
-| `ziran/print:booklet` | [print/booklet.ts](../../modules/print/booklet.ts) | U | U | U | U | U | U |
+| `ziran/print:booklet` | [print/booklet.ts](../../modules/print/booklet.ts) | P | P | P | P | P | P |
 | `ziran/print:print` | [print/print.ts](../../modules/print/print.ts) | P | P | P | P | P | P |
 | `ziran/private-storage:scope` | [private-storage/scope.ts](../../modules/private-storage/scope.ts) | P | P | P | P | P | P |
 | `ziran/process:async-hooks` | [process/async-hooks.c](../../modules/process/async-hooks.c) | P | P | P | P | P | P |
@@ -198,9 +198,16 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/react:index` | [react/index.c](../../modules/react/index.c) | P | P | P | P | P | P |
 | `ziran/react:dom` | [react/dom.c](../../modules/react/dom.c) | P | P | P | P | P | P |
 | `ziran/react:client` | [react/client.c](../../modules/react/client.c) | P | P | P | P | P | P |
+| `ziran/react:server` | [react/server.c](../../modules/react/server.c) | P | P | P | P | P | P |
+| `ziran/react:static` | [react/static.c](../../modules/react/static.c) | P | P | P | P | P | P |
+| `ziran/react:test-utils` | [react/test-utils.c](../../modules/react/test-utils.c) | P | P | P | P | P | P |
+| `ziran/react:jsx-runtime` | [react/jsx-runtime.c](../../modules/react/jsx-runtime.c) | P | P | P | P | P | P |
+| `ziran/react:jsx-dev-runtime` | [react/jsx-dev-runtime.c](../../modules/react/jsx-dev-runtime.c) | P | P | P | P | P | P |
+| `ziran/react:compiler-runtime` | [react/compiler-runtime.c](../../modules/react/compiler-runtime.c) | P | P | P | P | P | P |
 | `ziran/react:native` | [react/native.c](../../modules/react/native.c) | P | P | P | P | P | P |
 | `ziran/react:async-storage` | [react/async-storage.c](../../modules/react/async-storage.c) | P | P | P | P | P | P |
 | `ziran/react:netinfo` | [react/netinfo.c](../../modules/react/netinfo.c) | P | P | P | P | P | P |
+| `ziran/react:sound` | [react/sound.c](../../modules/react/sound.c) | P | P | P | P | P | P |
 | `ziran/react:safe-area` | [react/safe-area.c](../../modules/react/safe-area.c) | P | P | P | P | P | P |
 | `ziran/react:svg` | [react/svg.c](../../modules/react/svg.c) | P | P | P | P | P | P |
 | `ziran/react:screens` | [react/screens.c](../../modules/react/screens.c) | P | P | P | P | P | P |
@@ -271,6 +278,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 248}; ts {'passed': 248}; js {'passed': 248}; lua {'passed': 248}; c99 {'passed': 248}; java {'passed': 248}.
+Per frontend: python {'passed': 271}; ts {'passed': 271}; js {'passed': 271}; lua {'passed': 271}; c99 {'passed': 271}; java {'passed': 271}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

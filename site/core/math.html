@@ -108,22 +108,22 @@
           </p>
           <nav class="jump-nav" aria-label="On this page">
             <a href="#example">Examples (6)</a><a href="#api">API reference</a
-            ><a href="#headers">C99 headers (11)</a><a href="#benchmarks">Benchmarks</a
-            ><a href="#consumers">Used by (5)</a>
+            ><a href="#headers">C99 headers (14)</a><a href="#benchmarks">Benchmarks</a
+            ><a href="#consumers">Used by (9)</a>
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · b50a906d0</p>
+          <p class="eyebrow">C99 module · 602e1c501</p>
           <a
-            href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/ziran_linalg.h"
+            href="https://git.waozi.xyz/ziran/math/src/commit/602e1c501f6aa29ec2bc72319657bf5c6432ee2d/ziran_linalg.h"
             >ziran_linalg.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/zx-package.json"
+            href="https://git.waozi.xyz/ziran/math/src/commit/602e1c501f6aa29ec2bc72319657bf5c6432ee2d/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/math/commit/b50a906d0656f4468a418b4af785522a36101817"
+            href="https://git.waozi.xyz/ziran/math/commit/602e1c501f6aa29ec2bc72319657bf5c6432ee2d"
             >Pinned commit ↗</a
           >
         </div>
@@ -425,7 +425,7 @@ public class Main {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/range.c"
+                href="https://git.waozi.xyz/ziran/math/src/commit/602e1c501f6aa29ec2bc72319657bf5c6432ee2d/range.c"
                 >Source · range.c ↗</a
               >
               <div class="tags">
@@ -501,7 +501,7 @@ half: (value: number) =&gt; number</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/math.ts"
+                href="https://git.waozi.xyz/ziran/math/src/commit/602e1c501f6aa29ec2bc72319657bf5c6432ee2d/math.ts"
                 >Source · math.ts ↗</a
               >
               <div class="tags">
@@ -541,7 +541,7 @@ half: (value: number) =&gt; number</code></pre>
             <p class="eyebrow">Native C99 interface</p>
             <h2>C99 headers</h2>
           </div>
-          <span class="muted">11 public headers</span>
+          <span class="muted">14 public headers</span>
         </div>
         <details class="entry header-entry" id="header-range-h">
           <summary>
@@ -561,7 +561,7 @@ static inline int zx_range_plan(long long length, int has_start, long long start
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/range.h"
+                href="https://git.waozi.xyz/ziran/math/src/commit/602e1c501f6aa29ec2bc72319657bf5c6432ee2d/range.h"
                 >Header · range.h ↗</a
               >
             </div>
@@ -588,8 +588,148 @@ static inline double ziran_sum_result(const ZiranSum *sum, int negative_zero);</
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/sum.h"
+                href="https://git.waozi.xyz/ziran/math/src/commit/602e1c501f6aa29ec2bc72319657bf5c6432ee2d/sum.h"
                 >Header · sum.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-scalar-h">
+          <summary>
+            <div class="entry-title">
+              <code>scalar.h</code><span class="entry-count">9 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;scalar.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline double ziran_round_half_up(double value);
+static inline double ziran_sign(double value);
+static inline uint32_t ziran_modulo_u32(double value);
+static inline unsigned ziran_clz32(uint32_t value);
+static inline double ziran_signed32(uint32_t value);
+static inline double ziran_round_binary(double value, int width);
+static inline unsigned ziran_scalar_arity(unsigned operation);
+static inline double ziran_scalar_result(unsigned operation, double x, double y);
+static inline double ziran_scalar(unsigned operation, double x, double y);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/math/src/commit/602e1c501f6aa29ec2bc72319657bf5c6432ee2d/scalar.h"
+                >Header · scalar.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-libm-h">
+          <summary>
+            <div class="entry-title">
+              <code>libm.h</code><span class="entry-count">68 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;libm.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline double ziran_libm_oflow(uint32_t sign);
+static inline double ziran_libm_uflow(uint32_t sign);
+static inline double ziran_libm_invalid(double x);
+static inline double ziran_libm_divzero(uint32_t sign);
+static inline int ziran_libm_rem_pio2_large(double *x, double *y, int e0, int nx);
+static inline int ziran_libm_rem_pio2(double x, double *y);
+static inline double ziran_libm_ksin(double x, double y, int iy);
+static inline double ziran_libm_kcos(double x, double y);
+static inline double ziran_libm_ktan(double x, double y, int odd);
+static inline double ziran_libm_sin(double x);
+static inline double ziran_libm_cos(double x);
+static inline double ziran_libm_tan(double x);
+static inline double ziran_libm_asin_R(double z);
+static inline double ziran_libm_asin(double x);
+static inline double ziran_libm_acos_R(double z);
+static inline double ziran_libm_acos(double x);
+static inline double ziran_libm_atan(double x);
+static inline double ziran_libm_atan2(double y, double x);
+static inline double ziran_libm_exp_specialcase(double tmp, uint64_t sbits, uint64_t ki);
+static inline uint32_t ziran_libm_exp_top12(double x);
+static inline double ziran_libm_exp(double x);
+static inline double ziran_libm_expo2(double x, double sign);
+static inline double ziran_libm_expm1(double x);
+static inline uint32_t ziran_libm_log_top16(double x);
+static inline double ziran_libm_log(double x);
+static inline uint32_t ziran_libm_log2_top16(double x);
+static inline double ziran_libm_log2(double x);
+static inline double ziran_libm_log10(double x);
+static inline double ziran_libm_log1p(double x);
+static inline uint32_t ziran_libm_pow_top12(double x);
+static inline double ziran_libm_pow_log_inline(uint64_t ix, double *tail);
+static inline double ziran_libm_pow_specialcase(double tmp, uint64_t sbits, uint64_t ki);
+static inline double ziran_libm_pow_exp_inline(double x, double xtail, uint32_t sign_bias);
+static inline int ziran_libm_pow_checkint(uint64_t iy);
+static inline int ziran_libm_pow_zeroinfnan(uint64_t i);
+static inline double ziran_libm_pow(double x, double y);
+static inline double ziran_libm_sinh(double x);
+static inline double ziran_libm_cosh(double x);
+static inline double ziran_libm_tanh(double x);
+static inline double ziran_libm_asinh(double x);
+static inline double ziran_libm_acosh(double x);
+static inline double ziran_libm_atanh(double x);
+static inline double ziran_libm_cbrt(double x);
+static inline void ziran_libm_hypot_sq(double *hi, double *lo, double x);
+static inline double ziran_libm_hypot(double x, double y);
+static inline double ziran_canonical_nan(double x);
+static inline double ziran_acos(double x);
+static inline double ziran_acosh(double x);
+static inline double ziran_asin(double x);
+static inline double ziran_asinh(double x);
+static inline double ziran_atan(double x);
+static inline double ziran_atanh(double x);
+static inline double ziran_cbrt(double x);
+static inline double ziran_cos(double x);
+static inline double ziran_cosh(double x);
+static inline double ziran_exp(double x);
+static inline double ziran_expm1(double x);
+static inline double ziran_log(double x);
+static inline double ziran_log10(double x);
+static inline double ziran_log1p(double x);
+static inline double ziran_log2(double x);
+static inline double ziran_sin(double x);
+static inline double ziran_sinh(double x);
+static inline double ziran_tan(double x);
+static inline double ziran_tanh(double x);
+static inline double ziran_atan2(double y, double x);
+static inline double ziran_hypot(double x, double y);
+static inline double ziran_pow(double x, double y);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/math/src/commit/602e1c501f6aa29ec2bc72319657bf5c6432ee2d/libm.h"
+                >Header · libm.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-decimal-h">
+          <summary>
+            <div class="entry-title">
+              <code>decimal.h</code><span class="entry-count">4 fns · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;decimal.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef union {
+  ZiranBigInt value;
+  unsigned char storage[sizeof(ZiranBigInt) + ZIRAN_DECIMAL_LIMBS * sizeof(uint32_t)];
+} ZiranDecimalInteger;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline double ziran_radix_integer(const char *digits, size_t count, unsigned width);
+static inline double ziran_radix_scaled(const char *digits, size_t count, unsigned width, int64_t exponent);
+static inline int ziran_decimal_bits(const ZiranBigInt *v);
+static inline double ziran_decimal(const char *digits, size_t count, int64_t exponent);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/math/src/commit/602e1c501f6aa29ec2bc72319657bf5c6432ee2d/decimal.h"
+                >Header · decimal.h ↗</a
               >
             </div>
           </div>
@@ -614,7 +754,7 @@ static inline double zx_random_unit(ZxRandom *random);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/random.h"
+                href="https://git.waozi.xyz/ziran/math/src/commit/602e1c501f6aa29ec2bc72319657bf5c6432ee2d/random.h"
                 >Header · random.h ↗</a
               >
             </div>
@@ -664,7 +804,7 @@ static inline ZiranBigInt *ziran_bigint_bitwise(ZiranBigInt *out, ZiranBigInt *s
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/bigint.h"
+                href="https://git.waozi.xyz/ziran/math/src/commit/602e1c501f6aa29ec2bc72319657bf5c6432ee2d/bigint.h"
                 >Header · bigint.h ↗</a
               >
             </div>
@@ -673,7 +813,7 @@ static inline ZiranBigInt *ziran_bigint_bitwise(ZiranBigInt *out, ZiranBigInt *s
         <details class="entry header-entry" id="header-digits-h">
           <summary>
             <div class="entry-title">
-              <code>digits.h</code><span class="entry-count">5 fns · 1 type</span>
+              <code>digits.h</code><span class="entry-count">7 fns · 1 type</span>
             </div>
             <span class="entry-symbols">#include &quot;digits.h&quot;</span>
           </summary>
@@ -688,11 +828,13 @@ static inline ZiranBigInt *ziran_bigint_bitwise(ZiranBigInt *out, ZiranBigInt *s
 static inline void ziran_digits_shift(ZiranBigInt *v, unsigned bits);
 static inline void ziran_digits_power10(ZiranBigInt *v, unsigned exponent);
 static inline int ziran_digits_sum_compare(const ZiranBigInt *a, const ZiranBigInt *b, const ZiranBigInt *c);
-static inline int ziran_shortest_digits(double value, char digits[18], int *exponent);</code></pre>
+static inline int ziran_shortest_digits(double value, char digits[18], int *exponent);
+static inline int ziran_exact_digits(double value, char digits[ZIRAN_EXACT_DIGITS], int *exponent);
+static inline int ziran_round_digits(char *digits, int count, int keep, int *exponent);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/digits.h"
+                href="https://git.waozi.xyz/ziran/math/src/commit/602e1c501f6aa29ec2bc72319657bf5c6432ee2d/digits.h"
                 >Header · digits.h ↗</a
               >
             </div>
@@ -742,7 +884,7 @@ ZxMathPoint *zx_math_bezier_render(const ZxMathPoint *points, size_t count, unsi
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/ziran_math.h"
+                href="https://git.waozi.xyz/ziran/math/src/commit/602e1c501f6aa29ec2bc72319657bf5c6432ee2d/ziran_math.h"
                 >Header · ziran_math.h ↗</a
               >
             </div>
@@ -769,7 +911,7 @@ static inline ZpVec zp_rotate(ZpVec p, double a);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/ziran_vector.h"
+                href="https://git.waozi.xyz/ziran/math/src/commit/602e1c501f6aa29ec2bc72319657bf5c6432ee2d/ziran_vector.h"
                 >Header · ziran_vector.h ↗</a
               >
             </div>
@@ -800,7 +942,7 @@ static inline ZxMathVec3 zx_vec3_cross(ZxMathVec3 a, ZxMathVec3 b);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/ziran_vector3.h"
+                href="https://git.waozi.xyz/ziran/math/src/commit/602e1c501f6aa29ec2bc72319657bf5c6432ee2d/ziran_vector3.h"
                 >Header · ziran_vector3.h ↗</a
               >
             </div>
@@ -906,7 +1048,7 @@ void zp_solve(ZpJoint *j, double dt);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/ziran_physics.h"
+                href="https://git.waozi.xyz/ziran/math/src/commit/602e1c501f6aa29ec2bc72319657bf5c6432ee2d/ziran_physics.h"
                 >Header · ziran_physics.h ↗</a
               >
             </div>
@@ -954,7 +1096,7 @@ static inline size_t zm_corner(ZmTopology mode, size_t i);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/ziran_batch.h"
+                href="https://git.waozi.xyz/ziran/math/src/commit/602e1c501f6aa29ec2bc72319657bf5c6432ee2d/ziran_batch.h"
                 >Header · ziran_batch.h ↗</a
               >
             </div>
@@ -994,7 +1136,7 @@ static inline int ziran_la_general_eig(double complex *h, int n, int *nonreal_ou
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/ziran_linalg.h"
+                href="https://git.waozi.xyz/ziran/math/src/commit/602e1c501f6aa29ec2bc72319657bf5c6432ee2d/ziran_linalg.h"
                 >Header · ziran_linalg.h ↗</a
               >
             </div>
@@ -1121,23 +1263,28 @@ static inline int ziran_la_general_eig(double complex *h, int n, int *nonreal_ou
       </section>
       <section id="consumers" class="connections">
         <div>
-          <h2>Used by 5 packages</h2>
+          <h2>Used by 9 packages</h2>
           <div class="tags">
-            <a href="/coverage/libgdx">gdx</a> <a href="/coverage/love">love</a>
+            <a href="/coverage/libgdx">gdx</a>
+            <a href="https://git.waozi.xyz/ziran/javascript">javascript</a>
+            <a href="/core/json">json</a> <a href="/coverage/love">love</a>
+            <a href="https://git.waozi.xyz/ziran/lua">lua</a>
+            <a href="https://git.waozi.xyz/ziran/mesh">mesh</a>
             <a href="/coverage/numpy">numpy</a> <a href="/coverage/python">python</a>
             <a href="https://git.waozi.xyz/ziran/three">three</a>
           </div>
         </div>
         <div>
           <h2>Direct dependencies</h2>
-          <div class="tags"><span class="muted">Standalone C99 core.</span></div>
+          <div class="tags"><a href="/core/bytes">bytes</a></div>
         </div>
       </section>
       <section class="notes">
         <h2>Related compatibility reports</h2>
         <div class="tags">
-          <a href="/coverage/libgdx">libgdx</a> <a href="/coverage/love">love</a>
-          <a href="/coverage/numpy">numpy</a> <a href="/coverage/python">python</a>
+          <a href="/coverage/json">json</a> <a href="/coverage/libgdx">libgdx</a>
+          <a href="/coverage/love">love</a> <a href="/coverage/numpy">numpy</a>
+          <a href="/coverage/python">python</a>
         </div>
       </section>
     </main>

@@ -34,7 +34,7 @@ def build_image(compiler, source, work):
     with image.open('rb') as stream:
         header = stream.read(16)
     magic, revision, size, flags = struct.unpack('<4sIII', header)
-    if magic != b'ZX01' or revision not in (1, 2) or size != image.stat().st_size or flags != 0:
+    if magic != b'ZX01' or revision not in (1, 2) or size != image.stat().st_size or flags != 7:
         raise RuntimeError(f'Invalid ZX01 header for {source}')
     return image
 

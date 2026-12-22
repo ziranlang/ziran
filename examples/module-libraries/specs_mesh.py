@@ -1,6 +1,15 @@
 """Temporary in-memory identities, private documents and local protocol checks."""
 
 CASES = {
+    'mesh/password': [
+        ('m.passwordText("correct horse")', True),
+        ('m.passwordText("")', False),
+        ('m.passwordName("ziran")', 'ziran'),
+        ('is_undefined(m.passwordName(""))', True),
+        # SHA-256 of "mesh-account-password-v1\\n" and the bytes 0 to 31, from hashlib.
+        ('m.passwordProof([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31])',
+         '3b3bced584170fd05f99afb254bca5ae831c40a7fcd737d60e4dfa388efdbbb9'),
+    ],
     'mesh/local': [
         ('m.localNodePolicy(\'{"node_id":"' + 'c' * 64 + '","known_nodes":[]}\', "' + 'c' * 64 + '", ["photos", "entity"])', True),
         ('m.localNodePolicy(\'{"node_id":"' + 'c' * 64 + '","known_nodes":[{"sync":{"direction":"push","apps":["entity"]}}]}\', "' + 'c' * 64 + '", ["photos", "entity"])', False),

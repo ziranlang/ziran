@@ -395,6 +395,19 @@ print(select(2, pcall(function() local x = nil; return x.y end)))
 print(select(2, pcall(function() return undefinedglobal() end)))`
   },
   {
+    id: "stack-overflow",
+    feature: "language/2.7 Error Handling",
+    source: lua`
+local function deep(n) return 1 + deep(n + 1) end
+local ok, e = pcall(deep, 0)
+print(ok, type(e), e:find("stack overflow", 1, true) ~= nil, e:match("^[^:]+:(%d+):"))
+print(xpcall(function() return deep(0) end, function(message) return "handled " .. type(message) end))
+print(xpcall(function() return deep(0) end, function(message) return deep(0) end))
+local co = coroutine.create(function() return deep(0) end)
+ok, e = coroutine.resume(co)
+print(ok, type(e), coroutine.status(co))`
+  },
+  {
     id: "library-error-messages",
     feature: "language/2.7 Error Handling",
     source: lua`

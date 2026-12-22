@@ -1,6 +1,6 @@
 {
   "emcc": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.6 (ce75e06884093bcefb86a6b8fd56a5d62a4cc245)",
-  "sha256": "3adaac37fcb814a06e8c965c690d64219e5451047ce83a11c857a4670debfe7c",
+  "sha256": "07ff1b231a6ae47a89c9b9454b151e52c5c243513c0fe8bfc114be9a57cce069",
   "sources": {
     "src/../modules/pcre2/ziran/../src/config.h.generic": "f26e11da773d88965b848536680f1452e0b29c53a5f2959f5715a9a565dcab24",
     "src/../modules/pcre2/ziran/../src/pcre2.h.generic": "19756397bb6c402d43f74ba827c55acd26c21d078eead9ed5d49f582e4c506d8",
@@ -129,7 +129,7 @@
     "src/zx/uri.h": "fdb34b32e2391960cc957cd0c4c874b0a6278846f74b924c853001544b89c4e5",
     "src/zx/value.c": "460559259c118a4898a3750ba581d31bebae70b0b51840eb7b6a46fc1606c544",
     "src/zx/wire.h": "0b85512ae3d34edcbcec719f51385301bdc30b4f7c09bef8d34428e65288df84",
-    "tools/web/reader.c": "c67713b59554568752ae05845888772c623b1c4ba79cf105075c9a9c0e6ef718",
+    "tools/web/reader.c": "e27568477fbcb8a46b5afa38a1716055b58d67183b39a72d624c57ae14852bba",
     "tools/web/reader.flags": "4764692636fd1a044b716269ebf9add19433b8ca6361d60971bab8b47d5e6683"
   }
 }

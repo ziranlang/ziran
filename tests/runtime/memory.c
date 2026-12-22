@@ -4,12 +4,9 @@
 #include <assert.h>
 #include <time.h>
 
-_Noreturn void zx_error(const char *message, ...) {
-  fprintf(stderr, "%s\n", message);
-  abort();
+static ZxValue number(double n) {
+  return (ZxValue){ZX_NUMBER, .number = n};
 }
-
-static ZxValue number(double n) { return (ZxValue){ZX_NUMBER, .number = n}; }
 
 static void collisions(void) {
   ZxMemory m = {0};
@@ -61,7 +58,9 @@ static void reuse(void) {
    same marker and memmove semantics as anywhere else, and no read may cross
    the end of the linear memory array. Stale source entries from copies live
    until the collector runs, so mark() separates live from stale. */
-static void noop_mark(ZxValue value) { (void)value; }
+static void noop_mark(ZxValue value) {
+  (void)value;
+}
 
 static void boundary(void) {
   ZxMemory m = {0};
@@ -99,8 +98,27 @@ static void boundary(void) {
   zx_memory_dispose(&m);
 }
 
+/* A request that cannot fit fails and leaves the memory as it was. */
+static void limits(void) {
+  ZxMemory m = {0};
+  uint32_t block = zx_memory_alloc(&m, 64);
+  assert(block);
+  zx_memory_store_value(&m, block, number(45));
+  uint32_t size = m.size, top = m.top;
+  assert(!zx_memory_alloc(&m, UINT32_MAX));
+  assert(!zx_memory_resize(&m, block, UINT32_MAX));
+  assert(!zx_memory_grow(&m, ZX_MEMORY_LIMIT + 1));
+  assert(m.size == size && m.top == top);
+  assert(zx_memory_load_value(&m, block).number == 45);
+  /* Everything up to the end is addressable and an empty range is too. */
+  zx_memory_check(&m, m.size - 1, 1);
+  zx_memory_check(&m, 0, m.size);
+  zx_memory_dispose(&m);
+}
+
 int main(void) {
   collisions();
+  limits();
   boundary();
   reuse();
   return 0;

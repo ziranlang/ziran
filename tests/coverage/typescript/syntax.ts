@@ -225,6 +225,17 @@ function rethrown(): string {
 }`,
     "TryStatement"
   );
+  run(
+    "TryStatementStackOverflow",
+    `for (const start of [0, 1]) {
+  try { print(deep(start)); }
+  catch (error) { print(error instanceof RangeError, (error as Error).name); }
+}
+print("alive");`,
+    "true RangeError\ntrue RangeError\nalive",
+    "function deep(n: number): number { return 1 + deep(n + 1); }",
+    "TryStatement"
+  );
   const effects =
     "function flag(): boolean { return true; } function text(): string | null { return 'abc'; }";
   run(

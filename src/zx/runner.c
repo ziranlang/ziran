@@ -345,7 +345,7 @@ static void require_binding(void *host, const ZxRuntime *r, uint32_t op, uint32_
   if (op == ZX_OP_NATIVE) {
     needed[PACK_NATIVE] |= !zx_host_binding(r->program.strings[id].heap);
   } else if (op == ZX_OP_BUILTIN) {
-    needed[PACK_DATA] |= id == 12 || id == 13;
+    needed[PACK_DATA] |= id == ZX_BUILTIN_READ_DATA || id == ZX_BUILTIN_WRITE_DATA;
   } else {
     const ZxHeap *name = r->program.strings[id].heap;
     for (int k = FIRST_SERVICE; k < PACK_COUNT; k++) {

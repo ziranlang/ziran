@@ -51,9 +51,15 @@ class PromiseState {
   #observers?: Listener | Listener[];
   readonly #owner: ZxPromise;
   readonly #TypeError: TypeErrorConstructor;
+  readonly #checkTrap: () => void;
 
-  constructor(owner: ZxPromise, TypeErrorCtor: TypeErrorConstructor) {
+  constructor(
+    owner: ZxPromise,
+    TypeErrorCtor: TypeErrorConstructor,
+    checkTrap: () => void
+  ) {
     this.#TypeError = TypeErrorCtor;
+    this.#checkTrap = checkTrap;
     this.#owner = owner;
   }
 
@@ -73,6 +79,7 @@ class PromiseState {
         (reason) => complete(false, reason)
       );
     } catch (error) {
+      this.#checkTrap();
       complete(false, error);
     }
   }
@@ -119,6 +126,7 @@ class PromiseState {
           return;
         }
       } catch (error) {
+        this.#checkTrap();
         result = { ok: false, value: error };
       }
     }
@@ -150,7 +158,9 @@ export function registerPromiseRealm(realm: any) {
 export function promiseIntrinsics(
   arrayPrototype: object,
   objectPrototype: object,
-  TypeErrorCtor: TypeErrorConstructor
+  TypeErrorCtor: TypeErrorConstructor,
+  // Throws again after a trap, so no rejection hides one from its program.
+  checkTrap: () => void
 ) {
   // Reject invalid constructors in the guest realm without catching exceptions
   // thrown by the supplied constructor or its prototype getter.
@@ -251,6 +261,7 @@ export function promiseIntrinsics(
         resolve(values);
       }
     } catch (error) {
+      checkTrap();
       reject(error);
     }
     return promise;
@@ -298,6 +309,7 @@ export function promiseIntrinsics(
       }
       finish();
     } catch (error) {
+      checkTrap();
       reject(error);
     }
     return promise;
@@ -305,7 +317,7 @@ export function promiseIntrinsics(
 
   class ZxPromise {
     constructor(executor?: Function) {
-      const state = new PromiseState(this, TypeErrorCtor);
+      const state = new PromiseState(this, TypeErrorCtor, checkTrap);
       records.set(this, state);
       if (!arguments.length) {
         return;
@@ -337,6 +349,7 @@ export function promiseIntrinsics(
         try {
           return promiseResolve(ctor, callback(...args));
         } catch (error) {
+          checkTrap();
           return ZxPromise.reject.call(ctor, error);
         }
       }
@@ -344,6 +357,7 @@ export function promiseIntrinsics(
       try {
         resolve(callback(...args));
       } catch (error) {
+        checkTrap();
         reject(error);
       }
       return promise;
@@ -383,6 +397,7 @@ export function promiseIntrinsics(
             try {
               resolve(callback(result.value));
             } catch (error) {
+              checkTrap();
               reject(error);
             }
           } finally {

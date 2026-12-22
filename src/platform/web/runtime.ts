@@ -8,6 +8,7 @@ import {
 import { GUARD, VALUE_BUILTIN, ZX01, ZX01_TYPE } from "../../zx/opcodes.ts";
 import {
   LinearMemory,
+  ZxTrap,
   type Typed,
   typedArgument,
   typedCompare,
@@ -475,6 +476,27 @@ export class Runtime {
     (args: any[], suspend: boolean) => Execution
   >();
   depth = 0;
+  private trapped?: ZxTrap;
+
+  // An infinite depth survives every frame's decrement, so each later call
+  // into guest code fails in tooDeep with the same trap.
+  private trap = (reason: string): never => {
+    this.trapped = new ZxTrap(reason);
+    this.depth = Infinity;
+    throw this.trapped;
+  };
+
+  // Call this wherever an engine catch would hand an error back to guest code.
+  private checkTrap = () => {
+    if (this.trapped) {
+      throw this.trapped;
+    }
+  };
+
+  tooDeep(): never {
+    this.checkTrap();
+    throw RangeError("stack overflow (function call depth exceeded)");
+  }
   jsxGeneration = 0;
   initialized = false;
   builtins: any[] = storage();
@@ -638,7 +660,8 @@ export class Runtime {
     this.promises = promiseIntrinsics(
       this.arrayPrototype,
       this.objectPrototype,
-      this.errors.get("TypeError") as TypeErrorConstructor
+      this.errors.get("TypeError") as TypeErrorConstructor,
+      this.checkTrap
     );
     this.promiseCatchIntrinsic = this.promises.ZxPromise.prototype.catch;
     this.atomicsNamespace = createAtomicsNamespace(this.promises.ZxPromise);
@@ -647,7 +670,8 @@ export class Runtime {
       this.functionPrototype,
       this.errors.get("Error") as ErrorConstructor,
       this.errorPrototype,
-      this.promises.ZxPromise
+      this.promises.ZxPromise,
+      this.checkTrap
     );
     // These accessors distinguish the intrinsic prototype from other objects
     // without RegExp internal slots. Keep that distinction for the guest.
@@ -744,7 +768,16 @@ export class Runtime {
     this.callValueService = host.callValueService;
     this.native = host.native;
     this.image = host.image;
-    this.globals = program.modules.map((m) => storage(m.slots));
+    this.globals = program.modules.map((m) => {
+      const slots = storage(m.slots);
+      // A typed slot starts at zero of its type; a dyn slot at undefined.
+      m.types?.forEach((type, i) => {
+        if (type !== ZX01_TYPE.DYN) {
+          slots[i] = type === ZX01_TYPE.I64 ? 0n : 0;
+        }
+      });
+      return slots;
+    });
     this.depth = 0;
     this.write =
       host.write ??
@@ -1670,6 +1703,7 @@ export class Runtime {
           try {
             return [true, args[0](...args.slice(1))];
           } catch (reason) {
+            this.checkTrap();
             return [false, reason];
           }
         case 57: {
@@ -1876,7 +1910,7 @@ export class Runtime {
             throw Error("this host does not provide JavaScript realms");
           }
           return registerPromiseRealm(
-            installRealmResources(this.createRealm(), ZxPromise)
+            installRealmResources(this.createRealm(), ZxPromise, this.checkTrap)
           );
         case 78:
           if (args.length) {
@@ -2140,7 +2174,7 @@ export class Runtime {
   }
 
   get memory() {
-    return (this.linear ??= new LinearMemory());
+    return (this.linear ??= new LinearMemory(this.trap));
   }
 
   load(kind: number, address: number) {
@@ -2332,8 +2366,8 @@ export class Runtime {
   }
 
   private step(frame: Execution, result?: Settlement) {
-    if (this.depth === 512) {
-      throw Error("function call depth exceeded");
+    if (this.depth >= 512) {
+      this.tooDeep();
     }
     this.depth++;
     try {
@@ -2371,6 +2405,7 @@ export class Runtime {
         promiseState(step.value).observe(task.resume);
       }
     } catch (error) {
+      this.checkTrap();
       promiseState(task.promise).settle({ ok: false, value: error });
     } finally {
       swapAsyncContext(previousContext);

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Run real pthread ownership stress; --tsan instruments every shared access."""
+"""Run real pthread ownership stress, then the linear memory implementation.
+--tsan instruments every shared access in the first."""
 import argparse
 import os
 from pathlib import Path
@@ -20,3 +21,11 @@ with tempfile.TemporaryDirectory(prefix='ziran-threading-') as temporary:
     subprocess.run(command, cwd=root, check=True)
     subprocess.run([binary], cwd=root, check=True,
                    env={**os.environ, 'TSAN_OPTIONS': 'halt_on_error=1'})
+    subprocess.run(['make', '-s', '-j1', 'build/libzx.a'], cwd=root, check=True)
+    binary = str(Path(temporary) / 'memory')
+    subprocess.run([os.environ.get('CC', 'clang-19'), '-std=gnu11', '-g', '-O1', '-Isrc',
+                    '-Wall', '-Wextra', '-fsanitize=address,undefined',
+                    '-fno-sanitize-recover=undefined', 'tests/runtime/memory.c',
+                    'src/zx/context.c', 'build/libzx.a', '-lm', '-o', binary],
+                   cwd=root, check=True)
+    subprocess.run([binary], cwd=root, check=True)

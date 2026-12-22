@@ -852,7 +852,7 @@ export function compileBundle(program: ZxProgram) {
     // access in small, shared functions instead of repeating them at each use.
     `const objectPrototype=vm.objectPrototype,isArray=vm.builtin(${isArray}),objectKeys=vm.builtin(${objectKeys});`,
     `function checkFrame(id,actual,required){`,
-    `if(vm.depth===512)throw Error("function call depth exceeded");`,
+    `if(vm.depth>=512)vm.tooDeep();`,
     `if(actual<required)missing(id,actual);}`,
     `function badArgument(){throw Error("function argument type mismatch");}`,
     `function badCapture(){throw Error("bad capture");}`,

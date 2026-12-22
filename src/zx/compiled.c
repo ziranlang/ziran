@@ -129,8 +129,16 @@ unsigned *zx_ir_typed_depth(Invocation *ctx) {
   return &ctx->runtime->depth;
 }
 
+/* Compiled loads and stores carry no range check. On a guarded host their
+   addresses stay inside the reservation, so make it before the first one. */
 ZxMemory *zx_ir_typed_memory(Invocation *ctx) {
-  return &ctx->runtime->memory;
+  ZxMemory *memory = &ctx->runtime->memory;
+#ifdef ZX_MEMORY_GUARDED
+  if (!memory->base && !zx_memory_reserve(memory)) {
+    zx_error("cannot reserve the address space of program memory");
+  }
+#endif
+  return memory;
 }
 
 /* Typed bodies anchor on the linear memory; recover the module globals table
@@ -155,15 +163,18 @@ uint64_t zx_ir_typed_i64(const ZxValue *arguments, uint32_t index) {
 /* The same errors as the executor's typed operations, reported at the
    failing source line of the innermost managed frame. */
 void zx_ir_typed_trap(ZxMemory *memory, uint32_t code, uint32_t line) {
-  static const char *const messages[] = {
-      "stack overflow (function call depth exceeded)", "i32 division by zero",
-      "i64 division by zero", "out of range i32 conversion",
-      "out of range integer conversion"};
+  static const char *const messages[] = {"i32 division by zero", "i64 division by zero",
+                                         "out of range i32 conversion",
+                                         "out of range integer conversion"};
   ZxRuntime *r = (ZxRuntime *)(void *)((char *)memory - offsetof(ZxRuntime, memory));
   if (line && r->frame) {
     r->frame->line = line;
   }
-  zx_error("%s", messages[code < 5 ? code : 0]);
+  if (!code || code > 4) {
+    r->depth++;
+    zx_depth_error(r);
+  }
+  zx_error("%s", messages[code - 1]);
 }
 
 /* The frame uses the graph's original slots, so the runtime's checked loop

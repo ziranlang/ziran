@@ -1,4 +1,5 @@
 """Exercise the actual native retention policy with isolated, small budgets."""
+import fcntl
 import os
 import select
 from pathlib import Path
@@ -98,6 +99,72 @@ class Retention(unittest.TestCase):
         self.run_policy()
         self.assertTrue(all(p.exists() for p in files))
         self.assertFalse((self.root / ".retention-scan").exists())
+        self.stop(holder)
+        self.run_policy()
+        self.assertFalse(all(p.exists() for p in files))
+
+    def objects(self, folder="native", suffix=".o", lock="{}.lock", count=3):
+        """Cached native objects as a build leaves them, each with its lock."""
+        base = "projects/" + "b" * 64 + "/compiler/" + folder + "/"
+        files = []
+        for i in range(count):
+            path = self.data(base + f"{i:064x}" + suffix)
+            (path.parent / lock.format(path.stem)).touch(mode=0o600)
+            files.append(path)
+        return files
+
+    @unittest.skipUnless(sys.platform == "linux", "needs recorded reads")
+    def test_unused_objects_are_trimmed_while_builds_run(self):
+        self.hold()
+        compiler = "projects/" + "b" * 64 + "/compiler/"
+        files = [*self.objects(), *self.objects("native/llvm"),
+                 *self.objects("native/llvm", ".bc"), *self.objects("native", ".sha256"),
+                 *self.objects("android", ".o", "{}.o.lock")]
+        links = [self.data(compiler + "native/llvm/thinlto-" + "c" * 64 + "/llvmcache-" + str(i))
+                 for i in range(3)]
+        unproven = [self.data(compiler + name) for name in
+                    ("compiler.a", "native/" + "d" * 64 + ".o", "native/" + "0" * 64 + ".h")]
+        self.env["ZIRAN_CACHE_RESERVE_GIB"] = "1048576"
+        (self.root / ".retention-scan").unlink(missing_ok=True)
+        self.drain_policy()
+        self.assertTrue(all(p.exists() for p in files), "a link may still use new objects")
+        self.assertFalse(any(p.exists() for p in links))
+        self.env["RETENTION_HOURS_LATER"] = "3"
+        self.drain_policy()
+        self.assertFalse(any(p.exists() for p in files))
+        self.assertTrue(all(p.exists() for p in unproven))
+        self.assertFalse((self.root / ".retention-scan").exists())
+
+    @unittest.skipUnless(sys.platform == "linux", "needs recorded reads")
+    def test_objects_that_a_build_read_survive(self):
+        self.hold()
+        read, locked, unused = self.objects()
+        self.env["ZIRAN_CACHE_RESERVE_GIB"] = "1048576"
+        self.env["RETENTION_HOURS_LATER"] = "3"
+        with open(locked.with_suffix(".lock")) as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            for _ in range(2):
+                # Later reads within a day don't move the access time again with
+                # relatime, so every scan has to ask for a new one.
+                time.sleep(0.02)
+                read.read_bytes()
+                self.assertGreater(read.stat().st_atime_ns, read.stat().st_ctime_ns)
+                subprocess.run([self.binary, "once"], env=self.env, check=True)
+                self.assertTrue(read.exists())
+                self.assertLessEqual(read.stat().st_atime_ns, read.stat().st_ctime_ns)
+            self.assertTrue(locked.exists())
+            self.assertFalse(unused.exists())
+        self.drain_policy()
+        self.assertFalse(read.exists())
+        self.assertFalse(locked.exists())
+
+    @unittest.skipUnless(sys.platform == "linux", "needs recorded reads")
+    def test_objects_wait_for_the_lease_without_access_times(self):
+        holder = self.hold()
+        files = self.objects(count=8)
+        self.env.update(RETENTION_NOATIME="1", RETENTION_HOURS_LATER="3")
+        self.run_policy()
+        self.assertTrue(all(p.exists() for p in files))
         self.stop(holder)
         self.run_policy()
         self.assertFalse(all(p.exists() for p in files))

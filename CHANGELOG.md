@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- The compiler cache is cleaned while builds run, so it no longer grows without limit on a busy computer.
 - `JSON.stringify` of large data takes about 40% less time, and much less with an indent.
 - `const [a, b] = value` takes about half the time when the type of `value` is unknown.
 - LÖVE games run in browsers from TypeScript, JavaScript, Python, C and Java as they do from Lua.

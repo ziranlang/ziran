@@ -7,13 +7,36 @@
 #include <dirent.h>
 #include <sys/file.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
+#include <time.h>
 static struct dirent *retention_readdir(DIR *dir);
 static int retention_flock(int fd, int operation);
+static int retention_fstatvfs(int fd, struct statvfs *fs);
+static time_t retention_time(time_t *result);
 #define readdir retention_readdir
 #define flock retention_flock
+#define fstatvfs retention_fstatvfs
+#define time retention_time
 #include "../src/compiler/driver/cache_retention.h"
 #undef readdir
 #undef flock
+#undef fstatvfs
+#undef time
+
+/* Change times cannot be set, so let the policy run some hours later. */
+static time_t retention_time(time_t *result) {
+  const char *hours = getenv("RETENTION_HOURS_LATER");
+  return time(result) + (hours ? atoi(hours) * 3600 : 0);
+}
+
+/* A filesystem mounted without access times. */
+static int retention_fstatvfs(int fd, struct statvfs *fs) {
+  int status = fstatvfs(fd, fs);
+  if (!status && getenv("RETENTION_NOATIME")) {
+    fs->f_flag |= CACHE_NOATIME;
+  }
+  return status;
+}
 
 static int pause_scan;
 static int slow_scan;

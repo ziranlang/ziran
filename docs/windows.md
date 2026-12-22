@@ -192,6 +192,23 @@ Windows settings decide how the edges of letters look:
 Gamma and contrast also come from Windows, for the display the window is on. A
 change in the settings reaches open windows at once.
 
+A font list means its first font that is installed. These names stand for fonts of
+Windows, as in a browser:
+
+| Name | Font |
+| --- | --- |
+| `system-ui`, `ui-sans-serif`, `ui-rounded` | The font of Windows' own controls: Segoe UI, or another one where the language needs it. |
+| `sans-serif` | Arial |
+| `serif`, `ui-serif` | Times New Roman |
+| `monospace`, `ui-monospace` | Consolas |
+| `cursive` | Comic Sans MS |
+| `fantasy` | Impact |
+| `math` | Cambria Math |
+
+Text without a font name, or with a list of fonts that are all missing, also gets
+the font of Windows' own controls. Font files from `@font-face` are not loaded on
+Windows yet.
+
 Text is always gray in a layer with opacity, in a rotated or resized element and
 in an animation that runs with `useNativeDriver`. Separate stripes would leave
 colored edges there.
@@ -203,8 +220,8 @@ A window that moves to a display with another scale keeps its size in units.
 Windows 10 version 1703 or later is needed.
 
 `tests/windows/text.py` checks all of this. It reads the pixels of drawn text,
-compares a line with what DirectWrite lays out and draws by itself, and opens
-windows at 100, 125, 150 and 200 %. On Linux it runs under Wine:
+compares a line with what DirectWrite lays out and draws by itself, checks the font
+of each kind of list, and opens windows at 100, 125, 150 and 200 %. On Linux it runs under Wine:
 
 ```sh
 make test-windows-text

@@ -1,0 +1,4 @@
+# Accepted losses for tools/compare-types.cjs: "MODULE/FILE NAME [KIND]  # reason".
+# Every line needs a reason and the release coordinator's approval.
+records/keymap create any  # bigint keys have no ZX type yet; declared as any for 0.12.0
+records/keymap.c create any  # the same export, as the C entry declares it

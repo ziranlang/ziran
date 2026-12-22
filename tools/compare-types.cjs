@@ -11,7 +11,7 @@
 //
 // For every exported name it compares: the name itself, its members, the number
 // of `any` and `unknown`, constructors, call signatures (overloads), rest
-// parameters, optional parameters and members, and type parameters. Members of
+// parameters, optional parameters and members, type parameters and type guards. Members of
 // a base interface count as members, so an `extends` written out is no change.
 // --allow FILE lists accepted losses, one "MODULE/FILE NAME" a line; # comments.
 // Exit status 1: at least one name was lost or is less precise.
@@ -29,12 +29,17 @@ function option(name, count = 1) {
 const dirs = option("--dirs", 2),
   since = option("--since")?.[0],
   allowFile = option("--allow")?.[0];
-const allowed = new Set(
-  (allowFile ? fs.readFileSync(allowFile, "utf8") : "")
-    .split("\n")
-    .map((l) => l.replace(/#.*/, "").trim().replace(/\s+/g, " "))
-    .filter(Boolean)
-);
+// "MODULE/FILE NAME" accepts every loss of that name; "MODULE/FILE NAME KIND"
+// accepts only losses of that kind (any, unknown, constructors, signatures, rest,
+// optional, type, members, missing), so a different loss still fails.
+const allowed = new Map();
+for (const line of (allowFile ? fs.readFileSync(allowFile, "utf8") : "").split("\n")) {
+  const [file, name, kind] = line.replace(/#.*/, "").trim().split(/\s+/);
+  if (!file) continue;
+  const key = `${file} ${name}`;
+  if (!allowed.has(key)) allowed.set(key, new Set());
+  allowed.get(key).add(kind ?? "*");
+}
 const declaration = (f) =>
   f.endsWith(".d.ts") &&
   !f.endsWith(".types.d.ts") &&
@@ -126,6 +131,7 @@ function facts(symbol, checker) {
     rest: 0,
     optional: 0,
     generic: 0,
+    guards: 0,
     members: new Set()
   };
   const signature = (n) => {
@@ -161,6 +167,8 @@ function facts(symbol, checker) {
     )
       f.optional++;
     if (ts.isTypeParameterDeclaration(n) && !ts.isMappedTypeNode(n.parent)) f.generic++;
+    // `value is T` and `asserts value` narrow a caller's types; `boolean` does not.
+    if (ts.isTypePredicateNode(n)) f.guards++;
     if (
       (ts.isPropertySignature(n) ||
         ts.isMethodSignature(n) ||
@@ -207,17 +215,23 @@ for (const [file, names] of old) {
         problems.push(`optional ${a.optional} -> ${b.optional}`);
       if (b.generic < a.generic)
         problems.push(`type parameters ${a.generic} -> ${b.generic}`);
+      if (b.guards < a.guards) problems.push(`type guards ${a.guards} -> ${b.guards}`);
       const members = [...a.members].filter((m) => !b.members.has(m));
       if (members.length)
         problems.push(
           `members gone: ${members.slice(0, 8).join(", ")}${members.length > 8 ? " …" : ""}`
         );
     }
+    const kinds = allowed.get(`${file.replace(/\.d\.ts$/, "")} ${name}`);
+    const remaining = kinds?.has("*")
+      ? []
+      : problems.filter((p) => !kinds || ![...kinds].some((k) => p.startsWith(k)));
     if (!problems.length) continue;
-    if (allowed.has(`${file.replace(/\.d\.ts$/, "")} ${name}`)) {
+    if (!remaining.length) {
       accepted++;
       continue;
     }
+    problems.splice(0, problems.length, ...remaining);
     lost++;
     console.log(`${file.replace(/\.d\.ts$/, "")} ${name}: ${problems.join("; ")}`);
   }

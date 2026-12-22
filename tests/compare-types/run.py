@@ -18,6 +18,7 @@ export declare function on(name: "a", cb: () => void): void;
 export declare function on(name: "b", cb: (x: number) => void): void;
 export declare function unchanged(a: number): string;
 export declare function removed(): void;
+export declare function isPoint(value: unknown): value is Point;
 """
 
 AFTER = """export interface Point { x: number }
@@ -28,6 +29,7 @@ export declare function parse(text: string): any;
 export declare function first(items: unknown[]): unknown;
 export declare function on(name: string, cb: (x: number) => void): void;
 export declare function unchanged(a: number): string;
+export declare function isPoint(value: unknown): boolean;
 """
 
 EXPECTED = {
@@ -39,6 +41,7 @@ EXPECTED = {
     "first": "type parameters 1 -> 0",
     "on": "signatures",
     "removed": "missing",
+    "isPoint": "type guards 1 -> 0",
 }
 
 
@@ -74,8 +77,18 @@ def main():
         accepted = compare(scratch / "before", scratch / "after", "--allow", str(allow))
         if accepted.returncode or f"{len(EXPECTED)} accepted" not in accepted.stdout:
             sys.exit(f"the allow file did not accept the listed losses:\n{accepted.stdout}")
+
+        # A kind accepts only that kind: parse lost precision to `any`, sum lost its rest
+        # parameter, so "sum any" must not accept sum.
+        allow.write_text("demo/demo parse any\ndemo/demo sum any  # wrong kind\n")
+        partial = compare(scratch / "before", scratch / "after", "--allow", str(allow))
+        reported = {line.split(":", 1)[0].split()[-1] for line in partial.stdout.splitlines()
+                    if line.startswith("demo/demo ")}
+        if partial.returncode != 1 or "parse" in reported or "sum" not in reported \
+                or "1 accepted" not in partial.stdout:
+            sys.exit(f"a kind in the allow file accepted the wrong losses:\n{partial.stdout}")
     print(f"PASS compare-types reports {len(EXPECTED)} kinds of lost precision, "
-          "passes identical declarations and honours the allow file")
+          "passes identical declarations and honours the allow file and its kinds")
 
 
 if __name__ == "__main__":

@@ -137,6 +137,18 @@ class CoverageEvidenceTest(unittest.TestCase):
         card = site.catalog_export_card('react-native', 'React Native', report)
         self.assertIn('0 passed, 1 failing, 2 untested', card)
 
+    def test_export_card_reads_measured_behavior(self):
+        entry = dict(name='react-dom', version='19.3.1', file='index.js', exports=[])
+        report = dict(version='19.3.1', entries=[entry], missing=1, absent=['react-dom.gone'],
+                      exposed=['react-dom.good', 'react-dom.bad', 'react-dom.new'], members=[])
+        suite = dict(sources=[dict(name='react-dom index.js', version='19.3.1')],
+                     features=[dict(id='react-dom.good', status='pass'),
+                               dict(id='react-dom.bad', status='fail')])
+        card = site.catalog_export_card('react-dom', 'React DOM', report, suite)
+        self.assertIn('1 passed, 2 failing, 1 untested', card)
+        with self.assertRaisesRegex(ValueError, 'does not cover version'):
+            site.catalog_export_card('react-dom', 'React DOM', dict(report, version='20.0.0'), suite)
+
     def test_incomplete_cannot_round_to_complete(self):
         self.assertNotIn('>100%<', site.coverage_ring('partial', 'Partial', (99999, 0, 1)))
 

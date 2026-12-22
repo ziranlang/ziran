@@ -109,13 +109,13 @@ static int form_case(const char *id) {
   static Bundle bundle;
   Node *nodes = bundle.node;
   if (!strcmp(id, "fieldset-legend-exception")) {
-    nodes[0] = (Node){.tag = TAG_fieldset, .parent = -1, .nkids = 3, .kids = {1, 3, 5}};
-    nodes[1] = (Node){.tag = TAG_legend, .parent = 0, .nkids = 1, .kids = {2}};
+    nodes[0] = (Node){.tag = TAG_fieldset, .parent = -1, .nkids = 3, .kids = (uint16_t[]){1, 3, 5}};
+    nodes[1] = (Node){.tag = TAG_legend, .parent = 0, .nkids = 1, .kids = (uint16_t[]){2}};
     nodes[2] = (Node){.tag = TAG_button, .parent = 1};
-    nodes[3] = (Node){.tag = TAG_legend, .parent = 0, .nkids = 1, .kids = {4}};
+    nodes[3] = (Node){.tag = TAG_legend, .parent = 0, .nkids = 1, .kids = (uint16_t[]){4}};
     nodes[4] = (Node){.tag = TAG_input, .parent = 3};
-    nodes[5] = (Node){.tag = TAG_fieldset, .parent = 0, .nkids = 1, .kids = {6}};
-    nodes[6] = (Node){.tag = TAG_legend, .parent = 5, .nkids = 1, .kids = {7}};
+    nodes[5] = (Node){.tag = TAG_fieldset, .parent = 0, .nkids = 1, .kids = (uint16_t[]){6}};
+    nodes[6] = (Node){.tag = TAG_legend, .parent = 5, .nkids = 1, .kids = (uint16_t[]){7}};
     nodes[7] = (Node){.tag = TAG_textarea, .parent = 6};
     attr(&nodes[0], SEM_DISABLED, "");
     attr(&nodes[5], SEM_DISABLED, "");
@@ -180,7 +180,7 @@ static int form_case(const char *id) {
   if (!strcmp(id, "form-disabled-fieldset-button") ||
       !strcmp(id, "form-disabled-fieldset-input")) {
     int child = !strcmp(id, "form-disabled-fieldset-button") ? 0 : 2;
-    nodes[4] = (Node){.tag = TAG_fieldset, .parent = 1, .nkids = 1, .kids = {child}};
+    nodes[4] = (Node){.tag = TAG_fieldset, .parent = 1, .nkids = 1, .kids = (uint16_t[]){child}};
     nodes[child].parent = 4;
     bundle.nnode = 5;
     attr(&nodes[4], SEM_DISABLED, "");

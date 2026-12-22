@@ -39,6 +39,12 @@ expect_type(function() return string.upper(false) end, "string expected, got boo
 expect_type(function() return string.sub("abc", {}) end, "number expected, got table")
 local function no_values() end
 expect_type(function() return string.upper(no_values()) end, "string expected, got no value")
+expect_type(function() return string.sub("abc", no_values()) end, "number expected, got no value")
+expect_type(function() return string.sub("abc", nil) end, "number expected, got nil")
+local function nil_and_more() return nil, 2 end
+expect_type(function() return string.sub("abc", nil_and_more()) end, "number expected, got nil")
+expect_type(function() return string.upper(coroutine.create(function() end)) end,
+            "string expected, got thread")
 expect_type(function() return os.date(false) end, "string expected, got boolean")
 expect_type(function() return io.open(false) end, "string expected, got boolean")
 expect_type(function() return coroutine.create(false) end, "function expected, got boolean")

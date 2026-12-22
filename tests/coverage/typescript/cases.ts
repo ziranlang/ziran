@@ -277,6 +277,29 @@ export const cases = [
     "5"
   ],
   [
+    "destructuring-iterable",
+    "syntax/ArrayBindingPattern",
+    `export function main(){
+  const [a,,b=9,...r]=new Set([1,2,3,4]);const [[k,v]]=new Map([["k",7]]);const [c,d,e="z"]="é😀";
+  let x=0,y:number[]=[];[x,...y]=new Set([5,6]);const read=([p,q=8]:Iterable<number>)=>p+q;
+  print([a,b,r.join(),k,v,c,d,e,x,y[0],read(new Set([1]))].join("|"));}`,
+    "1|3|4|k|7|é|😀|z|5|6|9"
+  ],
+  [
+    "destructuring-closes",
+    "syntax/ArrayBindingPattern",
+    `export function main(){let n=0;function*g(){try{yield 1;yield 2;}finally{n++;}}
+  const [a]=g();const one=n;const [b,c,d]=g();for(const [e] of [g()])n+=10*e;print(a,one,b+c,d,n);}`,
+    "1 1 3 undefined 13"
+  ],
+  [
+    "destructuring-generator",
+    "syntax/ArrayBindingPattern",
+    `export function main(){function*g(){const [a,b=yield 1]=new Set([2]);const {c,...r}={c:3,d:4};yield a+b+c+r.d;}
+  const i=g();i.next();print(i.next(10 as never).value);}`,
+    "19"
+  ],
+  [
     "array-spread",
     "syntax/SpreadElement",
     "export function main(){const a=[1,2];print([...a,3].length);}",

@@ -328,6 +328,21 @@ def service_referenced_files(root, service_path, link_service, module_name):
                             "%s %s.providers must be a list of objects with "
                             "scalar values" % (service_path, key)
                         )
+                elif sub == "receivers" and key == "android":
+                    # Likewise in services.receivers.
+                    if not isinstance(items, list) or any(
+                        not isinstance(item, dict)
+                        or set(item) - {"actions"} != {"name", "exported"}
+                        or not isinstance(item["name"], str)
+                        or not isinstance(item["exported"], bool)
+                        or not isinstance(item.get("actions", []), list)
+                        or any(not isinstance(action, str) for action in item.get("actions", []))
+                        for item in items
+                    ):
+                        raise PackageError(
+                            "%s android.receivers must be a list of objects with "
+                            "name, exported and optional actions" % service_path
+                        )
                 else:
                     raise PackageError(
                         "unknown %s key %r; list the file in hosts.include"

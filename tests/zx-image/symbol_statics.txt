@@ -1,0 +1,6 @@
+true symbol Symbol(Symbol.toStringTag)
+true app
+asyncDispose,asyncIterator,dispose,for,hasInstance,isConcatSpreadable,iterator,keyFor,match,matchAll,replace,search,species,split,toPrimitive,toStringTag,unscopables
+false false false true false true
+true true undefined
+true y Symbol(z)

@@ -1117,6 +1117,81 @@ static void clip_test(GpuRenderer *renderer) {
   gpu_scene_destroy(s);
 }
 
+/* A GPU on a made-up clock. Its pictures are the times it finishes them. */
+static double queue_now, queue_ready;
+static int queue_live;
+
+static double queue_clock(void) {
+  return queue_now;
+}
+
+static int queue_done(void *picture, double wait) {
+  double end = *(double *)picture;
+  if (end > queue_now + wait) {
+    queue_now += wait;
+    return 0;
+  }
+  queue_now = fmax(queue_now, end);
+  return 1;
+}
+
+static void queue_drop(void *picture) {
+  free(picture);
+  queue_live--;
+}
+
+/* Draws the newest scene of every display frame. Returns how old the oldest scene
+ * was when the GPU finished it, once the start has settled. */
+static double queue_run(GpuQueue *q, double gpu, int *shown) {
+  const double interval = 16, cpu = 4;
+  double oldest = 0, last = -1;
+  *shown = 0;
+  while (queue_now < 4000) {
+    gpu_queue_wait(q, interval);
+    double scene = floor(queue_now / interval) * interval;
+    if (scene <= last) {
+      queue_now = scene = last + interval;
+    }
+    last = scene;
+    queue_now += cpu;
+    double *picture = malloc(sizeof *picture);
+    assert(picture);
+    queue_live++;
+    queue_ready = *picture = fmax(queue_ready, queue_now) + gpu;
+    gpu_queue_add(q, picture);
+    if (scene > 2000) {
+      oldest = fmax(oldest, *picture - scene);
+      ++*shown;
+    }
+  }
+  return oldest;
+}
+
+static void queue_test(void) {
+  int shown;
+  GpuQueue q = {.done = queue_done, .drop = queue_drop, .clock = queue_clock};
+  /* The GPU keeps up beside the program: every display frame gets its picture. */
+  queue_now = queue_ready = 0;
+  double age = queue_run(&q, 14, &shown);
+  assert(!q.behind && shown >= 124 && age <= 14 + 4);
+  /* A slow GPU never starts on a scene that waited behind another one. */
+  queue_now = queue_ready = 0;
+  gpu_queue_clear(&q);
+  age = queue_run(&q, 45, &shown);
+  assert(q.behind && shown >= 38 && age <= 45 + 4 + 16);
+  /* Once pictures are cheap again, it stops waiting. */
+  queue_now = queue_ready = 0;
+  gpu_queue_clear(&q);
+  age = queue_run(&q, 10, &shown);
+  assert(!q.behind && shown >= 124 && age <= 10 + 4);
+  /* A picture that never finishes doesn't stop the app. */
+  queue_now = 0;
+  queue_ready = 1e9;
+  queue_run(&q, 10, &shown);
+  gpu_queue_clear(&q);
+  assert(!queue_live);
+}
+
 int main(void) {
   snapshot_test();
   failure_test();
@@ -1244,6 +1319,7 @@ int main(void) {
   clip_test(renderer);
   move_test(renderer);
   pace_test();
+  queue_test();
   gpu_renderer_destroy(renderer);
   damage_test();
   eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);

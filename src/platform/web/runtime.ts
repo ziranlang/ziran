@@ -572,6 +572,8 @@ export class Runtime {
   focus?: (id: string, caret?: number) => void;
   write: (text: string, kind?: "line" | "stream") => void;
   writeError?: (text: string) => void;
+  // The next byte of standard input, or -1 at its end.
+  readInput?: () => number;
   now: () => number;
   readData: (
     namespace: string,
@@ -585,6 +587,7 @@ export class Runtime {
       createRealm?: () => object;
       write?: Runtime["write"];
       writeError?: Runtime["writeError"];
+      readInput?: Runtime["readInput"];
       now?: () => number;
       readData?: Runtime["readData"];
       writeData?: Runtime["writeData"];
@@ -796,6 +799,7 @@ export class Runtime {
         console.log(text);
       });
     this.writeError = host.writeError;
+    this.readInput = host.readInput;
     this.now = host.now ?? (() => Date.now() / 1000);
     this.readData =
       host.readData ??
@@ -910,6 +914,9 @@ export class Runtime {
   // Stream byte I/O is separate from print(), which formats a line of text.
   private standardStream(stream: number, byte: number) {
     if (stream === 0) {
+      if (this.readInput) {
+        return this.readInput();
+      }
       if (typeof process === "undefined" || !process.getBuiltinModule) {
         throw Error("standard input requires a command-line host");
       }
@@ -3614,6 +3621,7 @@ const objectStates = new WeakMap<
   object,
   { key: unknown; name: string; value: unknown }
 >();
+
 function setObjectState(args: unknown[]) {
   const [target, key, name, value] = args;
   const plain = (item: unknown) =>
@@ -3628,6 +3636,7 @@ function setObjectState(args: unknown[]) {
   objectStates.set(target as object, { key, name, value });
   return undefined;
 }
+
 function objectClassName(value: unknown) {
   const state =
     typeof value === "object" && value !== null ? objectStates.get(value) : undefined;

@@ -102,11 +102,34 @@ static ZxValue ui_bounds(ZxRuntime *r, const char *id) {
   if (!ui_bounds_read(&zx_ui.measurements, id, &box)) {
     return zx_void();
   }
-  ZxValue keys[] = {zx_utf8(r, "x"), zx_utf8(r, "y"), zx_utf8(r, "width"),
-                    zx_utf8(r, "height")};
-  ZxValue values[] = {zx_number(box.x), zx_number(box.y), zx_number(box.width),
-                      zx_number(box.height)};
-  return zx_object(r, keys, values, 4);
+  const UiBoxDetails more = ui_bounds_details(&zx_ui.measurements, id);
+
+  const struct {
+    const char *name;
+    int value;
+  } parts[] = {{"x", box.x},
+               {"y", box.y},
+               {"width", box.width},
+               {"height", box.height},
+               {"offsetX", more.offset_x},
+               {"offsetY", more.offset_y},
+               {"borderTop", more.border[0]},
+               {"borderRight", more.border[1]},
+               {"borderBottom", more.border[2]},
+               {"borderLeft", more.border[3]},
+               {"scrollX", more.scroll_x},
+               {"scrollY", more.scroll_y},
+               {"scrollWidth", more.scroll_width},
+               {"scrollHeight", more.scroll_height}};
+
+  enum { COUNT = sizeof parts / sizeof *parts };
+
+  ZxValue keys[COUNT], values[COUNT];
+  for (int i = 0; i < COUNT; i++) {
+    keys[i] = zx_utf8(r, parts[i].name);
+    values[i] = zx_number(parts[i].value);
+  }
+  return zx_object(r, keys, values, COUNT);
 }
 
 static void ui_focus(ZxRuntime *r, const char *id, int caret, int has_caret) {

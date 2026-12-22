@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- `bounds(id)` also gives an element's offset in its parent, its border widths and its scroll position and size.
 - `Function.prototype.call`, `apply`, `bind` and `toString` come from the JavaScript language module; the runner keeps only the neutral `BIND` builtin.
 - TypeScript: `const [a, b] = value` takes its values from any iterable, such as a `Set`, `Map`, string or generator. It gave `undefined` before. Generators may use such patterns too.
 - TypeScript: `Array.fromAsync(generator())`, `new Set(generator())` and other uses of generators as iterables compile and give the same result as Node.

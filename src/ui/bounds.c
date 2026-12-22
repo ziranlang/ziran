@@ -1,4 +1,5 @@
 #include "bounds.h"
+#include "css/border.h"
 #include "scroll.h"
 #include "tree.h"
 #include <stdlib.h>
@@ -100,6 +101,40 @@ int ui_bounds_read(UiBounds *cache, const char *id, UiBox *box) {
   return 1;
 }
 
+UiBoxDetails ui_bounds_details(UiBounds *cache, const char *id) {
+  return measurement(cache, id)->details;
+}
+
+static UiBoxDetails box_details(const Bundle *bundle, int index) {
+  const Node *node = &bundle->node[index];
+  AppClip box = ui_node_window_box(bundle, index);
+  UiBoxDetails out = {.offset_x = box.x, .offset_y = box.y};
+  const Style *style = &bundle->style[node->style_id];
+  for (int side = 0; side < 4; side++) {
+    out.border[side] = css_border_width(style, side);
+  }
+  out.scroll_width = box.w - out.border[1] - out.border[3];
+  out.scroll_height = box.h - out.border[0] - out.border[2];
+  if (node->scroll) {
+    out.scroll_x = node->scroll->x;
+    out.scroll_y = node->scroll->y;
+    out.scroll_width += node->scroll->max_x;
+    out.scroll_height += node->scroll->max_y;
+  }
+  if (node->parent >= 0) {
+    const Node *parent = &bundle->node[node->parent];
+    const Style *outer = &bundle->style[parent->style_id];
+    AppClip around = ui_node_window_box(bundle, node->parent);
+    out.offset_x -= around.x + css_border_width(outer, 3);
+    out.offset_y -= around.y + css_border_width(outer, 0);
+    if (parent->scroll) {
+      out.offset_x += parent->scroll->x;
+      out.offset_y += parent->scroll->y;
+    }
+  }
+  return out;
+}
+
 void ui_bounds_move_contents(UiBounds *cache, const Bundle *bundle, int parent, int dx,
                              int dy) {
   const Node *node = &bundle->node[parent];
@@ -138,6 +173,7 @@ int ui_bounds_commit(UiBounds *cache, const Bundle *bundle, int scroll) {
         changed = 1;
       }
       item->box = box;
+      item->details = box_details(bundle, n);
       item->duplicate = item->seen;
       item->node_index = n;
       item->seen = 1;
@@ -184,6 +220,7 @@ void ui_bounds_reposition(UiBounds *cache, const Bundle *bundle) {
       AppClip box = ui_node_window_box(bundle, item->node_index);
       item->box.x = box.x;
       item->box.y = box.y + cache->scroll;
+      item->details = box_details(bundle, item->node_index);
     }
   }
 }

@@ -1,0 +1,209 @@
+"""Raise modules in the SDK together with every module and app that pins them.
+
+Everything is checked before anything is written. Only zx-package.json is
+committed in a module, so other edits in its checkout stay as they are. A
+module's commit is pushed at once and the SDK's pins at the end; after a
+refused push the same command continues where it stopped.
+"""
+
+import json
+import os
+import re
+import subprocess
+
+import align
+
+MANIFEST = "zx-package.json"
+APP_FILES = ("ziran.toml", MANIFEST, "ziran.lock")
+LINKS = "ziran.local.toml"
+
+
+def lines(directory, *args):
+    return [line for line in align.git(directory, *args).splitlines() if line]
+
+
+def head(directory):
+    return align.git(directory, "rev-parse", "HEAD").strip()
+
+
+def inspect(directory, label, files):
+    """The commit on origin that this checkout can move to, or an error."""
+    align.git(directory, "fetch", "-q", "--recurse-submodules=no", "origin")
+    unpushed = lines(directory, "log", "--format=%h %s", "origin/master..HEAD")
+    if unpushed:
+        raise align.AlignError("%s has commits that are not on origin/master: %s"
+                               % (label, "; ".join(unpushed[:3])))
+    edited = files and lines(directory, "status", "--porcelain", "--untracked-files=no", "--",
+                             *files)
+    if edited:
+        raise align.AlignError("%s has uncommitted edits in %s"
+                               % (label, ", ".join(line[3:] for line in edited)))
+    return align.git(directory, "rev-parse", "origin/master").strip()
+
+
+def forward(directory):
+    align.git(directory, "merge", "-q", "--ff-only", "origin/master")
+
+
+def publish(directory, label, message, paths):
+    """Commit PATHS and push. A refused push takes the commit back."""
+    align.git(directory, "commit", "-q", "-m", message, "--", *paths)
+    try:
+        align.git(directory, "push", "-q", "origin", "HEAD:master")
+    except align.AlignError as error:
+        align.git(directory, "reset", "-q", "--soft", "HEAD~1")
+        align.git(directory, "reset", "-q", "--", *paths)
+        raise align.AlignError("%s was not pushed; run the same command again (%s)" % (label, error))
+    return head(directory)
+
+
+def manifest(directory, commit):
+    return align.git(directory, "show", "%s:%s" % (commit, MANIFEST))
+
+
+def pinned(text, commits):
+    """TEXT with every exact pin of a package in COMMITS set to its commit."""
+    return re.sub(r'"([\w.-]+/[\w.-]+)"(\s*[:=]\s*)"([0-9a-f]{40})"',
+                  lambda m: '"%s"%s"%s"' % (m[1], m[2], commits.get(m[1], m[3])), text)
+
+
+def dependents(modules, start):
+    """START and everything above it, in the order in which commits are made."""
+    order = align.graph(modules)[2]
+    found = set(start)
+    for name in order:
+        needs = modules[name]["dependencies"]
+        if any(needs.get(d) and align.BARE.match(str(needs[d])) for d in found if d != name):
+            found.add(name)
+    return [name for name in order if name in found]
+
+
+def raise_modules(root, names, dry):
+    tip = inspect(root, "the SDK", [])
+    if head(root) != tip:
+        if dry:
+            raise align.AlignError("the SDK checkout is behind origin/master")
+        forward(root)
+    modules = align.load(root)
+    by_dir = {module["dir"]: name for name, module in modules.items()}
+    for name in names:
+        if name not in by_dir:
+            raise align.AlignError("unknown module %s" % name)
+    start = {by_dir[name] for name in names} | set(align.plan(modules)["wrong"])
+    # Newer manifests may add pins, so look again until the set stays the same.
+    tips, chain = {}, dependents(modules, start)
+    while any(name not in tips for name in chain):
+        for name in chain:
+            if name not in tips:
+                module = modules[name]
+                tips[name] = inspect(module["path"], "modules/" + module["dir"], [MANIFEST])
+                data = json.loads(manifest(module["path"], tips[name]))
+                module["dependencies"] = dict(data.get("dependencies") or {})
+        chain = dependents(modules, start)
+    if dry:
+        print("would raise: %s" % (", ".join(modules[n]["dir"] for n in chain) or "nothing"))
+        return
+    commits = {name: module["gitlink"] for name, module in modules.items()}
+    for name in chain:
+        module = modules[name]
+        if head(module["path"]) != tips[name]:
+            forward(module["path"])
+        path = os.path.join(module["path"], MANIFEST)
+        with open(path, encoding="utf-8") as handle:
+            old = handle.read()
+        new = pinned(old, {d: commits[d] for d in module["dependencies"] if d in commits})
+        commits[name] = tips[name]
+        if new == old:
+            continue
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(new)
+        changed = sorted(modules[d]["dir"] for d in module["dependencies"]
+                         if d in commits and module["dependencies"][d] != commits[d]
+                         and align.BARE.match(str(module["dependencies"][d])))
+        try:
+            commits[name] = publish(module["path"], "modules/" + module["dir"],
+                                    "Pin the current " + ", ".join(changed), [MANIFEST])
+        except align.AlignError:
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(old)
+            raise
+        print("raised %s %s" % (module["dir"], commits[name][:12]))
+    paths = ["modules/" + modules[n]["dir"] for n in chain if commits[n] != modules[n]["gitlink"]]
+    if paths:
+        for path in paths:
+            name = by_dir[path.split("/", 1)[1]]
+            if head(os.path.join(root, path)) != commits[name]:
+                raise align.AlignError("%s moved meanwhile; run the same command again" % path)
+        what = ", ".join(names) if names else "modules"
+        publish(root, "the SDK", "Raise %s and the modules that pin them" % what, paths)
+    if align.check(align.load(root)):
+        raise align.AlignError("pins still differ")
+    print("SDK %s" % head(root))
+
+
+def raise_app(root, directory, commits, ziran):
+    """Pin one app to the SDK's modules and to the apps raised before it."""
+    label = os.path.basename(directory)
+    tip = inspect(directory, label, APP_FILES)
+    if head(directory) != tip:
+        forward(directory)
+    kept = {}
+    for file in (*APP_FILES, LINKS):
+        path = os.path.join(directory, file)
+        kept[file] = open(path, "rb").read() if os.path.exists(path) else None
+    package = json.loads(kept[MANIFEST])["name"]
+    done = False
+    try:
+        for file in APP_FILES[:2]:
+            text = kept[file].decode()
+            with open(os.path.join(directory, file), "w", encoding="utf-8") as handle:
+                handle.write(pinned(text, {n: c for n, (c, _path) in commits.items()}))
+        with open(os.path.join(directory, LINKS), "w", encoding="utf-8") as handle:
+            handle.write("[links]\n" + "".join('"%s" = "%s"\n' % (name, path)
+                                              for name, (_commit, path) in sorted(commits.items())))
+        entry = re.search(r'^(?:source|entry) = "(.+)"', kept["ziran.toml"].decode(), re.M)[1]
+        environment = dict(os.environ, ZIRAN_ROOT=root)
+        for step in (["update"], ["check", entry]):
+            result = subprocess.run([ziran, *step], cwd=directory, env=environment,
+                                    capture_output=True, text=True)
+            if result.returncode:
+                raise align.AlignError("%s: ziran %s failed: %s"
+                                       % (label, step[0], (result.stderr or result.stdout)[-600:]))
+        with open(os.path.join(directory, "ziran.lock"), encoding="utf-8") as handle:
+            locked = json.load(handle)["packages"]
+        for name, package_lock in locked.items():
+            if name in commits and package_lock.get("commit") != commits[name][0]:
+                raise align.AlignError("%s: the lock has %s at %s, the SDK at %s; is its checkout "
+                                       "at the SDK's commit?" % (label, name, package_lock.get("commit"),
+                                                                 commits[name][0][:12]))
+        changed = [line[3:] for line in lines(directory, "status", "--porcelain", "--", *APP_FILES)]
+        if changed:
+            publish(directory, label, "Pin the modules of ziran " + head(root)[:9], changed)
+        done = True
+    finally:
+        for file, content in kept.items():
+            path = os.path.join(directory, file)
+            if file != LINKS and done:
+                continue
+            if content is None:
+                if os.path.exists(path):
+                    os.unlink(path)
+            else:
+                with open(path, "wb") as handle:
+                    handle.write(content)
+    commits[package] = (head(directory), directory)
+    print("app %s %s" % (label, commits[package][0]))
+
+
+def run(root, names, apps, dry, ziran):
+    raise_modules(root, names, dry)
+    if dry or not apps:
+        return
+    modules = align.load(root)
+    away = [m["dir"] for m in modules.values() if m["relation"] != "same"]
+    if away:
+        raise align.AlignError("apps need every module at the SDK's commit; not there: "
+                               + ", ".join(sorted(away)))
+    commits = {name: (module["gitlink"], module["path"]) for name, module in modules.items()}
+    for app in apps:
+        raise_app(root, os.path.abspath(app), commits, ziran)

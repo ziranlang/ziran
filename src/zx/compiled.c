@@ -323,11 +323,27 @@ static inline void invocation_start(Invocation *ctx, ZxRuntime *r,
 #endif
 }
 
+/* The function behind a compiled body. A resident image reads its frame size
+   from the checked body, which it decodes on the first call. Only native guest
+   code runs on several threads; elsewhere a plain read avoids a barrier on
+   every direct call. */
+static const ZxFunction *entered_function(ZxRuntime *r, uint32_t id) {
+  const ZxFunction *fn = &r->program.functions[id];
+#ifdef ZIRAN_GUEST_LLVM
+  zx_ready_function(r, id);
+#else
+  if (fn->body) {
+    zx_lazy_function(r, id);
+  }
+#endif
+  return fn;
+}
+
 void zx_ir_scalar_enter(Invocation *parent, Invocation *ctx, const ZxValue *closure,
                         ZxValue **registers, ZxValue **locals, const ZxValue *arguments,
                         uint32_t id) {
   ZxRuntime *r = parent->runtime;
-  const ZxFunction *fn = &r->program.functions[id];
+  const ZxFunction *fn = entered_function(r, id);
   invocation_start(ctx, r, arguments, fn->arity);
 #ifdef ZIRAN_GUEST_LLVM
   ctx->guest = parent->guest;
@@ -372,7 +388,7 @@ static void direct_enter(Invocation *parent, Invocation *ctx, ZxValue closure,
                          const ZxValue *arguments, uint32_t count, uint32_t id,
                          ZxValue **registers, ZxValue **locals) {
   ZxRuntime *r = parent->runtime;
-  const ZxFunction *fn = &r->program.functions[id];
+  const ZxFunction *fn = entered_function(r, id);
   invocation_start(ctx, r, arguments, count);
 #ifdef ZIRAN_GUEST_LLVM
   ctx->guest = parent->guest;
@@ -429,7 +445,7 @@ void zx_ir_direct_leave(Invocation *ctx, ZxValue *result) {
 static ZxValue invoke(Body body, ZxRuntime *r, ZxValue closure, const ZxValue *args,
                       size_t argc, int guest_entry) {
   uint32_t id = closure.heap->function;
-  const ZxFunction *fn = &r->program.functions[id];
+  const ZxFunction *fn = entered_function(r, id);
   Invocation ctx;
   invocation_start(&ctx, r, args, argc);
 #ifdef ZIRAN_GUEST_LLVM

@@ -4,8 +4,8 @@ Run `make -j1 build/libzx.a build/ziran-compile`, then
 `python3 tests/android/packaged-image.py` through `desktop_run` in the canonical
 Ziran checkout. This builds a small portable fixture and links the actual
 host loading helper and runtime. It does not emit app LLVM or build an APK.
-The asset-manager double unmaps its buffer at close, before running the fixture,
-to detect accidental borrowing beyond the eager load.
+The asset-manager double unmaps its buffer at close, so a read of the image after
+the runtime released it crashes the test.
 Use `--execution aot` for the explicit compiler-landing correctness gate, which
 emits LLVM and checks real native binding and interpreter execution.
 Pass `--ndk /path/to/android-ndk` to also compile the complete host into API 21
@@ -13,17 +13,26 @@ ARM64 and ARMv7 objects in AOT, timed AOT, bundled-app runner and document-runne
 modes. Symbol checks confirm only AOT calls native binding, both packaged modes
 load assets, and no clock/log calls remain when disabled.
 
-`AAsset_getBuffer` borrows Android's asset storage until `AAsset_close`.
-Android may itself allocate/decompress compressed assets; this change removes
-the additional host allocation and `AAsset_read` copy, not all asset allocation.
-No packaging changes are needed. A missing buffer fails explicitly.
+## When the image is checked
 
-The current resident loader skips cold function bodies, including semantic
-validation, until first call (`zx-runtime/src/zx/read01.h`, `skip_body01`).
-It therefore cannot preserve full-image validation before binding. The host
-keeps `zx_load`, which owns decoded bodies and resource payloads on return;
-the borrowed asset is closed then, before native binding. No asset or Java
-manager reference needs to survive to runtime disposal with this eager path.
+An installed app reads its image in place, from the APK, where it is stored
+uncompressed. Only the image inside an app's own signed package is loaded this way:
+
+- While loading, the host checks everything that concerns more than one function:
+  sizes, tables, references, types, signatures, resources and start-up code.
+- Each function body is checked before its first call. A damaged function stops the
+  app with the same error as before, but at that call and not at the start.
+- `android/build.sh` checks the whole image and refuses to package a damaged one, so
+  only damage after signing can get that far.
+- A refused function is refused again at every call and on every thread.
+
+Images from anywhere else, such as opened documents, still go through `zx_load`,
+which checks every body first. `python3 tests/zx-image/first-call.py` damages an
+image at every byte and requires the same verdict from both ways, under
+AddressSanitizer, and races first calls under ThreadSanitizer.
+
+`AAsset_getBuffer` borrows Android's asset storage until `AAsset_close`. The runtime
+closes the asset when it is disposed. A missing buffer fails explicitly.
 
 For device measurements, set `ZIRAN_ANDROID_STARTUP_TIMING=1` when running
 `android/build.sh` with `ZIRAN_ANDROID_EXECUTION=aot` on a packaged app.

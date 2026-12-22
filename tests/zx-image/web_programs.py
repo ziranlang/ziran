@@ -288,8 +288,8 @@ def no_dom(work):
 const page = document;
 console.log((words as any).word, typeof document, (document as any).other?.());
 for (const create of [
-  () => page.createElement("div"),
-  () => page.createTextNode("text"),
+  () => (page as any)["create" + ["Element"]]("div"),
+  () => (page as any)["create" + ["TextNode"]]("text"),
 ]) {
   try {
     create();
@@ -311,7 +311,9 @@ for (const create of [
     if browser.returncode:
         return browser.stderr[-1200:]
     source.write_text("""import words from "./words.lua";
-document.createElement("div").title = (words as any).word;
+const page = document;
+const make = () => page.createElement("div");
+make().title = (words as any).word;
 """)
     for env in (ENVIRONMENT, dict(ENVIRONMENT, ZIRAN_WEB_PREVIEW="1")):
         built = run([tool("ziran-compile"), "build", source, "--target", "web", "-o",
@@ -354,7 +356,8 @@ const set = new Set([1, 2, 2]);
 map.set("c", set.size);
 map.forEach((value, key) => show(key + value));
 show([...set].join() + set.has(2) + map.delete("a") + map.size);
-""", "a1\nb2\nc2\n1,2truetrue2\n"),
+show([...set.union(new Set([3]))].join());
+""", "a1\nb2\nc2\n1,2truetrue2\n1,2,3\n"),
     "generator": ("""function* steps(): Generator<number, string, number> {
   const got = yield 1;
   yield got * 2;

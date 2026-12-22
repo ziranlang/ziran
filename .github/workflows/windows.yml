@@ -123,29 +123,31 @@ jobs:
         working-directory: examples/windows-app
         run: |
           Get-ChildItem -Recurse -File build | ForEach-Object { "$($_.Length) $($_.FullName)" }
-          $app = Start-Process build\hello.exe -PassThru
-          $end = (Get-Date).AddSeconds(60)
-          while (!$app.HasExited -and $app.MainWindowTitle -ne 'Hello Windows' -and (Get-Date) -lt $end) {
-            Start-Sleep -Milliseconds 200
-            $app.Refresh()
-          }
-          if ($app.HasExited -or $app.MainWindowTitle -ne 'Hello Windows') {
-            Get-Content build\hello-errors.log -ErrorAction SilentlyContinue
-            throw 'The window of hello.exe did not open'
-          }
-          Start-Sleep -Seconds 3
-          Add-Type -AssemblyName System.Drawing, System.Windows.Forms
-          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $picture = [System.Drawing.Bitmap]::new($screen.Width, $screen.Height)
-          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
-          $picture.Save("$env:GITHUB_WORKSPACE\window.png")
-          [void]$app.CloseMainWindow()
-          if (!$app.WaitForExit(20000)) { throw 'hello.exe did not close' }
-          if ($app.ExitCode) { throw "hello.exe ended with $($app.ExitCode)" }
-          if (Test-Path build\hello-errors.log) {
-            Get-Content build\hello-errors.log
-            throw 'hello.exe wrote errors'
-          }
+          & "$env:GITHUB_WORKSPACE\tests\windows\open-app.ps1" "$PWD\build\hello.exe" 'Hello Windows' "$env:GITHUB_WORKSPACE\window.png"
+      - name: Build the app with an icon, a version and a publisher
+        run: |
+          [void](mkdir named-app)
+          Copy-Item examples\windows-app\main.tsx, examples\windows-app\ziran.toml named-app
+          cd named-app
+          Add-Type -AssemblyName System.Drawing
+          $icon = [System.Drawing.Bitmap]::new(512, 512)
+          $draw = [System.Drawing.Graphics]::FromImage($icon)
+          $draw.SmoothingMode = 'AntiAlias'
+          $draw.FillEllipse([System.Drawing.Brushes]::Crimson, 8, 8, 496, 496)
+          $draw.FillEllipse([System.Drawing.Brushes]::White, 156, 156, 200, 200)
+          $icon.Save("$PWD\icon.png")
+          "[package]`nname = `"Grüße 你好`"`nversion = `"1.2.0`"`npublisher = `"Ñandú & Söhne`"`nicon = `"icon.png`"" >> ziran.toml
+          $path = $env:PATH
+          $env:PATH = "$env:SystemRoot\System32;$env:GITHUB_WORKSPACE"
+          zx2exe
+          $env:PATH = $path
+          if ($LASTEXITCODE) { throw 'zx2exe failed' }
+          $info = (Get-Item build\hello.exe).VersionInfo
+          $info | Format-List FileDescription, ProductName, CompanyName, FileVersion, ProductVersion, FileVersionRaw, OriginalFilename
+          $found = $info.ProductName, $info.CompanyName, $info.FileVersion, $info.FileVersionRaw -join '|'
+          if ($found -ne 'Grüße 你好|Ñandú & Söhne|1.2.0|1.2.0.0') { throw "Wrong details: $found" }
+          [System.Drawing.Icon]::ExtractAssociatedIcon("$PWD\build\hello.exe").ToBitmap().Save("$env:GITHUB_WORKSPACE\icon-of-exe.png")
+          & "$env:GITHUB_WORKSPACE\tests\windows\open-app.ps1" "$PWD\build\hello.exe" 'Hello Windows' "$env:GITHUB_WORKSPACE\window-with-icon.png"
       - name: Keep the app and its picture
         if: always()
         uses: actions/upload-artifact@v4
@@ -153,7 +155,9 @@ jobs:
           name: first-windows-app
           path: |
             examples/windows-app/build
-            window.png
+            named-app/build
+            icon-of-exe.png
+            window*.png
       - name: Set Path and ZIRAN_CLANG
         run: |
           $tools = "$env:USERPROFILE\.cache\ziran\windows-toolchain"

@@ -27,6 +27,20 @@ c_programs() {
 timeout 60 ./build/ziran-run "$work/rounding.zx"
 ./build/ziran-compile build "$work/rounding.zx" --target native -o "$work/rounding"
 timeout 60 "$work/rounding"
+./build/ziran-compile build tests/zxv/memory_widths.c -o "$work/widths.zx"
+timeout 60 ./build/ziran-run "$work/widths.zx"
+./build/ziran-compile build "$work/widths.zx" --target native -o "$work/widths"
+timeout 60 "$work/widths"
+./build/ziran-compile build tests/zxv/error_lines.c -o "$work/lines.zx"
+./build/ziran-compile build "$work/lines.zx" --target native -o "$work/lines"
+for runner in "./build/ziran-run $work/lines.zx" "$work/lines"; do
+  if $runner 2>"$work/lines.txt"; then
+    exit 1
+  fi
+  grep -q 'error_lines.c:9: in inner' "$work/lines.txt"
+  grep -q 'error_lines.c:15: in outer' "$work/lines.txt"
+  grep -q 'error_lines.c:20: in __c_main' "$work/lines.txt"
+done
 for program in object_state.c object_state.js object_state.py date_range.js; do
   ./build/ziran-compile build "tests/zxv/$program" -o "$work/object-state.zx"
   timeout 60 ./build/ziran-run "$work/object-state.zx" >"$work/object-state.txt"

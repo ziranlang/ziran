@@ -122,6 +122,14 @@ void flex_order_items(Bundle *b, int *kids, int count) {
   }
 }
 
+/* An item takes up its margins on the cross axis too. */
+static int outer_height(const Bundle *b, const Node *n) {
+  const Style *st = &b->style[n->style_id];
+  int dm, dp, ds;
+  layout_elem_defaults(n->tag, &dm, &dp, &ds);
+  return n->h + ((st->flags & STYLE_MARGIN) ? st->margin[0] + st->margin[2] : dm * 2);
+}
+
 /* Main-axis free space distribution shares the justify-content scale. */
 static int extra_base(int mode, int extra, int count, int *step) {
   int base = 0;
@@ -292,7 +300,7 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
                   widths[i], color, size, font, weight, italic);
       *cs = saved;
       ends[i] = layout_scene_mark(b);
-      heights[i] = child->h;
+      heights[i] = outer_height(b, child);
     }
   }
   for (int line = 0; line < lines; line++) {
@@ -355,7 +363,7 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
       layout_node(b, kids[i], bx + st->padding[3] + offsets[i - line_first[line]], cy,
                   widths[i], color, size, font, weight, italic);
       ends[i] = layout_scene_mark(b);
-      heights[i] = child->h;
+      heights[i] = outer_height(b, child);
       *cs = saved;
     }
     height = 0;

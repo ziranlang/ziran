@@ -39,6 +39,11 @@ def lock_file(stack, path):
     fcntl.flock(fd, fcntl.LOCK_EX)
 
 
+def read_dependencies(depfile):
+    rule = depfile.read_text().replace("\\\n", " ").replace("$$", "$")
+    return shlex.split(rule.split(":", 1)[1])
+
+
 class Archive:
     """Keep one dependency manifest and archive per set of translation units."""
 
@@ -89,8 +94,7 @@ class Archive:
             check=True,
             env=self.env,
         )
-        rule = depfile.read_text().replace("\\\n", " ").replace("$$", "$")
-        return obj, shlex.split(rule.split(":", 1)[1])
+        return obj, read_dependencies(depfile)
 
     def finish(self, pending):
         if not self.dirty:
@@ -268,6 +272,9 @@ def native(cache, plan):
                 "LD_PRELOAD", "SOURCE_DATE_EPOCH", "GCC_COMPARE_DEBUG")}
         ], sort_keys=True).encode()
 
+        begun = time.time_ns()
+        changed = []
+
         def compile_one(item):
             position, source = item
             unit_flags = flags
@@ -282,8 +289,11 @@ def native(cache, plan):
                         index += 1
             preprocessed = tmp / (str(position) + ".i")
             # Preserve fall-through annotations used by warning/error policies.
-            run([argv[0], *unit_flags, "-E", "-CC", source, "-o", preprocessed],
-                check=True, env=env)
+            depfile = tmp / (str(position) + ".d")
+            run([argv[0], *unit_flags, "-E", "-CC", "-MD", "-MF", depfile, "-MT", "unit",
+                 source, "-o", preprocessed], check=True, env=env)
+            changed.extend(dep for dep in read_dependencies(depfile)
+                           if Path(dep).stat().st_mtime_ns > begun)
             digest = hashlib.sha256(configuration)
             digest.update(json.dumps(unit_flags).encode())
             with preprocessed.open("rb") as file:
@@ -312,6 +322,7 @@ def native(cache, plan):
             ordered = sorted(sources, key=lambda item: Path(item[1]).stat().st_size,
                              reverse=True)
             compiled = list(pool.map(compile_one, ordered))
+        refuse_changes(changed)
         for position, obj, _ in compiled:
             argv[position] = obj
         prepared = time.monotonic()
@@ -407,6 +418,29 @@ def native_units(cache, plan):
                   f'link={time.monotonic() - prepared:.3f}s', file=sys.stderr)
 
 
+def refuse_changes(files):
+    if files:
+        sys.exit("sources changed during the build, run it again: "
+                 + " ".join(sorted(set(files))))
+
+
+def compile_steady(cache, groups, stack, workers, attempts):
+    """Compile the archives of GROUPS again when a file changed meanwhile: their
+    units could have been built from different versions of one header."""
+    for _ in range(attempts):
+        hashes = {}
+        archives = {key: Archive(cache / key, cc, sources, stack, hashes)
+                    for key, (cc, sources) in sorted(groups.items())}
+        compile_archives(archives.values(), workers)
+        changed = [dep for archive in archives.values()
+                   for unit in archive.units.values()
+                   for dep, value in unit.items() if value is None]
+        if not changed:
+            break
+    refuse_changes(changed)
+    return archives
+
+
 def link(group, output, flags):
     # Providers and the runner expose symbols looked up dynamically at runtime.
     inputs = [group.archive]
@@ -420,8 +454,7 @@ def link(group, output, flags):
 def build(cache, output, cc, sources, link_flags):
     with ExitStack() as stack:
         lock_file(stack, cache / "lock")
-        archive = Archive(cache, cc, sources, stack, {})
-        compile_archives([archive], worker_limit())
+        archive = compile_steady(cache, {"": (cc, sources)}, stack, worker_limit(), 3)[""]
         link(archive, output, link_flags)
         os.utime(output, ns=(archive.started, archive.started))
 
@@ -499,12 +532,11 @@ def providers(cache, plan):
             work.append((path, key, flags))
         if not work:
             return
-        archives = {}
-        hashes = {}
         for key in sorted(groups):
             lock_file(stack, cache / key / "lock")
-            archives[key] = Archive(cache / key, *groups[key], stack, hashes)
-        compile_archives(archives.values(), worker_limit())
+        # The driver has named the libraries after the sources it read, so
+        # compiling changed ones would put them under the wrong name.
+        archives = compile_steady(cache, groups, stack, worker_limit(), 1)
         with tempfile.TemporaryDirectory(dir=work[0][0].parent) as tmp:
             for path, key, flags in work:
                 staged = Path(tmp) / path.name

@@ -27,6 +27,11 @@ CASES = {
         ('m.spacing(theme, 1, 2, 3, 4)', '6px 12px 18px 24px'),
         ('is_undefined(m.createTheme({"spacing": 999}))', True),
     ],
+    'mui/styles': [
+        ('theme = m.createTheme({"mode": "dark", "spacing": 6})', None),
+        ('theme.className', 'mui mui-dark'),
+        ('m.spacing(theme, 1, 2, 3, 4)', '6px 12px 18px 24px'),
+    ],
     'icons/catalog': [
         ('check = m.iconNamed("check")', None),
         ('check.id', 6),

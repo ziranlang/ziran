@@ -11,7 +11,10 @@ export function browserBuiltin(id: number) {
   const available: number[] = [
     value.SAME_VALUE,
     value.IS_BYTES,
+    value.INVOKE_VALUES,
+    value.IS_CLOSURE,
     value.CALL_WITH_RECEIVER,
+    value.PARAMETER_TYPE,
     value.VALUE_TYPE,
     value.USERDATA_CLASS,
     value.LENGTH_OF,
@@ -43,6 +46,12 @@ export function browserBuiltin(id: number) {
     value.EXOTIC_REVOKE,
     value.HANDLE_CALL,
     value.RESULT_TYPE,
+    value.AWAITABLE_NEW,
+    value.AWAITABLE_SETTLE,
+    value.AWAITABLE_REACT,
+    value.AWAITABLE_PARENT,
+    value.JOB_ENQUEUE,
+    value.TASK_FINISH,
     value.STATE_SET,
     value.STATE_GET
   ];

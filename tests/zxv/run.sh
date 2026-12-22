@@ -62,7 +62,7 @@ for runner in "./build/ziran-run $work/lines.zx" "$work/lines"; do
   grep -q 'error_lines.c:15: in outer' "$work/lines.txt"
   grep -q 'error_lines.c:20: in __c_main' "$work/lines.txt"
 done
-for program in object_state.c object_state.js object_state.py date_range.js intl.js intl_types.ts; do
+for program in object_state.c object_state.js object_state.py clone.js date_range.js intl.js intl_types.ts; do
   ./build/ziran-compile build "tests/zxv/$program" -o "$work/object-state.zx"
   timeout 60 ./build/ziran-run "$work/object-state.zx" >"$work/object-state.txt"
   if [ -e "tests/zxv/$program.txt" ]; then

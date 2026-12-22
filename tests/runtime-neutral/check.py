@@ -36,14 +36,14 @@ RULES = {
     "retired-lua-abi": RETIRED_ABI,
     "frontend-identity": re.compile(r"\b(?:zx_)?lua\w*\b|\bZX_LUA\w*\b|\bpython\w*\b|\b(?:ECMAScript|JavaScript|TypeScript|QuickJS|Duktape)\b|\bjava_\w*\b", re.I),
     "object-policy": re.compile(r"\b(?:metatable|metamethod|__index|__newindex|__getattr__|__setattr__|array_prototype|object_prototype|function_prototype)\b|\bZX_BUILTIN_(?:MATH|REFLECT|PROXY|SYMBOL|BIGINT|DATE|TEMPORAL|PROMISE|INTL|REGEXP)\w*\b"),
-    "conversion-policy": re.compile(r"\bzx_(?:to_number|to_int32|to_uint32|to_primitive|truthy|binary|unary|typeof|instanceof|loose_equal|strict_equal)\b|\b(?:looseEqual|toPrimitive|toPropertyKey|instanceOf|binaryOperator|unaryOperator)\b"),
+    "conversion-policy": re.compile(r"\bzx_(?:to_number|to_int32|to_uint32|to_primitive|truthy|binary|unary|typeof|instanceof|loose_equal|strict_equal)\b|\bint\s+zx_truth\s*\([^;]*\{|\b(?:looseEqual|toPrimitive|toPropertyKey|instanceOf|binaryOperator|unaryOperator)\b"),
     "language-spelling": re.compile(r"[\"'](?:None|True|False|__index|__newindex|__getattr__|__setattr__|__str__|__class__|__iter__|__next__|__proto__|prototype|constructor|valueOf|toString)[\"']"),
     # Applying an explicitly selected engine function to an explicit receiver
     # is a host call mechanism. Reflect's property/constructor APIs and implicit
     # conversion-hook dispatch remain language-policy observations.
     "prototype-policy": re.compile(r"\b(?:getPrototypeOf|setPrototypeOf|defineProperty|ownKeys|Symbol\.(?:iterator|toPrimitive|hasInstance)|Reflect\.(?!apply\b))|\bReflect\.apply\s*\(\s*\(?\s*(?:(?:Object|Array|Function|Number|String|Promise|RegExp|Date|Atomics)\b|[^,\n]*(?:\.toString|\.valueOf)\b)|(?:[:=]\s*|\breturn\s+)Reflect\.apply\b(?!\s*\()"),
     "runtime-language-import": re.compile(r"(?:compiler|modules/(?:python|lua|java|javascript|typescript))/"),
-    "compatibility-selector": re.compile(r"\b(?:ZX_GUARD_|GUARD\.)(?:ABS|FLOAT|INT|LENGTH|MEMBER|POSITIONAL|RANGE_LIST|RANGE_SUM|TEXT(?:_CHAIN)?)\b|\b(?:ZX_OP_|OP\.)(?:BINARY|UNARY|BUILTIN)\b|ZX_INSTRUCTION\((?:BINARY|UNARY|BUILTIN)\b"),
+    "compatibility-selector": re.compile(r"\b(?:ZX_GUARD_|GUARD\.)(?:ABS|FLOAT|INT|LENGTH|MEMBER|POSITIONAL|RANGE_LIST|RANGE_SUM|TEXT(?:_CHAIN)?)\b|\b(?:ZX_OP_|OP\.)BINARY\b|ZX_INSTRUCTION\(BINARY\b"),
     "python-trace-policy": re.compile(r"\bzx_(?:wide_sum|wide_integer|list_binary|reduce_array|append_name|accumulator_start|accumulator_result)\b"),
     "binding-and-length-policy": re.compile(r"\b(?:zx_(?:rest_binder|trace_binder_target|exact_positional|analyze_pack|run_pack|bound_binding|bound_numbers|plain_length|trace_plan_length)|ZX_TRACE_INDEX_LENGTH)\b"),
     "frontend-dispatch": re.compile(r"\b(?:F|LANG|FRONTEND)_(?:C|C99|CPP|JAVA|PYTHON|LUA|JS|TS|JAVASCRIPT|TYPESCRIPT)\b|\b(?:is_python|is_java|is_lua|is_javascript|frontend_language)\b"),
@@ -51,6 +51,39 @@ RULES = {
     # behavior. Direct typed numeric leaf operations remain mechanisms.
     "web-math-dispatch": re.compile(r"(?:[:=]\s*|\breturn\s+)Math(?:\s*[,;}]|\.[A-Za-z_$][\w$]*\s*[,;}]|\[)|\bMath\[(?:[^\]]+)\]"),
 }
+# These operations share a name with a conversion but take plain values: numbers,
+# strings, booleans and big integers, and throw for any other operand. Each entry
+# gives the file, the reason and everything the body may call. A body that calls
+# anything else, such as a property read or a conversion, counts again everywhere.
+REVIEWED = {
+    "zx_to_uint32": ("src/zx/i32.h", "The low 32 bits of a number, as ZX01 specifies its i32 conversion.",
+                     {"isfinite", "fmod", "INT64_C", "UINT32_C"}),
+    "zx_eval_binary": ("src/zx/heap.h", "IEEE arithmetic on two numbers, else zx_binary_plain.",
+                       {"zx_binary_plain"}),
+    "zx_binary_plain": ("src/zx/value.c", "Arithmetic on two operands of one plain type.",
+                        {"zx_boolean", "equal", "zx_number", "zx_number_remainder", "ziran_scalar", "zx_bitwise_number",
+                         "zx_join_strings", "zx_string_order", "big_data", "big_binary", "zx_error", "operand_error"}),
+    "zx_binary": ("src/zx/value.c", "The public name of zx_eval_binary.", {"zx_eval_binary"}),
+    # zx_truth is a finding of its own.
+    "zx_unary": ("src/zx/value.c", "Not, minus, plus and bitwise not of one plain value.",
+                 {"zx_boolean", "zx_truth", "big_data", "big_copy", "big_value", "big_binary", "zx_bigint_i64",
+                  "operand_error", "zx_number", "signed32", "uint32"}),
+}
+# Engine functions that are the library of one language. Each counts once, for as
+# long as a runner source other than the list of numbers still names it.
+FUNCTION_IDS = "src/zx/builtin_ids.h"
+LANGUAGE_FUNCTIONS = """
+    AGGREGATE_ERROR ARRAY ARRAY_FROM ARRAY_OF ATOMICS BIGINT BIGINT_AS_INT_N BIGINT_AS_UINT_N BOOLEAN BOXED_IS
+    BOXED_VALUE CREATE_REALM DECODE_COMPONENT DECODE_URI DELETE ENCODE_COMPONENT ENCODE_URI ERROR EVAL_ERROR
+    FINALIZATION_REGISTRY FOR_IN_KEYS FROM_CHAR_CODE FROM_CODE_POINT FUNCTION_WRAP GET_PROTOTYPE_OF GLOBAL_FINITE
+    GLOBAL_NAN IS_ARRAY IS_ERROR IS_FINITE IS_INTEGER IS_NAN IS_SAFE_INTEGER ITERATOR_OPEN MAP NUMBER OBJECT
+    OBJECT_ASSIGN OBJECT_CREATE OBJECT_DEFINE OBJECT_DEFINE_MANY OBJECT_DESCRIPTOR OBJECT_DESCRIPTORS OBJECT_ENTRIES
+    OBJECT_EXTENSIBLE OBJECT_FREEZE OBJECT_FROZEN OBJECT_GROUP_BY OBJECT_KEYS OBJECT_NAMES OBJECT_PREVENT OBJECT_SEAL
+    OBJECT_SEALED OBJECT_SET_PROTOTYPE OBJECT_SYMBOLS OBJECT_VALUES PARSE_FLOAT PARSE_INT PRIVATE_RECEIVER PROTOTYPE
+    RANGE_ERROR REFERENCE_ERROR REGEXP REGEXP_ESCAPE SET STRING STRING_RAW SUPPRESSED_ERROR SYMBOL SYMBOL_FOR
+    SYMBOL_KEY_FOR SYNTAX_ERROR TEMPLATE_OBJECT TYPE_ERROR TYPE_NAME URI_ERROR WEAK_MAP WEAK_REF WEAK_SET
+    WELL_KNOWN_SYMBOL
+""".split()
 BUILD_VARS = ("ZX_CORE", "ZX_PORTABLE", "ZX_HEADERS", "ZX_LAUNCH", "ZX_RUN_SRCS")
 BACKENDS = ("src/compiler/codegen/native/native_emit.h", "src/compiler/codegen/native/llvm.c", "src/compiler/codegen/native/native_io.c")
 # These two existing files are value-facing adapters, not numeric algorithms.
@@ -127,6 +160,48 @@ def abi_consumers(root):
                 yield (directory / name).relative_to(root), RETIRED_ENGINE
 
 
+def function_body(code, name):
+    # The definition's text, from its name to the closing brace in column one.
+    found = re.search(r"^[^\n;#]*\b" + name + r"\s*\([^;{}]*\)\s*\{(.*?)^\}", code, re.M | re.S)
+    return found and found[1]
+
+
+def reviewed_operations(root):
+    """The REVIEWED names whose bodies still call only what was reviewed."""
+    intact = set()
+    for name, (path, _, allowed) in REVIEWED.items():
+        body = (root / path).is_file() and function_body(without_comments((root / path).read_text()), name)
+        words = {"if", "for", "while", "switch", "return", "sizeof"}
+        if body and not set(re.findall(r"\b([A-Za-z_]\w*)\s*\(", body)) - allowed - words:
+            intact.add(name)
+    # One changed operation takes back those that call it.
+    while True:
+        lost = {name for name in intact if (REVIEWED[name][2] & REVIEWED.keys()) - intact}
+        if not lost:
+            return intact
+        intact -= lost
+
+
+def language_functions(root, sources):
+    ids = root / FUNCTION_IDS
+    if not ids.is_file():
+        return
+    lines = without_comments(ids.read_text()).splitlines()
+    used = set()
+    for path in sources:
+        if str(path) == FUNCTION_IDS or not str(path).startswith("src/zx/") or path.suffix not in {".c", ".h", ".def"}:
+            continue
+        text = without_comments((root / path).read_text())
+        used.update(re.findall(r"\bZX_BUILTIN_(\w+)", text))
+        # The error classes are also used through their list.
+        if "ZX_ERROR_CLASSES" in text:
+            used.update(name for line in lines for name in re.findall(r"\bX\(ZX_BUILTIN_(\w+)", line))
+    for name in LANGUAGE_FUNCTIONS:
+        number = next((i for i, line in enumerate(lines, 1) if re.search(r"\bZX_BUILTIN_" + name + r"\b", line)), 0)
+        if number and name in used:
+            yield number, "ZX_BUILTIN_" + name
+
+
 def inspect_sources(root, inputs):
     hits, locations = Counter(), {}
     pending = list(source_files(root, inputs))
@@ -137,6 +212,7 @@ def inspect_sources(root, inputs):
         if p.parent in {Path("src"), Path("src/zx")} and (root / p).is_symlink()
     }
     visited = set()
+    intact = reviewed_operations(root)
     while pending:
         path = pending.pop()
         path = linked.get((root / path).resolve(), path)
@@ -171,7 +247,10 @@ def inspect_sources(root, inputs):
                 # language runtime helpers still remain observable debt.
                 if backend and rule == "runtime-language-import":
                     continue
-                if pattern.search(line):
+                # language_functions counts these numbers.
+                if rule == "object-policy" and str(path) == FUNCTION_IDS:
+                    continue
+                if any(match[0] not in intact for match in pattern.finditer(line)):
                     key = finding(rule, path, line)
                     hits[key] += 1
                     locations[key] = (number, line.strip()[:180])
@@ -188,6 +267,10 @@ def inspect_sources(root, inputs):
                 raise ValueError(f"runtime include escapes checkout: {path}: {include}")
             if rel.suffix in SUFFIXES:
                 pending.append(rel)
+    for number, name in language_functions(root, visited):
+        key = finding("language-function", FUNCTION_IDS, name)
+        hits[key] += 1
+        locations[key] = (number, name)
     # Frontends and providers are outside the engine. Check just their use of
     # the retired ABI without imposing runtime policy on their own semantics.
     for path, pattern in abi_consumers(root):
@@ -214,17 +297,18 @@ def inspect_sources(root, inputs):
     return hits, locations, visited
 
 
-def inspect_archive(archive):
+def inspect_archive(archive, root=ROOT):
     # Inspect definitions AND imports: a generic wrapper around a language
     # helper is not neutral. Addresses never enter the inventory.
     members = subprocess.run(["ar", "t", str(archive)], text=True, capture_output=True, check=True).stdout.splitlines()
     symbols = subprocess.run(["nm", "-g", "-P", str(archive)], text=True, capture_output=True, check=True).stdout.splitlines()
     hits, locations = Counter(), {}
+    intact = reviewed_operations(root)
     # Archive labels can contain an arbitrary build directory. Keep only the
     # member name; external symbol names are independent of optimization.
     for line in members + [line for line in symbols if not line.endswith("]:")]:
         name = line.split()[0] if line.split() else ""
-        if not any(pattern.search(name) for pattern in RULES.values()):
+        if name in intact or not any(pattern.search(name) for pattern in RULES.values()):
             continue
         key = finding("archive-language-symbol", "libzx.a", name)
         hits[key] = 1

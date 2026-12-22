@@ -45,6 +45,14 @@ the gate and reject new observed debt. Run `npm run check:runtime-neutral` for
 the strict completion check. The latter intentionally fails while any observed
 debt remains. Neither command runs benchmarks or changes stored evidence.
 
+A matching name alone is not a finding. The opcodes `UNARY` and `BUILTIN` select
+no rule and are not counted. `REVIEWED` in `check.py` lists the operations on plain
+values, such as `zx_binary`, each with a reason and everything its body may call;
+a body that calls more counts again everywhere. `LANGUAGE_FUNCTIONS` lists the
+engine functions that are one language's library, such as `ZX_BUILTIN_MAP`. Each
+counts once until no runner source names it any more. `zx_truth`, JavaScript's
+truth rule for untyped values, counts at its definition.
+
 The scanner rejects the retired `ZX_TABLE` value tag and the 17 former engine
 operations for tables, metatables, value packs, conversions and tail calls.
 It checks their exact C declarations and lowering names in the frontend.

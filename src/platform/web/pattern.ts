@@ -10,6 +10,7 @@ const FROM_ZERO = 2;
 const TEXTS = 4;
 const ALL = 8;
 const WHETHER = 16;
+const WHOLE = 32;
 
 class Unsupported extends Error {}
 
@@ -18,8 +19,8 @@ function refuse(reason: string): never {
 }
 
 export class Pattern {
-  private sticky?: RegExp;
-  private search: RegExp;
+  // By flags: "g" or "y", and "d" for the offsets of groups, which costs time.
+  private expressions: Record<string, RegExp> = {};
   private source: string;
   private flags: string;
   private points: boolean;
@@ -39,17 +40,17 @@ export class Pattern {
     this.points = points;
     this.leading = leading;
     this.groups = groups;
-    this.search = this.expression("g");
+    this.expression("g");
   }
 
-  private expression(position: string) {
-    return new RegExp(this.source, this.flags + position + (this.groups ? "d" : ""));
+  private expression(flags: string) {
+    return (this.expressions[flags] ??= new RegExp(this.source, this.flags + flags));
   }
 
   // The answer that the options ask for.
-  answer(text: string, start: number, options: number) {
+  answer(text: string, start: number, options: number, arrays: object) {
     if (options & ALL) {
-      return this.all(text, start, options);
+      return this.all(text, start, options, arrays);
     }
     const found = start > text.length ? null : this.find(text, start, options);
     if (options & WHETHER) {
@@ -58,15 +59,19 @@ export class Pattern {
     if (!found) {
       return null;
     }
-    return options & TEXTS ? [...found, found.index] : this.offsets(found);
+    return options & TEXTS ? texts(found, arrays) : this.offsets(found);
   }
 
-  private all(text: string, start: number, options: number) {
-    const result: number[] = [];
+  private all(text: string, start: number, options: number, arrays: object) {
+    const result: unknown[] = [];
     let found;
     while (start <= text.length && (found = this.find(text, start, options))) {
       const end = found.index + found[0].length;
-      if (this.groups) {
+      if (options & WHOLE) {
+        result.push(found[0]);
+      } else if (options & TEXTS) {
+        result.push(texts(found, arrays));
+      } else if (this.groups) {
         result.push(...this.offsets(found));
       } else {
         result.push(found.index, end);
@@ -89,13 +94,25 @@ export class Pattern {
       throw Error("PATTERN_MATCH starts inside a surrogate pair");
     }
     const whole = !!(options & FROM_ZERO) && !this.leading;
-    const expression =
-      options & AT_START && !whole
-        ? (this.sticky ??= this.expression("y"))
-        : this.search;
+    const indices = this.groups && !(options & (TEXTS | WHETHER | WHOLE));
+    const expression = this.expression(
+      (indices ? "d" : "") + (options & AT_START && !whole ? "y" : "g")
+    );
     expression.lastIndex = whole ? 0 : start;
     return expression.exec(text);
   }
+}
+
+// The text of each group and then where the match starts.
+function texts(found: RegExpExecArray, arrays: object) {
+  // A match also has properties, and a program may have changed Array.prototype, so
+  // the browser's own slice is slow here.
+  const result: unknown[] = [];
+  for (let i = 0; i < found.length; i++) {
+    result[i] = found[i];
+  }
+  result[found.length] = found.index;
+  return Object.setPrototypeOf(result, arrays);
 }
 
 let modifiers: boolean | undefined;
@@ -487,18 +504,19 @@ export function compilePattern(args: unknown[]) {
   }
 }
 
-export function matchPattern(args: unknown[]) {
+// ARRAYS is the prototype of the arrays in the answer.
+export function matchPattern(args: unknown[], arrays: object) {
   const [pattern, text, start, options] = args;
   if (
     args.length !== 4 ||
     !(pattern instanceof Pattern) ||
     typeof text !== "string" ||
     !bits(start, 2 ** 53) ||
-    !bits(options, 32)
+    !bits(options, 64)
   ) {
     throw Error("PATTERN_MATCH takes a pattern, a text, a start and option bits");
   }
-  return pattern.answer(text, start, options);
+  return pattern.answer(text, start, options, arrays);
 }
 
 function bits(value: unknown, limit: number): value is number {

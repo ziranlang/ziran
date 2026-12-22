@@ -71,6 +71,21 @@ export function compileWeb(input: string, dir: string, env: NodeJS.ProcessEnv) {
   );
 }
 
+export function runNative(input: string, env: NodeJS.ProcessEnv) {
+  const output = execFileSync(
+    path.join(compilerBuild, "ziran-compile"),
+    ["run", input],
+    {
+      cwd: root,
+      env: { ...env, ZIRAN_ROOT: root, BUILD_DIR: compilerBuild },
+      encoding: "utf8",
+      stdio: "pipe",
+      timeout: 120000
+    }
+  );
+  return output.replace(/\r?\n$/, "");
+}
+
 export async function openWeb(page: Page, dir: string) {
   await page.route(target + "**", (route) => {
     const file = path.join(dir, path.basename(new URL(route.request().url()).pathname));

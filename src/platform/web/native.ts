@@ -96,6 +96,7 @@ export async function prepareNatives(
   let entryActive = false;
   let hostSuspensions = 0;
   let pumpQueued = false;
+  let progressed = false;
   let pumpTimer: ReturnType<typeof setTimeout> | undefined;
   let pumpAt = Infinity;
   let nextService = 0;
@@ -463,6 +464,7 @@ export async function prepareNatives(
     zxHostAsyncStepped(progress: number, delay: number) {
       planPump(delay);
       if (progress) {
+        progressed = true;
         activeHost().onAsyncProgress?.();
       }
     },
@@ -1284,6 +1286,10 @@ export async function prepareNatives(
       const runtime = host();
       const view = mountScene(wasm as unknown as SceneModule, container, failure);
       runtime.onAsyncProgress = () => view.invalidate();
+      // Promises settled between the program's start and this mount.
+      if (progressed) {
+        view.invalidate();
+      }
       view.signal.addEventListener("abort", () => {
         runtime.onAsyncProgress = undefined;
       });

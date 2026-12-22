@@ -3,6 +3,7 @@ import { hookUpdates } from "./hook-updates.ts";
 import { lifecycle } from "./lifecycle.ts";
 import { components } from "./components.ts";
 import { hooks } from "./hooks.ts";
+import { entryCases } from "./entries.ts";
 import type { Probe } from "../components/run.ts";
 
 export const cases: Probe[] = [
@@ -11,6 +12,7 @@ export const cases: Probe[] = [
   ...lifecycle,
   ...updates,
   ...hookUpdates,
+  ...entryCases,
   {
     id: "state-replace-slide-key",
     feature: "useState",
@@ -175,6 +177,21 @@ export const cases: Probe[] = [
         !isValidElement("text") && !isValidElement(null) ? "element only" : "invalid"}</p>;
     }`,
     expected: ["element only"]
+  },
+  {
+    id: "context-through-wrapper-component",
+    feature: "useContext",
+    imports: ["createContext", "useState"],
+    child: `() => <i>{String(useContext(Theme))}</i>`,
+    source: `const Theme = createContext("default");
+    function Wrapper(props: any) {
+      const [theme] = useState("wrapped");
+      return <Theme.Provider value={theme}>{props.children}</Theme.Provider>;
+    }
+    function App() {
+      return <div id="probe"><Wrapper><Row/></Wrapper>/<Row/></div>;
+    }`,
+    expected: ["wrapped/default"]
   },
   {
     id: "fragment-no-wrapper",

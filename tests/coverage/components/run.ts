@@ -1,12 +1,14 @@
 import { strict as assert } from "node:assert";
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { buildSync } from "esbuild";
 import {
   compileWeb,
   launchBrowser,
   openWeb,
   root,
+  runNative,
   settle,
   target,
   verifyReference
@@ -29,6 +31,14 @@ export type Probe = {
   imports?: string[];
   materialImports?: string[];
   source: string;
+  /** The body of an async function whose text result is compared. */
+  run?: string;
+  /** Names that `run` imports from other React entry points. */
+  entries?: Record<string, string[]>;
+  /** Run the reference in Node, where React ships its complete server API. */
+  node?: boolean;
+  /** Compare with React's development build; some APIs exist only there. */
+  development?: boolean;
   child?: string;
   steps?: Step[];
   selector?: string;
@@ -42,7 +52,13 @@ const modules = path.join(root, "modules");
 
 // Import the API under test first, before helpers that a compound view needs.
 function dependencies(probe: Probe, material: boolean) {
-  const hooks = material ? [] : [probe.feature];
+  // An entry probe names its APIs itself. A member such as Children.map needs
+  // its owner, and names from other packages come from their own entry points.
+  const feature = probe.feature.split(".")[0];
+  const own =
+    !probe.run || (!probe.feature.includes("/") && !/^react-dom/.test(feature));
+  const listed = Object.values(probe.entries ?? {}).flat();
+  const hooks = material || !own || listed.includes(feature) ? [] : [feature];
   const widgets = material ? [probe.feature] : [];
   return {
     hooks: [...new Set([...hooks, ...(probe.imports ?? [])])],
@@ -50,7 +66,55 @@ function dependencies(probe: Probe, material: boolean) {
   };
 }
 
+// The document library of each entry point in the ziran/react package.
+const entrySource: Record<string, string> = {
+  react: "react",
+  "react/jsx-runtime": "react/jsx-runtime.c",
+  "react/jsx-dev-runtime": "react/jsx-dev-runtime.c",
+  "react/compiler-runtime": "react/compiler-runtime.c",
+  "react-dom": "react/dom.c",
+  "react-dom/client": "react/client.c",
+  "react-dom/server": "react/server.c",
+  "react-dom/static": "react/static.c",
+  "react-dom/test-utils": "react/test-utils.c"
+};
+
+const helpers = `const tick = () => new Promise((done: any) => setTimeout(done, 60));
+  const chars = (part: any): string => {
+    if (typeof part === "string") return part;
+    let text = "";
+    for (let i = 0; i < part.length; i++) text += String.fromCharCode(part[i]);
+    return text;
+  };`;
+
+function entryProgram(probe: Probe, dir: string) {
+  const { hooks } = dependencies(probe, false);
+  const from = (names: string[], entry: string) =>
+    `import { ${names.join(", ")} } from ${JSON.stringify(
+      path.relative(dir, path.join(modules, entry))
+    )};`;
+  return `import { print } from "ziran";
+    ${from([...hooks, "component"], "react")}
+    ${Object.entries(probe.entries ?? {})
+      .map(([entry, names]) => from(names, entrySource[entry]))
+      .join("\n")}
+    ${helpers}
+    const sink = (write: any, end: any): any => ({
+      write(part: any) { write(part); return true; }, end });
+    async function run(): Promise<any> { ${probe.run} }
+    export async function main() {
+      try {
+        print(String(await run()));
+      } catch (error: any) {
+        print("failed: " + String(error?.message ?? error));
+      }
+    }`;
+}
+
 function program(probe: Probe, material: boolean, dir: string) {
+  if (probe.run) {
+    return entryProgram(probe, dir);
+  }
   const { hooks, widgets } = dependencies(probe, material);
   hooks.push("createRoot");
   if (probe.child) {
@@ -74,6 +138,101 @@ function program(probe: Probe, material: boolean, dir: string) {
 
 // Bundle the pinned libraries once. Only the selected case is initialized in
 // each fresh document, including any module-scope counters, refs and promises.
+function entryReference(probe: Probe, node: boolean) {
+  const { hooks } = dependencies(probe, false);
+  const take = (names: string[], from: string) =>
+    names.length ? `const { ${names.join(", ")} } = ${from};` : "";
+  const entries = Object.entries(probe.entries ?? {})
+    .map(([entry, names]) => take(names, `entries[${JSON.stringify(entry)}]`))
+    .join("\n");
+  return `${JSON.stringify(probe.id)}: async () => {
+    ${take(hooks, "React")}
+    ${entries}
+    ${helpers}
+    const component = (render: any) => render;
+    const sink = ${node ? "nodeSink" : "undefined"};
+    const run = async () => { ${probe.run} };
+    return String(await run());
+  }`;
+}
+
+function entryBundle(probes: Probe[], node: boolean, development: boolean) {
+  const load = [
+    "react",
+    "react/jsx-runtime",
+    "react/jsx-dev-runtime",
+    "react/compiler-runtime",
+    "react-dom",
+    "react-dom/client",
+    "react-dom/server",
+    "react-dom/test-utils",
+    ...(node ? ["react-dom/static"] : [])
+  ];
+  const source = (entry: string) =>
+    entry === "react-dom/server" && !node ? "react-dom/server.browser" : entry;
+  const bundle = buildSync({
+    stdin: {
+      contents: `${load
+        .map(
+          (entry, i) => `import * as entry${i} from ${JSON.stringify(source(entry))};`
+        )
+        .join("\n")}
+      ${
+        node
+          ? `import { Writable } from "node:stream";
+        const nodeSink = (write: any, end: any) => new Writable({
+          write(part, _encoding, next) { write(part); next(); },
+          final(next) { next(); end(); }
+        });`
+          : ""
+      }
+      const React: any = entry0;
+      const entries: any = {${load.map((entry, i) => `${JSON.stringify(entry)}: entry${i}`).join()}};
+      globalThis.IS_REACT_ACT_ENVIRONMENT = ${development};
+      const cases = {${probes.map((probe) => entryReference(probe, node)).join(",\n")}};
+      ${
+        node
+          ? "const result = {}; for (const id in cases) result[id] = await cases[id](); console.log(JSON.stringify(result));"
+          : `const probe = document.createElement("p");
+        probe.id = "probe";
+        document.body.prepend(probe);
+        cases[new URLSearchParams(location.search).get("case")]().then((text) => {
+          probe.textContent = text;
+          probe.className = "done";
+        });`
+      }`,
+      loader: "tsx",
+      resolveDir: root
+    },
+    define: {
+      "process.env.NODE_ENV": JSON.stringify(development ? "development" : "production")
+    },
+    bundle: true,
+    format: node ? "esm" : "iife",
+    platform: node ? "node" : "browser",
+    banner: node
+      ? {
+          js: 'import { createRequire } from "node:module"; const require = createRequire("/");'
+        }
+      : undefined,
+    logLevel: "error",
+    write: false
+  });
+  return Buffer.from(bundle.outputFiles[0].contents);
+}
+
+function nodeReferences(probes: Probe[]) {
+  if (!probes.length) {
+    return {};
+  }
+  const output = execFileSync(process.execPath, ["--input-type=module", "-"], {
+    input: entryBundle(probes, true, false),
+    encoding: "utf8",
+    timeout: 60000
+  });
+  return JSON.parse(output) as Record<string, string>;
+}
+
 function referenceBundle(probes: Probe[], material: boolean) {
   const cases = probes.map((probe) => {
     const { hooks, widgets } = dependencies(probe, material);
@@ -135,7 +294,22 @@ async function observe(page: Page, probe: Probe, trace: string[] = []) {
 }
 
 async function references(browser: Browser, probes: Probe[], material: boolean) {
-  const script = Buffer.from(referenceBundle(probes, material));
+  const views = probes.filter((probe) => !probe.run);
+  const entry = (development: boolean) =>
+    probes.filter((p) => p.run && !p.node && Boolean(p.development) === development);
+  const bundles: Record<string, Buffer> = {
+    view: Buffer.from(referenceBundle(views, material)),
+    ...(material
+      ? {}
+      : {
+          entry: entryBundle(entry(false), false, false),
+          development: entryBundle(entry(true), false, true)
+        })
+  };
+  const kind = (probe: Probe) =>
+    !probe.run ? "view" : probe.development ? "development" : "entry";
+  let script = bundles.view;
+  const onServer = nodeReferences(probes.filter((probe) => probe.node));
   const page = await browser.newPage();
   page.setDefaultTimeout(5000);
   const errors: string[] = [];
@@ -158,6 +332,12 @@ async function references(browser: Browser, probes: Probe[], material: boolean) 
   for (const probe of probes) {
     errors.length = 0;
     try {
+      if (probe.node) {
+        assert.deepEqual([onServer[probe.id]], probe.expected);
+        observations.set(probe.id, probe.expected);
+        continue;
+      }
+      script = bundles[kind(probe)];
       await page.goto(`${target}?case=${encodeURIComponent(probe.id)}`);
       assert.deepEqual(errors, []);
       const expected = await observe(page, probe);
@@ -181,7 +361,9 @@ export async function components(
     sources: { name: string; sha256: string; version: string }[];
   },
   scratch: string,
-  env: NodeJS.ProcessEnv
+  env: NodeJS.ProcessEnv,
+  /** Compare only these cases while working on one feature. */
+  only?: RegExp
 ) {
   const material = reference.suite === "mui";
   verifyReference(reference);
@@ -189,7 +371,7 @@ export async function components(
   const browser = await launchBrowser(env);
   const results = [];
   try {
-    const probes = material ? mui : react;
+    const probes = (material ? mui : react).filter(({ id }) => !only || only.test(id));
     const observations = await references(browser, probes, material);
     for (const probe of probes) {
       const { id, feature } = probe;
@@ -201,6 +383,20 @@ export async function components(
       const actual: string[] = [];
       let page: Page | undefined;
       try {
+        // The native runner owns a complete document; a window page has none.
+        if (probe.run) {
+          actual.push(runNative(input, env));
+          assert.deepEqual(actual, expected);
+          results.push({
+            id,
+            feature,
+            expected,
+            actual,
+            status: "pass" as const,
+            backends: { compile: "pass", native: "pass" }
+          });
+          continue;
+        }
         compileWeb(input, dir, env);
         page = await browser.newPage();
         page.setDefaultTimeout(5000);
@@ -219,7 +415,11 @@ export async function components(
         });
       } catch (error) {
         // Infrastructure failures cannot establish behavior for an API.
-        if (!page && typeof (error as { status?: number }).status !== "number") {
+        if (
+          !page &&
+          !actual.length &&
+          typeof (error as { status?: number }).status !== "number"
+        ) {
           throw error;
         }
         const detail = [...errors, String(error)]
@@ -234,7 +434,11 @@ export async function components(
           expected,
           actual,
           status: "fail" as const,
-          backends: page ? { compile: "pass", browser: "fail" } : { compile: "fail" },
+          backends: page
+            ? { compile: "pass", browser: "fail" }
+            : actual.length
+              ? { compile: "pass", native: "fail" }
+              : { compile: "fail" },
           detail
         });
       } finally {

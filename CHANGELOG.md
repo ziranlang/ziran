@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Compare React DOM's server, static, test-utils and JSX runtime entries with React
+  19.3.1. Draw a browser window again when a promise settles before it mounts.
+
 - Build the package cohort with `cohort.py build --jobs N`; publishing builds four
   modules at a time and stages the same bytes as a sequential build.
 

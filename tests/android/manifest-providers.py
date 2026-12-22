@@ -1,4 +1,4 @@
-"""Exercise service providers, package overrides and app-owned declarations."""
+"""Exercise service providers and receivers, package overrides and app-owned declarations."""
 import json
 from pathlib import Path
 import subprocess
@@ -14,7 +14,7 @@ PROVIDER = dict(name='com.ziran.modules.Print$PdfProvider',
                 grantUriPermissions=True)
 
 
-def merge(providers, application='', override='', success=True):
+def merge(providers, application='', override='', success=True, receivers=()):
     with tempfile.TemporaryDirectory(prefix='ziran-manifest-') as directory:
         base = Path(directory)
         source, permissions, output, declarations = (
@@ -24,9 +24,11 @@ def merge(providers, application='', override='', success=True):
                           f'<application>{application}</application></manifest>')
         permissions.write_text('android.permission.CAMERA\nandroid.permission.CAMERA\n')
         declarations.write_text('\n'.join(json.dumps(item) for item in providers))
+        registered = base / 'receivers'
+        registered.write_text('\n'.join(json.dumps(item) for item in receivers))
         result = subprocess.run([sys.executable, str(ROOT / 'android/permissions.py'),
                                  str(source), str(permissions), str(output), 'standard',
-                                 '28', str(declarations), override],
+                                 '28', str(declarations), override, str(registered)],
                                 capture_output=True, text=True)
         assert (result.returncode == 0) == success, result.stderr
         return ET.parse(output).getroot() if success else None
@@ -55,4 +57,34 @@ merge([{**PROVIDER, 'authorities': '${unknown}.print'}], success=False)
 merge([{**PROVIDER, 'name': 'not/a/class'}], success=False)
 merge([{**PROVIDER, 'extra': True}], success=False)
 assert not merge([]).findall('application/provider')
-print('Android service manifest provider checks passed')
+
+
+def actions(root):
+    return {item.get(NAME): (item.get(f'{{{ANDROID}}}exported'),
+                             [action.get(NAME) for action in item.iter('action')])
+            for item in root.findall('application/receiver')}
+
+
+# The alarm service brings its own receivers, so an app cannot forget them.
+service = json.loads((ROOT / 'modules/host/alarms/service.json').read_text())
+RECEIVERS = service['android']['receivers']
+ALARM, BOOT = 'com.ziran.modules.AlarmReceiver', 'com.ziran.modules.BootReceiver'
+BOOTED = 'android.intent.action.BOOT_COMPLETED'
+expected = {ALARM: ('false', []), BOOT: ('true', [
+    BOOTED, 'android.intent.action.MY_PACKAGE_REPLACED',
+    'android.intent.action.TIME_SET', 'android.intent.action.TIMEZONE_CHANGED'])}
+for item in RECEIVERS:
+    source = item['name'].rsplit('.', 1)[1] + '.java'
+    assert 'java/' + source in service['android']['java']
+assert actions(merge([], receivers=RECEIVERS + RECEIVERS)) == expected
+own = (f'<receiver android:name="{ALARM}" android:exported="false"/>'
+       f'<receiver android:name="{BOOT}" android:exported="true"><intent-filter>'
+       f'<action android:name="{BOOTED}"/></intent-filter></receiver>')
+assert actions(merge([], application=own, receivers=RECEIVERS)) == expected
+for wrong in (own.replace('exported="true"', 'exported="false"'),
+              own.replace('exported="false"', 'exported="false" android:enabled="false"'),
+              own + own):
+    merge([], application=wrong, success=False, receivers=RECEIVERS)
+merge([], success=False, receivers=[{'name': ALARM}])
+merge([], success=False, receivers=[{'name': ALARM, 'exported': False, 'actions': 'x'}])
+print('Android service manifest checks passed')

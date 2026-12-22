@@ -19,6 +19,7 @@ import struct
 import subprocess
 import tempfile
 import threading
+import zlib
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tests" / "windows" / "counter" / "main.tsx"
@@ -146,6 +147,20 @@ def near(actual, wanted, tolerance=TOLERANCE, what=""):
     if max(abs(a - b) for a, b in zip(actual, wanted)) > tolerance:
         raise SystemExit(f"{what}: pixel {actual} is not within {tolerance} "
                          f"of {wanted}")
+
+
+def save_png(frame, path):
+    def chunk(kind, data):
+        body = kind + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
+
+    rows = b"".join(b"\0" + bytes(value for x in range(SCREEN_W)
+                                  for value in frame.pixel(x, y))
+                    for y in range(SCREEN_H))
+    path.write_bytes(
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", SCREEN_W, SCREEN_H, 8, 2, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
 
 
 def shows_button(frame):
@@ -332,6 +347,8 @@ def main():
                         help="directory tests/windows/toolchain.py fills")
     parser.add_argument("--build-dir", type=Path, default=ROOT / "build",
                         help="directory holding ziran-compile.exe and ziran-run.exe")
+    parser.add_argument("--picture", type=Path,
+                        help="PNG file for the screen of a page that didn't show")
     arguments = parser.parse_args()
     for name in ("ziran-compile.exe", "ziran-run.exe"):
         if not (arguments.build_dir / name).is_file():
@@ -399,6 +416,7 @@ def main():
             # no screen, and a window that joins it fails with error 1400.
             subprocess.run(["wineserver", "-k"], cwd=work, env=environment,
                            check=False, timeout=30)
+            environment["WINEDEBUG"] = "fixme-all,err+all"
             run_environment = dict(environment)
             for name in ("CC", "ZIRAN_CLANG", "ZIRAN_ROOT"):
                 run_environment.pop(name, None)
@@ -431,7 +449,8 @@ def main():
                 began = time.time()
                 settled = False
                 while time.time() - began < 90:
-                    if ready(capture(display)):
+                    frame = capture(display)
+                    if ready(frame):
                         settled = True
                         break
                     if warm.poll() is not None:
@@ -444,6 +463,8 @@ def main():
                 warm.wait(timeout=30)
                 warm_err.close()
                 if not settled:
+                    if arguments.picture:
+                        save_png(frame, arguments.picture)
                     raise SystemExit(
                         f"{name}: the warm-up launch never rendered the "
                         f"fixture (exit {warm.returncode}): "

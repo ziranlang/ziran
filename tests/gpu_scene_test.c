@@ -1075,6 +1075,49 @@ static void pace_test(void) {
 }
 
 /* Upright clips confine drawing instead of running for every pixel. */
+/* Two page backgrounds below a square. HALVES fills the same area in two parts, which
+ * takes the usual way of drawing. */
+static GpuScene *covered(unsigned long color, int halves, int start) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 128;
+  a->bg = 0x123456;
+  if (halves) {
+    rect(a, 0, 0, 64, 128, 0, color);
+    rect(a, 64, 0, 64, 128, 0, color);
+  } else {
+    rect(a, 0, 0, 128, 128, 0, color ^ 0xffffff);
+    rect(a, start, 0, 130, 129, 0, color);
+  }
+  rect(a, 20, 20, 30, 30, 6, 0xff8000);
+  char error[128];
+  GpuScene *s = gpu_scene_capture(a, &(GpuCapture){0}, error, sizeof error);
+  free(a);
+  assert(s);
+  return s;
+}
+
+static void background_test(GpuRenderer *renderer) {
+  static unsigned char one[128 * 128 * 4], two[128 * 128 * 4];
+  for (int i = 0; i < 64; i++) {
+    unsigned long color = (unsigned long)i * 0x040f1b & 0xffffff;
+    GpuScene *fast = covered(color, 0, 0), *usual = covered(color, 1, 0);
+    assert(fast->vertex_count == 6 && usual->vertex_count == 18);
+    assert(gpu_renderer_draw(renderer, fast, 0, 1) == 1);
+    glReadPixels(0, 0, 128, 128, GL_RGBA, GL_UNSIGNED_BYTE, one);
+    assert(gpu_renderer_draw(renderer, usual, 0, 1) == 1);
+    glReadPixels(0, 0, 128, 128, GL_RGBA, GL_UNSIGNED_BYTE, two);
+    assert(!memcmp(one, two, sizeof one));
+    gpu_scene_destroy(fast);
+    gpu_scene_destroy(usual);
+  }
+  /* A background that leaves a column free is drawn. */
+  GpuScene *part = covered(0x336699, 0, 1);
+  assert(part->vertex_count == 12);
+  gpu_scene_destroy(part);
+  gpu_renderer_forget(renderer);
+}
+
 static void clip_test(GpuRenderer *renderer) {
   App *a = calloc(1, sizeof *a);
   assert(a);
@@ -1317,6 +1360,7 @@ int main(void) {
   button_test(renderer);
   glyph_image_test(renderer);
   clip_test(renderer);
+  background_test(renderer);
   move_test(renderer);
   pace_test();
   queue_test();

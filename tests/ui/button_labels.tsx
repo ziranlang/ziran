@@ -13,7 +13,8 @@ const names = [
   "parent",
   "narrow",
   "loose",
-  "desktop"
+  "desktop",
+  "link"
 ];
 const wanted = signal("save board");
 const written = signal("SAVE BOARD");
@@ -43,7 +44,7 @@ const half =
   "display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:240px";
 
 export default () => (
-  <window title="Button labels" w={480} h={460}>
+  <window title="Button labels" w={480} h={490}>
     <div onFrame={frame} className="mui" style="display:flex">
       <div style={half}>
         <button id="styled-material" className="mui-outlined">
@@ -74,6 +75,11 @@ export default () => (
           <button id="styled-desktop" className="mui-outlined" style="appearance:none">
             Open board
           </button>
+          <div id="styled-link">
+            <a href="#board" className="mui-outlined">
+              Read more
+            </a>
+          </div>
         </div>
       </div>
       <div style={half}>
@@ -101,6 +107,11 @@ export default () => (
           >
             Open board
           </button>
+          <div id="written-link">
+            <a href="#board" className="mui-outlined" style="text-transform:none">
+              Read more
+            </a>
+          </div>
         </div>
       </div>
     </div>

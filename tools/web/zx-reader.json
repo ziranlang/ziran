@@ -1,6 +1,6 @@
 {
   "emcc": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.6 (ce75e06884093bcefb86a6b8fd56a5d62a4cc245)",
-  "sha256": "07ff1b231a6ae47a89c9b9454b151e52c5c243513c0fe8bfc114be9a57cce069",
+  "sha256": "8af7dadbfea3a9fcd007487bad6450f3b51405149a1975044410cd2bfc4f4048",
   "sources": {
     "src/../modules/pcre2/ziran/../src/config.h.generic": "f26e11da773d88965b848536680f1452e0b29c53a5f2959f5715a9a565dcab24",
     "src/../modules/pcre2/ziran/../src/pcre2.h.generic": "19756397bb6c402d43f74ba827c55acd26c21d078eead9ed5d49f582e4c506d8",
@@ -71,7 +71,7 @@
     "src/zx/atomic_ops.h": "215c16fe8bff19919d1ae1c656bfb0c3a0d680fc30e1b300db4369a12e5c6fbd",
     "src/zx/atomics.h": "a1adce4c084f164980c29cf5778bee799186c796643931ff677c24ae2a519e1c",
     "src/zx/bigint.h": "5d8bce5eeba2829257883ef436c8e75b381d4568bbd895bd0a520807a51b901c",
-    "src/zx/builtin_ids.h": "cf142daba9fcc3e37ee5885f72545589f67fa658949c76480acecafc50e53dcb",
+    "src/zx/builtin_ids.h": "b0b569aa6d8fccd9f555ac628cc153a7ffebd1b079ed961017d636d57b6749c9",
     "src/zx/capabilities.h": "6881e56032e2a4ebd8eebdbfa4788efe40b0130d094b7a2e8c8a50f2e0e3cd73",
     "src/zx/closure.h": "3336e605f778c69764b1ece3831d6bcb62aa7cccbaaf2a125f7f5c3e49c22e27",
     "src/zx/collections.h": "c225ca8fc69f8eb2de1cab4499394e34b85cc9af9addb40dfa3630b7cd65a4a8",
@@ -107,9 +107,9 @@
     "src/zx/properties.h": "d03fcefcc32d767498af5bc55ae9d8a081d44b0edb137223330429fc96fc5efd",
     "src/zx/read01.h": "a0f5ab2874ef24ea3ef07091bd525cd45231d80ac5ae5a629847d7b84fc472ea",
     "src/zx/realm.h": "e36c4f34c93d98f6b4442803f4db3a365572d6142484113dc79dcf639c4460e5",
-    "src/zx/reflection.h": "947f7d7806f1d179e0f6b3dc131927ad552560f9e0183c1f3d9a81463fb13834",
+    "src/zx/reflection.h": "4704d5890458a3d56817ccce9ef528578b2c5eefd00dede147453033d4fec408",
     "src/zx/regexp.h": "e86470e4cd446b89a3f55b06c5e6e0369f3da247865c30d727d0fbc12ca89bc9",
-    "src/zx/runtime.h": "6c050515573a846563d53d57b9cf04e8f238633877612c86012ad190b1f877da",
+    "src/zx/runtime.h": "d5169e589bc7b86044292c88561d0036b367bf4af5ed697cc166177728ce1a9d",
     "src/zx/sha256.h": "f3be9455d36dcde6ce517125f8f20f8010ba2f363393a1f5b6a31b1c5f77ecc1",
     "src/zx/shadow_realm.h": "d213512b1ff85eb1c15c96f8aaadd5e8dcc1a16af2f920712b1cca5880af92e2",
     "src/zx/signatures.h": "d4271cd996dc82813325c2a70d9c8b53fa6941e27d4f098056a54ceefcdce0b6",
@@ -127,7 +127,7 @@
     "src/zx/typed_array.h": "0a5b9b25e58986e2bd38cc9ce2c971569712541ded04c84f5b9a7ef5ce828daa",
     "src/zx/typed_encoding.h": "6014ea89e7094b84488389b3aee3267e7ba7c7c8276b4e0dd59abfb62c80f0d6",
     "src/zx/uri.h": "fdb34b32e2391960cc957cd0c4c874b0a6278846f74b924c853001544b89c4e5",
-    "src/zx/value.c": "923095df059411c908fae56d6fe5c1750566d801cc5537072d9de4933f22d05a",
+    "src/zx/value.c": "1677c85759db7a42daf5cb26010051c7d2a31266376866f0f216bcbd675360ae",
     "src/zx/wire.h": "0b85512ae3d34edcbcec719f51385301bdc30b4f7c09bef8d34428e65288df84",
     "tools/web/reader.c": "e27568477fbcb8a46b5afa38a1716055b58d67183b39a72d624c57ae14852bba",
     "tools/web/reader.flags": "4764692636fd1a044b716269ebf9add19433b8ca6361d60971bab8b47d5e6683"

@@ -1,14 +1,29 @@
 import { focus, signal } from "ziran";
+import { RichEditor, richEditorCommand, richEditorState } from "ziran/ui/rich-editor";
 
 const draft = signal("");
 const observed = signal("");
 const events = signal("");
 const saved = signal("");
 const password = signal("");
+const rich = signal("alpha txpo omega\nsecond");
+const richState = richEditorState();
 
 function Editor() {
   return (
-    <main>
+    <main
+      onKeyDown={(event) => {
+        if (event.key === "F2") {
+          rich.value = "alpha typo omega!\nsecond";
+          return true;
+        }
+        if (event.key === "F3") {
+          richEditorCommand(richState, "insert", "Z");
+          return true;
+        }
+        return false;
+      }}
+    >
       <textarea
         id="draft"
         value={draft.value}
@@ -52,6 +67,18 @@ function Editor() {
       <p id="saved">{saved.value}</p>
       <textarea id="tall" style="height:1200px" value="Long entry" />
       <textarea id="disabled" disabled value="Disabled" />
+      <RichEditor
+        id="rich"
+        state={() => richState}
+        value={() => rich.value}
+        onInput={(value) => {
+          rich.value = value;
+        }}
+        label="Rich text"
+        toolbar={false}
+        deferNativeLayout={true}
+        fill={true}
+      />
     </main>
   );
 }

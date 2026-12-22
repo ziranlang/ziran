@@ -129,6 +129,23 @@ static void check_activation(void) {
   verify("tall", "Long entry", 1, 3);
 }
 
+static void check_rich_editor(ZxRuntime *r) {
+  focus_field("rich");
+  zx_ui_selection(7, 8);
+  zx_ui_text_selection(zx_utf8(r, "alpha typo omega"), 8, 8);
+  verify("rich", "alpha typo omega", 8, 8);
+  for (int i = 0; i < 3; i++) {
+    zx_ui_update();
+    verify("rich", "alpha typo omega", 8, 8);
+  }
+  assert(zx_ui_key_event(0xffbf, "F2"));
+  verify("rich", "alpha typo omega!", 8, 8);
+  // A command reads the component selection, not only the native field's
+  // retained caret. This catches a controlled reparse resetting that state.
+  assert(zx_ui_key_event(0xffc0, "F3"));
+  verify("rich", "alpha tyZpo omega!", 9, 9);
+}
+
 int main(int argc, char **argv) {
   assert(argc == 2);
   ZxRuntime r = {0};
@@ -139,6 +156,7 @@ int main(int argc, char **argv) {
   check_edits(&r);
   check_password(&r);
   check_activation();
+  check_rich_editor(&r);
   zx_ui_close();
   zx_dispose(&r);
   puts("Native editor selection, controlled input, blur and focus passed");

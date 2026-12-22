@@ -3,7 +3,7 @@ import { Switch } from "ziran/mui/switch";
 import "ziran/mui/foundation.css";
 import "ziran/mui/controls.css";
 
-const names = ["button", "check", "switch"];
+const names = ["button", "check", "switch", "label", "bold"];
 const on = signal(false);
 const frames = signal(0);
 
@@ -32,5 +32,9 @@ export default () => (
         on.value = value;
       }}
     />
+    <label id="label">Name of the board</label>
+    <strong id="bold">
+      Bold <em>and slanted</em> text
+    </strong>
   </window>
 );

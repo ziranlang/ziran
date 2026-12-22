@@ -461,6 +461,11 @@ static void apply_style(int index) {
   Style *base = &retained[index].base;
   css->computed = NULL;
   css_compute(css, base);
+  if (node->parent < 0 && flattens_text(node, base)) {
+    /* The window has no line of text, so a text element directly in it is a block. */
+    base->flags |= STYLE_DISPLAY;
+    base->display = STYLE_DISPLAY_BLOCK;
+  }
   apply_frame_style(&retained[index].frame, base);
   css->computed = base;
   if (node->placeholder_style) {
@@ -1037,8 +1042,14 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     Node root = {.arg = -1};
     compute_document_styles(0);
     build(zx_ui_get(value, "children"), &root, depth + 1, &body_css);
-    if (root.text && *root.text) {
-      zx_error("window text must be inside an element");
+    if (root.text && root.text[strspn(root.text, " \t\n\r\f")]) {
+      size_t shown = root.text_length < 60 ? root.text_length : 60;
+      while ((root.text[shown] & 0xc0) == 0x80) {
+        shown--;
+      }
+      zx_error("the text \"%.*s\" stands directly in the window; put it in an "
+               "element, for example <p>",
+               (int)shown, root.text);
     }
     free(root.text);
     return;

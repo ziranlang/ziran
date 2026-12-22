@@ -195,7 +195,7 @@ def main():
                 failure = check("preview" + name, source, kind == "lua", work, preview)
                 if failure:
                     failures.append(("preview of " + name, failure))
-            env = dict(ENVIRONMENT, EMCC=str(work / "missing-emcc"))
+            env = dict(ENVIRONMENT, EMCC=str(work / "missing-emcc"), ZIRAN_WEB_ENGINE="build")
             built = run([tool("ziran-compile"), "build", work / "joining.lua", "--target", "web",
                          "-o", work / "none"], env=env)
             if not built.returncode or "Emscripten compiler not found" not in built.stderr:

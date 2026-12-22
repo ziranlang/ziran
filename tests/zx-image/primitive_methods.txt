@@ -1,0 +1,44 @@
+true.toString = true
+false.valueOf = false
+wrapped boolean = false
+wrapped boolean valueOf = true
+boolean on number ! TypeError
+boolean on plain object ! TypeError
+boolean prototype itself = false
+symbol toString = Symbol(tag)
+bare symbol toString = Symbol()
+symbol description = tag
+bare symbol description = undefined
+empty description = true
+wrapped symbol = Symbol(tag)
+symbol valueOf identity = true
+symbol on string ! TypeError
+description on object ! TypeError
+toPrimitive = true
+wrapped symbol to text ! TypeError
+bigint toString = 255
+bigint radix 16 = ff
+bigint radix 2 = -1010
+bigint radix 36 = byw97um9s91dlz68tsi
+bigint radix text = 377
+bigint radix 1 ! RangeError
+bigint radix 37 ! RangeError
+bigint radix NaN ! RangeError
+bigint radix undefined = 255
+bigint valueOf = true
+wrapped bigint = 1120
+bigint on number ! TypeError
+bigint locale = 1,234,567
+symbol tag = [object Symbol]
+bigint tag = [object BigInt]
+Boolean toString: e0 c1 w1 fn toString/0
+Boolean valueOf: e0 c1 w1 fn valueOf/0
+Symbol toString: e0 c1 w1 fn toString/0
+Symbol valueOf: e0 c1 w1 fn valueOf/0
+Symbol description: e0 c1 get get description/0
+Symbol toPrimitive: e0 c1 w0 fn [Symbol.toPrimitive]/1
+Symbol tag: e0 c1 w0 Symbol
+BigInt toString: e0 c1 w1 fn toString/0
+BigInt valueOf: e0 c1 w1 fn valueOf/0
+BigInt tag: e0 c1 w0 BigInt
+method is not a constructor ! TypeError

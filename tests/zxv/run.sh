@@ -27,7 +27,7 @@ c_programs() {
 timeout 60 ./build/ziran-run "$work/rounding.zx"
 ./build/ziran-compile build "$work/rounding.zx" --target native -o "$work/rounding"
 timeout 60 "$work/rounding"
-for program in object_state.c object_state.js object_state.py; do
+for program in object_state.c object_state.js object_state.py date_range.js; do
   ./build/ziran-compile build "tests/zxv/$program" -o "$work/object-state.zx"
   timeout 60 ./build/ziran-run "$work/object-state.zx" >"$work/object-state.txt"
   if [ -e "tests/zxv/$program.txt" ]; then

@@ -1,0 +1,3 @@
+-- Started by name in thread-cases.lua; no file requires it.
+local channel = ...
+channel:push(channel:demand() * 2)

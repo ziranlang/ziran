@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import { buildCompiler } from "../compiler.ts";
 import { audioHost } from "./audio-host.ts";
 import { browser } from "./browser.ts";
+import { languages } from "./languages.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../../..");
@@ -171,6 +172,9 @@ if (
     cwd: root,
     encoding: "utf8"
   }).stdout.trim();
+  if (!(await languages())) {
+    process.exitCode = 1;
+  }
   const results = await love();
   const ids = new Set(reference.features.map((f: { id: string }) => f.id));
   for (const result of results) {

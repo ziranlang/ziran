@@ -1,0 +1,6 @@
+title Game
+file saved
+random true
+corner 1 0
+middle 0 1
+key b false

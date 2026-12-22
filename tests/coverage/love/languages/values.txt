@@ -1,0 +1,8 @@
+window 300 200 true 50
+items true
+info file 1
+canvas 4
+color 1 0.5 0 1
+mesh 3
+triangles 2 6
+body 1 true true

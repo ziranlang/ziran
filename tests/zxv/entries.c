@@ -20,7 +20,8 @@ static zx_value pick(zx_value context, zx_value first, zx_value second) {
 
 static zx_value collect(zx_value context, zx_value arguments) {
   assert(zxv_equal(context, zxv_number(42)));
-  assert(!zxv_is_pack(arguments));
+  /* Arguments arrive as one plain array; Lua value packs were retired. */
+  assert(zxv_value_type(arguments) == ZXV_ARRAY);
   return arguments;
 }
 

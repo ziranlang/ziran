@@ -229,6 +229,9 @@ test("image-map-errors", "ImageData:mapPixel", function()
     assert(not pcall(function() image:mapPixel(function() return "bad", 0, 0 end) end))
     image:mapPixel(function(x, y) return x, y, 0, 1 end)
     assert(image:getPixel(1, 0) == 1)
+    for _, few in ipairs({ function() end, function() return 1 end, function() return 1, nil, 1, 1 end }) do
+        assert(not pcall(image.mapPixel, image, few))
+    end
 end)
 test("image-paste-clipped", "ImageData:paste", function()
     local source = love.image.newImageData(3, 2)

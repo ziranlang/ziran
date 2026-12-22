@@ -1,0 +1,32 @@
+steps 5 25
+steps 5 25
+steps 5 2.5
+steps 1 1
+steps 1 3
+steps 0 0
+steps 0 0
+steps 0 0
+literal 34 19 0 0 0 51
+number 3368235 31 0
+string 3368235 31 0
+nan 3368235 31 12
+infinity 3368235 37 0
+table 3368235 31 0
+seen 1
+false number-loops.lua:31: attempt to perform arithmetic on local 's' (a string value)
+false number-loops.lua:31: attempt to perform arithmetic on local 's' (a boolean value)
+false number-loops.lua:31: attempt to perform arithmetic on local 's' (a table value)
+false number-loops.lua:31: attempt to perform arithmetic on local 's' (a function value)
+false number-loops.lua:49: attempt to perform arithmetic on local 's' (a nil value)
+false number-loops.lua:50: attempt to compare table with number
+minus zero 1000
+1000 1000 0 0 0 1000
+0 0 1000 1000 0 1000
+0 1000 0 1000 1000 0
+0 0 0 0 0 1000
+0 0 0 0 0 1000
+0 1000 0 1000 1000 0
+0 1000 0 1000 1000 0
+nested -535213.11548506399
+captured 90965
+yield 5050 20100 45150

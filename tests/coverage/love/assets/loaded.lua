@@ -1,0 +1,3 @@
+-- Loaded by name in archive-cases.lua; no file requires it.
+local x = ...
+return x * 10

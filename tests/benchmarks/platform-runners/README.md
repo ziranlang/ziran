@@ -41,13 +41,14 @@ are retained; the original binary screenshots stay in each app's normal build
 outputs. The dedicated development packages remain installed and were stopped
 before releasing the Moto. These APKs predate the opt-in input latency producer.
 
-[Diary Android](diary-android.json) retains an installation failure, with no
-launch or frame samples. Its dedicated test package conflicts with the existing
-`xyz.waozi.diary` application's canonical installed-service provider. The real
-app, drafts and exported service contract were preserved. A differently named
-package alone cannot coinstall the same canonical application identity. Diary
-is verified through an in-place update of the canonical app instead, recorded
-below; changing or removing its provider is not an acceptable substitute. ARM64 libraries were
+[Diary Android](diary-android.json) times the version 11 image in the canonical
+`xyz.waozi.diary` app, using an APK of the same image with frame timing on. Five
+starts have a median of 1366 ms. Render through present takes a median of 13.0 ms
+over 20 startup frames (maximum 49.4) and 8.7 ms over 42 calendar frames (maximum
+31.5); 7 and 11 of those exceed 16.67 ms. App and layout time are excluded.
+Version 11 was put back afterwards with every data file identical. The receipt keeps
+an earlier failed install: a separate test package cannot share the app's
+installed-service provider. ARM64 libraries were
 built and inspected, but this Moto run executes ARMv7 only. No Pixel run or
 optimality claim is established by these results.
 
@@ -125,6 +126,6 @@ the owner's canonical Diary on the Moto with the signer and data files kept. The
 APK and the Linux package contain the same image. Both keep the caret during a
 correction in the middle of the text; the phone run also covers the failed-save
 toast, Retry and a process restart. Five cold starts took 1271 to 1350 ms
-`TotalTime`. The APK has no frame timing producer, so Diary's native frame cost on
-Android remains unmeasured. The earlier read-only
+`TotalTime`. Its frame cost is measured in the Diary Android run above. The
+earlier read-only
 [update prerequisites](diary-android-update-prerequisites.json) are retained.

@@ -1,32 +1,195 @@
 {
-  "package": "org.ziranlang.platform.diary",
+  "package": "xyz.waozi.diary",
   "requested_physical_serial": "ZE2223BQZT",
-  "measured": "2026-12-21T12:04:34-0300",
+  "measured": "2026-12-21T23:02:38-0300",
   "startup_metric": "am start -W TotalTime; warm filesystem, fresh process",
   "native_frame_metric": "native render-thread wall time through EGL present submission; excludes app/layout, queue wait and scanout",
   "ui_frame_metric": "UI-thread FrameCompleted minus IntendedVsync; does not measure the SurfaceView renderer",
-  "samples": [],
-  "command_failures": [
+  "samples": [
     {
-      "command": [
-        "adb",
-        "-s",
-        "ZE2223BQZT",
-        "install",
-        "-r",
-        "-t",
-        "/mnt/storage/Projects/waozi/diary/build/diary.apk"
+      "am_start_raw": "Starting: Intent { cmp=xyz.waozi.diary/com.ziran.app.ZxActivity }\nStatus: ok\nActivity: xyz.waozi.diary/com.ziran.app.ZxActivity\nThisTime: 1674\nTotalTime: 1674\nWaitTime: 1738\nComplete",
+      "startup_ms": 1674,
+      "pid": "7806",
+      "native_startup_raw": "--------- beginning of main\nasset_buffer phase_ms=62.242 total_ms=62.242\nimage_validate_decode phase_ms=560.364 total_ms=622.606\nnative_bind phase_ms=0.680 total_ms=623.286\nhost_prepare phase_ms=24.331 total_ms=647.617\ninitialize phase_ms=170.947 total_ms=818.564\nfirst presented viewport 720x1423 density 1.75",
+      "native_frames_raw": "--------- beginning of main\nZX_FRAME\t614119701779296\t614119751183912\t1\nZX_FRAME\t614119792895988\t614119801959527\t1\nZX_FRAME\t614119805575604\t614119834934604\t1\nZX_FRAME\t614119965715296\t614119969978758\t1",
+      "render_present_wall_ms": [
+        49.404616,
+        9.063539,
+        29.359,
+        4.263462
       ],
-      "returncode": 1,
-      "output": "adb: failed to install /mnt/storage/Projects/waozi/diary/build/diary.apk: Failure [INSTALL_FAILED_CONFLICTING_PROVIDER: Package couldn't be installed in /data/app/org.ziranlang.platform.diary-1YG6KSqP36HGB7Dv6-HJiQ==: Can't install because provider name org.ziranlang.installedapp.diary (in package org.ziranlang.platform.diary) is already used by xyz.waozi.diary]\nPerforming Streamed Install\n"
+      "gfxinfo_raw": "Applications Graphics Acceleration Info:\nUptime: 614125129 Realtime: 616238390\n\n** Graphics info for pid 7806 [xyz.waozi.diary] **\n\nStats since: 614119494377758ns\nTotal frames rendered: 3\nJanky frames: 3 (100.00%)\n50th percentile: 150ms\n90th percentile: 300ms\n95th percentile: 300ms\n99th percentile: 300ms\nNumber Missed Vsync: 3\nNumber High input latency: 0\nNumber Slow UI thread: 3\nNumber Slow bitmap uploads: 0\nNumber Slow issue draw commands: 1\nNumber Frame deadline missed: 3\nHISTOGRAM: 5ms=0 6ms=0 7ms=0 8ms=0 9ms=0 10ms=0 11ms=0 12ms=0 13ms=0 14ms=0 15ms=0 16ms=0 17ms=0 18ms=0 19ms=0 20ms=0 21ms=0 22ms=0 23ms=0 24ms=0 25ms=0 26ms=0 27ms=0 28ms=0 29ms=0 30ms=0 31ms=0 32ms=0 34ms=0 36ms=0 38ms=0 40ms=0 42ms=0 44ms=0 46ms=0 48ms=0 53ms=0 57ms=0 61ms=0 65ms=0 69ms=1 73ms=0 77ms=0 81ms=0 85ms=0 89ms=0 93ms=0 97ms=0 101ms=0 105ms=0 109ms=0 113ms=0 117ms=0 121ms=0 125ms=0 129ms=0 133ms=0 150ms=1 200ms=0 250ms=0 300ms=1 350ms=0 400ms=0 450ms=0 500ms=0 550ms=0 600ms=0 650ms=0 700ms=0 750ms=0 800ms=0 850ms=0 900ms=0 950ms=0 1000ms=0 1050ms=0 1100ms=0 1150ms=0 1200ms=0 1250ms=0 1300ms=0 1350ms=0 1400ms=0 1450ms=0 1500ms=0 1550ms=0 1600ms=0 1650ms=0 1700ms=0 1750ms=0 1800ms=0 1850ms=0 1900ms=0 1950ms=0 2000ms=0 2050ms=0 2100ms=0 2150ms=0 2200ms=0 2250ms=0 2300ms=0 2350ms=0 2400ms=0 2450ms=0 2500ms=0 2550ms=0 2600ms=0 2650ms=0 2700ms=0 2750ms=0 2800ms=0 2850ms=0 2900ms=0 2950ms=0 3000ms=0 3050ms=0 3100ms=0 3150ms=0 3200ms=0 3250ms=0 3300ms=0 3350ms=0 3400ms=0 3450ms=0 3500ms=0 3550ms=0 3600ms=0 3650ms=0 3700ms=0 3750ms=0 3800ms=0 3850ms=0 3900ms=0 3950ms=0 4000ms=0 4050ms=0 4100ms=0 4150ms=0 4200ms=0 4250ms=0 4300ms=0 4350ms=0 4400ms=0 4450ms=0 4500ms=0 4550ms=0 4600ms=0 4650ms=0 4700ms=0 4750ms=0 4800ms=0 4850ms=0 4900ms=0 4950ms=0\nFont Cache (CPU):\n  Size: 11.71 kB \n  Glyph Count: 11 \nCPU Caches:\nGPU Caches:\n  Other:\n    Buffer Object: 63.00 KB (2 entries)\n  Scratch:\n    Buffer Object: 32.03 KB (2 entries)\nOther Caches:\n                         Current / Maximum\n  VectorDrawableAtlas    0.00 kB /   0.00 KB (entries = 0)\n  Layers Total           0.00 KB (numLayers = 0)\nTotal GPU memory usage:\n  97312 bytes, 95.03 KB (95.00 KB is purgeable)\n\n\nPipeline=Skia (OpenGL)\n\nLayout Cache Info:\n  Usage: 26/5000 entries\n  Hit ratio: 35/61 (0.573770)\nProfile data in ms:\n\n\txyz.waozi.diary/com.ziran.app.ZxActivity/android.view.ViewRootImpl@6e349c3 (visibility=0)\nWindow: xyz.waozi.diary/com.ziran.app.ZxActivity\nStats since: 614119497334065ns\nTotal frames rendered: 3\nJanky frames: 3 (100.00%)\n50th percentile: 150ms\n90th percentile: 300ms\n95th percentile: 300ms\n99th percentile: 300ms\nNumber Missed Vsync: 3\nNumber High input latency: 0\nNumber Slow UI thread: 3\nNumber Slow bitmap uploads: 0\nNumber Slow issue draw commands: 1\nNumber Frame deadline missed: 3\nHISTOGRAM: 5ms=0 6ms=0 7ms=0 8ms=0 9ms=0 10ms=0 11ms=0 12ms=0 13ms=0 14ms=0 15ms=0 16ms=0 17ms=0 18ms=0 19ms=0 20ms=0 21ms=0 22ms=0 23ms=0 24ms=0 25ms=0 26ms=0 27ms=0 28ms=0 29ms=0 30ms=0 31ms=0 32ms=0 34ms=0 36ms=0 38ms=0 40ms=0 42ms=0 44ms=0 46ms=0 48ms=0 53ms=0 57ms=0 61ms=0 65ms=0 69ms=1 73ms=0 77ms=0 81ms=0 85ms=0 89ms=0 93ms=0 97ms=0 101ms=0 105ms=0 109ms=0 113ms=0 117ms=0 121ms=0 125ms=0 129ms=0 133ms=0 150ms=1 200ms=0 250ms=0 300ms=1 350ms=0 400ms=0 450ms=0 500ms=0 550ms=0 600ms=0 650ms=0 700ms=0 750ms=0 800ms=0 850ms=0 900ms=0 950ms=0 1000ms=0 1050ms=0 1100ms=0 1150ms=0 1200ms=0 1250ms=0 1300ms=0 1350ms=0 1400ms=0 1450ms=0 1500ms=0 1550ms=0 1600ms=0 1650ms=0 1700ms=0 1750ms=0 1800ms=0 1850ms=0 1900ms=0 1950ms=0 2000ms=0 2050ms=0 2100ms=0 2150ms=0 2200ms=0 2250ms=0 2300ms=0 2350ms=0 2400ms=0 2450ms=0 2500ms=0 2550ms=0 2600ms=0 2650ms=0 2700ms=0 2750ms=0 2800ms=0 2850ms=0 2900ms=0 2950ms=0 3000ms=0 3050ms=0 3100ms=0 3150ms=0 3200ms=0 3250ms=0 3300ms=0 3350ms=0 3400ms=0 3450ms=0 3500ms=0 3550ms=0 3600ms=0 3650ms=0 3700ms=0 3750ms=0 3800ms=0 3850ms=0 3900ms=0 3950ms=0 4000ms=0 4050ms=0 4100ms=0 4150ms=0 4200ms=0 4250ms=0 4300ms=0 4350ms=0 4400ms=0 4450ms=0 4500ms=0 4550ms=0 4600ms=0 4650ms=0 4700ms=0 4750ms=0 4800ms=0 4850ms=0 4900ms=0 4950ms=0\n\n\n---PROFILEDATA---\nFlags,IntendedVsync,Vsync,OldestInputEvent,NewestInputEvent,HandleInputStart,AnimationStart,PerformTraversalsStart,DrawStart,SyncQueued,SyncStart,IssueDrawCommandsStart,SwapBuffers,FrameCompleted,DequeueBufferDuration,QueueBufferDuration,\n1,614119520118796,614119691410336,9223372036854775807,0,614119703609835,614119703705373,614119704092604,614119718164373,614119724495142,614119740981142,614119741372296,614119837654450,614119843209373,0,312000,\n0,614119710615647,614119847648879,9223372036854775807,0,614119853329758,614119853355373,614119856922219,614119872068373,614119874664758,614119874794142,614119874985758,614119885166373,614119886530296,8181000,435000,\n0,614119866469498,614119917856960,9223372036854775807,0,614119932025142,614119932153835,614119932165988,614119934266835,614119934397373,614119934444219,614119934556835,614119936634758,614119938177142,250000,347000,\n---PROFILEDATA---\n\n\nView hierarchy:\n\n  xyz.waozi.diary/com.ziran.app.ZxActivity/android.view.ViewRootImpl@6e349c3\n  9 views, 8.27 kB of display lists\n\n\nTotal ViewRootImpl: 1\nTotal Views:        9\nTotal DisplayList:  8.27 kB",
+      "ui_frame_cost_ms": [
+        175.914649,
+        71.707644
+      ]
+    },
+    {
+      "am_start_raw": "Starting: Intent { cmp=xyz.waozi.diary/com.ziran.app.ZxActivity }\nStatus: ok\nActivity: xyz.waozi.diary/com.ziran.app.ZxActivity\nThisTime: 1432\nTotalTime: 1432\nWaitTime: 1456\nComplete",
+      "startup_ms": 1432,
+      "pid": "8403",
+      "native_startup_raw": "--------- beginning of main\nasset_buffer phase_ms=58.695 total_ms=58.695\nimage_validate_decode phase_ms=555.656 total_ms=614.351\nnative_bind phase_ms=0.870 total_ms=615.221\nhost_prepare phase_ms=23.346 total_ms=638.568\ninitialize phase_ms=154.921 total_ms=793.488\nfirst presented viewport 720x1423 density 1.75",
+      "native_frames_raw": "--------- beginning of main\nZX_FRAME\t614126921005143\t614126946210681\t1\nZX_FRAME\t614126969852989\t614126977853989\t1\nZX_FRAME\t614126982355143\t614126997065297\t1\nZX_FRAME\t614127012232758\t614127017787527\t1",
+      "render_present_wall_ms": [
+        25.205538,
+        8.001,
+        14.710154,
+        5.554769
+      ],
+      "gfxinfo_raw": "Applications Graphics Acceleration Info:\nUptime: 614132113 Realtime: 616245374\n\n** Graphics info for pid 8403 [xyz.waozi.diary] **\n\nStats since: 614126784148604ns\nTotal frames rendered: 3\nJanky frames: 2 (66.67%)\n50th percentile: 42ms\n90th percentile: 89ms\n95th percentile: 89ms\n99th percentile: 89ms\nNumber Missed Vsync: 1\nNumber High input latency: 1\nNumber Slow UI thread: 2\nNumber Slow bitmap uploads: 0\nNumber Slow issue draw commands: 1\nNumber Frame deadline missed: 2\nHISTOGRAM: 5ms=0 6ms=0 7ms=0 8ms=0 9ms=0 10ms=0 11ms=0 12ms=0 13ms=0 14ms=0 15ms=0 16ms=0 17ms=1 18ms=0 19ms=0 20ms=0 21ms=0 22ms=0 23ms=0 24ms=0 25ms=0 26ms=0 27ms=0 28ms=0 29ms=0 30ms=0 31ms=0 32ms=0 34ms=0 36ms=0 38ms=0 40ms=0 42ms=1 44ms=0 46ms=0 48ms=0 53ms=0 57ms=0 61ms=0 65ms=0 69ms=0 73ms=0 77ms=0 81ms=0 85ms=0 89ms=1 93ms=0 97ms=0 101ms=0 105ms=0 109ms=0 113ms=0 117ms=0 121ms=0 125ms=0 129ms=0 133ms=0 150ms=0 200ms=0 250ms=0 300ms=0 350ms=0 400ms=0 450ms=0 500ms=0 550ms=0 600ms=0 650ms=0 700ms=0 750ms=0 800ms=0 850ms=0 900ms=0 950ms=0 1000ms=0 1050ms=0 1100ms=0 1150ms=0 1200ms=0 1250ms=0 1300ms=0 1350ms=0 1400ms=0 1450ms=0 1500ms=0 1550ms=0 1600ms=0 1650ms=0 1700ms=0 1750ms=0 1800ms=0 1850ms=0 1900ms=0 1950ms=0 2000ms=0 2050ms=0 2100ms=0 2150ms=0 2200ms=0 2250ms=0 2300ms=0 2350ms=0 2400ms=0 2450ms=0 2500ms=0 2550ms=0 2600ms=0 2650ms=0 2700ms=0 2750ms=0 2800ms=0 2850ms=0 2900ms=0 2950ms=0 3000ms=0 3050ms=0 3100ms=0 3150ms=0 3200ms=0 3250ms=0 3300ms=0 3350ms=0 3400ms=0 3450ms=0 3500ms=0 3550ms=0 3600ms=0 3650ms=0 3700ms=0 3750ms=0 3800ms=0 3850ms=0 3900ms=0 3950ms=0 4000ms=0 4050ms=0 4100ms=0 4150ms=0 4200ms=0 4250ms=0 4300ms=0 4350ms=0 4400ms=0 4450ms=0 4500ms=0 4550ms=0 4600ms=0 4650ms=0 4700ms=0 4750ms=0 4800ms=0 4850ms=0 4900ms=0 4950ms=0\nFont Cache (CPU):\n  Size: 11.71 kB \n  Glyph Count: 11 \nCPU Caches:\nGPU Caches:\n  Other:\n    Buffer Object: 63.00 KB (2 entries)\n  Scratch:\n    Buffer Object: 32.03 KB (2 entries)\nOther Caches:\n                         Current / Maximum\n  VectorDrawableAtlas    0.00 kB /   0.00 KB (entries = 0)\n  Layers Total           0.00 KB (numLayers = 0)\nTotal GPU memory usage:\n  97312 bytes, 95.03 KB (95.00 KB is purgeable)\n\n\nPipeline=Skia (OpenGL)\n\nLayout Cache Info:\n  Usage: 26/5000 entries\n  Hit ratio: 35/61 (0.573770)\nProfile data in ms:\n\n\txyz.waozi.diary/com.ziran.app.ZxActivity/android.view.ViewRootImpl@6e349c3 (visibility=0)\nWindow: xyz.waozi.diary/com.ziran.app.ZxActivity\nStats since: 614126787678604ns\nTotal frames rendered: 3\nJanky frames: 2 (66.67%)\n50th percentile: 42ms\n90th percentile: 89ms\n95th percentile: 89ms\n99th percentile: 89ms\nNumber Missed Vsync: 1\nNumber High input latency: 1\nNumber Slow UI thread: 2\nNumber Slow bitmap uploads: 0\nNumber Slow issue draw commands: 1\nNumber Frame deadline missed: 2\nHISTOGRAM: 5ms=0 6ms=0 7ms=0 8ms=0 9ms=0 10ms=0 11ms=0 12ms=0 13ms=0 14ms=0 15ms=0 16ms=0 17ms=1 18ms=0 19ms=0 20ms=0 21ms=0 22ms=0 23ms=0 24ms=0 25ms=0 26ms=0 27ms=0 28ms=0 29ms=0 30ms=0 31ms=0 32ms=0 34ms=0 36ms=0 38ms=0 40ms=0 42ms=1 44ms=0 46ms=0 48ms=0 53ms=0 57ms=0 61ms=0 65ms=0 69ms=0 73ms=0 77ms=0 81ms=0 85ms=0 89ms=1 93ms=0 97ms=0 101ms=0 105ms=0 109ms=0 113ms=0 117ms=0 121ms=0 125ms=0 129ms=0 133ms=0 150ms=0 200ms=0 250ms=0 300ms=0 350ms=0 400ms=0 450ms=0 500ms=0 550ms=0 600ms=0 650ms=0 700ms=0 750ms=0 800ms=0 850ms=0 900ms=0 950ms=0 1000ms=0 1050ms=0 1100ms=0 1150ms=0 1200ms=0 1250ms=0 1300ms=0 1350ms=0 1400ms=0 1450ms=0 1500ms=0 1550ms=0 1600ms=0 1650ms=0 1700ms=0 1750ms=0 1800ms=0 1850ms=0 1900ms=0 1950ms=0 2000ms=0 2050ms=0 2100ms=0 2150ms=0 2200ms=0 2250ms=0 2300ms=0 2350ms=0 2400ms=0 2450ms=0 2500ms=0 2550ms=0 2600ms=0 2650ms=0 2700ms=0 2750ms=0 2800ms=0 2850ms=0 2900ms=0 2950ms=0 3000ms=0 3050ms=0 3100ms=0 3150ms=0 3200ms=0 3250ms=0 3300ms=0 3350ms=0 3400ms=0 3450ms=0 3500ms=0 3550ms=0 3600ms=0 3650ms=0 3700ms=0 3750ms=0 3800ms=0 3850ms=0 3900ms=0 3950ms=0 4000ms=0 4050ms=0 4100ms=0 4150ms=0 4200ms=0 4250ms=0 4300ms=0 4350ms=0 4400ms=0 4450ms=0 4500ms=0 4550ms=0 4600ms=0 4650ms=0 4700ms=0 4750ms=0 4800ms=0 4850ms=0 4900ms=0 4950ms=0\n\n\n---PROFILEDATA---\nFlags,IntendedVsync,Vsync,OldestInputEvent,NewestInputEvent,HandleInputStart,AnimationStart,PerformTraversalsStart,DrawStart,SyncQueued,SyncStart,IssueDrawCommandsStart,SwapBuffers,FrameCompleted,DequeueBufferDuration,QueueBufferDuration,\n1,614126811385881,614126862773343,9223372036854775807,0,614126871099758,614126871174527,614126871456912,614126881075989,614126884895835,614126886935681,614126887239681,614126903083604,614126904961835,0,401000,\n0,614126880655614,614126897784768,9223372036854775807,0,614126914307373,614126914448758,614126914750835,614126917482681,614126917660220,614126917728143,614126917897220,614126921621989,614126923029527,1574000,332000,\n0,614126949922275,614126949922275,9223372036854775807,0,614126950974066,614126950989143,614126953018373,614126958196758,614126960403604,614126960478604,614126960612604,614126965404681,614126967123297,193000,397000,\n---PROFILEDATA---\n\n\nView hierarchy:\n\n  xyz.waozi.diary/com.ziran.app.ZxActivity/android.view.ViewRootImpl@6e349c3\n  9 views, 8.27 kB of display lists\n\n\nTotal ViewRootImpl: 1\nTotal Views:        9\nTotal DisplayList:  8.27 kB",
+      "ui_frame_cost_ms": [
+        42.373913,
+        17.201022
+      ]
+    },
+    {
+      "am_start_raw": "Starting: Intent { cmp=xyz.waozi.diary/com.ziran.app.ZxActivity }\nStatus: ok\nActivity: xyz.waozi.diary/com.ziran.app.ZxActivity\nThisTime: 1358\nTotalTime: 1358\nWaitTime: 1389\nComplete",
+      "startup_ms": 1358,
+      "pid": "8844",
+      "native_startup_raw": "--------- beginning of main\nasset_buffer phase_ms=53.378 total_ms=53.378\nimage_validate_decode phase_ms=533.990 total_ms=587.368\nnative_bind phase_ms=0.630 total_ms=587.998\nhost_prepare phase_ms=22.549 total_ms=610.547\ninitialize phase_ms=151.111 total_ms=761.659\nfirst presented viewport 720x1423 density 1.75",
+      "native_frames_raw": "--------- beginning of main\nZX_FRAME\t614133802511835\t614133832296759\t1\nZX_FRAME\t614133861947835\t614133867997220\t1\nZX_FRAME\t614133880510605\t614133887437220\t1\nZX_FRAME\t614133918153989\t614133922082297\t1",
+      "render_present_wall_ms": [
+        29.784924,
+        6.049385,
+        6.926615,
+        3.928308
+      ],
+      "gfxinfo_raw": "Applications Graphics Acceleration Info:\nUptime: 614138996 Realtime: 616252257\n\n** Graphics info for pid 8844 [xyz.waozi.diary] **\n\nStats since: 614133646118143ns\nTotal frames rendered: 3\nJanky frames: 3 (100.00%)\n50th percentile: 48ms\n90th percentile: 93ms\n95th percentile: 93ms\n99th percentile: 93ms\nNumber Missed Vsync: 1\nNumber High input latency: 1\nNumber Slow UI thread: 2\nNumber Slow bitmap uploads: 0\nNumber Slow issue draw commands: 1\nNumber Frame deadline missed: 2\nHISTOGRAM: 5ms=0 6ms=0 7ms=0 8ms=0 9ms=0 10ms=0 11ms=0 12ms=0 13ms=0 14ms=0 15ms=0 16ms=0 17ms=0 18ms=0 19ms=0 20ms=1 21ms=0 22ms=0 23ms=0 24ms=0 25ms=0 26ms=0 27ms=0 28ms=0 29ms=0 30ms=0 31ms=0 32ms=0 34ms=0 36ms=0 38ms=0 40ms=0 42ms=0 44ms=0 46ms=0 48ms=1 53ms=0 57ms=0 61ms=0 65ms=0 69ms=0 73ms=0 77ms=0 81ms=0 85ms=0 89ms=0 93ms=1 97ms=0 101ms=0 105ms=0 109ms=0 113ms=0 117ms=0 121ms=0 125ms=0 129ms=0 133ms=0 150ms=0 200ms=0 250ms=0 300ms=0 350ms=0 400ms=0 450ms=0 500ms=0 550ms=0 600ms=0 650ms=0 700ms=0 750ms=0 800ms=0 850ms=0 900ms=0 950ms=0 1000ms=0 1050ms=0 1100ms=0 1150ms=0 1200ms=0 1250ms=0 1300ms=0 1350ms=0 1400ms=0 1450ms=0 1500ms=0 1550ms=0 1600ms=0 1650ms=0 1700ms=0 1750ms=0 1800ms=0 1850ms=0 1900ms=0 1950ms=0 2000ms=0 2050ms=0 2100ms=0 2150ms=0 2200ms=0 2250ms=0 2300ms=0 2350ms=0 2400ms=0 2450ms=0 2500ms=0 2550ms=0 2600ms=0 2650ms=0 2700ms=0 2750ms=0 2800ms=0 2850ms=0 2900ms=0 2950ms=0 3000ms=0 3050ms=0 3100ms=0 3150ms=0 3200ms=0 3250ms=0 3300ms=0 3350ms=0 3400ms=0 3450ms=0 3500ms=0 3550ms=0 3600ms=0 3650ms=0 3700ms=0 3750ms=0 3800ms=0 3850ms=0 3900ms=0 3950ms=0 4000ms=0 4050ms=0 4100ms=0 4150ms=0 4200ms=0 4250ms=0 4300ms=0 4350ms=0 4400ms=0 4450ms=0 4500ms=0 4550ms=0 4600ms=0 4650ms=0 4700ms=0 4750ms=0 4800ms=0 4850ms=0 4900ms=0 4950ms=0\nFont Cache (CPU):\n  Size: 11.71 kB \n  Glyph Count: 11 \nCPU Caches:\nGPU Caches:\n  Other:\n    Buffer Object: 63.00 KB (2 entries)\n  Scratch:\n    Buffer Object: 32.03 KB (2 entries)\nOther Caches:\n                         Current / Maximum\n  VectorDrawableAtlas    0.00 kB /   0.00 KB (entries = 0)\n  Layers Total           0.00 KB (numLayers = 0)\nTotal GPU memory usage:\n  97312 bytes, 95.03 KB (95.00 KB is purgeable)\n\n\nPipeline=Skia (OpenGL)\n\nLayout Cache Info:\n  Usage: 26/5000 entries\n  Hit ratio: 35/61 (0.573770)\nProfile data in ms:\n\n\txyz.waozi.diary/com.ziran.app.ZxActivity/android.view.ViewRootImpl@6e349c3 (visibility=0)\nWindow: xyz.waozi.diary/com.ziran.app.ZxActivity\nStats since: 614133649253528ns\nTotal frames rendered: 3\nJanky frames: 3 (100.00%)\n50th percentile: 48ms\n90th percentile: 93ms\n95th percentile: 93ms\n99th percentile: 93ms\nNumber Missed Vsync: 1\nNumber High input latency: 1\nNumber Slow UI thread: 2\nNumber Slow bitmap uploads: 0\nNumber Slow issue draw commands: 1\nNumber Frame deadline missed: 2\nHISTOGRAM: 5ms=0 6ms=0 7ms=0 8ms=0 9ms=0 10ms=0 11ms=0 12ms=0 13ms=0 14ms=0 15ms=0 16ms=0 17ms=0 18ms=0 19ms=0 20ms=1 21ms=0 22ms=0 23ms=0 24ms=0 25ms=0 26ms=0 27ms=0 28ms=0 29ms=0 30ms=0 31ms=0 32ms=0 34ms=0 36ms=0 38ms=0 40ms=0 42ms=0 44ms=0 46ms=0 48ms=1 53ms=0 57ms=0 61ms=0 65ms=0 69ms=0 73ms=0 77ms=0 81ms=0 85ms=0 89ms=0 93ms=1 97ms=0 101ms=0 105ms=0 109ms=0 113ms=0 117ms=0 121ms=0 125ms=0 129ms=0 133ms=0 150ms=0 200ms=0 250ms=0 300ms=0 350ms=0 400ms=0 450ms=0 500ms=0 550ms=0 600ms=0 650ms=0 700ms=0 750ms=0 800ms=0 850ms=0 900ms=0 950ms=0 1000ms=0 1050ms=0 1100ms=0 1150ms=0 1200ms=0 1250ms=0 1300ms=0 1350ms=0 1400ms=0 1450ms=0 1500ms=0 1550ms=0 1600ms=0 1650ms=0 1700ms=0 1750ms=0 1800ms=0 1850ms=0 1900ms=0 1950ms=0 2000ms=0 2050ms=0 2100ms=0 2150ms=0 2200ms=0 2250ms=0 2300ms=0 2350ms=0 2400ms=0 2450ms=0 2500ms=0 2550ms=0 2600ms=0 2650ms=0 2700ms=0 2750ms=0 2800ms=0 2850ms=0 2900ms=0 2950ms=0 3000ms=0 3050ms=0 3100ms=0 3150ms=0 3200ms=0 3250ms=0 3300ms=0 3350ms=0 3400ms=0 3450ms=0 3500ms=0 3550ms=0 3600ms=0 3650ms=0 3700ms=0 3750ms=0 3800ms=0 3850ms=0 3900ms=0 3950ms=0 4000ms=0 4050ms=0 4100ms=0 4150ms=0 4200ms=0 4250ms=0 4300ms=0 4350ms=0 4400ms=0 4450ms=0 4500ms=0 4550ms=0 4600ms=0 4650ms=0 4700ms=0 4750ms=0 4800ms=0 4850ms=0 4900ms=0 4950ms=0\n\n\n---PROFILEDATA---\nFlags,IntendedVsync,Vsync,OldestInputEvent,NewestInputEvent,HandleInputStart,AnimationStart,PerformTraversalsStart,DrawStart,SyncQueued,SyncStart,IssueDrawCommandsStart,SwapBuffers,FrameCompleted,DequeueBufferDuration,QueueBufferDuration,\n1,614133687020866,614133738408328,9223372036854775807,0,614133746739989,614133746903605,614133747231528,614133757454220,614133762275066,614133764491297,614133764775605,614133781972682,614133784528143,0,325000,\n0,614133756292664,614133790550972,9223372036854775807,0,614133794069528,614133794177912,614133794459143,614133797660989,614133797794528,614133797883066,614133798062297,614133803720066,614133805775220,2885000,459000,\n0,614133842884004,614133842884004,9223372036854775807,0,614133843669605,614133843684297,614133845738912,614133854597759,614133856705912,614133856804220,614133857013989,614133861691605,614133863420143,395000,332000,\n---PROFILEDATA---\n\n\nView hierarchy:\n\n  xyz.waozi.diary/com.ziran.app.ZxActivity/android.view.ViewRootImpl@6e349c3\n  9 views, 8.27 kB of display lists\n\n\nTotal ViewRootImpl: 1\nTotal Views:        9\nTotal DisplayList:  8.27 kB",
+      "ui_frame_cost_ms": [
+        49.482556,
+        20.536139
+      ]
+    },
+    {
+      "am_start_raw": "Starting: Intent { cmp=xyz.waozi.diary/com.ziran.app.ZxActivity }\nStatus: ok\nActivity: xyz.waozi.diary/com.ziran.app.ZxActivity\nThisTime: 1366\nTotalTime: 1366\nWaitTime: 1394\nComplete",
+      "startup_ms": 1366,
+      "pid": "9518",
+      "native_startup_raw": "--------- beginning of main\nasset_buffer phase_ms=53.362 total_ms=53.362\nimage_validate_decode phase_ms=522.532 total_ms=575.893\nnative_bind phase_ms=0.578 total_ms=576.472\nhost_prepare phase_ms=23.503 total_ms=599.975\ninitialize phase_ms=159.556 total_ms=759.531\nfirst presented viewport 720x1423 density 1.75",
+      "native_frames_raw": "--------- beginning of main\nZX_FRAME\t614140674979528\t614140700600220\t1\nZX_FRAME\t614140727889836\t614140733599913\t1\nZX_FRAME\t614140741484220\t614140765083220\t1\nZX_FRAME\t614140769544144\t614140784561374\t1",
+      "render_present_wall_ms": [
+        25.620692,
+        5.710077,
+        23.599,
+        15.01723
+      ],
+      "gfxinfo_raw": "Applications Graphics Acceleration Info:\nUptime: 614145857 Realtime: 616259118\n\n** Graphics info for pid 9518 [xyz.waozi.diary] **\n\nStats since: 614140535294067ns\nTotal frames rendered: 3\nJanky frames: 2 (66.67%)\n50th percentile: 44ms\n90th percentile: 89ms\n95th percentile: 89ms\n99th percentile: 89ms\nNumber Missed Vsync: 1\nNumber High input latency: 1\nNumber Slow UI thread: 1\nNumber Slow bitmap uploads: 0\nNumber Slow issue draw commands: 1\nNumber Frame deadline missed: 1\nHISTOGRAM: 5ms=0 6ms=0 7ms=0 8ms=0 9ms=0 10ms=0 11ms=0 12ms=0 13ms=0 14ms=1 15ms=0 16ms=0 17ms=0 18ms=0 19ms=0 20ms=0 21ms=0 22ms=0 23ms=0 24ms=0 25ms=0 26ms=0 27ms=0 28ms=0 29ms=0 30ms=0 31ms=0 32ms=0 34ms=0 36ms=0 38ms=0 40ms=0 42ms=0 44ms=1 46ms=0 48ms=0 53ms=0 57ms=0 61ms=0 65ms=0 69ms=0 73ms=0 77ms=0 81ms=0 85ms=0 89ms=1 93ms=0 97ms=0 101ms=0 105ms=0 109ms=0 113ms=0 117ms=0 121ms=0 125ms=0 129ms=0 133ms=0 150ms=0 200ms=0 250ms=0 300ms=0 350ms=0 400ms=0 450ms=0 500ms=0 550ms=0 600ms=0 650ms=0 700ms=0 750ms=0 800ms=0 850ms=0 900ms=0 950ms=0 1000ms=0 1050ms=0 1100ms=0 1150ms=0 1200ms=0 1250ms=0 1300ms=0 1350ms=0 1400ms=0 1450ms=0 1500ms=0 1550ms=0 1600ms=0 1650ms=0 1700ms=0 1750ms=0 1800ms=0 1850ms=0 1900ms=0 1950ms=0 2000ms=0 2050ms=0 2100ms=0 2150ms=0 2200ms=0 2250ms=0 2300ms=0 2350ms=0 2400ms=0 2450ms=0 2500ms=0 2550ms=0 2600ms=0 2650ms=0 2700ms=0 2750ms=0 2800ms=0 2850ms=0 2900ms=0 2950ms=0 3000ms=0 3050ms=0 3100ms=0 3150ms=0 3200ms=0 3250ms=0 3300ms=0 3350ms=0 3400ms=0 3450ms=0 3500ms=0 3550ms=0 3600ms=0 3650ms=0 3700ms=0 3750ms=0 3800ms=0 3850ms=0 3900ms=0 3950ms=0 4000ms=0 4050ms=0 4100ms=0 4150ms=0 4200ms=0 4250ms=0 4300ms=0 4350ms=0 4400ms=0 4450ms=0 4500ms=0 4550ms=0 4600ms=0 4650ms=0 4700ms=0 4750ms=0 4800ms=0 4850ms=0 4900ms=0 4950ms=0\nFont Cache (CPU):\n  Size: 11.71 kB \n  Glyph Count: 11 \nCPU Caches:\nGPU Caches:\n  Other:\n    Buffer Object: 63.00 KB (2 entries)\n  Scratch:\n    Buffer Object: 32.03 KB (2 entries)\nOther Caches:\n                         Current / Maximum\n  VectorDrawableAtlas    0.00 kB /   0.00 KB (entries = 0)\n  Layers Total           0.00 KB (numLayers = 0)\nTotal GPU memory usage:\n  97312 bytes, 95.03 KB (95.00 KB is purgeable)\n\n\nPipeline=Skia (OpenGL)\n\nLayout Cache Info:\n  Usage: 26/5000 entries\n  Hit ratio: 35/61 (0.573770)\nProfile data in ms:\n\n\txyz.waozi.diary/com.ziran.app.ZxActivity/android.view.ViewRootImpl@6e349c3 (visibility=0)\nWindow: xyz.waozi.diary/com.ziran.app.ZxActivity\nStats since: 614140538675990ns\nTotal frames rendered: 3\nJanky frames: 2 (66.67%)\n50th percentile: 44ms\n90th percentile: 89ms\n95th percentile: 89ms\n99th percentile: 89ms\nNumber Missed Vsync: 1\nNumber High input latency: 1\nNumber Slow UI thread: 1\nNumber Slow bitmap uploads: 0\nNumber Slow issue draw commands: 1\nNumber Frame deadline missed: 1\nHISTOGRAM: 5ms=0 6ms=0 7ms=0 8ms=0 9ms=0 10ms=0 11ms=0 12ms=0 13ms=0 14ms=1 15ms=0 16ms=0 17ms=0 18ms=0 19ms=0 20ms=0 21ms=0 22ms=0 23ms=0 24ms=0 25ms=0 26ms=0 27ms=0 28ms=0 29ms=0 30ms=0 31ms=0 32ms=0 34ms=0 36ms=0 38ms=0 40ms=0 42ms=0 44ms=1 46ms=0 48ms=0 53ms=0 57ms=0 61ms=0 65ms=0 69ms=0 73ms=0 77ms=0 81ms=0 85ms=0 89ms=1 93ms=0 97ms=0 101ms=0 105ms=0 109ms=0 113ms=0 117ms=0 121ms=0 125ms=0 129ms=0 133ms=0 150ms=0 200ms=0 250ms=0 300ms=0 350ms=0 400ms=0 450ms=0 500ms=0 550ms=0 600ms=0 650ms=0 700ms=0 750ms=0 800ms=0 850ms=0 900ms=0 950ms=0 1000ms=0 1050ms=0 1100ms=0 1150ms=0 1200ms=0 1250ms=0 1300ms=0 1350ms=0 1400ms=0 1450ms=0 1500ms=0 1550ms=0 1600ms=0 1650ms=0 1700ms=0 1750ms=0 1800ms=0 1850ms=0 1900ms=0 1950ms=0 2000ms=0 2050ms=0 2100ms=0 2150ms=0 2200ms=0 2250ms=0 2300ms=0 2350ms=0 2400ms=0 2450ms=0 2500ms=0 2550ms=0 2600ms=0 2650ms=0 2700ms=0 2750ms=0 2800ms=0 2850ms=0 2900ms=0 2950ms=0 3000ms=0 3050ms=0 3100ms=0 3150ms=0 3200ms=0 3250ms=0 3300ms=0 3350ms=0 3400ms=0 3450ms=0 3500ms=0 3550ms=0 3600ms=0 3650ms=0 3700ms=0 3750ms=0 3800ms=0 3850ms=0 3900ms=0 3950ms=0 4000ms=0 4050ms=0 4100ms=0 4150ms=0 4200ms=0 4250ms=0 4300ms=0 4350ms=0 4400ms=0 4450ms=0 4500ms=0 4550ms=0 4600ms=0 4650ms=0 4700ms=0 4750ms=0 4800ms=0 4850ms=0 4900ms=0 4950ms=0\n\n\n---PROFILEDATA---\nFlags,IntendedVsync,Vsync,OldestInputEvent,NewestInputEvent,HandleInputStart,AnimationStart,PerformTraversalsStart,DrawStart,SyncQueued,SyncStart,IssueDrawCommandsStart,SwapBuffers,FrameCompleted,DequeueBufferDuration,QueueBufferDuration,\n1,614140562475760,614140613863222,9223372036854775807,0,614140619882067,614140619981836,614140620411682,614140630321144,614140634543682,614140637239682,614140637544144,614140654850297,614140656537067,0,239000,\n0,614140631748326,614140666006634,9223372036854775807,0,614140667190067,614140667325528,614140667773913,614140671326913,614140671537605,614140671871067,614140672084067,614140676279144,614140677607759,1812000,258000,\n0,614140701019340,614140701019340,9223372036854775807,0,614140701815990,614140701830836,614140703980990,614140708936990,614140711056528,614140711165374,614140711432374,614140714529605,614140716057990,284000,388000,\n---PROFILEDATA---\n\n\nView hierarchy:\n\n  xyz.waozi.diary/com.ziran.app.ZxActivity/android.view.ViewRootImpl@6e349c3\n  9 views, 8.27 kB of display lists\n\n\nTotal ViewRootImpl: 1\nTotal Views:        9\nTotal DisplayList:  8.27 kB",
+      "ui_frame_cost_ms": [
+        45.859433,
+        15.03865
+      ]
+    },
+    {
+      "am_start_raw": "Starting: Intent { cmp=xyz.waozi.diary/com.ziran.app.ZxActivity }\nStatus: ok\nActivity: xyz.waozi.diary/com.ziran.app.ZxActivity\nThisTime: 1299\nTotalTime: 1299\nWaitTime: 1320\nComplete",
+      "startup_ms": 1299,
+      "pid": "9916",
+      "native_startup_raw": "--------- beginning of main\nasset_buffer phase_ms=57.578 total_ms=57.578\nimage_validate_decode phase_ms=519.535 total_ms=577.113\nnative_bind phase_ms=0.575 total_ms=577.688\nhost_prepare phase_ms=21.796 total_ms=599.485\ninitialize phase_ms=151.856 total_ms=751.340\nfirst presented viewport 720x1423 density 1.75",
+      "native_frames_raw": "--------- beginning of main\nZX_FRAME\t614147415459682\t614147439613682\t1\nZX_FRAME\t614147464551529\t614147476218144\t1\nZX_FRAME\t614147479651759\t614147494004221\t1\nZX_FRAME\t614147508580529\t614147513152682\t1",
+      "render_present_wall_ms": [
+        24.154,
+        11.666615,
+        14.352462,
+        4.572153
+      ],
+      "gfxinfo_raw": "Applications Graphics Acceleration Info:\nUptime: 614152586 Realtime: 616265847\n\n** Graphics info for pid 9916 [xyz.waozi.diary] **\n\nStats since: 614147272690067ns\nTotal frames rendered: 3\nJanky frames: 3 (100.00%)\n50th percentile: 44ms\n90th percentile: 89ms\n95th percentile: 89ms\n99th percentile: 89ms\nNumber Missed Vsync: 1\nNumber High input latency: 1\nNumber Slow UI thread: 2\nNumber Slow bitmap uploads: 0\nNumber Slow issue draw commands: 1\nNumber Frame deadline missed: 2\nHISTOGRAM: 5ms=0 6ms=0 7ms=0 8ms=0 9ms=0 10ms=0 11ms=0 12ms=0 13ms=0 14ms=0 15ms=0 16ms=0 17ms=0 18ms=0 19ms=0 20ms=0 21ms=0 22ms=0 23ms=1 24ms=0 25ms=0 26ms=0 27ms=0 28ms=0 29ms=0 30ms=0 31ms=0 32ms=0 34ms=0 36ms=0 38ms=0 40ms=0 42ms=0 44ms=1 46ms=0 48ms=0 53ms=0 57ms=0 61ms=0 65ms=0 69ms=0 73ms=0 77ms=0 81ms=0 85ms=0 89ms=1 93ms=0 97ms=0 101ms=0 105ms=0 109ms=0 113ms=0 117ms=0 121ms=0 125ms=0 129ms=0 133ms=0 150ms=0 200ms=0 250ms=0 300ms=0 350ms=0 400ms=0 450ms=0 500ms=0 550ms=0 600ms=0 650ms=0 700ms=0 750ms=0 800ms=0 850ms=0 900ms=0 950ms=0 1000ms=0 1050ms=0 1100ms=0 1150ms=0 1200ms=0 1250ms=0 1300ms=0 1350ms=0 1400ms=0 1450ms=0 1500ms=0 1550ms=0 1600ms=0 1650ms=0 1700ms=0 1750ms=0 1800ms=0 1850ms=0 1900ms=0 1950ms=0 2000ms=0 2050ms=0 2100ms=0 2150ms=0 2200ms=0 2250ms=0 2300ms=0 2350ms=0 2400ms=0 2450ms=0 2500ms=0 2550ms=0 2600ms=0 2650ms=0 2700ms=0 2750ms=0 2800ms=0 2850ms=0 2900ms=0 2950ms=0 3000ms=0 3050ms=0 3100ms=0 3150ms=0 3200ms=0 3250ms=0 3300ms=0 3350ms=0 3400ms=0 3450ms=0 3500ms=0 3550ms=0 3600ms=0 3650ms=0 3700ms=0 3750ms=0 3800ms=0 3850ms=0 3900ms=0 3950ms=0 4000ms=0 4050ms=0 4100ms=0 4150ms=0 4200ms=0 4250ms=0 4300ms=0 4350ms=0 4400ms=0 4450ms=0 4500ms=0 4550ms=0 4600ms=0 4650ms=0 4700ms=0 4750ms=0 4800ms=0 4850ms=0 4900ms=0 4950ms=0\nFont Cache (CPU):\n  Size: 11.71 kB \n  Glyph Count: 11 \nCPU Caches:\nGPU Caches:\n  Other:\n    Buffer Object: 63.00 KB (2 entries)\n  Scratch:\n    Buffer Object: 32.03 KB (2 entries)\nOther Caches:\n                         Current / Maximum\n  VectorDrawableAtlas    0.00 kB /   0.00 KB (entries = 0)\n  Layers Total           0.00 KB (numLayers = 0)\nTotal GPU memory usage:\n  97312 bytes, 95.03 KB (95.00 KB is purgeable)\n\n\nPipeline=Skia (OpenGL)\n\nLayout Cache Info:\n  Usage: 26/5000 entries\n  Hit ratio: 35/61 (0.573770)\nProfile data in ms:\n\n\txyz.waozi.diary/com.ziran.app.ZxActivity/android.view.ViewRootImpl@6e349c3 (visibility=0)\nWindow: xyz.waozi.diary/com.ziran.app.ZxActivity\nStats since: 614147275815990ns\nTotal frames rendered: 3\nJanky frames: 3 (100.00%)\n50th percentile: 44ms\n90th percentile: 89ms\n95th percentile: 89ms\n99th percentile: 89ms\nNumber Missed Vsync: 1\nNumber High input latency: 1\nNumber Slow UI thread: 2\nNumber Slow bitmap uploads: 0\nNumber Slow issue draw commands: 1\nNumber Frame deadline missed: 2\nHISTOGRAM: 5ms=0 6ms=0 7ms=0 8ms=0 9ms=0 10ms=0 11ms=0 12ms=0 13ms=0 14ms=0 15ms=0 16ms=0 17ms=0 18ms=0 19ms=0 20ms=0 21ms=0 22ms=0 23ms=1 24ms=0 25ms=0 26ms=0 27ms=0 28ms=0 29ms=0 30ms=0 31ms=0 32ms=0 34ms=0 36ms=0 38ms=0 40ms=0 42ms=0 44ms=1 46ms=0 48ms=0 53ms=0 57ms=0 61ms=0 65ms=0 69ms=0 73ms=0 77ms=0 81ms=0 85ms=0 89ms=1 93ms=0 97ms=0 101ms=0 105ms=0 109ms=0 113ms=0 117ms=0 121ms=0 125ms=0 129ms=0 133ms=0 150ms=0 200ms=0 250ms=0 300ms=0 350ms=0 400ms=0 450ms=0 500ms=0 550ms=0 600ms=0 650ms=0 700ms=0 750ms=0 800ms=0 850ms=0 900ms=0 950ms=0 1000ms=0 1050ms=0 1100ms=0 1150ms=0 1200ms=0 1250ms=0 1300ms=0 1350ms=0 1400ms=0 1450ms=0 1500ms=0 1550ms=0 1600ms=0 1650ms=0 1700ms=0 1750ms=0 1800ms=0 1850ms=0 1900ms=0 1950ms=0 2000ms=0 2050ms=0 2100ms=0 2150ms=0 2200ms=0 2250ms=0 2300ms=0 2350ms=0 2400ms=0 2450ms=0 2500ms=0 2550ms=0 2600ms=0 2650ms=0 2700ms=0 2750ms=0 2800ms=0 2850ms=0 2900ms=0 2950ms=0 3000ms=0 3050ms=0 3100ms=0 3150ms=0 3200ms=0 3250ms=0 3300ms=0 3350ms=0 3400ms=0 3450ms=0 3500ms=0 3550ms=0 3600ms=0 3650ms=0 3700ms=0 3750ms=0 3800ms=0 3850ms=0 3900ms=0 3950ms=0 4000ms=0 4050ms=0 4100ms=0 4150ms=0 4200ms=0 4250ms=0 4300ms=0 4350ms=0 4400ms=0 4450ms=0 4500ms=0 4550ms=0 4600ms=0 4650ms=0 4700ms=0 4750ms=0 4800ms=0 4850ms=0 4900ms=0 4950ms=0\n\n\n---PROFILEDATA---\nFlags,IntendedVsync,Vsync,OldestInputEvent,NewestInputEvent,HandleInputStart,AnimationStart,PerformTraversalsStart,DrawStart,SyncQueued,SyncStart,IssueDrawCommandsStart,SwapBuffers,FrameCompleted,DequeueBufferDuration,QueueBufferDuration,\n1,614147299386245,614147350773707,9223372036854775807,0,614147357332836,614147357481298,614147357762452,614147367735682,614147371827221,614147375243529,614147375551375,614147392019067,614147393928375,0,381000,\n0,614147368658464,614147385787618,9223372036854775807,0,614147403065452,614147403164452,614147403467375,614147407622221,614147407804375,614147407932221,614147408076067,614147412121836,614147413658913,1690000,406000,\n0,614147455248685,614147455248685,9223372036854775807,0,614147456100452,614147456121759,614147459301913,614147465374067,614147467755067,614147467925682,614147468133913,614147475320913,614147479391144,785000,2518000,\n---PROFILEDATA---\n\n\nView hierarchy:\n\n  xyz.waozi.diary/com.ziran.app.ZxActivity/android.view.ViewRootImpl@6e349c3\n  9 views, 8.27 kB of display lists\n\n\nTotal ViewRootImpl: 1\nTotal Views:        9\nTotal DisplayList:  8.27 kB",
+      "ui_frame_cost_ms": [
+        45.000449,
+        24.142459
+      ]
     }
   ],
-  "passed": false,
+  "command_failures": [],
+  "passed": true,
+  "prior_attempts": [
+    {
+      "package": "org.ziranlang.platform.diary",
+      "requested_physical_serial": "ZE2223BQZT",
+      "measured": "2026-12-21T12:04:34-0300",
+      "startup_metric": "am start -W TotalTime; warm filesystem, fresh process",
+      "native_frame_metric": "native render-thread wall time through EGL present submission; excludes app/layout, queue wait and scanout",
+      "ui_frame_metric": "UI-thread FrameCompleted minus IntendedVsync; does not measure the SurfaceView renderer",
+      "samples": [],
+      "command_failures": [
+        {
+          "command": [
+            "adb",
+            "-s",
+            "ZE2223BQZT",
+            "install",
+            "-r",
+            "-t",
+            "/mnt/storage/Projects/waozi/diary/build/diary.apk"
+          ],
+          "returncode": 1,
+          "output": "adb: failed to install /mnt/storage/Projects/waozi/diary/build/diary.apk: Failure [INSTALL_FAILED_CONFLICTING_PROVIDER: Package couldn't be installed in /data/app/org.ziranlang.platform.diary-1YG6KSqP36HGB7Dv6-HJiQ==: Can't install because provider name org.ziranlang.installedapp.diary (in package org.ziranlang.platform.diary) is already used by xyz.waozi.diary]\nPerforming Streamed Install\n"
+        }
+      ],
+      "passed": false,
+      "physical_serial": "ZE2223BQZT",
+      "image_sha256": "647c2df62eb2f89eddc625224cdf88042e896262dc3e42adc6b949e8798e7d8d",
+      "apk_sha256": "d2273d0fe4492a1ae921e3bb44a91ce50bdb6d4756a005c36c531990a0f7a8b9",
+      "model": "moto e6 play",
+      "abi": "armeabi-v7a",
+      "android": "9",
+      "error": "Command '['adb', '-s', 'ZE2223BQZT', 'install', '-r', '-t', '/mnt/storage/Projects/waozi/diary/build/diary.apk']' returned non-zero exit status 1."
+    }
+  ],
   "physical_serial": "ZE2223BQZT",
-  "image_sha256": "647c2df62eb2f89eddc625224cdf88042e896262dc3e42adc6b949e8798e7d8d",
-  "apk_sha256": "d2273d0fe4492a1ae921e3bb44a91ce50bdb6d4756a005c36c531990a0f7a8b9",
+  "image_sha256": "0168232511dd1cc59b40cc023e0018662c018dab4f0c5c93727a8d5d8c7989c4",
+  "apk_sha256": "f3ba706df4918f70bc8fad8b3b01fe33e97710e2896e927541fdfedbd4c60ad0",
   "model": "moto e6 play",
   "abi": "armeabi-v7a",
   "android": "9",
-  "error": "Command '['adb', '-s', 'ZE2223BQZT', 'install', '-r', '-t', '/mnt/storage/Projects/waozi/diary/build/diary.apk']' returned non-zero exit status 1."
+  "install": "Performing Streamed Install\nSuccess",
+  "installed_apk_sha256": "f3ba706df4918f70bc8fad8b3b01fe33e97710e2896e927541fdfedbd4c60ad0",
+  "calendar_interaction": {
+    "input": "five adb tap pairs opening and closing the calendar, 0.8 s apart; no diary writes",
+    "render_present_wall_ms": [
+      5.389308,
+      14.307,
+      10.238923,
+      10.618385,
+      7.685538,
+      7.536308,
+      10.326,
+      19.678846,
+      29.369308,
+      30.701539,
+      20.139385,
+      6.347308,
+      8.403077,
+      6.066616,
+      4.379923,
+      5.291308,
+      12.234462,
+      9.617385,
+      8.919693,
+      6.705692,
+      7.026615,
+      7.622077,
+      19.234846,
+      6.350077,
+      20.550692,
+      30.832461,
+      8.670769,
+      8.816,
+      7.045231,
+      13.095,
+      8.532153,
+      11.589154,
+      6.597692,
+      8.490846,
+      6.863077,
+      23.83923,
+      31.491769,
+      30.926384,
+      30.988308,
+      6.525308,
+      6.920385,
+      4.203923
+    ]
+  },
+  "restored": {
+    "apk_sha256": "77beb1154fea983768cf1298e45756065e60a0eee05fe7f1c0fe209bd86ca088",
+    "data_files_identical": true
+  }
 }

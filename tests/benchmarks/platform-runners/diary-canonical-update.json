@@ -55,7 +55,7 @@
     "not_tested": [
       "signed-in sync and conflict messages",
       "photo gallery",
-      "native frame timing: the installed APK has no frame timing producer",
+      "native frame timing in this run; measured later in diary-android.json",
       "arm64-v8a execution"
     ],
     "cold_starts_ms": [

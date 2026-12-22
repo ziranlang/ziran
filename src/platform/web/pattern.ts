@@ -7,6 +7,9 @@ const CODE_POINTS = 2;
 const LATEST_GROUPS = 4;
 const AT_START = 1;
 const FROM_ZERO = 2;
+const TEXTS = 4;
+const ALL = 8;
+const WHETHER = 16;
 
 class Unsupported extends Error {}
 
@@ -43,7 +46,45 @@ export class Pattern {
     return new RegExp(this.source, this.flags + position + (this.groups ? "d" : ""));
   }
 
-  match(text: string, start: number, options: number) {
+  // The answer that the options ask for.
+  answer(text: string, start: number, options: number) {
+    if (options & ALL) {
+      return this.all(text, start, options);
+    }
+    const found = start > text.length ? null : this.find(text, start, options);
+    if (options & WHETHER) {
+      return !!found;
+    }
+    if (!found) {
+      return null;
+    }
+    return options & TEXTS ? [...found, found.index] : this.offsets(found);
+  }
+
+  private all(text: string, start: number, options: number) {
+    const result: number[] = [];
+    let found;
+    while (start <= text.length && (found = this.find(text, start, options))) {
+      const end = found.index + found[0].length;
+      if (this.groups) {
+        result.push(...this.offsets(found));
+      } else {
+        result.push(found.index, end);
+      }
+      // After an empty match, go on behind the next character.
+      const pair = this.points && (text.codePointAt(end) ?? 0) > 0xffff;
+      start = found[0] ? end : end + (pair ? 2 : 1);
+    }
+    return result;
+  }
+
+  private offsets(found: RegExpExecArray) {
+    return this.groups
+      ? [...found.indices!].flatMap((pair) => pair ?? [-1, -1])
+      : [found.index, found.index + found[0].length];
+  }
+
+  private find(text: string, start: number, options: number) {
     if (this.points && start && text.codePointAt(start - 1)! > 0xffff) {
       throw Error("PATTERN_MATCH starts inside a surrogate pair");
     }
@@ -53,14 +94,7 @@ export class Pattern {
         ? (this.sticky ??= this.expression("y"))
         : this.search;
     expression.lastIndex = whole ? 0 : start;
-    const found = expression.exec(text);
-    if (!found) {
-      return null;
-    }
-    if (!this.groups) {
-      return [found.index, found.index + found[0].length];
-    }
-    return [...found.indices!].flatMap((pair) => pair ?? [-1, -1]);
+    return expression.exec(text);
   }
 }
 
@@ -448,11 +482,11 @@ export function matchPattern(args: unknown[]) {
     !(pattern instanceof Pattern) ||
     typeof text !== "string" ||
     !bits(start, 2 ** 53) ||
-    !bits(options, 4)
+    !bits(options, 32)
   ) {
     throw Error("PATTERN_MATCH takes a pattern, a text, a start and option bits");
   }
-  return start > text.length ? null : pattern.match(text, start, options);
+  return pattern.answer(text, start, options);
 }
 
 function bits(value: unknown, limit: number): value is number {

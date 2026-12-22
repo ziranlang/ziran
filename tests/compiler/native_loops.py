@@ -168,4 +168,9 @@ with tempfile.TemporaryDirectory() as directory:
     made = set(re.findall(r'^define internal void @loop_zx_(\d+_\d+)\(', code, re.M))
     called = set(re.findall(r'call void @loop_zx_(\d+_\d+)\(', code))
     assert len(made) > DEPTH and made == called, (made, called)
+    # Reading a table must not need a frame, or each of these turns is dropped.
+    details = run(compiler, 'inspect', 'main.zx', '--details', cwd=work)
+    names = re.findall(r'"name": "([^"]*)".*"instructions":', details)
+    read = re.search(r'^define[^\n]*@storage_zx_%d\(.*?^}' % names.index('index_entry'), code, re.M | re.S)
+    assert read and 'call ptr @zx_dense_slot(' in read[0], 'index_entry reads tables only with a frame'
 print(f'native loops: {len(made)} loops run on copies, native and image agree')

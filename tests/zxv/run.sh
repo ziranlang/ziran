@@ -42,6 +42,10 @@ for runner in "./build/ziran-run $work/callbacks.zx" "$work/callbacks"; do
   grep -q 'callbacks.c:37: in apply' "$work/callbacks.txt"
   grep -q 'callbacks.c:67: in __c_main' "$work/callbacks.txt"
 done
+for program in modules/crypto/tests/context.c modules/text/tests/buffers.c; do
+  ./build/ziran-compile build "$program" -o "$work/module.zx"
+  timeout 60 ./build/ziran-run "$work/module.zx"
+done
 ./build/ziran-compile build tests/zxv/error_lines.c -o "$work/lines.zx"
 ./build/ziran-compile build "$work/lines.zx" --target native -o "$work/lines"
 for runner in "./build/ziran-run $work/lines.zx" "$work/lines"; do

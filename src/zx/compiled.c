@@ -268,14 +268,15 @@ static inline int takes_arguments(const ZxFunction *fn, const ZxValue *arguments
 
 /* A call with its arguments already in order. The caller's registers keep
    the callee and the arguments alive until it returns. A synchronous closure
-   enters its body without the checks for the other callable kinds. */
+   with all its arguments enters its body without the checks for the other
+   callable kinds. */
 void zx_ir_call(Invocation *ctx, ZxValue *result, const ZxValue *callee,
                 const ZxValue *arguments, uint32_t count) {
   ZxRuntime *r = ctx->runtime;
   zx_heap_safepoint(r);
   if (callee->type == ZX_FUNCTION && callee->heap->builtin == ZX_HEAP_CLOSURE) {
     ZxFunction *fn = &r->program.functions[callee->heap->function];
-    if (fn->native && fn->result != ZX_RESULT_ASYNC
+    if (fn->native && fn->result != ZX_RESULT_ASYNC && count >= fn->arity
 #ifdef ZIRAN_POSIX_RUNNER
         && !zx_execution_profile
 #endif

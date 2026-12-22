@@ -63,11 +63,12 @@ export default (
       >
         <button id="second-button">Second dialog</button>
       </Dialog>
+      {/* Overlaps both dialogs beside their buttons, which stay reachable. */}
       <Popover
         id="player"
         persistent
         open={() => true}
-        position={() => ({ x: 230, y: 220 })}
+        position={() => ({ x: 365, y: 220 })}
         width={140}
       >
         <div

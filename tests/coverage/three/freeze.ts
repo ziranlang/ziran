@@ -22,9 +22,15 @@ export function prepare(root: string, dir: string, run: Run) {
   }
   const before = capture("before.json");
   const include = path.join(dir, "include");
-  const headers = before.inputs.filter(
-    (h) => h.path.startsWith("src/") && /\.(h|inc|def)$/.test(h.path)
-  );
+  // src/pcre2.h reaches these two through its own includes, which the capture
+  // does not follow.
+  const pcre2 = ["ziran/pcre2.h", "src/pcre2.h.generic"].map((name) => {
+    const file = `modules/pcre2/${name}`;
+    return { path: file, sha256: digest(path.join(root, file)) };
+  });
+  const headers = before.inputs
+    .filter((h) => h.path.startsWith("src/") && /\.(h|inc|def)$/.test(h.path))
+    .concat(pcre2);
   for (const h of headers) {
     const copy = path.join(include, h.path);
     fs.mkdirSync(path.dirname(copy), { recursive: true });

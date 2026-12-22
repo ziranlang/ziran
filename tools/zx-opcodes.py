@@ -59,7 +59,7 @@ neutral = {'SAME_VALUE', 'IS_BYTES', 'INVOKE_VALUES', 'IS_CLOSURE', 'CALL_WITH_R
            'RESULT_TYPE', 'AWAITABLE_NEW', 'AWAITABLE_SETTLE', 'AWAITABLE_REACT',
            'AWAITABLE_PARENT', 'JOB_ENQUEUE', 'TASK_FINISH', 'STATE_SET', 'STATE_GET',
            'TEXT_HASH', 'TABLE_CHANGES', 'BOXED_VALUE', 'KEY_DESCRIPTION', 'DIGITS',
-           'BIND'}
+           'BIND', 'PATTERN_COMPILE', 'PATTERN_MATCH'}
 for declaration in builtins.split(','):
     declaration = declaration.strip()
     if not declaration:

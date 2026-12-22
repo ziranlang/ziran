@@ -6,8 +6,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* DirectWrite resolves each font stack to one family (the first name the
- * system collection knows, else the collection's first family). Metrics and
+/* A font list resolves to the first family that is installed, and to the font of
+ * Windows' own controls when it names none. Metrics and
  * measurement are in layout units, which are DirectWrite's DIPs. Masks are
  * rasterized at the window's real pixel size: ClearType gives each pixel's
  * three stripes their own coverage, gray gives them the same one. The font
@@ -16,7 +16,7 @@
  * depend on the text color. dwrite.dll loads at runtime, so GUI builds carry
  * no import library. */
 
-enum { FONT_SETS = 64, FAMILY_MAX = 64 };
+enum { FONT_SETS = 64, FAMILY_MAX = 64, FONT_STACKS = 64, NAMES = 8 };
 
 typedef HRESULT(WINAPI *DWriteCreateFactoryFn)(DWRITE_FACTORY_TYPE, REFIID,
                                                IUnknown **);
@@ -38,18 +38,55 @@ static struct {
   IDWriteRenderingParams *params;
   TextSettings settings;
   IDWriteFontCollection *collection;
-  WCHAR fallback[FAMILY_MAX];
-  int stacks;
-  WCHAR family[64][FAMILY_MAX];
+  WCHAR controls[FAMILY_MAX]; /* the family of Windows' own controls */
+  /* The page's font lists as last seen. */
+  int length[FONT_STACKS];
+  char names[FONT_STACKS][NAMES][FAMILY_MAX];
+  WCHAR family[FONT_STACKS][FAMILY_MAX];
   WindowsTextFont table[FONT_SETS];
   size_t used;
   uint64_t clock, next_id;
-  int failed;
+  const char *failed;
 } fonts;
+
+static int installed(const WCHAR *family) {
+  UINT32 index = 0;
+  BOOL exists = FALSE;
+  return *family &&
+         SUCCEEDED(IDWriteFontCollection_FindFamilyName(fonts.collection, family,
+                                                        &index, &exists)) &&
+         exists;
+}
+
+/* The family Windows writes its messages and menus in: Segoe UI, or the one a language
+ * like Japanese needs. GDI picks the font as it does for the controls. */
+static int controls_family(WCHAR out[FAMILY_MAX]) {
+  NONCLIENTMETRICSW metrics = {.cbSize = sizeof metrics};
+  if (!SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, sizeof metrics, &metrics, 0)) {
+    return 0;
+  }
+  HDC dc = CreateCompatibleDC(NULL);
+  HFONT font = CreateFontIndirectW(&metrics.lfMessageFont);
+  HGDIOBJ before = SelectObject(dc, font);
+  UINT size = GetOutlineTextMetricsW(dc, 0, NULL);
+  OUTLINETEXTMETRICW *outline = size ? malloc(size) : NULL;
+  int ok = outline && GetOutlineTextMetricsW(dc, size, outline);
+  if (ok) {
+    /* Windows stores an offset where the type has a pointer. */
+    lstrcpynW(out,
+              (const WCHAR *)((char *)outline + (uintptr_t)outline->otmpFamilyName),
+              FAMILY_MAX);
+  }
+  free(outline);
+  SelectObject(dc, before);
+  DeleteObject(font);
+  DeleteDC(dc);
+  return ok && installed(out);
+}
 
 static int windows_fonts_init(void) {
   if (fonts.factory || fonts.failed) {
-    return fonts.factory != NULL;
+    return !fonts.failed;
   }
   HMODULE library = LoadLibraryW(L"dwrite.dll");
   DWriteCreateFactoryFn create =
@@ -59,31 +96,20 @@ static int windows_fonts_init(void) {
   if (!create ||
       FAILED(create(DWRITE_FACTORY_TYPE_SHARED, &windows_dwrite_factory_iid,
                     (IUnknown **)&fonts.factory)) ||
-      !fonts.factory ||
-      FAILED(fonts.factory->lpVtbl->GetSystemFontCollection(
-          fonts.factory, &fonts.collection, FALSE)) ||
-      !fonts.collection) {
-    fonts.failed = 1;
-    return 0;
+      !fonts.factory) {
+    fonts.failed = "dwrite.dll of Windows 10 or later is needed";
+  } else if (FAILED(IDWriteFactory2_GetSystemFontCollection(
+                 fonts.factory, &fonts.collection, FALSE)) ||
+             !fonts.collection) {
+    fonts.failed = "DirectWrite cannot list the installed fonts";
+  } else if (!controls_family(fonts.controls)) {
+    fonts.failed = "DirectWrite cannot open the font of Windows' own controls";
   }
-  IDWriteFontFamily *family = NULL;
-  if (FAILED(fonts.collection->lpVtbl->GetFontFamily(fonts.collection, 0, &family)) ||
-      !family) {
-    fonts.failed = 1;
-    return 0;
-  }
-  IDWriteLocalizedStrings *names = NULL;
-  if (SUCCEEDED(family->lpVtbl->GetFamilyNames(family, &names)) && names) {
-    UINT32 length = 0;
-    if (SUCCEEDED(names->lpVtbl->GetStringLength(names, 0, &length)) &&
-        length < FAMILY_MAX) {
-      names->lpVtbl->GetString(names, 0, fonts.fallback, length + 1);
-      fonts.fallback[length] = 0;
-    }
-    names->lpVtbl->Release(names);
-  }
-  family->lpVtbl->Release(family);
-  return 1;
+  return !fonts.failed;
+}
+
+const char *windows_fonts_error(void) {
+  return fonts.failed;
 }
 
 /* The four factors of DirectWrite's gamma correction, for gammas 1.0 to 2.2.
@@ -150,32 +176,31 @@ const float *windows_text_gamma(void) {
   return fonts.settings.gamma;
 }
 
-int windows_fonts_set_stacks(const App *app) {
-  if (!windows_fonts_init()) {
+/* CSS's generic families as browsers on Windows fill them. NULL is the family of
+ * Windows' own controls. */
+static const struct {
+  const char *name;
+  const WCHAR *family;
+} generic[] = {{"system-ui", NULL},           {"ui-sans-serif", NULL},
+               {"ui-rounded", NULL},          {"sans-serif", L"Arial"},
+               {"serif", L"Times New Roman"}, {"ui-serif", L"Times New Roman"},
+               {"monospace", L"Consolas"},    {"ui-monospace", L"Consolas"},
+               {"cursive", L"Comic Sans MS"}, {"fantasy", L"Impact"},
+               {"math", L"Cambria Math"}};
+
+/* The installed family behind one name of a font list; 0 when there is none. */
+static int find_family(const char *name, WCHAR out[FAMILY_MAX]) {
+  if (MultiByteToWideChar(CP_UTF8, 0, name, -1, out, FAMILY_MAX) <= 0) {
     return 0;
   }
-  fonts.stacks = app->nfontstacks < 64 ? app->nfontstacks : 64;
-  for (int stack = 0; stack < fonts.stacks; stack++) {
-    fonts.family[stack][0] = 0;
-    for (int i = 0; i < 8 && i < app->fontstack_len[stack]; i++) {
-      const char *name = app->fontstacks[stack][i];
-      if (!*name) {
-        continue;
-      }
-      WCHAR wide[FAMILY_MAX];
-      if (MultiByteToWideChar(CP_UTF8, 0, name, -1, wide, FAMILY_MAX) <= 0) {
-        continue;
-      }
-      UINT32 index = 0;
-      BOOL exists = FALSE;
-      fonts.collection->lpVtbl->FindFamilyName(fonts.collection, wide, &index, &exists);
-      if (exists) {
-        lstrcpynW(fonts.family[stack], wide, FAMILY_MAX);
-        break;
-      }
+  for (size_t i = 0; i < sizeof generic / sizeof *generic; i++) {
+    if (!_stricmp(name, generic[i].name)) {
+      lstrcpynW(out, generic[i].family ? generic[i].family : fonts.controls,
+                FAMILY_MAX);
+      break;
     }
   }
-  return 1;
+  return installed(out);
 }
 
 static void windows_font_release(WindowsTextFont *font) {
@@ -186,6 +211,37 @@ static void windows_font_release(WindowsTextFont *font) {
     font->font->lpVtbl->Release(font->font);
   }
   memset(font, 0, sizeof *font);
+}
+
+int windows_fonts_set_stacks(const App *app) {
+  if (!windows_fonts_init()) {
+    return -1;
+  }
+  int changed = 0;
+  for (int stack = 0; stack < app->nfontstacks && stack < FONT_STACKS; stack++) {
+    int length = min(app->fontstack_len[stack], NAMES);
+    if (fonts.family[stack][0] && fonts.length[stack] == length &&
+        !memcmp(fonts.names[stack], app->fontstacks[stack],
+                (size_t)length * sizeof *fonts.names[stack])) {
+      continue;
+    }
+    changed = 1;
+    fonts.length[stack] = length;
+    memcpy(fonts.names[stack], app->fontstacks[stack], sizeof fonts.names[stack]);
+    int found = 0;
+    for (int i = 0; i < length && !found; i++) {
+      found = find_family(fonts.names[stack][i], fonts.family[stack]);
+    }
+    if (!found) {
+      lstrcpynW(fonts.family[stack], fonts.controls, FAMILY_MAX);
+    }
+    for (size_t i = 0; i < fonts.used; i++) {
+      if (fonts.table[i].stack == stack) {
+        windows_font_release(fonts.table + i);
+      }
+    }
+  }
+  return changed;
 }
 
 static DWRITE_FONT_WEIGHT windows_font_weight(int weight) {
@@ -205,13 +261,6 @@ static float thin_boost(const WCHAR *family) {
     }
   }
   return 0;
-}
-
-static const WCHAR *fallback_family(int stack) {
-  if (stack >= 0 && stack < fonts.stacks && fonts.family[stack][0]) {
-    return fonts.family[stack];
-  }
-  return fonts.fallback;
 }
 
 WindowsTextFont *windows_font(int stack, int size, int weight, int italic) {
@@ -237,16 +286,16 @@ WindowsTextFont *windows_font(int stack, int size, int weight, int italic) {
     }
     windows_font_release(slot);
   }
-  const WCHAR *name = fallback_family(stack);
+  const WCHAR *name = stack >= 0 && stack < FONT_STACKS && fonts.family[stack][0]
+                          ? fonts.family[stack]
+                          : fonts.controls;
   UINT32 index = 0;
   BOOL exists = FALSE;
-  fonts.collection->lpVtbl->FindFamilyName(fonts.collection, name, &index, &exists);
-  if (!exists) {
-    index = 0;
-  }
   IDWriteFontFamily *family = NULL;
-  if (FAILED(
-          fonts.collection->lpVtbl->GetFontFamily(fonts.collection, index, &family)) ||
+  if (FAILED(IDWriteFontCollection_FindFamilyName(fonts.collection, name, &index,
+                                                  &exists)) ||
+      !exists ||
+      FAILED(IDWriteFontCollection_GetFontFamily(fonts.collection, index, &family)) ||
       !family) {
     return NULL;
   }
@@ -550,6 +599,5 @@ void windows_fonts_close(void) {
     fonts.factory = NULL;
   }
   memset(fonts.family, 0, sizeof fonts.family);
-  fonts.stacks = 0;
-  fonts.failed = 0;
+  fonts.failed = NULL;
 }

@@ -167,7 +167,10 @@ def validate_scores(suite):
         if name in {'java', 'python'}:
             required.add('compile')
         if name == 'python' and 'portable' not in targets:
-            required.remove('portable')  # GUI cases run only on ZX and native.
+            # GUI cases run only on ZX and native. Programs that need the Wasm
+            # C executor run as a web page instead of on the portable runner.
+            required.remove('portable')
+            required |= {'browser'} & set(targets)
         if name == 'c' and set(targets) == {'compile'}:
             required = {'compile'}  # Compiler diagnostics.
         if name == 'typescript' and 'reference' in targets:

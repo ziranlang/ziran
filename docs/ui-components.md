@@ -181,8 +181,9 @@ Next to `nextFrame`, a callback may name a page to build ahead of its first visi
 The host calls `prepare` at rest, builds the page without showing it, and goes back
 with the returned function. Styles, texts and pictures are then ready when the page is
 opened. It doesn't call `prepare` while the window holds a press, focus, a dialog, a
-popover, a scroll offset or a running animation, so note inside the function which
-pages are done. Building takes as long as a first visit; ask for one page at a time.
+popover, a scroll offset or a running animation, nor within a second of a touch. A
+touch on Android ends the work: the returned function gets `false` then, and the page
+can be asked for again. Ask for one page at a time, the likeliest first.
 
 ```tsx
 let started: number | undefined;

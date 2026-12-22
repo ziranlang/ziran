@@ -45,6 +45,7 @@ void layout_image_size(Bundle *b, int index, int width, int height, int availabl
   int authored_w = (style->flags & STYLE_WIDTH) && style->width_mode != STYLE_AUTO;
   int authored_h = (style->flags & STYLE_HEIGHT) && style->height_mode != STYLE_AUTO &&
                    (style->height_mode != STYLE_PERCENT || height > 0);
+  image->sized = authored_w && authored_h;
   int w = authored_w                ? width
           : authored_h && ratio > 0 ? image_extent(height * ratio)
                                     : natural_w;

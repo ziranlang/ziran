@@ -213,9 +213,11 @@ declare namespace JSX {
   type FrameDeadline = {
     nextFrame: number;
     /** At rest, builds what the function shows without showing it, so that its first
-     * visit is as quick as a later one. The function returns the one that goes back. It
-     * isn't called while the window holds focus, a dialog, a scroll offset or motion. */
-    prepare?: () => () => void;
+     * visit is as quick as a later one. The function returns the one that goes back,
+     * which hears whether the page was finished: a touch ends the work. It isn't called
+     * within a second of a touch, nor while the window holds focus, a dialog, a scroll
+     * offset or motion. */
+    prepare?: () => (finished: boolean) => void;
   } & {
     [Key in FrameUpdateKeys<RetainedFrameUpdate>]?: never;
   };

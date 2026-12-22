@@ -100,9 +100,10 @@ static int image_frame(Bundle *b, int index, ZxValue result) {
     resource = next.resource;
   }
   Style *style = &b->style[node->style_id];
-  int automatic = !(style->flags & STYLE_WIDTH) || style->width_mode == STYLE_AUTO ||
-                  !(style->flags & STYLE_HEIGHT) || style->height_mode == STYLE_AUTO ||
-                  style->height_mode == STYLE_PERCENT;
+  int automatic = !current->sized &&
+                  (!(style->flags & STYLE_WIDTH) || style->width_mode == STYLE_AUTO ||
+                   !(style->flags & STYLE_HEIGHT) || style->height_mode == STYLE_AUTO ||
+                   style->height_mode == STYLE_PERCENT);
   int source_changed = current->resource != resource;
   int known = current->natural_checked, known_w = current->natural_w,
       known_h = current->natural_h;

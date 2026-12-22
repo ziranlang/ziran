@@ -125,6 +125,7 @@ public class ZxActivity extends ResultActivity {
     private native void runtimeFrameInterval(double milliseconds);
     private native void runtimePressTime(double milliseconds);
     private native boolean nativeGpuPresented(int width, int height);
+    private native void nativeTouchWaiting();
     private native void runtimeInputTimingBegin(
         long id, long eventUptime, long receivedUptime, long before, long after);
     private native void runtimeInputTimingEnd();
@@ -3004,9 +3005,11 @@ public class ZxActivity extends ResultActivity {
                 touch = InputTiming.wrap(touch, event.getEventTime(),
                     ZxActivity.this::runtimeInputTimingBegin,
                     ZxActivity.this::runtimeInputTimingEnd);
-            if (action != MotionEvent.ACTION_MOVE)
+            if (action != MotionEvent.ACTION_MOVE) {
+                // Work done ahead makes way for it.
+                nativeTouchWaiting();
                 CheckedRuntime.post(touch);
-            else if (queuedMove.getAndSet(touch) == null)
+            } else if (queuedMove.getAndSet(touch) == null)
                 CheckedRuntime.post(() -> queuedMove.getAndSet(null).run());
             return true;
         }

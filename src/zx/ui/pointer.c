@@ -450,6 +450,7 @@ int zx_ui_page_frame(double time) {
 }
 
 static int pointer_press(int x, int y, const char *type, int refresh) {
+  zx_ui.pointer_at = zx_frame_clock();
   pinch = (UiPinch){0};
   if (zx_ui.page.snapping) {
     finish_page();
@@ -885,6 +886,7 @@ static void release_pointer(int x, int y, int cancelled, int published) {
 }
 
 void zx_ui_pointer_up(int x, int y, int cancelled) {
+  zx_ui.pointer_at = zx_frame_clock();
   release_pointer(x, y, cancelled, 0);
 }
 

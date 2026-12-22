@@ -53,7 +53,7 @@ static int publish_scroll(ScrollBox *box, int layout) {
 
 /* Tell the elements that ask where layout placed them, from the edge of their
  * parent. A handler returns true when it used a new place; then the page is built
- * again. Nothing is called while the layout stays. */
+ * again. A handler hears of every layout and compares places itself. */
 static int publish_layout(void) {
   int used = 0;
   for (int i = 0; i < zx_ui.bundle->nnode; i++) {

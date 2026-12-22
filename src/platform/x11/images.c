@@ -218,7 +218,9 @@ typedef struct {
   char mime[64];
 } ImageMetadata;
 
-static ImageMetadata metadata[MAX_IMAGE];
+enum { METADATA = 512 };
+
+static ImageMetadata metadata[METADATA];
 static unsigned metadata_next;
 
 static void metadata_sized(GdkPixbufLoader *loader, int w, int h, void *data) {
@@ -235,7 +237,7 @@ static int measure(const AppImage *source, int *w, int *h) {
     return 0;
   }
   ImageMetadata *entry = NULL;
-  for (unsigned i = 0; i < MAX_IMAGE; i++) {
+  for (unsigned i = 0; i < METADATA; i++) {
     ImageMetadata *candidate = &metadata[i];
     if (candidate->bytes == source->bytes && candidate->length == source->length &&
         candidate->resource == source->resource &&
@@ -245,7 +247,7 @@ static int measure(const AppImage *source, int *w, int *h) {
     }
   }
   if (!entry) {
-    entry = &metadata[metadata_next++ % MAX_IMAGE];
+    entry = &metadata[metadata_next++ % METADATA];
     *entry = (ImageMetadata){
         .bytes = source->bytes, .length = source->length, .resource = source->resource};
     snprintf(entry->mime, sizeof entry->mime, "%s", source->mime);

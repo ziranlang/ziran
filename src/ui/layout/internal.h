@@ -88,6 +88,8 @@ int layout_flex_column(Bundle *b, Node *n, Style *style, int x, int y, int width
 int layout_grid(Bundle *, Node *, Style *, int, int, int, int, int, unsigned long, int,
                 int, int, int, int);
 void flex_order_items(Bundle *b, int *kids, int count);
+/* Zeroed working memory for COUNT items; free() it. */
+void *layout_items(int count, size_t size);
 int layout_input(Bundle *b, int index, const LayoutBox *box);
 int layout_button(Bundle *b, int index, const LayoutBox *box);
 int layout_image(Bundle *b, int index, const LayoutBox *box);

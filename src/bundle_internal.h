@@ -41,7 +41,7 @@ typedef struct {
   int outside_event;
   int submit_event;
   int nkids;
-  uint16_t kids[BUNDLE_MAX_KIDS];
+  uint16_t *kids; /* set by bundle_link_children */
   int parent;
   const char *key;
   struct ScrollBox *scroll;
@@ -106,7 +106,9 @@ typedef struct Bundle {
   int modal_root, overlay_root;
   Node node[BUNDLE_MAX_NODE];
   int nnode;
-  uint16_t rootkids[BUNDLE_MAX_KIDS];
+  uint16_t *rootkids;
+  /* The child lists of all elements, one after the other. */
+  uint16_t child[BUNDLE_MAX_NODE];
   int nrootkids;
   Style style[BUNDLE_MAX_STYLE];
   int nfontstacks;
@@ -116,6 +118,32 @@ typedef struct Bundle {
   char *linepool[MAX_TEXT + MAX_BUTTON];
   int nlines;
 } Bundle;
+
+/* Fill the child lists from the parents. An element is the child of at most one
+ * other, and children are created in order, so the lists fit in one table. */
+static inline void bundle_link_children(Bundle *b) {
+  uint16_t *next = b->child;
+  b->rootkids = next;
+  b->nrootkids = 0;
+  for (int i = 0; i < b->nnode; i++) {
+    b->nrootkids += b->node[i].parent < 0;
+  }
+  next += b->nrootkids;
+  for (int i = 0; i < b->nnode; i++) {
+    b->node[i].kids = next;
+    next += b->node[i].nkids;
+    b->node[i].nkids = 0;
+  }
+  b->nrootkids = 0;
+  for (int i = 0; i < b->nnode; i++) {
+    if (b->node[i].parent < 0) {
+      b->rootkids[b->nrootkids++] = (uint16_t)i;
+    } else {
+      Node *parent = &b->node[b->node[i].parent];
+      parent->kids[parent->nkids++] = (uint16_t)i;
+    }
+  }
+}
 
 void bundle_fatal(const char *fmt, ...);
 Bundle *bundle_active(void);

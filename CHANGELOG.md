@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Show lists and texts of any practical length; more than 512 children or buttons no longer ends the app.
 - Android paints each button once, which speeds up every page and fixes half-transparent buttons.
 - Android draws round breathing clocks on the graphics chip and answers touches without waiting for autofill.
 - Keep the style cache when a stylesheet uses :has(), so pages with it are restyled much less.

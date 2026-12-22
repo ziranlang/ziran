@@ -97,6 +97,16 @@ from a clean name search, a baseline, a build or API registration alone.
 
 ## Existing semantic inventory
 
+`object_accessors.py --simple-baseline build/runtime-simple-before.zx` checks
+the four legacy Object accessor methods against Node using saved images on the
+native core and web reader. Build that baseline from `examples/greetings/main.ts`
+before changing the compiler, then build fresh `ziran-compile`, `zx-core` and
+`libzx.a`. The simple image must remain byte-identical and omit the Object
+adapter. Cases include descriptors, indirect and computed reads, primitive
+receivers, inheritance, symbols, conversion order, proxies, abrupt completion
+and deleted methods. The adapter owns this policy; the runtime retains strict
+property operations and other outstanding object-model debt.
+
 | Area | Current implementation evidence | Required ownership |
 | --- | --- | --- |
 | Build/link boundary | Lua runtime inputs and linked helpers are removed; `libzx.a` still retains other conversion helpers | Remove policy from unconditional runtime inputs and linked helpers; explicit compatibility imports only |

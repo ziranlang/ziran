@@ -18,7 +18,8 @@ static Value completed(Value context, Value arguments) {
 
 static void then_equal(Value promise, Value expected, Value label) {
   Value context = zx_props("expected", expected, "label", label);
-  zx_method(promise, "then", zxv_bind(completed, context));
+  zx_call(zx_import("../../async-values.c", "subscribe"), promise,
+          zxv_bind(completed, context));
 }
 
 int main(void) {

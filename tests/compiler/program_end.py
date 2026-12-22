@@ -25,6 +25,8 @@ CASES = {
     'rejected.py': ('start', 1),
     # tasks.txt is what CPython 3.13 prints.
     'tasks.py': (' '.join((PROGRAMS / 'tasks.txt').read_text().split()), 0),
+    # waiting.txt too: locks, events, queues, timeouts and task groups.
+    'waiting.py': (' '.join((PROGRAMS / 'waiting.txt').read_text().split()), 0),
     'finished.py': ('[1, 2]', 0),
 }
 

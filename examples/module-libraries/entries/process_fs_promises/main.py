@@ -6,7 +6,7 @@ def then_equal(promise, expected, label):
         assert value == expected, "Promise result"
         print(label)
         return value
-    promise.then(completed)
+    m._subscribe(promise, completed)
 
 def add(a, b):
     return a + b

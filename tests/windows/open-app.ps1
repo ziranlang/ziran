@@ -28,13 +28,25 @@ if ($Details) {
         Where-Object { $_.Current.Name -like $name } | Select-Object -First 1
     } while (!$window -and (Get-Date) -lt $end)
     $window.GetCurrentPattern([System.Windows.Automation.TransformPattern]::Pattern).Move(560, 60)
-    $named = [System.Windows.Automation.PropertyCondition]::new(
-      [System.Windows.Automation.AutomationElement]::NameProperty, 'Details')
-    do {
-      Start-Sleep -Milliseconds 500
-      $tab = $window.FindFirst('Descendants', $named)
-    } while (!$tab -and (Get-Date) -lt $end)
-    $tab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    # Go through the tabs until the page called "Details" is the visible one.
+    $user = Add-Type -PassThru -Namespace Native -Name User -MemberDefinition @'
+[DllImport("user32.dll")]
+public static extern IntPtr SendMessage(IntPtr window, int message, IntPtr w, IntPtr l);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string kind, string title);
+[DllImport("user32.dll")]
+public static extern bool IsWindowVisible(IntPtr window);
+'@
+    $sheet = [IntPtr]$window.Current.NativeWindowHandle
+    $selectPage = 0x465 # PSM_SETCURSEL
+    foreach ($index in 0..9) {
+      [void]$user::SendMessage($sheet, $selectPage, $index, 0)
+      Start-Sleep -Milliseconds 300
+      $page = $user::FindWindowEx($sheet, 0, '#32770', 'Details')
+      $shown = $page -ne [IntPtr]::Zero -and $user::IsWindowVisible($page)
+      if ($shown) { break }
+    }
+    if (!$shown) { throw 'none of the pages is called "Details"' }
   } catch {
     # The picture is for people. The details themselves are checked elsewhere.
     Write-Warning "No Details tab in the picture: $_"

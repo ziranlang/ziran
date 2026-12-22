@@ -58,11 +58,7 @@ import {
 } from "./regexp.ts";
 import { compilePattern, matchPattern } from "./pattern.ts";
 import { decodeBytes, encodeBytes } from "./byte-codecs.ts";
-import {
-  iteratorConstructor,
-  iteratorPrototype,
-  iteratorExtension
-} from "./iterators.ts";
+import { iteratorPrototype, iteratorExtension } from "./iterators.ts";
 import {
   resourceIntrinsics,
   installRealmResources,
@@ -702,12 +698,9 @@ export class Runtime {
     this.promiseCatchIntrinsic = this.promises.ZxPromise.prototype.catch;
     this.atomicsNamespace = createAtomicsNamespace(this.promises.ZxPromise);
     this.resourcesAPI = resourceIntrinsics(
-      this.objectPrototype,
       this.functionPrototype,
       this.errors.get("Error") as ErrorConstructor,
-      this.errorPrototype,
-      this.promises.ZxPromise,
-      this.checkTrap
+      this.errorPrototype
     );
     // These accessors distinguish the intrinsic prototype from other objects
     // without RegExp internal slots. Keep that distinction for the guest.
@@ -1032,11 +1025,6 @@ export class Runtime {
     if (id === 177) {
       return Boolean;
     }
-    if (id === 186 || id === 187) {
-      return id === 186
-        ? this.resourcesAPI.DisposableStack
-        : this.resourcesAPI.AsyncDisposableStack;
-    }
     if (id === 175) {
       return this.regexpConstructor;
     }
@@ -1051,32 +1039,7 @@ export class Runtime {
     if (this.builtins[id]) {
       return this.builtins[id];
     }
-    const { promiseConstructor, ZxPromise } = this.promises;
-    // Legacy images and typed calls encode construction and the static
-    // receiver in the builtin number. JavaScript uses explicit [[Construct]].
-    if (id === 58) {
-      return (this.builtins[id] = new Proxy(promiseConstructor, {
-        apply: (target, _receiver, args) => Reflect.construct(target, args)
-      }));
-    }
-    if (id >= 59 && id <= 61) {
-      const method = [
-        promiseConstructor.resolve,
-        promiseConstructor.reject,
-        promiseConstructor.withResolvers
-      ][id - 59];
-      return (this.builtins[id] = method.bind(promiseConstructor));
-    }
-    if (id >= 98 && id <= 102) {
-      const method = [
-        promiseConstructor.all,
-        promiseConstructor.allSettled,
-        promiseConstructor.any,
-        promiseConstructor.race,
-        promiseConstructor.try
-      ][id - 98];
-      return (this.builtins[id] = method.bind(promiseConstructor));
-    }
+    const { ZxPromise } = this.promises;
     const shared = (...args) => {
       if (id === 127) {
         if (args.length > 1) {
@@ -1604,8 +1567,6 @@ export class Runtime {
           return this.atomicsNamespace;
         case 169:
           return delete args[0][args[1]];
-        case 135:
-          return args[0] instanceof (globalThis as any).Iterator;
         case 133: {
           let [read, initial] = args;
           if (typeof read !== "function" || args.length !== 2) {
@@ -1675,12 +1636,6 @@ export class Runtime {
           if (args[0] === "Array") {
             // Array.prototype writes must reach array literals.
             return this.arrayPrototype;
-          }
-          if (args[0] === "PromiseConstructor") {
-            return promiseConstructor;
-          }
-          if (args[0] === "IteratorConstructor") {
-            return iteratorConstructor;
           }
           if (args[0] === "AsyncFunction") {
             return this.asyncFunctionPrototype;
@@ -2031,26 +1986,6 @@ export class Runtime {
           return BigInt.asIntN(args[0], args[1]);
         case 116:
           return BigInt.asUintN(args[0], args[1]);
-        case 113: {
-          const target = new ZxPromise();
-          const collect = async () => {
-            const result = [];
-            for (const item of Array.from(args[0])) {
-              const value = await settle(item);
-              result.push(
-                args[1] === undefined
-                  ? value
-                  : await settle(args[1](value, result.length))
-              );
-            }
-            return result;
-          };
-          collect().then(
-            (value) => promiseState(target).settle({ ok: true, value }),
-            (value) => promiseState(target).settle({ ok: false, value })
-          );
-          return target;
-        }
         case 196: {
           const milliseconds = args[0];
           if (
@@ -2098,9 +2033,7 @@ export class Runtime {
           if (!this.createRealm) {
             throw Error("this host does not provide JavaScript realms");
           }
-          return registerPromiseRealm(
-            installRealmResources(this.createRealm(), ZxPromise, this.checkTrap)
-          );
+          return registerPromiseRealm(installRealmResources(this.createRealm()));
         case 78:
           if (args.length) {
             throw Error("numeric primitive requires numbers and valid arity");
@@ -2181,10 +2114,9 @@ export class Runtime {
               ? 0
               : id === 49 || id === 195
                 ? 4
-                : id === 4 || id === 12 || id === 13 || id === 24 || id === 192
+                : id === 4 || id === 12 || id === 13 || id === 192
                   ? 3
-                  : id === 23 ||
-                      id === 37 ||
+                  : id === 37 ||
                       id === 38 ||
                       id === 46 ||
                       id === 77 ||

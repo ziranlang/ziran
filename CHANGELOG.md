@@ -28,6 +28,7 @@
 - Wrapped lines share the free height unless `align-content` says otherwise, `wrap-reverse` starts at the bottom, and `aspect-ratio` works on every box, as in browsers. Centered content rounds half pixels up.
 - `contain: size` ignores a picture's own size; a picture of unknown size takes no room.
 - Buttons in native windows follow `text-transform`: Material labels are uppercase, as in the browser.
+- Windows without an HTML document run timers in `ziran run`, and native programs may call `performance.now()`.
 - `onLayout` and `bounds(id)` tell an element's place, border, scroll and size; sticky elements and dialog insets are found where drawn.
 - Text without a color is black on white unless the page declares `color-scheme: dark`.
 - Flex columns size items to their contents; positioned siblings stack in tree and `z-index` order.

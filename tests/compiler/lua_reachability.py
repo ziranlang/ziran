@@ -21,6 +21,9 @@ ENV.pop("ZIRAN_NATIVE_COUNTS", None)
 
 CASES = {
     "constant": ("return 42", "", False, False),
+    "literal-print": ('print("plain text")', "plain text\n", False, False),
+    "replace-print": ('local write=print; print=function(s) write("new",s) end; print("text")',
+                      "new\ttext\n", True, False),
     "print": ("print(42)", "42\n", True, False),
     "loop": ("local s=0; for i=1,100 do s=s+i end; return s", "", False, False),
     "table-string": ('local t={name="native", 6, 7}; return t.name .. t[1]*t[2]', "", False, False),

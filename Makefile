@@ -158,15 +158,17 @@ ziran-compiler-inputs:
 	@$(CC) $(COMPILER_FLAGS) -MM -MT ziran-compile $(COMPILER_SRCS) $(ZX_CORE)
 
 ZX_LAUNCH := src/zx/main.c src/zx/launch.c src/zx/execute.c $(ZX_CORE) $(ZX_JSON_HOST)
-ZX_RUN_SRCS := $(ZX_LAUNCH) src/zx/runner.c src/ui/html/dom.c $(HTML_DOCUMENT_SRCS) modules/host/services.c modules/host/c_service.c
-RUNNER_GLOBS := src/ui/html/dom*.h src/ui/css/*.h
+ZX_RUN_SRCS := $(ZX_LAUNCH) src/zx/runner.c modules/host/services.c modules/host/c_service.c
+RUNNER_GLOBS := src/ui/css/*.h
+# The HTML document is a provider beside the runner, loaded only by images that use it.
+ZX_HTML_SRCS := src/zx/provider_abi.c src/ui/html/provider.c src/ui/html/dom.c $(HTML_DOCUMENT_SRCS)
 RUNNER_FIXED_HEADERS := src/zx/cpu_profile.h src/zx/execution_profile.h $(HTML_DOCUMENT_HEADERS) src/platform/posix/image.h src/zx/launch.h src/zx/run_config.h src/zx/runner.h modules/host/services.h modules/host/c_service.h
 ZX_RUN_HEADERS := $(RUNNER_FIXED_HEADERS) $(wildcard $(RUNNER_GLOBS))
 ZX_RUN_FLAGS := -DZIRAN_POSIX_RUNNER -Imodules/host
 
 # The DOM host shares these display-independent parsers with the UI runner.
 ZX_DOM_CSS := src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c $(CSS_MOTION_SRCS) $(CSS_NUMERIC_SRCS)
-CLI_RUNNER_INPUTS := src/ui/html/css_host.c $(ZX_DOM_CSS) $(ZX_RUN_SRCS) $(RUNNER_FIXED_HEADERS) $(ZX_HEADERS) $(ZX_POSIX_HOST) Makefile tools/compiler-cache.py
+CLI_RUNNER_INPUTS := $(ZX_RUN_SRCS) $(RUNNER_FIXED_HEADERS) $(ZX_HEADERS) $(ZX_POSIX_HOST) Makefile tools/compiler-cache.py
 # Explicit native-loop mode reuses the optional guest compiler. Portable hosts
 # do not build, link or load LLVM. llvm-config is needed only for this target.
 LLVM_CONFIG ?= llvm-config-19
@@ -179,14 +181,19 @@ $(BUILD_DIR)/libzxguest.so: src/zx/guest_llvm.c src/zx/llvm_code.h
 	  $$($(LLVM_CONFIG) --ldflags --libs core executionengine mcjit native irreader passes --system-libs) \
 	  -Wl,--no-undefined -o "$$output"; mv -f "$$output" "$@"
 
-$(BUILD_DIR)/ziran-run: $(CLI_RUNNER_INPUTS) $(wildcard $(RUNNER_GLOBS))
+$(BUILD_DIR)/zx-html.so: $(ZX_HTML_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(HTML_DOCUMENT_HEADERS) $(wildcard src/ui/html/dom*.h src/ui/css/*.h) $(ZX_HEADERS) Makefile
+	@mkdir -p $(BUILD_DIR)
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc $(ZX_RUN_FLAGS) -pthread -fPIC -shared $(shell pkg-config --cflags libxml-2.0) \
+	  -o "$(PARTIAL)" $(ZX_HTML_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(shell pkg-config --libs libxml-2.0) -lm -pthread && $(PUBLISH)
+
+$(BUILD_DIR)/ziran-run: $(CLI_RUNNER_INPUTS) $(wildcard $(RUNNER_GLOBS)) | $(BUILD_DIR)/zx-html.so
 	@mkdir -p $(BUILD_DIR)
 	@set -e; output=$$(mktemp "$(@D)/.ziran-run.XXXXXXXX"); \
 	trap 'rm -f "$$output"' EXIT; \
 	python3 tools/compiler-cache.py "$(PROJECT_CACHE)/compiler/runner" "$$output" $(CC) \
 	  -std=gnu11 -O2 -Wall -Wextra -Isrc $(ZX_RUN_FLAGS) -pthread $(shell pkg-config --cflags libxml-2.0) \
-	  -- $(ZX_RUN_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(ZX_POSIX_HOST) \
-	  --link -Wl,--export-dynamic -s $(shell pkg-config --libs libxml-2.0) -lm -ldl -pthread; \
+	  -- $(ZX_RUN_SRCS) $(ZX_POSIX_HOST) \
+	  --link -Wl,--export-dynamic -s -lm -ldl -pthread; \
 	chmod u+x "$$output"; mv -f "$$output" "$@"
 
 # Loading unrelated GUI, provider and cross-compiler targets scans their
@@ -242,7 +249,7 @@ ZX_VIEW_HEADERS := src/zx/ui.h $(ZX_HEADERS) Makefile $(HDRS) src/data.h src/ui/
 PARTIAL = $(@D)/.$$$$-$(@F)
 PUBLISH = { test -s "$(PARTIAL)" || { echo "$@: the build wrote no data" >&2; exit 1; }; } && mv -f "$(PARTIAL)" "$@"
 
-$(BUILD_DIR)/ziran-ui: $(ZX_RUN_SRCS) $(ZX_RUN_HEADERS) $(ZX_VIEW_HEADERS) $(ZX_UI_HOST)
+$(BUILD_DIR)/ziran-ui: $(ZX_RUN_SRCS) $(ZX_RUN_HEADERS) $(ZX_VIEW_HEADERS) $(ZX_UI_HOST) | $(BUILD_DIR)/zx-html.so
 	@mkdir -p $(BUILD_DIR)
 	$(CC) $(ZX_VIEW_FLAGS) $(ZX_RUN_FLAGS) -Wl,--export-dynamic -o "$(PARTIAL)" $(ZX_RUN_SRCS) $(ZX_UI_HOST) $(ZX_VIEW_LIBS) && $(PUBLISH)
 
@@ -349,7 +356,7 @@ $(BUILD_DIR)/libzx.a: $(ZX_PORTABLE) src/zx/launch.h $(ZX_HEADERS) Makefile zx-r
 .PHONY: runner runner-web runner-android runner-windows runner-core runner-portable
 runner-portable: $(BUILD_DIR)/libzx.a
 runner-core: $(BUILD_DIR)/zx-core
-runner: $(BUILD_DIR)/ziran-run $(BUILD_DIR)/zx-view.so $(BUILD_DIR)/zx-data.so $(BUILD_DIR)/zx-modules.so $(ZX_SERVICES)
+runner: $(BUILD_DIR)/ziran-run $(BUILD_DIR)/zx-html.so $(BUILD_DIR)/zx-view.so $(BUILD_DIR)/zx-data.so $(BUILD_DIR)/zx-modules.so $(ZX_SERVICES)
 runner-windows: $(BUILD_DIR)/ziran-run.exe
 runner-web: RUNNER_PROFILE ?= tools/runner/web-providers.tsx
 runner-android: RUNNER_PROFILE ?= tools/runner/providers.tsx

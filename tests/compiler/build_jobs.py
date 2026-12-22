@@ -37,6 +37,16 @@ def main():
             (group / 'memory.high').write_text(str(3 * 1024**3))
             (group / 'memory.current').write_text(str(1024**3))
             assert cache.worker_limit() == 1
+            # Reclaimable file cache is not used memory, but never adds headroom.
+            (group / 'memory.stat').write_text(f'anon 0\ninactive_file {1024**3}\n')
+            assert cache.worker_limit() == 1
+            (group / 'memory.high').write_text(str(4 * 1024**3))
+            assert cache.worker_limit() == 2
+            (group / 'memory.stat').write_text(
+                f'inactive_file {1024**3}\nfile_dirty {1024**3 // 2}\nfile_writeback {1024**3 // 2}\n')
+            assert cache.worker_limit() == 1
+            (group / 'memory.stat').write_text(f'inactive_file {9 * 1024**3}\n')
+            assert cache.worker_limit() == 2
             (group / 'memory.high').write_text('max')
             os.environ['ZIRAN_BUILD_JOBS'] = '1'
             assert cache.worker_limit() == 1

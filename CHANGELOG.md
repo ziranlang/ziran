@@ -13,6 +13,7 @@ Short notes only. Older entries are in the git history.
 - Compile Lua into standalone ZX and native programs, with faster numeric code and table access.
 - Run Lua programs from any project without naming `ziran/host` in its manifest.
 - Move Lua, Reflect, Proxy and JSON out of the engine into modules that programs link only when they use them.
+- Builds no longer drop to one worker because of reclaimable file cache.
 - Build Android apps ahead of time for all ABIs at once, reusing unchanged native code.
 - Android scrolling keeps sub-pixel motion, and text fields support system autofill.
 - Correcting text in the middle of an editor keeps the cursor in place.

@@ -156,12 +156,21 @@ def worker_limit(default=None):
                 if limit != "max":
                     workers = min(workers, max(1, int(limit) // int(period)))
             current = group / "memory.current"
+            stat = group / "memory.stat"
+            # The kernel frees clean inactive file cache on demand, as MemAvailable
+            # already assumes. Builds fill that cache themselves. Dirty pages must
+            # reach the disk first, so they count as used.
+            usage = dict(line.split() for line in stat.read_text().splitlines()) \
+                if stat.is_file() else {}
+            cached = max(0, int(usage.get("inactive_file", 0)) -
+                         int(usage.get("file_dirty", 0)) - int(usage.get("file_writeback", 0)))
             for name in ("memory.max", "memory.high"):
                 limit = group / name
                 if limit.is_file() and current.is_file():
                     ceiling = limit.read_text().strip()
                     if ceiling != "max":
-                        available = min(available, int(ceiling) - int(current.read_text()))
+                        used = max(0, int(current.read_text()) - cached)
+                        available = min(available, int(ceiling) - used)
             if group == root:
                 break
             group = group.parent

@@ -9,6 +9,8 @@
  *   - text in a half-transparent, rotated or moving layer always has equal ones;
  *   - a clip cuts the text without changing a pixel of the rest;
  *   - a line matches what DirectWrite lays out and draws by itself.
+ * A second page shows one line for every kind of font list and checks the family
+ * each of them gets.
  * With a directory as argument it also writes the frames as PPM pictures. With
  * "every-setting" after it, a run on Windows switches ClearType on, off and all
  * smoothing off for the session, and then back.
@@ -210,6 +212,19 @@ static HRESULT WINAPI reference_object(IDWriteTextRenderer *self, void *context,
   return E_NOTIMPL;
 }
 
+static IDWriteFactory *open_directwrite(void) {
+  static const IID factory_iid = {
+      0xb859ee5a, 0xd838, 0x4b5b, {0xa2, 0xe8, 0x1a, 0xdc, 0x7d, 0x93, 0xdb, 0x48}};
+  typedef HRESULT(WINAPI * Create)(DWRITE_FACTORY_TYPE, REFIID, IUnknown **);
+  IDWriteFactory *factory = NULL;
+  Create create = (Create)(void *)GetProcAddress(GetModuleHandleW(L"dwrite.dll"),
+                                                 "DWriteCreateFactory");
+  must(create && SUCCEEDED(create(DWRITE_FACTORY_TYPE_SHARED, &factory_iid,
+                                  (IUnknown **)&factory)),
+       "DirectWrite factory");
+  return factory;
+}
+
 /* Lays out and draws the line with DirectWrite alone, its baseline on the same
  * device pixel as row 0, and returns the average difference per ink pixel for the
  * reference shifted by SHIFT pixels. The font has its size in device pixels: Wine
@@ -219,15 +234,7 @@ static double reference_difference(float scale, int shift, float *width) {
       reference_query,     reference_count, reference_count, reference_snap,
       reference_transform, reference_dip,   reference_run,   reference_line,
       reference_strike,    reference_object};
-  IDWriteFactory *factory = NULL;
-  static const IID factory_iid = {
-      0xb859ee5a, 0xd838, 0x4b5b, {0xa2, 0xe8, 0x1a, 0xdc, 0x7d, 0x93, 0xdb, 0x48}};
-  typedef HRESULT(WINAPI * Create)(DWRITE_FACTORY_TYPE, REFIID, IUnknown **);
-  Create create = (Create)(void *)GetProcAddress(GetModuleHandleW(L"dwrite.dll"),
-                                                 "DWriteCreateFactory");
-  must(create && SUCCEEDED(create(DWRITE_FACTORY_TYPE_SHARED, &factory_iid,
-                                  (IUnknown **)&factory)),
-       "DirectWrite factory");
+  IDWriteFactory *factory = open_directwrite();
   IDWriteGdiInterop *gdi = NULL;
   IDWriteTextFormat *format = NULL;
   IDWriteTextLayout *layout = NULL;
@@ -394,6 +401,106 @@ static void run_mode(GpuRenderer *renderer, App *a, const Mode *mode,
   }
 }
 
+/* ---- font lists ---- */
+static int installed(const WCHAR *family) {
+  IDWriteFactory *factory = open_directwrite();
+  IDWriteFontCollection *all = NULL;
+  UINT32 index = 0;
+  BOOL exists = FALSE;
+  must(SUCCEEDED(IDWriteFactory_GetSystemFontCollection(factory, &all, FALSE)),
+       "the installed fonts");
+  IDWriteFontCollection_FindFamilyName(all, family, &index, &exists);
+  IDWriteFontCollection_Release(all);
+  IDWriteFactory_Release(factory);
+  return exists;
+}
+
+static void family_of(int stack, WCHAR out[64]) {
+  WindowsTextFont *font = windows_font(stack, 13, 0, 0);
+  IDWriteFontFamily *family = NULL;
+  IDWriteLocalizedStrings *names = NULL;
+  must(font && SUCCEEDED(IDWriteFont_GetFontFamily(font->font, &family)) &&
+           SUCCEEDED(IDWriteFontFamily_GetFamilyNames(family, &names)) &&
+           SUCCEEDED(IDWriteLocalizedStrings_GetString(names, 0, out, 64)),
+       "a font for every list");
+  IDWriteLocalizedStrings_Release(names);
+  IDWriteFontFamily_Release(family);
+}
+
+static void check_fonts(GpuRenderer *renderer, const char *pictures) {
+  /* NULL stands for the font of Windows' own controls. */
+  static const struct {
+    const char *names[4];
+    const WCHAR *family;
+  } lists[] = {{{NULL}, NULL},
+               {{"system-ui"}, NULL},
+               {{"No Such Font"}, NULL},
+               {{"Arial"}, L"Arial"},
+               {{"No Such Font", "Courier New", "Arial"}, L"Courier New"},
+               {{"No Such Font", "Sans-Serif"}, L"Arial"},
+               {{"serif", "Arial"}, L"Times New Roman"},
+               {{"ui-sans-serif"}, NULL},
+               {{"monospace"}, L"Consolas"},
+               {{"cursive"}, L"Comic Sans MS"},
+               {{"fantasy"}, L"Impact"},
+               {{"math"}, L"Cambria Math"}};
+
+  enum { LISTS = sizeof lists / sizeof *lists };
+
+  static char labels[LISTS][128];
+  App *a = calloc(1, sizeof *a);
+  must(a != NULL, "memory");
+  a->w = WIDTH;
+  a->h = HEIGHT;
+  a->bg = 0xffffff;
+  a->nfontstacks = LISTS;
+  for (int i = 0; i < LISTS; i++) {
+    int n = 0;
+    for (; n < 4 && lists[i].names[n]; n++) {
+      strcpy(a->fontstacks[i][n], lists[i].names[n]);
+      strcat(strcat(labels[i], n ? ", " : ""), lists[i].names[n]);
+    }
+    a->fontstack_len[i] = n;
+    strcat(labels[i], n ? ": Hamburgefonstiv 0123" : "no name: Hamburgefonstiv 0123");
+    a->text[i] =
+        (AppText){.text = labels[i], .x = 9, .y = i * 16 + 1, .size = 13, .font = i};
+    a->paint[a->npaint++] = (AppPaint){.kind = PaintText, .index = a->ntext++};
+  }
+  check(windows_fonts_set_stacks(a) == 1 && windows_fonts_set_stacks(a) == 0,
+        "new font lists are noticed once", "fonts", 1);
+  WCHAR controls[64], family[64];
+  family_of(0, controls);
+  NONCLIENTMETRICSW metrics = {.cbSize = sizeof metrics};
+  SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, sizeof metrics, &metrics, 0);
+  printf("Windows' own controls use %ls\n", controls);
+  check(!installed(metrics.lfMessageFont.lfFaceName) ||
+            !lstrcmpiW(controls, metrics.lfMessageFont.lfFaceName),
+        "text without a font name looks like Windows' own controls", "fonts", 1);
+  for (int i = 0; i < LISTS; i++) {
+    /* Windows has all of these; Wine only what the computer has. */
+    int there = !lists[i].family || installed(lists[i].family);
+    const WCHAR *wanted = lists[i].family && there ? lists[i].family : controls;
+    family_of(i, family);
+    printf("%s %.*s -> %ls\n",
+           !lstrcmpiW(family, wanted) && (there || running_on_wine()) ? "ok  " : "FAIL",
+           (int)(strrchr(labels[i], ':') - labels[i]), labels[i], family);
+    failures += lstrcmpiW(family, wanted) || !(there || running_on_wine());
+  }
+  for (int i = 0; i < 4; i++) {
+    draw(renderer, a, scales[i]);
+    if (pictures) {
+      write_picture(pictures, "fonts", scales[i]);
+    }
+  }
+  /* The page now names another font in the same place. */
+  strcpy(a->fontstacks[3][0], "Courier New");
+  windows_fonts_set_stacks(a);
+  family_of(3, family);
+  check(!lstrcmpiW(family, installed(L"Courier New") ? L"Courier New" : controls),
+        "a changed font list is used at once", "fonts", 1);
+  free(a);
+}
+
 int main(int argc, char **argv) {
   static const Mode wine[] = {
       {"cleartype", {1.8f, .5f, 1, 1, 2, DWRITE_PIXEL_GEOMETRY_RGB}, 1, 0},
@@ -415,7 +522,7 @@ int main(int argc, char **argv) {
   if (running_on_wine()) {
     must(stripes_install(), "the stand-in for ClearType");
   }
-  must(windows_fonts_set_stacks(a), "fonts");
+  must(windows_fonts_set_stacks(a) >= 0, "fonts");
   open_gl();
 
   text(a, 0, 0x000000);
@@ -455,7 +562,7 @@ int main(int argc, char **argv) {
       stripes_set(&wine[i].settings);
       /* Wine's font cache confuses smooth and hard glyphs of one size. */
       windows_capture_close();
-      must(windows_fonts_set_stacks(a), "fonts");
+      must(windows_fonts_set_stacks(a) >= 0, "fonts");
       run_mode(renderer, a, &wine[i], pictures);
     }
   } else if (argc > 2 && !strcmp(argv[2], "every-setting")) {
@@ -479,6 +586,9 @@ int main(int argc, char **argv) {
     printf("ClearType is %s on this computer\n", cleartype ? "on" : "off");
     run_mode(renderer, a, &own, pictures);
   }
+  windows_capture_close();
+  check_fonts(renderer, pictures);
+  must(windows_fonts_set_stacks(a) >= 0, "fonts");
   /* At 200 % this line is wider than an image can be. */
   char *letters = calloc(3000, 1);
   must(letters != NULL, "memory");

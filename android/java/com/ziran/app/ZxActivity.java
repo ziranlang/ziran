@@ -1632,11 +1632,11 @@ public class ZxActivity extends ResultActivity {
 
     public void drawGauge(Canvas canvas, int x, int y, int w, int h, float radius,
         float progress, int ticks, int face, int ink, int value, float textSize,
-        int textColor) {
+        int textColor, boolean counterOnly) {
         if (gauge == null)
             gauge = new RadialGauge();
         gauge.draw(canvas, x, y, w, h, radius, progress, ticks, face, ink, value,
-            textSize, textColor);
+            textSize, textColor, counterOnly);
     }
 
     public Bitmap gpuImage(int id, boolean paged, int[] info) {

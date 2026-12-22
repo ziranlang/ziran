@@ -67,12 +67,22 @@ final class RadialGauge {
     }
 
     void draw(Canvas canvas, int x, int y, int w, int h, float radius, float progress,
-        int ticks, int faceColor, int ink, int value, float textSize, int textColor) {
-        setInk(ink);
-        updateMarks(ticks, radius);
+        int ticks, int faceColor, int ink, int value, float textSize, int textColor,
+        boolean counterOnly) {
         canvas.save();
         canvas.translate(x + w * .5f, y + h * .5f);
         canvas.scale(w / 300f, h / 300f);
+        if (!counterOnly)
+            drawDial(canvas, radius, progress, ticks, faceColor, ink);
+        if (value >= 0)
+            drawCounter(canvas, value, textSize, textColor);
+        canvas.restore();
+    }
+
+    private void drawDial(Canvas canvas, float radius, float progress, int ticks,
+        int faceColor, int ink) {
+        setInk(ink);
+        updateMarks(ticks, radius);
         if (face.getColor() != faceColor)
             face.setColor(faceColor);
         canvas.drawCircle(0, 0, radius, face);
@@ -86,21 +96,21 @@ final class RadialGauge {
             canvas.drawLines(lines, 0, split, completed);
         if (split < lines.length)
             canvas.drawLines(lines, split, lines.length - split, pending);
-        if (value >= 0) {
-            if (value != lastValue) {
-                text = Integer.toString(value);
-                lastValue = value;
-            }
-            float size = Math.min(textSize, 189f / text.length());
-            if (size != lastSize) {
-                counter.setTextSize(size);
-                baseline = -(counter.ascent() + counter.descent()) * .5f;
-                lastSize = size;
-            }
-            if (counter.getColor() != textColor)
-                counter.setColor(textColor);
-            canvas.drawText(text, 0, baseline, counter);
+    }
+
+    private void drawCounter(Canvas canvas, int value, float textSize, int textColor) {
+        if (value != lastValue) {
+            text = Integer.toString(value);
+            lastValue = value;
         }
-        canvas.restore();
+        float size = Math.min(textSize, 189f / text.length());
+        if (size != lastSize) {
+            counter.setTextSize(size);
+            baseline = -(counter.ascent() + counter.descent()) * .5f;
+            lastSize = size;
+        }
+        if (counter.getColor() != textColor)
+            counter.setColor(textColor);
+        canvas.drawText(text, 0, baseline, counter);
     }
 }

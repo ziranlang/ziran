@@ -646,6 +646,59 @@ static void round_fill_test(GpuRenderer *renderer) {
   assert(!radial_gauge_is_disc(&marked));
 }
 
+static int gauge_image(void *user, GpuBuilder *b, const AppImage *image) {
+  return gpu_builder_gauge(b, user, image->x, image->y, image->w, image->h);
+}
+
+static void gauge_draw(GpuRenderer *renderer, App *a, RadialGauge *gauge) {
+  GpuCapture capture = {.user = gauge, .image = gauge_image};
+  char error[128];
+  GpuScene *s = gpu_scene_capture(a, &capture, error, sizeof error);
+  assert(s && s->texture_count == 0);
+  gpu_renderer_viewport(renderer, 0, 0);
+  assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
+  gpu_renderer_forget(renderer);
+  gpu_scene_destroy(s);
+}
+
+/* The circle, its band, the sweep and the marks need no bitmap. */
+static void gauge_test(GpuRenderer *renderer) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 128;
+  a->bg = 0x0000ff;
+  a->nimage = a->npaint = 1;
+  a->image[0] = (AppImage){.x = -86, .y = -86, .w = 300, .h = 300};
+  a->paint[0] = (AppPaint){.kind = PaintImage};
+  RadialGauge gauge = {.radius = 60,
+                       .progress = .25f,
+                       .ticks = 4,
+                       .face = 0xff000000u,
+                       .ink = 0xffffffffu,
+                       .value = -1};
+  gauge_draw(renderer, a, &gauge);
+  pixel(2, 2, 0, 0, 255);
+  pixel(64, 64, 0, 0, 0);
+  pixel(99, 28, 94, 94, 94);    /* swept */
+  pixel(28, 99, 30, 30, 30);    /* not swept */
+  pixel(64, 14, 242, 242, 242); /* passed mark */
+  pixel(64, 114, 115, 115, 115);
+  gauge.ticks = 0;
+  gauge.progress = .001f;
+  gauge_draw(renderer, a, &gauge);
+  pixel(63, 114, 30, 30, 30);
+  pixel(64, 114, 30, 30, 30);
+  gauge.progress = .999f;
+  gauge_draw(renderer, a, &gauge);
+  pixel(63, 114, 94, 94, 94);
+  pixel(64, 114, 94, 94, 94);
+  gauge.progress = 1;
+  gauge_draw(renderer, a, &gauge);
+  pixel(63, 14, 94, 94, 94);
+  pixel(64, 14, 94, 94, 94);
+  free(a);
+}
+
 static void large_css_test(GpuRenderer *renderer) {
   App *a = calloc(1, sizeof *a);
   assert(a);
@@ -972,6 +1025,7 @@ int main(void) {
   css_test(renderer);
   large_css_test(renderer);
   round_fill_test(renderer);
+  gauge_test(renderer);
   button_test(renderer);
   glyph_image_test(renderer);
   gpu_renderer_destroy(renderer);

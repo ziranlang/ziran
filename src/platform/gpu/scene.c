@@ -102,7 +102,8 @@ struct GpuBuilder {
   State pushed[4];
   int push_count;
   uint64_t source;
-  float pad; /* extra quad around the next shape, outside its bounds */
+  float pad;   /* extra quad around the next shape, outside its bounds */
+  float sweep; /* a ring's angle clockwise from the top, or 0 for all of it */
   int group_count;
   int groups[GPU_MAX_GROUPS];
   float alpha[GPU_MAX_GROUPS];
@@ -247,7 +248,7 @@ static int emit(GpuBuilder *b, const float *m, float x, float y, float w, float 
     v->params[0] = r;
     v->params[1] = border;
     v->params[2] = mode;
-    v->params[3] = 0;
+    v->params[3] = b->sweep;
     q->bounds[0] = fminf(q->bounds[0], v->position[0]);
     q->bounds[1] = fminf(q->bounds[1], v->position[1]);
     q->bounds[2] = fmaxf(q->bounds[2], v->position[0]);
@@ -302,6 +303,59 @@ int gpu_builder_round_fill(GpuBuilder *b, float x, float y, float w, float h, fl
   b->pad = 1;
   int ok = gpu_builder_rect(b, x, y, w, h, r, 0, color, 0);
   b->pad = 0;
+  return ok;
+}
+
+static int gauge_ring(GpuBuilder *b, float radius, float line, unsigned long color) {
+  return gpu_builder_rect(b, -radius, -radius, 2 * radius, 2 * radius, radius, line,
+                          STYLE_TRANSPARENT, color);
+}
+
+static int gauge_marks(GpuBuilder *b, const RadialGauge *g, unsigned long ink) {
+  float width = g->ticks <= 40 ? 3 : 2;
+  int done = 1 + (int)((g->progress + .0001f) * (float)g->ticks);
+  for (int i = 0; i < g->ticks; i++) {
+    float angle = 2 * (float)M_PI * (float)i / (float)g->ticks;
+    float turn[6] = {cosf(angle), sinf(angle), -sinf(angle), cosf(angle), 0, 0};
+    int ok = gpu_builder_push(b, turn, NULL) &&
+             gpu_builder_rect(b, -width / 2, 5 - g->radius, width, 10, 0, 0,
+                              style_background_color(ink, i < done ? 235 : 96), 0);
+    gpu_builder_pop(b);
+    if (!ok) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+int gpu_builder_gauge(GpuBuilder *b, const RadialGauge *g, float x, float y, float w,
+                      float h) {
+  if (w <= 0 || h <= 0) {
+    return 1;
+  }
+  unsigned long ink = g->ink & 0xffffff;
+  float place[6] = {w / 300, 0, 0, h / 300, x + w / 2, y + h / 2};
+  if (!gpu_builder_push(b, place, NULL)) {
+    return 0;
+  }
+  /* Smoothed edges reach a pixel of the display past each shape. */
+  b->pad = 300 / (fminf(w, h) * b->scene->capture.scale);
+  int ok = gpu_builder_rect(
+      b, -g->radius, -g->radius, 2 * g->radius, 2 * g->radius, g->radius, 0,
+      style_background_color(g->face & 0xffffff, g->face >> 24), STYLE_TRANSPARENT);
+  if (!radial_gauge_is_disc(g)) {
+    ok = ok && gauge_ring(b, g->radius - 5, 10, style_background_color(ink, 30));
+    if (g->progress > 0) {
+      b->sweep = g->progress < 1 ? 2 * (float)M_PI * g->progress : 0;
+      ok = ok && gauge_ring(b, g->radius - 5, 10, style_background_color(ink, 72));
+      b->sweep = 0;
+    }
+    unsigned long rim = style_background_color(ink, 175);
+    ok = ok && gauge_ring(b, g->radius - 14.5f, 1, rim) &&
+         gauge_ring(b, g->radius - 4.5f, 1, rim) && gauge_marks(b, g, ink);
+  }
+  b->pad = 0;
+  gpu_builder_pop(b);
   return ok;
 }
 
@@ -1592,6 +1646,7 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
   b.placed_capacity = s->placed_capacity;
   b.push_count = 0;
   b.pad = 0;
+  b.sweep = 0;
   b.source = 0;
   b.group_count = 0;
   State stack[GPU_MAX_GROUPS];

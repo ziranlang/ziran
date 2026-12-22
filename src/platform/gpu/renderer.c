@@ -101,8 +101,13 @@ static const char *fragment_source =
     "cover=min(cover,coverage(d));}"
     "float d=distanceBox(p,bounds,shape.x);cover*=coverage(d);if(shape.y>0.){vec4 "
     "inner=vec4(bounds.xy+shape.y,bounds.zw-2.*shape.y);if(inner.z>0.&&inner.w>0.)"
-    "cover*=1.-coverage(distanceBox(p,inner,max(0.,shape.x-shape.y)));}vec4 "
-    "c=tint;if(shape.z>1.5)c*=" TILE_SAMPLE ".r;else "
+    "cover*=1.-coverage(distanceBox(p,inner,max(0.,shape.x-shape.y)));}"
+    /* A ring's sweep: from the top clockwise to the angle shape.w. The bisector keeps
+     * the two edges from meeting again on the far side. */
+    "if(shape.w>0.){vec2 v=p-bounds.xy-bounds.zw*.5;float h=shape.w*.5;float "
+    "e=-v.x*cos(shape.w)-v.y*sin(shape.w);float m=v.x*sin(h)-v.y*cos(h);"
+    "cover*=coverage(-(shape.w>3.14159265?max(max(v.x,e),m):min(min(v.x,e),m)));}"
+    "vec4 c=tint;if(shape.z>1.5)c*=" TILE_SAMPLE ".r;else "
     "if(shape.z>.5)c*=" TILE_SAMPLE ";" TILE_CLIP "outputColor=c*cover;}";
 static const char *simple_source =
     "#version 300 es\nprecision highp float;\n"

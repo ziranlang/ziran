@@ -167,6 +167,43 @@ export function typedArrayLength(value: unknown): number | undefined {
     : lengthOf(value);
 }
 
+function outOfBounds(view: unknown): boolean {
+  try {
+    Reflect.apply(keys, view, []);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/** The image's number for the format of VALUE, 0 when it is no numeric array. */
+export function typedArrayKind(value: unknown): number {
+  const name = Reflect.apply(typedName, value, []);
+  return name === undefined
+    ? 0
+    : numericViews.findIndex((view) => view?.name === name) + 2;
+}
+
+/** Whether VALUE's length follows its buffer's, which a copy of both tells. */
+export function typedArrayTracks(value: unknown): boolean {
+  if (!typedArrayResizable(value)) {
+    return false;
+  }
+  const copy = structuredClone(value) as Uint8Array<ArrayBuffer>;
+  const { buffer, byteOffset, length } = copy;
+  buffer.resize(buffer.maxByteLength);
+  if (length !== lengthOf(copy)) {
+    return true;
+  }
+  buffer.resize(byteOffset);
+  return length > 0 && !outOfBounds(copy);
+}
+
+/** The length of a numeric array, -1 while it lies outside its buffer. */
+export function typedArrayExtent(value: unknown): number {
+  return outOfBounds(value) ? -1 : lengthOf(value);
+}
+
 export function typedArrayResizable(value: unknown): boolean {
   if (Reflect.apply(typedName, value, []) === undefined) {
     return false;

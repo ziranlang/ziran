@@ -41,8 +41,11 @@ import {
   numericViews,
   numericViewConstructors,
   setViewIndex,
+  typedArrayExtent,
+  typedArrayKind,
   typedArrayLength,
   typedArrayResizable,
+  typedArrayTracks,
   typedStatics,
   viewMember
 } from "./views.ts";
@@ -1533,7 +1536,11 @@ export class Runtime {
         case VALUE_BUILTIN.PATTERN_MATCH:
           return matchPattern(args);
         case VALUE_BUILTIN.BIND:
-          if (args.length !== 3 || typeof args[0] !== "function" || !Array.isArray(args[2])) {
+          if (
+            args.length !== 3 ||
+            typeof args[0] !== "function" ||
+            !Array.isArray(args[2])
+          ) {
             throw Error("BIND takes a function, a receiver and an array");
           }
           return Function.prototype.bind.call(args[0], args[1], ...args[2]);
@@ -1844,6 +1851,17 @@ export class Runtime {
           const [kind, operation, ...values] = args;
           if (kind === 1 && operation === 3) {
             return ArrayBuffer.isView(values[0]);
+          }
+          if (kind === 1 && operation === 6) {
+            return typedArrayKind(values[0]);
+          }
+          if (kind === 1 && (operation === 7 || operation === 8)) {
+            if (!typedArrayKind(values[0])) {
+              throw Error("expected a typed array");
+            }
+            return operation === 7
+              ? typedArrayExtent(values[0])
+              : typedArrayTracks(values[0]);
           }
           if ((kind === 1 || kind === 15) && operation === 0) {
             return Reflect.construct(

@@ -27,6 +27,16 @@ static uint64_t frame_now(void) {
 }
 #endif
 
+static int picture_done(void *picture, double wait) {
+  GLenum state =
+      glClientWaitSync(picture, GL_SYNC_FLUSH_COMMANDS_BIT, (GLuint64)(wait * 1000000));
+  return state != GL_TIMEOUT_EXPIRED;
+}
+
+static void picture_drop(void *picture) {
+  glDeleteSync(picture);
+}
+
 int android_scene3d_gpu(void *, void *, unsigned, int, int) __attribute__((weak));
 void android_scene3d_gpu_close(void) __attribute__((weak));
 
@@ -41,6 +51,7 @@ static struct {
   double interval;
   GpuHold hold;
   GpuPace pace;
+  GpuQueue queue;
   ANativeWindow *window;
   EGLDisplay display;
   EGLConfig config;
@@ -51,7 +62,10 @@ static struct {
   int presented_width, presented_height;
   PFNEGLSWAPBUFFERSWITHDAMAGEKHRPROC swap_damage;
   PFNEGLSETDAMAGEREGIONKHRPROC set_damage;
-} gpu = {.life = PTHREAD_MUTEX_INITIALIZER, .lock = PTHREAD_MUTEX_INITIALIZER};
+} gpu = {
+    .life = PTHREAD_MUTEX_INITIALIZER,
+    .lock = PTHREAD_MUTEX_INITIALIZER,
+    .queue = {.done = picture_done, .drop = picture_drop, .clock = zx_executor_clock}};
 
 static _Noreturn void fail(const char *message) {
   __android_log_print(ANDROID_LOG_FATAL, "ZX GPU", "%s (EGL 0x%x)", message,
@@ -81,6 +95,11 @@ static void release_window(int lost) {
 static void destroy_context(int lost) {
   if (gpu.context == EGL_NO_CONTEXT) {
     return;
+  }
+  if (lost) {
+    gpu.queue.count = 0; /* gone with the context */
+  } else {
+    gpu_queue_clear(&gpu.queue);
   }
   release_window(lost);
   if (!lost && !eglMakeCurrent(gpu.display, gpu.idle, gpu.idle, gpu.context)) {
@@ -262,6 +281,10 @@ static int present(int force) {
                      shown ? 1 : -1);
 #endif
   if (shown) {
+    GLsync picture = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (picture) {
+      gpu_queue_add(&gpu.queue, picture);
+    }
     pthread_mutex_lock(&gpu.lock);
     gpu.presented_width = width;
     gpu.presented_height = height;
@@ -301,6 +324,7 @@ static void watch(const GpuHold *hold) {
 
 static void late(void *unused) {
   (void)unused;
+  gpu_queue_wait(&gpu.queue, gpu.pace.interval);
   pthread_mutex_lock(&gpu.lock);
   GpuHold hold = gpu.hold;
   int queued = gpu.queued;
@@ -316,6 +340,7 @@ static void late(void *unused) {
 
 static void draw(void *unused) {
   (void)unused;
+  gpu_queue_wait(&gpu.queue, gpu.pace.interval);
   pthread_mutex_lock(&gpu.lock);
   GpuScene *next = gpu.pending;
 #if ZIRAN_ANDROID_INPUT_TIMING

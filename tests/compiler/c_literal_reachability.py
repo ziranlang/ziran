@@ -44,7 +44,7 @@ CONSUMERS = {
     "js": 'import {answer} from "./library.c"; import {print} from "ziran"; '
           'export function main() { print(answer(0)); }',
     "lua": 'local lib=require("./answer.ts"); print(lib.default(0))',
-    "lua-namespace": 'local lib=require("./library.c"); print(lib.answer(0))',
+    "lua-namespace": 'local lib=require("./library.c"); local alias=lib; print(alias.answer(0))',
     "c": '#include <zx.h>\nint main(void) { zxv_print(zxv_invoke('
          'zxv_import("./library.c", "answer"), zxv_number(0))); return 0; }',
 }
@@ -74,8 +74,7 @@ def main():
             graph = json.loads(run(ROOT / "build/ziran-compile", "inspect", image, "--graph"))["graph"]
             names = {function["name"] for function in graph["functions"]}
             if language == "lua-namespace":
-                # This returned namespace still exposes every callback. Keep
-                # their code and data together until namespace escape analysis
+                # An aliased namespace remains complete until escape analysis
                 # proves its unused fields unobservable.
                 assert {"dead", "shared_unused", "initializer_unused"} <= names, names
                 assert DEAD.encode() in image.read_bytes()

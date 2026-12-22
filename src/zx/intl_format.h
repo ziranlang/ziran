@@ -260,8 +260,8 @@ static double intl_millis(ZxRuntime *r, ZxValue value) {
   if (value.type == ZX_VOID) {
     return builtin_call(r, 18, NULL, 0).number;
   }
-  double *time = zx_userdata_data(value, &date_class);
-  return time ? *time : zx_builtin_number(r, &value, 1).number;
+  value = ordinary_primitive(r, value, 0);
+  return zx_builtin_number(r, &value, 1).number;
 }
 
 static ZxValue intl_date(ZxRuntime *r, const char *locale, ZxValue options,

@@ -5,6 +5,15 @@ Short notes only. Older entries are in the git history.
 ## [Unreleased]
 
 - `Boolean`, `Symbol` and `BigInt` prototype methods come from `ziran/javascript` instead of the runner.
+- Python dictionaries hash and compare keys in `ziran/python`; the engine only hashes text and counts writes to a table. Rebuild older images.
+- Pictures with large empty borders draw only their visible part, which saves phones most of the work.
+- `Date` and `Temporal` are C modules, linked only when used, and give the same results in the runner, native programs and browsers. `toString()` of a date is about 90 times faster; creating and changing dates is slower for now.
+- `structuredClone` copies dates.
+- A solid page background costs the GPU nothing; it is what the picture is cleared to.
+- Android: when the GPU is slower than the display, a tap shows in the next picture instead of behind older ones.
+- `<b>` and `<strong>` are bold in apps, as in browsers.
+- Programs without a window that use React Native link as native programs again.
+- An animated picture with a percentage height no longer lays out the whole page for each new picture.
 - A program links one copy of `ziran/host`, also when it is linked from outside the SDK.
 - A control placed directly in a window takes its own row, like any other block.
 - C modules such as gdx, terminal, text and zip give importers their exact TypeScript types; their classes need `new`.

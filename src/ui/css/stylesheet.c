@@ -2327,6 +2327,12 @@ void css_compute(const CssNode *node, Style *style) {
         !strcmp(node->tag, "table") || !strcmp(node->tag, "hr")) {
       style->box_sizing = BOX_SIZING_BORDER;
     }
+    if (!strcmp(node->tag, "b") || !strcmp(node->tag, "strong")) {
+      /* font-weight: bolder */
+      int weight = parent && (parent->flags & STYLE_WEIGHT) ? parent->weight : 40;
+      style->weight = weight < 35 ? 40 : weight < 55 ? 70 : 90;
+      style->flags |= STYLE_WEIGHT;
+    }
     if (!strcmp(node->tag, "ol")) {
       style->list_type = LIST_DECIMAL;
     } else if (!strcmp(node->tag, "ul")) {

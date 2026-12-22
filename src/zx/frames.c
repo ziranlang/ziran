@@ -89,6 +89,8 @@ static int image_frame(Bundle *b, int index, ZxValue result) {
                   !(style->flags & STYLE_HEIGHT) || style->height_mode == STYLE_AUTO ||
                   style->height_mode == STYLE_PERCENT;
   int source_changed = current->resource != resource;
+  int known = current->natural_checked, known_w = current->natural_w,
+      known_h = current->natural_h;
   if (source_changed) {
     current->natural_w = current->natural_h = current->natural_checked = 0;
   }
@@ -100,6 +102,9 @@ static int image_frame(Bundle *b, int index, ZxValue result) {
     current->natural_h = source.natural_h;
     current->natural_checked = source.natural_checked;
   }
+  /* Pictures of one size, such as an animation's, never move the page. */
+  int resized = !measure_ready || !known || source.natural_w != known_w ||
+                source.natural_h != known_h;
   if (!measure_ready && next_x == current->frame_x && next_y == current->frame_y &&
       current->resource == resource) {
     return ZX_FRAME_IDLE;
@@ -123,7 +128,8 @@ static int image_frame(Bundle *b, int index, ZxValue result) {
       dirty = ZX_FRAME_PAINT;
     }
   }
-  return automatic && (source_changed || measure_ready) ? ZX_FRAME_LAYOUT : dirty;
+  return automatic && resized && (source_changed || measure_ready) ? ZX_FRAME_LAYOUT
+                                                                   : dirty;
 }
 
 static void append_transition_types(ZxRuntime *r, ZxValue *out, ZxValue list) {

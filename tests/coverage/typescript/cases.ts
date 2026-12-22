@@ -301,6 +301,18 @@ export const cases = [
     "undefined undefined undefined 0\n3 undefined undefined 0\n4 3 4 2"
   ],
   [
+    "optional-call-cast-receiver",
+    "syntax/CallExpression",
+    "function pick(){return {f:()=>7};} export function main(){const o={f:()=>7,none:null as null|(()=>number)};const nothing:any=undefined;print((o as any).f?.(),o!.f?.(),(o as any)?.f(),(<any>o).f?.(),(pick() as any).f?.());print((o as any).none?.(),(nothing as any)?.f(),(nothing as any)?.f.g,delete (o as any)?.none);}",
+    "7 7 7 7 7\nundefined undefined undefined true"
+  ],
+  [
+    "optional-call-wrapped-receiver",
+    "syntax/SatisfiesExpression",
+    "class Named{id='me';g?:(v:number)=>string;f(v?:number):string{return this.id+(v??'');}both(){return (this as any).f?.()+(this as Named)!.f?.();}} export function main(){const x=new Named();const none=null as Named|null;let calls=0;const next=()=>++calls;print((x)!.f?.(1),(x as Named)?.f?.(2),(<any>x).f?.(3),(x satisfies Named).f?.(4),x.both());print((x as any).g?.(next()),(<any>x)!.g?.(next()),(x satisfies Named).g?.(next()),(x as any).g?.(...[next()]),(none as Named|null)?.f?.(next()),calls);}",
+    "me1 me2 me3 me4 meme\nundefined undefined undefined undefined undefined 0"
+  ],
+  [
     "logical-types",
     "syntax/BinaryExpression",
     "function optional(x:{n:number}|undefined){const v:{n:number}=x||{n:4};return v.n;}function and(x:{n:number}|undefined){const v:undefined|number=x&&x.n;return v;}function flag(x:boolean){const v:true|number=x||3;return v;}export function main(){print(optional(undefined),optional({n:2}),and(undefined),and({n:5}),flag(false),flag(true));}",

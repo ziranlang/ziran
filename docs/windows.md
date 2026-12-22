@@ -33,6 +33,27 @@ A Windows app is a folder with three files: your TypeScript, a short
 that apps can need and checks them against `tools/windows/libraries.txt`. Run it
 again after each update of Ziran.
 
+### Or let Python fetch the tools
+
+With Python 3 installed, steps 3 to 5 can be one command. Do steps 1 and 2, add
+only `C:\ziran` to `Path`, and in a new Command Prompt run:
+
+```bat
+git config --global core.symlinks true
+git clone --recurse-submodules https://git.waozi.xyz/ziran/ziran.git C:\ziran
+cd C:\ziran
+python tests\windows\toolchain.py
+set PATH=%USERPROFILE%\.cache\ziran\windows-toolchain\w64devkit\bin;%PATH%
+make compiler-windows
+```
+
+`toolchain.py` downloads the same w64devkit and LLVM-MinGW, checks them
+against their SHA-256 and unpacks them into
+`%USERPROFILE%\.cache\ziran\windows-toolchain`, with the `tar.exe` that comes
+with Windows. Builds find GCC and Clang there by themselves, so `Path` and
+`ZIRAN_CLANG` stay as they are. The `set PATH` line lends `make` to this one
+Command Prompt. With Python from python.org, type `py -3` instead of `python`.
+
 ### The three files
 
 [`examples/windows-app`](../examples/windows-app) is a complete project.
@@ -344,9 +365,10 @@ a console that starts it does not show the output. Other targets never read the
 
 ## Local verification
 
-On Linux, install MinGW-w64, Wine, Python 3.11 or later, curl, unzip and 7-Zip.
-Fetch the
-pinned Windows-native GCC and Clang used by the test, outside the checkout:
+On Linux, install MinGW-w64, Wine 10 or later, Python 3.11 or later, curl,
+unzip and 7-Zip. Wine 9 is enough for `run.py`, but a bug in its shader
+compiler leaves windows empty. Fetch the pinned Windows-native GCC and Clang used
+by the test, outside the checkout:
 
 ```sh
 python3 tests/windows/toolchain.py /tmp/ziran-windows-gcc

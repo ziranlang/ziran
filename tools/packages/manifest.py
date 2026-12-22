@@ -138,8 +138,8 @@ def validate_package(root, package):
         if not isinstance(spec, dict):
             raise PackageError("entry %s must be an object" % key)
         source = relative_path(root, spec.get("source"), "entry %s source" % key)
-        if not source.endswith((".c", ".ts", ".tsx")):
-            raise PackageError("entry %s source must be .c, .ts or .tsx: %s" % (key, source))
+        if not source.endswith((".c", ".ts", ".tsx", ".py")):
+            raise PackageError("entry %s source must be .c, .ts, .tsx or .py: %s" % (key, source))
         require_file(root, source, "entry %s source" % key)
         if "capability" in spec:
             if spec["capability"] != "waltPay":

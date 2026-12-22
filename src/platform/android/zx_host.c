@@ -132,6 +132,30 @@ static ZxRoots picture_callback_root, picture_action_root;
 static ZxRoots playback_callback_root;
 static int picture_enabled;
 static unsigned char *loaded_images;
+static uint32_t loaded_capacity;
+
+/* Packaged assets append resources while the program runs, so the loaded
+ * flags grow with the program's resource table instead of its startup size.
+ * Appends, captures and page preparation all run on the runtime thread. A
+ * detached view frees the flags; attaching again starts every image unloaded. */
+static unsigned char *loaded_image(uint32_t id) {
+  assert_runtime_owner();
+  if (id >= machine.program.resource_count) {
+    zx_error("invalid image resource");
+  }
+  if (id >= loaded_capacity) {
+    uint32_t count = machine.program.resource_count;
+    unsigned char *grown = realloc(loaded_images, count);
+    if (!grown) {
+      zx_error("out of memory for Android image flags");
+    }
+    memset(grown + loaded_capacity, 0, count - loaded_capacity);
+    loaded_images = grown;
+    loaded_capacity = count;
+  }
+  return &loaded_images[id];
+}
+
 static int dynamic_images[7];
 static int page_images[MAX_IMAGE], page_image_count;
 static ZxPagePreloads page_preloads;
@@ -822,6 +846,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStart(JNIEnv *env,
   if (!loaded_images) {
     zx_error("out of memory");
   }
+  loaded_capacity = machine.program.resource_count;
   if (!started_view) {
 #ifdef ZIRAN_ANDROID_RUNNER
     ZxValue result, start = zx_void();
@@ -865,6 +890,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStop(JNIEnv *env,
   memset(heights, 0, sizeof heights);
   free(loaded_images);
   loaded_images = NULL;
+  loaded_capacity = 0;
   page_image_count = 0;
   refresh_page_preloads = 0;
   memset(dynamic_images, 0, sizeof dynamic_images);
@@ -1889,7 +1915,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimePrepareIcons(JNIEnv 
   for (uint32_t id = 0;
        id < machine.program.resource_count && id < 512 && (small.count || sheets.count);
        id++) {
-    if (loaded_images[id]) {
+    if (*loaded_image(id)) {
       continue;
     }
     const ZxResource *resource = &machine.program.resources[id];
@@ -1948,7 +1974,7 @@ static void prepare_page_preloads(JNIEnv *env) {
   page_preloads.count = 0;
   for (int i = 0; i < count; i++) {
     int id = page_preloads.ids[i];
-    if ((uint32_t)id >= machine.program.resource_count || loaded_images[id]) {
+    if ((uint32_t)id >= machine.program.resource_count || *loaded_image(id)) {
       continue;
     }
     const ZxResource *resource = &machine.program.resources[id];
@@ -1977,7 +2003,7 @@ static void prepare_pages(JNIEnv *env, int restore_only) {
     const AppImage *image = &scene->image[i];
     int id = image->resource;
     if (!app_page_image(image) || (uint32_t)id >= machine.program.resource_count ||
-        loaded_images[id]) {
+        *loaded_image(id)) {
       continue;
     }
     jboolean restored =
@@ -1993,7 +2019,7 @@ static void prepare_pages(JNIEnv *env, int restore_only) {
         return;
       }
     }
-    loaded_images[id] = 1;
+    *loaded_image(id) = 1;
     page_images[page_image_count++] = id;
   }
 }
@@ -2014,7 +2040,7 @@ static int prune_images(JNIEnv *env) {
       continue;
     }
     departing[count++] = id;
-    loaded_images[id] = 0;
+    *loaded_image(id) = 0;
     page_images[slot] = page_images[--page_image_count];
   }
   if (count) {
@@ -2932,7 +2958,7 @@ static int image_ready(JNIEnv *env, AppImage *image) {
     app_image_result(image, 0);
     return 0;
   }
-  if (dynamic ? *slot == image->resource : loaded_images[image->resource]) {
+  if (dynamic ? *slot == image->resource : *loaded_image(image->resource)) {
     return 1;
   }
   jboolean decoded;
@@ -2968,7 +2994,7 @@ static int image_ready(JNIEnv *env, AppImage *image) {
     *slot = decoded ? image->resource : 0;
     return decoded ? 1 : 0;
   }
-  loaded_images[image->resource] = 1;
+  *loaded_image(image->resource) = 1;
   if (image->paged) {
     page_images[page_image_count++] = image->resource;
   }

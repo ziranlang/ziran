@@ -21,10 +21,21 @@ def build(source, image):
     run(COMPILER, "build", source, "--target", "zx", "-o", image)
 
 
+def package(directory, *entries):
+    """Entries of one package share the identity of every file they reach."""
+    (directory / "zx-package.json").write_text(json.dumps({
+        "format": 1, "name": f"test/{directory.name}", "entries": {
+            Path(entry).stem: {"source": entry, "kind": "library"} for entry in entries}}))
+
+
 def exports(image):
     graph = json.loads(run(COMPILER, "inspect", image, "--graph"))
     module = next(m for m in graph["modules"] if Path(m["id"]).name == "core.ts")
-    return module["exports"]
+    # A descriptor number counts from the start of the image, not of the module.
+    # Only the image's root module lists the types of its exports.
+    root = module is graph["modules"][graph["root"]]
+    return ([{k: e[k] for k in ("name", "slot", "kind")} for e in module["exports"]],
+            [e["type"] for e in module["exports"]] if root else None)
 
 
 def main():
@@ -53,6 +64,7 @@ def main():
             value = ('{left: value, right: "pair", next: []}' if name == "generic"
                      else "{value, children: []}")
             core = case / "core.ts"
+            package(case, "core.ts", "left.ts", "right.ts")
             core.write_text(declarations + f"export function make(value: number): {result} "
                             f"{{return {value};}}\n"
                             f"export function echo(value: {result}): {result} "
@@ -64,19 +76,22 @@ def main():
             # Build the same shared module under three roots in each order.
             for source in ["right", "core", "left"]:
                 build(case / (source + ".ts"), case / (source + ".zx"))
-            expected = exports(case / "core.zx")
+            expected, types = exports(case / "core.zx")
+            assert len(types) == 2 and types[0] != types[1], types
             if name == "public":
                 bindings = (case / "core.zx.d.ts").read_text()
-                assert "Array<Branch>" in bindings
+                assert "children: Branch[];" in bindings
                 assert "__ZiranType" not in bindings
             graph = json.loads(run(COMPILER, "inspect", case / "core.zx", "--graph"))
             assert "publicType" not in json.dumps(graph)
             assert "=>" not in json.dumps(graph["graph"]["text"])
-            assert expected == exports(case / "left.zx") == exports(case / "right.zx"), name
+            for source in ["left", "right"]:
+                assert exports(case / (source + ".zx"))[0] == expected, name
             for source in ["left", "core", "right"]:
                 image = case / (source + "-again.zx")
                 build(case / (source + ".ts"), image)
-                assert exports(image) == expected, name
+                found = exports(image)
+                assert found[0] == expected and found[1] in (types, None), name
             imports = ['import {make, echo} from "./core.zx";',
                        'import {left} from "./left.zx";',
                        'import {right} from "./right.zx";']
@@ -89,7 +104,7 @@ def main():
                 image = app.with_suffix(".zx")
                 build(app, image)
                 assert run(RUNNER, image).strip() == "9", name
-                assert exports(image) == expected, name
+                assert exports(image)[0] == expected, name
             print(f"PASS recursive {name} signatures, three roots, both build/import orders")
 
         # The body remains an identity; the public parameter/result changes.
@@ -97,6 +112,7 @@ def main():
         negative = work / "incompatible"
         negative.mkdir()
         core = negative / "core.ts"
+        package(negative, core.name)
         core.write_text("export function echo(value: number): number {return value;}\n")
         build(core, negative / "number.zx")
         core.write_text("export function echo(value: string): string {return value;}\n")

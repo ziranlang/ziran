@@ -136,19 +136,6 @@
     },
     {
       "rule": "conversion-policy",
-      "path": "src/ui/html/dom_fetch.h",
-      "statements": {
-        "031e6461bd95ac6b1e852ac783b7dc8f36cea24d7cc826275cb8c98395572b2b": 1,
-        "0a77ad1722bf5bfa4f225f8ec14bb16b3927466f24c172958bc7189f0051c9a4": 1,
-        "1fd04af3dc2edc9e5c270cc681acfb82c6643ce65b43dae34663777d80f73c90": 1,
-        "a35dfc01e7bd9befc6d82d50b64ac53a3becadf308c0d9934350bebea4e64201": 1,
-        "a8f3d5f751eced951fd93893c9f7b895e84952e43776ffcc03b72a2643140c05": 1,
-        "acb361562f5246db085c6ce936afdd40ce69084193e4d1eb43d30250238b2b03": 1,
-        "c55ab5994c2b21328a216eaca56c8b44cdbce3178827d2816f3f2a2f91a745bd": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
       "path": "src/zx/array_methods.h",
       "statements": {
         "60c09616271d6ce7c78e376d35c353882b939e574dd6ffee28797f3b58d5668f": 1
@@ -277,35 +264,6 @@
       }
     },
     {
-      "rule": "frontend-identity",
-      "path": "src/ui/html/dom_modules.h",
-      "statements": {
-        "883aaf3f2712e2677b2f6a691988d15d7dec082b3af25c4f6e9d48070cd8adf1": 1
-      }
-    },
-    {
-      "rule": "frontend-identity",
-      "path": "src/ui/html/dom_sanitize.h",
-      "statements": {
-        "e07bf5b9edb6f9327a92e0af1a5e2f4fbb5122896dfce644e0b41d566b73ec5e": 1
-      }
-    },
-    {
-      "rule": "frontend-identity",
-      "path": "src/ui/html/dom_url.h",
-      "statements": {
-        "e54172435eeb79cd4219197766542569dbf46bbc5700d111527de3b948844afb": 1
-      }
-    },
-    {
-      "rule": "frontend-identity",
-      "path": "src/ui/html/dom_worker_script.h",
-      "statements": {
-        "862bdcb4ee707f7bc9d38e2273c2a840454571321000b00466571ec16f45494d": 1,
-        "f426f47ebdce83e639eb277c2df8cdfc299a0391b276fa42f91a4f4a870b4135": 1
-      }
-    },
-    {
       "rule": "language-spelling",
       "path": "src/platform/web/mapping.ts",
       "statements": {
@@ -347,37 +305,6 @@
         "cb389c581ba7feaa1a9455a3026ae1126370c1688993cc2862b2fba566c9a47b": 1,
         "dd01ca93f0f4b2acb65e5217993053d99ecdbd836ce909c7094927abf7f03e85": 1,
         "f958425167afbab52fe755517e793d9d2dfa1560cacca53052ac42e8ad843a5e": 1
-      }
-    },
-    {
-      "rule": "language-spelling",
-      "path": "src/ui/html/dom_cookies.h",
-      "statements": {
-        "187494e6f8ba6731de5ee56d2655615943f2d51cf57bf99a0a5d3738125348b9": 1
-      }
-    },
-    {
-      "rule": "language-spelling",
-      "path": "src/ui/html/dom_form_data.h",
-      "statements": {
-        "3b27fd1a9b6f19f1464b01eafd0141dea29040840ba94719332ad0c4cf09080d": 1,
-        "eff541c6a47c28300eeb5de1f5bd61bae3ffb697c1090c2a1308b4a91c1d408d": 1
-      }
-    },
-    {
-      "rule": "language-spelling",
-      "path": "src/ui/html/dom_reflect.h",
-      "statements": {
-        "db7cc73221f514a7ff79b90f68c0cde4fc131ff89a2488ddaf34b00e9a3a365c": 1,
-        "f14dff4a635f621b39f431c6aafd316218a17f7c13d3c6b3d3b0cf83d5b98bda": 1
-      }
-    },
-    {
-      "rule": "language-spelling",
-      "path": "src/ui/html/dom_window.h",
-      "statements": {
-        "202025af7911c2efc78daf36b6cb109c7748b3102cc87c190c894ebad4b74b5a": 1,
-        "37951c27d36aeb0f00470ac19a9367f62f56b095907db7c0cdf4f96cab45fe47": 1
       }
     },
     {
@@ -597,24 +524,6 @@
         "b60d6bb06e1d7afd171eedf78c7837e70b0b0a802672c0bc4f5aa0ca3ba4069d": 1,
         "f7c248196ec3e7afe0931becbf047fd114ea65fe755873bc9cb9d08b1f6b807f": 1,
         "fd4ae93382f444ad935d2aa6df5c8407686b121d7cfba308aaa779ad8862c20b": 1
-      }
-    },
-    {
-      "rule": "object-policy",
-      "path": "src/ui/html/dom_navigation.h",
-      "statements": {
-        "1e8162fee3594249aabf8fa5b0a425e8a3c6ef7e82ffec911f18f7dc20e3d83c": 1,
-        "7580f48b04154d6161518cc8647f76955c2914d06461d812b0c960595a437bf9": 1
-      }
-    },
-    {
-      "rule": "object-policy",
-      "path": "src/ui/html/dom_window.h",
-      "statements": {
-        "278508f01a565e178994077502281f01b4ef0bd5301d0a1fd2c7510a2af310bd": 1,
-        "56207ab163cc6f9eced1dd3907f25fa87e210e8b8e32aab73300f2c1095fa133": 1,
-        "ca3834d8a3a314c7a265894817d56ea6a269f621fa83961b0c808e8775ed66d9": 1,
-        "f14895c4d2b587b518ec3d6a78dfedc727a039d787a2e7860cc32cc042c0c543": 1
       }
     },
     {

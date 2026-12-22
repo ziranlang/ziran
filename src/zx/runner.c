@@ -24,7 +24,6 @@
 #include "native_abi.h"
 #include <link.h>
 #endif
-#include "ui/html/dom.h"
 #include "platform/posix/image.h"
 #endif
 
@@ -145,7 +144,7 @@ RunView zx_run_view_prepare(ZxRuntime *r) {
     zx_error("incompatible ZX graphical host");
   }
   /* The runner's document keeps the timers and the window runs them. */
-  *timers = html_dom_timers;
+  *timers = zx_run_html_timers;
   prepare(r);
   return run;
 }
@@ -326,6 +325,10 @@ static void require_binding(void *host, const ZxRuntime *r, uint32_t op, uint32_
       providers->import_capacity = n;
     }
     providers->imports[providers->import_count++] = (RunImport){op, id};
+  } else if (id == ZX_BUILTIN_DOCUMENT || id == ZX_BUILTIN_QUERY_SELECTOR ||
+             id == ZX_BUILTIN_ELEMENT_BY_ID || id == ZX_BUILTIN_DOM_PARSER ||
+             id == ZX_BUILTIN_PARSE_HTML_UNSAFE) {
+    providers->needs_html = 1;
   }
   unsigned char *needed = bindings->needed;
   if (!needed) {
@@ -661,11 +664,46 @@ static void load_library(RunLibrary *library) {
 
 #endif
 
+#ifndef _WIN32
+static double (*html_timers)(ZxRuntime *, int);
+
+double zx_run_html_timers(ZxRuntime *r, int run) {
+  return html_timers ? html_timers(r, run) : -1;
+}
+
+/* The HTML document is a browser platform, not part of the ZX runner. Only
+ * an image that uses it loads it, from beside the runner. */
+static void load_html(ZxRuntime *r) {
+  void *html = dlopen("$ORIGIN/zx-html.so", RTLD_NOW | RTLD_GLOBAL);
+  if (!html) {
+    zx_error("this program uses the HTML document, but zx-html.so cannot be loaded: %s",
+             dlerror());
+  }
+#ifdef __linux__
+  check_provider_layout(html, "zx-html");
+#endif
+  void (*prepare)(ZxRuntime *) = dlsym(html, "zx_html_prepare");
+  html_timers = dlsym(html, "zx_html_timers");
+  if (!prepare || !html_timers) {
+    zx_error("zx-html.so does not match this runner");
+  }
+  prepare(r);
+}
+#else
+double zx_run_html_timers(ZxRuntime *r, int run) {
+  (void)r;
+  (void)run;
+  return -1;
+}
+#endif
+
 void zx_run_providers_prepare(ZxRuntime *r, RunProviders providers) {
 #ifdef _WIN32
   register_builtins(r, providers);
 #else
-  html_dom_install(r);
+  if (providers.needs_html) {
+    load_html(r);
+  }
   /* Headless apps can supply a platform for UI-dependent host services. */
   for (size_t i = 0; i < providers.count; i++) {
     if (providers.libraries[i].ui) {

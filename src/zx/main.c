@@ -147,7 +147,8 @@ static void print_json(ZxRuntime *runtime, ZxValue value) {
   }
 }
 
-static void drain(ZxRuntime *runtime) {
+/* A page can still settle promises from its own work. */
+static void drain(ZxRuntime *runtime, int page) {
   for (;;) {
     if (zx_async_pending(runtime) && zx_async_pump(runtime)) {
       continue;
@@ -163,7 +164,12 @@ static void drain(ZxRuntime *runtime) {
       continue;
     }
 #endif
-    if (!zx_async_pending(runtime)) {
+    int pending = zx_async_pending(runtime);
+    if (!page && (!pending || zx_async_stuck(runtime))) {
+      zx_async_check_root(runtime);
+      break;
+    }
+    if (!pending) {
       break;
     }
 #ifdef _WIN32
@@ -334,7 +340,11 @@ int main(int argc, char **argv) {
     if (view && show) {
       show(&runtime);
     } else {
-      drain(&runtime);
+#ifdef ZIRAN_CONFIGURABLE_RUNNER
+      drain(&runtime, providers.needs_html);
+#else
+      drain(&runtime, 0);
+#endif
       ZxValue result = zx_launch_result(&runtime);
       if (name) {
         print_json(&runtime, result);

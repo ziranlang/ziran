@@ -81,7 +81,6 @@ export const GUARD = {
   MIN: 20,
   MAX: 21,
   MAP_GET: 24,
-  MAP_GET_DEFAULT: 25,
   BIT_AND: 30,
   BIT_OR: 31,
   BIT_XOR: 32,
@@ -148,7 +147,9 @@ export const VALUE_BUILTIN = {
   JOB_ENQUEUE: 274,
   TASK_FINISH: 275,
   STATE_SET: 276,
-  STATE_GET: 277
+  STATE_GET: 277,
+  TEXT_HASH: 278,
+  TABLE_CHANGES: 279
 } as const;
 
 export const ZX01 = {

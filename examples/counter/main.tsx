@@ -31,12 +31,12 @@ export const ziran = {
   }
 };
 
-export interface CounterProps {
+interface CounterProps {
   start?: number;
   onChange?: (n: number) => void;
 }
 
-export function Counter(props: CounterProps) {
+function Counter(props: CounterProps) {
   const n = signal(props.start ?? 0);
   const onChange = props.onChange;
   const inc = () => {

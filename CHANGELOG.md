@@ -29,6 +29,7 @@ Short notes only. Older entries are in the git history.
 
 ### Layout and drawing
 - `style` takes an object in every window; text elements can stand directly in a `<window>`; `<b>` and `<strong>` are bold.
+- Grid lines can count back from the end, as in `grid-column: 1 / -1`.
 - Long words stay whole and flex rows and grids make room, as in browsers; `overflow-wrap` and `word-break` split them.
 - Borders push contents inward in every window, as in browsers, so bordered buttons, fields and boxes of automatic size grow by their border; `transparent` borders are invisible.
 - Rows stretch their children to one height by default, and automatic margins share the free space of rows and columns, as in browsers and React Native.

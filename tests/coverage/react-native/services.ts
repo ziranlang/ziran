@@ -138,5 +138,55 @@ export const services = (R: any): Case[] => [
     id: "PushNotificationIOS.FetchResult",
     covers: ["PushNotificationIOS.FetchResult"],
     run: () => R.PushNotificationIOS.FetchResult
+  },
+  ...[
+    "isAccessibilityServiceEnabled",
+    "isGrayscaleEnabled",
+    "isHighTextContrastEnabled",
+    "isInvertColorsEnabled",
+    "isReduceMotionEnabled",
+    "isScreenReaderEnabled"
+  ].map((name: any) => ({
+    id: "AccessibilityInfo." + name,
+    covers: ["AccessibilityInfo." + name],
+    run: () => R.AccessibilityInfo[name]()
+  })),
+  {
+    id: "AccessibilityInfo.getRecommendedTimeoutMillis",
+    covers: ["AccessibilityInfo.getRecommendedTimeoutMillis"],
+    run: async () => [
+      await R.AccessibilityInfo.getRecommendedTimeoutMillis(2500),
+      await R.AccessibilityInfo.getRecommendedTimeoutMillis(0)
+    ]
+  },
+  {
+    id: "AccessibilityInfo.addEventListener",
+    covers: ["AccessibilityInfo.addEventListener"],
+    run: () => {
+      const log: any[] = [];
+      const subscription: any = R.AccessibilityInfo.addEventListener(
+        "reduceMotionChanged",
+        (value: any) => log.push(value)
+      );
+      R.DeviceEventEmitter.emit("reduceMotionDidChange", true);
+      subscription.remove();
+      R.DeviceEventEmitter.emit("reduceMotionDidChange", false);
+      return log;
+    }
+  },
+  {
+    id: "Linking.getInitialURL",
+    covers: ["Linking.getInitialURL"],
+    run: () => R.Linking.getInitialURL()
+  },
+  {
+    id: "unstable_VirtualColumnGenerator.initial",
+    covers: ["unstable_VirtualColumnGenerator.initial"],
+    run: () => {
+      const { itemCount, spacerStyle }: any = R.unstable_VirtualColumnGenerator.initial;
+      // An item's height is a share of the window, whose size differs per host.
+      const share: any = spacerStyle(4).height / R.Dimensions.get("window").height;
+      return [itemCount, spacerStyle(0), Object.keys(spacerStyle(4)), share.toFixed(6)];
+    }
   }
 ];

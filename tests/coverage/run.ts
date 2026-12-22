@@ -19,7 +19,7 @@ import { programs as htmlPrograms } from "./html/platform.ts";
 import { suite as tsSuite } from "./typescript/suite.ts";
 import { referenceEngine } from "./conformance/adapter.ts";
 import { oracle as tsOracle } from "./typescript/oracle.ts";
-import { freeze } from "./freeze.ts";
+import { freeze, freezeWebEngine, webArguments } from "./freeze.ts";
 import { cases as luaCases } from "./lua/cases.ts";
 import { luaOracle } from "./lua/oracle.ts";
 import { nativeBatch as luaNativeBatch } from "./lua/native.ts";
@@ -61,7 +61,12 @@ import { cases as backgroundCases } from "./css/background.ts";
 import { cases as cornerCases } from "./css/corner.ts";
 import { cases as borderCases } from "./css/border.ts";
 import { cases as gridCases } from "./css/grid.ts";
-import { backendCounts, featureStatus } from "./scoring.ts";
+import {
+  backendCounts,
+  reportExpected,
+  featureStatus,
+  silentBackends
+} from "./scoring.ts";
 import { publish } from "./publish.ts";
 
 type Feature = {
@@ -753,12 +758,20 @@ async function typescript(reference: Inventory): Promise<Result[]> {
     command,
     referenceEngine("node", requireCommand)
   );
-  const { compiler, runner, worker, native, finish } = freeze(
+  const { compiler, runner, worker, native, addArtifacts, finish } = freeze(
     "typescript",
     root,
     directory,
     requireCommand
   );
+  const engine = freezeWebEngine(root, directory, compiler, (name, argv) =>
+    requireCommand(name, argv, root, 600000)
+  );
+  addArtifacts({
+    web_worker: engine.worker,
+    web_module: engine.module,
+    web_wasm: engine.wasm
+  });
   const results: Result[] = [];
   const describe = (error: unknown) =>
     String(error)
@@ -800,7 +813,10 @@ async function typescript(reference: Inventory): Promise<Result[]> {
     }
     await observe("zx", () => requireCommand(runner, [image]).replace(/\n$/, ""));
     await observe("portable", () =>
-      requireCommand(process.execPath, [worker, image]).replace(/\n$/, "")
+      requireCommand(process.execPath, webArguments(image, [worker], engine)).replace(
+        /\n$/,
+        ""
+      )
     );
     await observe("native", () => requireCommand(native(image), []).replace(/\n$/, ""));
     results.push({
@@ -1370,7 +1386,16 @@ try {
     fs.mkdirSync(path.dirname(output), { recursive: true });
     fs.writeFileSync(output, text);
   }
+  // Unsupported features are a result. A program that never ran is none.
+  const problems = suites.flatMap((suite) =>
+    suite.results.length
+      ? silentBackends(suite.results).map((text) => `${suite.name}: ${text}`)
+      : [`${suite.name}: NO RESULT: no cases ran`]
+  );
   if (selected === "publish") {
+    if (problems.length) {
+      throw Error(`Nothing published:\n${problems.join("\n")}`);
+    }
     if (rootCommit() !== commit) {
       throw Error("Checkout changed during measurement");
     }
@@ -1394,6 +1419,20 @@ try {
           `  FAIL ${result.id}: ${result.detail?.replace(/\u001b\[[0-9;]*m/g, "").slice(0, 350)}`
         );
       }
+    }
+  }
+  for (const problem of problems) {
+    console.error(problem);
+    process.exitCode = 1;
+  }
+  const expected = JSON.parse(
+    fs.readFileSync(path.join(root, "tests/coverage/expected.json"), "utf8")
+  );
+  for (const { name, results } of suites) {
+    const whole =
+      !only && !(name === "javascript" && javascriptLimit < expected[name].passes);
+    if (!reportExpected(name, results, expected[name], whole)) {
+      process.exitCode = 1;
     }
   }
   if (

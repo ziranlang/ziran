@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Unused C exports cannot retain their private literal bytes in any frontend."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+DEAD = "UNREACHABLE_LITERAL_DATA_" + "only the unused export reads this;" * 128
+LIBRARY = r'''
+#include <zx.h>
+#include <string.h>
+#include <wchar.h>
+static const char *initialized[] = {"init-data"};
+static zx_value answer(zx_value ignored) {
+  const char *shared = "SHARED_LIVE_DATA";
+  const char *bytes = "a\0b";
+  const wchar_t *wide = L"AZ";
+  return zxv_number(strlen(shared) + initialized[0][0] + bytes[2] + wide[1]);
+}
+static zx_value dead(zx_value index) {
+  const char *text = "DEAD_LITERAL";
+  return zxv_number(text[(unsigned)zxv_as_number(index)]);
+}
+static zx_value shared_unused(zx_value index) {
+  const char *text = "SHARED_LIVE_DATA";
+  return zxv_number(text[(unsigned)zxv_as_number(index)]);
+}
+static zx_value initializer_unused(zx_value index) {
+  const char *text = "init-data";
+  return zxv_number(text[(unsigned)zxv_as_number(index)]);
+}
+static void zx_module_init(void) {
+  zxv_export("answer", zxv_callback(answer));
+  zxv_export("dead", zxv_callback(dead));
+  zxv_export("sharedUnused", zxv_callback(shared_unused));
+  zxv_export("initializerUnused", zxv_callback(initializer_unused));
+}
+'''.replace("DEAD_LITERAL", DEAD)
+CONSUMERS = {
+    "ts": 'import {answer} from "./library.c"; import {print} from "ziran"; '
+          'export function main() { print(answer(0)); }',
+    "js": 'import {answer} from "./library.c"; import {print} from "ziran"; '
+          'export function main() { print(answer(0)); }',
+    "lua": 'local lib=require("./answer.ts"); print(lib.default(0))',
+    "lua-namespace": 'local lib=require("./library.c"); print(lib.answer(0))',
+    "c": '#include <zx.h>\nint main(void) { zxv_print(zxv_invoke('
+         'zxv_import("./library.c", "answer"), zxv_number(0))); return 0; }',
+}
+
+
+def main():
+    env = dict(os.environ, ZIRAN_ROOT=str(ROOT), ZIRAN_BUILD_JOBS="1")
+
+    def run(*args):
+        return subprocess.check_output([str(x) for x in args], cwd=ROOT, env=env, timeout=180)
+
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as directory:
+        work = Path(directory)
+        library = work / "library.c"
+        library.write_text(LIBRARY)
+        (work / "answer.ts").write_text('import {answer} from "./library.c"; export default answer;\n')
+        image = ROOT / "build/c-literal-library.zx"
+        run(ROOT / "build/ziran-compile", "encode", library, "--sdk-from", ROOT, "-o", image)
+        # Publishing the C module itself must keep its complete public API.
+        assert DEAD.encode() in image.read_bytes()
+        for language, text in CONSUMERS.items():
+            source = work / ("main." + language.split("-")[0])
+            source.write_text(text + "\n")
+            image = ROOT / "build" / f"c-literal-{language}.zx"
+            run(ROOT / "build/ziran-compile", "encode", source, "--sdk-from", ROOT, "-o", image)
+            run(ROOT / "spec/zx-spec/build/zx01-check", image)
+            graph = json.loads(run(ROOT / "build/ziran-compile", "inspect", image, "--graph"))["graph"]
+            names = {function["name"] for function in graph["functions"]}
+            if language == "lua-namespace":
+                # This returned namespace still exposes every callback. Keep
+                # their code and data together until namespace escape analysis
+                # proves its unused fields unobservable.
+                assert {"dead", "shared_unused", "initializer_unused"} <= names, names
+                assert DEAD.encode() in image.read_bytes()
+            else:
+                assert not {"dead", "shared_unused", "initializer_unused"} & names, names
+                assert DEAD.encode() not in image.read_bytes(), (language, "dead function's bytes retained")
+            assert run(ROOT / "build/ziran-run", image) == b"309\n", language
+            native = image.with_suffix(".native")
+            run(ROOT / "build/ziran-compile", "build", image, "--target", "native", "-o", native)
+            assert run(native) == b"309\n", language
+            print(f"PASS {language}: {image.stat().st_size} bytes; only reachable data, shared/static/NUL/wide data preserved; saved/native", flush=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -17,7 +17,8 @@ typedef struct {
 enum { GPU_DRAW, GPU_GROUP_BEGIN, GPU_GROUP_END, GPU_THREE };
 
 typedef struct {
-  int kind, texture, first, count, clip_count, simple, end;
+  int kind, texture, first, count, clip_count, end;
+  int simple; /* upright quads without corners or borders, whatever clips them */
   GpuClip clips[GPU_MAX_CLIPS];
   float bounds[4], extent[4];
   void *three;

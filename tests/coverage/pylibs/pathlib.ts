@@ -110,7 +110,7 @@ function failure(feature: string, fn: Expr, error: string, setup: Expr[] = []) {
       ...setup,
       expr(
         `try:\n        ${fn.py}()\n    except ${error}:\n        caught = ${error}.__name__`,
-        `let caught = ""; try { ${fn.ts}(); } catch (err) { caught = err.kind; }`,
+        `let caught = ""; try { ${fn.ts}(); } catch (err: any) { caught = err.kind; }`,
         `local ok, failure = pcall(${fn.lua})`,
         `Value result=zxv_protect(${fn.c});`
       )

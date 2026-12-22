@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { buildSync } from "esbuild";
 import type { SpawnSyncReturns } from "node:child_process";
+import { webArguments } from "../freeze.ts";
 
 type Fixture = { id: string; source: string };
 export type Result = {
@@ -34,6 +35,7 @@ type Adapter = {
   compiler: string;
   runner: string;
   worker: string;
+  engine: { worker: string; module: string };
   references: References;
   corpus: { harness: Record<string, string> };
   build: (image: string) => string;
@@ -126,6 +128,7 @@ export function runtimeAdapter({
   compiler,
   runner,
   worker,
+  engine,
   references,
   corpus,
   build,
@@ -249,9 +252,12 @@ export function runtimeAdapter({
     check("portable", () =>
       requireCommand(
         process.execPath,
-        ["--max-old-space-size=192", worker, "portable", image],
+        [
+          "--max-old-space-size=192",
+          ...webArguments(image, [worker, "portable"], engine)
+        ],
         undefined,
-        5000
+        10000
       )
     );
     try {

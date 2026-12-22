@@ -84,6 +84,8 @@ def build(compiler, libraries, work):
     if failed:
         raise SystemExit(f"cannot build {', '.join(failed)}")
     shutil.copyfile(libraries / "av_libglesv2.dll", work / "av_libglesv2.dll")
+    for font in ("regular.ttf", "regular.woff", "regular.woff2", "heavy.ttf"):
+        shutil.copyfile(ROOT / "tests/windows/fonts" / font, work / font)
 
 
 @contextlib.contextmanager

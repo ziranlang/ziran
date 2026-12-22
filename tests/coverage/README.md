@@ -64,13 +64,20 @@ npm run coverage:publish
 The runner needs Node 22.18+, Python 3 for reference refreshes, Make and a C11
 compiler. Native checks compile LLVM IR with `clang`. Lua batches also need
 GNU `objcopy` to isolate each image and Emscripten (`emcc` or `EMCC`) for
-the browser runtime. `npm ci`
+the browser runtime. JavaScript and TypeScript need Emscripten too: a program
+runs on the engine that its web build picks, which is the C engine for programs
+that wait. `npm ci`
 installs the pinned reference TypeScript checker. Tests run
 sequentially and delete their temporary sources and executables. Reports default
 to stdout; `--json` produces the full matrix. `--output` writes a report outside
 the checkout. `--require-complete` exits unsuccessfully while any inventory
-feature is failing or untested. Normal measurement succeeds when the runner
-works, even when it reports unsupported features.
+feature is failing or untested.
+
+A run ends with an error, and publishes nothing, when a suite program gives no
+result at all, for example because it does not build. It also ends with an error on
+a failure or a lower number of passes that `expected.json` does not list. That file
+holds the passes per suite and backend from the last published runs, and the known
+failures as `"case"` or `"case backend"`. Update it when a published run adds cases.
 
 `npm run coverage:ui` runs React, Material UI, CUI and native CSS sequentially and
 requires every inventory feature to have passing cases. Use `-- --output
@@ -914,7 +921,6 @@ The upstream references are React Native’s public declarations and React DOM p
 The native inventories are scoped to the installed SDK and toolchains. Android uses the public and protected SDK declarations. The NDK count covers defined external symbols per system library for the four Android ABIs at API 35. Linux covers syscall numbers in the x86-64, x86 and x32 UAPI headers. Windows covers import symbols per x86-64 MinGW-w64 archive. These are different units and cannot be added into an overall percentage. NDK and Windows behavior counts start at zero until runtime cases exercise the entries. Linux runs `compatibility/linux-cases.c` through the production interpreter and native compiler. A syscall ABI entry passes only when every registered case passes in both paths. The host run measures x86-64 LP64. Use `--linux-guest` for x86-64, i386 and x32. Successful cases cover their specific assertions, not every flag or privileged operation.
 
 Use `ANDROID_HOME` for the Android SDK, `LINUX_UAPI` for the Linux include directory and the `x86_64-w64-mingw32-gcc` and `x86_64-w64-mingw32-nm` tools on PATH. The NDK runner uses the Linux x86-64 toolchain. For the NDK, Windows and Linux commands, pass `-- --symbols` for the complete list. Use `-- --refresh-pin` only when reviewing a toolchain change.
-
 
 `npm run coverage:linux -- --linux-guest --report site/assets/linux-coverage.json` refreshes
 Linux behavior evidence for the site; `python3 scripts/site_coverage.py render`

@@ -59,7 +59,7 @@ export const numpyOptionsCases = [
       expr(
         "divide='raise'",
         '{$keywords:{divide:"raise"}}',
-        '{["$keywords"]={divide="raise"}}',
+        'table.torecord({["$keywords"]=table.torecord({divide="raise"})})',
         'zx_props("$keywords",zx_props("divide","raise"))'
       )
     ),

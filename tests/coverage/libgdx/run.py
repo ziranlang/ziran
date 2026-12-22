@@ -223,13 +223,17 @@ def target_results(directory, client, count):
     native = directory / (client.stem + '-native')
     web = directory / (client.stem + '-web')
     lines(ROOT / 'ziran', 'build', client, '-o', image)
-    results = {'portable': lines('node', HERE.parent / 'portable.ts', image)}
+    results = {}
     lines(ROOT / 'ziran', 'build', image, '--target', 'native', '-o', native)
     results['native'] = lines(native)
     lines(ROOT / 'ziran', 'build', image, '--target', 'web', '-o', web)
     if image.read_bytes() != web.with_name(web.name + '-web.zx').read_bytes():
         raise RuntimeError('Browser package changed the portable image')
     results['web'] = lines('node', HERE / 'browser.ts', web, str(count))
+    # A web build picks the C/Wasm engine for an image with built-ins that the
+    # JavaScript runtime lacks. The browser run has then covered its only engine.
+    if not web.with_name(web.name + '.wasm').is_file():
+        results['portable'] = lines('node', HERE.parent / 'portable.ts', image)
     return results
 
 

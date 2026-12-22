@@ -21,6 +21,7 @@ ENV.pop("ZIRAN_NATIVE_COUNTS", None)
 
 CASES = {
     "constant": ("return 42", "", False, False),
+    "constant-string": ('return "answer"', "", False, False),
     "literal-print": ('print("plain text")', "plain text\n", False, False),
     "replace-print": ('local write=print; print=function(s) write("new",s) end; print("text")',
                       "new\ttext\n", True, False),
@@ -89,7 +90,7 @@ def check(name, source, expected, base=None, math=None):
     assert image.read_bytes()[:4] == b"ZX01"
     actual = run(RUNNER, image).decode()
     assert actual == expected, (name, repr(actual), repr(expected))
-    returned = {"constant": ("number", "42"), "loop": ("number", "5050"),
+    returned = {"constant": ("number", "42"), "constant-string": ("string", "answer"), "loop": ("number", "5050"),
                 "table-string": ("string", "native42")}
     if name in returned:
         run(ROOT / "build/lua-reachability-values", image, *returned[name])
@@ -138,6 +139,9 @@ def check_resolved_import():
 
 
 def main():
+    # The probe and sidecar compile current headers. Bring the linked host
+    # archive to the same revision before exchanging their runtime pointers.
+    run("make", "-s", "-j1", "build/libzx.a")
     run(os.environ.get("CC", "cc"), "-std=gnu11", "-O1", "-Isrc",
         "tests/compiler/lua_reachability.c", "src/zx/context.c", "-Wl,--export-dynamic",
         "-Wl,--whole-archive", "build/libzx.a", "-Wl,--no-whole-archive",

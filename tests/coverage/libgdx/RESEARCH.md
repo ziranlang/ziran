@@ -40,7 +40,8 @@ slots and integer wraparound. Geometry probes observe vector components and all
 rectangle fields after operations, plus zero and tolerance boundaries.
 
 The default runner checks Java and TypeScript on the ZX interpreter, native,
-portable and Chromium hosts. It builds each frontend once into an image and
+and Chromium hosts, plus the
+portable JavaScript runtime when a web build picks it. It builds each frontend once into an image and
 packages that same image for the extra hosts; it rejects changed image bytes and
 incomplete output. `--zx-only` is a development check and cannot produce a
 published suite report. Passing rows describe the tested inputs, not complete

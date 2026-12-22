@@ -362,14 +362,6 @@
     },
     {
       "rule": "language-spelling",
-      "path": "src/zx/iterators.h",
-      "statements": {
-        "61df7f0fdca030117fadc5e6212046e373ff7b3ca0d19c0c438e5762c860bfe9": 1,
-        "e006fa96b7cb12f4b2fd0cc7ebd5fefe3874e2f9cfc1ee44a9a3e6a0313ba797": 1
-      }
-    },
-    {
-      "rule": "language-spelling",
       "path": "src/zx/mapping.h",
       "statements": {
         "c6874039a8e869eb6c610de71fcc87a2b03141fd13cc8aa7d9f0410f6b5912a5": 1
@@ -588,7 +580,6 @@
       "rule": "object-policy",
       "path": "src/zx/iterators.h",
       "statements": {
-        "17679cb497e96c0236954d243ce331a7dacb56afb6473ed1deb22b25c241acf2": 1,
         "753f9c6198cfed9e38b3efa4be019a7bbd6056155992042735dc87e1977ff9f3": 1,
         "81b2407e881a2388e841f56338e9ca13e69b1cde323f763696305f879fa30a59": 1
       }

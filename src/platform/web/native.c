@@ -885,9 +885,8 @@ static ZxValue doc_create(ZxRuntime *r, ZxValue self, const ZxValue *args,
   (void)count;
   zx_error(
       "this page creates elements with document, but it runs in the WebAssembly "
-      "engine, which has no DOM. Programs that use <window>, ziran/lua, ziran/love "
-      "or ziran/wasm4 need that engine. Show the page in a <window>, or leave them "
-      "out to use the DOM");
+      "engine, which has no DOM. A <window>, a game or a script engine selects that "
+      "engine. Show the page in a <window>, or leave them out to use the DOM");
 }
 
 static ZxValue host_document(ZxRuntime *r, ZxValue window) {

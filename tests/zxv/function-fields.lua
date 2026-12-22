@@ -5,8 +5,9 @@ for _, key in ipairs({"name", "length", "prototype"}) do
   assert(not pcall(function() return errors.ValueError[key] end))
 end
 local plain = function() return 7 end
-local ok = pcall(function() return plain.missing end)
-assert(not ok)
+for _, key in ipairs({"missing", "call", "bind", "constructor", "name"}) do
+  assert(not pcall(function() return plain[key] end))
+end
 local old = debug.getmetatable(plain)
 debug.setmetatable(plain, {__index = function(_, key) return key end})
 assert(plain.custom == "custom")

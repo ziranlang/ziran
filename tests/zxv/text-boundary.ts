@@ -23,7 +23,7 @@ export function binaryHex(value: any): string {
 
 export function writeFiles(text: any, binary: any): void {
   writeFileSync("text-boundary.txt", text);
-  writeFileSync("binary-boundary.bin", binary, "latin1");
+  writeFileSync("binary-boundary.bin", binary);
 }
 
 export function resolved(): Promise<number> {

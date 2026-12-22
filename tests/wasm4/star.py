@@ -39,7 +39,7 @@ def main(image):
             xdo('windowfocus', window)
             time.sleep(.5)
             def raster():
-                return Image.open(io.BytesIO(subprocess.check_output(['import', '-window', window, 'png:-']))).convert('RGB')
+                return Image.open(io.BytesIO(subprocess.check_output(['import', '-window', window, 'png:-'], timeout=10))).convert('RGB')
             before = raster()
             assert before.size == (640, 640)
             assert before.getpixel((318, 326)) == (255, 223, 136)

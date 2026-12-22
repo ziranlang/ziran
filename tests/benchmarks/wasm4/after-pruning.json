@@ -1,8 +1,8 @@
 [
   {
     "image": "wasm4-silent.zx",
-    "bytes": 16748,
-    "sha256": "0dd1cee0da4849795b766ea267cb24944ed5c8928fd5d815f0e2050b9c29a40a",
+    "bytes": 15812,
+    "sha256": "85e4ad78b0281d6f69a8769f8c345d153783b0c341322fd1389645a5295f4f4b",
     "modules": [
       "package://ziran/wasm4/provider.c",
       "package://ziran/wasm4/console.c",
@@ -17,8 +17,8 @@
   },
   {
     "image": "star-drift.zx",
-    "bytes": 28320,
-    "sha256": "0eb524f5aad0023a3e98d7e3c3b75f56db958f30a2b7f2d55d5705505fe7938f",
+    "bytes": 26640,
+    "sha256": "d17ffb5f449dce365f6686126d60f7073f8ba80b1985887582b5762fc32b95e8",
     "modules": [
       "package://ziran/wasm4/provider.c",
       "package://ziran/wasm4/console.c",
@@ -34,8 +34,8 @@
   },
   {
     "image": "star-drift-python.zx",
-    "bytes": 28684,
-    "sha256": "d5ada6fd2389cd2a675d648378628fe365b7e70bd840f2c4120b9ed15d4ad11b",
+    "bytes": 27004,
+    "sha256": "2af7b5b9484b110493062275a3905ac60c7264b43ed7bc549f92689cc4c88c19",
     "modules": [
       "package://ziran/wasm4/provider.c",
       "package://ziran/wasm4/console.c",
@@ -52,8 +52,8 @@
   },
   {
     "image": "wasm4-providers.zx",
-    "bytes": 39096,
-    "sha256": "3d3f275d9d01086a020a97c15b40be751a99671d476b9ba5d872c71090fd8b79",
+    "bytes": 36600,
+    "sha256": "a3a3dd79846d8e4edf62c58b14d3bf06ddea67a3f6eb529c22da759633e1666f",
     "modules": [
       "package://ziran/files/workspace-client.c",
       "package://ziran/wasm4/provider.c",
@@ -72,8 +72,8 @@
   },
   {
     "image": "wasm4-providers-c.zx",
-    "bytes": 39596,
-    "sha256": "5ac3398574aa3c8f1366c5e74a37abd2b1842b44658a7e779f00b7d056817882",
+    "bytes": 36872,
+    "sha256": "2ba2f596c350a834e6a16354592985ea245664359a5021bd0ae0fadc73280ff3",
     "modules": [
       "package://ziran/files/workspace-client.c",
       "package://ziran/wasm4/provider.c",

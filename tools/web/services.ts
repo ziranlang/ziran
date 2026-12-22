@@ -134,7 +134,9 @@ export function webServices(
       ];
     }
     const web = descriptor.web;
-    if (cExecutor && Object.hasOwn(descriptor, "webExecutor")) {
+    // A service of the view needs the view in the engine.
+    const linked = cExecutor && (program.view >= 0 || !descriptor.ui);
+    if (linked && Object.hasOwn(descriptor, "webExecutor")) {
       const provider = descriptor.webExecutor;
       if (
         provider === null ||

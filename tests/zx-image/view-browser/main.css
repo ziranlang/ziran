@@ -1,0 +1,29 @@
+.box {
+  width: 10px;
+  height: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  #dark {
+    width: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #still {
+    width: 20px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  #mouse {
+    width: 20px;
+  }
+}
+@media (min-resolution: 2dppx) {
+  #sharp {
+    width: 20px;
+  }
+}
+@media (max-width: 500px) {
+  #narrow {
+    width: 20px;
+  }
+}

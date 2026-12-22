@@ -17,7 +17,9 @@ int layout_image_measure(AppImage *image) {
   if (!app_load_image(&source)) {
     return 0;
   }
-  measure_image(&source, &image->natural_w, &image->natural_h);
+  if (measure_image(&source, &image->natural_w, &image->natural_h) < 0) {
+    return 0;
+  }
   image->natural_checked = 1;
   return 1;
 }

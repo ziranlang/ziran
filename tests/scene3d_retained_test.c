@@ -29,7 +29,8 @@ static int add(const char *tag, int parent) {
   }
   if (parent >= 0) {
     Node *owner = &bundle->node[parent];
-    owner->kids[owner->nkids++] = at;
+    owner->nkids++;
+    bundle_link_children(bundle);
   }
   return at;
 }

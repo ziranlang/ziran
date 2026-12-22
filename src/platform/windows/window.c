@@ -159,6 +159,8 @@ static unsigned long keysym_from_virtual(int key, int extended) {
     return 0xff61;
   case VK_NUMLOCK:
     return 0xff7f;
+  case VK_CAPITAL:
+    return 0xffe5;
   case VK_SCROLL:
     return 0xff14;
   case VK_APPS:

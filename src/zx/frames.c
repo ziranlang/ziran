@@ -11,7 +11,7 @@
 #include <time.h>
 
 void zx_frames_add_transition(ZxUiFrames *frames, int node, int event,
-                              int transition_types) {
+                              int transition_types, int background) {
   if (frames->count == frames->capacity) {
     size_t capacity = frames->capacity ? frames->capacity * 2 : 8;
     ZxUiFrame *items = realloc(frames->items, capacity * sizeof *items);
@@ -21,11 +21,26 @@ void zx_frames_add_transition(ZxUiFrames *frames, int node, int event,
     frames->items = items;
     frames->capacity = capacity;
   }
-  frames->items[frames->count++] = (ZxUiFrame){node, event, transition_types, 0};
+  frames->items[frames->count++] =
+      (ZxUiFrame){node, event, transition_types, background, 0};
 }
 
 void zx_frames_add(ZxUiFrames *frames, int node, int event) {
-  zx_frames_add_transition(frames, node, event, EVENT_ENTRY);
+  zx_frames_add_transition(frames, node, event, EVENT_ENTRY, 0);
+}
+
+/* A hidden page keeps running only the handlers marked for it. */
+static int frame_runs(const Bundle *b, const ZxUiFrame *frame) {
+  return (!zx_ui.hidden || frame->background) && ui_node_rendered(b, frame->node);
+}
+
+int zx_frames_background(const ZxUiFrames *frames, const Bundle *b) {
+  for (size_t i = 0; i < frames->count; i++) {
+    if (frames->items[i].background && ui_node_rendered(b, frames->items[i].node)) {
+      return 1;
+    }
+  }
+  return 0;
 }
 
 int zx_frames_pending(const ZxUiFrames *frames, const Bundle *b) {
@@ -42,7 +57,7 @@ int zx_frames_delay(const ZxUiFrames *frames, const Bundle *b, double time,
   int delay = -1;
   for (size_t i = 0; i < frames->count; i++) {
     const ZxUiFrame *frame = &frames->items[i];
-    if (!ui_node_rendered(b, frame->node)) {
+    if (!frame_runs(b, frame)) {
       continue;
     }
     double remaining =
@@ -179,7 +194,7 @@ int zx_frames_call_with_types(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r,
   callbacks[1] = zx_void();
   size_t count = 2;
   for (size_t i = 0; i < frames->count; i++) {
-    if (ui_node_rendered(b, frames->items[i].node)) {
+    if (frame_runs(b, &frames->items[i])) {
       int tslot = frames->items[i].transition_types;
       callbacks[count++] = events.heap->items[frames->items[i].event];
       callbacks[count++] = zx_number(frames->items[i].node);

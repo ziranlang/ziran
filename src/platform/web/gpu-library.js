@@ -74,10 +74,27 @@ addToLibrary({
   web_image_decode: (token, bytes, length, mime, edge) => {
     const data = HEAPU8.slice(bytes, bytes + length);
     const type = mime ? UTF8ToString(mime) : "";
-    createImageBitmap(new Blob([data], { type }))
+    const blob = new Blob([data], { type });
+    // Browsers do not open SVG with createImageBitmap directly.
+    const open = async () => {
+      if (type !== "image/svg+xml") {
+        return createImageBitmap(blob);
+      }
+      const url = URL.createObjectURL(blob);
+      try {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        return await createImageBitmap(image);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    };
+    open()
       .then((bitmap) => {
         let width = bitmap.width;
         let height = bitmap.height;
+        const natural = [width, height];
         const longest = Math.max(width, height);
         if (edge > 0 && longest > edge) {
           width = Math.max(1, Math.round((width * edge) / longest));
@@ -89,13 +106,13 @@ addToLibrary({
         bitmap.close();
         const out = _zx_web_gpu_image_buffer(width * height * 4);
         if (!out) {
-          _zx_web_gpu_image_ready(token, 0, 0, 0);
+          _zx_web_gpu_image_ready(token, 0, 0, 0, 0, 0);
           return;
         }
         zxPremultiply(context.getImageData(0, 0, width, height).data, out);
-        _zx_web_gpu_image_ready(token, out, width, height);
+        _zx_web_gpu_image_ready(token, out, width, height, natural[0], natural[1]);
       })
-      .catch(() => _zx_web_gpu_image_ready(token, 0, 0, 0));
+      .catch(() => _zx_web_gpu_image_ready(token, 0, 0, 0, 0, 0));
   },
   web_svg_draw__deps: ["$zxContext", "$zxPremultiply"],
   web_svg_draw: (data, count, width, height, scale, out) => {
@@ -184,6 +201,11 @@ addToLibrary({
       .readText()
       .then((text) => Module.zxUiPaste?.(text))
       .catch((error) => Module.zxUiFailure?.(error));
+  },
+  web_dropped__deps: ["$stringToNewUTF8"],
+  web_dropped: () => {
+    const path = Module.zxUiDropped?.();
+    return path === undefined ? 0 : stringToNewUTF8(path);
   },
   web_wake: () => {
     Module.zxUiWake?.();

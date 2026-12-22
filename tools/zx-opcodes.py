@@ -55,7 +55,8 @@ neutral = {'SAME_VALUE', 'CALL_WITH_RECEIVER', 'VALUE_TYPE', 'USERDATA_CLASS',
            'EXOTIC_REVOKE', 'RECEIVER_FUNCTION', 'FRAME_AT', 'FUNCTION_INFO',
            'FUNCTION_LINES', 'CAPTURE', 'SET_CAPTURE', 'FRAME_LOCAL', 'SET_FRAME_LOCAL',
            'GC_COLLECT', 'GC_COUNT', 'GC_AUTOMATIC', 'FIBER_NEW', 'FIBER_RESUME',
-           'FIBER_YIELD', 'FIBER_STATE', 'FIBER_CURRENT', 'HANDLE_CALL'}
+           'FIBER_YIELD', 'FIBER_STATE', 'FIBER_CURRENT', 'HANDLE_CALL',
+           'RESULT_TYPE'}
 for declaration in builtins.split(','):
     declaration = declaration.strip()
     if not declaration:

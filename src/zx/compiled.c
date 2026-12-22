@@ -15,8 +15,8 @@
 #endif
 
 typedef struct {
+  ZxNativeContext native;
   ZxRuntime *runtime;
-  ZxFrame activation;
   const ZxValue *arguments;
   size_t length;
   uint64_t declined, final_iterations;
@@ -35,7 +35,7 @@ extern const char zx_image_digest[];
 
 /* The decoded graph is immutable for the lifetime of a call. Arguments for
    each operation are constants in the object, including debug scopes. */
-#define frame (ctx->activation)
+#define frame (ctx->native.frame)
 #define args (ctx->arguments)
 #define argc (ctx->length)
 #define R(i) (*zx_frame_register(&frame, (i)))
@@ -116,7 +116,7 @@ const unsigned char *zx_ir_byte_get(Invocation *ctx, const uint32_t *a) {
 #undef argc
 
 int zx_ir_truth(Invocation *ctx, uint32_t slot) {
-  return zx_condition(*zx_frame_register(&ctx->activation, slot));
+  return zx_condition(*zx_frame_register(&ctx->native.frame, slot));
 }
 
 void zx_ir_poll(Invocation *ctx) {
@@ -180,13 +180,46 @@ void zx_ir_backedge(Invocation *ctx, uint32_t top, uint32_t tail) {
       ctx->declined = 0;
     }
   } else {
-    int batch = zx_native_trace(ctx->runtime, &ctx->activation, top, tail, NULL, NULL);
+    int batch =
+        zx_native_trace(ctx->runtime, &ctx->native.frame, top, tail, NULL, NULL);
     if (!batch) {
       ctx->declined |= bit;
     } else if (batch == ZX_TRACE_REPLAY) {
       ctx->final_iterations |= bit;
     }
   }
+}
+
+/* The result type a closure declares, or -1 for any other value. */
+int zx_ir_result_type(Invocation *ctx, const ZxValue *value) {
+  if (value->type != ZX_FUNCTION || value->heap->builtin != ZX_HEAP_CLOSURE) {
+    return -1;
+  }
+  return ctx->runtime->program.functions[value->heap->function].result;
+}
+
+static ZxValue enter(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+
+/* A call with its arguments already in order. The caller's registers keep
+   the callee and the arguments alive until it returns. A synchronous closure
+   enters its body without the checks for the other callable kinds. */
+void zx_ir_call(Invocation *ctx, ZxValue *result, const ZxValue *callee,
+                const ZxValue *arguments, uint32_t count) {
+  ZxRuntime *r = ctx->runtime;
+  zx_heap_safepoint(r);
+  if (callee->type == ZX_FUNCTION && callee->heap->builtin == ZX_HEAP_CLOSURE) {
+    ZxFunction *fn = &r->program.functions[callee->heap->function];
+    if (fn->native && fn->result != ZX_RESULT_ASYNC
+#ifdef ZIRAN_POSIX_RUNNER
+        && !zx_execution_profile
+#endif
+    ) {
+      *result = fn->native == enter ? enter(r, *callee, arguments, count)
+                                    : fn->native(r, *callee, arguments, count);
+      return;
+    }
+  }
+  *result = zx_call_values(r, *callee, arguments, count);
 }
 
 void zx_ir_missing_return(void) {
@@ -231,24 +264,15 @@ static void prepare_counts(void) {
  * a host struct layout or uses the C aggregate-return ABI for Values. */
 const uint32_t zx_ir_context_size = sizeof(Invocation);
 
-int zx_ir_scalar_target(const ZxValue *closure, uint32_t id) {
-  return closure->type == ZX_FUNCTION && closure->heap->builtin == ZX_HEAP_CLOSURE &&
-         closure->heap->function == id && !closure->heap->length;
-}
-
-/* Admission for a proven nonthrowing numeric leaf. No runtime state can be
- * observed inside its straight-line arithmetic. Check the ordinary frame's
- * depth and existing slot budget before eliding construction; growth, errors,
- * debug hooks, collection debt and profiling keep the managed entry. The CALL
- * safepoint has already run, with the closure and arguments rooted in parent.
+/* Admission for a call that runs without a frame. No runtime state can be
+ * observed inside it. HEIGHT counts it and the calls it makes the same way, so
+ * the depth limit holds as if each had a frame. Depth errors, collection debt
+ * and profiling keep the managed entry. The CALL safepoint has already run,
+ * with the closure and arguments rooted in parent.
  * Successful admission records exactly one entry using the original ID. */
-int zx_ir_scalar_leaf(Invocation *parent, uint32_t id) {
+int zx_ir_scalar_leaf(Invocation *parent, uint32_t id, uint32_t height) {
   ZxRuntime *r = parent->runtime;
-  const ZxFunction *fn = &r->program.functions[id];
-  ZxStackChunk *stack = r->stack;
-  size_t slots = (size_t)fn->registers + fn->locals;
-  if (!stack || slots > stack->capacity - stack->used || r->depth >= 512 ||
-      r->heap_count > r->next_collection ||
+  if (r->depth + height > 512 || r->heap_count > r->next_collection ||
       (r->next_collection_bytes && r->allocation_bytes >= r->next_collection_bytes)) {
     return 0;
   }
@@ -273,6 +297,8 @@ int zx_ir_scalar_leaf(Invocation *parent, uint32_t id) {
    included, only adds a block clear to the call path. */
 static inline void invocation_start(Invocation *ctx, ZxRuntime *r,
                                     const ZxValue *arguments, size_t length) {
+  ctx->native.strings = r->program.strings;
+  ctx->native.modules = r->program.modules;
   ctx->runtime = r;
   ctx->arguments = arguments;
   ctx->length = length;
@@ -311,16 +337,17 @@ void zx_ir_scalar_enter(Invocation *parent, Invocation *ctx, const ZxValue *clos
   /* The emitter proved exact Number arguments and the live identity check
    * established this synchronous capture-free target. Keep checked chunk
    * growth and depth errors in the same shared entry used by the executor. */
-  zx_enter_untyped(r, &ctx->activation, *closure, arguments, fn->arity, fn->registers,
+  zx_enter_untyped(r, &ctx->native.frame, *closure, arguments, fn->arity, fn->registers,
                    fn->locals, fn->arity);
-  *registers = ctx->activation.registers;
-  *locals = ctx->activation.locals;
-  r->frame = &ctx->activation;
+  *registers = ctx->native.frame.registers;
+  *locals = ctx->native.frame.locals;
+  r->frame = &ctx->native.frame;
   zx_heap_safepoint(r);
 }
 
 void zx_ir_scalar_leave(Invocation *ctx, ZxValue *result) {
-  *result = zx_debug_return(ctx->runtime, &ctx->activation, *result);
+  (void)result;
+  zx_leave_frame(ctx->runtime, &ctx->native.frame);
 #if defined(ZIRAN_POSIX_RUNNER) || defined(ZIRAN_AOT)
   zx_module_leave(ctx->span);
 #endif
@@ -354,11 +381,11 @@ static void direct_enter(Invocation *parent, Invocation *ctx, ZxValue closure,
 #endif
   /* The emitter proved the capture-free target. Checked chunk growth and
      depth errors stay in the same shared entry the executor uses. */
-  zx_enter_untyped(r, &ctx->activation, closure, arguments, count, fn->registers,
+  zx_enter_untyped(r, &ctx->native.frame, closure, arguments, count, fn->registers,
                    fn->locals, fn->arity);
-  *registers = ctx->activation.registers;
-  *locals = ctx->activation.locals;
-  r->frame = &ctx->activation;
+  *registers = ctx->native.frame.registers;
+  *locals = ctx->native.frame.locals;
+  r->frame = &ctx->native.frame;
   zx_heap_safepoint(r);
 }
 
@@ -381,7 +408,8 @@ void zx_ir_direct_enter_value(Invocation *parent, Invocation *ctx,
 }
 
 void zx_ir_direct_leave(Invocation *ctx, ZxValue *result) {
-  *result = zx_debug_return(ctx->runtime, &ctx->activation, *result);
+  (void)result;
+  zx_leave_frame(ctx->runtime, &ctx->native.frame);
 #if defined(ZIRAN_POSIX_RUNNER) || defined(ZIRAN_AOT)
   zx_module_leave(ctx->span);
 #endif
@@ -401,7 +429,7 @@ static ZxValue invoke(Body body, ZxRuntime *r, ZxValue closure, const ZxValue *a
 #else
   (void)guest_entry;
 #endif
-  ZxFrame *f = &ctx.activation;
+  ZxFrame *f = &ctx.native.frame;
   if (zx_untyped_signature(fn)) {
     zx_enter_untyped(r, f, closure, args, argc, fn->registers, fn->locals, fn->arity);
   } else {
@@ -411,7 +439,9 @@ static ZxValue invoke(Body body, ZxRuntime *r, ZxValue closure, const ZxValue *a
   zx_heap_safepoint(r);
   uint32_t result = body(&ctx, f->registers, args, f->locals,
                          argc > UINT32_MAX ? UINT32_MAX : (uint32_t)argc);
-  return zx_debug_return(r, f, *zx_frame_register(f, result));
+  ZxValue value = zx_read_value(zx_frame_register(f, result));
+  zx_leave_frame(r, f);
+  return value;
 }
 
 static ZxValue enter(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t argc) {
@@ -435,7 +465,6 @@ ZxValue zx_guest_enter(ZxRuntime *r, ZxValue closure, const ZxValue *args,
 const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_leaf),
                                           SYMBOL(zx_ir_scalar_enter),
                                           SYMBOL(zx_ir_scalar_leave),
-                                          SYMBOL(zx_ir_scalar_target),
                                           SYMBOL(zx_ir_rest_array),
                                           SYMBOL(zx_ir_byte_get),
                                           SYMBOL(zx_ir_truth),
@@ -448,6 +477,8 @@ const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_leaf),
                                           SYMBOL(zx_ir_typed_trap),
                                           SYMBOL(zx_ir_backedge),
                                           SYMBOL(zx_ir_missing_return),
+                                          SYMBOL(zx_ir_result_type),
+                                          SYMBOL(zx_ir_call),
                                           SYMBOL(zx_ir_direct_enter_id),
                                           SYMBOL(zx_ir_direct_enter_value),
                                           SYMBOL(zx_ir_direct_leave),

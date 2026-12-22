@@ -15,7 +15,13 @@ are compared separately and never trusted for the graph.
                   local state of unsettled checkouts (remote head, whether
                   the gitlink..HEAD difference touches only zx-package.json).
   check           read-only. Lists every pin that differs from the SDK's gitlink
-                  and exits 1 when there is one.
+                  and exits 1 when there is one. --commit checks another commit
+                  than HEAD, as a pre-push hook needs it.
+  raise MODULE    takes the newest pushed commit of the named modules into the SDK,
+                  pins them again in every module above them, in the right order,
+                  and commits and pushes each module and then the SDK. Without a
+                  name it repairs the pins that differ. --app DIRECTORY also pins
+                  an app outside the SDK, --dry-run only lists the modules.
   rewrite MODULE  edits only the zx-package.json of each named module whose
                   rewrite is ready now: its checkout must equal its gitlink,
                   hold no staged or tracked changes, and its manifest bytes
@@ -54,9 +60,9 @@ def succeeds(directory, *args):
     return subprocess.run(["git", "-C", directory, *args], capture_output=True).returncode == 0
 
 
-def committed_gitlinks(root):
+def committed_gitlinks(root, commit="HEAD"):
     links = {}
-    for line in git(root, "ls-tree", "HEAD", "modules/").splitlines():
+    for line in git(root, "ls-tree", commit, "modules/").splitlines():
         mode, kind, sha, path = line.split(None, 3)
         if mode == "160000" and kind == "commit":
             links[path.split("/", 1)[1]] = sha
@@ -79,9 +85,9 @@ def local_state(path, link):
     return head, relation, tracked, staged
 
 
-def load(root):
+def load(root, commit="HEAD"):
     modules = {}
-    for entry, link in sorted(committed_gitlinks(root).items()):
+    for entry, link in sorted(committed_gitlinks(root, commit).items()):
         path = os.path.join(root, "modules", entry)
         if not os.path.exists(os.path.join(path, ".git")):
             continue
@@ -188,7 +194,7 @@ def check(modules):
     if not count:
         print("PASS %d pins between modules match the SDK" % result["kinds"]["bare"])
         return 0
-    print("align: %d pins differ. Pin these modules again and commit them in the SDK: %s"
+    print("align: %d pins differ in %s. Repair them with: python3 tools/packages/align.py raise"
           % (count, ", ".join(modules[n]["dir"] for n in result["order"]
                               if n in result["closure"])), file=sys.stderr)
     return 1
@@ -282,8 +288,12 @@ def rewrite(root, names):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("stage", choices=("plan", "check", "rewrite"))
-    parser.add_argument("modules", nargs="*", help="rewrite: module directories")
+    parser.add_argument("stage", choices=("plan", "check", "rewrite", "raise"))
+    parser.add_argument("modules", nargs="*", help="rewrite and raise: module directories")
+    parser.add_argument("--commit", default="HEAD", help="check: the SDK commit to check")
+    parser.add_argument("--app", action="append", default=[], help="raise: an app to pin as well")
+    parser.add_argument("--dry-run", action="store_true", help="raise: only list the modules")
+    parser.add_argument("--ziran", help="raise: the compiler for the apps")
     parser.add_argument("--root", default=os.path.dirname(os.path.dirname(os.path.dirname(
         os.path.abspath(__file__)))), help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
@@ -292,7 +302,12 @@ def main(argv=None):
             modules = load(args.root)
             report(modules, plan(modules))
         elif args.stage == "check":
-            return check(load(args.root))
+            return check(load(args.root, args.commit))
+        elif args.stage == "raise":
+            sys.modules["align"] = sys.modules[__name__]
+            import raise_pins
+            raise_pins.run(args.root, args.modules, args.app, args.dry_run,
+                           args.ziran or os.path.join(args.root, "build", "ziran-compile"))
         else:
             if not args.modules:
                 raise AlignError("rewrite needs module directories")

@@ -209,6 +209,7 @@ static void images_changed(void *user) {
 
 int platform_open(const App *a) {
   char error[256];
+  app_theme_text = web_gpu_control_text;
   web.text = (WebGpuCapture){
       .family = family, .changed = images_changed, .scale = (float)web.density};
   web.capture = (GpuCapture){.user = &web.text,

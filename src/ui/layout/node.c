@@ -1367,6 +1367,7 @@ static int layout_in_flow(Bundle *b, int index, int x, int y, int avail,
  * including the part below a short document. */
 static unsigned long html_canvas_color(const Bundle *b, const Node *root) {
   const Style *style = &b->style[root->style_id];
+  unsigned long initial = layout_page_background(style);
   if (root->tag == UI_TAG_html && !style->background_gradient &&
       (!(style->flags & STYLE_BG) || style->bg == STYLE_TRANSPARENT)) {
     for (int i = 0; i < root->nkids; i++) {
@@ -1378,7 +1379,7 @@ static unsigned long html_canvas_color(const Bundle *b, const Node *root) {
     }
   }
   return (style->flags & STYLE_BG) && style->bg != STYLE_TRANSPARENT ? style->bg
-                                                                     : 0xffffff;
+                                                                     : initial;
 }
 
 static int scrollport(const Bundle *b, int index) {
@@ -1490,12 +1491,14 @@ void bundle_layout_all(Bundle *b) {
   ndef = 0;
   for (int i = 0; i < b->nrootkids; i++) {
     const Node *root = &b->node[b->rootkids[i]];
-    int html = b->style[root->style_id].html;
-    if (html) {
+    const Style *style = &b->style[root->style_id];
+    if (style->html) {
       b->scene.bg = html_canvas_color(b, root);
+    } else if (!i && !b->has_background) {
+      b->scene.bg = layout_page_background(style);
     }
-    y = layout_node(b, b->rootkids[i], 0, y, b->scene.w, html ? 0 : 0xffffff, 16, 0, 0,
-                    0);
+    y = layout_node(b, b->rootkids[i], 0, y, b->scene.w, layout_page_text(style), 16, 0,
+                    0, 0);
   }
   root_end = layout_scene_mark(b);
   /* Positioned children of the window itself paint above everything. */

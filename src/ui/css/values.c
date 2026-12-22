@@ -1497,8 +1497,9 @@ int css_property_inherits(const char *p) {
          !strcasecmp(p, "text-align") || !strcasecmp(p, "white-space") ||
          !strcasecmp(p, "text-overflow") || !strcasecmp(p, "cursor") ||
          !strcasecmp(p, "pointer-events") || !strcasecmp(p, "visibility") ||
-         !strcasecmp(p, "text-transform") || !strcasecmp(p, "list-style") ||
-         !strcasecmp(p, "list-style-type") || !strcasecmp(p, "list-style-position");
+         !strcasecmp(p, "color-scheme") || !strcasecmp(p, "text-transform") ||
+         !strcasecmp(p, "list-style") || !strcasecmp(p, "list-style-type") ||
+         !strcasecmp(p, "list-style-position");
 }
 
 static int inherit_property(const char *p, Style *style, const Style *parent) {
@@ -1607,6 +1608,8 @@ static int inherit_property(const char *p, Style *style, const Style *parent) {
     style->cursor = from->cursor;
   } else if (!strcasecmp(p, "visibility")) {
     style->visibility = from->visibility;
+  } else if (!strcasecmp(p, "color-scheme")) {
+    style->color_scheme = from->color_scheme;
   } else if (!strcasecmp(p, "text-transform")) {
     style->text_transform = from->text_transform;
   } else if (!strcasecmp(p, "list-style-type")) {
@@ -3467,6 +3470,24 @@ int css_property_grammar(const char *p, const char *value) {
   return rule && (wide_keyword(value) || (*rule && css_value_matches(value, rule)));
 }
 
+/* A page that names both schemes follows prefers-color-scheme. */
+static int color_scheme(const char *value, unsigned char *scheme) {
+  int light = 0, dark = 0;
+  if (!css_property_grammar("color-scheme", value)) {
+    return 0;
+  }
+  while (*value) {
+    CssLexeme token;
+    css_token_next(&value, &token);
+    light |= token.kind == CSS_TOKEN_IDENT && !strcasecmp(token.text, "light");
+    dark |= token.kind == CSS_TOKEN_IDENT && !strcasecmp(token.text, "dark");
+  }
+  *scheme = dark && (!light || css_media_matches("(prefers-color-scheme: dark)", 0, 0))
+                ? COLOR_SCHEME_DARK
+                : COLOR_SCHEME_LIGHT;
+  return 1;
+}
+
 /* first-valid() uses the grammar of its destination property. Split only
  * top-level commas, so functions such as rgb() remain one candidate. */
 static char *first_valid(const char *property, char *value) {
@@ -3591,10 +3612,10 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       reset = *parent;
     } else if (parent && strcasecmp(v, "initial")) {
       static const char *const inherited[] = {
-          "font-size",      "font-family",    "font-weight",   "font-style",
-          "line-height",    "letter-spacing", "word-spacing",  "border-collapse",
-          "fill",           "text-align",     "white-space",   "cursor",
-          "pointer-events", "visibility",     "text-transform"};
+          "font-size",      "font-family",    "font-weight",  "font-style",
+          "line-height",    "letter-spacing", "word-spacing", "border-collapse",
+          "fill",           "text-align",     "white-space",  "cursor",
+          "pointer-events", "visibility",     "color-scheme", "text-transform"};
       for (size_t i = 0; i < sizeof inherited / sizeof *inherited; i++) {
         inherit_property(inherited[i], &reset, parent);
       }
@@ -4090,8 +4111,7 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     }
     Style saved = *style;
     if (apply_prop("align-items", v, style, parent, source, scope)) {
-      style->align_self =
-          style->align == ALIGN_START ? ALIGN_SELF_START : style->align;
+      style->align_self = style->align == ALIGN_START ? ALIGN_SELF_START : style->align;
       style->align = saved.align;
       style->flags = saved.flags;
       return 1;
@@ -4558,6 +4578,10 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     } else if (!strcasecmp(v, "inherit")) {
       style->visibility = parent ? parent->visibility : VISIBILITY_VISIBLE;
     } else {
+      goto bad;
+    }
+  } else if (!strcasecmp(p, "color-scheme")) {
+    if (!color_scheme(v, &style->color_scheme)) {
       goto bad;
     }
   } else if (!strcasecmp(p, "text-decoration")) {

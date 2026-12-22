@@ -1,6 +1,7 @@
 #include "internal.h"
 #include "../../ui/text_layout.h"
 #include "../../ui/rich_text.h"
+#include "../../ui/layout/internal.h"
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -668,7 +669,9 @@ void zx_ui_input_paint(void) {
       input_metrics(&zx_ui.bundle->scene.editor, b, focused);
       Style *input_style = &zx_ui.bundle->style[focused->style_id];
       zx_ui.bundle->scene.editor.bg =
-          input_style->flags & STYLE_BG ? input_style->bg : 0x222222;
+          layout_themed(input_style)
+              ? STYLE_TRANSPARENT
+              : layout_field_background(input_style, b->foreground);
       zx_ui.bundle->scene.editor.color = b->foreground;
       zx_ui.bundle->scene.editor.selection_style = focused->selection_style;
       zx_ui.bundle->scene.editor.selection_bg =

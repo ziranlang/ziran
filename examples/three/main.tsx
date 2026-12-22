@@ -58,7 +58,7 @@ function Scene() {
 
 export function Screen() {
   return (
-    <main>
+    <main color="#fff">
       <Scene />
       <p>clicks: {clicks.value}</p>
     </main>

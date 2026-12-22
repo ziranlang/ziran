@@ -107,7 +107,7 @@ typedef struct {
 
 typedef struct Bundle {
   App scene;
-  int has_window;
+  int has_window, has_background;
   int modal_root, overlay_root;
   Node node[BUNDLE_MAX_NODE];
   int nnode;

@@ -11,6 +11,7 @@ typedef struct {
 
 void web_gpu_font(char *, size_t, const char *family, int size, int weight, int italic);
 int web_gpu_capture_text(void *, GpuBuilder *, const AppText *);
+unsigned long web_gpu_control_text(AppAppearance, unsigned long);
 int web_gpu_capture_box(void *, GpuBuilder *, const AppRect *);
 int web_gpu_capture_button(void *, GpuBuilder *, const AppButton *);
 int web_gpu_capture_image(void *, GpuBuilder *, const AppImage *);

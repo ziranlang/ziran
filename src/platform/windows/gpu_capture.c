@@ -2,6 +2,7 @@
 #include "fonts.h"
 #include "gpu_text.h"
 #include "images.h"
+#include "../../ui/css/css.h"
 #include "../../ui/text_layout.h"
 #include <stdlib.h>
 #include <string.h>
@@ -29,10 +30,14 @@ int windows_capture_text(void *user, GpuBuilder *builder, const AppText *text) {
 }
 
 /* Neutral light chrome until the slice-4 theme work reads the real system
- * colors; states only pick between the flat fill and its pressed tone. */
+ * colors. The text color belongs to it, whatever the page's own color is. */
 static unsigned long chrome_fill(AppAppearance appearance) {
-  (void)appearance;
-  return 0xffececec;
+  return appearance.kind == AppNativeEntry ? 0xffffffff : 0xffececec;
+}
+
+static unsigned long chrome_text(AppAppearance appearance, unsigned long color) {
+  (void)color;
+  return appearance.state & CSS_DISABLED ? 0x6d6d6d : 0;
 }
 
 static int border(GpuBuilder *builder, int x, int y, int w, int h, int width,
@@ -55,7 +60,9 @@ static int capture_box(void *user, GpuBuilder *builder, const AppRect *box) {
   if (box->w <= 0 || box->h <= 0) {
     return 1;
   }
-  unsigned long fill = box->color ? box->color : chrome_fill(box->appearance);
+  int field =
+      box->appearance.kind == AppNativeEntry || box->appearance.kind == AppNativeSelect;
+  unsigned long fill = field || !box->color ? chrome_fill(box->appearance) : box->color;
   unsigned long edge = box->border ? box->border_color : 0xffb4b4b4;
   return gpu_builder_rect(builder, (float)box->x, (float)box->y, (float)box->w,
                           (float)box->h, 0, 0, fill, 0) &&
@@ -276,6 +283,7 @@ static int draw_three(void *user, void *frame, unsigned framebuffer, int width,
 }
 
 const GpuCapture *windows_gpu_capture(void) {
+  app_theme_text = chrome_text;
   host.capture.text = windows_capture_text;
   host.capture.image = capture_image;
   host.capture.box = capture_box;

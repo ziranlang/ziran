@@ -452,10 +452,17 @@
     });
   });
 
-  // Keep the two long technical chapters scannable. The print source stays expanded.
-  for (const book of ["rules", "reference", "appendix", "appendix/integration"].map((id) =>
-    document.getElementById(id)
-  )) {
+  // Keep the long technical chapters scannable. The print source stays expanded.
+  for (const book of [
+    "rules",
+    "rules/execution",
+    "rules/builtins",
+    "rules/host",
+    "rules/canonical",
+    "reference",
+    "appendix",
+    "appendix/integration"
+  ].map((id) => document.getElementById(id))) {
     for (const heading of book.querySelectorAll(":scope > h3")) {
       const details = document.createElement("details");
       const summary = document.createElement("summary");

@@ -754,10 +754,11 @@
   opacity: 0.5;
   cursor: default;
 }
+/* Below the site header, so its open menu covers these tabs. */
 .zx-tools {
   position: sticky;
   top: 0;
-  z-index: 4;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2639,8 +2640,32 @@
   margin: 1.4rem 0 0.6rem;
   font-size: 1.15rem;
 }
-.zx-variant .zx-source {
-  margin: 0 0 0.6rem;
+.zx-sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 1rem;
+  margin: 0.6rem 0 1.6rem;
+}
+.zx-code {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  break-inside: avoid;
+}
+.zx-code.zx-wide {
+  grid-column: 1 / -1;
+}
+.zx-code figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 0 0.35rem;
+  font-size: 0.9rem;
+}
+.zx01 .zx-code pre {
+  flex: 1;
+  margin: 0;
   white-space: pre;
 }
 .zx-modules code {
@@ -2660,5 +2685,10 @@
   }
   .zx-languages-table td:last-child {
     min-width: 0;
+  }
+  .zx01 .zx-code pre {
+    white-space: pre-wrap;
+    word-break: normal;
+    overflow-wrap: anywhere;
   }
 }

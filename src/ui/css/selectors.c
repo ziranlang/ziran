@@ -364,6 +364,77 @@ static int relative_match(const CssNode *node, const char *args) {
   return 0;
 }
 
+/* A node's style depends on :has() only through the results of the loaded
+ * conditions at elements that selectors can test: itself, its ancestors and
+ * their previous siblings. Style keys record those results. */
+typedef struct {
+  char *args;
+  CssFilter anchor;
+} Relation;
+
+static Relation *relations;
+static int nrelations, relation_capacity;
+
+/* Within a tree pass each condition is evaluated once per element. Matching
+ * and style keys read the same result. */
+typedef struct {
+  const CssNode *node;
+  uint64_t pass;
+  int relation, matched;
+} RelationResult;
+
+static RelationResult relation_results[2048];
+static uint64_t relation_pass;
+static int relation_memo;
+
+void css_relation_pass(int active) {
+  relation_pass++;
+  relation_memo = active;
+}
+
+static int find_relation(const char *args) {
+  for (int i = 0; i < nrelations; i++) {
+    if (!strcmp(relations[i].args, args)) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+static int relation_value(const CssNode *node, int relation) {
+  const char *args = relations[relation].args;
+  if (!relation_memo || node->pseudo_element) {
+    return relative_match(node, args);
+  }
+  uintptr_t address = (uintptr_t)node;
+  RelationResult *saved =
+      &relation_results[((address >> 3) ^ (address >> 11) ^ (uintptr_t)relation * 31) %
+                        (sizeof relation_results / sizeof *relation_results)];
+  if (saved->node != node || saved->pass != relation_pass ||
+      saved->relation != relation) {
+    int matched = relative_match(node, args);
+    *saved = (RelationResult){node, relation_pass, relation, matched};
+  }
+  return saved->matched;
+}
+
+int css_relation_words(void) {
+  return (nrelations + 63) / 64;
+}
+
+uint64_t css_relation_word(const CssNode *node, int word) {
+  CssNodeFilter filter;
+  css_filter_node(node, &filter);
+  filter.pseudo = 0;
+  uint64_t result = 0;
+  for (int i = word * 64; i < nrelations && i < (word + 1) * 64; i++) {
+    if (css_filter_allows(&relations[i].anchor, &filter) && relation_value(node, i)) {
+      result |= UINT64_C(1) << (i % 64);
+    }
+  }
+  return result;
+}
+
 static int match_compound(const CssNode *node, const Compound *c, const CssNode *scope,
                           int *spec) {
   const char *q = c->text;
@@ -448,7 +519,12 @@ static int match_compound(const CssNode *node, const Compound *c, const CssNode 
       } else if (n == 3 && !strncasecmp(start, "has", 3) && *q == '(') {
         char args[CSS_MAX_SELECTOR];
         q = functional_argument(q + 1, args, sizeof args);
-        if (!q || !relative_match(node, args)) {
+        if (!q) {
+          return 0;
+        }
+        int relation = find_relation(args);
+        if (!(relation < 0 ? relative_match(node, args)
+                           : relation_value(node, relation))) {
           return 0;
         }
         score += list_specificity(args);
@@ -1364,6 +1440,13 @@ void css_selector_observations_clear(void) {
   memset(selector_ids, 0, sizeof selector_ids);
   memset(selector_attributes, 0, sizeof selector_attributes);
   observe_all_ids = observe_all_attributes = 0;
+  for (int i = 0; i < nrelations; i++) {
+    free(relations[i].args);
+  }
+  free(relations);
+  relations = NULL;
+  nrelations = relation_capacity = 0;
+  relation_pass++;
 }
 
 int css_selector_observes_id(const char *id) {
@@ -1389,7 +1472,98 @@ int css_selector_observes_attribute(const char *name) {
          selector_attributes[name_hash(name, length, 1) % 512];
 }
 
+/* The anchor is the compound that carries :has(). Only its simple selectors
+ * before :has() narrow it; anything unclear leaves it unrestricted. */
+static void add_relation(const char *compound, size_t length, const char *args) {
+  CssFilter anchor = {0};
+  char prefix[CSS_MAX_SELECTOR];
+  anchor.count = -1;
+  if (length && length < sizeof prefix && !memchr(compound, '\\', length)) {
+    memcpy(prefix, compound, length);
+    prefix[length] = 0;
+    filter_compound(prefix, &anchor.parts[0]);
+    anchor.parts[0].pseudo = -1;
+    anchor.count = 1;
+  }
+  int existing = find_relation(args);
+  if (existing >= 0) {
+    Relation *relation = &relations[existing];
+    /* The same condition in another compound may sit on other elements. */
+    if (relation->anchor.count >= 0 && anchor.count >= 0) {
+      const CssFilterPart *part = &anchor.parts[0];
+      for (int i = 0; i < relation->anchor.count; i++) {
+        const CssFilterPart *known = &relation->anchor.parts[i];
+        if (known->has_tag == part->has_tag && known->has_id == part->has_id &&
+            (!part->has_tag || known->tag == part->tag) &&
+            (!part->has_id || known->id == part->id) && known->classes == part->classes) {
+          return;
+        }
+      }
+      if (relation->anchor.count < CSS_FILTER_PARTS) {
+        relation->anchor.parts[relation->anchor.count++] = *part;
+        return;
+      }
+    }
+    relation->anchor.count = -1;
+    return;
+  }
+  if (nrelations == relation_capacity) {
+    int capacity = relation_capacity ? relation_capacity * 2 : 16;
+    Relation *grown = realloc(relations, (size_t)capacity * sizeof *grown);
+    if (!grown) {
+      fputs("css: cannot allocate relational selectors\n", stderr);
+      exit(1);
+    }
+    relations = grown;
+    relation_capacity = capacity;
+  }
+  char *copy = malloc(strlen(args) + 1);
+  if (!copy) {
+    fputs("css: cannot allocate relational selectors\n", stderr);
+    exit(1);
+  }
+  strcpy(copy, args);
+  relations[nrelations++] = (Relation){copy, anchor};
+}
+
+static void observe_relations(const char *selector) {
+  const char *starts[CSS_MAX_COMPOUND];
+  int depth = 0, brackets = 0;
+  char quote = 0;
+  starts[0] = selector;
+  for (const char *p = selector; *p; p++) {
+    if (*p == '\\' && p[1]) {
+      p++;
+    } else if (quote) {
+      quote = *p == quote ? 0 : quote;
+    } else if (*p == '\'' || *p == '"') {
+      quote = *p;
+    } else if (*p == '[') {
+      brackets++;
+    } else if (*p == ']') {
+      brackets -= brackets > 0;
+    } else if (brackets) {
+      continue;
+    } else if (*p == '(') {
+      if (depth + 1 < CSS_MAX_COMPOUND) {
+        starts[++depth] = p + 1;
+      }
+    } else if (*p == ')') {
+      depth -= depth > 0;
+    } else if (*p == ',' || *p == '>' || *p == '+' || *p == '~' ||
+               isspace((unsigned char)*p)) {
+      starts[depth] = p + 1;
+    } else if (*p == ':' && !strncasecmp(p, ":has(", 5)) {
+      char args[CSS_MAX_SELECTOR];
+      if (functional_argument(p + 5, args, sizeof args)) {
+        add_relation(starts[depth], (size_t)(p - starts[depth]), args);
+      }
+    }
+  }
+}
+
 static void observe_selector(const char *selector) {
+  observe_relations(selector);
   if (strstr(selector, ":lang(") || strstr(selector, ":dir(")) {
     observe_all_attributes = 1;
   }

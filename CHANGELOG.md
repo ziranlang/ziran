@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- `const [a, b] = value` takes about half the time when the type of `value` is unknown.
 - LÖVE games run in browsers from TypeScript, JavaScript, Python, C and Java as they do from Lua.
 - Functions and classes have the same `name` as in JavaScript, also in TypeScript.
 - Spread arguments work in every built-in call that TypeScript accepts, such as `new Date(...parts)`.

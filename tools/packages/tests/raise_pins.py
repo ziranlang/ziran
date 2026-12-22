@@ -63,7 +63,8 @@ if sys.argv[1] == "update":
     links = set(re.findall('"(t/.+)" = "/', open("ziran.local.toml").read()))
     if links != {"t/top", "t/mid", "t/base"}:
         sys.exit("wrong links: %s" % sorted(links))
-    json.dump({"packages": {**{n: {"commit": c} for n, c in names}, "t/mid": {"local": True}}}, open("ziran.lock", "w"))
+    json.dump({"packages": {n: {"commit": c} if '"%s" = "../' % n in open("ziran.toml").read() else {"local": True}
+                            for n, c in names}}, open("ziran.lock", "w"))
 elif open("app.ts").read() == "wrong":
     sys.exit("app.ts:1:1: wrong")
 '''
@@ -85,7 +86,7 @@ with tempfile.TemporaryDirectory(prefix="ziran-raise-") as directory:
     git(sdk, "commit", "-q", "-m", "sdk")
     git(sdk, "push", "-q", "origin", "HEAD:master")
     app = work / "app"
-    toml = '[package]\nentry = "app.ts"\n\n[dependencies]\n"t/top" = "%s"\n'
+    toml = '[package]\nentry = "app.ts"\n\n[dependencies]\n"t/top" = "%s"\n\n[sources]\n"t/top" = "../top"\n'
     repository(app, {**package("w/app", {"t/top": top}), "app.ts": "", "ziran.toml": toml % top,
                      "ziran.lock": "{}\n", ".gitignore": "ziran.local.toml\n"})
     (app / "ziran.local.toml").write_text("# mine\n")
@@ -149,6 +150,25 @@ with tempfile.TemporaryDirectory(prefix="ziran-raise-") as directory:
     assert git(app, "show", "origin/master:ziran.toml") + "\n" == toml % heads["top"]
     assert (app / "ziran.local.toml").read_text() == "# mine\n"
     assert not git(app, "status", "--porcelain")
+
+    # A lock that works only beside the linked checkouts is neither made nor passed.
+    assert align(sdk, "check", "--app", str(app))[0] == 0
+    good = git(app, "rev-parse", "HEAD")
+    (app / "ziran.toml").write_text((toml % heads["top"]).replace('"t/top" = "../top"\n', ""))
+    commit(app, "no sources")
+    git(app, "push", "-q", "origin", "HEAD:master")
+    without = git(app, "rev-parse", "HEAD")
+    code, text = align(sdk, "raise", "--app", str(app), "--ziran", str(ziran))
+    assert code == 1 and "missing in [sources] of ziran.toml: t/top" in text, text
+    assert git(app, "rev-parse", "HEAD") == without and not git(app, "status", "--porcelain")
+    (app / "ziran.lock").write_text(json.dumps({"packages": {"t/top": {"local": True}}}))
+    commit(app, "local lock")
+    code, text = align(sdk, "check", "--app", str(app))
+    assert code == 1 and "only on this computer: t/top" in text, text
+    for name in ("ziran.toml", "ziran.lock"):
+        (app / name).write_text(git(app, "show", good + ":" + name) + "\n")
+    commit(app, "good again")
+    git(app, "push", "-q", "origin", "HEAD:master")
 
     # A failed check of an app leaves its files as they were.
     (modules / "side/code.c").write_text("int two;\n")

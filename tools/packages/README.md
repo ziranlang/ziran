@@ -110,6 +110,9 @@ push: it pins the module again in every module above it, commits and pushes
 them in order, and then the SDK. It stops before the first change when a
 repository has unpushed commits or an edited manifest. `--app DIRECTORY` also
 pins and checks an app outside the SDK, and `--dry-run` only lists the modules.
+A lock with `"local": true` works only beside the linked checkouts: `raise --app`
+refuses to commit one and names the packages missing in `[sources]`, and
+`check --app DIRECTORY` checks the lock that an app has committed.
 
 For the pinned cohort, run `python3 tools/packages/cohort.py build`, then
 `python3 tools/packages/cohort.py publish --dry-run` to preview publication.

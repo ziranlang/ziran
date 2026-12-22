@@ -380,8 +380,8 @@ if [ "$NEEDS_SQLITE" = 1 ]; then
     fi
     SQLITE_SOURCE=$SQLITE/sqlite3.c
 fi
-if [ -n "$GUEST_LLVM" ] || [ -s "$BUILD/services.permissions" ] || [ -s "$BUILD/services.providers" ] || grep -q 'schemas.android.com/tools' "$MANIFEST"; then
-    python3 android/permissions.py "$MANIFEST" "$BUILD/services.permissions" "$BUILD/AndroidManifest.xml" "$EDITION" "$MIN_SDK" "$BUILD/services.providers" "${ZIRAN_ANDROID_PACKAGE:-}"
+if [ -n "$GUEST_LLVM" ] || [ -s "$BUILD/services.permissions" ] || [ -s "$BUILD/services.providers" ] || [ -s "$BUILD/services.receivers" ] || grep -q 'schemas.android.com/tools' "$MANIFEST"; then
+    python3 android/permissions.py "$MANIFEST" "$BUILD/services.permissions" "$BUILD/AndroidManifest.xml" "$EDITION" "$MIN_SDK" "$BUILD/services.providers" "${ZIRAN_ANDROID_PACKAGE:-}" "$BUILD/services.receivers"
     MANIFEST=$BUILD/AndroidManifest.xml
 fi
 

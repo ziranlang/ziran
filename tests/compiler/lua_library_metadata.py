@@ -29,7 +29,31 @@ collectgarbage()
 expect_error(function() return upper(false) end, "upper")
 expect_error(function() return join(false) end, "join")
 assert(upper("native") == "NATIVE" and join({"a", "b"}) == "ab")
+local function expect_type(f, expected)
+  local ok, message = pcall(f)
+  assert(not ok and string.find(message, expected, 1, true), message)
+end
+expect_type(function() return string.upper() end, "string expected, got no value")
+expect_type(function() return string.upper(nil) end, "string expected, got nil")
+expect_type(function() return string.upper(false) end, "string expected, got boolean")
+expect_type(function() return string.sub("abc", {}) end, "number expected, got table")
+local function no_values() end
+expect_type(function() return string.upper(no_values()) end, "string expected, got no value")
+expect_type(function() return os.date(false) end, "string expected, got boolean")
+expect_type(function() return io.open(false) end, "string expected, got boolean")
+expect_type(function() return coroutine.create(false) end, "function expected, got boolean")
+local foreign = require("./foreign.c")
+expect_type(function() return table.torecord(foreign.list) end, "table expected, got a foreign list")
+expect_type(function() return table.torecord(foreign.record) end, "table expected, got a foreign record")
 print("PASS library metadata, aliases, argument names and collection")
+'''
+
+C_SOURCE = '''
+#include <zx.h>
+static void zx_module_init(void) {
+  zxv_export("list", zxv_array());
+  zxv_export("record", zxv_object());
+}
 '''
 
 
@@ -40,6 +64,7 @@ def main():
         return subprocess.check_output([str(x) for x in args], cwd=ROOT, env=env, timeout=90)
 
     with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as directory:
+        (Path(directory) / "foreign.c").write_text(C_SOURCE)
         source = Path(directory) / "main.lua"
         source.write_text(SOURCE)
         image = ROOT / "build/lua-library-metadata.zx"

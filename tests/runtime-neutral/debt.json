@@ -119,13 +119,6 @@
     },
     {
       "rule": "conversion-policy",
-      "path": "src/zx/function_members.h",
-      "statements": {
-        "0a96b1760090d092a7a3cd9c98ee28d549af35553bf7897c8eb4697a4eb2a739": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
       "path": "src/zx/i32.h",
       "statements": {
         "650ef1540784ce54f9497aa79b57035785787578ab77bd6b7af163f0acc33cde": 1,
@@ -369,7 +362,6 @@
       "rule": "object-policy",
       "path": "src/zx/function_members.h",
       "statements": {
-        "0979d6fffc0bd90b7e2e28af919e99eb9eab2a93160e9110e40b03cd1197c72d": 1,
         "37286fc45040d4da8d60c57ce6fdcab4ad91f5a281077d96e5992f825acd65c3": 1,
         "382c7a893037947d2e0543522efc87d9164ca65ebe357ed9c63d1c98d221c7fc": 1,
         "3c4ef09356a984d85f27785abffaa834b2ada712f93513309a743cb0f707f42d": 1,
@@ -377,9 +369,6 @@
         "5dc76bdd216f4e0c4ca9228385ce9624339d635814b5b7325c10338f54533226": 1,
         "a2a3f27a707c7ebd20160ba6a9543ee0a0dbdc03e411d5b17666cc8cfe8f4446": 1,
         "a39476d56fa7d0a786a96a85f9c6b4db0133aace6252900727668fd0ccd28c90": 1,
-        "a4030e8ba43502466cf41dc3c9c6fa1c7e664867224a5b826b55cda9c8bfe0be": 1,
-        "b851377d5a0ef0c2ed991cb1b35b26b4515c3ef4a7b270ddf7d188b71048b8cd": 1,
-        "c727adc1c357eb7314edf7bbf6bb55009e5258a077167f18b4d50f0e28c58202": 1,
         "e9a26621052c0727486640a6e897d5342056c8709a79af9d271df1c3123ed933": 1,
         "ee9224a2b93bd908cb832fd0338edd92116cdc1144a2693af13697c19d902807": 1
       }

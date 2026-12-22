@@ -168,6 +168,70 @@ int main(void) {
             assert callbacks == {construct, body}, (kind, callbacks)
             print(f'PASS {kind}: only {construct} and {body}')
 
+        # A re-export reads another module's slot without running code, so
+        # only the member a program reads is linked.
+        (Path(tmp) / 'lib.c').write_text('''
+#include <zx.h>
+Value used_member(void) { return zx_list("used"); }
+Value unused_member(void) { return zx_list("unused"); }
+''')
+        (Path(tmp) / 'index.c').write_text('''
+#include <zx.h>
+static void zx_module_init(void) {
+  zxv_export("used", zxv_import("./lib.c", "used_member"));
+  zxv_export("unused", zxv_import("./lib.c", "unused_member"));
+}
+''')
+        src.write_text('''
+#include <zx.h>
+int main(void) {
+  return zx_length(zx_call(zx_import("./index.c", "used"))) != 1;
+}
+''')
+        run(COMPILER, 'encode', src, '-o', image)
+        run(ROOT / 'spec/zx-spec/build/zx01-check', image)
+        run(ROOT / 'build/zx-core', image)
+        names = {f['name'] for f in
+                 json.loads(run(COMPILER, 'inspect', image, '--graph'))['graph']['functions']}
+        assert 'used_member' in names and 'unused_member' not in names, names
+        print('PASS re-export links only the member read')
+
+        # Elements, signals and bindings are the builtins JSX lowers to; string
+        # literals passed as values never reach linear memory.
+        view = Path(tmp) / 'view'
+        view.mkdir()
+        (view / 'main.c').write_text('''
+#include <zx.h>
+static Value label(Value count) { return zx_get(count, "value"); }
+Value zx_view(void) {
+  Value count = zx_signal(0);
+  return zx_element("window", zx_props("title", "view", "w", 200, "h", 100),
+                    zx_list(zx_element("p", zx_props("color", "#fff"),
+                                       zx_list("count: ", zx_binding(label, count)))));
+}
+''')
+        (view / 'main.tsx').write_text('''import { signal } from "ziran";
+const count = signal(0);
+export default (
+  <window title="view" w={200} h={100}>
+    <p color="#fff">count: {count.value}</p>
+  </window>
+);
+''')
+        sizes = {}
+        for entry in ('main.c', 'main.tsx'):
+            out = view / (entry + '.zx')
+            run(COMPILER, 'encode', view / entry, '-o', out)
+            run(ROOT / 'spec/zx-spec/build/zx01-check', out)
+            details = json.loads(run(COMPILER, 'inspect', out, '--details'))
+            assert len(details['modules']) == 1, (entry, details['modules'])
+            sizes[entry] = out.stat().st_size
+        names = {f['name'] for f in json.loads(run(COMPILER, 'inspect', view / 'main.c.zx',
+                                                     '--details'))['functionTable']}
+        assert names == {'zx_view', 'label', '__c_init', '__c_value_partial',
+                         '__c_value_forward'}, names
+        print(f'PASS native C view {sizes["main.c"]} bytes, TSX {sizes["main.tsx"]} bytes')
+
         for statement, diagnostic in [('return absent;', b'absent'), ('goto missing;', b'missing'),
                                       ('break;', b'break'), ('continue;', b'continue')]:
             src.write_text('int main(void) { if (0) { ' + statement + ' } return 0; }\n')

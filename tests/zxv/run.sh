@@ -31,6 +31,17 @@ timeout 60 "$work/rounding"
 timeout 60 ./build/ziran-run "$work/widths.zx"
 ./build/ziran-compile build "$work/widths.zx" --target native -o "$work/widths"
 timeout 60 "$work/widths"
+./build/ziran-compile build tests/zxv/callbacks.c -o "$work/callbacks.zx"
+./build/ziran-compile build "$work/callbacks.zx" --target native -o "$work/callbacks"
+for runner in "./build/ziran-run $work/callbacks.zx" "$work/callbacks"; do
+  if $runner >"$work/callbacks.out" 2>"$work/callbacks.txt"; then
+    exit 1
+  fi
+  grep -q 'callbacks ok' "$work/callbacks.out"
+  grep -q 'callbacks.c:41: in divide' "$work/callbacks.txt"
+  grep -q 'callbacks.c:37: in apply' "$work/callbacks.txt"
+  grep -q 'callbacks.c:67: in __c_main' "$work/callbacks.txt"
+done
 ./build/ziran-compile build tests/zxv/error_lines.c -o "$work/lines.zx"
 ./build/ziran-compile build "$work/lines.zx" --target native -o "$work/lines"
 for runner in "./build/ziran-run $work/lines.zx" "$work/lines"; do

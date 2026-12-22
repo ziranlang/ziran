@@ -251,8 +251,7 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
     TextLayout text;
     TextFont face = {font, size, weight, italic, st->letter_spacing};
     RichTextRuns rich = rich_text_runs(b, n, value, face, color);
-    text_layout_init_runs(&text, value, iw - pl - pr - 2 * border, 1, face, rich.items,
-                          rich.count);
+    text_layout_init_runs(&text, value, iw - pl - pr, 1, face, rich.items, rich.count);
     lines = text.count > 0 ? (int)text.count : 1;
     text_layout_dispose(&text);
     free(rich.items);

@@ -20,3 +20,7 @@ for (const value of values) {
   date.setUTCMonth(value);
   console.log(value, times.join(" "), date.getTime());
 }
+for (const year of ["-000001", "-000012", "-000123", "-012345", "0012"]) {
+  const date = new Date(year + "-07-01T12:00Z");
+  console.log(date.toDateString(), "|", date.toUTCString());
+}

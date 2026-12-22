@@ -4288,5 +4288,5 @@ function method(value, name, args) {
       return Reflect.apply(member, value, args);
     }
   }
-  throw Error("unsupported method");
+  throw new TypeError("value is not callable");
 }

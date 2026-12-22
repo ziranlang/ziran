@@ -168,7 +168,7 @@ function strictOperands(args: unknown[], count: number, keyed: boolean) {
     target === null ||
     (keyed && typeof args[1] !== "string" && typeof args[1] !== "symbol")
   ) {
-    throw Error("invalid object operation operands");
+    throw TypeError("invalid object operation operands");
   }
 }
 
@@ -4054,7 +4054,7 @@ function valueOperation(id: number): ((...args: any[]) => unknown) | undefined {
       };
     case VALUE_BUILTIN.PROPERTY_HAS:
       return (...args) => {
-        strictOperands(args, 2, true);
+        strictOperands(args, 2, false); // The keys that GET takes.
         return Number(args[1] in args[0]);
       };
     case VALUE_BUILTIN.VALUE_TYPE:

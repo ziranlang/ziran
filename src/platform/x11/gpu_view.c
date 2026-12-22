@@ -1,13 +1,19 @@
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
 #include "gpu_view.h"
 #include "../../runtime/threading.h"
 #include "../gpu/pace.h"
 #include "../../ui/damage.h"
+#include <errno.h>
 #include <inttypes.h>
 #include <pthread.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <unistd.h>
 
 struct X11GpuView {
   ZxExecutor *executor;
@@ -30,6 +36,12 @@ struct X11GpuView {
   int queued, force, failed, timing;
   char error[256];
 };
+
+enum { EXIT_SECONDS = 2 };
+
+/* Held during every task of the render thread. An exiting process takes it for
+ * good, because exit() unloads the driver that the task still uses. */
+static pthread_mutex_t rendering = PTHREAD_ERRORCHECK_MUTEX_INITIALIZER_NP;
 
 static uint64_t timing_now(void) {
   struct timespec time;
@@ -58,8 +70,7 @@ static int buffer_age(void *user) {
   return x11_gpu_buffer_age(view->context);
 }
 
-static void open_render(void *payload) {
-  X11GpuView *view = payload;
+static void open_view(X11GpuView *view) {
   view->context =
       x11_gpu_open(view->display, view->window, view->failure, sizeof view->failure);
   if (!view->context) {
@@ -73,6 +84,12 @@ static void open_render(void *payload) {
     x11_gpu_close(view->context);
     view->context = NULL;
   }
+}
+
+static void open_render(void *payload) {
+  pthread_mutex_lock(&rendering);
+  open_view(payload);
+  pthread_mutex_unlock(&rendering);
 }
 
 static void late_render(void *payload);
@@ -144,15 +161,18 @@ static void render(X11GpuView *view, int late) {
 }
 
 static void draw_render(void *payload) {
+  pthread_mutex_lock(&rendering);
   render(payload, 0);
+  pthread_mutex_unlock(&rendering);
 }
 
 static void late_render(void *payload) {
+  pthread_mutex_lock(&rendering);
   render(payload, 1);
+  pthread_mutex_unlock(&rendering);
 }
 
-static void close_render(void *payload) {
-  X11GpuView *view = payload;
+static void close_view(X11GpuView *view) {
   GpuScene **discard;
   size_t discards;
   pthread_mutex_lock(&view->lock);
@@ -168,6 +188,12 @@ static void close_render(void *payload) {
   gpu_scene_destroy(pending);
   destroy_scenes(discard, discards);
   x11_gpu_close(view->context);
+}
+
+static void close_render(void *payload) {
+  pthread_mutex_lock(&rendering);
+  close_view(payload);
+  pthread_mutex_unlock(&rendering);
 }
 
 static int queue_draw(X11GpuView *view) {
@@ -336,4 +362,17 @@ void x11_gpu_view_close(X11GpuView *view) {
   ui_damage_dispose(&view->damage);
   free(view->display);
   free(view);
+}
+
+void x11_gpu_exit(void) {
+  struct timespec limit;
+  clock_gettime(CLOCK_REALTIME, &limit);
+  limit.tv_sec += EXIT_SECONDS;
+  if (pthread_mutex_timedlock(&rendering, &limit) == ETIMEDOUT) {
+    /* The driver never returned. Exit handlers may save data first, but
+     * unloading the driver may hang. */
+    signal(SIGALRM, SIG_DFL);
+    alarm(EXIT_SECONDS);
+  }
+  exit(1);
 }

@@ -15,7 +15,6 @@ void client_prepare(ZxRuntime *runtime, void *platform) {
   /* The other built-ins must still be available when math is replaced. */
   zx_native(runtime, zx_utf8(runtime, "host.service"));
   zx_native(runtime, zx_utf8(runtime, "json.isObject"));
-  zx_native(runtime, zx_utf8(runtime, "lua.open"));
   size_t size = strlen(zx_app_root) + sizeof "/marker";
   char *path = malloc(size);
   if (!path) {

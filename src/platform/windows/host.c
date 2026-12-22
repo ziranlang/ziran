@@ -162,6 +162,34 @@ int zx_windows_executable(char *path, size_t size) {
   return 1;
 }
 
+static WCHAR error_log[32768 + 16];
+
+static void remove_empty_error_log(void) {
+  if (!ftell(stderr)) {
+    fclose(stderr);
+    _wremove(error_log);
+  }
+}
+
+/* A program without a console has nowhere to show an error. It writes to
+ * NAME-errors.log beside itself, and leaves no file if nothing went wrong. */
+void zx_windows_error_log(void) {
+  if (_fileno(stderr) >= 0) {
+    return;
+  }
+  DWORD length = GetModuleFileNameW(NULL, error_log, 32768);
+  if (!length || length >= 32768) {
+    return;
+  }
+  WCHAR *name = wcsrchr(error_log, L'\\');
+  WCHAR *extension = wcsrchr(name ? name : error_log, L'.');
+  wcscpy(extension ? extension : error_log + length, L"-errors.log");
+  if (_wfreopen(error_log, L"w", stderr)) {
+    setvbuf(stderr, NULL, _IONBF, 0);
+    atexit(remove_empty_error_log);
+  }
+}
+
 const void *zx_windows_map_file(const char *path, size_t *size) {
   HANDLE file = open_path(path, GENERIC_READ, FILE_ATTRIBUTE_NORMAL);
   if (file == INVALID_HANDLE_VALUE) {

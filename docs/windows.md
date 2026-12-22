@@ -97,6 +97,30 @@ folder, a source file or a `.zx` image, and works on Linux too.
 If a DLL is missing from the SDK or was changed, the build stops and names the
 file and the command that brings it back.
 
+### When your app stops
+
+An app with a window has no console, so it writes its errors to a file beside
+itself: `hello.exe` writes `hello-errors.log`. The file has the message, the
+functions that were running and what your app printed with `console.error`. Each
+start begins a new file, and a run without errors leaves none. In a folder where
+the app can't write, such as `C:\Program Files`, there is no file.
+
+To see errors at once while you work, start your app from a Command Prompt:
+
+```bat
+ziran run main.tsx
+```
+
+This needs the runner. Install Python 3 from the Microsoft Store, because the
+build calls `python3`, and run `make windows` in `C:\ziran` once.
+
+### Not available yet
+
+- An icon, version number or publisher name for the `.exe`. `ziran.toml` has no
+  fields for them.
+- Quick rebuilds. Each Windows build compiles all C sources again, also when
+  only `main.tsx` changed.
+
 ## Build the Windows tools on Linux
 
 Cross-compile the Windows SDK on Linux with MinGW-w64, curl and unzip.

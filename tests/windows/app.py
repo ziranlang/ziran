@@ -51,11 +51,18 @@ def run_app_tests(root, build_dir, work, path, capture, wine, cc, clang):
     source.write_text(source.read_text().replace(
         'import { signal } from "ziran";',
         'import { readData, signal } from "ziran";').replace(
-        'signal(0)', 'signal(readData("hello", "clicks", 0))'))
+        'signal(0);', 'signal(readData("hello", "clicks", 0));\n'
+        'console.log("starting");\n'
+        'if (clicks.value === 0) throw new Error("No clicks é");'), encoding='utf-8')
     code, output = build('cmd', '/c', 'build.bat')
     assert code == 0, output
     assert files(project / 'build') == window | {'sqlite3.dll', 'licenses/sqlite3.txt'}, \
         files(project / 'build')
+
+    # It has no console for its error, so the text goes to a file beside it.
+    capture('cmd', '/c', 'start', '/wait', '', 'hello.exe', cwd=project / 'build', extra=user)
+    log = (project / 'build/hello-errors.log').read_text(encoding='utf-8')
+    assert 'No clicks é' in log and 'main: in <init>' in log, log
 
     # A console program needs no DLL at all.
     console = work / 'My Apps é' / 'console'

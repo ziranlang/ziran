@@ -8,10 +8,10 @@ on:
     paths: [spec/zx-spec, zx-runtime, src/compiler, src/**, tools/runner/**, tests/windows/**, tools/windows/**, examples/windows-app/**, zx2exe.cmd, Makefile, .github/workflows/windows.yml]
   workflow_dispatch:
 
-# The newest master push supersedes an older Windows run.
+# A run finishes even when master moves on. Only the newest push waits for it.
 concurrency:
   group: ziran-windows-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   wine:
@@ -25,7 +25,7 @@ jobs:
         run: |
           set -eu
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends mingw-w64 wine wine64 p7zip-full xvfb x11-utils x11-apps libgl1-mesa-dri
+          sudo apt-get install -y --no-install-recommends mingw-w64 wine wine64 fonts-wine p7zip-full xvfb x11-utils x11-apps libgl1-mesa-dri
       - name: Verify host prerequisites
         run: |
           set -eu
@@ -53,6 +53,71 @@ jobs:
             --clang "$RUNNER_TEMP/windows-gcc/llvm/bin/clang.exe"
       - name: Click through a window under Wine
         run: python3 tests/windows/gui.py --toolchain "$RUNNER_TEMP/windows-gcc"
+
+  # "Your first Windows app" from docs/windows.md, step by step on real Windows.
+  first-app:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Keep symbolic links in the checkout
+        run: git config --global core.symlinks true
+      - uses: actions/checkout@v4
+      - name: Load the recorded headless providers
+        run: git submodule update --init -- spec/zx-spec zx-runtime src/compiler modules/crypto modules/host modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text
+      - name: Fetch the GCC and Clang of the guide
+        run: python tests/windows/toolchain.py "$env:RUNNER_TEMP/tools"
+      - name: Set Path and ZIRAN_CLANG
+        run: |
+          "$env:RUNNER_TEMP\tools\w64devkit\bin" >> $env:GITHUB_PATH
+          "$env:GITHUB_WORKSPACE" >> $env:GITHUB_PATH
+          "ZIRAN_CLANG=$env:RUNNER_TEMP\tools\llvm\bin\clang.exe" >> $env:GITHUB_ENV
+      - name: Build Ziran
+        shell: cmd
+        run: make compiler-windows
+      - name: Build the app from its three files
+        shell: cmd
+        working-directory: examples/windows-app
+        run: zx2exe
+      - name: Open the app, take its picture and close it
+        working-directory: examples/windows-app
+        run: |
+          Get-ChildItem -Recurse -File build | ForEach-Object { "$($_.Length) $($_.FullName)" }
+          $app = Start-Process build\hello.exe -PassThru
+          $end = (Get-Date).AddSeconds(60)
+          while (!$app.HasExited -and $app.MainWindowTitle -ne 'Hello Windows' -and (Get-Date) -lt $end) {
+            Start-Sleep -Milliseconds 200
+            $app.Refresh()
+          }
+          if ($app.HasExited -or $app.MainWindowTitle -ne 'Hello Windows') {
+            Get-Content build\hello-errors.log -ErrorAction SilentlyContinue
+            throw 'The window of hello.exe did not open'
+          }
+          Start-Sleep -Seconds 3
+          Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $picture = [System.Drawing.Bitmap]::new($screen.Width, $screen.Height)
+          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
+          $picture.Save("$PWD\window.png")
+          [void]$app.CloseMainWindow()
+          if (!$app.WaitForExit(20000)) { throw 'hello.exe did not close' }
+          if ($app.ExitCode) { throw "hello.exe ended with $($app.ExitCode)" }
+          if (Test-Path build\hello-errors.log) {
+            Get-Content build\hello-errors.log
+            throw 'hello.exe wrote errors'
+          }
+      - name: Keep the app and its picture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: first-windows-app
+          path: |
+            examples/windows-app/build
+            examples/windows-app/window.png
+      - name: Build the runner
+        shell: cmd
+        run: make windows
+      - name: Run the Windows checks without Wine
+        run: python tests/windows/run.py --cc gcc --clang "$env:ZIRAN_CLANG"
 
   # Real Windows shows what Wine cannot: ClearType's own colored edges and the
   # fonts of Windows. The pictures are kept with the run.

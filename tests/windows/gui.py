@@ -58,7 +58,10 @@ def private_display(work):
     log = (work / "xvfb.log").open("wb")
     server = subprocess.Popen(
         ["Xvfb", f":{display}", "-screen", "0",
-         f"{SCREEN_W}x{SCREEN_H}x24", "-nolisten", "tcp"],
+         f"{SCREEN_W}x{SCREEN_H}x24", "-nolisten", "tcp",
+         # Without this the server restarts whenever its last client leaves,
+         # and a program that connects meanwhile finds no display.
+         "-noreset"],
         stdout=log, stderr=log)
     log.close()
     socket = Path(f"/tmp/.X11-unix/X{display}")
@@ -389,7 +392,7 @@ def main():
             # cache and presents progressively; run each flavor once and
             # wait for the button to appear anywhere on the root, so the
             # marker captures see settled frames quickly.
-            def warm_up(name, command):
+            def warm_up(name, command, program=None):
                 """Launch the app bare (no driver), wait for its button to
                 appear anywhere on the root, then kill it by image name."""
                 print(f"[{name}] warming the shader cache", flush=True)
@@ -413,7 +416,7 @@ def main():
                     if warm.poll() is not None:
                         break
                     time.sleep(0.5)
-                image = command[0].rsplit("/", 1)[-1]
+                image = program or command[0].rsplit("/", 1)[-1]
                 subprocess.run(["wine", "taskkill", "/F", "/IM", image],
                                cwd=work, env=run_environment, check=False,
                                timeout=60)
@@ -433,6 +436,11 @@ def main():
             warm_up("runner", [winpath(runner_exe), winpath(image)])
             drive_flavor("runner", drive_command(runner_exe, image), work,
                          display, run_environment, checks)
+            # The compiler starts the runner itself for `ziran run`.
+            run_environment = dict(environment)
+            warm_up("ziran run", [winpath(compiler_exe), "run", winpath(FIXTURE)],
+                    runner_exe.name)
+            checks.append("ziran run")
         finally:
             # wineserver keeps writing into the prefix after wine exits;
             # ask it to shut down so scratch cleanup does not race it.

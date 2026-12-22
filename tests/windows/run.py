@@ -47,7 +47,8 @@ def main():
         work = Path(scratch)
         env = dict(os.environ)
         for name in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS',
-                     'ZIRAN_RUN_CONFIG', 'ZIRAN_RUN_CONFIG_FD', 'BUILD_DIR'):
+                     'ZIRAN_RUN_CONFIG', 'ZIRAN_RUN_CONFIG_FD', 'BUILD_DIR',
+                     'NoDefaultCurrentDirectoryInExePath'):
             env.pop(name, None)
         env['HARMONY_DESKTOP_RECOVERY'] = '0'
         if wine:
@@ -134,7 +135,7 @@ def main():
                 for name, sources in CONTRACTS.items():
                     binary = work / f'{name}.exe'
                     run(cc, '-std=gnu11', '-Wall', '-Wextra', '-I' + path(ROOT / 'src'),
-                        '-o', path(binary), *(path(ROOT / s) for s in sources),
+                        '-iquote', path(ROOT / 'src/zx'), '-o', path(binary), *(path(ROOT / s) for s in sources),
                         *CONTRACT_LIBS)
                     placed = contracts / binary.name
                     shutil.copyfile(binary, placed)

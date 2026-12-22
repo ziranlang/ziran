@@ -575,6 +575,7 @@ static int create_window(const App *a) {
                      .hCursor = LoadCursorW(NULL, (LPCWSTR)IDC_ARROW),
                      .lpszClassName = ZIRAN_WINDOW_CLASS};
   if (!RegisterClassW(&klass) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {
+    fprintf(stderr, "windows: cannot register the window: error %lu\n", GetLastError());
     return 0;
   }
   DWORD style = WS_CLIPSIBLINGS | WS_CLIPCHILDREN;
@@ -608,6 +609,7 @@ static int create_window(const App *a) {
   win.window = CreateWindowExW(extended, ZIRAN_WINDOW_CLASS, win.title, style, x, y,
                                size.cx, size.cy, NULL, NULL, instance, NULL);
   if (!win.window) {
+    fprintf(stderr, "windows: cannot create the window: error %lu\n", GetLastError());
     free(win.title);
     free(win.title_text);
     win.title = NULL;

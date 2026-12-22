@@ -400,6 +400,12 @@ function translate(text: string, options: number) {
       const latest =
         /^\(\?:(?:\(\?C'G[\d,]+'\)\(\?\(\d+\)\\\d+\)(?:\|(?=\()|(?=\))))+\)/.exec(rest);
       const single = /^\(\?\(([1-9]\d*)\)\\\1\)/.exec(rest);
+      // The browser itself ends a loop as ECMAScript wants.
+      const plus = /^\(\?:\(\)\|\(\)\(\?#\+\)\)/.exec(rest);
+      const check =
+        /^\(\?\((?:\?!\(\?C'G\d+,\d+'\)\)\(\?C1\)|\?=\(\?C'G\d+,\d+'\)\)\(\?\(\?=\(\?C1\)\)\(\?!\)\)\|\(\?C1\))\)/.exec(
+          rest
+        );
       const surrogate = /^\(\?C'U(\d+)-(\d+)'\)\\x\{fffd\}/.exec(rest);
       const head = /^\(\?(?:(<?[=!])|:|(-?)i(r?):|C1\))/.exec(rest);
       if (latest || single) {
@@ -417,6 +423,12 @@ function translate(text: string, options: number) {
         reference = Math.max(reference, ...numbers);
         result += `(?:${numbers.map((n) => `(?:\\${n})`).join("")})`;
         at += (latest ?? single)![0].length - 1;
+      } else if ((plus || check) && options & LATEST_GROUPS) {
+        at += (plus ?? check)![0].length - 1;
+        if (plus) {
+          groups += 2;
+          result += "()()";
+        }
       } else if (surrogate && points) {
         result += `[${spell(+surrogate[1], true)}-${spell(+surrogate[2], true)}]`;
         at += surrogate[0].length - 1;

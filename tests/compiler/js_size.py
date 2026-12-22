@@ -38,6 +38,16 @@ def main():
             linked = libraries(js) - libraries(ts)
             assert not linked, f'{name}.js links {sorted(linked)}'
             assert size <= reference + 256, f'{name}.js is {size} bytes, TypeScript {reference}'
+        # A number prints by itself, as a text does, without the console module.
+        for extension in ('js', 'ts'):
+            text, value = Path(temp) / f'text.{extension}', Path(temp) / f'number.{extension}'
+            text.write_text('console.log("5");\n')
+            value.write_text('console.log(5, -0);\n')
+            run('build/ziran-compile', 'build', text, '-o', js)
+            run('build/ziran-compile', 'build', value, '-o', ts)
+            print('console', extension, ts.stat().st_size, js.stat().st_size, flush=True)
+            assert run('build/ziran-run', ts) == b'5 -0\n'
+            assert ts.stat().st_size <= js.stat().st_size + 256
         # The entry's exports can be called from outside with anything, so a
         # component it exports takes any properties: only the result counts.
         exported = Path(temp) / 'main.jsx'

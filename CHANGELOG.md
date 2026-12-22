@@ -41,6 +41,7 @@ Short notes only. Older entries are in the git history.
 - `scrollTo(element, x, y)` in `ziran/scroll` moves contents to a place on both axes, also from an effect whose contents are new.
 - `contain: size` ignores a picture's own size; a picture of unknown size takes no room.
 - Buttons in native windows follow `text-transform`: Material labels are uppercase, as in the browser; in the look of a Linux desktop they keep their case.
+- `<select multiple>` and `<select size>` are list boxes in every window; they used to end the program.
 - Windows without an HTML document run timers in `ziran run`, and native programs may call `performance.now()`.
 - `onLayout` and `bounds(id)` tell an element's place, border, scroll and size; sticky elements and dialog insets are found where drawn.
 - Text without a color is black on white unless the page declares `color-scheme: dark`.
@@ -64,6 +65,8 @@ Short notes only. Older entries are in the git history.
 - Terminal and other programs that draw in a C component start again; windowless React Native programs link again.
 
 ### Tools and packages
+- A build starts again when a source file changed while it was compiled; packaging stops with a message.
+- Importing the finished image of `ziran/react/native` works again.
 - A program links one copy of each shared package file; published packages build in parallel.
 - Builds keep all workers; Android builds every ABI at once and reuses unchanged native code.
 - `ziran-run --call` and stored data write `42`, not `4.2e1`.

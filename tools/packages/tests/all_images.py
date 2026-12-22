@@ -16,7 +16,7 @@ import tempfile
 
 SDK = Path(__file__).resolve().parents[3]
 COMPILER = SDK / "build/ziran-compile"
-WASM_ONLY = ["love", "lua", "wasm4"]
+WASM_ONLY = ["love", "lua"]
 ENV = {**os.environ, "ZIRAN_ROOT": str(SDK)}
 
 

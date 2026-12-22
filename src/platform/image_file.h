@@ -18,9 +18,10 @@ static void release_image_file(const unsigned char *bytes, size_t size) {
 }
 
 /* Launches a mapped image file. The launch digest store decides whether this
-   image skips the checked decode: a digest recorded as verified was fully
-   checked once, when the image was first launched; the first checked launch
-   records it. */
+   image skips the header checks: a recorded digest had its headers checked
+   when the image was first launched. Function bodies are checked on their
+   first call in every launch, so a body the first launch never ran is still
+   checked before it runs. */
 static void launch_image(ZxRuntime *r, const unsigned char *bytes, size_t size,
                          const char *name, const ZxImageBindings *bindings) {
   (void)name;

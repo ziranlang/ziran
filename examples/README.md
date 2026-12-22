@@ -14,8 +14,9 @@ versions of `sum` use a signal. The other four update a local variable.
 
 The interface examples have `main.tsx`, `main.jsx`, `main.lua` and `main.c`
 entries. Larger examples share screen components across those entries. Lua
-marks the view with `--!view` and C exports `zx_view(void)`. Python and Java
-can supply application logic but cannot yet export a window directly.
+marks the view with `--!view` and C exports `zx_view(void)`. Python defines a
+top-level `zx_view()` and Java a `public static Object zx_view()`, as in
+[hello-window](hello-window).
 
 To compile from SDK sources in this checkout when a folder also contains a
 standalone package manifest, select the checkout with `--sdk-from .`.

@@ -22,10 +22,10 @@ EXPLORE = {
                      ('lua', 'Lua', 'main.lua'), ('python', 'Python', 'main.py'),
                      ('java', 'Java', 'main.java'), ('c', 'C', 'main.c')]),
     'hello-window': ('Hello World · window',
-                     'Opens a window titled “hello” with one heading. '
-                     'Python and Java cannot open a window directly yet.',
+                     'Opens a window titled “hello” with one heading.',
                      [('tsx', 'TSX', 'main.tsx'), ('jsx', 'JSX', 'main.jsx'),
-                      ('lua', 'Lua', 'main.lua'), ('c', 'C', 'main.c')]),
+                      ('lua', 'Lua', 'main.lua'), ('python', 'Python', 'main.py'),
+                      ('java', 'Java', 'Main.java'), ('c', 'C', 'main.c')]),
 }
 # Larger images list their tables only: every field would not fit the page.
 FIELD_LIMIT = 1024

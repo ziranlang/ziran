@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Open windows from Python and Java programs with a `zx_view` function.
 - Functions that run repeatedly are interpreted faster, and C images with simple `printf` calls are much smaller.
 - React Native animations with `useNativeDriver` keep moving while the program is busy, on Linux, Windows and Android.
 - Frame callbacks can return `transform` and `opacity` to move or fade an element without layout.
@@ -29,7 +30,6 @@ Short notes only. Older entries are in the git history.
 - Read a linked package's Android service through relative and symlinked links.
 - Name the missing resource when an Android image is drawn before it is registered.
 - Give windowless programs their scalar data store in `ziran run` and `ziran package`.
-  `readData` and `writeData` stopped with `data host is unavailable` there.
 
 - Lua coroutines work in web builds again.
 - Modules in other languages receive Lua strings as text, and bytes that are not text stay unchanged.

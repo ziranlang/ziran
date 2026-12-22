@@ -8,6 +8,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -58,6 +59,22 @@ def chosen(work, share):
         yield key
 
 
+def names(file, name):
+    """Whether FILE spells the last word of NAME."""
+    word = re.search(r'[\w$]*$', name)[0]
+    if not word or not file.is_file():
+        return False
+    return bool(re.search(rf'(?<![\w$]){re.escape(word)}(?![\w$])',
+                          file.read_text(errors='replace')))
+
+
+def owner(folder, path, name):
+    """The linker keeps a shared header's helper under the file it met first."""
+    if names(folder / path, name):
+        return path
+    return next((file.name for file in sorted(folder.glob('*.[ch]')) if names(file, name)), path)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('entry', type=Path, help='the program to run')
@@ -84,6 +101,8 @@ def main():
         else:
             file = Path(os.path.normpath(entry.parent / module))
             path = file.relative_to(folder).as_posix() if file.is_relative_to(folder) else None
+        if path and prefix:
+            path = owner(folder, path, name)
         if path and not set('\t\r\n') & set(name):
             rows.add(f'{path}\t{name}')
     target = folder / NAME

@@ -442,7 +442,7 @@ static int service_name(const char *known, const uint16_t *name, size_t length) 
   return at == length && !known[at];
 }
 
-/* A service that C registered with this engine, for strings and values alike. */
+/* A value service that C registered with this engine. */
 static WebValueService *own_service(ZxValue name) {
   WebValueService *s = web_value_services;
   while (s && !service_name(s->name, name.heap->text, name.heap->length)) {
@@ -451,11 +451,22 @@ static WebValueService *own_service(ZxValue name) {
   return s;
 }
 
+/* Whether a service answers strings with strings. One name can have a service
+ * of each kind, such as storage. */
+static int answers_text(ZxValue name) {
+  for (size_t i = 0; i < web_service_count; i++) {
+    if (service_name(web_services[i].name, name.heap->text, name.heap->length)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 static ZxValue call_service(ZxRuntime *r, ZxValue name, ZxValue request) {
   if (service_name("distribution", name.heap->text, name.heap->length)) {
     return zx_distribution_state(r, request);
   }
-  WebValueService *own = own_service(name);
+  WebValueService *own = answers_text(name) ? NULL : own_service(name);
   if (own) {
     return own->call(r, own->state, request);
   }

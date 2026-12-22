@@ -43,7 +43,8 @@ def main():
                 'view-background/main.tsx', 'view-events/main.tsx', 'view-frames/main.tsx',
                 'view-three/main.tsx', 'view-growth/main.tsx',
                 'view-pictures/main.tsx', 'view-scroll/main.tsx',
-                'view-long/main.tsx', 'view-coroutine/main.lua']
+                'view-long/main.tsx', 'view-coroutine/main.lua',
+                'view-storage/main.tsx']
     with tempfile.TemporaryDirectory() as scratch, ThreadPoolExecutor(2) as pool:
         for job in [pool.submit(check, name, Path(scratch)) for name in programs]:
             job.result()

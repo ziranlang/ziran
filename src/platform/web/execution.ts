@@ -1,5 +1,7 @@
 import { VALUE_BUILTIN } from "../../zx/opcodes.ts";
 import { ASYNC_RESULT, OP, type ZxBindings, type ZxProgram } from "../../zx/format.ts";
+import { browserBuiltin } from "./operations.ts";
+import { Memory } from "./typed.ts";
 
 export class CompatibilityModuleUnavailable extends Error {
   constructor(native: string) {
@@ -26,6 +28,7 @@ const timers = ["setTimeout", "setInterval", "queueMicrotask"];
 interface WebBindings extends ZxBindings {
   operations: Set<number>;
   builtins: Set<number>;
+  memory: Set<number>;
 }
 
 export function webBindings(program?: ZxProgram): WebBindings {
@@ -33,7 +36,8 @@ export function webBindings(program?: ZxProgram): WebBindings {
     natives: new Set(),
     services: new Set(),
     operations: new Set(),
-    builtins: new Set()
+    builtins: new Set(),
+    memory: new Set()
   };
   // A predecoded program can also be passed directly to buildWeb.
   if (!program) {
@@ -46,6 +50,8 @@ export function webBindings(program?: ZxProgram): WebBindings {
         bindings.natives.add(program.strings[instruction[2]]);
       } else if (instruction[0] === OP.BUILTIN) {
         bindings.builtins.add(instruction[2]);
+      } else if (instruction[0] === OP.TYPED_MEMORY) {
+        bindings.memory.add(instruction[2]);
       }
     }
   }
@@ -67,8 +73,9 @@ export function useCExecutor(
 ) {
   return (
     linked ||
-    [...bindings.natives].some((name) => liveBindings.has(name)) ||
-    usesFibers(bindings)
+    [...bindings.builtins].some((id) => !browserBuiltin(id)) ||
+    bindings.memory.has(Memory.Bytes) ||
+    [...bindings.natives].some((name) => liveBindings.has(name))
   );
 }
 

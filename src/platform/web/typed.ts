@@ -267,7 +267,7 @@ const Store = {
   Value: 7
 } as const;
 
-const Memory = {
+export const Memory = {
   Alloc: 0,
   Free: 1,
   Resize: 2,
@@ -564,20 +564,13 @@ export class LinearMemory {
         }
         return values;
       }
-      case Memory.TextBytes:
-      case Memory.Bytes: {
+      case Memory.TextBytes: {
         if (y > this.bytes.length || x > this.bytes.length - y) {
           throw Error("invalid memory operation");
         }
-        const run = this.bytes.subarray(x, x + y);
-        if (op === Memory.TextBytes) {
-          return new TextDecoder("utf-8", { ignoreBOM: true }).decode(run);
-        }
-        let text = "";
-        for (let i = 0; i < run.length; i += 8192) {
-          text += String.fromCharCode(...run.subarray(i, i + 8192));
-        }
-        return text;
+        return new TextDecoder("utf-8", { ignoreBOM: true }).decode(
+          this.bytes.subarray(x, x + y)
+        );
       }
       case Memory.Units: {
         if (x > this.bytes.length || y > (this.bytes.length - x) / 2) {

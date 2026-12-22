@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Run ordinary console programs in a browser and compare them with native output.
+
+Each program is built twice: as a ZX image for ziran-run and with
+`--target web` for headless Chromium. Both must print the same. Programs that
+use operations the browser runner lacks must select the Wasm C executor; the
+others must not need it. Editor previews, which reuse a cached page engine, must
+pick the right one after another program used the cache. A build that needs the
+C executor but finds no Emscripten must stop with a message. Name programs to
+run only those.
+
+Two source checks keep the choice right: the compiler's preview cache and the
+page builder must agree on the operations the browser runner lacks, and nothing
+new may create byte strings, which that runner relies on never seeing.
+"""
+
+from concurrent.futures import ThreadPoolExecutor
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+BUILD = Path(os.environ.get("BUILD_DIR", ROOT / "build"))
+DRIVER = Path(__file__).with_name("web_browser.mjs")
+ENVIRONMENT = dict(os.environ, ZIRAN_ROOT=str(ROOT))
+
+LUA = {
+    "numbers": 'local s = 0 for i = 1, 10 do s = s + i / 4 end print("sum " .. s, 7 % 3, -7 % 3, 2 ^ 10, 1e100, 0.1)',
+    "joining": 'print("a" .. 1 .. 2.5 .. "b", #"abc", "x" < "y", "10" + 5, tostring(nil) .. tostring(true))',
+    "bytes": 'local s = "h\\195\\169llo" print(#s, s:byte(2), s:sub(1, 3), s:upper(), s:rep(2, nil), s:reverse():reverse() == s)',
+    "formats": 'print(("%5d|%-5s|%05.2f|%x|%q|%%"):format(42, "ab", 3.14159, 255, "q\\"t"))',
+    "patterns": 'print(("key = value"):match("(%w+)%s*=%s*(%w+)"), ("a,b,,c"):gsub(",", ";"), ("hello"):find("l+"), ("x1y22"):gsub("%d+", function(d) return "<" .. d .. ">" end))',
+    "gmatching": 'local t = {} for w in ("one two  three"):gmatch("%a+") do t[#t + 1] = w end print(table.concat(t, "|"), #t)',
+    "tables": 'local t = {3, 1, 2} table.insert(t, 5) table.insert(t, 1, 9) table.sort(t) print(table.concat(t, ","), table.remove(t), #t, t[1])',
+    "records": 'local t = {a = 1, ["b c"] = 2, [10] = 3} t.a = nil local n = 0 for k, v in pairs(t) do n = n + v end print(n, t.a, t["b c"], next({}))',
+    "sorting": 'local t = {} for i = 1, 60 do t[i] = (i * 37) % 61 end table.sort(t, function(a, b) return a > b end) print(t[1], t[30], t[60])',
+    "metatables": 'local V = {} V.__index = V V.__add = function(a, b) return setmetatable({x = a.x + b.x}, V) end V.__tostring = function(v) return "V" .. v.x end V.__eq = function(a, b) return a.x == b.x end V.__call = function(v, y) return v.x * y end local a = setmetatable({x = 1}, V) local b = a + a print(tostring(b), b == setmetatable({x = 2}, V), b(21))',
+    "inheritance": 'local A = {} A.__index = A function A.new(n) return setmetatable({n = n}, A) end function A:name() return "A" .. self.n end local B = setmetatable({}, {__index = A}) B.__index = B function B:name() return "B" .. A.name(self) end print(setmetatable({n = 7}, B):name(), rawget(B, "new"), getmetatable(B).__index == A)',
+    "newindex": 'local log = {} local t = setmetatable({}, {__newindex = function(t, k, v) log[#log + 1] = k rawset(t, k, v * 2) end}) t.x = 4 t.x = 5 t.y = 1 print(t.x, t.y, table.concat(log, ","))',
+    "closures": 'local function counter() local n = 0 return function() n = n + 1 return n end end local a, b = counter(), counter() a() a() print(a(), b())',
+    "varargs": 'local function f(...) local a, b = ... return select("#", ...), b, ... end print(f(1, nil, 3)) print((f(1, 2))) print(unpack({1, 2, 3}, 2))',
+    "errors": 'print(pcall(error, "plain", 0)) print(pcall(function() local x = nil return x.y end)) print(pcall(error, {code = 5}) == false, select(2, pcall(error, {code = 5})).code) print(xpcall(function() error("boom", 0) end, function(m) return "handled " .. m end))',
+    "recursion": 'local function fib(n) if n < 2 then return n end return fib(n - 1) + fib(n - 2) end local function loop(n) if n == 0 then return "end" end return loop(n - 1) end print(fib(20), loop(50000))',
+    "control": 'local out = {} for i = 10, 1, -3 do out[#out + 1] = i end local i = 0 repeat i = i + 1 if i == 3 then break end until i > 5 while i < 8 do i = i + 2 end for k in ipairs({1, 2, nil, 4}) do out[#out + 1] = "k" .. k end print(table.concat(out, " "), i)',
+    "maths": 'print(math.floor(-2.5), math.max(1, 7, 3), math.huge, -math.huge, math.fmod(-7, 3), math.sqrt(2), string.format("%.10g", math.sin(1)), tonumber("0x1F"), tonumber("z", 36), tonumber("no"))',
+    "globals": 'x = 1 local function g() return _G.x + x end _G["y"] = 5 print(g(), y, type(_G), undefinedname, _VERSION)',
+    "coroutines": 'local c = coroutine.create(function(a) local b = coroutine.yield(a + 1) local d = coroutine.yield(b * 2) return "end" .. d end) print(coroutine.resume(c, 1)) print(coroutine.resume(c, 10)) print(coroutine.status(c), coroutine.resume(c, 3)) print(coroutine.status(c), coroutine.resume(c))',
+    "output": 'io.write("h\\195\\169 ", 1, " ", 2.5, "\\n") print(type(os.time()), os.getenv("NO_SUCH_VARIABLE"), type(os.date()))',
+    "generators": 'local function range(n) return coroutine.wrap(function() for i = 1, n do coroutine.yield(i, i * i) end end) end local s = 0 for i, q in range(40) do s = s + q end local ok, e = pcall(coroutine.wrap(function() error("inside", 0) end)) print(s, ok, e)',
+}
+
+OTHERS = {
+    "python": ("py", 'import json\nd = {"b": [1, 2.5, None], "a": "é"}\nprint(json.dumps(d), sorted([3, 1, 2]), len("héllo"))\nclass A:\n    def __init__(self, n): self.n = n\n    def twice(self): return self.n * 2\nprint(A(4).twice(), f"{2.5:.2f}", [x * x for x in range(5) if x % 2])\ntry:\n    raise ValueError("bad")\nexcept ValueError as e:\n    print("caught", e)\n'),
+    "generatorpy": ("py", 'def g(n):\n    for i in range(n):\n        yield i * 2\nprint(list(g(4)), sum(g(10)), 2 ** 100, 7 // 2, -7 % 3)\n'),
+    "typescript": ("ts", 'class A { #n = 1; get twice() { return this.#n * 2; } }\nfunction* g() { yield 1; yield 2; }\nconst m = new Map([["a", 1]]);\nconsole.log(JSON.stringify([...m]), new A().twice, [...g()].join("+"), "a-b".replace(/-/g, "."), `${0.1 + 0.2}`);\n'),
+    "asynchronous": ("ts", 'async function f(n: number) { await null; return n + 1; }\nPromise.all([f(1), f(2)]).then((v) => console.log("later", v.join(",")));\nconsole.log("first");\n'),
+    "jsonbuffer": ("ts", 'import { Buffer } from "ziran/bytes/buffer";\nconst text = "é😀";\nconsole.log(JSON.stringify({ text, list: [1, null, "\\u2028"] }), JSON.parse(JSON.stringify(text)) === text);\nconst utf8 = Buffer.from(text, "utf8");\nconsole.log(utf8.length, utf8.toString("hex"), utf8.toString("utf8") === text, utf8.toString("latin1").length, Buffer.from("é", "latin1").toString("hex"));\n'),
+    "cprogram": ("c", '#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\nint main(void) {\n  char *p = malloc(16);\n  strcpy(p, "bytes");\n  printf("%s %zu %.3f %x\\n", p, strlen(p), 1.5, 255u);\n  free(p);\n  return 0;\n}\n'),
+}
+
+
+def tool(name):
+    path = BUILD / name
+    if not path.is_file():
+        raise SystemExit(f"Build {path} first")
+    return path
+
+
+def run(command, env=ENVIRONMENT):
+    return subprocess.run([str(part) for part in command], stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, text=True, timeout=180, env=env)
+
+
+def browser_operations(work):
+    """The preview cache and the page builder agree on the browser runner."""
+    header = (ROOT / "spec/zx-spec/src/builtin_ids.h").read_text()
+    names = sorted(set(re.findall(r"ZX_BUILTIN_\w+", header)) - {"ZX_BUILTIN_COUNT", "ZX_BUILTIN_IDS_H"})
+    source = work / "ids.c"
+    source.write_text('#include "builtin_ids.h"\n#include <stdio.h>\nint main(void) {\n'
+                      + "".join(f'  if (zx_wire_builtin_valid({n})) printf("{n} %d\\n", {n});\n'
+                                for n in names) + "  return 0;\n}\n")
+    built = run([os.environ.get("CC", "cc"), "-w", "-I", ROOT / "spec/zx-spec/src", source,
+                 "-o", work / "ids"])
+    if built.returncode:
+        return built.stderr[-600:]
+    ids = dict(row.split() for row in run([work / "ids"]).stdout.splitlines())
+    script = (f'import {{ browserBuiltin }} from {json.dumps(str(ROOT / "src/platform/web/operations.ts"))};'
+              f"console.log(JSON.stringify({json.dumps([int(i) for i in ids.values()])}"
+              ".filter((id) => !browserBuiltin(id))));")
+    listed = run(["node", "--input-type=module", "-e", script])
+    if listed.returncode:
+        return listed.stderr[-600:]
+    lacking = {name for name, number in ids.items() if int(number) in json.loads(listed.stdout)}
+    driver = (ROOT / "src/compiler/driver/build.c").read_text()
+    body = driver.split("static int browser_builtin(", 1)[1].split("return 0;", 1)[0]
+    compiled = set(re.findall(r"case (ZX_BUILTIN_\w+):", body))
+    return "" if lacking == compiled else (
+        "operations.ts and build.c disagree on: " + ", ".join(sorted(lacking ^ compiled)))
+
+
+def byte_string_sources():
+    """Every place that creates a byte string is known. A new operation belongs
+    outside browserBuiltin; a new provider must not serve the browser runner."""
+    created = re.compile(r"\bzx_byte_string\((?!ZxRuntime)|builtin = ZX_HEAP_BYTES")
+    found = {}
+    for folder in ("zx-runtime/src/zx", "modules", "src/platform"):
+        for path in sorted((ROOT / folder).rglob("*.[ch]")):
+            count = len(created.findall(path.read_text(errors="replace")))
+            if count:
+                name = path.relative_to(ROOT).as_posix()
+                name = "modules/love" if name.startswith("modules/love/") else name
+                found[name] = found.get(name, 0) + count
+    # LOVE always runs in the C executor, whatever it returns.
+    found.pop("modules/love", None)
+    # value.c: the constructor, joined and cut byte strings (which need one to
+    # start from) and BYTES_OF. typed.h: ZX_MEMORY_BYTES. clib.c: the host
+    # functions behind Lua's io, os and package. native.h: text for LOVE.
+    known = {"zx-runtime/src/zx/value.c": 5, "zx-runtime/src/zx/typed.h": 1,
+             "modules/host/clib.c": 1, "modules/lua/native.h": 1}
+    return "" if found == known else f"byte strings are created in {found}, expected {known}"
+
+
+def check(name, source, lua, work, env=None):
+    page = work / name
+    page.mkdir()
+    image = work / f"{name}.zx"
+    built = run([tool("ziran-compile"), "build", source, "-o", image])
+    if built.returncode:
+        return f"native build failed:\n{built.stderr[-600:]}"
+    native = run([tool("ziran-run"), image])
+    if native.returncode or not native.stdout:
+        return f"native run failed: {native.stdout[-300:]}{native.stderr[-300:]}"
+    built = run([tool("ziran-compile"), "build", source, "--target", "web", "-o", page / "index"],
+                env=env or ENVIRONMENT)
+    if built.returncode:
+        return f"web build failed:\n{built.stderr[-600:]}"
+    # A preview keeps its engine in the cache instead of the output folder.
+    if not env and (page / "index.wasm").is_file() != lua:
+        return "selected the browser runner" if lua else "selected the Wasm C executor"
+    shutil.copy(page / "index.html", page / "client.html")
+    (work / f"{name}.txt").write_text(native.stdout)
+    browser = run(["node", DRIVER, work, name])
+    return browser.stderr[-1200:] if browser.returncode else ""
+
+
+def main():
+    chosen = set(sys.argv[1:])
+    programs = {name: ("lua", text) for name, text in LUA.items()} | OTHERS
+    if chosen - set(programs):
+        raise SystemExit(f"Unknown programs: {sorted(chosen - set(programs))}")
+    with tempfile.TemporaryDirectory(prefix="web-programs-") as folder:
+        work = Path(folder).resolve()
+        jobs = []
+        for name, (kind, text) in programs.items():
+            source = work / f"{name}.{kind}"
+            source.write_text(text)
+            if not chosen or name in chosen:
+                jobs.append((name, source, kind == "lua", work))
+        # The first build of each executor fills the shared cache.
+        with ThreadPoolExecutor(3) as pool:
+            results = [(job[0], pool.submit(check, *job)) for job in jobs]
+            failures = [(name, result.result()) for name, result in results if result.result()]
+        if not chosen:
+            for label, failure in (("operation lists", browser_operations(work)),
+                                   ("byte strings", byte_string_sources())):
+                if failure:
+                    failures.append((label, failure))
+            preview = dict(ENVIRONMENT, ZIRAN_WEB_PREVIEW="1")
+            for name in ("typescript", "joining", "coroutines"):
+                kind, text = programs[name]
+                source = work / f"preview{name}.{kind}"
+                source.write_text(text)
+                failure = check("preview" + name, source, kind == "lua", work, preview)
+                if failure:
+                    failures.append(("preview of " + name, failure))
+            env = dict(ENVIRONMENT, EMCC=str(work / "missing-emcc"))
+            built = run([tool("ziran-compile"), "build", work / "joining.lua", "--target", "web",
+                         "-o", work / "none"], env=env)
+            if not built.returncode or "Emscripten compiler not found" not in built.stderr:
+                failures.append(("without emcc", f"exit {built.returncode}: {built.stderr[-300:]}"))
+    for name, text in failures:
+        print(f"FAIL {name}: {text}", file=sys.stderr)
+    if failures:
+        raise SystemExit(f"FAIL: {len(failures)} web program checks")
+    print(f"PASS {len(jobs)} programs print the same in Chromium and natively")
+
+
+if __name__ == "__main__":
+    main()

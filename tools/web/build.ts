@@ -164,6 +164,7 @@ export async function buildWeb(
     `const serviceResources=${cExecutor ? "[...(program.resources ?? [])]" : "program.resources ?? []"};\n` +
     (nativeAudio ? `const audioResources=[];\n` : "") +
     (cExecutor || nativeAudio ? `let syncServiceResources;\n` : "") +
+    (cExecutor ? `let publishServiceResources;\n` : "") +
     `const services=new Map(await Promise.all([${hosted
       .map((s, i) => {
         const prepare = s.c
@@ -178,7 +179,7 @@ export async function buildWeb(
     `let stdout="";\n` +
     `const write=(text,mode)=>{stdout+=text+(mode==="line"?"\\n":"");let at;\n` +
     `while((at=stdout.indexOf("\\n"))>=0){console.log(stdout.slice(0,at));stdout=stdout.slice(at+1);}};\n` +
-    `const runtime=new Runtime(program,{callService:(name,request)=>{${cExecutor || nativeAudio ? "syncServiceResources?.(name);" : ""}return services.get(name)?.call?.(request);},callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id),write});\n` +
+    `const runtime=new Runtime(program,{callService:(name,request)=>{${cExecutor || nativeAudio ? "syncServiceResources?.(name);" : ""}${cExecutor ? "const reply=services.get(name)?.call?.(request);publishServiceResources?.();return reply;" : "return services.get(name)?.call?.(request);"}},callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id),write});\n` +
     (program.view < 0 ? `const detachDocument=runtime.attachDocument();\n` : "") +
     (factory ? `runtime.installCompiled(${factory});\n` : "") +
     (hasNatives
@@ -187,7 +188,7 @@ export async function buildWeb(
           ? `natives.importResources("application/vnd.ziran.distribution+json");\n`
           : "") +
         (cExecutor
-          ? `syncServiceResources=()=>natives.syncResources(serviceResources);\n`
+          ? `syncServiceResources=()=>natives.syncResources(serviceResources);\npublishServiceResources=()=>natives.publishResources(serviceResources);\n`
           : nativeAudio
             ? `natives.importResources("audio/");\nnatives.syncResources(audioResources);\nsyncServiceResources=name=>{if(name==="audio")natives.syncResources(audioResources);};\n`
             : "") +

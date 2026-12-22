@@ -1,0 +1,5 @@
+constructor False False False False False
+toString False False False False False
+valueOf False False False False False
+__proto__ False False False False False
+hasOwnProperty False False False False False

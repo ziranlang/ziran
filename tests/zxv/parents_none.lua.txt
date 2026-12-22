@@ -1,0 +1,5 @@
+constructor	nil	nil
+toString	nil	nil
+valueOf	nil	nil
+__proto__	nil	nil
+hasOwnProperty	nil	nil

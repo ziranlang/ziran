@@ -63,13 +63,23 @@ for runner in "./build/ziran-run $work/lines.zx" "$work/lines"; do
   grep -q 'error_lines.c:20: in __c_main' "$work/lines.txt"
 done
 for program in object_state.c object_state.js object_state.py clone.js date_range.js intl.js intl_types.ts \
-  parents.js parents_shared.lua; do
+  parents.js parents_shared.lua parents_none.lua; do
   ./build/ziran-compile build "tests/zxv/$program" -o "$work/object-state.zx"
   timeout 60 ./build/ziran-run "$work/object-state.zx" >"$work/object-state.txt"
   if [ -e "tests/zxv/$program.txt" ]; then
     diff "tests/zxv/$program.txt" "$work/object-state.txt"
   fi
 done
+# A Python program without JavaScript still sees JavaScript's names until step 3
+# of the object model plan takes them out of the runner.
+./build/ziran-compile build tests/zxv/parents_none.py -o "$work/parents-none.zx"
+timeout 60 ./build/ziran-run "$work/parents-none.zx" >"$work/parents-none.txt"
+if diff tests/zxv/parents_none.py.txt "$work/parents-none.txt" >/dev/null; then
+  echo "parents_none.py passes: run it as a normal test" >&2
+  exit 1
+fi
+grep -q "^constructor True " "$work/parents-none.txt"
+echo "KNOWN parents_none.py: Python values answer to JavaScript's names (step 3)"
 # Compiled code reads and writes properties by its own short ways.
 ./build/ziran-compile build tests/zxv/parents.js --target native -o "$work/parents"
 timeout 60 "$work/parents" >"$work/parents.txt"

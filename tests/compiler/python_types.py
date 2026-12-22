@@ -9,7 +9,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 PROGRAMS = ('types_mapping', 'types_aliases', 'types_namespace', 'typing_aliases', 'pprint_records')
-ALLOWED = {'object.c', 'reflect.c', 'operands.c', 'operators.c', 'primitive.c'}
+ALLOWED = {'object.c', 'reflect.c', 'operands.c', 'operators.c', 'primitive.c', 'function.c'}
 
 
 def run(*args):

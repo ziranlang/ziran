@@ -8,9 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value f =
-      zx_call(zx_import("../../../../modules/python-itertools/functools.c", "partial"),
-              zxv_callback(add), 7);
+  Value f = zx_call(zx_import("ziran/python-itertools/functools", "partial"),
+                    zxv_callback(add), 7);
   if (!zx_equal(zx_call(f, 5), 12)) {
     zxv_print(zx("FAIL _functools: assertion"));
     return 1;

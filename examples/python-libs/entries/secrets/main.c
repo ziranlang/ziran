@@ -8,40 +8,30 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python-random/secrets.c", "randbelow"),
-                  1),
-          0)) {
+  if (!zx_equal(zx_call(zx_import("ziran/python-random/secrets", "randbelow"), 1), 0)) {
     zxv_print(zx("FAIL secrets: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python-random/secrets.c", "choice"),
-                  zx_list(7)),
-          7)) {
+  if (!zx_equal(zx_call(zx_import("ziran/python-random/secrets", "choice"), zx_list(7)),
+                7)) {
     zxv_print(zx("FAIL secrets: assertion"));
     return 1;
   };
-  Value token = zx_call(
-      zx_import("../../../../modules/python-random/secrets.c", "token_urlsafe"), 24);
-  if (!zx_equal(zx_call(zx_import("../../../../modules/python-random/secrets.c",
-                                  "compare_digest"),
+  Value token = zx_call(zx_import("ziran/python-random/secrets", "token_urlsafe"), 24);
+  if (!zx_equal(zx_call(zx_import("ziran/python-random/secrets", "compare_digest"),
                         token, token),
                 zx_bool(1))) {
     zxv_print(zx("FAIL secrets: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/python-random/secrets.c",
-                                  "compare_digest"),
+  if (!zx_equal(zx_call(zx_import("ziran/python-random/secrets", "compare_digest"),
                         token, ""),
                 zx_bool(0))) {
     zxv_print(zx("FAIL secrets: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python-random/secrets.c", "token_hex"),
-                  0),
-          "")) {
+  if (!zx_equal(zx_call(zx_import("ziran/python-random/secrets", "token_hex"), 0),
+                "")) {
     zxv_print(zx("FAIL secrets: assertion"));
     return 1;
   };

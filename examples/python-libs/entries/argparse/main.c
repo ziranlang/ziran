@@ -8,9 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value p = zx_call(
-      zx_import("../../../../modules/python-argparse/argparse.c", "ArgumentParser"),
-      "demo");
+  Value p =
+      zx_call(zx_import("ziran/python-argparse/argparse", "ArgumentParser"), "demo");
   zx_method(p, "add_argument", "target");
   if (!zx_equal(zx_get(zx_method(p, "parse_args", zx_list("build")), "target"),
                 "build")) {

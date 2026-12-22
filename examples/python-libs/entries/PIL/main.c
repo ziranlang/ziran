@@ -8,8 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value im = zx_method(zx_import("../../../../modules/pillow/pil.c", "Image"), "new",
-                       "L", zx_list(2, 2), 17);
+  Value im =
+      zx_method(zx_import("ziran/pillow/pil", "Image"), "new", "L", zx_list(2, 2), 17);
   zx_method(im, "putpixel", zx_list(1, 1), 42);
   if (!zx_equal(zx_method(im, "getpixel", zx_list(1, 1)), 42)) {
     zxv_print(zx("FAIL PIL: assertion"));

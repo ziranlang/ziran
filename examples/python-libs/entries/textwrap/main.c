@@ -8,10 +8,9 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python-string/textwrap.c", "fill"),
-                  "shared C99 text", 10),
-          "shared C99\ntext")) {
+  if (!zx_equal(zx_call(zx_import("ziran/python-string/textwrap", "fill"),
+                        "shared C99 text", 10),
+                "shared C99\ntext")) {
     zxv_print(zx("FAIL textwrap: assertion"));
     return 1;
   };

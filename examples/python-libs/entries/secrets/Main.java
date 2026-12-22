@@ -20,6 +20,7 @@ public class Main {
         if (!(Values.equal(Library.token_hex(0), ""))) {
             throw new RuntimeException("Library.token_hex(0)");
         };
-        System.out.println("PASS secrets -> modules/python-random/secrets.c");
+        System.out.println(("PASS secrets -> modules/python"
+            + "-random/secrets.c"));
     }
 }

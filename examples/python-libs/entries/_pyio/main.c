@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value s = zx_call(zx_import("../../../../modules/python-io/pyio.c", "BytesIO"),
+  Value s = zx_call(zx_import("ziran/python-io/pyio", "BytesIO"),
                     zxv_new_bytes(zx_list(90, 88)));
   if (!zx_equal(zx_get(zx_method(s, "read"), 1), 88)) {
     zxv_print(zx("FAIL _pyio: assertion"));

@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/python-statistics/statistics.c",
-                                  "mean"),
+  if (!zx_equal(zx_call(zx_import("ziran/python-statistics/statistics", "mean"),
                         zx_list(2, 4, 6, 8)),
                 5)) {
     zxv_print(zx("FAIL statistics: assertion"));

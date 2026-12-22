@@ -8,8 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value rows = zx_call(zx_import("../../../../modules/python-csv/csv.c", "reader"),
-                       zx_list("alpha,\"b,c\""));
+  Value rows =
+      zx_call(zx_import("ziran/python-csv/csv", "reader"), zx_list("alpha,\"b,c\""));
   if (!zx_equal(zx_get(zx_get(zx_method(rows, "next"), "value"), 1), "b,c")) {
     zxv_print(zx("FAIL csv: assertion"));
     return 1;

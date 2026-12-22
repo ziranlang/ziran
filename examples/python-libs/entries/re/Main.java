@@ -6,9 +6,10 @@ public class Main {
     public static void main(String[] args) {
         if (!(Values.equal(
                 Values.get(Library.findall("[0-9]+", "ports 8080 443"), 1), "443"))) {
-            throw new RuntimeException(
-                "Library.findall(\"[0-9]+\", \"ports 8080 443\")[1]");
+            throw new RuntimeException(("Library.findall(\"[0-9]+\", \"ports "
+                + "8080 443\")[1]"));
         };
-        System.out.println("PASS re -> modules/python-re/re.c");
+        System.out.println(("PASS re -> modules/python-re/r"
+            + "e.c"));
     }
 }

@@ -9,14 +9,13 @@ static Value add(double a, double b) {
 
 int main(void) {
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/python-shlex/shlex.c", "split"),
-                         "echo 'a b'"),
+          zx_get(zx_call(zx_import("ziran/python-shlex/shlex", "split"), "echo 'a b'"),
                  1),
           "a b")) {
     zxv_print(zx("FAIL shlex: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/python-shlex/shlex.c", "join"),
+  if (!zx_equal(zx_call(zx_import("ziran/python-shlex/shlex", "join"),
                         zx_list("echo", "a b")),
                 "echo 'a b'")) {
     zxv_print(zx("FAIL shlex: assertion"));

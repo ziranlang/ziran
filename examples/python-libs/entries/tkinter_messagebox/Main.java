@@ -19,7 +19,8 @@ public class Main {
                 false))) {
             throw new RuntimeException("Library.askokcancel");
         };
-        System.out.println(
-            "PASS tkinter.messagebox -> modules/tkinter/tkinter_messagebox.c");
+        System.out.println(("PASS tkinter.messagebox -> mod"
+            + "ules/tkinter/tkinter_messagebo"
+            + "x.c"));
     }
 }

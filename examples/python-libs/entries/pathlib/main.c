@@ -9,11 +9,9 @@ static Value add(double a, double b) {
 
 int main(void) {
   if (!zx_equal(
-          zx_get(zx_method(
-                     zx_call(zx_import("../../../../modules/python-pathlib/pathlib.c",
-                                       "Path"),
-                             "/var/log"),
-                     "joinpath", "server.log"),
+          zx_get(zx_method(zx_call(zx_import("ziran/python-pathlib/pathlib", "Path"),
+                                   "/var/log"),
+                           "joinpath", "server.log"),
                  "stem"),
           "server")) {
     zxv_print(zx("FAIL pathlib: assertion"));

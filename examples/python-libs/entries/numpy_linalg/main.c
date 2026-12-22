@@ -8,9 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!(fabs(zx_number(
-                 zx_call(zx_import("../../../../modules/numpy/numpy_linalg.c", "det"),
-                         zx_list(zx_list(1, 2), zx_list(3, 4)))) -
+  if (!(fabs(zx_number(zx_call(zx_import("ziran/numpy/numpy_linalg", "det"),
+                               zx_list(zx_list(1, 2), zx_list(3, 4)))) -
              (-2)) < 1e-9)) {
     return 1;
   };

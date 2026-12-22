@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value root = zx_call(zx_import("../../../../modules/tkinter/tkinter.c", "Tk"));
+  Value root = zx_call(zx_import("ziran/tkinter/tkinter", "Tk"));
   zx_method(root, "title", "Ziran example");
   zx_method(root, "update_idletasks");
   if (!zx_equal(zx_method(root, "title"), "Ziran example")) {

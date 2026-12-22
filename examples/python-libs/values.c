@@ -62,11 +62,10 @@ static void zx_module_init(void) {
   zxv_export("get", zxv_bind(get, zx_null()));
   zxv_export("bytes", zxv_bind(bytes, zx_null()));
   zxv_export("mapGet", zxv_bind(map_get, zx_null()));
-  Value api =
-      zx_props("equal", zxv_bind(equal, zx_null()), "array", zxv_bind(array, zx_null()),
-               "record", zxv_bind(record, zx_null()), "bytes",
-               zxv_bind(bytes, zx_null()), "get", zxv_bind(get, zx_null()), "add",
-               zxv_bind(add, zx_null()), "set", zxv_bind(set, zx_null()),
-               "method", zxv_bind(method, zx_null()));
+  Value api = zx_props(
+      "equal", zxv_bind(equal, zx_null()), "array", zxv_bind(array, zx_null()),
+      "record", zxv_bind(record, zx_null()), "bytes", zxv_bind(bytes, zx_null()), "get",
+      zxv_bind(get, zx_null()), "add", zxv_bind(add, zx_null()), "set",
+      zxv_bind(set, zx_null()), "method", zxv_bind(method, zx_null()));
   zxv_export("Values", api);
 }

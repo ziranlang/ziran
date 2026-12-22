@@ -7,9 +7,12 @@ public class Main {
         var s = Library.sha256(Values.bytes(Values.array(97)));
         s.update(Values.bytes(Values.array(98, 99)));
         if (!(Values.equal(s.hexdigest(),
-                "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))) {
+                ("ba7816bf8f01cfea414140de5dae22"
+                    + "23b00361a396177a9cb410ff61f200"
+                    + "15ad")))) {
             throw new RuntimeException("s.hexdigest()");
         };
-        System.out.println("PASS hashlib -> modules/python/hashlib.c");
+        System.out.println(("PASS hashlib -> modules/python"
+            + "/hashlib.c"));
     }
 }

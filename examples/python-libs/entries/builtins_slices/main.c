@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value s = zx_call(zx_import("../../../../modules/python/slices.c", "slice"), 1, 7, 2);
+  Value s = zx_call(zx_import("ziran/python/slices", "slice"), 1, 7, 2);
   if (!zx_equal(zx_get(s, "start"), 1)) {
     zxv_print(zx("FAIL builtins.slices: assertion"));
     return 1;
@@ -31,35 +31,27 @@ int main(void) {
   };
   if (!zx_equal(
           zx_bool(zx_equal(
-              zx_get(
-                  zx_call(zx_import("../../../../modules/python/slices.c", "slice"), 5),
-                  "start"),
+              zx_get(zx_call(zx_import("ziran/python/slices", "slice"), 5), "start"),
               zx_null())),
           zx_bool(1))) {
     zxv_print(zx("FAIL builtins.slices: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/python/slices.c", "slice"), 5),
-                 "stop"),
-          5)) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/python/slices", "slice"), 5), "stop"),
+                5)) {
+    zxv_print(zx("FAIL builtins.slices: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_method(zx_call(zx_import("ziran/python/slices", "slice"),
+                                         zx_null(), zx_null(), -1),
+                                 "indices", 5),
+                       0),
+                4)) {
     zxv_print(zx("FAIL builtins.slices: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_method(
-                     zx_call(zx_import("../../../../modules/python/slices.c", "slice"),
-                             zx_null(), zx_null(), -1),
-                     "indices", 5),
-                 0),
-          4)) {
-    zxv_print(zx("FAIL builtins.slices: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/python/slices.c", "slice"),
-                         "café 😀"),
-                 "stop"),
+          zx_get(zx_call(zx_import("ziran/python/slices", "slice"), "café 😀"), "stop"),
           "café 😀")) {
     zxv_print(zx("FAIL builtins.slices: assertion"));
     return 1;

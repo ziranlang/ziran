@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value p =
-      zx_call(zx_import("../../../../modules/python/descriptors.c", "property"), add);
+  Value p = zx_call(zx_import("ziran/python/descriptors", "property"), add);
   if (!zx_equal(zx_method(p, "fget", 6, 7), 13)) {
     zxv_print(zx("FAIL builtins.descriptors: assertion"));
     return 1;
@@ -23,19 +22,17 @@ int main(void) {
     zxv_print(zx("FAIL builtins.descriptors: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_method(zx_call(zx_import("../../../../modules/python/descriptors.c",
-                                            "staticmethod"),
-                                  add),
-                          "__func__", 3, 4),
-                7)) {
+  if (!zx_equal(
+          zx_method(zx_call(zx_import("ziran/python/descriptors", "staticmethod"), add),
+                    "__func__", 3, 4),
+          7)) {
     zxv_print(zx("FAIL builtins.descriptors: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_method(zx_call(zx_import("../../../../modules/python/descriptors.c",
-                                            "classmethod"),
-                                  add),
-                          "__func__", 4, 5),
-                9)) {
+  if (!zx_equal(
+          zx_method(zx_call(zx_import("ziran/python/descriptors", "classmethod"), add),
+                    "__func__", 4, 5),
+          9)) {
     zxv_print(zx("FAIL builtins.descriptors: assertion"));
     return 1;
   };

@@ -8,17 +8,14 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python-datetime/calendar.c", "isleap"),
-                  2024),
-          zx_bool(1))) {
+  if (!zx_equal(zx_call(zx_import("ziran/python-datetime/calendar", "isleap"), 2024),
+                zx_bool(1))) {
     zxv_print(zx("FAIL calendar: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/python-datetime/calendar.c",
-                                  "weekday"),
-                        2024, 2, 29),
-                3)) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/python-datetime/calendar", "weekday"), 2024, 2, 29),
+          3)) {
     zxv_print(zx("FAIL calendar: assertion"));
     return 1;
   };

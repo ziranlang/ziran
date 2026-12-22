@@ -8,6 +8,7 @@ public class Main {
         if (!(Values.equal(Values.get(Library.decompress(blob), 1), 88))) {
             throw new RuntimeException("Library.decompress(blob)[1]");
         };
-        System.out.println("PASS gzip -> modules/python-compression/gzip.c");
+        System.out.println(("PASS gzip -> modules/python-co"
+            + "mpression/gzip.c"));
     }
 }

@@ -13,8 +13,11 @@ public class Main {
         var s = Library.blake2b(Values.bytes(Values.array(97)));
         s.update(Values.bytes(Values.array(98, 99)));
         if (!(Values.equal(s.hexdigest(),
-                "ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5"
-                    + "392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923"))) {
+                ("ba80a53f981c4d0d6a2797b69f12f6"
+                    + "e94c212f14685ac4b74b12bb6fdbff"
+                    + "a2d17d87c5392aab792dc252d5de45"
+                    + "33cc9518d38aa8dbf1925ab92386ed"
+                    + "d4009923")))) {
             throw new RuntimeException("s.hexdigest()");
         };
         var fork = s.copy();
@@ -27,7 +30,9 @@ public class Main {
         };
         var x = Library.blake2s(Values.bytes(Values.array(97, 98, 99)));
         if (!(Values.equal(x.hexdigest(),
-                "508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982"))) {
+                ("508c5e8c327c14e2e1a72ba34eeb45"
+                    + "2f37458b209ed63a294d999b4c8667"
+                    + "5982")))) {
             throw new RuntimeException("x.hexdigest()");
         };
         if (!(Values.equal(x.block_size, 64))) {
@@ -40,10 +45,14 @@ public class Main {
                                .blake2s(Values.bytes(Values.array(
                                    99, 97, 102, 195, 169, 32, 240, 159, 152, 128)))
                                .hexdigest(),
-                "91ca88188db963cfc6ada35381bbcd242c8b131d1fb882edf0e839c791bdfca7"))) {
-            throw new RuntimeException("Library.blake2s(raw([99, 97, 102, 195, 169, "
-                + "32, 240, 159, 152, 128])).hexdigest()");
+                ("91ca88188db963cfc6ada35381bbcd"
+                    + "242c8b131d1fb882edf0e839c791bd"
+                    + "fca7")))) {
+            throw new RuntimeException(("Library.blake2s(raw([99, 97, 102, 19"
+                + "5, 169, 32, 240, 159, 152, 128"
+                + "])).hexdigest()"));
         };
-        System.out.println("PASS _blake2 -> modules/python/blake2.c");
+        System.out.println(("PASS _blake2 -> modules/python"
+            + "/blake2.c"));
     }
 }

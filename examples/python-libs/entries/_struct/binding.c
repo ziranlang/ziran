@@ -2,10 +2,8 @@
 
 static void zx_module_init(void) {
   Value api = zx_object();
-  zx_set(api, "calcsize",
-         zx_import("../../../../modules/python-struct/struct.c", "calcsize"));
-  zx_set(api, "pack", zx_import("../../../../modules/python-struct/struct.c", "pack"));
-  zx_set(api, "unpack",
-         zx_import("../../../../modules/python-struct/struct.c", "unpack"));
+  zx_set(api, "calcsize", zx_import("ziran/python-struct/struct", "calcsize"));
+  zx_set(api, "pack", zx_import("ziran/python-struct/struct", "pack"));
+  zx_set(api, "unpack", zx_import("ziran/python-struct/struct", "unpack"));
   zxv_export("Library", api);
 }

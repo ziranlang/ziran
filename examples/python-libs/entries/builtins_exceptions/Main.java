@@ -6,8 +6,10 @@ public class Main {
     public static void main(String[] args) {
         if (!(Values.equal(
                 Values.get(Library.types.ValueError("example").args, 0), "example"))) {
-            throw new RuntimeException("Library.types.ValueError(\"example\").args[0]");
+            throw new RuntimeException(("Library.types.ValueError(\"example\""
+                + ").args[0]"));
         };
-        System.out.println("PASS builtins.exceptions -> modules/python/exceptions.c");
+        System.out.println(("PASS builtins.exceptions -> mo"
+            + "dules/python/exceptions.c"));
     }
 }

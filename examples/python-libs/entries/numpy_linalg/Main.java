@@ -9,6 +9,7 @@ public class Main {
                 < 1e-9)) {
             throw new RuntimeException("determinant");
         };
-        System.out.println("PASS numpy.linalg -> modules/numpy/numpy_linalg.c");
+        System.out.println(("PASS numpy.linalg -> modules/n"
+            + "umpy/numpy_linalg.c"));
     }
 }

@@ -2,6 +2,6 @@
 
 static void zx_module_init(void) {
   Value api = zx_object();
-  zx_set(api, "findall", zx_import("../../../../modules/python-re/re.c", "findall"));
+  zx_set(api, "findall", zx_import("ziran/python-re/re", "findall"));
   zxv_export("Library", api);
 }

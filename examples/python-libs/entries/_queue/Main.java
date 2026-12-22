@@ -12,6 +12,7 @@ public class Main {
         if (!(Values.equal(q.empty(), true))) {
             throw new RuntimeException("q.empty()");
         };
-        System.out.println("PASS _queue -> modules/python-collections/simple_queue.c");
+        System.out.println(("PASS _queue -> modules/python-"
+            + "collections/simple_queue.c"));
     }
 }

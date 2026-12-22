@@ -8,37 +8,30 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/python/floats.c", "repr"), 0.1),
-                "0.1")) {
+  if (!zx_equal(zx_call(zx_import("ziran/python/floats", "repr"), 0.1), "0.1")) {
+    zxv_print(zx("FAIL builtins.floats: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/python/floats", "repr"), 123.0), "123.0")) {
+    zxv_print(zx("FAIL builtins.floats: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/python/floats", "repr"), 1e+16), "1e+16")) {
+    zxv_print(zx("FAIL builtins.floats: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/python/floats", "repr"), 1.5e-05),
+                "1.5e-05")) {
+    zxv_print(zx("FAIL builtins.floats: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/python/floats", "repr"), -0.0), "-0.0")) {
     zxv_print(zx("FAIL builtins.floats: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python/floats.c", "repr"), 123.0),
-          "123.0")) {
-    zxv_print(zx("FAIL builtins.floats: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python/floats.c", "repr"), 1e+16),
-          "1e+16")) {
-    zxv_print(zx("FAIL builtins.floats: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python/floats.c", "repr"), 1.5e-05),
-          "1.5e-05")) {
-    zxv_print(zx("FAIL builtins.floats: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/python/floats.c", "repr"), -0.0),
-                "-0.0")) {
-    zxv_print(zx("FAIL builtins.floats: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/python/floats.c", "repr"),
-                        2.2250738585072014e-308),
-                "2.2250738585072014e-308")) {
+          zx_call(zx_import("ziran/python/floats", "repr"), 2.2250738585072014e-308),
+          "2.2250738585072014e-308")) {
     zxv_print(zx("FAIL builtins.floats: assertion"));
     return 1;
   };

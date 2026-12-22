@@ -8,14 +8,11 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/python/system.c", "write_error"), ""),
-          0)) {
+  if (!zx_equal(zx_call(zx_import("ziran/python/system", "write_error"), ""), 0)) {
     zxv_print(zx("FAIL builtins.system: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/python/system.c", "write_error"),
-                        "café\n"),
+  if (!zx_equal(zx_call(zx_import("ziran/python/system", "write_error"), "café\n"),
                 5)) {
     zxv_print(zx("FAIL builtins.system: assertion"));
     return 1;

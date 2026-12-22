@@ -1439,6 +1439,24 @@ export class Runtime {
         }
         case 184:
           return boxedIs(args[0], args[1]);
+        case VALUE_BUILTIN.BOXED_VALUE:
+          return boxedValue(args[0]);
+        case VALUE_BUILTIN.KEY_DESCRIPTION:
+          if (args.length !== 1 || typeof args[0] !== "symbol") {
+            throw Error("KEY_DESCRIPTION takes a unique key");
+          }
+          return args[0].description;
+        case VALUE_BUILTIN.DIGITS:
+          if (
+            args.length !== 2 ||
+            typeof args[0] !== "bigint" ||
+            !Number.isInteger(args[1]) ||
+            args[1] < 2 ||
+            args[1] > 36
+          ) {
+            throw Error("DIGITS takes a big integer and a radix from 2 to 36");
+          }
+          return BigInt.prototype.toString.call(args[0], args[1]);
         case 176:
           return escapeRegExp(args[0]);
         case 174:
@@ -3776,6 +3794,17 @@ function lacksName(value: object, name: PropertyKey): boolean {
 // browser. So ordinary objects are asked for a big integer without that error:
 // writing them with an empty list of names reads only toJSON, which is absent
 // here, and fails only for that kind.
+// The plain value inside a wrapper object, read with the host's own methods,
+// which look only at the object's internal slot.
+function boxedValue(value: unknown): unknown {
+  for (const kind of boxedMethods.keys()) {
+    if (boxedIs(value, kind)) {
+      return Reflect.apply(boxedMethods.get(kind), value, []);
+    }
+  }
+  throw Error("BOXED_VALUE takes an object that wraps a plain value");
+}
+
 function boxedIs(value: unknown, kind: unknown): boolean {
   const method = boxedMethods.get(kind);
   if (!method) {

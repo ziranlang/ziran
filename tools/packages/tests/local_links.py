@@ -72,6 +72,35 @@ with tempfile.TemporaryDirectory(prefix="ziran-local-links-") as directory:
         result = subprocess.run([str(SDK / "ziran"), "check", "main.ts"], cwd=root,
                                 capture_output=True, text=True)
         assert result.returncode != 0 and "invalid ZX01 package image header" in result.stderr, result.stderr
+        # A linked package supplies its Android service through any link path:
+        # absolute, relative, or through a symlink. The lock pins it, so the
+        # descriptor must come from the link and not from the snapshot.
+        (source / "speech").mkdir()
+        (source / "speech/service.json").write_text(json.dumps(
+            {"prepare": "speech_prepare", "android": {"sources": ["speech.c"]}}))
+        (source / "speech/speech.c").write_text("void speech_prepare(void) {}\n")
+        alias = root / "alias"
+        alias.symlink_to(source, target_is_directory=True)
+        (root / "main.ts").write_text(
+            'import {service} from "ziran";\n'
+            'export function main() { service("speech")("hello"); }\n')
+        (root / "ziran.toml").write_text(
+            '[app]\nsource="main.ts"\n[dependencies]\n"test/linked"="latest"\n'
+            '[entries.android]\nspeech="test/linked/speech/service.json"\n')
+        for link in (str(source), "source", "alias"):
+            links.write_text('[links]\n"test/linked"=' + json.dumps(link) + '\n')
+            output = root / "android"
+            shutil.rmtree(output, ignore_errors=True)
+            output.mkdir()
+            for command in (["build", "main.ts", "-o", "main.zx"],
+                            ["services", "main.zx", "--sdk-from", ".", "--target", "android",
+                             "-o", str(output)]):
+                result = subprocess.run([str(SDK / "build/ziran-compile"), *command], cwd=root,
+                                        capture_output=True, text=True,
+                                        env={**os.environ, "ZIRAN_ROOT": str(SDK)})
+                assert result.returncode == 0, (link, command[0], result.stderr)
+            sources = (output / "services.sources").read_text().splitlines()
+            assert os.path.realpath(source / "speech/speech.c") in sources, (link, sources)
     finally:
         shutil.rmtree(project_cache)
 print("PASS source links replace obsolete images; linked manifests and unlinked images remain checked")

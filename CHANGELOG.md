@@ -4,6 +4,8 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Run native Lua code faster: JSON decoding takes a third of the time.
+- Read a linked package's Android service through relative and symlinked links.
 - Name the missing resource when an Android image is drawn before it is registered.
 - Give windowless programs their scalar data store in `ziran run` and `ziran package`.
   `readData` and `writeData` stopped with `data host is unavailable` there.

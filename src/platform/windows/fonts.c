@@ -1,6 +1,7 @@
 #define COBJMACROS
 #include "fonts.h"
 #include "host.h"
+#include <limits.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -17,6 +18,9 @@
  * no import library. */
 
 enum { FONT_SETS = 64, FAMILY_MAX = 64, FONT_STACKS = 64, NAMES = 8 };
+
+/* Measured widths that are kept, and the longest text among them. */
+enum { WIDTHS = 4096, WIDTH_BYTES = 48 };
 
 typedef HRESULT(WINAPI *DWriteCreateFactoryFn)(DWRITE_FACTORY_TYPE, REFIID,
                                                IUnknown **);
@@ -216,6 +220,9 @@ static void windows_font_release(WindowsTextFont *font) {
   if (font->font) {
     font->font->lpVtbl->Release(font->font);
   }
+  if (font->format) {
+    IDWriteTextFormat_Release(font->format);
+  }
   memset(font, 0, sizeof *font);
 }
 
@@ -325,15 +332,30 @@ WindowsTextFont *windows_font(int stack, int size, int weight, int italic) {
     match->lpVtbl->Release(match);
     return NULL;
   }
+  IDWriteTextFormat *format = NULL;
+  WCHAR locale[LOCALE_NAME_MAX_LENGTH] = L"";
+  GetUserDefaultLocaleName(locale, LOCALE_NAME_MAX_LENGTH);
+  if (FAILED(IDWriteFactory2_CreateTextFormat(
+          fonts.factory, name, fonts.collection, windows_font_weight(weight),
+          italic ? DWRITE_FONT_STYLE_ITALIC : DWRITE_FONT_STYLE_NORMAL,
+          DWRITE_FONT_STRETCH_NORMAL, (float)size, locale, &format)) ||
+      FAILED(IDWriteTextFormat_SetWordWrapping(format, DWRITE_WORD_WRAPPING_NO_WRAP))) {
+    if (format) {
+      IDWriteTextFormat_Release(format);
+    }
+    face->lpVtbl->Release(face);
+    match->lpVtbl->Release(match);
+    return NULL;
+  }
   float em = (float)size / metrics.designUnitsPerEm;
   *slot = (WindowsTextFont){
       .font = match,
       .face = face,
+      .format = format,
       .stack = stack,
       .size = size,
       .weight = weight,
       .italic = italic,
-      .em = em,
       .boost = thin_boost(name),
       .ascent = metrics.ascent * em > 1 ? (int)(metrics.ascent * em + 0.5f) : 1,
       .descent = metrics.descent * em > 1 ? (int)(metrics.descent * em + 0.5f) : 1,
@@ -342,70 +364,115 @@ WindowsTextFont *windows_font(int stack, int size, int weight, int italic) {
   return slot;
 }
 
-/* UTF-8 into codepoints; broken sequences arrive as the replacement
- * character so the width stays a plain sum over the string. */
-static size_t windows_codepoints(const char *text, size_t length, UINT32 *out,
-                                 size_t max) {
-  size_t count = 0;
-  for (size_t i = 0; i < length && count < max;) {
-    unsigned char first = (unsigned char)text[i];
-    int extra = first < 0x80    ? 0
-                : first >= 0xf0 ? 3
-                : first >= 0xe0 ? 2
-                : first >= 0xc0 ? 1
-                                : -1;
-    if (extra < 0 || i + (size_t)extra >= length) {
-      out[count++] = 0xfffd;
-      i++;
-      continue;
-    }
-    UINT32 point = first & (UINT32)(0x7f >> extra);
-    int whole = 1;
-    for (int k = 1; k <= extra; k++) {
-      unsigned char byte = (unsigned char)text[i + k];
-      if ((byte & 0xc0) != 0x80) {
-        whole = 0;
-        break;
-      }
-      point = (point << 6) | (byte & 0x3f);
-    }
-    if (whole) {
-      out[count++] = point;
-      i += (size_t)extra + 1;
-    } else {
-      out[count++] = 0xfffd;
-      i++;
+/* CSS lets letter-spacing also take ligatures apart. */
+static int space_letters(IDWriteTextLayout *line, float spacing,
+                         DWRITE_TEXT_RANGE all) {
+  static const IID iid = {
+      0x9064d822, 0x80a7, 0x465c, {0xa9, 0x86, 0xdf, 0x65, 0xf7, 0x8b, 0x8f, 0xeb}};
+  const DWRITE_FONT_FEATURE standard = {DWRITE_FONT_FEATURE_TAG_STANDARD_LIGATURES, 0};
+  const DWRITE_FONT_FEATURE context = {DWRITE_FONT_FEATURE_TAG_CONTEXTUAL_LIGATURES, 0};
+  IDWriteTextLayout1 *spaced = NULL;
+  IDWriteTypography *features = NULL;
+  int ok =
+      SUCCEEDED(IDWriteTextLayout_QueryInterface(line, &iid, (void **)&spaced)) &&
+      SUCCEEDED(IDWriteTextLayout1_SetCharacterSpacing(spaced, 0, spacing, 0, all)) &&
+      SUCCEEDED(IDWriteFactory2_CreateTypography(fonts.factory, &features)) &&
+      SUCCEEDED(IDWriteTypography_AddFontFeature(features, standard)) &&
+      SUCCEEDED(IDWriteTypography_AddFontFeature(features, context)) &&
+      SUCCEEDED(IDWriteTextLayout_SetTypography(line, features, all));
+  if (features) {
+    IDWriteTypography_Release(features);
+  }
+  if (spaced) {
+    IDWriteTextLayout1_Release(spaced);
+  }
+  return ok;
+}
+
+/* A line as DirectWrite shapes it: with the font's kerning and ligatures, and with
+ * letters the font lacks from another one. SCALE is device pixels per layout unit.
+ * The caller releases it. */
+static IDWriteTextLayout *shape_line(const WindowsTextFont *font, const char *text,
+                                     size_t length, float spacing, float scale) {
+  const float unlimited = 1 << 24;
+  WCHAR stack[256], *wide = stack;
+  if (!length || length > INT_MAX) {
+    return NULL;
+  }
+  if (length > sizeof stack / sizeof *stack) {
+    wide = malloc(length * sizeof *wide);
+    if (!wide) {
+      return NULL;
     }
   }
-  return count;
+  int count = MultiByteToWideChar(CP_UTF8, 0, text, (int)length, wide, (int)length);
+  for (int i = 0; i < count; i++) {
+    if (wide[i] < ' ') {
+      wide[i] = ' '; /* a line break would start a second line */
+    }
+  }
+  DWRITE_TEXT_RANGE all = {0, (UINT32)count};
+  IDWriteTextLayout *line = NULL;
+  int ok =
+      count > 0 &&
+      SUCCEEDED(IDWriteFactory2_CreateTextLayout(fonts.factory, wide, (UINT32)count,
+                                                 font->format, unlimited, unlimited,
+                                                 &line)) &&
+      SUCCEEDED(IDWriteTextLayout_SetFontSize(line, (float)font->size * scale, all)) &&
+      (!spacing || space_letters(line, spacing * scale, all));
+  if (wide != stack) {
+    free(wide);
+  }
+  if (!ok && line) {
+    IDWriteTextLayout_Release(line);
+    line = NULL;
+  }
+  return line;
 }
 
 int windows_text_width(WindowsTextFont *font, const char *text, size_t length,
                        float spacing) {
+  /* Wrapping measures the same words and their beginnings again and again. */
+  static struct {
+    uint64_t font;
+    size_t length;
+    float spacing;
+    int width;
+    char text[WIDTH_BYTES];
+  } known[WIDTHS];
+
   if (!font || !font->face || !length) {
     return 0;
   }
-  UINT32 points[512];
-  UINT16 glyphs[512];
-  DWRITE_GLYPH_METRICS metrics[512];
-  size_t count = windows_codepoints(text, length, points, 512);
-  double total = 0;
-  for (size_t start = 0; start < count; start += 512) {
-    size_t chunk = count - start < 512 ? count - start : 512;
-    if (FAILED(font->face->lpVtbl->GetGlyphIndices(font->face, points + start,
-                                                   (UINT32)chunk, glyphs))) {
-      return 0;
-    }
-    if (FAILED(font->face->lpVtbl->GetDesignGlyphMetrics(
-            font->face, glyphs, (UINT32)chunk, metrics, FALSE))) {
-      return 0;
-    }
-    for (size_t i = 0; i < chunk; i++) {
-      total += metrics[i].advanceWidth;
-    }
+  uint64_t hash = (font->cache_id ^ (uint64_t)(int64_t)(spacing * 64)) * 1099511628211u;
+  for (size_t i = 0; i < length && length <= WIDTH_BYTES; i++) {
+    hash = (hash ^ (unsigned char)text[i]) * 1099511628211u;
   }
-  total = total * font->em + (double)spacing * (count - 1);
-  return (int)(total + 0.5);
+  size_t slot = (hash ^ hash >> 32) % WIDTHS;
+  if (length <= WIDTH_BYTES && known[slot].font == font->cache_id &&
+      known[slot].length == length && known[slot].spacing == spacing &&
+      !memcmp(known[slot].text, text, length)) {
+    return known[slot].width;
+  }
+  IDWriteTextLayout *line = shape_line(font, text, length, spacing, 1);
+  DWRITE_TEXT_METRICS metrics;
+  int ok = line && SUCCEEDED(IDWriteTextLayout_GetMetrics(line, &metrics));
+  if (line) {
+    IDWriteTextLayout_Release(line);
+  }
+  if (!ok) {
+    return 0;
+  }
+  /* DirectWrite also puts spacing behind the last letter. */
+  int width = (int)(metrics.widthIncludingTrailingWhitespace - spacing + .5f);
+  if (length <= WIDTH_BYTES) {
+    known[slot].font = font->cache_id;
+    known[slot].length = length;
+    known[slot].spacing = spacing;
+    known[slot].width = width;
+    memcpy(known[slot].text, text, length);
+  }
+  return width;
 }
 
 int windows_text_height(WindowsTextFont *font) {
@@ -464,125 +531,161 @@ static void text_pixel(unsigned char *out, const unsigned char *in, int kind) {
   out[3] = out[1];
 }
 
+/* The glyph runs of one line. DirectWrite hands them over as to any text renderer. */
+typedef struct {
+  IDWriteTextRenderer base;
+  DWRITE_RENDERING_MODE mode;
+  DWRITE_GRID_FIT_MODE fit;
+  DWRITE_TEXT_ANTIALIAS_MODE antialias;
+  DWRITE_TEXTURE_TYPE texture;
+  IDWriteGlyphRunAnalysis **runs;
+  size_t count;
+  RECT bounds;
+} GlyphRuns;
+
+static HRESULT WINAPI runs_query(IDWriteTextRenderer *self, REFIID iid, void **out) {
+  static const IID known[] = {
+      {0x00000000, 0x0000, 0x0000, {0xc0, 0, 0, 0, 0, 0, 0, 0x46}}, /* IUnknown */
+      {0xeaf3a2da, /* IDWritePixelSnapping */
+       0xecf4,
+       0x4d24,
+       {0xb6, 0x44, 0xb3, 0x4f, 0x68, 0x42, 0x02, 0x4b}},
+      {0xef8a8135, /* IDWriteTextRenderer */
+       0x5cc6,
+       0x45fe,
+       {0x88, 0x25, 0xc5, 0xa0, 0x72, 0x4e, 0xb8, 0x19}}};
+  for (size_t i = 0; i < sizeof known / sizeof *known; i++) {
+    if (IsEqualGUID(iid, &known[i])) {
+      *out = self;
+      return S_OK;
+    }
+  }
+  *out = NULL;
+  return E_NOINTERFACE;
+}
+
+/* It lives on windows_text_mask's stack for as long as DirectWrite draws. */
+static ULONG WINAPI runs_count(IDWriteTextRenderer *self) {
+  (void)self;
+  return 1;
+}
+
+static HRESULT WINAPI runs_snapping(IDWriteTextRenderer *self, void *context,
+                                    BOOL *disabled) {
+  (void)self, (void)context;
+  *disabled = TRUE; /* the line's baseline is a whole pixel already */
+  return S_OK;
+}
+
+static HRESULT WINAPI runs_transform(IDWriteTextRenderer *self, void *context,
+                                     DWRITE_MATRIX *matrix) {
+  (void)self, (void)context;
+  *matrix = (DWRITE_MATRIX){1, 0, 0, 1, 0, 0};
+  return S_OK;
+}
+
+static HRESULT WINAPI runs_pixels(IDWriteTextRenderer *self, void *context,
+                                  FLOAT *pixels) {
+  (void)self, (void)context;
+  *pixels = 1;
+  return S_OK;
+}
+
+static HRESULT WINAPI runs_draw(IDWriteTextRenderer *self, void *context, FLOAT x,
+                                FLOAT y, DWRITE_MEASURING_MODE measuring,
+                                const DWRITE_GLYPH_RUN *run,
+                                const DWRITE_GLYPH_RUN_DESCRIPTION *description,
+                                IUnknown *effect) {
+  GlyphRuns *line = (GlyphRuns *)self;
+  (void)context, (void)y, (void)description, (void)effect;
+  void *runs = realloc(line->runs, (line->count + 1) * sizeof *line->runs);
+  if (!runs) {
+    return E_OUTOFMEMORY;
+  }
+  line->runs = runs;
+  IDWriteGlyphRunAnalysis *analysis = NULL;
+  HRESULT result = IDWriteFactory2_CreateGlyphRunAnalysis(
+      fonts.factory, run, NULL, line->mode, measuring, line->fit, line->antialias, x, 0,
+      &analysis);
+  if (FAILED(result)) {
+    return result;
+  }
+  line->runs[line->count++] = analysis;
+  RECT bounds = {0, 0, 0, 0};
+  result = analysis->lpVtbl->GetAlphaTextureBounds(analysis, line->texture, &bounds);
+  UnionRect(&line->bounds, &line->bounds, &bounds);
+  return result;
+}
+
+/* The coverage of all runs in one mask, with an empty pixel around it. */
+static int runs_mask(GlyphRuns *line, int kind, GpuPixels *pixels) {
+  InflateRect(&line->bounds, 1, 1);
+  int w = line->bounds.right - line->bounds.left;
+  int h = line->bounds.bottom - line->bounds.top;
+  int samples = kind == GPU_TEXT_SUBPIXEL ? 3 : 1;
+  size_t area = (size_t)w * h, size = area * samples;
+  unsigned char *mask = malloc(area * 4);
+  unsigned char *all = calloc(size, 1), *one = malloc(size);
+  int ok = mask && all && one;
+  for (size_t i = 0; ok && i < line->count; i++) {
+    ok = SUCCEEDED(line->runs[i]->lpVtbl->CreateAlphaTexture(
+        line->runs[i], line->texture, &line->bounds, one, (UINT32)size));
+    for (size_t j = 0; ok && j < size; j++) {
+      all[j] = max(all[j], one[j]);
+    }
+  }
+  for (size_t i = 0; ok && i < area; i++) {
+    text_pixel(mask + i * 4, all + i * samples, kind);
+  }
+  free(all);
+  free(one);
+  if (!ok) {
+    free(mask);
+    return 0;
+  }
+  *pixels = (GpuPixels){mask, w, h, (size_t)w * 4, kind};
+  return 1;
+}
+
 int windows_text_mask(WindowsTextFont *font, const char *text, size_t length,
                       float spacing, float scale, int kind, GpuPixels *pixels,
                       int *left, int *top) {
+  /* The lines have no underlines and no objects, so nothing calls the last three. */
+  static IDWriteTextRendererVtbl table = {
+      runs_query,  runs_count, runs_count, runs_snapping, runs_transform,
+      runs_pixels, runs_draw,  NULL,       NULL,          NULL};
   *pixels = (GpuPixels){0};
   *left = 0;
   *top = 0;
-  if (!font || !font->face || !font->em || !length || !fonts.factory) {
+  if (!font || !font->face || !length) {
     return 1;
   }
-  UINT32 stack_points[512];
-  UINT16 stack_glyphs[512];
-  DWRITE_GLYPH_METRICS stack_metrics[512];
-  FLOAT stack_advances[512];
-  UINT32 *points = stack_points;
-  UINT16 *glyphs = stack_glyphs;
-  DWRITE_GLYPH_METRICS *metrics = stack_metrics;
-  FLOAT *advances = stack_advances;
-  if (length > 512) {
-    points = malloc(length * sizeof *points);
-    glyphs = malloc(length * sizeof *glyphs);
-    metrics = malloc(length * sizeof *metrics);
-    advances = malloc(length * sizeof *advances);
-    if (!points || !glyphs || !metrics || !advances) {
-      free(points);
-      free(glyphs);
-      free(metrics);
-      free(advances);
-      return 0;
-    }
-  }
-  size_t count = windows_codepoints(text, length, points, length);
-  if (!count ||
-      FAILED(font->face->lpVtbl->GetGlyphIndices(font->face, points, (UINT32)count,
-                                                 glyphs)) ||
-      FAILED(font->face->lpVtbl->GetDesignGlyphMetrics(
-          font->face, glyphs, (UINT32)count, metrics, FALSE))) {
-    if (points != stack_points) {
-      free(points);
-      free(glyphs);
-      free(metrics);
-      free(advances);
-    }
-    return 0;
-  }
-  for (size_t i = 0; i < count; i++) {
-    advances[i] =
-        (metrics[i].advanceWidth * font->em + (i + 1 < count ? spacing : 0.0f)) * scale;
-  }
-  DWRITE_GLYPH_RUN run = {(IDWriteFontFace *)font->face,
-                          font->size * scale,
-                          (UINT32)count,
-                          glyphs,
-                          advances,
-                          NULL,
-                          FALSE,
-                          0};
-  IDWriteGlyphRunAnalysis *analysis = NULL;
-  DWRITE_RENDERING_MODE mode;
-  DWRITE_GRID_FIT_MODE fit;
-  int found = rendering_mode(font, scale, &mode, &fit);
-  if (found && mode == DWRITE_RENDERING_MODE_OUTLINE) {
+  int subpixel = kind == GPU_TEXT_SUBPIXEL;
+  GlyphRuns line = {.base = {&table},
+                    .antialias = subpixel ? DWRITE_TEXT_ANTIALIAS_MODE_CLEARTYPE
+                                          : DWRITE_TEXT_ANTIALIAS_MODE_GRAYSCALE,
+                    .texture = subpixel ? DWRITE_TEXTURE_CLEARTYPE_3x1
+                                        : DWRITE_TEXTURE_ALIASED_1x1};
+  IDWriteTextLayout *layout = shape_line(font, text, length, spacing, scale);
+  int ok = layout && rendering_mode(font, scale, &line.mode, &line.fit);
+  if (ok && line.mode == DWRITE_RENDERING_MODE_OUTLINE) {
     /* The analysis draws no outlines; its smoothest mode matches them. */
-    mode = DWRITE_RENDERING_MODE_NATURAL_SYMMETRIC;
-    fit = DWRITE_GRID_FIT_MODE_DISABLED;
+    line.mode = DWRITE_RENDERING_MODE_NATURAL_SYMMETRIC;
+    line.fit = DWRITE_GRID_FIT_MODE_DISABLED;
   }
-  if (!found ||
-      FAILED(IDWriteFactory2_CreateGlyphRunAnalysis(
-          fonts.factory, &run, NULL, mode, DWRITE_MEASURING_MODE_NATURAL, fit,
-          kind == GPU_TEXT_SUBPIXEL ? DWRITE_TEXT_ANTIALIAS_MODE_CLEARTYPE
-                                    : DWRITE_TEXT_ANTIALIAS_MODE_GRAYSCALE,
-          0, 0, &analysis)) ||
-      !analysis) {
-    if (points != stack_points) {
-      free(points);
-      free(glyphs);
-      free(metrics);
-      free(advances);
-    }
-    return 0;
+  ok = ok && SUCCEEDED(IDWriteTextLayout_Draw(layout, NULL, &line.base, 0, 0));
+  if (layout) {
+    IDWriteTextLayout_Release(layout);
   }
-  if (points != stack_points) {
-    free(points);
-    free(glyphs);
-    free(metrics);
-    free(advances);
+  if (ok && !IsRectEmpty(&line.bounds)) {
+    ok = runs_mask(&line, kind, pixels);
+    *left = line.bounds.left;
+    *top = line.bounds.top;
   }
-  RECT bounds = {0, 0, 0, 0};
-  DWRITE_TEXTURE_TYPE texture = kind == GPU_TEXT_SUBPIXEL ? DWRITE_TEXTURE_CLEARTYPE_3x1
-                                                          : DWRITE_TEXTURE_ALIASED_1x1;
-  int samples = kind == GPU_TEXT_SUBPIXEL ? 3 : 1;
-  int ok = FAILED(analysis->lpVtbl->GetAlphaTextureBounds(analysis, texture, &bounds))
-               ? 0
-               : 1;
-  if (ok && bounds.left < bounds.right && bounds.top < bounds.bottom) {
-    bounds.left--;
-    bounds.top--;
-    bounds.right++;
-    bounds.bottom++;
-    int w = bounds.right - bounds.left;
-    int h = bounds.bottom - bounds.top;
-    size_t count_pixels = (size_t)w * h;
-    unsigned char *mask = malloc(count_pixels * 4);
-    unsigned char *sub = malloc(count_pixels * samples);
-    if (mask && sub &&
-        SUCCEEDED(analysis->lpVtbl->CreateAlphaTexture(
-            analysis, texture, &bounds, sub, (UINT32)(count_pixels * samples)))) {
-      for (size_t i = 0; i < count_pixels; i++) {
-        text_pixel(mask + i * 4, sub + i * samples, kind);
-      }
-      *pixels = (GpuPixels){mask, w, h, (size_t)w * 4, kind};
-      *left = bounds.left;
-      *top = bounds.top;
-    } else {
-      ok = 0;
-      free(mask);
-    }
-    free(sub);
+  for (size_t i = 0; i < line.count; i++) {
+    line.runs[i]->lpVtbl->Release(line.runs[i]);
   }
-  analysis->lpVtbl->Release(analysis);
+  free(line.runs);
   return ok;
 }
 

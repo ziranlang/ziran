@@ -67,6 +67,8 @@ export async function javascript(
       throw Error(`Header changed while freezing: ${item.path}`);
     }
   }
+  // The timers in compiled_main.c include their headers relative to this folder.
+  fs.mkdirSync(path.join(frozenRoot, "src/zx/ui"), { recursive: true });
   const pin = JSON.parse(
     fs.readFileSync(
       path.join(import.meta.dirname, "../conformance/sources.json"),

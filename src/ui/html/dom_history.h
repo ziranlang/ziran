@@ -54,6 +54,9 @@ static ZxValue clone_item(ZxRuntime *r, ZxValue source, ZxValue seen, unsigned d
       source.type == ZX_ARRAY ? zx_array(r, NULL, 0) : zx_object(r, NULL, NULL, 0);
   push(r, seen, source);
   push(r, seen, copy);
+  if (!zx_copy_state(r, source, copy)) {
+    dom_exception(r, "DataCloneError", "value is not serializable");
+  }
   for (size_t i = 0; i < source.heap->length; i++) {
     ZxValue key = source.type == ZX_ARRAY ? zx_number((double)i) : source.heap->keys[i];
     if (copy_strings && key.type == ZX_STRING) {

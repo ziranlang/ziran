@@ -34,6 +34,7 @@ struct GpuImage {
   unsigned char *pixels;
   int width, height, mask, references;
   uint64_t id;
+  int seen[4]; /* the pixels that aren't empty: left, top, right and bottom */
 };
 
 typedef struct {

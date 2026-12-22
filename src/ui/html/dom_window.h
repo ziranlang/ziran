@@ -181,7 +181,6 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   put(r, fields, "opener", zx_null());
   xml_globals(r, fields);
   channel_globals(r, doc, fields);
-  put(r, fields, "Temporal", zx_call(r, zx_builtin(r, ZX_BUILTIN_TEMPORAL), NULL, 0));
   memory_globals(r, fields);
   put(r, fields, "Response", zx_native_closure(r, response_constructor, NULL, 0));
   module_globals(r, doc, fields);

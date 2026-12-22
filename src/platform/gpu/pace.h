@@ -19,4 +19,24 @@ int gpu_pace_scene(GpuPace *, GpuScene *scene);
 double gpu_pace_next(const GpuPace *, const GpuScene *scene, const GpuHold *);
 /* Move SCENE on to the display frame of NOW. Returns whether to show it. */
 int gpu_pace_due(GpuPace *, GpuScene *scene, double now, const GpuHold *);
+
+/* The pictures the GPU still works on. Handing over a picture returns before it
+ * is drawn, so a slow GPU would collect them and show each scene late. */
+typedef struct {
+  /* Whether the GPU finished PICTURE, after waiting up to WAIT milliseconds. */
+  int (*done)(void *picture, double wait);
+  void (*drop)(void *picture);
+  double (*clock)(void);
+  void *pictures[2];
+  double times[2];
+  int count;
+  int behind; /* pictures take longer than a display frame */
+} GpuQueue;
+
+/* PICTURE was handed to the GPU. */
+void gpu_queue_add(GpuQueue *, void *picture);
+/* Call before choosing the next scene. Waits for the GPU only while it is behind,
+ * so newer scenes replace the waiting one. */
+void gpu_queue_wait(GpuQueue *, double interval);
+void gpu_queue_clear(GpuQueue *);
 #endif

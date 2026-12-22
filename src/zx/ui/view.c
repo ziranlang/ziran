@@ -51,6 +51,29 @@ static int publish_scroll(ScrollBox *box, int layout) {
   return 1;
 }
 
+/* Tell the elements that ask where layout placed them, from the edge of their
+ * parent. A handler returns true when it used a new place; then the page is built
+ * again. Nothing is called while the layout stays. */
+static int publish_layout(void) {
+  int used = 0;
+  for (int i = 0; i < zx_ui.bundle->nnode; i++) {
+    const Node *node = &zx_ui.bundle->node[i];
+    if (node->layout_event == EVENT_ENTRY) {
+      continue;
+    }
+    int x = node->x, y = node->y;
+    if (node->parent >= 0) {
+      const Node *parent = &zx_ui.bundle->node[node->parent];
+      x -= parent->x - (parent->scroll ? parent->scroll->x : 0);
+      y -= parent->y - (parent->scroll ? parent->scroll->y : 0);
+    }
+    ZxValue place = zx_layout_event(zx_ui.runtime, x, y, node->w, node->h);
+    used |= zx_truth(zx_event_call(
+        zx_ui.runtime, zx_ui.events.heap->items[node->layout_event], place));
+  }
+  return used;
+}
+
 static int input_overlay_node(size_t layer) {
   if (!zx_ui.bundle || layer >= zx_ui.popovers.count) {
     return -1;
@@ -344,6 +367,7 @@ static void update_frame(double time, enum Refresh refresh) {
     for (ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
       bounds_changed |= publish_scroll(box, 1);
     }
+    bounds_changed |= publish_layout();
     int old_y = zx_ui.pointer.y;
     zx_ui.pointer.y += zx_ui.scroll_y;
     int states_changed = ui_pointer_sync(

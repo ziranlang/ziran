@@ -8,11 +8,25 @@ const submits = signal(0);
 const touched = signal("");
 
 const opened = signal(false);
+const wide = signal(false);
+const places = signal(0);
+const place = signal("");
 const picture: (step: number) => ImageHandle = native("layout.picture");
 let step = 0;
 
 function touch(event: any): boolean {
   touched.value = "at " + event.offsetX + " " + event.offsetY;
+  return true;
+}
+
+/* Uses a place once, however often layout runs. */
+function placed(event: any): boolean {
+  const next = [event.x, event.y, event.width, event.height].join(" ");
+  if (next === place.value) {
+    return false;
+  }
+  place.value = next;
+  places.value++;
   return true;
 }
 
@@ -126,6 +140,20 @@ export default (
           style="width:80px;height:30px;padding:10px;border:2px solid #000"
         />
       </div>
+      <div
+        id="scrolled"
+        style="width:200px;height:30px;padding:5px 7px;overflow-y:auto"
+      >
+        <div
+          style={"height:20px;width:" + (wide.value ? 90 : 60) + "px"}
+          {...{ onLayout: placed }}
+        />
+        <div style="height:80px" />
+      </div>
+      <button id="widen" onClick={() => (wide.value = !wide.value)}>
+        Widen
+      </button>
+      <p id="place">{places.value + ": " + place.value}</p>
       <div id="margin-row" style="display:flex;width:300px">
         <div id="margined" style="width:20px;height:20px;margin:8px 0" />
       </div>

@@ -1,0 +1,66 @@
+number en-US ["0","-0","1,234.5","-1,234,567.891","1.005","NaN","-∞","12,345,678,901,234,567,890"]
+options {"locale":"en-US","numberingSystem":"latn","style":"decimal","minimumIntegerDigits":1,"minimumFractionDigits":0,"maximumFractionDigits":3,"useGrouping":"auto","notation":"standard","signDisplay":"auto","roundingIncrement":1,"roundingMode":"halfExpand","roundingPriority":"auto","trailingZeroDisplay":"auto"}
+number de-DE ["0,00 €","-0,00 €","1.234,50 €","-1.234.567,89 €","1,01 €","NaN €","-∞ €","12.345.678.901.234.567.890,00 €"]
+options {"locale":"de-DE","numberingSystem":"latn","style":"currency","currency":"EUR","currencyDisplay":"symbol","currencySign":"standard","minimumIntegerDigits":1,"minimumFractionDigits":2,"maximumFractionDigits":2,"useGrouping":"auto","notation":"standard","signDisplay":"auto","roundingIncrement":1,"roundingMode":"halfExpand","roundingPriority":"auto","trailingZeroDisplay":"auto"}
+number en-US ["$0.00","($0.00)","$1,234.50","($1,234,567.89)","$1.01","$NaN","($∞)","$12,345,678,901,234,567,890.00"]
+options {"locale":"en-US","numberingSystem":"latn","style":"currency","currency":"USD","currencyDisplay":"symbol","currencySign":"accounting","minimumIntegerDigits":1,"minimumFractionDigits":2,"maximumFractionDigits":2,"useGrouping":"auto","notation":"standard","signDisplay":"auto","roundingIncrement":1,"roundingMode":"halfExpand","roundingPriority":"auto","trailingZeroDisplay":"auto"}
+number en-US ["0%","-0%","123,450%","-123,456,789.1%","100.5%","NaN%","-∞%","1,234,567,890,123,456,789,000%"]
+options {"locale":"en-US","numberingSystem":"latn","style":"percent","minimumIntegerDigits":1,"minimumFractionDigits":0,"maximumFractionDigits":1,"useGrouping":"auto","notation":"standard","signDisplay":"auto","roundingIncrement":1,"roundingMode":"halfExpand","roundingPriority":"auto","trailingZeroDisplay":"auto"}
+number en-US ["0 km/h","-0 km/h","1,234.5 km/h","-1,234,567.891 km/h","1.005 km/h","NaN km/h","-∞ km/h","12,345,678,901,234,567,890 km/h"]
+options {"locale":"en-US","numberingSystem":"latn","style":"unit","unit":"kilometer-per-hour","unitDisplay":"short","minimumIntegerDigits":1,"minimumFractionDigits":0,"maximumFractionDigits":3,"useGrouping":"auto","notation":"standard","signDisplay":"auto","roundingIncrement":1,"roundingMode":"halfExpand","roundingPriority":"auto","trailingZeroDisplay":"auto"}
+number en-US ["0","-0","1.2K","-1.2M","1","NaN","-∞","12,345,679T"]
+options {"locale":"en-US","numberingSystem":"latn","style":"decimal","minimumIntegerDigits":1,"minimumFractionDigits":0,"maximumFractionDigits":0,"minimumSignificantDigits":1,"maximumSignificantDigits":2,"useGrouping":"min2","notation":"compact","compactDisplay":"short","signDisplay":"auto","roundingIncrement":1,"roundingMode":"halfExpand","roundingPriority":"morePrecision","trailingZeroDisplay":"auto"}
+number en-US ["0E0","-0E0","1.23E3","-1.23E6","1.01E0","NaN","-∞","1.23E19"]
+options {"locale":"en-US","numberingSystem":"latn","style":"decimal","minimumIntegerDigits":1,"minimumSignificantDigits":1,"maximumSignificantDigits":3,"useGrouping":"auto","notation":"scientific","signDisplay":"auto","roundingIncrement":1,"roundingMode":"halfExpand","roundingPriority":"auto","trailingZeroDisplay":"auto"}
+number en-US ["000","000","+1234.5","-1234567.891","+001.005","NaN","-∞","+12345678901234567890"]
+options {"locale":"en-US","numberingSystem":"latn","style":"decimal","minimumIntegerDigits":3,"minimumFractionDigits":0,"maximumFractionDigits":3,"useGrouping":false,"notation":"standard","signDisplay":"exceptZero","roundingIncrement":1,"roundingMode":"halfExpand","roundingPriority":"auto","trailingZeroDisplay":"auto"}
+number en-US ["0.00","-0.00","1,234.50","-1,234,567.90","1.00","NaN","-∞","12,345,678,901,234,567,890.00"]
+options {"locale":"en-US","numberingSystem":"latn","style":"decimal","minimumIntegerDigits":1,"minimumFractionDigits":2,"maximumFractionDigits":2,"useGrouping":"auto","notation":"standard","signDisplay":"auto","roundingIncrement":5,"roundingMode":"halfExpand","roundingPriority":"auto","trailingZeroDisplay":"auto"}
+number en-US ["0","-0","1,234.5","-1,234,567.891","1.005","NaN","-∞","12,345,678,901,234,567,890"]
+options {"locale":"en-US","numberingSystem":"latn","style":"decimal","minimumIntegerDigits":1,"minimumFractionDigits":0,"maximumFractionDigits":3,"useGrouping":"auto","notation":"standard","signDisplay":"auto","roundingIncrement":1,"roundingMode":"halfEven","roundingPriority":"auto","trailingZeroDisplay":"stripIfInteger"}
+number ar-EG-u-nu-arab ["٠","؜-٠","١٬٢٣٤٫٥","؜-١٬٢٣٤٬٥٦٧٫٨٩١","١٫٠٠٥","ليس رقمًا","؜-∞","١٢٬٣٤٥٬٦٧٨٬٩٠١٬٢٣٤٬٥٦٧٬٨٩٠"]
+options {"locale":"ar-EG-u-nu-arab","numberingSystem":"arab","style":"decimal","minimumIntegerDigits":1,"minimumFractionDigits":0,"maximumFractionDigits":3,"useGrouping":"auto","notation":"standard","signDisplay":"auto","roundingIncrement":1,"roundingMode":"halfExpand","roundingPriority":"auto","trailingZeroDisplay":"auto"}
+parts [{"type":"minusSign","value":"-"},{"type":"integer","value":"1"},{"type":"group","value":","},{"type":"integer","value":"234"},{"type":"decimal","value":"."},{"type":"fraction","value":"5"}]
+range 3–5
+date en-US 12/21/2025
+options {"locale":"en-US","calendar":"gregory","numberingSystem":"latn","timeZone":"UTC","year":"numeric","month":"numeric","day":"numeric"}
+parts [{"type":"month","value":"12"},{"type":"literal","value":"/"},{"type":"day","value":"21"},{"type":"literal","value":"/"},{"type":"year","value":"2025"}]
+date en-GB 21 December 2025
+options {"locale":"en-GB","calendar":"gregory","numberingSystem":"latn","timeZone":"UTC","dateStyle":"long"}
+parts [{"type":"day","value":"21"},{"type":"literal","value":" "},{"type":"month","value":"December"},{"type":"literal","value":" "},{"type":"year","value":"2025"}]
+date de-DE 21.12.25, 23:59:58
+options {"locale":"de-DE","calendar":"gregory","numberingSystem":"latn","timeZone":"UTC","hourCycle":"h23","hour12":false,"dateStyle":"short","timeStyle":"medium"}
+parts [{"type":"day","value":"21"},{"type":"literal","value":"."},{"type":"month","value":"12"},{"type":"literal","value":"."},{"type":"year","value":"25"},{"type":"literal","value":", "},{"type":"hour","value":"23"},{"type":"literal","value":":"},{"type":"minute","value":"59"},{"type":"literal","value":":"},{"type":"second","value":"58"}]
+date en-US Sunday, Dec 21, 2025
+options {"locale":"en-US","calendar":"gregory","numberingSystem":"latn","timeZone":"UTC","weekday":"long","year":"numeric","month":"short","day":"2-digit"}
+parts [{"type":"weekday","value":"Sunday"},{"type":"literal","value":", "},{"type":"month","value":"Dec"},{"type":"literal","value":" "},{"type":"day","value":"21"},{"type":"literal","value":", "},{"type":"year","value":"2025"}]
+date en-US 05:29
+options {"locale":"en-US","calendar":"gregory","numberingSystem":"latn","timeZone":"+05:30","hourCycle":"h23","hour12":false,"hour":"2-digit","minute":"2-digit"}
+parts [{"type":"hour","value":"05"},{"type":"literal","value":":"},{"type":"minute","value":"29"}]
+date ja-JP 2025年12月22日
+options {"locale":"ja-JP","calendar":"gregory","numberingSystem":"latn","timeZone":"Asia/Tokyo","year":"numeric","month":"numeric","day":"numeric"}
+parts [{"type":"year","value":"2025"},{"type":"literal","value":"年"},{"type":"month","value":"12"},{"type":"literal","value":"月"},{"type":"day","value":"22"},{"type":"literal","value":"日"}]
+list a, b, and c
+relative yesterday
+relative parts [{"type":"literal","value":"in "},{"type":"integer","value":"10","unit":"week"},{"type":"literal","value":" weeks"}]
+plural ["other","one","two","few","other","one"]
+names Vereinigte Staaten
+collator ["9","10","a","A","z","Z","ä"]
+compare ["10","9","a","A","ä","z","Z"]
+base [0,-1]
+segments [{"segment":"It's","index":0,"input":"It's 3.5!","isWordLike":true},{"segment":" ","index":4,"input":"It's 3.5!","isWordLike":false},{"segment":"3.5","index":5,"input":"It's 3.5!","isWordLike":true},{"segment":"!","index":8,"input":"It's 3.5!","isWordLike":false}]
+graphemes [2,5,1]
+locale ["zh-TW-u-ca-roc-kn","zh-TW","roc",true,"zh-Hant-TW-u-ca-roc-kn","zh-TW-u-ca-roc-kn"]
+canonical ["en-US","he"]
+normal [2,3,2]
+text ["1.234,5","-1,234","1,234.5,7"]
+subclass ["€2.00",true,"[object Intl]","Collator"]
+error RangeError
+error TypeError
+error RangeError
+error RangeError
+error RangeError
+error TypeError
+error TypeError
+error TypeError
+error RangeError

@@ -82,8 +82,8 @@ export function freezeWorker(root: string, entry: string, outfile: string) {
   });
 }
 
-// Programs that wait, among others, run on the C engine in a web build. Build
-// that engine once from a program that needs it.
+// A web build adds the C engine for operations the browser runner lacks, such
+// as byte strings. Build that engine once from a program that needs it.
 export function freezeWebEngine(
   root: string,
   dir: string,
@@ -94,10 +94,10 @@ export function freezeWebEngine(
   const image = output + ".zx";
   const worker = output + "-worker.mjs";
   fs.writeFileSync(
-    output + ".ts",
-    'import { print } from "ziran";\nasync function main() { await null; print("ready"); }\nvoid main();\n'
+    output + ".c",
+    '#include <ziran_value.h>\nint main(void) {\n  zxv_bytes_of(zxv_string("ready"));\n  return 0;\n}\n'
   );
-  run(compiler, ["source", output + ".ts", "-o", image]);
+  run(compiler, ["source", output + ".c", "-o", image]);
   run(compiler, ["build", image, "--target", "web", "-o", output]);
   freezeWorker(root, path.join(root, "tests/coverage/web-engine.ts"), worker);
   return { worker, module: output + "-native-module.mjs", wasm: output + ".wasm" };

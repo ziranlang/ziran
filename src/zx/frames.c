@@ -176,9 +176,9 @@ static void append_transition_types(ZxRuntime *r, ZxValue *out, ZxValue list) {
 }
 
 int zx_frames_call_with_types(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r,
-                              ZxValue events, double time, ZxValue *types_out) {
-  if (types_out) {
-    *types_out = zx_void();
+                              ZxValue events, double time, ZxFrameRequests *requests) {
+  if (requests) {
+    *requests = (ZxFrameRequests){zx_void(), zx_void()};
   }
   if (!isfinite(time) || time < 0) {
     zx_error("invalid UI frame timestamp");
@@ -235,7 +235,7 @@ int zx_frames_call_with_types(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r,
     ZxValue result = callbacks[i + 2];
     if (result.type != ZX_OBJECT && !(result.type == ZX_BOOLEAN && !result.number)) {
       changed = ZX_FRAME_REBUILD;
-      if (types_out) {
+      if (requests) {
         append_transition_types(r, &callbacks[1], callbacks[i + 3]);
       }
     }
@@ -245,9 +245,21 @@ int zx_frames_call_with_types(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r,
     if (changed == ZX_FRAME_REBUILD || (result.type == ZX_BOOLEAN && !result.number)) {
       continue;
     }
-    if (result.type == ZX_OBJECT && result.heap->length == 1 &&
-        zx_ui_get(result, "nextFrame").type == ZX_NUMBER) {
-      continue;
+    if (result.type == ZX_OBJECT) {
+      ZxValue prepare = zx_ui_get(result, "prepare");
+      size_t known = zx_ui_get(result, "nextFrame").type == ZX_NUMBER;
+      if (prepare.type != ZX_VOID) {
+        if (prepare.type != ZX_FUNCTION) {
+          zx_error("prepare requires a function");
+        }
+        if (requests) {
+          requests->prepare = prepare;
+        }
+        known++;
+      }
+      if (known && result.heap->length == known) {
+        continue;
+      }
     }
     int mode = ZX_FRAME_REBUILD;
     if (result.type == ZX_OBJECT && events.heap == zx_ui.events.heap) {
@@ -299,8 +311,8 @@ int zx_frames_call_with_types(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r,
       changed = mode;
     }
   }
-  if (types_out) {
-    *types_out = callbacks[1];
+  if (requests) {
+    requests->types = callbacks[1];
   }
   /* Retained bindings can replace a callback without replacing the events
    * array. A different callback has not made the old callback's promise. */

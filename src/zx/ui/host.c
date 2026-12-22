@@ -483,11 +483,11 @@ int zx_ui_frame(double time) {
   }
   /* Frame callbacks publish the transition types they saw; the root keeps
    * the collected list alive across the rebuild that follows. */
-  ZxValue types;
-  ZxRoots types_root = {zx_ui.runtime->roots, &types, 1};
+  ZxFrameRequests asked;
+  ZxRoots types_root = {zx_ui.runtime->roots, &asked.types, 2};
   zx_ui.runtime->roots = &types_root;
   int changed = zx_frames_call_with_types(&zx_ui.frames, zx_ui.bundle, zx_ui.runtime,
-                                          zx_ui.events, time, &types);
+                                          zx_ui.events, time, &asked);
 #ifndef ZX_NO_ASYNC
   if (zx_async_step(zx_ui.runtime, ZX_FRAME_TASK_LIMIT)) {
     changed = ZX_FRAME_REBUILD;
@@ -502,15 +502,20 @@ int zx_ui_frame(double time) {
   }
   if (changed == ZX_FRAME_REBUILD ||
       (zx_ui.editor_refresh_at && zx_frame_clock() >= zx_ui.editor_refresh_at)) {
-    zx_ui_view_transition_begin(types);
+    zx_ui_view_transition_begin(asked.types);
     zx_ui_update_frame(time, 1);
     /* Only transition handlers or work queued during reconciliation need a
      * second tree. Ordinary frame updates have already been published. */
-    int transition = zx_ui_view_transition_end(types);
+    int transition = zx_ui_view_transition_end(asked.types);
     if (transition || zx_ui.refresh_pending) {
       zx_ui.refresh_pending = 0;
       zx_ui_update();
     }
+    zx_ui.runtime->roots = types_root.parent;
+    return ZX_UI_CHANGED;
+  }
+  if (changed == ZX_FRAME_IDLE && asked.prepare.type == ZX_FUNCTION &&
+      zx_ui_build_ahead(asked.prepare, time)) {
     zx_ui.runtime->roots = types_root.parent;
     return ZX_UI_CHANGED;
   }

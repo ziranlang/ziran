@@ -10,6 +10,7 @@ Short notes only. Older entries are in the git history.
 - Spread arguments work in every built-in call that TypeScript accepts, such as `new Date(...parts)`.
 - Class fields without a type, such as `items = new Set([1, 2])`, get the type TypeScript gives them; an empty `new Map()` holds anything.
 - A page opens faster the first time: rules that cannot apply to an element are left out early.
+- An app can have pages built at rest, before their first visit: `onFrame` returns `prepare` next to `nextFrame`.
 - A method that uses `this` works when it is called through an interface, an object type or a ref.
 - Building an Android app again after a small change takes a quarter of the time: unchanged Java and generated code are found at once, and the linker optimizes only what changed.
 ### Language rules leave the runner

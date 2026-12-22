@@ -799,6 +799,8 @@ int platform_wake(int descriptor, int on) {
   return epoll_ctl(wake_queue, EPOLL_CTL_ADD, descriptor, &edge);
 }
 
+static void capture_prepared(const App *page);
+
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStart(JNIEnv *env,
                                                                   jobject self) {
   assert_runtime_owner();
@@ -879,6 +881,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStart(JNIEnv *env,
     started_view = 1;
   }
   zx_ui_request_page_preloads(&page_preloads);
+  zx_ui_prepared = capture_prepared;
   zx_ui_open(&machine);
   if (picture_enabled) {
     apply_picture_config(env);
@@ -3368,6 +3371,34 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeGpuPresented(
   (void)env;
   (void)self;
   return android_gpu_presented(width, height) ? JNI_TRUE : JNI_FALSE;
+}
+
+/* Rasters the texts and pictures of a page nobody sees yet. */
+static void capture_prepared(const App *page) {
+  const App *shown = scene;
+  if (!capture.sx) {
+    return;
+  }
+  scene = page;
+  if (index_paints()) {
+    capture.stamp++;
+    GpuCapture provider = {.text = capture_text,
+                           .image = capture_image,
+                           .box = capture_box,
+                           .button = capture_button,
+                           .editor = capture_editor,
+                           .retain_three = capture_three,
+                           .release_three = release_three,
+                           .scale = capture.sx};
+    char error[256];
+    GpuScene *frame = gpu_scene_capture(scene, &provider, error, sizeof error);
+    if (!frame && !(*jni)->ExceptionCheck(jni)) {
+      zx_error("%s", error);
+    }
+    capture_trim();
+    gpu_scene_destroy(frame);
+  }
+  scene = shown;
 }
 
 JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeGpuCapture(JNIEnv *env,

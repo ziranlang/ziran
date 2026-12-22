@@ -176,6 +176,14 @@ removal discards the mounted callback's promise. Replacing a callback through
 retained bindings also discards its previous promise. Keep animation and pending
 audio/transfer pumps at display cadence unless their own deadline is known.
 
+Next to `nextFrame`, a callback may name a page to build ahead of its first visit:
+`{nextFrame, prepare: () => { page.value = "two"; return () => { page.value = "one"; }; }}`.
+The host calls `prepare` at rest, builds the page without showing it, and goes back
+with the returned function. Styles, texts and pictures are then ready when the page is
+opened. It doesn't call `prepare` while the window holds a press, focus, a dialog, a
+popover, a scroll offset or a running animation, so note inside the function which
+pages are done. Building takes as long as a first visit; ask for one page at a time.
+
 ```tsx
 let started: number | undefined;
 let elapsed = 0;

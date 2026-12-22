@@ -53,6 +53,7 @@ typedef struct {
    * must rebuild before the host may go idle. */
   int refresh_pending;
   int hidden;     /* the page is in the background: nothing is drawn */
+  int preparing;  /* a page is built that nobody sees yet */
   int html_input; /* web pages: focus, Escape and touch scrolling follow HTML */
   unsigned form_submission;
   unsigned selection_request_token;
@@ -169,6 +170,10 @@ void zx_ui_ahead_touch(double time);
 void zx_ui_ahead_dispose(void);
 /* Hand the finished scene to the window. */
 void zx_ui_redraw(void);
+/* Builds what VIEW shows without showing it, so that its first visit finds styles,
+ * texts and pictures ready. VIEW returns the function that goes back. Returns 0,
+ * without calling VIEW, when the window holds something a second build could lose. */
+int zx_ui_build_ahead(ZxValue view, double time);
 /* Host element handles: refs, lookups, view transitions and image errors.
  * Refs detach at the start of the build that drops them, so a replacement
  * cleans up before the next attach runs. */

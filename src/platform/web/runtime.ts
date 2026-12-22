@@ -717,7 +717,10 @@ export class Runtime {
     Object.defineProperty(this.objectPrototype, "toString", {
       value: {
         toString(this: unknown) {
-          return Object.prototype.toString.call(runtime.boxString(this));
+          const name = objectClassName(this);
+          return name === undefined
+            ? Object.prototype.toString.call(runtime.boxString(this))
+            : `[object ${name}]`;
         }
       }.toString
     });
@@ -1088,6 +1091,12 @@ export class Runtime {
           return delegatingObject(args);
         case VALUE_BUILTIN.EXOTIC_STATE:
           return delegateStates.get(Object(args[0]));
+        case VALUE_BUILTIN.STATE_SET:
+          return setObjectState(args);
+        case VALUE_BUILTIN.STATE_GET: {
+          const state = objectStates.get(Object(args[0]));
+          return state && state.key === args[1] ? state.value : undefined;
+        }
         case VALUE_BUILTIN.EXOTIC_REVOKE: {
           const revoke =
             args.length === 1 ? delegateRevokers.get(Object(args[0])) : undefined;
@@ -3598,6 +3607,34 @@ const delegateStates = new WeakMap<object, unknown>();
 // EXOTIC_REVOKE revokes the host carrier itself, so host operations that
 // never reach a method, such as IsArray, also see the revocation.
 const delegateRevokers = new WeakMap<object, () => void>();
+
+// STATE_SET and STATE_GET: a module's own state in an ordinary object. The key
+// is compared by identity; `Object.prototype.toString` reports the name.
+const objectStates = new WeakMap<
+  object,
+  { key: unknown; name: string; value: unknown }
+>();
+function setObjectState(args: unknown[]) {
+  const [target, key, name, value] = args;
+  const plain = (item: unknown) =>
+    typeof item === "object" && item !== null && !Array.isArray(item);
+  if (args.length !== 4 || !plain(target) || !plain(key) || typeof name !== "string") {
+    throw Error("a hidden state requires an ordinary object, a key object and a name");
+  }
+  const state = objectStates.get(target as object);
+  if (state && state.key !== key) {
+    throw TypeError("the object already has a state of another module");
+  }
+  objectStates.set(target as object, { key, name, value });
+  return undefined;
+}
+function objectClassName(value: unknown) {
+  const state =
+    typeof value === "object" && value !== null ? objectStates.get(value) : undefined;
+  return state && typeof Reflect.get(value as object, Symbol.toStringTag) !== "string"
+    ? state.name
+    : undefined;
+}
 
 // EXOTIC_NEW: a host Proxy over the backing object (or a shadow of the right
 // callability) whose every operation calls the method at its ZX_OPERATION

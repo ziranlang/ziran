@@ -75,4 +75,34 @@ export async function run(): Promise<void> {
       other.bytes === undefined,
     "invalid bytes are refused and text documents expose no bytes"
   );
+
+  const names = ["probe-version", "probe-absent"];
+  const before = store.version?.(names);
+  const first = store.write("probe-version", "one");
+  const saved =
+    first !== undefined && (await wait(() => first.done() || first.failed()));
+  const after = store.version?.(names);
+  const idle = store.version?.(names);
+  const second = store.write("probe-version", "two");
+  const pending = store.version?.(names);
+  const replaced =
+    second !== undefined && (await wait(() => second.done() || second.failed()));
+  const settledVersion = store.version?.(names);
+  const removal = store.remove("probe-version");
+  const removed =
+    removal !== undefined && (await wait(() => removal.done() || removal.failed()));
+  check(
+    "storage-version",
+    before !== undefined &&
+      saved &&
+      after !== undefined &&
+      after !== before &&
+      idle === after &&
+      pending !== after &&
+      replaced &&
+      settledVersion !== after &&
+      removed &&
+      store.version?.(names) !== settledVersion,
+    "the version changes with each write and stays the same between them"
+  );
 }

@@ -6,6 +6,7 @@
 #include <stdlib.h>
 
 void zx_view_prepare(ZxRuntime *);
+void zx_cui_register(ZxRuntime *, void *);
 
 static FILE *snapshot_output;
 
@@ -89,6 +90,11 @@ int main(int argc, char **argv) {
   ZxRuntime runtime = {0};
   zx_load(&runtime, bytes, (size_t)size);
   zx_view_prepare(&runtime);
+  zx_cui_register(&runtime, NULL);
+  /* Every frontend observes the same host viewport, including during module
+     initialization before its window's declared size reaches the tree. */
+  zx_ui.viewport_w = 400;
+  zx_ui.viewport_h = 600;
   zx_start(&runtime);
   css_reset();
   zx_ui.runtime = &runtime;

@@ -26,9 +26,12 @@ if ($Details) {
         Where-Object { $_.Current.Name -like '* Properties' } | Select-Object -First 1
     } while (!$window -and (Get-Date) -lt $end)
     $window.GetCurrentPattern([System.Windows.Automation.TransformPattern]::Pattern).Move(560, 60)
-    $tab = $window.FindAll('Descendants', $any) | Where-Object {
-      $_.Current.Name -eq 'Details' -and
-      $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::TabItem }
+    $named = [System.Windows.Automation.PropertyCondition]::new(
+      [System.Windows.Automation.AutomationElement]::NameProperty, 'Details')
+    do {
+      Start-Sleep -Milliseconds 500
+      $tab = $window.FindFirst('Descendants', $named)
+    } while (!$tab -and (Get-Date) -lt $end)
     $tab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
   } catch {
     # The picture is for people. The details themselves are checked elsewhere.

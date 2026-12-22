@@ -5,6 +5,7 @@ Short notes only. Older entries are in the git history.
 ## [Unreleased]
 
 ### Language rules leave the runner
+- C functions called directly, through pointers or by `qsort` run four to five times faster in native code.
 - JavaScript's `Object.prototype`, `Function.prototype`, `Boolean`, `Symbol`, `BigInt`, number and string methods, `Intl`, `Date`, `Temporal`, promises, collections, `Reflect`, `Proxy` and JSON are C modules of `ziran/javascript`, kept only where a program can reach them. Python and Java images carry none of them.
 - Lua and Python dictionaries moved to their own modules; the runner keeps only neutral builtins. Rebuild older images; an image from an older Ziran says so.
 - A program whose main body waits for something that can never happen ends with an error.
@@ -29,6 +30,7 @@ Short notes only. Older entries are in the git history.
 ### Layout and drawing
 - `style` takes an object in every window; text elements can stand directly in a `<window>`; `<b>` and `<strong>` are bold.
 - Long words stay whole and flex rows and grids make room, as in browsers; `overflow-wrap` and `word-break` split them.
+- Borders push contents inward in every window, as in browsers, so bordered buttons, fields and boxes of automatic size grow by their border; `transparent` borders are invisible.
 - `onLayout` and `bounds(id)` tell an element's place, border, scroll and size; sticky elements and dialog insets are found where drawn.
 - Text without a color is black on white unless the page declares `color-scheme: dark`.
 - Flex columns size items to their contents; positioned siblings stack in tree and `z-index` order.

@@ -1,6 +1,7 @@
 #include "internal.h"
 #include "../../ui/text_layout.h"
 #include "../../ui/rich_text.h"
+#include "../../ui/css/border.h"
 #include "../../ui/layout/internal.h"
 #include <math.h>
 #include <stdint.h>
@@ -517,17 +518,13 @@ static void input_metrics(AppEditor *view, const AppButton *button, const Node *
   view->padding_right = style->flags & STYLE_PADDING ? style->padding[1] : 4;
   view->padding_bottom = style->flags & STYLE_PADDING ? style->padding[2] : 4;
   view->padding_left = style->flags & STYLE_PADDING ? style->padding[3] : 4;
-  if (view->padding_top < 0) {
-    view->padding_top = 0;
-  }
-  if (view->padding_right < 0) {
-    view->padding_right = 0;
-  }
-  if (view->padding_bottom < 0) {
-    view->padding_bottom = 0;
-  }
-  if (view->padding_left < 0) {
-    view->padding_left = 0;
+  int *padding[] = {&view->padding_top, &view->padding_right, &view->padding_bottom,
+                    &view->padding_left};
+  for (int side = 0; side < 4; side++) {
+    if (*padding[side] < 0) {
+      *padding[side] = 0;
+    }
+    *padding[side] += css_border_width(style, side);
   }
 }
 

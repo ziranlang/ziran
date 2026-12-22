@@ -31,6 +31,8 @@ typedef struct {
 typedef uint32_t (*Body)(Invocation *, ZxValue *, const ZxValue *, ZxValue *, uint32_t);
 extern Body const zx_bodies[];
 extern const uint32_t zx_body_count;
+/* Bodies that only use their arguments and one result slot. */
+extern const uint8_t zx_frameless[];
 extern const char zx_image_digest[];
 
 /* The decoded graph is immutable for the lifetime of a call. Arguments for
@@ -123,6 +125,23 @@ void zx_ir_poll(Invocation *ctx) {
   zx_heap_safepoint(ctx->runtime);
 }
 
+#ifdef ZIRAN_NATIVE_COUNTS
+static uint64_t *counts;
+#endif
+
+static inline void count_frameless(ZxRuntime *r, uint32_t id) {
+  (void)r;
+  (void)id;
+#ifdef ZIRAN_NATIVE_COUNTS
+  __atomic_fetch_add(&counts[id], UINT64_C(1), __ATOMIC_RELAXED);
+#endif
+#if defined(ZIRAN_POSIX_RUNNER) || defined(ZIRAN_AOT)
+  if (zx_execution_profile) {
+    zx_count_entry(r, id, 1);
+  }
+#endif
+}
+
 /* Typed native bodies share the executor's call depth limit. They never
    allocate or call user code, so they need no frame or safepoint. */
 unsigned *zx_ir_typed_depth(Invocation *ctx) {
@@ -139,6 +158,19 @@ ZxMemory *zx_ir_typed_memory(Invocation *ctx) {
   }
 #endif
   return memory;
+}
+
+/* A managed native caller enters a typed body without a frame. */
+ZxMemory *zx_ir_typed_enter(Invocation *ctx, uint32_t id) {
+  count_frameless(ctx->runtime, id);
+  return zx_ir_typed_memory(ctx);
+}
+
+/* The ordinary call, for arguments that the direct one does not take. */
+void zx_ir_call_checked(Invocation *ctx, ZxValue *result, uint32_t id,
+                        const ZxValue *arguments, uint32_t count) {
+  ZxRuntime *r = ctx->runtime;
+  *result = zx_call_values(r, zx_direct_closure(r, id), arguments, count);
 }
 
 /* Typed bodies anchor on the linear memory; recover the module globals table
@@ -161,12 +193,21 @@ uint64_t zx_ir_typed_i64(const ZxValue *arguments, uint32_t index) {
 }
 
 /* The same errors as the executor's typed operations, reported at the
-   failing source line of the innermost managed frame. */
-void zx_ir_typed_trap(ZxMemory *memory, uint32_t code, uint32_t line) {
+   failing source line of the function that raised them. */
+void zx_ir_typed_trap(ZxMemory *memory, uint32_t code, uint32_t line, uint32_t id) {
   static const char *const messages[] = {"i32 division by zero", "i64 division by zero",
                                          "out of range i32 conversion",
                                          "out of range integer conversion"};
   ZxRuntime *r = (ZxRuntime *)(void *)((char *)memory - offsetof(ZxRuntime, memory));
+  /* A native caller enters the body without a frame, so give it one here. */
+  ZxFrame frame = {.parent = r->frame};
+  if (id < r->program.function_count &&
+      !(r->frame && r->frame->closure.type == ZX_FUNCTION &&
+        r->frame->closure.heap->builtin == ZX_HEAP_CLOSURE &&
+        r->frame->closure.heap->function == id)) {
+    frame.closure = zx_direct_closure(r, id);
+    r->frame = &frame;
+  }
   if (line && r->frame) {
     r->frame->line = line;
   }
@@ -211,6 +252,20 @@ int zx_ir_result_type(Invocation *ctx, const ZxValue *value) {
 
 static ZxValue enter(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 
+/* Whether a frameless body can take these arguments as they are. */
+static inline int takes_arguments(const ZxFunction *fn, const ZxValue *arguments,
+                                  size_t count) {
+  if (count < fn->arity) {
+    return 0;
+  }
+  for (uint32_t i = 0; i < fn->arity; i++) {
+    if (fn->parameters[i] != 255 && arguments[i].type != fn->parameters[i]) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 /* A call with its arguments already in order. The caller's registers keep
    the callee and the arguments alive until it returns. A synchronous closure
    enters its body without the checks for the other callable kinds. */
@@ -225,8 +280,17 @@ void zx_ir_call(Invocation *ctx, ZxValue *result, const ZxValue *callee,
         && !zx_execution_profile
 #endif
     ) {
-      *result = fn->native == enter ? enter(r, *callee, arguments, count)
-                                    : fn->native(r, *callee, arguments, count);
+      uint32_t id = callee->heap->function;
+      if (fn->native != enter) {
+        *result = fn->native(r, *callee, arguments, count);
+      } else if (zx_frameless[id] && takes_arguments(fn, arguments, count)) {
+        ZxValue value;
+        count_frameless(r, id);
+        zx_bodies[id](ctx, &value, arguments, NULL, count);
+        *result = value;
+      } else {
+        *result = enter(r, *callee, arguments, count);
+      }
       return;
     }
   }
@@ -238,7 +302,6 @@ void zx_ir_missing_return(void) {
 }
 
 #ifdef ZIRAN_NATIVE_COUNTS
-static uint64_t *counts;
 static FILE *destination;
 
 static void finish_counts(void) {
@@ -517,6 +580,8 @@ const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_leaf),
                                           SYMBOL(zx_ir_poll),
                                           SYMBOL(zx_ir_typed_depth),
                                           SYMBOL(zx_ir_typed_memory),
+                                          SYMBOL(zx_ir_typed_enter),
+                                          SYMBOL(zx_ir_call_checked),
                                           SYMBOL(zx_ir_memory),
                                           SYMBOL(zx_ir_typed_i32),
                                           SYMBOL(zx_ir_typed_i64),

@@ -743,14 +743,59 @@ int gpu_builder_texture(GpuBuilder *b, const GpuPixels *p, float x, float y, flo
   return gpu_builder_texture_uv(b, p, x, y, w, h, r, tint, 0, 0, 1, 1);
 }
 
+static int row_empty(const unsigned char *row, int from, int to) {
+  for (int x = from; x < to; x++) {
+    uint32_t pixel;
+    memcpy(&pixel, row + (size_t)x * 4, sizeof pixel);
+    if (pixel) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/* Finds the part of a color image that isn't empty. Reads the empty border only. */
+static void find_seen(GpuImage *image) {
+  int w = image->width, top = 0, bottom = image->height, left = 0, right = w;
+  if (!image->mask) {
+    size_t stride = (size_t)w * 4;
+    while (top < bottom && row_empty(image->pixels + top * stride, 0, w)) {
+      top++;
+    }
+    while (bottom > top && row_empty(image->pixels + (bottom - 1) * stride, 0, w)) {
+      bottom--;
+    }
+    left = w;
+    right = 0;
+    for (int y = top; y < bottom; y++) {
+      const unsigned char *row = image->pixels + y * stride;
+      int x = 0;
+      while (x < left && row_empty(row, x, x + 1)) {
+        x++;
+      }
+      left = x;
+      x = w;
+      while (x > right && row_empty(row, x - 1, x)) {
+        x--;
+      }
+      right = x;
+    }
+  }
+  image->seen[0] = left;
+  image->seen[1] = top;
+  image->seen[2] = right;
+  image->seen[3] = bottom;
+}
+
 static GpuImage *image_wrap(unsigned char *pixels, int w, int h, int mask) {
   GpuImage *image = pixels ? malloc(sizeof *image) : NULL;
   if (!image) {
     free(pixels);
     return NULL;
   }
-  *image = (GpuImage){pixels, w, h,
-                      mask,   1, __atomic_add_fetch(&image_ids, 1, __ATOMIC_RELAXED)};
+  *image = (GpuImage){
+      pixels, w, h, mask, 1, __atomic_add_fetch(&image_ids, 1, __ATOMIC_RELAXED), {0}};
+  find_seen(image);
   return image;
 }
 
@@ -779,6 +824,27 @@ void gpu_image_release(GpuImage *image) {
   }
 }
 
+/* Shrinks one side of an image, AT to AT + SIZE showing U0 to U1, to its pixels FIRST
+ * to LAST of COUNT. The margin leaves room for smoothing and a soft edge. MOVE is
+ * where the side lies on the target, or NAN if that isn't upright. */
+static void trim(float *at, float *size, float *u0, float *u1, int first, int last,
+                 int count, float scale, float move) {
+  float texel = *size / ((*u1 - *u0) * count);
+  float origin = *at - *u0 * count * texel, margin = texel + 2 / scale;
+  float from = origin + first * texel - margin, to = origin + last * texel + margin;
+  if (isfinite(move)) {
+    from = floorf((from + move) * scale) / scale - move;
+    to = ceilf((to + move) * scale) / scale - move;
+  }
+  from = fmaxf(from, *at);
+  to = fminf(to, *at + *size);
+  float step = (*u1 - *u0) / *size;
+  *u1 = to < *at + *size ? *u0 + (to - *at) * step : *u1;
+  *u0 = from > *at ? *u0 + (from - *at) * step : *u0;
+  *at = from;
+  *size = to - from;
+}
+
 int gpu_builder_image(GpuBuilder *b, GpuImage *image, float x, float y, float w,
                       float h, float r, uint32_t tint, float u0, float v0, float u1,
                       float v1) {
@@ -790,6 +856,25 @@ int gpu_builder_image(GpuBuilder *b, GpuImage *image, float x, float y, float w,
   }
   if (!(w > 0 && h > 0)) {
     return isfinite(w) && isfinite(h) ? 1 : fail(b, "non-finite geometry");
+  }
+  const int *seen = image->seen;
+  /* Large pictures often are a small figure on nothing. Draw only the figure. */
+  if (!image->mask && !(r > 0) && u1 > u0 && v1 > v0 && isfinite(x) && isfinite(y) &&
+      isfinite(w) && isfinite(h) &&
+      (double)(seen[2] - seen[0]) * (seen[3] - seen[1]) <
+          .75 * image->width * image->height) {
+    if (seen[2] <= seen[0]) {
+      return 1;
+    }
+    float scale = b->scene->capture.scale;
+    const float *m = b->state.matrix;
+    int upright = shifts_only(b);
+    trim(&x, &w, &u0, &u1, seen[0], seen[2], image->width, scale, upright ? m[4] : NAN);
+    trim(&y, &h, &v0, &v1, seen[1], seen[3], image->height, scale,
+         upright ? m[5] : NAN);
+    if (!(w > 0 && h > 0)) {
+      return 1; /* the source part lies in the empty border */
+    }
   }
   GpuScene *s = b->scene;
   int id = (int)s->texture_count;

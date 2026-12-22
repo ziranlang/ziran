@@ -1118,6 +1118,91 @@ static void background_test(GpuRenderer *renderer) {
   gpu_renderer_forget(renderer);
 }
 
+static GpuImage *figure_image;
+static float figure_x, figure_w, figure_u, figure_turn;
+
+static int figure_draw(void *user, GpuBuilder *b, const AppImage *im) {
+  (void)user;
+  (void)im;
+  float c = cosf(figure_turn), d = sinf(figure_turn);
+  const float turn[6] = {c, d, -d, c, figure_turn > 0 ? 40 : 0, 0};
+  int ok = gpu_builder_push(b, turn, NULL) &&
+           gpu_builder_image(b, figure_image, figure_x, 11, figure_w, 80, 0, 0xffffffff,
+                             figure_u, 0, 1, 1);
+  gpu_builder_pop(b);
+  return ok;
+}
+
+/* A small round figure in a large empty picture. CORNERS puts a nearly invisible
+ * pixel in two corners, so the whole picture is drawn. */
+static GpuScene *figure(int corners, float x, float w, float u0, float turn) {
+  enum { W = 96, H = 64 };
+
+  unsigned char *pixels = calloc(W * H, 4);
+  assert(pixels);
+  for (int py = 0; py < H; py++) {
+    for (int px = 0; px < W; px++) {
+      int inside = (px - 40) * (px - 40) + (py - 30) * (py - 30) < 100;
+      if (inside) {
+        memcpy(pixels + (py * W + px) * 4, (unsigned char[]){px * 2, py, 90, 255}, 4);
+      }
+    }
+  }
+  if (corners) {
+    /* no alpha and no color that 8 bits can show, but not empty */
+    pixels[3] = pixels[(W * H - 1) * 4 + 3] = 1;
+  }
+  GpuImage *image = gpu_image_create(&(GpuPixels){pixels, W, H, W * 4, 0});
+  free(pixels);
+  assert(image);
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 128;
+  char error[128];
+  figure_image = image;
+  figure_x = x;
+  figure_w = w;
+  figure_u = u0;
+  figure_turn = turn;
+  a->nimage = 1;
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintImage, .index = 0};
+  GpuScene *s =
+      gpu_scene_capture(a, &(GpuCapture){.image = figure_draw}, error, sizeof error);
+  free(a);
+  gpu_image_release(image);
+  assert(s && s->vertex_count == 6);
+  return s;
+}
+
+static void figure_test(GpuRenderer *renderer) {
+  static unsigned char one[128 * 128 * 4], two[128 * 128 * 4];
+  static const float cases[][4] = {
+      {4, 120, 0, 0},    {-30.4f, 171.3f, 0, 0}, {10.25f, 40, 0, 0}, {4, 100, .2f, 0},
+      {4, 120, .38f, 0}, {4, 120, 0, .4f},       {7.5f, 63, .1f, 1},
+  };
+  for (size_t i = 0; i < sizeof cases / sizeof *cases; i++) {
+    const float *c = cases[i];
+    GpuScene *small = figure(0, c[0], c[1], c[2], c[3]);
+    GpuScene *whole = figure(1, c[0], c[1], c[2], c[3]);
+    const float *p = small->quads[0].bounds, *q = whole->quads[0].bounds;
+    assert((p[2] - p[0]) * (p[3] - p[1]) < .7f * (q[2] - q[0]) * (q[3] - q[1]));
+    assert(gpu_renderer_draw(renderer, small, 0, 1) == 1);
+    glReadPixels(0, 0, 128, 128, GL_RGBA, GL_UNSIGNED_BYTE, one);
+    assert(gpu_renderer_draw(renderer, whole, 0, 1) == 1);
+    glReadPixels(0, 0, 128, 128, GL_RGBA, GL_UNSIGNED_BYTE, two);
+    int most = 0, colored = 0;
+    for (size_t k = 0; k < sizeof one; k++) {
+      int difference = abs(one[k] - two[k]);
+      most = difference > most ? difference : most;
+      colored += one[k] != one[k % 4];
+    }
+    assert(most <= 1 && colored > 100);
+    gpu_scene_destroy(small);
+    gpu_scene_destroy(whole);
+  }
+  gpu_renderer_forget(renderer);
+}
+
 static void clip_test(GpuRenderer *renderer) {
   App *a = calloc(1, sizeof *a);
   assert(a);
@@ -1361,6 +1446,7 @@ int main(void) {
   glyph_image_test(renderer);
   clip_test(renderer);
   background_test(renderer);
+  figure_test(renderer);
   move_test(renderer);
   pace_test();
   queue_test();

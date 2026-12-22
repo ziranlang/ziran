@@ -104,11 +104,14 @@ def bounded_text(work):
             ('keyword', client, descriptor_image(2, [[9, 3], [3, 1, 0, 0, 0], [11, 1, 0, 2]], 7,
                                          texts=['typeof']), 'the keyword typeof')):
         (work / 'type.zx').write_bytes(image)
+        for suffix in ('', '.d.ts'):
+            (work / f'client.zx{suffix}').write_text('earlier build')
         result = run(COMPILE, 'build', source, '-o', work / 'client.zx', good=False)
         if result.returncode != 1 or error not in result.stderr:
             raise SystemExit(f'{label}: {result.returncode} {result.stderr[-300:]}')
-        if (work / 'client.zx.d.ts').exists():
-            raise SystemExit(f'{label}: declarations remain after the error')
+        left = {file.name: file.read_text() for file in work.glob('client.zx*')}
+        if left != dict.fromkeys(('client.zx', 'client.zx.d.ts'), 'earlier build'):
+            raise SystemExit(f'{label}: the failed build changed {sorted(left)}')
 
     # A long list in a source file needs no deep stack.
     many = work / 'many.ts'

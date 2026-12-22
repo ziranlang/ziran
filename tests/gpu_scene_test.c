@@ -1074,6 +1074,49 @@ static void pace_test(void) {
   gpu_scene_destroy(next);
 }
 
+/* Upright clips confine drawing instead of running for every pixel. */
+static void clip_test(GpuRenderer *renderer) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 128;
+  /* A hidden neighbor as large as the page, as in a carousel. */
+  rect(a, -100, 0, 228, 128, 0, 0xff0000);
+  a->paint[0].clipped = 1;
+  a->paint[0].clip = (AppClip){-128, 0, 128, 128};
+  /* Cut between two pixels, then half a pixel further on. */
+  rect(a, 0, 0, 128, 128, 0, 0x00ff00);
+  a->paint[1].clipped = 1;
+  a->paint[1].clip = (AppClip){10, 20, 30, 40};
+  a->paint[a->npaint++] = (AppPaint){
+      .kind = PaintTransformBegin, .index = 1, .transform = {1, 0, 0, 1, .5f, 0}};
+  rect(a, 60, 0, 60, 128, 0, 0x0000ff);
+  a->paint[a->npaint - 1].clipped = 1;
+  a->paint[a->npaint - 1].clip = (AppClip){70, 20, 30, 40};
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintTransformEnd};
+  char error[128];
+  GpuScene *s = gpu_scene_capture(a, &(GpuCapture){0}, error, sizeof error);
+  free(a);
+  assert(s && s->batch_count == 3);
+  gpu_renderer_viewport(renderer, 128, 128);
+  gpu_renderer_forget(renderer);
+  int before = draws;
+  assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
+  assert(draws == before + 2);
+  pixel(5, 5, 0, 0, 0);
+  pixel(9, 30, 0, 0, 0);
+  pixel(10, 20, 0, 255, 0);
+  pixel(39, 59, 0, 255, 0);
+  pixel(40, 30, 0, 0, 0);
+  pixel(20, 60, 0, 0, 0);
+  pixel(69, 30, 0, 0, 0);
+  pixel(70, 30, 0, 0, 128);
+  pixel(71, 30, 0, 0, 255);
+  pixel(99, 30, 0, 0, 255);
+  pixel(100, 30, 0, 0, 128);
+  pixel(101, 30, 0, 0, 0);
+  gpu_scene_destroy(s);
+}
+
 int main(void) {
   snapshot_test();
   failure_test();
@@ -1198,6 +1241,7 @@ int main(void) {
   gauge_test(renderer);
   button_test(renderer);
   glyph_image_test(renderer);
+  clip_test(renderer);
   move_test(renderer);
   pace_test();
   gpu_renderer_destroy(renderer);

@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Android: pages with large pictures and carousels draw faster; hidden neighbors and square clips cost no shader work.
 - `asyncio` in Python has `sleep`, `gather` and `create_task` with cancelling; async programs run again after the promise change.
 - Web apps with their own engine can compile their busiest functions; `tools/compiled-functions.py` records which.
 - `ziran-run --call` and stored data write numbers as `42` instead of `4.2e1`.

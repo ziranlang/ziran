@@ -1,0 +1,115 @@
+import fs from "node:fs";
+import path from "node:path";
+import { parentPort, workerData } from "node:worker_threads";
+import { decode } from "../../../src/zx/format.ts";
+import { useCExecutor, webBindings } from "../../../src/platform/web/execution.ts";
+import { nativeLinker } from "../native.ts";
+import { commands } from "./commands.ts";
+
+export type Result = {
+  id: string;
+  feature: string;
+  status: "pass" | "fail";
+  backends: Record<string, string>;
+  detail?: string;
+};
+type Program = { source: string; targets: string[]; gui: boolean; stdin: string };
+
+const { root, environment, scratch, directory, compiler, runner, worker } = workerData;
+fs.mkdirSync(directory);
+const run = commands(root, directory, environment);
+const native = nativeLinker(
+  directory,
+  run,
+  compiler,
+  path.join(scratch, "include/src"),
+  path.join(scratch, "runtime.o")
+);
+const image = path.join(directory, "program.zx");
+// Build the image as a web page and run it in Chromium. The driver fails when
+// the console differs from the expected output.
+function runPage(expected: string) {
+  const page = path.join(directory, "page");
+  fs.rmSync(page, { recursive: true, force: true });
+  fs.mkdirSync(page);
+  const output = path.join(page, "index");
+  // The page builder needs the whole SDK, not only the frozen imports.
+  run("env", [
+    `ZIRAN_ROOT=${root}`,
+    compiler,
+    "build",
+    image,
+    "--target",
+    "web",
+    "-o",
+    output
+  ]);
+  if (!fs.existsSync(`${output}.wasm`)) {
+    throw Error("The web build did not select the Wasm C executor");
+  }
+  fs.copyFileSync(`${output}.html`, path.join(page, "client.html"));
+  fs.writeFileSync(path.join(directory, "page.txt"), expected);
+  const driver = path.join(root, "tests/zx-image/web_browser.mjs");
+  run(process.execPath, [driver, directory, "page"]);
+  return expected;
+}
+
+for (const { source, targets, gui, stdin } of workerData.programs as Program[]) {
+  const executeProgram = (command: string, args: string[]) =>
+    gui ? run("xvfb-run", ["-a", command, ...args], stdin) : run(command, args, stdin);
+  const expected = executeProgram("python3", ["-I", source]);
+  if (!expected) {
+    throw Error(`No reference output for ${source}`);
+  }
+  const results: Result[] = [];
+  const backends: Record<string, string> = {};
+  const errors: string[] = [];
+  const stages = function* (): Generator<[string, () => string]> {
+    yield ["compile", () => run(compiler, ["source", source, "-o", image])];
+    yield ["zx", () => executeProgram(runner, [image])];
+    if (!gui) {
+      // Use the engine that a web build picks for this image. The suite cannot
+      // feed standard input to a page, so those programs stay in Node.
+      const program = decode(fs.readFileSync(image));
+      yield !stdin && useCExecutor(program, webBindings(program))
+        ? ["browser", () => runPage(expected)]
+        : ["portable", () => executeProgram(process.execPath, [worker, image])];
+    }
+    yield ["native", () => executeProgram(native(image), [])];
+  };
+  for (const [name, execute] of stages()) {
+    try {
+      const output = execute();
+      if (name !== "compile" && output !== expected) {
+        throw Error(
+          `Expected ${JSON.stringify(expected)}, got ${JSON.stringify(output)}`
+        );
+      }
+      backends[name] = "pass";
+    } catch (error) {
+      if (error instanceof Error && "code" in error) {
+        throw error;
+      }
+      backends[name] = "fail";
+      errors.push(
+        `${name} ${String(error)
+          .replaceAll(directory + "/", "")
+          .replaceAll(root + "/", "")
+          .slice(0, 360)}`
+      );
+      if (name === "compile") {
+        break;
+      }
+    }
+  }
+  for (const feature of targets) {
+    results.push({
+      id: `${path.basename(source)}-${feature}`,
+      feature,
+      status: errors.length ? "fail" : "pass",
+      backends,
+      ...(errors.length ? { detail: errors.join("\n") } : {})
+    });
+  }
+  parentPort!.postMessage({ expected, results });
+}

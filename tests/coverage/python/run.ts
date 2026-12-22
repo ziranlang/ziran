@@ -1,18 +1,11 @@
 import { createHash } from "node:crypto";
-import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import { availableParallelism } from "node:os";
 import path from "node:path";
+import { Worker } from "node:worker_threads";
 import { freeze } from "../freeze.ts";
-import { decode } from "../../../src/zx/format.ts";
-import { useCExecutor, webBindings } from "../../../src/platform/web/execution.ts";
-
-type Result = {
-  id: string;
-  feature: string;
-  status: "pass" | "fail";
-  backends: Record<string, string>;
-  detail?: string;
-};
+import { commands } from "./commands.ts";
+import type { Result } from "./cases.ts";
 
 // Each target needs an actual syntax node, builtin use, import or Tk export
 // reference. Keep the declared targets narrow so failures remain attributable.
@@ -58,36 +51,16 @@ if not targets or set(targets) - found or len(targets) != len(set(targets)):
     raise ValueError(f'Invalid coverage targets: {set(targets) - found} in {sys.argv[1]}')
 print(json.dumps(dict(targets=targets, gui='tkinter' in modules, stdin=stdin)))`;
 
-export function python(root: string, scratch: string, env: NodeJS.ProcessEnv) {
+export async function python(
+  root: string,
+  scratch: string,
+  env: NodeJS.ProcessEnv,
+  only?: string[]
+) {
   const directory = path.join(scratch, "python");
   fs.mkdirSync(directory, { recursive: true });
   const environment = { ...env };
-  function run(command: string, args: string[], input?: string) {
-    const result = spawnSync(command, args, {
-      env: environment,
-      // Programs may create files. Keep reference I/O in the suite scratch space.
-      cwd: input === undefined ? root : fs.mkdtempSync(path.join(directory, "run-")),
-      input,
-      encoding: "utf8",
-      // A small import can pull a whole library into the native translation
-      // unit. Allow time for optimization without extending program execution.
-      timeout:
-        command === (process.env.CC ?? "cc") &&
-        args.includes(path.join(directory, "program.c"))
-          ? 1800000
-          : 120000
-    });
-    if (result.error) {
-      throw result.error;
-    }
-    if (result.status !== 0) {
-      throw Error(
-        result.stderr ||
-          `${path.basename(command)} exited with ${result.signal ?? result.status}`
-      );
-    }
-    return result.stdout;
-  }
+  const run = commands(root, directory, environment);
   const version = run("python3", [
     "-I",
     "-c",
@@ -99,7 +72,7 @@ export function python(root: string, scratch: string, env: NodeJS.ProcessEnv) {
   const fixtures = path.join(root, "tests/coverage/python/programs");
   const programs = fs
     .readdirSync(fixtures)
-    .filter((file) => file.endsWith(".py"))
+    .filter((file) => file.endsWith(".py") && (!only || only.includes(file)))
     .sort()
     .map((file) => {
       const source = path.join(directory, file);
@@ -111,7 +84,10 @@ export function python(root: string, scratch: string, env: NodeJS.ProcessEnv) {
       };
       return { source, ...metadata };
     });
-  const { compiler, runner, worker, native, finish, capture, sourceRoot } = freeze(
+  if (!programs.length) {
+    throw Error(`No Python program matches ${only?.join(", ")}`);
+  }
+  const { compiler, runner, worker, finish, capture, sourceRoot } = freeze(
     "python",
     root,
     directory,
@@ -125,95 +101,60 @@ export function python(root: string, scratch: string, env: NodeJS.ProcessEnv) {
       throw Error(`Program changed while freezing ${input}`);
     }
   }
-  const results: Result[] = [];
-  const reference = [version];
-  const image = path.join(directory, "program.zx");
-  // Build the image as a web page and run it in Chromium. The driver fails when
-  // the console differs from the expected output.
-  function runPage(expected: string) {
-    const page = path.join(directory, "page");
-    fs.rmSync(page, { recursive: true, force: true });
-    fs.mkdirSync(page);
-    const output = path.join(page, "index");
-    // The page builder needs the whole SDK, not only the frozen imports.
-    run("env", [
-      `ZIRAN_ROOT=${root}`,
-      compiler,
-      "build",
-      image,
-      "--target",
-      "web",
-      "-o",
-      output
-    ]);
-    if (!fs.existsSync(`${output}.wasm`)) {
-      throw Error("The web build did not select the Wasm C executor");
-    }
-    fs.copyFileSync(`${output}.html`, path.join(page, "client.html"));
-    fs.writeFileSync(path.join(directory, "page.txt"), expected);
-    const driver = path.join(root, "tests/zx-image/web_browser.mjs");
-    run(process.execPath, [driver, directory, "page"]);
-    return expected;
+  const jobs = Number(env.ZIRAN_COVERAGE_JOBS ?? 1);
+  if (!Number.isSafeInteger(jobs) || jobs < 1 || jobs > availableParallelism()) {
+    throw Error("ZIRAN_COVERAGE_JOBS must be between 1 and the number of processors");
   }
-  for (const { source, targets, gui, stdin } of programs) {
-    const executeProgram = (command: string, args: string[]) =>
-      gui
-        ? run("xvfb-run", ["-a", command, ...args], stdin)
-        : run(command, args, stdin);
-    const expected = executeProgram("python3", ["-I", source]);
-    if (!expected) {
-      throw Error(`No reference output for ${source}`);
-    }
-    reference.push(expected);
-    const backends: Record<string, string> = {};
-    const errors: string[] = [];
-    const stages = function* (): Generator<[string, () => string]> {
-      yield ["compile", () => run(compiler, ["source", source, "-o", image])];
-      yield ["zx", () => executeProgram(runner, [image])];
-      if (!gui) {
-        // Use the engine that a web build picks for this image. The suite cannot
-        // feed standard input to a page, so those programs stay in Node.
-        const program = decode(fs.readFileSync(image));
-        yield !stdin && useCExecutor(program, webBindings(program))
-          ? ["browser", () => runPage(expected)]
-          : ["portable", () => executeProgram(process.execPath, [worker, image])];
-      }
-      yield ["native", () => executeProgram(native(image), [])];
-    };
-    for (const [name, execute] of stages()) {
-      try {
-        const output = execute();
-        if (name !== "compile" && output !== expected) {
-          throw Error(
-            `Expected ${JSON.stringify(expected)}, got ${JSON.stringify(output)}`
+  const count = Math.min(jobs, programs.length);
+  const finished: { expected: string; results: Result[] }[] = new Array(
+    programs.length
+  );
+  let completed = 0;
+  const workers: Worker[] = [];
+  const runs = Array.from(
+    { length: count },
+    (_, index) =>
+      new Promise<void>((resolve, reject) => {
+        const task = new Worker(new URL("./cases.ts", import.meta.url), {
+          workerData: {
+            root,
+            environment,
+            scratch: directory,
+            directory: path.join(directory, `cases-${index}`),
+            compiler,
+            runner,
+            worker,
+            programs: programs.filter((_, i) => i % count === index)
+          }
+        });
+        workers.push(task);
+        let next = index;
+        task.on("message", (result: { expected: string; results: Result[] }) => {
+          const name = path.basename(programs[next].source);
+          finished[next] = result;
+          next += count;
+          // Report each program at once, so a run that is stopped keeps its results.
+          const failed = result.results.find((item) => item.status === "fail");
+          process.stderr.write(
+            `Python ${++completed}/${programs.length} ${name}: ${failed ? `FAIL ${failed.detail}` : "pass"}\n`
           );
-        }
-        backends[name] = "pass";
-      } catch (error) {
-        if (error instanceof Error && "code" in error) {
-          throw error;
-        }
-        backends[name] = "fail";
-        errors.push(
-          `${name} ${String(error)
-            .replaceAll(directory + "/", "")
-            .replaceAll(root + "/", "")
-            .slice(0, 360)}`
-        );
-        if (name === "compile") {
-          break;
-        }
-      }
-    }
-    for (const feature of targets) {
-      results.push({
-        id: `${path.basename(source)}-${feature}`,
-        feature,
-        status: errors.length ? "fail" : "pass",
-        backends,
-        ...(errors.length ? { detail: errors.join("\n") } : {})
-      });
-    }
+        });
+        task.once("error", reject);
+        task.once("exit", (code) => {
+          if (code !== 0 || next < programs.length) {
+            reject(Error(`Python worker ${index} exited early (${code})`));
+          } else {
+            resolve();
+          }
+        });
+      })
+  );
+  try {
+    await Promise.all(runs);
+  } finally {
+    await Promise.all(workers.map((task) => task.terminate()));
   }
+  const results = finished.flatMap((item) => item.results);
+  const reference = [version, ...finished.map((item) => item.expected)];
   return Object.assign(results, { measurement: finish(reference) });
 }

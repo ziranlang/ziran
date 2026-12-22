@@ -88,19 +88,18 @@ export function useCExecutor(
 
 const creators = ["createElement", "createElementNS", "createTextNode"];
 
-// The Wasm engine has no DOM. A function that names document and creates an
-// element cannot work there, so the build says which operation asked for the
-// engine. A document that reaches its use another way fails when it runs.
+// The Wasm engine has no DOM. It can only answer a page that looks its host
+// element up, so a program that names document and also creates elements stops
+// here, with the operation that asked for the engine. A name put together at
+// run time fails when the page runs.
 export function requireDocument(program: ZxProgram, bindings: WebBindings) {
-  const creates = program.functions.some(
-    ({ code }) =>
-      code.some(
-        ([op, , id]) => op === OP.NATIVE && program.strings[id] === "html.document"
-      ) &&
+  const creates =
+    bindings.natives.has("html.document") &&
+    program.functions.some(({ code }) =>
       code.some(
         ([op, , id]) => op === OP.STRING && creators.includes(program.strings[id])
       )
-  );
+    );
   if (!creates) {
     return;
   }

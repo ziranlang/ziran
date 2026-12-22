@@ -52,7 +52,7 @@ def main():
             assert exports & BRIDGE == (BRIDGE if name in VALUES else set()), (name, exports & BRIDGE)
             assert run(ROOT / "build/ziran-run", image) == b""
             if name in SCALARS:
-                if name == "number":
+                if name in {"number", "string", "boolean", "nil", "parenthesized", "do-scalar", "if-scalar"}:
                     assert image.stat().st_size < 1024, image.stat().st_size
                 print(f"PASS scalar {name}: {image.stat().st_size} bytes; no table bridge", flush=True)
                 continue

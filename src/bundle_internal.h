@@ -81,6 +81,8 @@ typedef struct {
   int indeterminate;
   unsigned control_state;
   int retained_end;
+  /* What an in-flow positioned element last added to the scene. */
+  int painted[2], pressed[2];
   int blur_event, error_event;
   const char *image_url;
   unsigned char image_failed, portal_body;

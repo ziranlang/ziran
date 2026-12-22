@@ -4086,7 +4086,8 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     }
     Style saved = *style;
     if (apply_prop("align-items", v, style, parent, source, scope)) {
-      style->align_self = style->align;
+      style->align_self =
+          style->align == ALIGN_START ? ALIGN_SELF_START : style->align;
       style->align = saved.align;
       style->flags = saved.flags;
       return 1;

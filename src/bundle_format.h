@@ -184,7 +184,8 @@ enum {
 
 enum { FLEX_WRAP_NOWRAP = 0, FLEX_WRAP_WRAP = 1, FLEX_WRAP_REVERSE = 2 };
 
-enum { ALIGN_SELF_AUTO = 0 };
+/* An item that starts its own line differs from one that follows its container. */
+enum { ALIGN_SELF_AUTO = 0, ALIGN_SELF_START = 4 };
 
 enum {
   ALIGN_START = 0,

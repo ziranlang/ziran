@@ -105,6 +105,33 @@ static void distribute(Bundle *b, const int *kids, int count, int available,
   free(minimum);
 }
 
+/* Only stretching gives an item the width of the column. Any other alignment
+ * leaves an automatic width at what the contents need. */
+static void fit_width(Bundle *b, int index, int align, int column, int size, int font,
+                      int weight, int italic) {
+  Node *child = &b->node[index];
+  Style *cs = &b->style[child->style_id];
+  int self = cs->align_self ? cs->align_self : align, kind = layout_node_kind(b, child);
+  if (self == ALIGN_STRETCH || cs->margin_auto || kind != ELEM_BLOCK ||
+      ((cs->flags & STYLE_WIDTH) && cs->width_mode != STYLE_AUTO)) {
+    return;
+  }
+  int dm, dp, ds;
+  layout_elem_defaults(child->tag, &dm, &dp, &ds);
+  int margins = (cs->flags & STYLE_MARGIN) ? cs->margin[1] + cs->margin[3] : dm * 2;
+  /* The flex basis of a column item is a height. */
+  int basis = cs->basis_mode;
+  cs->basis_mode = STYLE_AUTO;
+  int width =
+      layout_preferred_width(b, index, column, size, font, weight, italic, 0) - margins;
+  cs->basis_mode = basis;
+  if (width < column - margins) {
+    cs->flags |= STYLE_WIDTH;
+    cs->width_mode = STYLE_BORDER_PX;
+    cs->width = width > 0 ? width : 0;
+  }
+}
+
 int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int cw,
                        int cy, unsigned long color, int size, int font, int weight,
                        int italic, int fixed_h) {
@@ -115,7 +142,7 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
              start = layout_scene_mark(b);
   int count = 0, gap = (st->flags & STYLE_GAP) ? st->row_gap : 0, ycur = 0,
       margin_sum = 0;
-  int align = (st->flags & STYLE_ALIGN) ? st->align : ALIGN_START;
+  int align = (st->flags & STYLE_ALIGN) ? st->align : ALIGN_STRETCH;
   int justify = (st->flags & STYLE_JUSTIFY) ? st->justify : JUSTIFY_START;
   int reversed = st->direction == FLEX_COLUMN_REVERSE;
   for (int i = 0; i < n->nkids; i++) {
@@ -155,6 +182,7 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
     if (cs->basis_mode == STYLE_CONTENT) {
       cs->flags &= ~STYLE_HEIGHT;
     }
+    fit_width(b, kids[i], align, cw, size, font, weight, italic);
     ycur = layout_node(b, kids[i], bx + st->padding[3], cy + ycur, cw, color, size,
                        font, weight, italic) -
            cy;
@@ -199,6 +227,7 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
       cs->flags |= STYLE_HEIGHT;
       cs->height_mode = STYLE_BORDER_PX;
       cs->height = sizes[i];
+      fit_width(b, kids[i], align, cw, size, font, weight, italic);
       layout_clear_clips(b, kids[i]);
       if (i) {
         ycur += gap;

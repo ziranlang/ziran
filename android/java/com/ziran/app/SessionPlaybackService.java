@@ -37,7 +37,8 @@ public final class SessionPlaybackService extends Service {
         if (active != null) {
             if (changed) {
                 NotificationManager manager =
-                    (NotificationManager) context.getSystemService(NOTIFICATION_SERVICE);
+                    (NotificationManager) context.getSystemService(
+                        NOTIFICATION_SERVICE);
                 manager.notify(NOTIFICATION, active.notification());
             }
             return true;
@@ -74,8 +75,8 @@ public final class SessionPlaybackService extends Service {
             stopSelf(startId);
         } else if (wakeLock == null) {
             PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
-            wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,
-                getPackageName() + ":active_session");
+            wakeLock = power.newWakeLock(
+                PowerManager.PARTIAL_WAKE_LOCK, getPackageName() + ":active_session");
             wakeLock.setReferenceCounted(false);
             wakeLock.acquire();
         }
@@ -86,20 +87,27 @@ public final class SessionPlaybackService extends Service {
         CharSequence name = getApplicationInfo().loadLabel(getPackageManager());
         Notification.Builder builder;
         if (Build.VERSION.SDK_INT >= 26) {
-            getSystemService(NotificationManager.class).createNotificationChannel(
-                new NotificationChannel(CHANNEL, name, NotificationManager.IMPORTANCE_LOW));
+            getSystemService(NotificationManager.class)
+                .createNotificationChannel(new NotificationChannel(
+                    CHANNEL, name, NotificationManager.IMPORTANCE_LOW));
             builder = new Notification.Builder(this, CHANNEL);
         } else {
             builder = new Notification.Builder(this);
         }
         Intent launch = new Intent(this, ZxActivity.class)
-            .setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                            .setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP
+                                | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent content = PendingIntent.getActivity(this, 0, launch,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         return builder.setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle(name).setContentText(status).setContentIntent(content)
-            .setCategory(Notification.CATEGORY_TRANSPORT).setOngoing(true)
-            .setOnlyAlertOnce(true).setShowWhen(false).build();
+            .setContentTitle(name)
+            .setContentText(status)
+            .setContentIntent(content)
+            .setCategory(Notification.CATEGORY_TRANSPORT)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .build();
     }
 
     @Override

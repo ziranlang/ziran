@@ -1692,7 +1692,8 @@ public class ZxActivity extends ResultActivity {
         if (raster == null) {
             if (id < 0)
                 return null;
-            throw new IllegalArgumentException("image resource " + id + " is not registered");
+            throw new IllegalArgumentException(
+                "image resource " + id + " is not registered");
         }
         if (paged && id >= 0 && !displayedPages.get(id))
             displayedPages.put(id, true);

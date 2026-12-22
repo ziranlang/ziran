@@ -17,7 +17,7 @@ static ZxValue commit_html_stream(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   (void)count;
   ZxValue *state = fn.heap->items[0].heap->items;
   ZxValue sep = zx_utf8(r, "");
-  ZxValue markup = zx_method(r, state[STREAM_CHUNKS], zx_utf8(r, "join"), &sep, 1);
+  ZxValue markup = zx_array_join(r, state[STREAM_CHUNKS], sep);
   ZxValue input[] = {markup, state[STREAM_OPTIONS]};
   set_html(r, unwrap(state[STREAM_TARGET]), input, 2, zx_truth(state[STREAM_SAFE]));
   return zx_void();

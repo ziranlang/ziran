@@ -722,6 +722,7 @@ build_abi() (
     "$TOOLCHAIN/llvm-objcopy" --only-keep-debug \
         "$out/libziran.so" "$BUILD/symbols/$abi/libziran.so"
     "$TOOLCHAIN/llvm-strip" --strip-unneeded "$out/libziran.so"
+    python3 "$ZIRAN_ROOT/android/build-id.py" "$out/libziran.so" "$BUILD/symbols/$abi/libziran.so"
     if [ "${ZIRAN_BUILD_TIMINGS:-0}" = 1 ]; then
         python3 - "$abi" "$out" "$abi_jobs" "$abi_started" "$objects_started" \
             "$objects_finished" "$(date +%s%N)" <<'PY'

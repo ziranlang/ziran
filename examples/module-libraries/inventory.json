@@ -14,6 +14,14 @@
     "example": true
   },
   {
+    "module": "app/node",
+    "source": "app/node.c",
+    "package": "ziran/app",
+    "entry": "node",
+    "example": true,
+    "limitations": "Validation and explicitly unavailable transport only. Successful provider revisions, snapshot cursors, trash/restore receipts, picker selection/cancellation and real installed-provider integration remain unexercised."
+  },
+  {
     "module": "app/links",
     "source": "app/links.c",
     "package": "ziran/app",

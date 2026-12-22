@@ -35,6 +35,7 @@ EXAMPLES = {
 NOTES = {
     'ocr/ocr': 'Recognize a live grayscale image with a real host engine, poll word bounds, then extract ISO dated blocks and original bounded M/L geometry. Rotation is shared between recognition and tracing. No inferred dates, image-embedded paths or replacement handwriting fonts. Arbitrary printed task text remains without original template metadata.',
     'app/installed': 'Discover verified app identities by exact contract and invoke or poll their current installation. Providers enforce data scope. Missing installations return unavailable.',
+    'app/node': 'Create an installed-provider client for an explicit owner/node scope. Read revisions, list bounded snapshots, trash or restore opaque IDs with an expected revision, and poll foreground picks. Invalid requests and unavailable providers return named errors.',
     'app/protocol': 'Dispatch lifecycle identification, frame, command, save and back requests. Identification does not open the app or prepare rendering.',
     'app/links': 'Neutral provider registry, scoped service, receipt replay/polling and exact legacy v1 link wire. Numeric source policy belongs to callers. Target views must be explicit for generic session edits; unknown views fail closed.',
     'bytes/array': 'Check that every item is an integer from 0 through 255. An empty array is valid.',

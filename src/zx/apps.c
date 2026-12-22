@@ -1081,7 +1081,9 @@ static ZxValue apps_invoke(ZxRuntime *r, const char *application, const char *re
     return zx_void();
   }
   if (!zx_image_is_current(image, length)) {
-    apps_note(application, "artifact is not a current ZX image");
+    /* Its digest matched, so the file is as it was installed. */
+    apps_note(application,
+              "built with another Ziran; update the app (not a current ZX image)");
     unmap_image(image, length);
     return zx_void();
   }

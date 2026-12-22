@@ -130,6 +130,14 @@ class PromiseState {
         result = { ok: false, value: error };
       }
     }
+    this.settleExactly(result);
+  }
+
+  // Settles with the value itself, also when that has a "then".
+  settleExactly(result: Settlement) {
+    if (this.result) {
+      return false;
+    }
     this.result = result;
     const observers = this.#observers;
     this.#observers = undefined;
@@ -140,6 +148,7 @@ class PromiseState {
     } else {
       observers?.(result);
     }
+    return true;
   }
 }
 

@@ -58,6 +58,7 @@ jobs:
           path: |
             build/*.exe
             build/*.dll
+            build/licenses
             build/windows
 
   # Ubuntu 24.04 has Wine 9, whose shader compiler ignores where ANGLE places a
@@ -92,7 +93,8 @@ jobs:
           path: wine-window.png
           if-no-files-found: ignore
 
-  # "Your first Windows app" from docs/windows.md, step by step on real Windows.
+  # "Your first Windows app" from docs/windows.md, step by step on real Windows:
+  # first with the tools Python fetches, later with Path and ZIRAN_CLANG.
   first-app:
     runs-on: windows-latest
     timeout-minutes: 60
@@ -103,19 +105,20 @@ jobs:
       - name: Load the recorded headless providers
         run: git submodule update --init -- spec/zx-spec zx-runtime src/compiler modules/crypto modules/host modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text
       - name: Fetch the GCC and Clang of the guide
-        run: python tests/windows/toolchain.py "$env:RUNNER_TEMP/tools"
-      - name: Set Path and ZIRAN_CLANG
-        run: |
-          "$env:RUNNER_TEMP\tools\w64devkit\bin" >> $env:GITHUB_PATH
-          "$env:GITHUB_WORKSPACE" >> $env:GITHUB_PATH
-          "ZIRAN_CLANG=$env:RUNNER_TEMP\tools\llvm\bin\clang.exe" >> $env:GITHUB_ENV
+        run: python tests\windows\toolchain.py
       - name: Build Ziran
         shell: cmd
-        run: make compiler-windows
+        run: |
+          set PATH=%USERPROFILE%\.cache\ziran\windows-toolchain\w64devkit\bin;%PATH%
+          make compiler-windows
+      # The runner has compilers of its own. Without them on Path, the build has to
+      # find the fetched ones.
       - name: Build the app from its three files
         shell: cmd
         working-directory: examples/windows-app
-        run: zx2exe
+        run: |
+          set PATH=%SystemRoot%\System32;%GITHUB_WORKSPACE%
+          zx2exe
       - name: Open the app, take its picture and close it
         working-directory: examples/windows-app
         run: |
@@ -151,6 +154,12 @@ jobs:
           path: |
             examples/windows-app/build
             window.png
+      - name: Set Path and ZIRAN_CLANG
+        run: |
+          $tools = "$env:USERPROFILE\.cache\ziran\windows-toolchain"
+          "$tools\w64devkit\bin" >> $env:GITHUB_PATH
+          "$env:GITHUB_WORKSPACE" >> $env:GITHUB_PATH
+          "ZIRAN_CLANG=$tools\llvm\bin\clang.exe" >> $env:GITHUB_ENV
       - name: Build the runner
         shell: cmd
         run: make windows

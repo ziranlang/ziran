@@ -73,6 +73,7 @@ import { tableChanges, textHash } from "./tables.ts";
 const { get: weakMapGet, has: weakMapHas, set: weakMapSet } = WeakMap.prototype;
 const closureArities = new WeakMap<Function, number>();
 const closureResults = new WeakMap<Function, number>();
+const closureParameters = new WeakMap<Function, number[]>();
 
 // Older hosts seal typed-array indices even though their descriptors remain
 // configurable. Use the current integer-indexed property rules on every host.
@@ -324,6 +325,7 @@ interface Task {
   frame: Execution;
   promise: ZxPromise;
   resume: Listener;
+  finish?: Function;
   input?: Settlement;
   next?: Task;
 }
@@ -405,7 +407,7 @@ function userdataClass(value: unknown) {
   if (value instanceof Set) {
     return "Set";
   }
-  return undefined;
+  return isZxPromise(value) ? "Promise" : undefined;
 }
 
 export class Runtime {
@@ -1132,6 +1134,66 @@ export class Runtime {
           return weakMapHas.call(closureResults, args[0])
             ? weakMapGet.call(closureResults, args[0])
             : -1;
+        case VALUE_BUILTIN.AWAITABLE_NEW:
+          return new this.promises.ZxPromise();
+        case VALUE_BUILTIN.AWAITABLE_SETTLE:
+          if (
+            !isZxPromise(args[0]) ||
+            !["number", "boolean"].includes(typeof args[2])
+          ) {
+            throw Error(
+              "settling requires an awaitable, a value and whether it failed"
+            );
+          }
+          return Number(
+            promiseState(args[0]).settleExactly({ ok: !args[2], value: args[1] })
+          );
+        case VALUE_BUILTIN.AWAITABLE_REACT: {
+          const [awaitable, done, failed, state] = args;
+          if (
+            !isZxPromise(awaitable) ||
+            typeof done !== "function" ||
+            typeof failed !== "function"
+          ) {
+            throw Error("a reaction requires an awaitable and two functions");
+          }
+          const context = asyncContext;
+          promiseState(awaitable).observe(({ ok, value }) =>
+            queueMicrotask(() => inContext(context, ok ? done : failed, [state, value]))
+          );
+          return;
+        }
+        case VALUE_BUILTIN.AWAITABLE_PARENT:
+          if (typeof args[0] !== "object") {
+            throw Error("the parent of awaitables must be an object or null");
+          }
+          this.setAwaitableParent(args[0]);
+          return;
+        case VALUE_BUILTIN.JOB_ENQUEUE: {
+          const [job, values] = args;
+          if (typeof job !== "function" || !Array.isArray(values)) {
+            throw Error("a job requires a function and an array of arguments");
+          }
+          const context = asyncContext;
+          const items = values.slice();
+          queueMicrotask(() => inContext(context, job, items));
+          return;
+        }
+        case VALUE_BUILTIN.TASK_FINISH:
+          if (!this.currentTask) {
+            throw Error("a finish function requires a running body");
+          }
+          this.currentTask.finish = args[0];
+          return;
+        case VALUE_BUILTIN.IS_CLOSURE:
+          return Number(weakMapHas.call(closureParameters, args[0]));
+        case VALUE_BUILTIN.PARAMETER_TYPE: {
+          const types = weakMapGet.call(closureParameters, args[0]);
+          if (args.length !== 2 || !types || typeof args[1] !== "number") {
+            return 0;
+          }
+          return types[Math.trunc(args[1])] ?? -1;
+        }
         case VALUE_BUILTIN.IS_BYTES:
           return 0;
         case VALUE_BUILTIN.UNITS: {
@@ -1376,8 +1438,15 @@ export class Runtime {
             weakMapGet.call(closureArities, body) -
             Number(Boolean(receiver)) -
             Number(Boolean(captureArguments));
+          // Kind 3 makes its own object, so nothing may read the prototype of the
+          // constructed class before the body does.
+          let constructed: unknown;
           const invoke = function (this: unknown, ...values: unknown[]) {
-            const self = receiver === 2 ? new.target : this;
+            let self = receiver === 2 ? new.target : this;
+            if (receiver === 3) {
+              self = constructed;
+              constructed = undefined;
+            }
             // Forward common signatures directly. A missing argument is
             // undefined even if Array.prototype has an indexed accessor.
             if (!captureArguments && values.length >= publicArity) {
@@ -1418,13 +1487,24 @@ export class Runtime {
           };
           // A concise method supplies dynamic this without acquiring [[Construct]]
           // or a prototype property. Ordinary constructors also need new.target.
-          const wrapped = Object.hasOwn(body, "prototype")
-            ? invoke
-            : {
-                call(this: unknown) {
-                  return Reflect.apply(invoke, this, arguments);
-                }
-              }.call;
+          const wrapped =
+            receiver === 3
+              ? new Proxy(invoke, {
+                  construct(target, values, newTarget) {
+                    constructed = newTarget;
+                    return Reflect.apply(target, undefined, values) as object;
+                  }
+                })
+              : Object.hasOwn(body, "prototype")
+                ? invoke
+                : {
+                    call(this: unknown) {
+                      return Reflect.apply(invoke, this, arguments);
+                    }
+                  }.call;
+          if (receiver === 3) {
+            Object.defineProperty(invoke.prototype, "constructor", { value: wrapped });
+          }
           Object.setPrototypeOf(wrapped, Object.getPrototypeOf(body));
           Object.defineProperties(wrapped, {
             name: { value: body.name, configurable: true },
@@ -1985,21 +2065,44 @@ export class Runtime {
     const arity =
       id === VALUE_BUILTIN.PROPERTY_SET ||
       id === VALUE_BUILTIN.EXOTIC_NEW ||
-      id === VALUE_BUILTIN.RECEIVER_FUNCTION
+      id === VALUE_BUILTIN.RECEIVER_FUNCTION ||
+      id === VALUE_BUILTIN.AWAITABLE_REACT
         ? 4
         : id === VALUE_BUILTIN.CALL_WITH_RECEIVER ||
+            id === VALUE_BUILTIN.AWAITABLE_SETTLE ||
             id === VALUE_BUILTIN.PROPERTY_GET ||
             id === VALUE_BUILTIN.PROPERTY_DEFINE ||
             id === VALUE_BUILTIN.CONSTRUCT
           ? 3
           : id === VALUE_BUILTIN.SAME_VALUE ||
+              id === VALUE_BUILTIN.INVOKE_VALUES ||
+              id === VALUE_BUILTIN.PARAMETER_TYPE ||
+              id === VALUE_BUILTIN.JOB_ENQUEUE ||
               id === VALUE_BUILTIN.PROPERTY_HAS ||
               id === VALUE_BUILTIN.PROPERTY_DELETE ||
               id === VALUE_BUILTIN.PARENT_SET ||
               id === VALUE_BUILTIN.HANDLE_CALL
             ? 2
             : [
-                  3, 18, 26, 27, 47, 48, 50, 51, 52, 53, 56, 61, 63, 78, 86, 87, 90, 191
+                  3,
+                  18,
+                  26,
+                  27,
+                  47,
+                  48,
+                  50,
+                  51,
+                  52,
+                  53,
+                  56,
+                  61,
+                  63,
+                  78,
+                  86,
+                  87,
+                  90,
+                  191,
+                  VALUE_BUILTIN.AWAITABLE_NEW
                 ].includes(id)
               ? 0
               : id === 49 || id === 195
@@ -2351,6 +2454,7 @@ export class Runtime {
     });
     weakMapSet.call(closureArities, fn, target.arity);
     weakMapSet.call(closureResults, fn, target.result);
+    weakMapSet.call(closureParameters, fn, target.parameters);
     weakMapSet.call(functionNames, fn, fn.name);
     return fn;
   }
@@ -2412,6 +2516,18 @@ export class Runtime {
     }
   }
 
+  // The program's language gives awaitables their members, such as "then".
+  private awaitableParent?: object | null;
+
+  private setAwaitableParent(parent: object | null) {
+    const own = this.promises.ZxPromise.prototype;
+    for (const key of Reflect.ownKeys(own)) {
+      Reflect.deleteProperty(own, key);
+    }
+    Object.setPrototypeOf(own, parent);
+    this.awaitableParent = parent;
+  }
+
   private currentTask?: Task;
   private first?: Task;
   private last?: Task;
@@ -2434,7 +2550,9 @@ export class Runtime {
     try {
       const step = this.step(task.frame, task.input);
       task.input = undefined;
-      if (step.done) {
+      if (step.done && task.finish) {
+        task.finish(task.promise, step.value);
+      } else if (step.done) {
         promiseState(task.promise).settle({ ok: true, value: step.value });
       } else {
         promiseState(step.value).observe(task.resume);
@@ -2891,7 +3009,11 @@ export class Runtime {
             write(a[1], value);
             break;
           }
-          if (isPromise && value.constructor === this.promises.promiseConstructor) {
+          if (
+            isPromise &&
+            (this.awaitableParent !== undefined ||
+              value.constructor === this.promises.promiseConstructor)
+          ) {
             awaited = value;
           } else {
             awaited = new this.promises.ZxPromise();
@@ -3880,6 +4002,13 @@ function valueOperation(id: number): ((...args: any[]) => unknown) | undefined {
     case VALUE_BUILTIN.SAME_VALUE:
       return (...args) => {
         return Number(args.length === 2 && args[0] === args[1]);
+      };
+    case VALUE_BUILTIN.INVOKE_VALUES:
+      return (...args) => {
+        if (args.length !== 2 || !Array.isArray(args[1])) {
+          throw Error("a dynamic call requires a function and an argument array");
+        }
+        return Reflect.apply(args[0], undefined, args[1]);
       };
     case VALUE_BUILTIN.CALL_WITH_RECEIVER:
       return (...args) => {

@@ -335,7 +335,10 @@ int ziran_process_run(const ZiranProcess *process, ZiranProcessResult *result) {
     sigprocmask(SIG_SETMASK, &empty, NULL);
     signal(SIGPIPE, SIG_DFL);
     int setup = 0;
-    if (process->directory && chdir(process->directory)) {
+    if (process->group && setpgid(0, process->group)) {
+      setup = errno;
+    }
+    if (!setup && process->directory && chdir(process->directory)) {
       setup = errno;
     }
     if (!setup && process->input && dup2(fileno(process->input), STDIN_FILENO) < 0) {

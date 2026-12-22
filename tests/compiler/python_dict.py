@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Python dictionaries: key rules, writes from another language and access cost."""
+"""Python dictionaries and operators: rules, foreign writes and access cost."""
 import os
 from pathlib import Path
 import subprocess
@@ -17,7 +17,8 @@ def run(*args):
 
 def main():
     compiler = 'build/ziran-compile'
-    expected = {'rules': run(sys.executable, '-I', '-B', PROGRAMS / 'rules.py'),
+    expected = {**{name: run(sys.executable, '-I', '-B', PROGRAMS / (name + '.py'))
+                   for name in ('rules', 'operators')},
                 'shared': (PROGRAMS / 'shared.txt').read_text(),
                 'cost': 'constant\n'}
     with tempfile.TemporaryDirectory(prefix='python-dict-') as temp:
@@ -28,7 +29,7 @@ def main():
                                  ('native', run(program))):
                 if output != text:
                     raise AssertionError(f'{name} {kind}:\n{output}\nexpected:\n{text}')
-    print('PASS Python dictionaries')
+    print('PASS Python dictionaries and operators')
 
 
 if __name__ == '__main__':

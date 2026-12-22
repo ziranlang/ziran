@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- `floor`, `ceil`, `trunc` and `sqrt` in C are single operations, about eight times faster in native programs.
 - An app built with an older Ziran says so and what to do, instead of `invalid builtin at byte N`.
 - Web pages that use React DOM, `Promise` or `await` keep their document; classes may extend `Promise` there.
 - An element can ask where layout placed it in its parent (`onLayout`); it is told after each layout. React Native's `onLayout` uses this.

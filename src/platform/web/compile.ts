@@ -128,6 +128,16 @@ function typedOperation(type: number, op: number, x: string, y: string) {
     [ZX01.FREM]: "%"
   }[op];
   if (!symbol) {
+    const name = {
+      [ZX01.FLOOR]: "floor",
+      [ZX01.CEIL]: "ceil",
+      [ZX01.TRUNC]: "trunc",
+      [ZX01.SQRT]: "sqrt"
+    }[op];
+    if (name) {
+      const value = `Math.${name}(${x})`;
+      return type === F32 ? `Math.fround(${value})` : value;
+    }
     return op === ZX01.NEG ? `(-${x})` : undefined;
   }
   return type === F32 ? `Math.fround(${x}${symbol}${y})` : `(${x}${symbol}${y})`;

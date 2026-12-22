@@ -161,9 +161,7 @@ def main():
             run(compiler, 'build', path(source), '-o', path(image))
             assert image.is_file() and (source_dir / 'main.zx.d.ts').is_file()
             observed = run(runner, '--call', 'answer', '[2]', path(image))
-            printed, answer = observed.splitlines()
-            # --call writes JSON, which may spell 42 as 4.2e1.
-            assert (printed, json.loads(answer)) == ('Windows Ω 世界', 42), observed
+            assert observed.splitlines() == ['Windows Ω 世界', '42'], observed
             assert run(runner, path(image)).strip() == 'Windows Ω 世界'
             assert run(compiler, 'run', path(source)).strip() == 'Windows Ω 世界'
             # The scalar data host persists strings and 32-bit integers in a

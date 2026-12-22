@@ -44,7 +44,7 @@ Short notes only. Older entries are in the git history.
 - Pointer events tell the position inside the pressed element.
 - Open windows from Python and Java programs with a `zx_view` function.
 - Functions that run repeatedly are interpreted faster, and C images with simple `printf` calls are much smaller.
-- Windows text uses the fonts a page names, with their kerning and ligatures, and follows the ClearType settings, and windows, text and icons have the right size at every display scale.
+- Windows text uses the fonts a page names or brings along in `@font-face`, with their kerning and ligatures, and follows the ClearType settings, and windows, text and icons have the right size at every display scale.
 - React Native animations with `useNativeDriver` keep moving while the program is busy, on Linux, Windows and Android.
 - Frame callbacks can return `transform` and `opacity` to move or fade an element without layout.
 - Stack positioned siblings in tree and `z-index` order, for painting and for pointer input.

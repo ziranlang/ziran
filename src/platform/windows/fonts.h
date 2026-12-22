@@ -27,6 +27,11 @@ struct WindowsTextFont {
  * when DirectWrite cannot be used; windows_fonts_error then says why. */
 int windows_fonts_set_stacks(const App *app);
 const char *windows_fonts_error(void);
+/* Adds a font file of the page to a CSS family: TrueType, OpenType, WOFF or WOFF2. It
+ * goes before an installed family of that name. Returns 0 when DirectWrite cannot use
+ * it. windows_fonts_remove forgets all of them. */
+int windows_fonts_add(const char *family, const unsigned char *bytes, size_t length);
+void windows_fonts_remove(void);
 WindowsTextFont *windows_font(int stack, int size, int weight, int italic);
 int windows_text_width(WindowsTextFont *, const char *, size_t, float spacing);
 int windows_text_height(WindowsTextFont *);

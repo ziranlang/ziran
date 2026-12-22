@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import tempfile
 
+from app import run_app_tests
 from providers import run_link_option_tests, run_provider_tests
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -24,14 +25,6 @@ CONTRACTS = {
 }
 CONTRACT_LIBS = ['-lshell32', '-lbcrypt', '-ladvapi32']
 
-# The graphical runner links ANGLE and loads these at startup; the suites
-# stage them beside the working directory (the runner needs them on disk,
-# as docs/windows.md states for every graphical build).
-ANGLE_RUNTIME = ('libEGL.dll', 'libGLESv2.dll', 'mozglue.dll', 'msvcp140.dll',
-                 'msvcp140_atomic_wait.dll', 'vcruntime140.dll',
-                 'vcruntime140_1.dll')
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cc', default=os.getenv('ZIRAN_WINDOWS_NATIVE_CC', 'gcc.exe'),
@@ -40,10 +33,6 @@ def main():
                         help='Windows-native Clang for LLVM IR compilation')
     parser.add_argument('--build-dir', type=Path, default=ROOT / 'build',
                         help='directory holding the Windows ziran-compile.exe and ziran-run.exe')
-    parser.add_argument('--toolchain', type=Path,
-                        default=Path.home() / '.cache' / 'ziran' / 'windows-toolchain',
-                        help='directory tests/windows/toolchain.py fills; its angle/ '
-                             'runtime DLLs are staged for the graphical runner')
     parser.add_argument('--contracts', action='store_true',
                         help='only build and run the platform contract test binaries')
     args = parser.parse_args()
@@ -54,12 +43,6 @@ def main():
                 parser.error(f'Build {name} with make windows first')
     if wine and not shutil.which('wine'):
         parser.error('Wine is required on non-Windows hosts')
-    for name in ('angle', 'sqlite'):
-        if not (args.toolchain / name).is_dir():
-            parser.error(f'missing {args.toolchain / name}; run '
-                         'tests/windows/toolchain.py first — the graphical '
-                         'runner needs its ANGLE runtime DLLs and the data '
-                         'host needs sqlite3.dll')
     with tempfile.TemporaryDirectory(prefix='ziran-windows-') as scratch:
         work = Path(scratch)
         env = dict(os.environ)
@@ -69,10 +52,6 @@ def main():
         env['HARMONY_DESKTOP_RECOVERY'] = '0'
         if wine:
             env.update(WINEPREFIX=str(work / 'wine'), WINEARCH='win64', WINEDEBUG='-all')
-        for name in ANGLE_RUNTIME:
-            shutil.copyfile(args.toolchain / 'angle' / name, work / name)
-        shutil.copyfile(args.toolchain / 'sqlite' / 'sqlite3.dll',
-                        work / 'sqlite3.dll')
 
         def path(value):
             value = Path(value).resolve()
@@ -100,9 +79,12 @@ def main():
             # handles; it never closes them, so pipe EOF never arrives. Wine
             # children therefore capture through files, as gui.py does.
             command = (['wine'] if wine else []) + [str(exe), *map(str, items)]
+            # None removes a variable.
+            environment = {name: value for name, value in (env | (extra or {})).items()
+                           if value is not None}
             if not wine:
                 result = subprocess.run(command, cwd=cwd or work,
-                                        env=env | (extra or {}), input=input,
+                                        env=environment, input=input,
                                         stdout=subprocess.PIPE,
                                         stderr=subprocess.PIPE, timeout=timeout)
                 return command, result.returncode, result.stdout, result.stderr
@@ -112,7 +94,7 @@ def main():
             with open(out_path, 'wb') as out_file, \
                     open(err_path, 'wb') as err_file:
                 result = subprocess.run(command, cwd=cwd or work,
-                                        env=env | (extra or {}), input=input,
+                                        env=environment, input=input,
                                         stdout=out_file, stderr=err_file,
                                         timeout=timeout)
             return command, result.returncode, out_path.read_bytes(), \
@@ -176,7 +158,9 @@ def main():
             run(compiler, 'build', path(source), '-o', path(image))
             assert image.is_file() and (source_dir / 'main.zx.d.ts').is_file()
             observed = run(runner, '--call', 'answer', '[2]', path(image))
-            assert observed.splitlines() == ['Windows Ω 世界', '42'], observed
+            printed, answer = observed.splitlines()
+            # --call writes JSON, which may spell 42 as 4.2e1.
+            assert (printed, json.loads(answer)) == ('Windows Ω 世界', 42), observed
             assert run(runner, path(image)).strip() == 'Windows Ω 世界'
             assert run(compiler, 'run', path(source)).strip() == 'Windows Ω 世界'
             # The scalar data host persists strings and 32-bit integers in a
@@ -215,9 +199,9 @@ def main():
                        path(store_image)).strip() == '"fallback"'
             run(runner, '--call', 'putCount',
                 '["suite", "count", 2147483647]', path(store_image))
-            assert run(runner, '--call', 'getCount',
-                       '["suite", "count", 0]',
-                       path(store_image)).strip() == '2147483647'
+            assert json.loads(run(runner, '--call', 'getCount',
+                                  '["suite", "count", 0]',
+                                  path(store_image))) == 2147483647
             run(runner, '--call', 'putCount',
                 '["suite", "count", 2147483648]', path(store_image),
                 success=False)
@@ -270,11 +254,12 @@ def main():
             config = moved / manifests[0].name
             packaged_runner = moved / 'ziran-run.exe'
             assert run(packaged_runner, '--config', path(config)).strip() == 'Windows Ω 世界'
+            run_app_tests(ROOT, args.build_dir, work, path, capture, wine, args.cc, args.clang)
             run_provider_tests(ROOT, args.build_dir, work, path, run, cc, image)
             run_link_option_tests(ROOT, args.build_dir, work, path, run, cc)
             run_contract_tests()
             print('Windows CLI: check, imports, declarations, encode, inspect, LLVM emission, run, '
-                  'native GCC, parallel compilation, relocated package, Unicode and errors passed')
+                  'native GCC, three-file app, parallel compilation, relocated package, Unicode and errors passed')
         finally:
             if session is not None:
                 session.stdin.close()

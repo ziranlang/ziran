@@ -1,5 +1,121 @@
-LIBRARY GL.dll
+; EGL and OpenGL ES functions of the pinned ANGLE DLL. It exports eglName as EGL_Name.
+LIBRARY av_libglesv2.dll
 EXPORTS
+    eglAcquireExternalContextANGLE == EGL_AcquireExternalContextANGLE
+    eglBindAPI == EGL_BindAPI
+    eglBindTexImage == EGL_BindTexImage
+    eglChooseConfig == EGL_ChooseConfig
+    eglClientWaitSync == EGL_ClientWaitSync
+    eglClientWaitSyncKHR == EGL_ClientWaitSyncKHR
+    eglCopyBuffers == EGL_CopyBuffers
+    eglCopyMetalSharedEventANGLE == EGL_CopyMetalSharedEventANGLE
+    eglCreateContext == EGL_CreateContext
+    eglCreateDeviceANGLE == EGL_CreateDeviceANGLE
+    eglCreateImage == EGL_CreateImage
+    eglCreateImageKHR == EGL_CreateImageKHR
+    eglCreateNativeClientBufferANDROID == EGL_CreateNativeClientBufferANDROID
+    eglCreatePbufferFromClientBuffer == EGL_CreatePbufferFromClientBuffer
+    eglCreatePbufferSurface == EGL_CreatePbufferSurface
+    eglCreatePixmapSurface == EGL_CreatePixmapSurface
+    eglCreatePlatformPixmapSurface == EGL_CreatePlatformPixmapSurface
+    eglCreatePlatformPixmapSurfaceEXT == EGL_CreatePlatformPixmapSurfaceEXT
+    eglCreatePlatformWindowSurface == EGL_CreatePlatformWindowSurface
+    eglCreatePlatformWindowSurfaceEXT == EGL_CreatePlatformWindowSurfaceEXT
+    eglCreateStreamKHR == EGL_CreateStreamKHR
+    eglCreateStreamProducerD3DTextureANGLE == EGL_CreateStreamProducerD3DTextureANGLE
+    eglCreateSync == EGL_CreateSync
+    eglCreateSyncKHR == EGL_CreateSyncKHR
+    eglCreateWindowSurface == EGL_CreateWindowSurface
+    eglDebugMessageControlKHR == EGL_DebugMessageControlKHR
+    eglDestroyContext == EGL_DestroyContext
+    eglDestroyImage == EGL_DestroyImage
+    eglDestroyImageKHR == EGL_DestroyImageKHR
+    eglDestroyStreamKHR == EGL_DestroyStreamKHR
+    eglDestroySurface == EGL_DestroySurface
+    eglDestroySync == EGL_DestroySync
+    eglDestroySyncKHR == EGL_DestroySyncKHR
+    eglDupNativeFenceFDANDROID == EGL_DupNativeFenceFDANDROID
+    eglExportVkImageANGLE == EGL_ExportVkImageANGLE
+    eglForceGPUSwitchANGLE == EGL_ForceGPUSwitchANGLE
+    eglGetCompositorTimingANDROID == EGL_GetCompositorTimingANDROID
+    eglGetCompositorTimingSupportedANDROID == EGL_GetCompositorTimingSupportedANDROID
+    eglGetConfigAttrib == EGL_GetConfigAttrib
+    eglGetConfigs == EGL_GetConfigs
+    eglGetCurrentContext == EGL_GetCurrentContext
+    eglGetCurrentDisplay == EGL_GetCurrentDisplay
+    eglGetCurrentSurface == EGL_GetCurrentSurface
+    eglGetDisplay == EGL_GetDisplay
+    eglGetError == EGL_GetError
+    eglGetFrameTimestampsANDROID == EGL_GetFrameTimestampsANDROID
+    eglGetFrameTimestampSupportedANDROID == EGL_GetFrameTimestampSupportedANDROID
+    eglGetMscRateANGLE == EGL_GetMscRateANGLE
+    eglGetNativeClientBufferANDROID == EGL_GetNativeClientBufferANDROID
+    eglGetNextFrameIdANDROID == EGL_GetNextFrameIdANDROID
+    eglGetPlatformDisplay == EGL_GetPlatformDisplay
+    eglGetPlatformDisplayEXT == EGL_GetPlatformDisplayEXT
+    eglGetProcAddress == EGL_GetProcAddress
+    eglGetSyncAttrib == EGL_GetSyncAttrib
+    eglGetSyncAttribKHR == EGL_GetSyncAttribKHR
+    eglGetSyncValuesCHROMIUM == EGL_GetSyncValuesCHROMIUM
+    eglHandleGPUSwitchANGLE == EGL_HandleGPUSwitchANGLE
+    eglInitialize == EGL_Initialize
+    eglLabelObjectKHR == EGL_LabelObjectKHR
+    eglLockSurfaceKHR == EGL_LockSurfaceKHR
+    eglLockVulkanQueueANGLE == EGL_LockVulkanQueueANGLE
+    eglMakeCurrent == EGL_MakeCurrent
+    eglPostSubBufferNV == EGL_PostSubBufferNV
+    eglPrepareSwapBuffersANGLE == EGL_PrepareSwapBuffersANGLE
+    eglPresentationTimeANDROID == EGL_PresentationTimeANDROID
+    eglProgramCacheGetAttribANGLE == EGL_ProgramCacheGetAttribANGLE
+    eglProgramCachePopulateANGLE == EGL_ProgramCachePopulateANGLE
+    eglProgramCacheQueryANGLE == EGL_ProgramCacheQueryANGLE
+    eglProgramCacheResizeANGLE == EGL_ProgramCacheResizeANGLE
+    eglQueryAPI == EGL_QueryAPI
+    eglQueryContext == EGL_QueryContext
+    eglQueryDebugKHR == EGL_QueryDebugKHR
+    eglQueryDeviceAttribEXT == EGL_QueryDeviceAttribEXT
+    eglQueryDeviceStringEXT == EGL_QueryDeviceStringEXT
+    eglQueryDisplayAttribANGLE == EGL_QueryDisplayAttribANGLE
+    eglQueryDisplayAttribEXT == EGL_QueryDisplayAttribEXT
+    eglQueryDmaBufFormatsEXT == EGL_QueryDmaBufFormatsEXT
+    eglQueryDmaBufModifiersEXT == EGL_QueryDmaBufModifiersEXT
+    eglQueryStreamKHR == EGL_QueryStreamKHR
+    eglQueryStreamu64KHR == EGL_QueryStreamu64KHR
+    eglQueryString == EGL_QueryString
+    eglQueryStringiANGLE == EGL_QueryStringiANGLE
+    eglQuerySupportedCompressionRatesEXT == EGL_QuerySupportedCompressionRatesEXT
+    eglQuerySurface == EGL_QuerySurface
+    eglQuerySurface64KHR == EGL_QuerySurface64KHR
+    eglQuerySurfacePointerANGLE == EGL_QuerySurfacePointerANGLE
+    eglReacquireHighPowerGPUANGLE == EGL_ReacquireHighPowerGPUANGLE
+    eglReleaseDeviceANGLE == EGL_ReleaseDeviceANGLE
+    eglReleaseExternalContextANGLE == EGL_ReleaseExternalContextANGLE
+    eglReleaseHighPowerGPUANGLE == EGL_ReleaseHighPowerGPUANGLE
+    eglReleaseTexImage == EGL_ReleaseTexImage
+    eglReleaseThread == EGL_ReleaseThread
+    eglSetBlobCacheFuncsANDROID == EGL_SetBlobCacheFuncsANDROID
+    eglSetDamageRegionKHR == EGL_SetDamageRegionKHR
+    eglSetValidationEnabledANGLE == EGL_SetValidationEnabledANGLE
+    eglSignalSyncKHR == EGL_SignalSyncKHR
+    eglStreamAttribKHR == EGL_StreamAttribKHR
+    eglStreamConsumerAcquireKHR == EGL_StreamConsumerAcquireKHR
+    eglStreamConsumerGLTextureExternalAttribsNV == EGL_StreamConsumerGLTextureExternalAttribsNV
+    eglStreamConsumerGLTextureExternalKHR == EGL_StreamConsumerGLTextureExternalKHR
+    eglStreamConsumerReleaseKHR == EGL_StreamConsumerReleaseKHR
+    eglStreamPostD3DTextureANGLE == EGL_StreamPostD3DTextureANGLE
+    eglSurfaceAttrib == EGL_SurfaceAttrib
+    eglSwapBuffers == EGL_SwapBuffers
+    eglSwapBuffersWithDamageKHR == EGL_SwapBuffersWithDamageKHR
+    eglSwapInterval == EGL_SwapInterval
+    eglTerminate == EGL_Terminate
+    eglUnlockSurfaceKHR == EGL_UnlockSurfaceKHR
+    eglUnlockVulkanQueueANGLE == EGL_UnlockVulkanQueueANGLE
+    eglWaitClient == EGL_WaitClient
+    eglWaitGL == EGL_WaitGL
+    eglWaitNative == EGL_WaitNative
+    eglWaitSync == EGL_WaitSync
+    eglWaitSyncKHR == EGL_WaitSyncKHR
+    eglWaitUntilWorkScheduledANGLE == EGL_WaitUntilWorkScheduledANGLE
     glAcquireTexturesANGLE
     glActiveShaderProgram
     glActiveShaderProgramEXT
@@ -36,22 +152,22 @@ EXPORTS
     glBlendBarrierKHR
     glBlendColor
     glBlendEquation
+    glBlendEquationi
+    glBlendEquationiEXT
+    glBlendEquationiOES
     glBlendEquationOES
     glBlendEquationSeparate
     glBlendEquationSeparatei
     glBlendEquationSeparateiEXT
     glBlendEquationSeparateiOES
-    glBlendEquationi
-    glBlendEquationiEXT
-    glBlendEquationiOES
     glBlendFunc
+    glBlendFunci
+    glBlendFunciEXT
+    glBlendFunciOES
     glBlendFuncSeparate
     glBlendFuncSeparatei
     glBlendFuncSeparateiEXT
     glBlendFuncSeparateiOES
-    glBlendFunci
-    glBlendFunciEXT
-    glBlendFunciOES
     glBlitFramebuffer
     glBlitFramebufferANGLE
     glBlitFramebufferNV
@@ -108,6 +224,7 @@ EXPORTS
     glCopyTexSubImage3DOES
     glCopyTexture3DANGLE
     glCopyTextureCHROMIUM
+    glCoverageModulationCHROMIUM
     glCreateMemoryObjectsEXT
     glCreateProgram
     glCreateShader
@@ -149,10 +266,10 @@ EXPORTS
     glDetachShader
     glDisable
     glDisableClientState
-    glDisableVertexAttribArray
     glDisablei
     glDisableiEXT
     glDisableiOES
+    glDisableVertexAttribArray
     glDiscardFramebufferEXT
     glDispatchCompute
     glDispatchComputeIndirect
@@ -196,10 +313,10 @@ EXPORTS
     glEGLImageTargetTexture2DOES
     glEnable
     glEnableClientState
-    glEnableVertexAttribArray
     glEnablei
     glEnableiEXT
     glEnableiOES
+    glEnableVertexAttribArray
     glEndPerfMonitorAMD
     glEndPixelLocalStorageANGLE
     glEndPixelLocalStorageImplicitANGLE
@@ -246,6 +363,8 @@ EXPORTS
     glFrustumf
     glFrustumx
     glGenBuffers
+    glGenerateMipmap
+    glGenerateMipmapOES
     glGenFencesNV
     glGenFramebuffers
     glGenFramebuffersOES
@@ -262,13 +381,11 @@ EXPORTS
     glGenTransformFeedbacks
     glGenVertexArrays
     glGenVertexArraysOES
-    glGenerateMipmap
-    glGenerateMipmapOES
     glGetActiveAttrib
     glGetActiveUniform
-    glGetActiveUniformBlockName
     glGetActiveUniformBlockiv
     glGetActiveUniformBlockivRobustANGLE
+    glGetActiveUniformBlockName
     glGetActiveUniformsiv
     glGetAttachedShaders
     glGetAttribLocation
@@ -323,6 +440,14 @@ EXPORTS
     glGetMultisamplefv
     glGetMultisamplefvANGLE
     glGetMultisamplefvRobustANGLE
+    glGetnUniformfv
+    glGetnUniformfvEXT
+    glGetnUniformfvKHR
+    glGetnUniformiv
+    glGetnUniformivEXT
+    glGetnUniformivKHR
+    glGetnUniformuiv
+    glGetnUniformuivKHR
     glGetObjectLabel
     glGetObjectLabelEXT
     glGetObjectLabelKHR
@@ -330,10 +455,10 @@ EXPORTS
     glGetObjectPtrLabelKHR
     glGetPerfMonitorCounterDataAMD
     glGetPerfMonitorCounterInfoAMD
-    glGetPerfMonitorCounterStringAMD
     glGetPerfMonitorCountersAMD
-    glGetPerfMonitorGroupStringAMD
+    glGetPerfMonitorCounterStringAMD
     glGetPerfMonitorGroupsAMD
+    glGetPerfMonitorGroupStringAMD
     glGetPointerv
     glGetPointervANGLE
     glGetPointervKHR
@@ -341,17 +466,20 @@ EXPORTS
     glGetProgramBinaryOES
     glGetProgramInfoLog
     glGetProgramInterfaceiv
+    glGetProgramiv
+    glGetProgramivRobustANGLE
     glGetProgramPipelineInfoLog
     glGetProgramPipelineInfoLogEXT
     glGetProgramPipelineiv
     glGetProgramPipelineivEXT
     glGetProgramResourceIndex
+    glGetProgramResourceiv
     glGetProgramResourceLocation
     glGetProgramResourceLocationIndexEXT
     glGetProgramResourceName
-    glGetProgramResourceiv
-    glGetProgramiv
-    glGetProgramivRobustANGLE
+    glGetQueryiv
+    glGetQueryivEXT
+    glGetQueryivRobustANGLE
     glGetQueryObjecti64vEXT
     glGetQueryObjecti64vRobustANGLE
     glGetQueryObjectivEXT
@@ -361,29 +489,26 @@ EXPORTS
     glGetQueryObjectuiv
     glGetQueryObjectuivEXT
     glGetQueryObjectuivRobustANGLE
-    glGetQueryiv
-    glGetQueryivEXT
-    glGetQueryivRobustANGLE
     glGetRenderbufferImageANGLE
     glGetRenderbufferParameteriv
     glGetRenderbufferParameterivOES
     glGetRenderbufferParameterivRobustANGLE
+    glGetSamplerParameterfv
+    glGetSamplerParameterfvRobustANGLE
     glGetSamplerParameterIiv
     glGetSamplerParameterIivEXT
     glGetSamplerParameterIivOES
     glGetSamplerParameterIuiv
     glGetSamplerParameterIuivEXT
     glGetSamplerParameterIuivOES
-    glGetSamplerParameterfv
-    glGetSamplerParameterfvRobustANGLE
     glGetSamplerParameteriv
     glGetSamplerParameterivRobustANGLE
     glGetSemaphoreParameterui64vEXT
     glGetShaderInfoLog
-    glGetShaderPrecisionFormat
-    glGetShaderSource
     glGetShaderiv
     glGetShaderivRobustANGLE
+    glGetShaderPrecisionFormat
+    glGetShaderSource
     glGetString
     glGetStringi
     glGetSynciv
@@ -400,47 +525,39 @@ EXPORTS
     glGetTexLevelParameteriv
     glGetTexLevelParameterivANGLE
     glGetTexLevelParameterivRobustANGLE
+    glGetTexParameterfv
+    glGetTexParameterfvRobustANGLE
     glGetTexParameterIiv
     glGetTexParameterIivEXT
     glGetTexParameterIivOES
     glGetTexParameterIuiv
     glGetTexParameterIuivEXT
     glGetTexParameterIuivOES
-    glGetTexParameterfv
-    glGetTexParameterfvRobustANGLE
     glGetTexParameteriv
     glGetTexParameterivRobustANGLE
     glGetTexParameterxv
     glGetTransformFeedbackVarying
     glGetTranslatedShaderSourceANGLE
     glGetUniformBlockIndex
-    glGetUniformIndices
-    glGetUniformLocation
     glGetUniformfv
     glGetUniformfvRobustANGLE
+    glGetUniformIndices
     glGetUniformiv
     glGetUniformivRobustANGLE
+    glGetUniformLocation
     glGetUniformuiv
     glGetUniformuivRobustANGLE
     glGetUnsignedBytevEXT
+    glGetVertexAttribfv
+    glGetVertexAttribfvRobustANGLE
     glGetVertexAttribIiv
     glGetVertexAttribIivRobustANGLE
     glGetVertexAttribIuiv
     glGetVertexAttribIuivRobustANGLE
-    glGetVertexAttribPointerv
-    glGetVertexAttribPointervRobustANGLE
-    glGetVertexAttribfv
-    glGetVertexAttribfvRobustANGLE
     glGetVertexAttribiv
     glGetVertexAttribivRobustANGLE
-    glGetnUniformfv
-    glGetnUniformfvEXT
-    glGetnUniformfvKHR
-    glGetnUniformiv
-    glGetnUniformivEXT
-    glGetnUniformivKHR
-    glGetnUniformuiv
-    glGetnUniformuivKHR
+    glGetVertexAttribPointerv
+    glGetVertexAttribPointervRobustANGLE
     glHint
     glImportMemoryFdEXT
     glImportMemoryZirconHandleANGLE
@@ -449,6 +566,7 @@ EXPORTS
     glInsertEventMarkerEXT
     glInvalidateFramebuffer
     glInvalidateSubFramebuffer
+    glInvalidateTextureANGLE
     glIsBuffer
     glIsEnabled
     glIsEnabledi
@@ -474,12 +592,12 @@ EXPORTS
     glIsVertexArray
     glIsVertexArrayOES
     glLabelObjectEXT
+    glLightf
+    glLightfv
     glLightModelf
     glLightModelfv
     glLightModelx
     glLightModelxv
-    glLightf
-    glLightfv
     glLightx
     glLightxv
     glLineWidth
@@ -507,8 +625,6 @@ EXPORTS
     glMemoryObjectParameterivEXT
     glMinSampleShading
     glMinSampleShadingOES
-    glMultMatrixf
-    glMultMatrixx
     glMultiDrawArraysANGLE
     glMultiDrawArraysEXT
     glMultiDrawArraysIndirectEXT
@@ -522,6 +638,8 @@ EXPORTS
     glMultiDrawElementsInstancedBaseVertexBaseInstanceANGLE
     glMultiTexCoord4f
     glMultiTexCoord4x
+    glMultMatrixf
+    glMultMatrixx
     glNormal3f
     glNormal3x
     glNormalPointer
@@ -634,11 +752,11 @@ EXPORTS
     glQueryCounterEXT
     glQueryMatrixxOES
     glReadBuffer
-    glReadPixels
-    glReadPixelsRobustANGLE
     glReadnPixels
     glReadnPixelsEXT
     glReadnPixelsKHR
+    glReadPixels
+    glReadPixelsRobustANGLE
     glReleaseShaderCompiler
     glReleaseTexturesANGLE
     glRenderbufferStorage
@@ -654,16 +772,16 @@ EXPORTS
     glSampleCoveragex
     glSampleMaski
     glSampleMaskiANGLE
+    glSamplerParameterf
+    glSamplerParameterfv
+    glSamplerParameterfvRobustANGLE
+    glSamplerParameteri
     glSamplerParameterIiv
     glSamplerParameterIivEXT
     glSamplerParameterIivOES
     glSamplerParameterIuiv
     glSamplerParameterIuivEXT
     glSamplerParameterIuivOES
-    glSamplerParameterf
-    glSamplerParameterfv
-    glSamplerParameterfvRobustANGLE
-    glSamplerParameteri
     glSamplerParameteriv
     glSamplerParameterivRobustANGLE
     glScalef
@@ -707,20 +825,21 @@ EXPORTS
     glTexGenxOES
     glTexGenxvOES
     glTexImage2D
+    glTexImage2DExternalANGLE
     glTexImage2DRobustANGLE
     glTexImage3D
     glTexImage3DOES
     glTexImage3DRobustANGLE
+    glTexParameterf
+    glTexParameterfv
+    glTexParameterfvRobustANGLE
+    glTexParameteri
     glTexParameterIiv
     glTexParameterIivEXT
     glTexParameterIivOES
     glTexParameterIuiv
     glTexParameterIuivEXT
     glTexParameterIuivOES
-    glTexParameterf
-    glTexParameterfv
-    glTexParameterfvRobustANGLE
-    glTexParameteri
     glTexParameteriv
     glTexParameterivRobustANGLE
     glTexParameterx
@@ -752,7 +871,6 @@ EXPORTS
     glTransformFeedbackVaryings
     glTranslatef
     glTranslatex
-    glTrimMemoryANGLE
     glUniform1f
     glUniform1fv
     glUniform1i

@@ -12,6 +12,11 @@ char *host_environment(const char *name) {
   SetLastError(ERROR_SUCCESS);
   DWORD size = GetEnvironmentVariableW(wide, NULL, 0);
   DWORD error = GetLastError();
+  /* An empty value has the size of its terminator and then reads as length 0. */
+  if (size == 1) {
+    free(wide);
+    return calloc(1, 1);
+  }
   if (!size) {
     free(wide);
     if (error == ERROR_ENVVAR_NOT_FOUND) {

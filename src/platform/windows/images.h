@@ -6,5 +6,6 @@
  * render target, both into premultiplied RGBA for the shared GPU scene. */
 int windows_images_prepare(void);
 void windows_images_close(void);
-int windows_capture_image(void *user, GpuBuilder *builder, const AppImage *image);
+int windows_capture_image(void *user, GpuBuilder *builder, const AppImage *image,
+                          float scale);
 #endif

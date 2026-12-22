@@ -6,6 +6,7 @@
 #include "host.h"
 #include <io.h>
 #include <imm.h>
+#include <math.h>
 #include <shellapi.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -15,7 +16,9 @@
 /* The Win32 window provider: the UI thread owns the HWND and pumps its
  * messages inside platform_poll, the shared GLES3 renderer presents through
  * ANGLE on its own thread, and input is translated into the same keysym and
- * UTF-8 text pairs the X11 and web providers deliver. Clipboard, files and
+ * UTF-8 text pairs the X11 and web providers deliver. Sizes and pointer
+ * positions reach the UI in layout units, 1/96 inch at the user's display
+ * scale; only this file and the capture know the device pixels. Clipboard, files and
  * the URL launcher reuse the Windows host helpers the CLI target already
  * carries. File drops queue paths like the X11 provider; wake descriptors
  * wait on their handles when the descriptor is waitable and degrade to
@@ -47,6 +50,7 @@ static struct {
   unsigned modifiers;
   double event_time;
   int opened, w, h, cursor, shown;
+  unsigned dpi; /* 96 is a scale of 100 % */
   unsigned long background;
   WCHAR *title;
   char *title_text;
@@ -91,6 +95,21 @@ static void emit(int mask, int x, int y, unsigned long keysym, const char *text)
       .text = copy_text(text ? text : ""),
       .time = zx_executor_clock() - (GetTickCount() - (DWORD)GetMessageTime())};
   win.count++;
+}
+
+/* Layout units and device pixels. A size rounds down to pixels and up to units, so
+ * a size goes to pixels and back unchanged and the content covers the last pixel. */
+static int size_to_pixels(int units, unsigned dpi) {
+  return (int)((long long)units * dpi / 96);
+}
+
+static int size_to_units(int pixels, unsigned dpi) {
+  return (int)((pixels * 96LL + dpi - 1) / dpi);
+}
+
+/* The unit under a pixel's center, also left of or above the window. */
+static int point_to_units(int pixel) {
+  return (int)floor((pixel + .5) * 96 / win.dpi);
 }
 
 static void modifiers(void) {
@@ -271,13 +290,48 @@ static void character(WCHAR unit) {
   emit(PlatformKey, 0, 0, keysym_from_char(code, win.modifiers & PlatformShift), text);
 }
 
-static void resize(int width, int height) {
-  if (width > 0 && height > 0 && (width != win.w || height != win.h)) {
+/* Tells the renderer about the window's pixels and display, and the UI about its
+ * size in layout units. When only the pixels or the text settings changed, the UI
+ * has nothing to lay out again and just draws. */
+static void measure_window(void) {
+  RECT client;
+  if (!win.window || !GetClientRect(win.window, &client) || client.right <= 0 ||
+      client.bottom <= 0) {
+    return;
+  }
+  int redraw =
+      windows_capture_window(win.dpi / 96.f, client.right, client.bottom,
+                             MonitorFromWindow(win.window, MONITOR_DEFAULTTONEAREST));
+  if (redraw < 0) {
+    die_windows("DirectWrite has no text settings for this display");
+  }
+  if (redraw) {
+    windows_gpu_view_invalidate(win.gpu);
+  }
+  int width = size_to_units(client.right, win.dpi);
+  int height = size_to_units(client.bottom, win.dpi);
+  if (width != win.w || height != win.h) {
     win.w = width;
     win.h = height;
     modifiers();
     emit(PlatformResize, width, height, 0, NULL);
+  } else if (redraw) {
+    emit(PlatformExpose, 0, 0, 0, NULL);
   }
+}
+
+/* The outer size of a window whose client area is WIDTH by HEIGHT layout units. */
+static SIZE window_size(int width, int height, DWORD style, DWORD extended,
+                        unsigned dpi) {
+  RECT frame = {0, 0, size_to_pixels(width > 0 ? width : 1, dpi),
+                size_to_pixels(height > 0 ? height : 1, dpi)};
+  AdjustWindowRectExForDpi(&frame, style, FALSE, extended, dpi);
+  return (SIZE){frame.right - frame.left, frame.bottom - frame.top};
+}
+
+static SIZE current_size(int width, int height, unsigned dpi) {
+  return window_size(width, height, (DWORD)GetWindowLongW(win.window, GWL_STYLE),
+                     (DWORD)GetWindowLongW(win.window, GWL_EXSTYLE), dpi);
 }
 
 /* The IME composition read from the input context: the inline string with
@@ -351,6 +405,11 @@ static void composition(unsigned flags) {
   ImmReleaseContext(win.window, context);
 }
 
+static void emit_at(int mask, LPARAM place) {
+  emit(mask, point_to_units((short)LOWORD(place)), point_to_units((short)HIWORD(place)),
+       0, NULL);
+}
+
 static void track_mouse(void) {
   TRACKMOUSEEVENT track = {sizeof track, TME_LEAVE, win.window, 0};
   TrackMouseEvent(&track);
@@ -373,9 +432,29 @@ static LRESULT CALLBACK window_procedure(HWND window, unsigned message, WPARAM w
     return 1;
   case WM_SIZE:
     if (wparam != SIZE_MINIMIZED) {
-      resize(LOWORD(lparam), HIWORD(lparam));
+      measure_window();
     }
     return 0;
+  case WM_GETDPISCALEDSIZE:
+    /* Windows would scale the outer size; keep the client's layout size instead. */
+    if (IsZoomed(window) || !win.window) {
+      return 0;
+    }
+    *(SIZE *)lparam = current_size(win.w, win.h, (unsigned)wparam);
+    return 1;
+  case WM_DPICHANGED: {
+    const RECT *place = (const RECT *)lparam;
+    win.dpi = HIWORD(wparam);
+    SetWindowPos(window, NULL, place->left, place->top, place->right - place->left,
+                 place->bottom - place->top, SWP_NOZORDER | SWP_NOACTIVATE);
+    measure_window();
+    return 0;
+  }
+  case WM_EXITSIZEMOVE:  /* perhaps on a display with another panel */
+  case WM_DISPLAYCHANGE: /* perhaps with the panel turned */
+  case WM_SETTINGCHANGE: /* perhaps the ClearType settings */
+    measure_window();
+    break;
   case WM_CLOSE:
     modifiers();
     emit(PlatformQuit, 0, 0, 0, NULL);
@@ -400,7 +479,7 @@ static LRESULT CALLBACK window_procedure(HWND window, unsigned message, WPARAM w
   case WM_MOUSEMOVE:
     track_mouse();
     modifiers();
-    emit(PlatformMove, (short)LOWORD(lparam), (short)HIWORD(lparam), 0, NULL);
+    emit_at(PlatformMove, lparam);
     return 0;
   case WM_MOUSELEAVE:
     modifiers();
@@ -408,23 +487,23 @@ static LRESULT CALLBACK window_procedure(HWND window, unsigned message, WPARAM w
     return 0;
   case WM_LBUTTONDOWN:
     modifiers();
-    emit(PlatformClick, (short)LOWORD(lparam), (short)HIWORD(lparam), 0, NULL);
+    emit_at(PlatformClick, lparam);
     return 0;
   case WM_LBUTTONUP:
     modifiers();
-    emit(PlatformRelease, (short)LOWORD(lparam), (short)HIWORD(lparam), 0, NULL);
+    emit_at(PlatformRelease, lparam);
     return 0;
   case WM_RBUTTONDOWN:
     modifiers();
-    emit(PlatformSecondary, (short)LOWORD(lparam), (short)HIWORD(lparam), 0, NULL);
+    emit_at(PlatformSecondary, lparam);
     return 0;
   case WM_MBUTTONDOWN:
     modifiers();
-    emit(PlatformMiddlePress, (short)LOWORD(lparam), (short)HIWORD(lparam), 0, NULL);
+    emit_at(PlatformMiddlePress, lparam);
     return 0;
   case WM_MBUTTONUP:
     modifiers();
-    emit(PlatformMiddleRelease, (short)LOWORD(lparam), (short)HIWORD(lparam), 0, NULL);
+    emit_at(PlatformMiddleRelease, lparam);
     return 0;
   case WM_MOUSEWHEEL:
     modifiers();
@@ -480,40 +559,12 @@ static LRESULT CALLBACK window_procedure(HWND window, unsigned message, WPARAM w
   return DefWindowProcW(window, message, wparam, lparam);
 }
 
-/* The DPI awareness entry points are declared by name only; older SDK
- * headers lack the context types, so they are resolved and typed here. */
-#ifndef DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
-#define DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 ((DpiContext) - 4)
-#endif
-
-typedef void *DpiContext;
-typedef BOOL(WINAPI *SetDpiAwarenessContextFn)(DpiContext);
-typedef HRESULT(WINAPI *SetDpiAwarenessFn)(int);
-
-static void track_dpi_awareness(void) {
-  HMODULE user = GetModuleHandleW(L"user32.dll");
-  SetDpiAwarenessContextFn set = (SetDpiAwarenessContextFn)(void *)GetProcAddress(
-      user, "SetProcessDpiAwarenessContext");
-  if (set && set(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)) {
-    return;
-  }
-  HMODULE shcore = LoadLibraryW(L"shcore.dll");
-  SetDpiAwarenessFn aware =
-      (SetDpiAwarenessFn)(void *)GetProcAddress(shcore, "SetProcessDpiAwareness");
-  if (aware) {
-    aware(2 /* PROCESS_PER_MONITOR_DPI_AWARE */);
-  } else {
-    SetProcessDPIAware();
-  }
-  if (shcore) {
-    FreeLibrary(shcore);
-  }
-}
-
-/* DPI virtualization would rescale the client rectangle behind the scene's
- * coordinates; declare physical-pixel awareness when the system offers it. */
+/* Windows enlarges the picture of a window that does not declare this, which blurs it.
+ * Per-monitor awareness version 2 also scales the title bar and reports every change of
+ * display. An application manifest may have declared it already; then this call fails
+ * and changes nothing. */
 static int create_window(const App *a) {
-  track_dpi_awareness();
+  SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
   HINSTANCE instance = GetModuleHandleW(NULL);
   WNDCLASSW klass = {.style = CS_HREDRAW | CS_VREDRAW,
                      .lpfnWndProc = window_procedure,
@@ -533,30 +584,26 @@ static int create_window(const App *a) {
     style |= WS_POPUP;
   }
   int x = CW_USEDEFAULT, y = CW_USEDEFAULT;
-  int width = a->w > 0 ? a->w : 1, height = a->h > 0 ? a->h : 1;
+  DWORD extended = window_options.always_on_top ? WS_EX_TOPMOST : 0;
+  win.dpi = GetDpiForSystem();
+  SIZE size = window_size(a->w, a->h, style, extended, win.dpi);
   if (window_options.fullscreen) {
     MONITORINFO monitor = {.cbSize = sizeof monitor};
     if (GetMonitorInfoW(MonitorFromWindow(NULL, MONITOR_DEFAULTTOPRIMARY), &monitor)) {
       x = monitor.rcMonitor.left;
       y = monitor.rcMonitor.top;
-      width = monitor.rcMonitor.right - monitor.rcMonitor.left;
-      height = monitor.rcMonitor.bottom - monitor.rcMonitor.top;
+      size.cx = monitor.rcMonitor.right - monitor.rcMonitor.left;
+      size.cy = monitor.rcMonitor.bottom - monitor.rcMonitor.top;
       style = WS_POPUP | WS_VISIBLE;
     }
-  } else {
-    RECT frame = {0, 0, width, height};
-    AdjustWindowRect(&frame, style, FALSE);
-    width = frame.right - frame.left;
-    height = frame.bottom - frame.top;
   }
   win.title = zx_windows_wide(a->title && *a->title ? a->title : "Ziran");
   win.title_text = copy_text(a->title && *a->title ? a->title : "Ziran");
   if (!win.title) {
     return 0;
   }
-  win.window = CreateWindowExW(window_options.always_on_top ? WS_EX_TOPMOST : 0,
-                               ZIRAN_WINDOW_CLASS, win.title, style, x, y, width,
-                               height, NULL, NULL, instance, NULL);
+  win.window = CreateWindowExW(extended, ZIRAN_WINDOW_CLASS, win.title, style, x, y,
+                               size.cx, size.cy, NULL, NULL, instance, NULL);
   if (!win.window) {
     free(win.title);
     free(win.title_text);
@@ -564,8 +611,19 @@ static int create_window(const App *a) {
     win.title_text = NULL;
     return 0;
   }
+  /* Windows chose the display, whose scale may not be the system's. */
+  unsigned dpi = GetDpiForWindow(win.window);
+  if (dpi != win.dpi) {
+    win.dpi = dpi;
+    if (!window_options.fullscreen) {
+      size = window_size(a->w, a->h, style, extended, dpi);
+      SetWindowPos(win.window, NULL, 0, 0, size.cx, size.cy,
+                   SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+  }
   win.w = a->w > 0 ? a->w : 1;
   win.h = a->h > 0 ? a->h : 1;
+  measure_window();
   DragAcceptFiles(win.window, TRUE);
   track_mouse();
   ShowWindow(win.window, window_options.fullscreen || window_options.maximized
@@ -589,7 +647,9 @@ int platform_open(const App *a) {
   win.cursor = a->cursor;
   win.background = a->bg;
   if (!windows_fonts_set_stacks(a)) {
-    fprintf(stderr, "windows: cannot open the font provider (dwrite.dll)\n");
+    fprintf(stderr,
+            "windows: cannot open the font provider: dwrite.dll of Windows 10 or "
+            "later is needed\n");
     win.opened = 0;
     return 0;
   }
@@ -612,32 +672,35 @@ int platform_monitor_bounds(int *x, int *y, int *width, int *height) {
   if (!handle || !GetMonitorInfoW(handle, &monitor)) {
     return 0;
   }
+  int dpi = (int)(win.window ? win.dpi : GetDpiForSystem());
   if (x) {
-    *x = monitor.rcMonitor.left;
+    *x = MulDiv(monitor.rcMonitor.left, 96, dpi);
   }
   if (y) {
-    *y = monitor.rcMonitor.top;
+    *y = MulDiv(monitor.rcMonitor.top, 96, dpi);
   }
   if (width) {
-    *width = monitor.rcMonitor.right - monitor.rcMonitor.left;
+    *width = MulDiv(monitor.rcMonitor.right - monitor.rcMonitor.left, 96, dpi);
   }
   if (height) {
-    *height = monitor.rcMonitor.bottom - monitor.rcMonitor.top;
+    *height = MulDiv(monitor.rcMonitor.bottom - monitor.rcMonitor.top, 96, dpi);
   }
   return 1;
 }
 
-/* Map a requested client size onto the decorated frame so the scene keeps
- * its pixel dimensions. */
+/* Give the window's client area the requested size in layout units; the place is in
+ * device pixels. */
+static int place_window(int left, int top, int width, int height) {
+  SIZE size = current_size(width, height, win.dpi);
+  return MoveWindow(win.window, left, top, size.cx, size.cy, TRUE);
+}
+
 int platform_window_bounds(int x, int y, int width, int height) {
   if (!win.opened || !IsWindow(win.window)) {
     return 0;
   }
-  DWORD style = (DWORD)GetWindowLongW(win.window, GWL_STYLE);
-  RECT frame = {0, 0, width > 0 ? width : 1, height > 0 ? height : 1};
-  AdjustWindowRect(&frame, style, FALSE);
-  return MoveWindow(win.window, x, y, frame.right - frame.left,
-                    frame.bottom - frame.top, TRUE);
+  return place_window(MulDiv(x, (int)win.dpi, 96), MulDiv(y, (int)win.dpi, 96), width,
+                      height);
 }
 
 int platform_apply(const App *a) {
@@ -669,7 +732,7 @@ int platform_apply(const App *a) {
   if (resized && win.window && IsWindow(win.window)) {
     RECT place;
     GetWindowRect(win.window, &place);
-    platform_window_bounds(place.left, place.top, a->w, a->h);
+    place_window(place.left, place.top, a->w, a->h);
   }
   return 0;
 }

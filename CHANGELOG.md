@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- `<label>`, `<strong>` and other text elements can stand directly in a `<window>`, each on its own line. For bare text the message quotes the text.
 - Terminal and other native programs that draw their pictures in a C component start again; the build had left the picture part out.
 - `Intl` and the locale methods of numbers and strings are C modules with every option, linked only when used.
 - A box that borders on a changing part of the window no longer loses a row of pixels there.

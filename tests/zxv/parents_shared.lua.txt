@@ -1,0 +1,6 @@
+Lua sees	s	2	nil	3	3 sides	3	3
+Python sees	s 2 True False 3 3 sides 6 3 3
+Lua made	lua true undefined false false false
+Python made	py true function true false false
+shared	seen	seen	undefined	nil
+shared	undefined	undefined

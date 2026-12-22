@@ -41,10 +41,10 @@ zx_value second(void) {
 MAIN = '''import { second } from "./%s.c";
 import { pick } from "./pick.c";
 let sum = 0;
-export function add(value: any): any {
+export function forward(value: any): any {
   return pick(value);
 }
-for (let i = 0; i < 100; i++) sum += add(2);
+for (let i = 0; i < 100; i++) sum += forward(2);
 console.log(sum, second());
 '''
 
@@ -75,8 +75,8 @@ with tempfile.TemporaryDirectory() as directory:
         assert len(starts) == entries, (name, starts)
         ir = work / f'{name}.ll'
         run(BUILD / 'ziran-compile', 'emit-native', image, '--functions-only', '-o', ir, cwd=work)
-        add = next(i for i, f in enumerate(functions) if f['name'] == 'add')
-        body = re.search(rf'^define [^\n]*@fn_zx_{add}\(.*?^}}', ir.read_text(), re.M | re.S)[0]
+        forward = next(i for i, f in enumerate(functions) if f['name'] == 'forward')
+        body = re.search(rf'^define [^\n]*@fn_zx_{forward}\(.*?^}}', ir.read_text(), re.M | re.S)[0]
         # A known function is called directly or named in the shared call sequence.
         assert re.search(rf'call [^\n]*@(fn|storage)_zx_{pick}[()]', body), f'{name}: pick is not known'
 print('PASS native call targets of a module whose data is read early')

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ziran/javascript/operators gives Node's result, error and conversion order for every pair of kinds of values."""
+"""ECMAScript's operators give Node's result, error and conversion order for every pair of kinds of values."""
 import math
 import os
 from pathlib import Path
@@ -8,11 +8,8 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-BINARY = {'+': 'add', '-': 'subtract', '*': 'multiply', '/': 'divide', '%': 'remainder', '**': 'power',
-          '&': 'bitAnd', '|': 'bitOr', '^': 'bitXor', '<<': 'shiftLeft', '>>': 'shiftRight',
-          '>>>': 'unsignedRight', '<': 'less', '<=': 'lessEqual', '>': 'greater', '>=': 'greaterEqual',
-          '==': 'equal'}
-UNARY = {'-': 'negate', '+': 'numeric', '~': 'invert'}
+BINARY = ('+', '-', '*', '/', '%', '**', '&', '|', '^', '<<', '>>', '>>>', '<', '<=', '>', '>=', '==')
+UNARY = ('-', '+', '~')
 
 
 def matches(want, got):
@@ -29,22 +26,18 @@ def matches(want, got):
         return False
 
 
-names = sorted([*BINARY.values(), *UNARY.values()])
+LISTS = ('[' + ', '.join(f'["{op}", (a, b) => a {op} b]' for op in BINARY) + '], ['
+         + ', '.join(f'["{op}", (a) => {op}a]' for op in UNARY) + ']')
 
 with tempfile.TemporaryDirectory(prefix='operators-') as temp:
     temp = Path(temp)
     shutil.copy(ROOT / 'tests/compiler/operators/cases.js', temp / 'cases.js')
     (temp / 'package.json').write_text('{"type": "module"}')
     (temp / 'node.js').write_text(
-        'import { run } from "./cases.js";\nconsole.log(run(['
-        + ', '.join(f'["{op}", (a, b) => a {op} b]' for op in BINARY) + '], ['
-        + ', '.join(f'["{op}", (a) => {op}a]' for op in UNARY) + ']).join("\\n"));\n')
+        'import { run } from "./cases.js";\nconsole.log(run(' + LISTS + ').join("\\n"));\n')
     (temp / 'main.js').write_text(
         'import { print } from "ziran";\nimport { run } from "./cases.js";\n'
-        'import { installOperators, ' + ', '.join(names) + ' } from "ziran/javascript/operators";\n'
-        'export function main() {\n  installOperators(Symbol.toPrimitive, BigInt);\n  print(run(['
-        + ', '.join(f'["{op}", {name}]' for op, name in BINARY.items()) + '], ['
-        + ', '.join(f'["{op}", {name}]' for op, name in UNARY.items()) + ']).join("\\n"));\n}\n')
+        'export function main() {\n  print(run(' + LISTS + ').join("\\n"));\n}\n')
     env = dict(os.environ, ZIRAN_ROOT=str(ROOT))
     compiler = str(ROOT / 'build/ziran-compile')
     expected = subprocess.run(['node', 'node.js'], cwd=temp, check=True, capture_output=True, text=True).stdout

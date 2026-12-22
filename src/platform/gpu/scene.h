@@ -30,6 +30,21 @@ GpuScene *gpu_scene_capture(const App *, const GpuCapture *, char *, size_t);
 void gpu_scene_destroy(GpuScene *);
 int gpu_scene_width(const GpuScene *);
 int gpu_scene_height(const GpuScene *);
+
+/* Values stopped while the scene of that change is still to come. Views they drive
+ * go no further than the time of the stop. */
+typedef struct {
+  uint64_t owners;
+  double time[APP_MOTION_OWNERS];
+} GpuHold;
+
+void gpu_hold_add(GpuHold *, int owner, double time);
+/* The moment SCENE shows, and when its last moving view comes to rest, or 0. */
+double gpu_scene_time(const GpuScene *);
+double gpu_scene_moves_until(const GpuScene *, const GpuHold *);
+/* Put the moving views where they belong at TIME. Returns whether that changed the
+ * picture. Only for the thread that owns SCENE. */
+int gpu_scene_move(GpuScene *, double time, const GpuHold *);
 size_t gpu_scene_vertex_count(const GpuScene *);
 size_t gpu_scene_batch_count(const GpuScene *);
 /* A single-colour rounded box whose smoothed edge is drawn in full. */

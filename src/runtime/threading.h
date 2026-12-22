@@ -20,6 +20,11 @@ typedef struct {
 ZxExecutor *zx_executor_create(const ZxExecutorConfig *config);
 int zx_executor_submit(ZxExecutor *executor, ZxTask task);
 int zx_executor_call(ZxExecutor *executor, ZxTaskRun run, void *payload);
+/* Run RUN(PAYLOAD) on a worker at the time DUE of zx_executor_clock, once and only
+ * while no task waits. It replaces the alarm set before; DUE 0 removes it. */
+void zx_executor_alarm(ZxExecutor *executor, double due, ZxTaskRun run, void *payload);
+/* Monotonic milliseconds. */
+double zx_executor_clock(void);
 int zx_executor_is_owner(const ZxExecutor *executor);
 int zx_executor_destroy(ZxExecutor *executor);
 

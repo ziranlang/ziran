@@ -122,6 +122,8 @@ public class ZxActivity extends ResultActivity {
     private native void runtimeGuestMemoryPressure();
     private native void nativeGpuSurface(android.view.Surface surface);
     private native int nativeGpuCapture(int width, int height);
+    private native void runtimeFrameInterval(double milliseconds);
+    private native void runtimePressTime(double milliseconds);
     private native boolean nativeGpuPresented(int width, int height);
     private native void runtimeInputTimingBegin(
         long id, long eventUptime, long receivedUptime, long before, long after);
@@ -2524,10 +2526,12 @@ public class ZxActivity extends ResultActivity {
             void show(boolean shown, long frameInterval) {
                 visible = shown;
                 interval = frameInterval;
-                if (shown)
+                if (shown) {
+                    runtimeFrameInterval(frameInterval / 1_000_000.0);
                     wake();
-                else
+                } else {
                     cancel();
+                }
             }
 
             void request(boolean layout) {
@@ -2978,9 +2982,14 @@ public class ZxActivity extends ResultActivity {
             int changed = event.getActionIndex(), pointerTool = tool;
             float touchX = event.getX(), touchY = event.getY();
             int slop = touchSlop;
-            Runnable touch = ()
-                -> gesture.touch(action, x, y, modifiers, pointerTool, changed,
-                    contacts, touchX, touchY, density, slop);
+            long time = event.getEventTime();
+            Runnable touch = () -> {
+                // A press meets moving views where they were visible.
+                if (action != MotionEvent.ACTION_MOVE)
+                    runtimePressTime(time);
+                gesture.touch(action, x, y, modifiers, pointerTool, changed, contacts,
+                    touchX, touchY, density, slop);
+            };
             if (InputTiming.ENABLED && action == MotionEvent.ACTION_UP)
                 touch = InputTiming.wrap(touch, event.getEventTime(),
                     ZxActivity.this::runtimeInputTimingBegin,

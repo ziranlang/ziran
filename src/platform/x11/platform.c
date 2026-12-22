@@ -29,6 +29,7 @@
 #include "text.h"
 #include "gpu_capture.h"
 #include "gpu_view.h"
+#include "../../runtime/threading.h"
 #include "../../ui/text_layout.h"
 #include <math.h>
 #include "../../ui/text_input.h"
@@ -96,6 +97,7 @@ static struct {
   unsigned long background;
   char *title, *input, *paste;
   unsigned modifiers;
+  double event_time;
 } app;
 
 static _Noreturn void die_x11(const char *fmt, ...);
@@ -107,6 +109,7 @@ typedef struct {
   unsigned modifiers;
   unsigned long keysym;
   char *text;
+  double time;
 } EventRecord;
 
 typedef struct XCommand {
@@ -231,7 +234,7 @@ static void emit(int mask, int x, int y, unsigned long keysym, const char *text)
     last->modifiers = x11.modifiers;
   } else {
     pump.events[(pump.first + pump.count++) % EVENT_SLOTS] =
-        (EventRecord){mask, x, y, x11.modifiers, keysym, copy};
+        (EventRecord){mask, x, y, x11.modifiers, keysym, copy, zx_executor_clock()};
     copy = NULL;
   }
   pthread_mutex_unlock(&pump.lock);
@@ -1250,6 +1253,14 @@ void platform_redraw(const App *a) {
   }
 }
 
+double platform_event_time(void) {
+  return app.event_time;
+}
+
+double platform_hold(int owner) {
+  return app.gpu ? x11_gpu_view_hold(app.gpu, owner) : zx_executor_clock();
+}
+
 unsigned platform_modifiers(void) {
   return app.modifiers;
 }
@@ -1609,6 +1620,7 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
     EventRecord record;
     if (pop(&record)) {
       app.modifiers = record.modifiers;
+      app.event_time = record.time;
       if (record.mask & PlatformKey) {
         free(app.input);
         app.input = record.text;

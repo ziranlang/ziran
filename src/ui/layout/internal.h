@@ -52,6 +52,9 @@ void ui_layout_clip_path(Bundle *b, int index, int first_paint, int end_paint,
                          LayoutMark all_from);
 int ui_layout_transform_reserve(const Bundle *b, int index);
 void ui_layout_transform(Bundle *b, int index, int reserved, LayoutMark from);
+/* The matrix element INDEX would have with this transform, in scene coordinates. */
+void ui_layout_transform_at(const Bundle *b, int index, const float transform[6],
+                            const float percent[4], float out[6]);
 /* Gives the finished transform group of element INDEX the matrix and opacity of
  * its current style. Fails when the scene needs a new layout for them. */
 int ui_layout_repaint_group(Bundle *b, int index, int was_faded);

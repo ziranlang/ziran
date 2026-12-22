@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 typedef struct {
   pthread_mutex_t mutex;
@@ -123,6 +124,65 @@ static void pool(void) {
   }
 }
 
+typedef struct {
+  ZxExecutor *owner;
+  int rings, tasks;
+  double due, late;
+} Alarm;
+
+static void ring(void *payload) {
+  Alarm *a = payload;
+  assert(zx_executor_is_owner(a->owner));
+  double now = zx_executor_clock();
+  assert(now >= a->due);
+  if (now - a->due > a->late) {
+    a->late = now - a->due;
+  }
+  if (++a->rings < 20) {
+    a->due = now + 2;
+    zx_executor_alarm(a->owner, a->due, ring, a);
+  }
+}
+
+static void task(void *payload) {
+  ((Alarm *)payload)->tasks++;
+}
+
+static void set(void *payload) {
+  Alarm *a = payload;
+  a->due = zx_executor_clock() + 2;
+  zx_executor_alarm(a->owner, a->due, ring, a);
+}
+
+static void unset(void *payload) {
+  Alarm *a = payload;
+  zx_executor_alarm(a->owner, 0, ring, a);
+}
+
+/* An alarm rings once, at its time, also while tasks come in. */
+static void alarms(void) {
+  ZxExecutorConfig config = {.workers = 1, .capacity = 4};
+  Alarm a = {.owner = zx_executor_create(&config)};
+  assert(a.owner);
+  assert(!zx_executor_call(a.owner, set, &a));
+  double end = zx_executor_clock() + 200;
+  while (zx_executor_clock() < end) {
+    assert(!zx_executor_call(a.owner, task, &a));
+    struct timespec pause = {0, 1000000};
+    nanosleep(&pause, NULL);
+  }
+  assert(!zx_executor_call(a.owner, task, &a));
+  assert(a.rings == 20 && a.tasks > 20);
+  a.rings = 0;
+  assert(!zx_executor_call(a.owner, set, &a));
+  assert(!zx_executor_call(a.owner, unset, &a));
+  struct timespec pause = {0, 10000000};
+  nanosleep(&pause, NULL);
+  assert(!zx_executor_call(a.owner, set, &a));
+  assert(!zx_executor_destroy(a.owner)); /* a set alarm does not hold it up */
+  assert(a.rings <= 1);
+}
+
 int main(void) {
   assert(!zx_executor_create(NULL));
   assert(zx_executor_submit(NULL, (ZxTask){0}) == EINVAL);
@@ -131,7 +191,9 @@ int main(void) {
     concurrent();
     pool();
   }
-  puts("runtime threading: bounded admission, ownership, concurrent producers, named "
+  alarms();
+  puts("runtime threading: bounded admission, ownership, concurrent producers, alarms, "
+       "named "
        "pure jobs, drain/join passed");
   return 0;
 }

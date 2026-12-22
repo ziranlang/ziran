@@ -385,6 +385,10 @@ void platform_redraw(const App *app) {
   }
 }
 
+double platform_hold(int owner) {
+  return android_gpu_hold(owner);
+}
+
 void platform_close(void) {
   scene = NULL;
 }
@@ -606,6 +610,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_runtimeInitialize(
   zx_data_prepare(&machine);
 #if !defined(ZIRAN_ANDROID_RUNNER) || defined(ZIRAN_ANDROID_APP_RUNNER)
   STARTUP_MARK("host_prepare");
+  /* The program may ask about the window while it starts. */
+  zx_ui_prepare(&machine);
   zx_initialize(&machine);
   STARTUP_MARK("initialize");
 #endif
@@ -1050,6 +1056,24 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimePointer(
     zx_ui_pointer_leave();
   }
   return JNI_FALSE;
+}
+
+/* The next press belongs to what was visible at TIME, in frame milliseconds. */
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimePressTime(JNIEnv *env,
+                                                                      jobject self,
+                                                                      jdouble time) {
+  assert_runtime_owner();
+  (void)env;
+  (void)self;
+  zx_ui_press_time(time);
+}
+
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeFrameInterval(
+    JNIEnv *env, jobject self, jdouble milliseconds) {
+  assert_runtime_owner();
+  (void)env;
+  (void)self;
+  android_gpu_interval(milliseconds);
 }
 
 JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_runtimeFrame(JNIEnv *env,

@@ -54,6 +54,9 @@ typedef struct {
    * in its own coordinates. TRANSFORM maps them into its parent's, where
    * its clip and outer shape apply. */
   unsigned char transformed, outer_shape_count;
+  /* The scene says where this element will be next, so it keeps its own transform
+   * and opacity group even in a place that needs none. */
+  unsigned char ahead;
   AppShape outer_shape;
   float transform[6];
   SemAttr sem[BUNDLE_MAX_SEM];

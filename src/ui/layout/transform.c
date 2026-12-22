@@ -29,6 +29,9 @@ static int linear_identity(const float *m) {
 
 int ui_layout_transform_reserve(const Bundle *b, int index) {
   const Style *style = &b->style[b->node[index].style_id];
+  if (b->node[index].ahead) {
+    return 1;
+  }
   if (!style->transform_set) {
     return 0;
   }
@@ -122,12 +125,11 @@ void ui_layout_clip_path(Bundle *b, int index, int first_paint, int end_paint,
   ui_shape_propagate(b, index, &n->shape);
 }
 
-/* The matrix of a transformed element in scene coordinates. */
-static void scene_matrix(const Bundle *b, int index, float m[6]) {
+void ui_layout_transform_at(const Bundle *b, int index, const float transform[6],
+                            const float percent[4], float m[6]) {
   const Node *n = &b->node[index];
   const Style *style = &b->style[n->style_id];
-  memcpy(m, style->transform, 6 * sizeof *m);
-  const float *percent = style->translate_percent;
+  memcpy(m, transform, 6 * sizeof *m);
   m[4] += (percent[0] * n->w + percent[2] * n->h) / 100.0f;
   m[5] += (percent[1] * n->w + percent[3] * n->h) / 100.0f;
   /* Paint coordinates are absolute, so the origin joins them in scene
@@ -143,6 +145,13 @@ static void scene_matrix(const Bundle *b, int index, float m[6]) {
   }
 }
 
+static void scene_matrix(const Bundle *b, int index, float m[6]) {
+  static const float none[6] = {1, 0, 0, 1, 0, 0}, still[4] = {0};
+  const Style *style = &b->style[b->node[index].style_id];
+  ui_layout_transform_at(b, index, style->transform_set ? style->transform : none,
+                         style->transform_set ? style->translate_percent : still, m);
+}
+
 int ui_layout_repaint_group(Bundle *b, int index, int was_faded) {
   Node *n = &b->node[index];
   const Style *style = &b->style[n->style_id];
@@ -151,7 +160,7 @@ int ui_layout_repaint_group(Bundle *b, int index, int was_faded) {
   }
   float m[6];
   scene_matrix(b, index, m);
-  if (linear_identity(m) && whole(m[4]) && whole(m[5])) {
+  if (!n->ahead && linear_identity(m) && whole(m[4]) && whole(m[5])) {
     return 0;
   }
   int at = -1;
@@ -169,7 +178,7 @@ int ui_layout_repaint_group(Bundle *b, int index, int was_faded) {
     return 0;
   }
   AppPaint *inner = &b->scene.paint[at + 1];
-  int faded = style->opacity_set && style->opacity < 1;
+  int faded = style->opacity_set && (style->opacity < 1 || n->ahead);
   if (was_faded != faded || (faded && inner->kind != PaintOpacityBegin)) {
     return 0;
   }
@@ -184,12 +193,12 @@ int ui_layout_repaint_group(Bundle *b, int index, int was_faded) {
 void ui_layout_transform(Bundle *b, int index, int reserved, LayoutMark from) {
   Node *n = &b->node[index];
   const Style *style = &b->style[n->style_id];
-  if (!style->transform_set) {
+  if (!style->transform_set && !n->ahead) {
     return;
   }
   float m[6];
   scene_matrix(b, index, m);
-  if (linear_identity(m) && whole(m[4]) && whole(m[5])) {
+  if (!n->ahead && linear_identity(m) && whole(m[4]) && whole(m[5])) {
     int dx = (int)nearbyint(m[4]), dy = (int)nearbyint(m[5]);
     if (dx || dy) {
       layout_scene_shift(b, from, layout_scene_mark(b), dx, dy);

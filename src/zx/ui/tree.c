@@ -13,13 +13,6 @@
 #include <string.h>
 #include <strings.h>
 
-/* A frame callback can move an element without styling it again. Its values stay
- * in force until the element is built anew. */
-typedef struct {
-  unsigned char moved, faded, transform_set;
-  float transform[6], percent[4], opacity;
-} FrameStyle;
-
 typedef struct {
   CssNode css;
   Style base;
@@ -739,6 +732,7 @@ static int restore_region(ZxValue token, Node *parent) {
     rebase_node(node, offset, styles, event_offset);
     transferred[previous] = 1;
     retained[i] = prior_styles[previous];
+    zx_ui_ahead_keep(previous, i);
 
     CssNode *css = &retained[i].css;
     /* Move immutable strings with the retained node into this frame's arena.
@@ -2032,19 +2026,12 @@ static void bindings_storage_advance(void) {
   }
 }
 
-int zx_ui_transform_frame(int index, ZxValue result) {
-  ZxValue transform = zx_ui_get(result, "transform"),
-          opacity = zx_ui_get(result, "opacity");
+int zx_ui_frame_style(ZxValue source, FrameStyle *next) {
+  ZxValue transform = zx_ui_get(source, "transform"),
+          opacity = zx_ui_get(source, "opacity");
   if (transform.type == ZX_VOID && opacity.type == ZX_VOID) {
-    return -1;
+    return 0;
   }
-  Bundle *b = zx_ui.bundle;
-  Style *style = &b->style[b->node[index].style_id];
-  /* A running CSS animation owns the styles it samples. */
-  if (style->motion) {
-    return ZX_FRAME_REBUILD;
-  }
-  FrameStyle next = retained[index].frame;
   if (transform.type != ZX_VOID) {
     if (transform.type != ZX_STRING) {
       zx_error("frame transform requires a CSS transform list");
@@ -2053,10 +2040,10 @@ int zx_ui_transform_frame(int index, ZxValue result) {
     char *text = zx_to_utf8(zx_ui.runtime, transform);
     /* As in a style, a list that CSS cannot read changes nothing. */
     if (css_transform_read(&parsed, text)) {
-      next.moved = 1;
-      next.transform_set = parsed.transform_set;
-      memcpy(next.transform, parsed.transform, sizeof next.transform);
-      memcpy(next.percent, parsed.translate_percent, sizeof next.percent);
+      next->moved = 1;
+      next->transform_set = parsed.transform_set;
+      memcpy(next->transform, parsed.transform, sizeof next->transform);
+      memcpy(next->percent, parsed.translate_percent, sizeof next->percent);
     }
     free(text);
   }
@@ -2064,17 +2051,33 @@ int zx_ui_transform_frame(int index, ZxValue result) {
     if (opacity.type != ZX_NUMBER || !isfinite(opacity.number)) {
       zx_error("frame opacity requires a finite number");
     }
-    next.faded = 1;
-    next.opacity = (float)fmin(1, fmax(0, opacity.number));
+    next->faded = 1;
+    next->opacity = (float)fmin(1, fmax(0, opacity.number));
   }
+  return 1;
+}
+
+int zx_ui_transform_frame(int index, ZxValue result) {
+  Bundle *b = zx_ui.bundle;
+  Style *style = &b->style[b->node[index].style_id];
+  /* A running CSS animation owns the styles it samples. */
+  if (style->motion) {
+    return ZX_FRAME_REBUILD;
+  }
+  FrameStyle next = retained[index].frame;
+  if (!zx_ui_frame_style(result, &next)) {
+    return -1;
+  }
+  int ahead = b->node[index].ahead, sent = zx_ui_ahead_read(index, result);
   Style moved = *style;
   apply_frame_style(&next, &moved);
   retained[index].frame = next;
   apply_frame_style(&next, &retained[index].base);
-  if (!memcmp(&moved, style, sizeof moved)) {
-    return ZX_FRAME_IDLE;
+  if (ahead == b->node[index].ahead && !memcmp(&moved, style, sizeof moved)) {
+    /* The window may show the element further on than it is. */
+    return sent ? ZX_FRAME_PAINT : ZX_FRAME_IDLE;
   }
-  int was_faded = style->opacity_set && style->opacity < 1;
+  int was_faded = style->opacity_set && (style->opacity < 1 || ahead);
   *style = moved;
   /* Editors, popups and the focus ring copy the matrices around them. */
   if (zx_ui.focused_input || zx_ui.popovers.count || zx_ui.dropdown.open ||
@@ -2292,6 +2295,7 @@ void zx_ui_tree_refresh(void) {
     save_prior_tree();
   }
   lookup_snapshot();
+  zx_ui_ahead_rebuild();
   clear_tree(keep);
   if (keep) {
     zx_css_storage_advance();

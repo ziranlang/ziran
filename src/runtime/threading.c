@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 struct ZxExecutor {
   pthread_mutex_t mutex;
@@ -19,8 +20,36 @@ struct ZxExecutor {
   int closed;
   ZxTaskRun enter, leave;
   void *context;
+  double alarm_due;
+  ZxTaskRun alarm_run;
+  void *alarm_payload;
   char name[16];
 };
+
+double zx_executor_clock(void) {
+  struct timespec time;
+  clock_gettime(CLOCK_MONOTONIC, &time);
+  return time.tv_sec * 1000.0 + time.tv_nsec / 1000000.0;
+}
+
+/* Wait for a task or the alarm. Condition variables wait by the wall clock, which
+ * may jump, so the caller always measures again. */
+static void executor_wait(ZxExecutor *e) {
+  if (!e->alarm_run) {
+    pthread_cond_wait(&e->available, &e->mutex);
+    return;
+  }
+  double left = e->alarm_due - zx_executor_clock();
+  if (left <= 0) {
+    return;
+  }
+  struct timespec until;
+  clock_gettime(CLOCK_REALTIME, &until);
+  double nanoseconds = until.tv_nsec + left * 1e6;
+  until.tv_sec += (time_t)(nanoseconds / 1e9);
+  until.tv_nsec = (long)(nanoseconds - (double)(time_t)(nanoseconds / 1e9) * 1e9);
+  pthread_cond_timedwait(&e->available, &e->mutex, &until);
+}
 
 static void *executor_main(void *argument) {
   ZxExecutor *e = argument;
@@ -32,8 +61,17 @@ static void *executor_main(void *argument) {
   }
   for (;;) {
     pthread_mutex_lock(&e->mutex);
-    while (!e->count && !e->closed) {
-      pthread_cond_wait(&e->available, &e->mutex);
+    while (!e->count && !e->closed &&
+           !(e->alarm_run && zx_executor_clock() >= e->alarm_due)) {
+      executor_wait(e);
+    }
+    if (!e->count && !e->closed) {
+      ZxTaskRun run = e->alarm_run;
+      void *payload = e->alarm_payload;
+      e->alarm_run = NULL;
+      pthread_mutex_unlock(&e->mutex);
+      run(payload);
+      continue;
     }
     if (!e->count) {
       pthread_mutex_unlock(&e->mutex);
@@ -125,6 +163,15 @@ int zx_executor_submit(ZxExecutor *e, ZxTask task) {
   }
   pthread_mutex_unlock(&e->mutex);
   return error;
+}
+
+void zx_executor_alarm(ZxExecutor *e, double due, ZxTaskRun run, void *payload) {
+  pthread_mutex_lock(&e->mutex);
+  e->alarm_due = due;
+  e->alarm_run = due > 0 ? run : NULL;
+  e->alarm_payload = payload;
+  pthread_cond_signal(&e->available);
+  pthread_mutex_unlock(&e->mutex);
 }
 
 typedef struct {

@@ -28,6 +28,7 @@ Short notes only. Older entries are in the git history.
 - Python has most `str`, `bytes`, `int`, `float`, list, set, Counter and `math` methods, `cmath`, `IntEnum` and full formatting; integer code is several times faster. Python is early: see the [known issues](docs/known-issues.md).
 - Java and Python open windows with `zx_view`.
 - Python raises an error where it calculated by JavaScript's rules; dates, paths and namedtuples work as dictionary keys; floats pass to packages as plain numbers.
+- Lua calls methods of byte views with a colon, `bytes:subarray(1)`, as it does for lists; with a dot the error says so.
 - Every language can use LÖVE and other Lua libraries; Lua compiles to standalone ZX and native programs, runs faster and loads its own files by name.
 - C: `floor`, `ceil`, `trunc` and `sqrt` are single operations; `main`'s return value is the exit status; small `printf` images are much smaller; modules give exact TypeScript types.
 

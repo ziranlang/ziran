@@ -231,8 +231,7 @@
       "rule": "language-spelling",
       "path": "src/zx/array_methods.h",
       "statements": {
-        "357c133b0b2f7e80c26a14858b69abaa1d71cd678897493a74793aa7ee0ab5c1": 1,
-        "3a0e73640e00e11ab57d9b5ca6edc2c4e56a3c0392dcb363045e0c34f98f7422": 1,
+        "45fc8ee29406fdc69e9392bf2f8ec30146141e03836950ee895065d7bfcfab96": 1,
         "52121f11e5e888cea442445cc0b5e7c2b3d81b6aa6ebc93f44e644af1e76fe59": 1,
         "c45c1eb92ab692bded296d860f9c8b8a2080fdba9fd4ae747f164675aceb5e92": 1,
         "c6fa8a0995d72bd00b956c59101ad8013c368135d27050534b1b7c26aed71844": 1
@@ -318,8 +317,7 @@
       "rule": "language-spelling",
       "path": "src/zx/typed_array.h",
       "statements": {
-        "651244d69338a18d986059adc962537673f5183932465ea019754d0763aeaada": 1,
-        "7fe705580eafdad16e9fbe108da2ff9fb7793abd8f557e5eced69632ec442017": 1
+        "da7bc401f8d4826eec21304bb33a79ec70aac09f53d998d76f7ea55e30366c61": 1
       }
     },
     {
@@ -328,8 +326,8 @@
       "statements": {
         "17c479a066baf20a75ceefa387a62cd9acd753186574c6ab0ad1371f8ae41738": 1,
         "440386e386d1b0994f06dc450df49707c722e7ecd4cfe2d366179e5c2c256c37": 1,
+        "47e41d246079c1c70e68cca6a273f562e84964b924cda7e0e2e114fd157e8ce0": 1,
         "4a3e3b2fc87d7815e57713597cd4bb4d88eb0f6a0615c080be9ca3cc328abab6": 1,
-        "519c52469551410f9f15326458d0b611030d1237eb728c11edc7ace2b8f9bdd1": 1,
         "efa3917d75a6489d5762cced534c1e72b4981135c192d233d0a501a96c7503ee": 1,
         "f7c248196ec3e7afe0931becbf047fd114ea65fe755873bc9cb9d08b1f6b807f": 1
       }
@@ -338,6 +336,7 @@
       "rule": "object-policy",
       "path": "src/zx/array_methods.h",
       "statements": {
+        "2058018b199ee0a8174f34ea23a934b6c9818fca61cd04bc6d4e4cced72ab683": 1,
         "3cfdab93e9840106f283e7e2380244d9a83421b3f14eb81241a6758af26af124": 1,
         "c5a3a175f457f5bbe1a4572a6e06117fa0c4f567fbfc76e7d34429846854e59f": 1,
         "c920d49fe3a0e2490aee3db879dade5e5f43b6fbe01968372bc9d39fba84cee2": 1,
@@ -486,7 +485,6 @@
       "rule": "object-policy",
       "path": "src/zx/typed_array.h",
       "statements": {
-        "7598dc9fae735c0d4acafef5586bcd198e7dcd55346db9f8db39f55ed1f0512f": 1,
         "7eae8b00d7b270a7105c1154df8085d6b7c7067401fac69358bb08d8f6be6447": 1
       }
     },

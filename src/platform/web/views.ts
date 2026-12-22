@@ -167,6 +167,43 @@ export function typedArrayLength(value: unknown): number | undefined {
     : lengthOf(value);
 }
 
+function outOfBounds(view: unknown): boolean {
+  try {
+    validate(view);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/** The image's number for the format of VALUE, 0 when it is no numeric array. */
+export function typedArrayKind(value: unknown): number {
+  const name = Reflect.apply(typedName, value, []);
+  return name === undefined
+    ? 0
+    : numericViews.findIndex((view) => view?.name === name) + 2;
+}
+
+/** Whether VALUE's length follows its buffer's, which a copy of both tells. */
+export function typedArrayTracks(value: unknown): boolean {
+  if (!typedArrayResizable(value)) {
+    return false;
+  }
+  const copy = structuredClone(value) as Uint8Array<ArrayBuffer>;
+  const { buffer, byteOffset, length } = copy;
+  buffer.resize(buffer.maxByteLength);
+  if (length !== lengthOf(copy)) {
+    return true;
+  }
+  buffer.resize(byteOffset);
+  return length > 0 && !outOfBounds(copy);
+}
+
+/** The length of a numeric array, -1 while it lies outside its buffer. */
+export function typedArrayExtent(value: unknown): number {
+  return outOfBounds(value) ? -1 : lengthOf(value);
+}
+
 export function typedArrayResizable(value: unknown): boolean {
   if (Reflect.apply(typedName, value, []) === undefined) {
     return false;
@@ -202,6 +239,15 @@ function relative(index: number, length: number) {
 // Index conversion, element conversion, and the validity check are distinct
 // observable steps on a resizable buffer. The copy retains its original size.
 const typedMethods = {
+  values(this: any) {
+    return typedIterator(typed.values, this);
+  },
+  entries(this: any) {
+    return typedIterator(typed.entries, this);
+  },
+  keys(this: any) {
+    return typedIterator(typed.keys, this);
+  },
   with(this: any, index: number, value: unknown) {
     const length = validate(this);
     const at = relative(index, length);
@@ -268,24 +314,9 @@ const viewMethods = new Map<Function, Function>([
   [withValue, typedMethods.with],
   [fill, typedMethods.fill],
   [includes, typedMethods.includes],
-  [
-    values,
-    function values() {
-      return typedIterator(typed.values, this);
-    }
-  ],
-  [
-    entries,
-    function entries() {
-      return typedIterator(typed.entries, this);
-    }
-  ],
-  [
-    keys,
-    function keys() {
-      return typedIterator(typed.keys, this);
-    }
-  ]
+  [values, typedMethods.values],
+  [entries, typedMethods.entries],
+  [keys, typedMethods.keys]
 ]);
 
 function makeView(ctor: Function, length: number) {

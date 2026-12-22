@@ -91,7 +91,7 @@ static ZxValue binary_string_codec(ZxRuntime *r, ZxValue fn, const ZxValue *args
       }
       zx_set(r, bytes, zx_number(i), zx_number(value));
     }
-    return zx_method(r, bytes, zx_utf8(r, "toBase64"), NULL, 0);
+    return zx_view_base64(r, bytes);
   }
   ZxValue params[] = {zx_number(ZX_TA_U8), zx_number(ZX_TA_FROM_BASE64), input},
           decoded;

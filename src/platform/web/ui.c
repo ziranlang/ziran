@@ -15,11 +15,13 @@ void web_present_window(const char *, int, const char *);
 void web_open_url(const char *);
 void web_clipboard_write(const char *);
 void web_clipboard_read(void);
+char *web_dropped(void);
 void web_wake(void);
 void web_frame_end(void);
 void *web_scene3d_capture(const AppImage *) __attribute__((weak));
 void web_scene3d_release(void *) __attribute__((weak));
 int web_scene3d_draw(void *, void *, unsigned, int, int) __attribute__((weak));
+void web_scene3d_captured(void) __attribute__((weak));
 void web_scene3d_close(void) __attribute__((weak));
 
 enum { FONT_STACKS = 64, FAMILY_LENGTH = 8 * 70, HEIGHTS = 64 };
@@ -201,10 +203,15 @@ static void release_three(void *user, void *frame) {
   }
 }
 
-static void images_changed(void *user) {
-  (void)user;
+/* A picture the browser has decoded can be drawn now. */
+void web_images_changed(void) {
   web.damage.valid = 0;
   web_wake();
+}
+
+static void images_changed(void *user) {
+  (void)user;
+  web_images_changed();
 }
 
 int platform_open(const App *a) {
@@ -212,6 +219,7 @@ int platform_open(const App *a) {
   app_theme_text = web_gpu_control_text;
   web.text = (WebGpuCapture){
       .family = family, .changed = images_changed, .scale = (float)web.density};
+  web_gpu_images_open(&web.text);
   web.capture = (GpuCapture){.user = &web.text,
                              .text = web_gpu_capture_text,
                              .image = web_gpu_capture_image,
@@ -248,7 +256,7 @@ int platform_apply(const App *a) {
 }
 
 void platform_redraw(const App *a) {
-  if (!web.gpu) {
+  if (!web.gpu || zx_ui.hidden) {
     return;
   }
   AppClip damage;
@@ -259,6 +267,9 @@ void platform_redraw(const App *a) {
   char error[512];
   GpuScene *next =
       changed ? gpu_scene_capture(a, &web.capture, error, sizeof error) : NULL;
+  if (changed && web_scene3d_captured) {
+    web_scene3d_captured();
+  }
   if (changed && !next) {
     web.damage.valid = 0;
     zx_error("GPU scene capture failed: %s", error);
@@ -284,9 +295,11 @@ void platform_close(void) {
 }
 
 int platform_dropped(const char *out[], int max) {
-  (void)out;
-  (void)max;
-  return 0;
+  int taken = 0;
+  while (taken < max && (out[taken] = web_dropped())) {
+    taken++;
+  }
+  return taken;
 }
 
 int platform_poll(int timeout, int *x, int *y, unsigned long *key, char *text,
@@ -374,6 +387,7 @@ static ZxValue open_ui(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t c
     zx_ui.viewport_h = height;
   }
   zx_ui_open(r);
+  zx_ui.html_input = 1;
   return zx_void();
 }
 
@@ -392,17 +406,22 @@ static ZxValue frame(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
   (void)r;
   (void)self;
   (void)count;
+  /* Shown again, the page draws what changed while it was hidden. */
+  zx_ui.refresh_pending |= zx_ui.hidden && !args[2].number;
+  zx_ui.hidden = args[2].number != 0;
   frame_changed = zx_ui_frame(args[0].number);
   return zx_number(zx_ui_frame_delay(frame_changed ? 0 : (int)args[1].number));
 }
 
-EMSCRIPTEN_KEEPALIVE int zx_web_ui_frame(double time, int unchanged, int *out) {
-  ZxValue args[] = {zx_number(time), zx_number(unchanged)};
+EMSCRIPTEN_KEEPALIVE int zx_web_ui_frame(double time, int unchanged, int hidden,
+                                         int *out) {
+  ZxValue args[] = {zx_number(time), zx_number(unchanged), zx_number(hidden)};
   double delay = -1;
   frame_changed = 0;
-  int ok = web_ui_call(frame, args, 2, &delay);
+  int ok = web_ui_call(frame, args, 3, &delay);
   out[0] = frame_changed;
   out[1] = (int)delay;
+  out[2] = zx_ui.bundle && zx_frames_background(&zx_ui.frames, zx_ui.bundle);
   status = ok;
   web_frame_end();
   return ok;
@@ -432,6 +451,8 @@ static ZxValue pointer(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t c
     zx_ui_middle_release(x, y);
   } else if (kind == 8) {
     zx_ui_pointer_tap(x, y);
+  } else if (kind == 9) {
+    zx_ui_secondary_release(x, y);
   }
   return zx_number(0);
 }
@@ -487,6 +508,29 @@ EMSCRIPTEN_KEEPALIVE int zx_web_ui_key(unsigned key_code, const char *typed,
   return ok;
 }
 
+static ZxValue offer_key(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                         size_t count) {
+  (void)r;
+  (void)self;
+  (void)count;
+  return zx_number(
+      zx_ui_key_event((unsigned long)args[0].number, platform_text_input()));
+}
+
+/* The browser's own field enters this key, unless a key handler takes it.
+ * Returns -1 for an error, otherwise whether one did. */
+EMSCRIPTEN_KEEPALIVE int zx_web_ui_offer_key(unsigned key_code, const char *typed,
+                                             unsigned modifiers) {
+  web.modifiers = modifiers;
+  web.typed = (char *)typed;
+  ZxValue args[] = {zx_number(key_code)};
+  double taken = 0;
+  int ok = web_ui_call(offer_key, args, 1, &taken);
+  web.typed = NULL;
+  web.modifiers = 0;
+  return status = ok ? taken != 0 : -1;
+}
+
 /* Enter and Space on a focused semantic proxy reach its key handlers first,
  * in the same order as zx_ui_key on native hosts. A text control such as a
  * terminal consumes them. Only an unhandled key activates the proxy. */
@@ -518,6 +562,30 @@ static ZxValue scroll(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t co
   return zx_void();
 }
 
+static ZxValue wheel(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  (void)r;
+  (void)self;
+  (void)count;
+  int x = (int)args[0].number, y = (int)args[1].number;
+  if (!zx_ui.pointer.valid || zx_ui.pointer.x != x || zx_ui.pointer.y != y) {
+    zx_ui_pointer_move(x, y);
+  }
+  /* The browser zooms the page with Control, unless a handler takes the wheel. */
+  return zx_number(zx_ui_wheel_delta((int)args[2].number, (int)args[3].number,
+                                     !(platform_modifiers() & PlatformControl)));
+}
+
+/* Returns -1 for an error, otherwise whether a handler took the wheel. */
+EMSCRIPTEN_KEEPALIVE int zx_web_ui_wheel(int x, int y, int dx, int dy,
+                                         unsigned modifiers) {
+  web.modifiers = modifiers;
+  ZxValue args[] = {zx_number(x), zx_number(y), zx_number(dx), zx_number(dy)};
+  double taken = 0;
+  int ok = web_ui_call(wheel, args, 4, &taken);
+  web.modifiers = 0;
+  return status = ok ? taken != 0 : -1;
+}
+
 EMSCRIPTEN_KEEPALIVE int zx_web_ui_scroll(int dx, int dy) {
   ZxValue args[] = {zx_number(dx), zx_number(dy)};
   return web_ui_call(scroll, args, 2, NULL);
@@ -542,6 +610,16 @@ EMSCRIPTEN_KEEPALIVE int zx_web_ui_resize(int width, int height, double density)
   web.exposed = 1;
   ZxValue args[] = {zx_number(width), zx_number(height)};
   return web_ui_call(resize, args, 2, NULL);
+}
+
+/* The tab is hidden: draw nothing until a frame says that it is shown. */
+EMSCRIPTEN_KEEPALIVE void zx_web_ui_hide(void) {
+  zx_ui.hidden = 1;
+}
+
+/* A preference or device property of the browser, for CSS media queries. */
+EMSCRIPTEN_KEEPALIVE int zx_web_ui_media(const char *name, const char *value) {
+  return css_media_feature(name, value);
 }
 
 static ZxValue paste(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {

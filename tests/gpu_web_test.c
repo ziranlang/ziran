@@ -5,7 +5,7 @@
 #include "bundle_internal.h"
 #include "ui/scene3d_internal.h"
 #include "ui/svg.h"
-#include "ziran/three/surface.h"
+#include "../modules/three/surface.h"
 #include <stdarg.h>
 #include <stdio.h>
 #include <GLES3/gl3.h>
@@ -44,7 +44,8 @@ static int node(const char *tag, int parent) {
   }
   if (parent >= 0) {
     Node *owner = &bundle->node[parent];
-    owner->kids[owner->nkids++] = at;
+    owner->nkids++;
+    bundle_link_children(bundle);
   }
   return at;
 }
@@ -132,10 +133,16 @@ static int text(void *u, GpuBuilder *b, const AppText *t) {
   return gpu_builder_glyph(b, &p, t->x, t->y, 0xffffff);
 }
 
+/* The view lays out pictures; this test only draws them. */
+void layout_image_measure_host(int (*measure)(const AppImage *, int *, int *)) {
+  (void)measure;
+}
+
 static int image(void *u, GpuBuilder *b, const AppImage *im) {
   (void)u;
   if (im->bytes || im->svg) {
     images.scale = scale;
+    web_gpu_images_open(&images);
     return web_gpu_capture_image(&images, b, im);
   }
   return gpu_builder_image(b, photo, im->x, im->y, im->w, im->h, 0, 0xffffffff, 0, 0, 1,

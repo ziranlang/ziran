@@ -356,7 +356,10 @@ timestamp, then the host updates the view once. Removing the element with
 `when`, closing its dialog/popover, or setting `display:none` on an ancestor
 stops its callbacks. `aria-hidden` does not stop visual animation. Static views
 request no animation frames; desktop scheduling runs at up to 60 frames/second,
-while Android and browser hosts use their display frame scheduling. The
+while Android and browser hosts use their display frame scheduling. A hidden
+browser tab runs only the handlers of elements with
+`data-background-frames="true"`, and draws nothing. The browser may slow these
+calls to about one a second, so work out times from the timestamp. The
 `window` wrapper does not accept this event. Handlers may omit the timestamp;
 an `undefined` handler requests no frames.
 

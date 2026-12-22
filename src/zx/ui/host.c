@@ -465,6 +465,7 @@ int zx_ui_frame(double time) {
   }
   if (changed == ZX_FRAME_REBUILD ||
       (zx_ui.editor_refresh_at && zx_frame_clock() >= zx_ui.editor_refresh_at)) {
+    zx_ui_view_transition_begin(types);
     zx_ui_update_frame(time, 1);
     /* Only transition handlers or work queued during reconciliation need a
      * second tree. Ordinary frame updates have already been published. */

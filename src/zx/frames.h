@@ -5,6 +5,7 @@
 
 typedef struct {
   int node, event, transition_types;
+  int background; /* runs while the page is hidden */
   double next_at;
 } ZxUiFrame;
 
@@ -14,7 +15,9 @@ typedef struct {
 } ZxUiFrames;
 
 void zx_frames_add(ZxUiFrames *, int node, int event);
-void zx_frames_add_transition(ZxUiFrames *, int node, int event, int transition_types);
+void zx_frames_add_transition(ZxUiFrames *, int node, int event, int transition_types,
+                              int background);
+int zx_frames_background(const ZxUiFrames *, const Bundle *);
 int zx_frames_pending(const ZxUiFrames *, const Bundle *);
 int zx_frames_delay(const ZxUiFrames *, const Bundle *, double time, int unknown);
 

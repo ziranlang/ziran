@@ -45,7 +45,20 @@ int main(int argc, char **argv) {
   char *name = zx_to_utf8(&runtime, runtime.program.strings[root->id]);
   ZxValue value = zx_export(&runtime, name, "default");
   free(name);
-  if (!strcmp(argv[2], "number")) {
+  if (!strcmp(argv[2], "table-score")) {
+    ZxValue reader = zx_void();
+    for (uint32_t i = 0; i < runtime.program.module_count; i++) {
+      char *identity =
+          zx_to_utf8(&runtime, runtime.program.strings[runtime.program.modules[i].id]);
+      if (strstr(identity, "/lua/lua.c")) {
+        reader = zx_export(&runtime, identity, "foreign_get");
+      }
+      free(identity);
+    }
+    ZxValue arguments[] = {value, zx_utf8(&runtime, "score")};
+    value = zx_call_values(&runtime, reader, arguments, 2);
+  }
+  if (!strcmp(argv[2], "number") || !strcmp(argv[2], "table-score")) {
     assert(value.type == ZX_NUMBER && value.number == strtod(argv[3], NULL));
   } else {
     assert(value.type == ZX_STRING);

@@ -1,4 +1,4 @@
-import { createWorkbook } from "../../modules/gnumeric/workbook";
+import { createWorkbook } from "ziran/gnumeric/workbook";
 
 // Recalculate the portable document's cell snapshot with a native Gnumeric workbook.
 export function calculations() {

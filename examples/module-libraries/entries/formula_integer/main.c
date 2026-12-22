@@ -8,9 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value result =
-      zx_call(zx_import("../../../../modules/formula/integer.ts", "evaluate"),
-              "price * count + 2", zx_props("price", 8, "count", 5), 1000);
+  Value result = zx_call(zx_import("ziran/formula/integer", "evaluate"),
+                         "price * count + 2", zx_props("price", 8, "count", 5), 1000);
   if (!zx_equal(zx_get(result, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL formula/integer: assertion"));
     return 1;

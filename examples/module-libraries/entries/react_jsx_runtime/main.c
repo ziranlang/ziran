@@ -8,8 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value element = zx_call(zx_import("../../../../modules/react/jsx-runtime.c", "jsx"),
-                          "p", zx_props("children", "ZX"), "row");
+  Value element = zx_call(zx_import("ziran/react/jsx-runtime", "jsx"), "p",
+                          zx_props("children", "ZX"), "row");
   if (!zx_equal(zx_get(element, "type"), "p")) {
     zxv_print(zx("FAIL react/jsx-runtime: assertion"));
     return 1;
@@ -22,8 +22,8 @@ int main(void) {
     zxv_print(zx("FAIL react/jsx-runtime: assertion"));
     return 1;
   };
-  Value pair = zx_call(zx_import("../../../../modules/react/jsx-runtime.c", "jsxs"),
-                       zx_import("../../../../modules/react/jsx-runtime.c", "Fragment"),
+  Value pair = zx_call(zx_import("ziran/react/jsx-runtime", "jsxs"),
+                       zx_import("ziran/react/jsx-runtime", "Fragment"),
                        zx_props("children", zx_list("first", "second")));
   if (!zx_equal(zx_length(zx_get(zx_get(pair, "props"), "children")), 2)) {
     zxv_print(zx("FAIL react/jsx-runtime: assertion"));

@@ -10,20 +10,16 @@ static void zx_module_init(void) {
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
   zxv_export("_record",
              zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_clipDateTime =
-      zx_import("../../../../modules/javascript/date.c", "clipDateTime");
+  Value v_clipDateTime = zx_import("ziran/javascript/date", "clipDateTime");
   zx_set(api, "clipDateTime", v_clipDateTime);
   zxv_export("clipDateTime", v_clipDateTime);
-  Value v_formatISODate =
-      zx_import("../../../../modules/javascript/date.c", "formatISODate");
+  Value v_formatISODate = zx_import("ziran/javascript/date", "formatISODate");
   zx_set(api, "formatISODate", v_formatISODate);
   zxv_export("formatISODate", v_formatISODate);
-  Value v_makeUTCDate =
-      zx_import("../../../../modules/javascript/date.c", "makeUTCDate");
+  Value v_makeUTCDate = zx_import("ziran/javascript/date", "makeUTCDate");
   zx_set(api, "makeUTCDate", v_makeUTCDate);
   zxv_export("makeUTCDate", v_makeUTCDate);
-  Value v_parseISODateUTC =
-      zx_import("../../../../modules/javascript/date.c", "parseISODateUTC");
+  Value v_parseISODateUTC = zx_import("ziran/javascript/date", "parseISODateUTC");
   zx_set(api, "parseISODateUTC", v_parseISODateUTC);
   zxv_export("parseISODateUTC", v_parseISODateUTC);
   zxv_export("Library", api);

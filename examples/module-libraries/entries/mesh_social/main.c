@@ -8,17 +8,15 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/social.ts",
-                                  "normalizeFriendTarget"),
+  if (!zx_equal(zx_call(zx_import("ziran/mesh/social", "normalizeFriendTarget"),
                         " @SDK_Notes "),
                 "@sdk_notes")) {
     zxv_print(zx("FAIL mesh/social: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/social.ts",
-                                  "normalizeFriendTarget"),
-                        "SDK_Notes"),
-                "@sdk_notes")) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/mesh/social", "normalizeFriendTarget"), "SDK_Notes"),
+          "@sdk_notes")) {
     zxv_print(zx("FAIL mesh/social: assertion"));
     return 1;
   };

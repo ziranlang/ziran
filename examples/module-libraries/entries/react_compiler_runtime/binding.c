@@ -16,7 +16,7 @@ static void zx_module_init(void) {
          _fixture_react_entries_ts_renderCached);
   zxv_export("_fixture_react_entries_ts_renderCached",
              _fixture_react_entries_ts_renderCached);
-  Value v_c = zx_import("../../../../modules/react/compiler-runtime.c", "c");
+  Value v_c = zx_import("ziran/react/compiler-runtime", "c");
   zx_set(api, "c", v_c);
   zxv_export("c", v_c);
   zxv_export("Library", api);

@@ -11,7 +11,7 @@ int main(void) {
   Value opened = zx_call(zx_import("../../state.c", "cell"), zx_bool(0));
   Value selection = zx_call(zx_import("../../state.c", "cell"), "new");
   Value menu = zx_call(
-      zx_import("../../../../modules/mui/menu.tsx", "Menu"),
+      zx_import("ziran/mui/menu", "Menu"),
       zx_props("id", "file", "label",
                zx_get(zx_call(zx_import("../../state.c", "cell"), "File"), "read"),
                "items",

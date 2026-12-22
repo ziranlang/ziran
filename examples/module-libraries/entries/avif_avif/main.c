@@ -13,8 +13,7 @@ int main(void) {
     zxv_print(zx("FAIL avif/avif: assertion"));
     return 1;
   };
-  Value decoded =
-      zx_call(zx_import("../../../../modules/avif/avif.ts", "decode"), resource);
+  Value decoded = zx_call(zx_import("ziran/avif/avif", "decode"), resource);
   if (!zx_equal(zx_get(decoded, "width"), 148)) {
     zxv_print(zx("FAIL avif/avif: assertion"));
     return 1;

@@ -9,7 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value environment = zx_call(zx_import("../../lua-library.c", "packageEnvironment"));
-  zx_call(zx_import("../../../../modules/lua/package.c", "open"), environment);
+  zx_call(zx_import("ziran/lua/package", "open"), environment);
   Value seeall_member =
       zx_call(zx_import("../../lua-library.c", "member"), "package", "seeall");
   zxv_print(zx("PASS lua/package -> modules/lua/package.c"));

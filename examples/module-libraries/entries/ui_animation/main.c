@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value clock =
-      zx_call(zx_import("../../../../modules/ui/animation.ts", "animationClock"));
+  Value clock = zx_call(zx_import("ziran/ui/animation", "animationClock"));
   zx_method(clock, "frame", 100);
   zx_method(clock, "frame", 150);
   if (!zx_equal(zx_method(clock, "elapsed"), 50)) {

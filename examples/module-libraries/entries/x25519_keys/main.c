@@ -8,24 +8,22 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value generated =
-      zx_call(zx_import("../../../../modules/x25519/keys.ts", "generate"));
+  Value generated = zx_call(zx_import("ziran/x25519/keys", "generate"));
   if (!zx_equal(zx_get(generated, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL x25519/keys: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/x25519/keys.ts", "publicKey"),
-                         zx_get(zx_get(generated, "keys"), "privateKey")),
-                 "ok"),
-          zx_bool(1))) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/x25519/keys", "publicKey"),
+                               zx_get(zx_get(generated, "keys"), "privateKey")),
+                       "ok"),
+                zx_bool(1))) {
     zxv_print(zx("FAIL x25519/keys: assertion"));
     return 1;
   };
   if (!zx_equal(
           zx_get(
               zx_call(
-                  zx_import("../../../../modules/x25519/keys.ts", "sharedSecret"),
+                  zx_import("ziran/x25519/keys", "sharedSecret"),
                   "77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a",
                   "de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f"),
               "sharedSecret"),
@@ -34,14 +32,12 @@ int main(void) {
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/x25519/keys.ts", "publicKey"),
-                         "invalid"),
-                 "ok"),
+          zx_get(zx_call(zx_import("ziran/x25519/keys", "publicKey"), "invalid"), "ok"),
           zx_bool(0))) {
     zxv_print(zx("FAIL x25519/keys: assertion"));
     return 1;
   };
-  Value derived = zx_call(zx_import("../../../../modules/x25519/keys.ts", "publicKey"),
+  Value derived = zx_call(zx_import("ziran/x25519/keys", "publicKey"),
                           zx_get(zx_get(generated, "keys"), "privateKey"));
   if (!zx_equal(zx_bool(zx_equal(zx_get(derived, "publicKey"),
                                  zx_get(zx_get(generated, "keys"), "publicKey"))),

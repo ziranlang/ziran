@@ -24,14 +24,12 @@ static void then_equal(Value promise, Value expected, Value label) {
 int main(void) {
   Value path =
       zx_call(zx_import("../../scratch-inputs.ts", "scratch"), "promise-input.txt");
-  zx_call(zx_import("../../../../modules/process/fs-promises.ts", "writeFile"), path,
+  zx_call(zx_import("ziran/process/fs-promises", "writeFile"), path,
           "ZX promises: café", "utf8");
-  zx_call(zx_import("../../../../modules/process/fs-promises.ts", "appendFile"), path,
-          " verified", "utf8");
-  then_equal(
-      zx_call(zx_import("../../../../modules/process/fs-promises.ts", "readFile"), path,
-              "utf8"),
-      zx("ZX promises: café verified"),
-      zx("PASS process/fs-promises -> modules/process/fs-promises.ts"));
+  zx_call(zx_import("ziran/process/fs-promises", "appendFile"), path, " verified",
+          "utf8");
+  then_equal(zx_call(zx_import("ziran/process/fs-promises", "readFile"), path, "utf8"),
+             zx("ZX promises: café verified"),
+             zx("PASS process/fs-promises -> modules/process/fs-promises.ts"));
   return 0;
 }

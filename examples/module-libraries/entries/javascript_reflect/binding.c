@@ -16,8 +16,7 @@ static void zx_module_init(void) {
          _fixture_javascript_realm_ts_reflectNamespace);
   zxv_export("_fixture_javascript_realm_ts_reflectNamespace",
              _fixture_javascript_realm_ts_reflectNamespace);
-  Value v_getReflect =
-      zx_import("../../../../modules/javascript/reflect.c", "getReflect");
+  Value v_getReflect = zx_import("ziran/javascript/reflect", "getReflect");
   zx_set(api, "getReflect", v_getReflect);
   zxv_export("getReflect", v_getReflect);
   zxv_export("Library", api);

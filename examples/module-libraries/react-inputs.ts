@@ -1,4 +1,4 @@
-import { createRoot } from "../../modules/react/index.c";
+import { createRoot } from "ziran/react/index";
 
 // Bind arguments without introducing SDK-specific scenarios in the fixture.
 export function bind(component: (props: any) => any, props: any): () => any {

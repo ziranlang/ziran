@@ -1,9 +1,9 @@
 // Disposable local inputs for Mesh examples. No account is read or registered.
-import { generate, publicKey, sign, verify } from "../../modules/mldsa44/keys.ts";
-import { createKeys, accountSigner } from "../../modules/mesh/keys.ts";
-import { createDevice } from "../../modules/mesh/device.ts";
-import { start, poll, cancel } from "../../modules/http/text.ts";
-import { documents } from "../../modules/storage/documents.ts";
+import { generate, publicKey, sign, verify } from "ziran/mldsa44/keys";
+import { createKeys, accountSigner } from "ziran/mesh/keys";
+import { createDevice } from "ziran/mesh/device";
+import { start, poll, cancel } from "ziran/http/text";
+import { documents } from "ziran/storage/documents";
 import { randomId } from "ziran";
 
 export function provider(): any {

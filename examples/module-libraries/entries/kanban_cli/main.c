@@ -9,21 +9,21 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value board = zx_call(zx_import("../../scratch-inputs.ts", "scratch"), "cli-board");
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/kanban/cli.ts", "run"),
-                               board, zx_list("kanban", "help")),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/kanban/cli", "run"), board,
+                               zx_list("kanban", "help")),
                        "status"),
                 0)) {
     zxv_print(zx("FAIL kanban/cli: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/kanban/cli.ts", "run"),
-                               board, zx_list("kanban", "add", "Write examples")),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/kanban/cli", "run"), board,
+                               zx_list("kanban", "add", "Write examples")),
                        "status"),
                 0)) {
     zxv_print(zx("FAIL kanban/cli: assertion"));
     return 1;
   };
-  Value listing = zx_call(zx_import("../../../../modules/kanban/cli.ts", "run"), board,
+  Value listing = zx_call(zx_import("ziran/kanban/cli", "run"), board,
                           zx_list("kanban", "list", "--json"));
   if (!zx_equal(zx_get(listing, "status"), 0)) {
     zxv_print(zx("FAIL kanban/cli: assertion"));
@@ -33,15 +33,15 @@ int main(void) {
     zxv_print(zx("FAIL kanban/cli: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/kanban/cli.ts", "run"),
-                               board, zx_list("kanban", "done", "write-examples")),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/kanban/cli", "run"), board,
+                               zx_list("kanban", "done", "write-examples")),
                        "status"),
                 0)) {
     zxv_print(zx("FAIL kanban/cli: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/kanban/cli.ts", "run"),
-                               board, zx_list("kanban", "unknown")),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/kanban/cli", "run"), board,
+                               zx_list("kanban", "unknown")),
                        "status"),
                 2)) {
     zxv_print(zx("FAIL kanban/cli: assertion"));

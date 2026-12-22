@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value hash =
-      zx_call(zx_import("../../../../modules/crypto/node.ts", "createHash"), "sha256");
+  Value hash = zx_call(zx_import("ziran/crypto/node", "createHash"), "sha256");
   zx_method(hash, "update", "a");
   zx_method(hash, "update", zxv_new_bytes(zx_list(98, 99)));
   if (!zx_equal(zx_method(hash, "digest", "hex"),
@@ -17,24 +16,19 @@ int main(void) {
     zxv_print(zx("FAIL crypto/node: assertion"));
     return 1;
   };
-  Value empty =
-      zx_call(zx_import("../../../../modules/crypto/node.ts", "createHash"), "sha512");
+  Value empty = zx_call(zx_import("ziran/crypto/node", "createHash"), "sha512");
   if (!zx_equal(zx_method(empty, "digest", "hex"),
                 "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d1"
                 "3c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e")) {
     zxv_print(zx("FAIL crypto/node: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_length(zx_call(
-              zx_import("../../../../modules/crypto/node.ts", "randomBytes"), 16)),
-          16)) {
+  if (!zx_equal(zx_length(zx_call(zx_import("ziran/crypto/node", "randomBytes"), 16)),
+                16)) {
     zxv_print(zx("FAIL crypto/node: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_length(zx_call(
-                    zx_import("../../../../modules/crypto/node.ts", "randomUUID"))),
-                36)) {
+  if (!zx_equal(zx_length(zx_call(zx_import("ziran/crypto/node", "randomUUID"))), 36)) {
     zxv_print(zx("FAIL crypto/node: assertion"));
     return 1;
   };

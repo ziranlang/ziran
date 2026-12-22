@@ -16,7 +16,7 @@ static void zx_module_init(void) {
          _fixture_javascript_realm_ts_proxyConstructor);
   zxv_export("_fixture_javascript_realm_ts_proxyConstructor",
              _fixture_javascript_realm_ts_proxyConstructor);
-  Value v_getProxy = zx_import("../../../../modules/javascript/proxy.c", "getProxy");
+  Value v_getProxy = zx_import("ziran/javascript/proxy", "getProxy");
   zx_set(api, "getProxy", v_getProxy);
   zxv_export("getProxy", v_getProxy);
   zxv_export("Library", api);

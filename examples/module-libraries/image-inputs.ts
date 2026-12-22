@@ -1,13 +1,13 @@
 // Real resources and controlled host inputs shared by the six image examples.
 import avif from "./fixtures/qr.avif";
-import { env } from "../../modules/process/command.ts";
-import { sleep } from "../../modules/process/process.ts";
+import { env } from "ziran/process/command";
+import { sleep } from "ziran/process/process";
 import {
   beginImage,
   appendRecordImage,
   finishImage,
   cancelImage
-} from "../../modules/graphics/image.ts";
+} from "ziran/graphics/image";
 
 export function avifResource(): any {
   return avif;

@@ -10,22 +10,22 @@ static void zx_module_init(void) {
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
   zxv_export("_record",
              zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_globals = zx_import("../../../../modules/lua/base.c", "globals");
+  Value v_globals = zx_import("ziran/lua/base", "globals");
   zx_set(api, "globals", v_globals);
   zxv_export("globals", v_globals);
-  Value v_rawequal = zx_import("../../../../modules/lua/base.c", "rawequal");
+  Value v_rawequal = zx_import("ziran/lua/base", "rawequal");
   zx_set(api, "rawequal", v_rawequal);
   zxv_export("rawequal", v_rawequal);
-  Value v_select = zx_import("../../../../modules/lua/base.c", "select");
+  Value v_select = zx_import("ziran/lua/base", "select");
   zx_set(api, "select", v_select);
   zxv_export("select", v_select);
-  Value v_tonumber = zx_import("../../../../modules/lua/base.c", "tonumber");
+  Value v_tonumber = zx_import("ziran/lua/base", "tonumber");
   zx_set(api, "tonumber", v_tonumber);
   zxv_export("tonumber", v_tonumber);
-  Value v_tostring = zx_import("../../../../modules/lua/base.c", "tostring");
+  Value v_tostring = zx_import("ziran/lua/base", "tostring");
   zx_set(api, "tostring", v_tostring);
   zxv_export("tostring", v_tostring);
-  Value v_type = zx_import("../../../../modules/lua/base.c", "type");
+  Value v_type = zx_import("ziran/lua/base", "type");
   zx_set(api, "type", v_type);
   zxv_export("type", v_type);
   zxv_export("Library", api);

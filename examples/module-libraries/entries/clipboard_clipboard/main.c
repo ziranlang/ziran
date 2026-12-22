@@ -8,35 +8,34 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/clipboard/api.c", "write"),
+  if (!zx_equal(zx_call(zx_import("ziran/clipboard/clipboard", "write"),
                         "ZX clipboard: café"),
                 zx_bool(1))) {
     zxv_print(zx("FAIL clipboard/clipboard: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/clipboard/api.c", "hasText")),
+  if (!zx_equal(zx_call(zx_import("ziran/clipboard/clipboard", "hasText")),
                 zx_bool(1))) {
     zxv_print(zx("FAIL clipboard/clipboard: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/clipboard/api.c", "read")),
+  if (!zx_equal(zx_call(zx_import("ziran/clipboard/clipboard", "read")),
                 "ZX clipboard: café")) {
     zxv_print(zx("FAIL clipboard/clipboard: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/clipboard/api.c", "beginText"),
+  if (!zx_equal(zx_call(zx_import("ziran/clipboard/clipboard", "beginText"),
                         "Updated clipboard"),
                 zx_bool(1))) {
     zxv_print(zx("FAIL clipboard/clipboard: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/clipboard/api.c", "beginText"),
-                        zx_null()),
+  if (!zx_equal(zx_call(zx_import("ziran/clipboard/clipboard", "beginText"), zx_null()),
                 "Updated clipboard")) {
     zxv_print(zx("FAIL clipboard/clipboard: assertion"));
     return 1;
   };
-  Value paste = zx_call(zx_import("../../../../modules/clipboard/api.c", "beginPaste"));
+  Value paste = zx_call(zx_import("ziran/clipboard/clipboard", "beginPaste"));
   if (!zx_equal(zx_get(paste, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL clipboard/clipboard: assertion"));
     return 1;
@@ -49,17 +48,16 @@ int main(void) {
     zxv_print(zx("FAIL clipboard/clipboard: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/clipboard/api.c", "write"), ""),
+  if (!zx_equal(zx_call(zx_import("ziran/clipboard/clipboard", "write"), ""),
                 zx_bool(1))) {
     zxv_print(zx("FAIL clipboard/clipboard: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/clipboard/api.c", "read")),
-                "")) {
+  if (!zx_equal(zx_call(zx_import("ziran/clipboard/clipboard", "read")), "")) {
     zxv_print(zx("FAIL clipboard/clipboard: assertion"));
     return 1;
   };
-  Value empty = zx_call(zx_import("../../../../modules/clipboard/api.c", "beginPaste"));
+  Value empty = zx_call(zx_import("ziran/clipboard/clipboard", "beginPaste"));
   if (!zx_equal(zx_get(empty, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL clipboard/clipboard: assertion"));
     return 1;
@@ -68,7 +66,7 @@ int main(void) {
     zxv_print(zx("FAIL clipboard/clipboard: assertion"));
     return 1;
   };
-  Value idle = zx_call(zx_import("../../../../modules/clipboard/api.c", "pasteResult"));
+  Value idle = zx_call(zx_import("ziran/clipboard/clipboard", "pasteResult"));
   if (!zx_equal(zx_get(idle, "error"), "empty")) {
     zxv_print(zx("FAIL clipboard/clipboard: assertion"));
     return 1;

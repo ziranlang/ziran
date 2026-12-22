@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_length(zx_import("../../../../modules/lua/state.c", "metadata")),
-                2)) {
+  if (!zx_equal(zx_length(zx_import("ziran/lua/state", "metadata")), 2)) {
     zxv_print(zx("FAIL lua/state: assertion"));
     return 1;
   };

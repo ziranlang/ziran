@@ -8,27 +8,27 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_BaseDrawable = zx_import("../../../../modules/gdx/records.c", "BaseDrawable");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_BaseDrawable = zx_import("ziran/gdx/records", "BaseDrawable");
   zx_set(api, "BaseDrawable", v_BaseDrawable);
   zxv_export("BaseDrawable", v_BaseDrawable);
-  Value v_ButtonStyle = zx_import("../../../../modules/gdx/records.c", "ButtonStyle");
+  Value v_ButtonStyle = zx_import("ziran/gdx/records", "ButtonStyle");
   zx_set(api, "ButtonStyle", v_ButtonStyle);
   zxv_export("ButtonStyle", v_ButtonStyle);
-  Value v_LabelStyle = zx_import("../../../../modules/gdx/records.c", "LabelStyle");
+  Value v_LabelStyle = zx_import("ziran/gdx/records", "LabelStyle");
   zx_set(api, "LabelStyle", v_LabelStyle);
   zxv_export("LabelStyle", v_LabelStyle);
-  Value v_ListStyle = zx_import("../../../../modules/gdx/records.c", "ListStyle");
+  Value v_ListStyle = zx_import("ziran/gdx/records", "ListStyle");
   zx_set(api, "ListStyle", v_ListStyle);
   zxv_export("ListStyle", v_ListStyle);
-  Value v_ModelData = zx_import("../../../../modules/gdx/records.c", "ModelData");
+  Value v_ModelData = zx_import("ziran/gdx/records", "ModelData");
   zx_set(api, "ModelData", v_ModelData);
   zxv_export("ModelData", v_ModelData);
-  Value v_ModelNode = zx_import("../../../../modules/gdx/records.c", "ModelNode");
+  Value v_ModelNode = zx_import("ziran/gdx/records", "ModelNode");
   zx_set(api, "ModelNode", v_ModelNode);
   zxv_export("ModelNode", v_ModelNode);
-  Value v_VertexAttribute =
-      zx_import("../../../../modules/gdx/records.c", "VertexAttribute");
+  Value v_VertexAttribute = zx_import("ziran/gdx/records", "VertexAttribute");
   zx_set(api, "VertexAttribute", v_VertexAttribute);
   zxv_export("VertexAttribute", v_VertexAttribute);
   zxv_export("Library", api);

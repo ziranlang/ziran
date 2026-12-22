@@ -17,7 +17,7 @@ static void zx_module_init(void) {
   Value _fixture_lua_library_c_member = zx_import("../../lua-library.c", "member");
   zx_set(api, "_fixture_lua_library_c_member", _fixture_lua_library_c_member);
   zxv_export("_fixture_lua_library_c_member", _fixture_lua_library_c_member);
-  Value v_open = zx_import("../../../../modules/lua/debug.c", "open");
+  Value v_open = zx_import("ziran/lua/debug", "open");
   zx_set(api, "open", v_open);
   zxv_export("open", v_open);
   zxv_export("Library", api);

@@ -10,7 +10,7 @@ static Value add(double a, double b) {
 int main(void) {
   Value opened = zx_call(zx_import("../../state.c", "cell"), zx_bool(1));
   Value notice = zx_call(
-      zx_import("../../../../modules/mui/snackbar.tsx", "Snackbar"),
+      zx_import("ziran/mui/snackbar", "Snackbar"),
       zx_props("id", "saved", "open", zx_get(opened, "read"), "message",
                zx_get(zx_call(zx_import("../../state.c", "cell"), "Saved"), "read"),
                "onClose", zx_get(opened, "close")));
@@ -22,7 +22,8 @@ int main(void) {
     zxv_print(zx("FAIL mui/snackbar: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_get(zx_get(zx_get(notice, "children"), 0), 0), "tag"), "div")) {
+  if (!zx_equal(zx_get(zx_get(zx_get(zx_get(notice, "children"), 0), 0), "tag"),
+                "div")) {
     zxv_print(zx("FAIL mui/snackbar: assertion"));
     return 1;
   };

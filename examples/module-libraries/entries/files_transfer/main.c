@@ -9,49 +9,42 @@ static Value add(double a, double b) {
 
 int main(void) {
   if (!zx_equal(
-          zx_get(
-              zx_call(zx_import("../../../../modules/files/transfer.ts", "importFile"),
-                      zx_props("title", "SDK example", "confirm", "Select", "cancel",
-                               "Cancel", "types", zx_list("text/plain")),
-                      "sdk-example", "../escape.txt", 1024),
-              "error"),
-          "request")) {
-    zxv_print(zx("FAIL files/transfer: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_get(zx_call(
-                     zx_import("../../../../modules/files/transfer.ts", "importStream"),
-                     zx_props("title", "SDK example", "confirm", "Select", "cancel",
-                              "Cancel", "types", zx_list("text/plain")),
-                     "sdk-example", "example.txt", 0),
+          zx_get(zx_call(zx_import("ziran/files/transfer", "importFile"),
+                         zx_props("title", "SDK example", "confirm", "Select", "cancel",
+                                  "Cancel", "types", zx_list("text/plain")),
+                         "sdk-example", "../escape.txt", 1024),
                  "error"),
           "request")) {
     zxv_print(zx("FAIL files/transfer: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_get(
-              zx_call(zx_import("../../../../modules/files/transfer.ts", "exportFile"),
-                      zx_props("title", "SDK example", "confirm", "Select", "cancel",
-                               "Cancel", "types", zx_list("text/plain")),
-                      "sdk-example", "example.txt", "../escape.txt", 1024),
-              "error"),
-          "request")) {
-    zxv_print(zx("FAIL files/transfer: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/files/transfer.ts", "poll"), 0),
+          zx_get(zx_call(zx_import("ziran/files/transfer", "importStream"),
+                         zx_props("title", "SDK example", "confirm", "Select", "cancel",
+                                  "Cancel", "types", zx_list("text/plain")),
+                         "sdk-example", "example.txt", 0),
                  "error"),
           "request")) {
     zxv_print(zx("FAIL files/transfer: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_get(
-              zx_call(zx_import("../../../../modules/files/transfer.ts", "cancel"), -1),
-              "error"),
+          zx_get(zx_call(zx_import("ziran/files/transfer", "exportFile"),
+                         zx_props("title", "SDK example", "confirm", "Select", "cancel",
+                                  "Cancel", "types", zx_list("text/plain")),
+                         "sdk-example", "example.txt", "../escape.txt", 1024),
+                 "error"),
+          "request")) {
+    zxv_print(zx("FAIL files/transfer: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/files/transfer", "poll"), 0), "error"),
+                "request")) {
+    zxv_print(zx("FAIL files/transfer: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/files/transfer", "cancel"), -1), "error"),
           "request")) {
     zxv_print(zx("FAIL files/transfer: assertion"));
     return 1;

@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value check =
-      zx_call(zx_import("../../../../modules/icons/catalog.ts", "iconNamed"), "check");
+  Value check = zx_call(zx_import("ziran/icons/catalog", "iconNamed"), "check");
   if (!zx_equal(zx_get(check, "id"), 6)) {
     zxv_print(zx("FAIL icons/catalog: assertion"));
     return 1;
@@ -30,27 +29,21 @@ int main(void) {
     zxv_print(zx("FAIL icons/catalog: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/icons/catalog.ts", "icon"), 6),
-                 "name"),
-          "check")) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/icons/catalog", "icon"), 6), "name"),
+                "check")) {
     zxv_print(zx("FAIL icons/catalog: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_bool(zx_equal(
-              zx_call(zx_import("../../../../modules/icons/catalog.ts", "iconNamed"),
-                      "this-icon-does-not-exist"),
-              zxv_undefined())),
-          zx_bool(1))) {
+  if (!zx_equal(zx_bool(zx_equal(zx_call(zx_import("ziran/icons/catalog", "iconNamed"),
+                                         "this-icon-does-not-exist"),
+                                 zxv_undefined())),
+                zx_bool(1))) {
     zxv_print(zx("FAIL icons/catalog: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_bool(zx_equal(
-              zx_call(zx_import("../../../../modules/icons/catalog.ts", "icon"), -1),
-              zxv_undefined())),
-          zx_bool(1))) {
+  if (!zx_equal(zx_bool(zx_equal(zx_call(zx_import("ziran/icons/catalog", "icon"), -1),
+                                 zxv_undefined())),
+                zx_bool(1))) {
     zxv_print(zx("FAIL icons/catalog: assertion"));
     return 1;
   };

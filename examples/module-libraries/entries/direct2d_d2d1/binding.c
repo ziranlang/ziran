@@ -8,9 +8,10 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
   Value v_D2D1IsMatrixInvertible =
-      zx_import("../../../../modules/direct2d/d2d1.c", "D2D1IsMatrixInvertible");
+      zx_import("ziran/direct2d/d2d1", "D2D1IsMatrixInvertible");
   zx_set(api, "D2D1IsMatrixInvertible", v_D2D1IsMatrixInvertible);
   zxv_export("D2D1IsMatrixInvertible", v_D2D1IsMatrixInvertible);
   zxv_export("Library", api);

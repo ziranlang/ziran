@@ -8,22 +8,21 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_hideTray = zx_import("../../../../modules/tray/tray.ts", "hideTray");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_hideTray = zx_import("ziran/tray/tray", "hideTray");
   zx_set(api, "hideTray", v_hideTray);
   zxv_export("hideTray", v_hideTray);
-  Value v_setWindowVisible =
-      zx_import("../../../../modules/tray/tray.ts", "setWindowVisible");
+  Value v_setWindowVisible = zx_import("ziran/tray/tray", "setWindowVisible");
   zx_set(api, "setWindowVisible", v_setWindowVisible);
   zxv_export("setWindowVisible", v_setWindowVisible);
-  Value v_showTray = zx_import("../../../../modules/tray/tray.ts", "showTray");
+  Value v_showTray = zx_import("ziran/tray/tray", "showTray");
   zx_set(api, "showTray", v_showTray);
   zxv_export("showTray", v_showTray);
-  Value v_trayCapabilities =
-      zx_import("../../../../modules/tray/tray.ts", "trayCapabilities");
+  Value v_trayCapabilities = zx_import("ziran/tray/tray", "trayCapabilities");
   zx_set(api, "trayCapabilities", v_trayCapabilities);
   zxv_export("trayCapabilities", v_trayCapabilities);
-  Value v_trayEvents = zx_import("../../../../modules/tray/tray.ts", "trayEvents");
+  Value v_trayEvents = zx_import("ziran/tray/tray", "trayEvents");
   zx_set(api, "trayEvents", v_trayEvents);
   zxv_export("trayEvents", v_trayEvents);
   zxv_export("Library", api);

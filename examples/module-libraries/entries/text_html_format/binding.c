@@ -8,9 +8,9 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_parseFragment =
-      zx_import("../../../../modules/text/html_format.c", "parseFragment");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_parseFragment = zx_import("ziran/text/html_format", "parseFragment");
   zx_set(api, "parseFragment", v_parseFragment);
   zxv_export("parseFragment", v_parseFragment);
   zxv_export("Library", api);

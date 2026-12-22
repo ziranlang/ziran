@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value line = zx_call(zx_import("../../../../modules/react/svg.c", "Polyline"),
+  Value line = zx_call(zx_import("ziran/react/svg", "Polyline"),
                        zx_props("points", zx_list(0, 0, 10, 20), "strokeWidth", 3,
                                 "strokeLinecap", "round", "strokeLinejoin", "bevel"));
   if (!zx_equal(zx_get(line, "tag"), "polyline")) {
@@ -31,7 +31,7 @@ int main(void) {
     zxv_print(zx("FAIL react/svg: assertion"));
     return 1;
   };
-  Value svg = zx_call(zx_import("../../../../modules/react/svg.c", "Svg"),
+  Value svg = zx_call(zx_import("ziran/react/svg", "Svg"),
                       zx_props("width", 48, "height", 32, "children", zx_list(line)));
   if (!zx_equal(zx_get(svg, "tag"), "svg")) {
     zxv_print(zx("FAIL react/svg: assertion"));

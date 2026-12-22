@@ -8,25 +8,22 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/mesh/session.ts",
-                                         "acceptLogin"),
-                               401, "{}", 100),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/mesh/session", "acceptLogin"), 401,
+                               "{}", 100),
                        "state"),
                 "error")) {
     zxv_print(zx("FAIL mesh/session: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/mesh/session.ts",
-                                         "acceptLogin"),
-                               401, "{}", 100),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/mesh/session", "acceptLogin"), 401,
+                               "{}", 100),
                        "code"),
                 7)) {
     zxv_print(zx("FAIL mesh/session: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/mesh/session.ts",
-                                         "acceptLogin"),
-                               200, "{}", 100),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/mesh/session", "acceptLogin"), 200,
+                               "{}", 100),
                        "code"),
                 3)) {
     zxv_print(zx("FAIL mesh/session: assertion"));

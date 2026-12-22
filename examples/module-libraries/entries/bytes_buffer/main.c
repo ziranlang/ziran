@@ -8,8 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value buf = zx_method(zx_import("../../../../modules/bytes/buffer.ts", "Buffer"),
-                        "concat", zx_list(zxv_new_bytes(zx_list(0, 255, 65, 66))), 4);
+  Value buf = zx_method(zx_import("ziran/bytes/buffer", "Buffer"), "concat",
+                        zx_list(zxv_new_bytes(zx_list(0, 255, 65, 66))), 4);
   if (!zx_equal(zx_method(buf, "toString", "hex"), "00ff4142")) {
     zxv_print(zx("FAIL bytes/buffer: assertion"));
     return 1;
@@ -18,32 +18,28 @@ int main(void) {
     zxv_print(zx("FAIL bytes/buffer: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_method(zx_import("../../../../modules/bytes/buffer.ts", "Buffer"),
-                          "byteLength", "é", "utf8"),
+  if (!zx_equal(zx_method(zx_import("ziran/bytes/buffer", "Buffer"), "byteLength", "é",
+                          "utf8"),
                 2)) {
     zxv_print(zx("FAIL bytes/buffer: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_method(zx_import("../../../../modules/bytes/buffer.ts", "Buffer"),
-                          "isBuffer", buf),
+  if (!zx_equal(zx_method(zx_import("ziran/bytes/buffer", "Buffer"), "isBuffer", buf),
                 zx_bool(1))) {
     zxv_print(zx("FAIL bytes/buffer: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_method(zx_method(zx_import("../../../../modules/bytes/buffer.ts",
-                                              "Buffer"),
-                                    "alloc", 3),
-                          "toString", "hex"),
-                "000000")) {
+  if (!zx_equal(
+          zx_method(zx_method(zx_import("ziran/bytes/buffer", "Buffer"), "alloc", 3),
+                    "toString", "hex"),
+          "000000")) {
     zxv_print(zx("FAIL bytes/buffer: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_method(
-              zx_method(zx_import("../../../../modules/bytes/buffer.ts", "Buffer"),
-                        "concat", zx_list(buf, zxv_new_bytes(zx_list(67))), 5),
-              "toString", "hex"),
-          "00ff414243")) {
+  if (!zx_equal(zx_method(zx_method(zx_import("ziran/bytes/buffer", "Buffer"), "concat",
+                                    zx_list(buf, zxv_new_bytes(zx_list(67))), 5),
+                          "toString", "hex"),
+                "00ff414243")) {
     zxv_print(zx("FAIL bytes/buffer: assertion"));
     return 1;
   };

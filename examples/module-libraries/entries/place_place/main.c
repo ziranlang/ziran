@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value place = zx_call(zx_import("../../../../modules/place/place.ts", "zonePlace"));
+  Value place = zx_call(zx_import("ziran/place/place", "zonePlace"));
   if (!zx_equal(zx_get(place, "zone"), "Europe/London")) {
     zxv_print(zx("FAIL place/place: assertion"));
     return 1;

@@ -8,17 +8,15 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_parseDocument =
-      zx_import("../../../../modules/text/markdown_format.c", "parseDocument");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_parseDocument = zx_import("ziran/text/markdown_format", "parseDocument");
   zx_set(api, "parseDocument", v_parseDocument);
   zxv_export("parseDocument", v_parseDocument);
-  Value v_parseInline =
-      zx_import("../../../../modules/text/markdown_format.c", "parseInline");
+  Value v_parseInline = zx_import("ziran/text/markdown_format", "parseInline");
   zx_set(api, "parseInline", v_parseInline);
   zxv_export("parseInline", v_parseInline);
-  Value v_renderHtml =
-      zx_import("../../../../modules/text/markdown_format.c", "renderHtml");
+  Value v_renderHtml = zx_import("ziran/text/markdown_format", "renderHtml");
   zx_set(api, "renderHtml", v_renderHtml);
   zxv_export("renderHtml", v_renderHtml);
   zxv_export("Library", api);

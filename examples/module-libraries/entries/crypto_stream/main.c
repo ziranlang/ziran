@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value empty =
-      zx_call(zx_import("../../../../modules/crypto/stream.c", "createSha256"));
+  Value empty = zx_call(zx_import("ziran/crypto/stream", "createSha256"));
   Value empty_digest = zx_method(empty, "finish");
   if (!zx_equal(zx_length(empty_digest), 32)) {
     zxv_print(zx("FAIL crypto/stream: assertion"));
@@ -145,10 +144,8 @@ int main(void) {
   };
   zx_method(empty, "close");
   zx_method(empty, "close");
-  Value first =
-      zx_call(zx_import("../../../../modules/crypto/stream.c", "createSha256"));
-  Value second =
-      zx_call(zx_import("../../../../modules/crypto/stream.c", "createSha256"));
+  Value first = zx_call(zx_import("ziran/crypto/stream", "createSha256"));
+  Value second = zx_call(zx_import("ziran/crypto/stream", "createSha256"));
   Value input_bytes = zx_list(97, 98);
   zx_method(first, "update", input_bytes);
   zx_set(input_bytes, 0, 0);
@@ -423,8 +420,7 @@ int main(void) {
     zxv_print(zx("FAIL crypto/stream: assertion"));
     return 1;
   };
-  Value blocks =
-      zx_call(zx_import("../../../../modules/crypto/stream.c", "createSha256"));
+  Value blocks = zx_call(zx_import("ziran/crypto/stream", "createSha256"));
   zx_method(blocks, "update",
             zx_list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
                     19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35,
@@ -574,8 +570,7 @@ int main(void) {
   zx_method(first, "close");
   zx_method(second, "close");
   zx_method(blocks, "close");
-  Value cancelled =
-      zx_call(zx_import("../../../../modules/crypto/stream.c", "createSha256"));
+  Value cancelled = zx_call(zx_import("ziran/crypto/stream", "createSha256"));
   zx_method(cancelled, "update", zx_list(42));
   zx_method(cancelled, "close");
   zx_method(cancelled, "close");

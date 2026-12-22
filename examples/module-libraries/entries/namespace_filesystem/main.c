@@ -9,15 +9,14 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value writer =
-      zx_call(zx_import("../../../../modules/namespace/filesystem.ts", "filesystem"),
+      zx_call(zx_import("ziran/namespace/filesystem", "filesystem"),
               zx_props("action", "openWrite", "path", "/adapters-bytes.txt"));
   if (!zx_equal(zx_get(writer, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL namespace/filesystem: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/namespace/filesystem.ts",
-                                   "filesystem"),
+          zx_get(zx_call(zx_import("ziran/namespace/filesystem", "filesystem"),
                          zx_props("action", "write", "handle", zx_get(writer, "handle"),
                                   "bytes", zx_list(90, 88))),
                  "ok"),
@@ -25,8 +24,7 @@ int main(void) {
     zxv_print(zx("FAIL namespace/filesystem: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/namespace/filesystem.ts",
-                                         "filesystem"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/namespace/filesystem", "filesystem"),
                                zx_props("action", "finish", "handle",
                                         zx_get(writer, "handle"))),
                        "ok"),
@@ -35,8 +33,7 @@ int main(void) {
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/namespace/filesystem.ts",
-                                   "filesystem"),
+          zx_get(zx_call(zx_import("ziran/namespace/filesystem", "filesystem"),
                          zx_props("action", "text", "path", "/adapters-bytes.txt")),
                  "text"),
           "ZX")) {
@@ -44,8 +41,7 @@ int main(void) {
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/namespace/filesystem.ts",
-                                   "filesystem"),
+          zx_get(zx_call(zx_import("ziran/namespace/filesystem", "filesystem"),
                          zx_props("action", "unlink", "path", "/adapters-bytes.txt")),
                  "ok"),
           zx_bool(1))) {

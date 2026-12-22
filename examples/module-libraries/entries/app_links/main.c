@@ -8,49 +8,42 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_get(zx_import("../../../../modules/app/links.c", "installedLinksContract"),
-                 "name"),
-          "xyz.waozi.habits.links")) {
+  if (!zx_equal(zx_get(zx_import("ziran/app/links", "installedLinksContract"), "name"),
+                "xyz.waozi.habits.links")) {
     zxv_print(zx("FAIL app/links: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_import("../../../../modules/app/links.c", "linkVersion"), 1)) {
+  if (!zx_equal(zx_import("ziran/app/links", "linkVersion"), 1)) {
     zxv_print(zx("FAIL app/links: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_import("../../../../modules/app/links.c", "linkEndpoints"),
-                       "links"),
+  if (!zx_equal(zx_get(zx_import("ziran/app/links", "linkEndpoints"), "links"),
                 "habits.v1.links.read")) {
     zxv_print(zx("FAIL app/links: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/app/links.c", "validLinkName"),
-                        "notes.v1"),
+  if (!zx_equal(zx_call(zx_import("ziran/app/links", "validLinkName"), "notes.v1"),
                 zx_bool(1))) {
     zxv_print(zx("FAIL app/links: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/app/links.c", "validLinkName"),
-                        "café 😀"),
+  if (!zx_equal(zx_call(zx_import("ziran/app/links", "validLinkName"), "café 😀"),
                 zx_bool(0))) {
     zxv_print(zx("FAIL app/links: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/app/links.c", "roundSeconds"), "009"),
-          9)) {
+  if (!zx_equal(zx_call(zx_import("ziran/app/links", "roundSeconds"), "009"), 9)) {
     zxv_print(zx("FAIL app/links: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/app/links.c", "validLinks"),
+  if (!zx_equal(zx_call(zx_import("ziran/app/links", "validLinks"),
                         zx_props("revision", "café 😀", "targets", zxv_array(), "days",
                                  zxv_array())),
                 zx_bool(1))) {
     zxv_print(zx("FAIL app/links: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/app/links.c", "validLinks"),
+  if (!zx_equal(zx_call(zx_import("ziran/app/links", "validLinks"),
                         zx_props("revision", "", "targets", zxv_array(), "days",
                                  zxv_array())),
                 zx_bool(0))) {
@@ -59,8 +52,7 @@ int main(void) {
   };
   Value change = zx_props("base", "café 😀", "id", "edit", "session_id", "row",
                           "deleted", zx_bool(0), "rounds", zx_list(7, 8));
-  Value wire =
-      zx_call(zx_import("../../../../modules/app/links.c", "encodeLinkEdit"), change);
+  Value wire = zx_call(zx_import("ziran/app/links", "encodeLinkEdit"), change);
   if (!zx_equal(wire, "{\"base\":\"café "
                       "😀\",\"id\":\"edit\",\"session_id\":\"row\",\"deleted\":false,"
                       "\"rounds\":[7,8]}")) {
@@ -68,19 +60,16 @@ int main(void) {
     return 1;
   };
   if (!zx_equal(
-          zx_get(
-              zx_call(zx_import("../../../../modules/app/links.c", "decodeLinkReceipt"),
-                      "{\"status\":\"ok\",\"data\":{\"revision\":\"café 😀\"}}"),
-              "revision"),
+          zx_get(zx_call(zx_import("ziran/app/links", "decodeLinkReceipt"),
+                         "{\"status\":\"ok\",\"data\":{\"revision\":\"café 😀\"}}"),
+                 "revision"),
           "café 😀")) {
     zxv_print(zx("FAIL app/links: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/app/links.c", "decodeLinkRead"),
-                         "{"),
-                 "status"),
-          "failed")) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/app/links", "decodeLinkRead"), "{"),
+                       "status"),
+                "failed")) {
     zxv_print(zx("FAIL app/links: assertion"));
     return 1;
   };

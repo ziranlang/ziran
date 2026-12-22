@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value pan = zx_method(
-      zx_import("../../../../modules/react/gesture-handler.c", "Gesture"), "Pan");
+  Value pan = zx_method(zx_import("ziran/react/gesture-handler", "Gesture"), "Pan");
   Value same = zx_method(zx_method(pan, "minDistance", 12), "enabled", zx_bool(0));
   if (!zx_equal(zx_bool(zx_equal(same, pan)), zx_bool(1))) {
     zxv_print(zx("FAIL react/gesture-handler: assertion"));
@@ -29,10 +28,8 @@ int main(void) {
     return 1;
   };
   Value tap = zx_method(
-      zx_method(
-          zx_method(zx_import("../../../../modules/react/gesture-handler.c", "Gesture"),
-                    "Tap"),
-          "maxDistance", 6),
+      zx_method(zx_method(zx_import("ziran/react/gesture-handler", "Gesture"), "Tap"),
+                "maxDistance", 6),
       "maxDuration", 250);
   if (!zx_equal(zx_get(zx_get(tap, "options"), "maxDistance"), 6)) {
     zxv_print(zx("FAIL react/gesture-handler: assertion"));
@@ -43,16 +40,15 @@ int main(void) {
     return 1;
   };
   Value hold = zx_method(
-      zx_method(zx_import("../../../../modules/react/gesture-handler.c", "Gesture"),
-                "LongPress"),
+      zx_method(zx_import("ziran/react/gesture-handler", "Gesture"), "LongPress"),
       "minDuration", 800);
   if (!zx_equal(zx_get(zx_get(hold, "options"), "minDuration"), 800)) {
     zxv_print(zx("FAIL react/gesture-handler: assertion"));
     return 1;
   };
-  Value root = zx_call(zx_import("../../../../modules/react/gesture-handler.c",
-                                 "GestureHandlerRootView"),
-                       zx_props("testID", "gestures", "children", "Drag here"));
+  Value root =
+      zx_call(zx_import("ziran/react/gesture-handler", "GestureHandlerRootView"),
+              zx_props("testID", "gestures", "children", "Drag here"));
   if (!zx_equal(zx_get(root, "tag"), "div")) {
     zxv_print(zx("FAIL react/gesture-handler: assertion"));
     return 1;
@@ -67,10 +63,9 @@ int main(void) {
   };
   Value event = zx_call(zx_import("../../state.c", "cell"), zx_null());
   zx_method(pan, "onUpdate", zx_get(event, "write"));
-  Value detector = zx_call(
-      zx_import("../../react-inputs.ts", "mount"),
-      zx_import("../../../../modules/react/gesture-handler.c", "GestureDetector"),
-      zx_props("gesture", pan, "children", "Drag"));
+  Value detector = zx_call(zx_import("../../react-inputs.ts", "mount"),
+                           zx_import("ziran/react/gesture-handler", "GestureDetector"),
+                           zx_props("gesture", pan, "children", "Drag"));
   Value view = zx_method(detector, "render");
   zx_method(zx_get(view, "props"), "onPointerDown",
             zx_props("clientX", 10, "clientY", 20));

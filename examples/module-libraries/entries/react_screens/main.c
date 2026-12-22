@@ -8,19 +8,15 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  zx_call(zx_import("../../../../modules/react/screens.c", "enableScreens"),
-          zx_bool(0));
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/react/screens.c", "screensEnabled")),
-          zx_bool(0))) {
+  zx_call(zx_import("ziran/react/screens", "enableScreens"), zx_bool(0));
+  if (!zx_equal(zx_call(zx_import("ziran/react/screens", "screensEnabled")),
+                zx_bool(0))) {
     zxv_print(zx("FAIL react/screens: assertion"));
     return 1;
   };
-  zx_call(zx_import("../../../../modules/react/screens.c", "enableScreens"),
-          zx_bool(1));
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/react/screens.c", "screensEnabled")),
-          zx_bool(1))) {
+  zx_call(zx_import("ziran/react/screens", "enableScreens"), zx_bool(1));
+  if (!zx_equal(zx_call(zx_import("ziran/react/screens", "screensEnabled")),
+                zx_bool(1))) {
     zxv_print(zx("FAIL react/screens: assertion"));
     return 1;
   };

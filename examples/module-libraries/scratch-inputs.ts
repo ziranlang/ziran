@@ -1,5 +1,5 @@
 // Paths for real temporary files, provided explicitly by the verifier.
-import { env } from "../../modules/process/command";
+import { env } from "ziran/process/command";
 
 export function scratch(name: string): string {
   const root = env("ZX_EXAMPLE_ROOT");

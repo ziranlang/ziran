@@ -14,7 +14,7 @@ int main(void) {
   Value reference = zx_props("current", zx_null());
   Value root = zx_call(
       zx_import("../../react-inputs.ts", "mount"),
-      zx_import("../../../../modules/react/webview.c", "WebView"),
+      zx_import("ziran/react/webview", "WebView"),
       zx_props("ref", reference, "source", zx_props("html", "<p>Local ZX document</p>"),
                "onLoad", zx_get(loaded, "write"), "onError", zx_get(failed, "write"),
                "onLoadEnd", zx_get(ended, "write")));

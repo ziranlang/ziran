@@ -8,9 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value element =
-      zx_call(zx_import("../../../../modules/react/jsx-dev-runtime.c", "jsxDEV"), "p",
-              zx_props("children", "ZX"), "row", zx_bool(0));
+  Value element = zx_call(zx_import("ziran/react/jsx-dev-runtime", "jsxDEV"), "p",
+                          zx_props("children", "ZX"), "row", zx_bool(0));
   if (!zx_equal(zx_get(element, "type"), "p")) {
     zxv_print(zx("FAIL react/jsx-dev-runtime: assertion"));
     return 1;

@@ -4,7 +4,7 @@ from binding import _record
 def add(a, b):
     return a + b
 
-element = m._fixture_______modules_react_jsx_runtime_c_jsx("p", _record("children", "x<y"), "row")
+element = m._fixture_ziran_react_jsx_runtime_jsx("p", _record("children", "x<y"), "row")
 assert m.renderToString(element) == "<p>x&lt;y</p>", "m.renderToString(element)"
 assert m.renderToStaticMarkup(element) == "<p>x&lt;y</p>", "m.renderToStaticMarkup(element)"
 print("PASS react/server -> modules/react/server.c")

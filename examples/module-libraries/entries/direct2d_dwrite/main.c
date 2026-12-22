@@ -8,10 +8,9 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/direct2d/dwrite.c",
-                                  "DWriteIncrementalTabStop"),
-                        12),
-                48)) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/direct2d/dwrite", "DWriteIncrementalTabStop"), 12),
+          48)) {
     zxv_print(zx("FAIL direct2d/dwrite: assertion"));
     return 1;
   };

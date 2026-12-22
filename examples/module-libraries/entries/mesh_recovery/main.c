@@ -10,12 +10,10 @@ static Value add(double a, double b) {
 int main(void) {
   Value keys = zx_call(zx_import("../../mesh-inputs.ts", "newKeys"));
   Value provider = zx_call(zx_import("../../mesh-inputs.ts", "provider"));
-  Value record =
-      zx_call(zx_import("../../../../modules/mesh/recovery.ts", "writeRecovery"),
-              zx_props("keys", keys, "context", "ZX local example"));
+  Value record = zx_call(zx_import("ziran/mesh/recovery", "writeRecovery"),
+                         zx_props("keys", keys, "context", "ZX local example"));
   Value restored =
-      zx_call(zx_import("../../../../modules/mesh/recovery.ts", "readRecovery"), record,
-              provider);
+      zx_call(zx_import("ziran/mesh/recovery", "readRecovery"), record, provider);
   if (!zx_equal(zx_get(restored, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL mesh/recovery: assertion"));
     return 1;
@@ -31,9 +29,8 @@ int main(void) {
     zxv_print(zx("FAIL mesh/recovery: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/mesh/recovery.ts",
-                                         "readRecovery"),
-                               "", provider),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/mesh/recovery", "readRecovery"), "",
+                               provider),
                        "ok"),
                 zx_bool(0))) {
     zxv_print(zx("FAIL mesh/recovery: assertion"));

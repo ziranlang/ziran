@@ -8,9 +8,10 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
   Value v_privateDocuments =
-      zx_import("../../../../modules/private-storage/scope.ts", "privateDocuments");
+      zx_import("ziran/private-storage/scope", "privateDocuments");
   zx_set(api, "privateDocuments", v_privateDocuments);
   zxv_export("privateDocuments", v_privateDocuments);
   zxv_export("Library", api);

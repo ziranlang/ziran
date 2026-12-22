@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value database = zx_call(zx_import("../../../../modules/sqlite/sqlite.ts", "open"),
-                           "sdk-services");
+  Value database = zx_call(zx_import("ziran/sqlite/sqlite", "open"), "sdk-services");
   if (!zx_equal(zx_method(database, "ready"), zx_bool(1))) {
     zxv_print(zx("FAIL sqlite/sqlite: assertion"));
     return 1;

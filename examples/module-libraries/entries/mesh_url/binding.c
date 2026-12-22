@@ -8,18 +8,18 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_joinUrl = zx_import("../../../../modules/mesh/url.ts", "joinUrl");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_joinUrl = zx_import("ziran/mesh/url", "joinUrl");
   zx_set(api, "joinUrl", v_joinUrl);
   zxv_export("joinUrl", v_joinUrl);
-  Value v_joinWebSocketUrl =
-      zx_import("../../../../modules/mesh/url.ts", "joinWebSocketUrl");
+  Value v_joinWebSocketUrl = zx_import("ziran/mesh/url", "joinWebSocketUrl");
   zx_set(api, "joinWebSocketUrl", v_joinWebSocketUrl);
   zxv_export("joinWebSocketUrl", v_joinWebSocketUrl);
-  Value v_normalizeUrl = zx_import("../../../../modules/mesh/url.ts", "normalizeUrl");
+  Value v_normalizeUrl = zx_import("ziran/mesh/url", "normalizeUrl");
   zx_set(api, "normalizeUrl", v_normalizeUrl);
   zxv_export("normalizeUrl", v_normalizeUrl);
-  Value v_urlValid = zx_import("../../../../modules/mesh/url.ts", "urlValid");
+  Value v_urlValid = zx_import("ziran/mesh/url", "urlValid");
   zx_set(api, "urlValid", v_urlValid);
   zxv_export("urlValid", v_urlValid);
   zxv_export("Library", api);

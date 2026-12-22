@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value body = zx_call(zx_import("../../../../modules/ui/dialog.tsx", "DialogBody"),
+  Value body = zx_call(zx_import("ziran/ui/dialog", "DialogBody"),
                        zx_props("children", "ZX dialog content"));
   if (!zx_equal(zx_get(body, "tag"), "div")) {
     zxv_print(zx("FAIL ui/dialog: assertion"));
@@ -22,9 +22,8 @@ int main(void) {
     zxv_print(zx("FAIL ui/dialog: assertion"));
     return 1;
   };
-  Value actions =
-      zx_call(zx_import("../../../../modules/ui/dialog.tsx", "DialogActions"),
-              zx_props("children", zx_list("Cancel", "Save")));
+  Value actions = zx_call(zx_import("ziran/ui/dialog", "DialogActions"),
+                          zx_props("children", zx_list("Cancel", "Save")));
   if (!zx_equal(zx_get(zx_get(actions, "props"), "className"),
                 "ziran-dialog-actions")) {
     zxv_print(zx("FAIL ui/dialog: assertion"));

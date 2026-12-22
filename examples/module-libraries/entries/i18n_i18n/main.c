@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value translate = zx_call(zx_import("../../../../modules/i18n/i18n.ts", "createI18n"),
+  Value translate = zx_call(zx_import("ziran/i18n/i18n", "createI18n"),
                             zx_list("hello|Hello\n", "hello|Hola\n"));
   if (!zx_equal(zx_call(translate, 1, "hello"), "Hola")) {
     zxv_print(zx("FAIL i18n/i18n: assertion"));

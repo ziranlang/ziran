@@ -9,7 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/http/text.c", "start"),
+          zx_get(zx_call(zx_import("ziran/http/text", "start"),
                          zx_props("url", "", "method", "GET", "headers", zxv_array(),
                                   "body", "", "timeout", 1, "maxBytes", 1024)),
                  "error"),
@@ -17,89 +17,76 @@ int main(void) {
     zxv_print(zx("FAIL http/text: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/http/text.c", "startBytes"),
-                         zx_props("url", "", "headers", zxv_array(), "timeout", 1,
-                                  "maxBytes", 1024)),
-                 "error"),
-          "request")) {
-    zxv_print(zx("FAIL http/text: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/http/text.c", "executeBinary"),
-                         zx_props("url", "", "method", "POST", "headers", zxv_array(),
-                                  "body", zx_list(0, 128, 255), "timeout", 1,
-                                  "maxBytes", 1024)),
-                 "error"),
-          "request")) {
-    zxv_print(zx("FAIL http/text: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/http/text.c", "executeBinary"),
-                         zx_props("url", "https://example.org/", "method", "POST",
-                                  "headers", zxv_array(), "body", zx_list(-1),
-                                  "timeout", 1, "maxBytes", 1024)),
-                 "error"),
-          "request")) {
-    zxv_print(zx("FAIL http/text: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/http/text.c", "executeBinary"),
-                         zx_props("url", "https://example.org/", "method", "POST",
-                                  "headers", zxv_array(), "body", zx_list(256),
-                                  "timeout", 1, "maxBytes", 1024)),
-                 "error"),
-          "request")) {
-    zxv_print(zx("FAIL http/text: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/http/text.c", "executeBinary"),
-                         zx_props("url", "https://example.org/", "method", "POST",
-                                  "headers", zxv_array(), "body", zx_list(1.5),
-                                  "timeout", 1, "maxBytes", 1024)),
-                 "error"),
-          "request")) {
-    zxv_print(zx("FAIL http/text: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/http/text.c", "executeBinary"),
-                         zx_props("url", "https://example.org/", "method", "GET",
-                                  "headers", zxv_array(), "body", zx_list(0), "timeout",
-                                  1, "maxBytes", 1024)),
-                 "error"),
-          "request")) {
-    zxv_print(zx("FAIL http/text: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/http/text.c", "poll"), 0),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/http/text", "startBytes"),
+                               zx_props("url", "", "headers", zxv_array(), "timeout", 1,
+                                        "maxBytes", 1024)),
                        "error"),
                 "request")) {
     zxv_print(zx("FAIL http/text: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/http/text.c", "cancel"), -1),
-                 "error"),
-          "request")) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/http/text", "executeBinary"),
+                               zx_props("url", "", "method", "POST", "headers",
+                                        zxv_array(), "body", zx_list(0, 128, 255),
+                                        "timeout", 1, "maxBytes", 1024)),
+                       "error"),
+                "request")) {
     zxv_print(zx("FAIL http/text: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/http/text.c", "pollBytes"), 0),
-                 "error"),
-          "request")) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/http/text", "executeBinary"),
+                               zx_props("url", "https://example.org/", "method", "POST",
+                                        "headers", zxv_array(), "body", zx_list(-1),
+                                        "timeout", 1, "maxBytes", 1024)),
+                       "error"),
+                "request")) {
     zxv_print(zx("FAIL http/text: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/http/text.c", "readBytes"), -1),
-                 "error"),
-          "request")) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/http/text", "executeBinary"),
+                               zx_props("url", "https://example.org/", "method", "POST",
+                                        "headers", zxv_array(), "body", zx_list(256),
+                                        "timeout", 1, "maxBytes", 1024)),
+                       "error"),
+                "request")) {
+    zxv_print(zx("FAIL http/text: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/http/text", "executeBinary"),
+                               zx_props("url", "https://example.org/", "method", "POST",
+                                        "headers", zxv_array(), "body", zx_list(1.5),
+                                        "timeout", 1, "maxBytes", 1024)),
+                       "error"),
+                "request")) {
+    zxv_print(zx("FAIL http/text: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/http/text", "executeBinary"),
+                               zx_props("url", "https://example.org/", "method", "GET",
+                                        "headers", zxv_array(), "body", zx_list(0),
+                                        "timeout", 1, "maxBytes", 1024)),
+                       "error"),
+                "request")) {
+    zxv_print(zx("FAIL http/text: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/http/text", "poll"), 0), "error"),
+                "request")) {
+    zxv_print(zx("FAIL http/text: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/http/text", "cancel"), -1), "error"),
+                "request")) {
+    zxv_print(zx("FAIL http/text: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/http/text", "pollBytes"), 0), "error"),
+                "request")) {
+    zxv_print(zx("FAIL http/text: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/http/text", "readBytes"), -1), "error"),
+                "request")) {
     zxv_print(zx("FAIL http/text: assertion"));
     return 1;
   };

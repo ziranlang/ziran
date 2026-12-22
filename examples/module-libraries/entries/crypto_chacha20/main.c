@@ -9,7 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value digest =
-      zx_call(zx_import("../../../../modules/crypto/chacha20.ts", "chacha20Block"),
+      zx_call(zx_import("ziran/crypto/chacha20", "chacha20Block"),
               zx_list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
                       19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31),
               zx_list(0, 0, 0, 9, 0, 0, 0, 74, 0, 0, 0, 0), 1);
@@ -274,12 +274,12 @@ int main(void) {
     return 1;
   };
   Value encrypted =
-      zx_call(zx_import("../../../../modules/crypto/chacha20.ts", "chacha20"),
+      zx_call(zx_import("ziran/crypto/chacha20", "chacha20"),
               zx_list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
                       19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31),
               zx_list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11), 7, zx_list(97, 98, 99));
   Value plain =
-      zx_call(zx_import("../../../../modules/crypto/chacha20.ts", "chacha20"),
+      zx_call(zx_import("ziran/crypto/chacha20", "chacha20"),
               zx_list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
                       19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31),
               zx_list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11), 7, encrypted);
@@ -296,7 +296,7 @@ int main(void) {
     return 1;
   };
   Value subkey =
-      zx_call(zx_import("../../../../modules/crypto/chacha20.ts", "hchacha20"),
+      zx_call(zx_import("ziran/crypto/chacha20", "hchacha20"),
               zx_list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
                       19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31),
               zx_list(0, 0, 0, 9, 0, 0, 0, 74, 0, 0, 0, 0, 49, 65, 89, 39));

@@ -9,8 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value doc =
-      zx_call(zx_import("../../../../modules/text/markdown_format.c", "parseDocument"),
-              "# café 😀");
+      zx_call(zx_import("ziran/text/markdown_format", "parseDocument"), "# café 😀");
   if (!zx_equal(zx_get(zx_get(zx_get(doc, "children"), 0), "kind"), "heading")) {
     zxv_print(zx("FAIL text/markdown_format: assertion"));
     return 1;
@@ -28,16 +27,13 @@ int main(void) {
     zxv_print(zx("FAIL text/markdown_format: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/text/markdown_format.c", "renderHtml"),
-                  doc),
-          "<h1>café 😀</h1>\n")) {
+  if (!zx_equal(zx_call(zx_import("ziran/text/markdown_format", "renderHtml"), doc),
+                "<h1>café 😀</h1>\n")) {
     zxv_print(zx("FAIL text/markdown_format: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_get(zx_call(zx_import("../../../../modules/text/markdown_format.c",
-                                          "parseInline"),
+          zx_get(zx_get(zx_call(zx_import("ziran/text/markdown_format", "parseInline"),
                                 "**ZX**"),
                         0),
                  "kind"),
@@ -46,17 +42,15 @@ int main(void) {
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/text/markdown_format.c", "renderHtml"),
-                  zx_call(zx_import("../../../../modules/text/markdown_format.c",
-                                    "parseDocument"),
-                          "")),
+          zx_call(
+              zx_import("ziran/text/markdown_format", "renderHtml"),
+              zx_call(zx_import("ziran/text/markdown_format", "parseDocument"), "")),
           "")) {
     zxv_print(zx("FAIL text/markdown_format: assertion"));
     return 1;
   };
-  Value grid =
-      zx_call(zx_import("../../../../modules/text/markdown_format.c", "parseDocument"),
-              "| a |\n| --- |\n| b |", zx_props("gfm", zx_bool(1)));
+  Value grid = zx_call(zx_import("ziran/text/markdown_format", "parseDocument"),
+                       "| a |\n| --- |\n| b |", zx_props("gfm", zx_bool(1)));
   if (!zx_equal(zx_get(zx_get(zx_get(grid, "children"), 0), "kind"), "table")) {
     zxv_print(zx("FAIL text/markdown_format: assertion"));
     return 1;
@@ -73,12 +67,10 @@ int main(void) {
     zxv_print(zx("FAIL text/markdown_format: assertion"));
     return 1;
   };
-  Value reference =
-      zx_call(zx_import("../../../../modules/text/markdown_format.c", "parseDocument"),
-              "[x][id]\n\n[id]: /ok");
+  Value reference = zx_call(zx_import("ziran/text/markdown_format", "parseDocument"),
+                            "[x][id]\n\n[id]: /ok");
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/text/markdown_format.c", "renderHtml"),
-                  reference),
+          zx_call(zx_import("ziran/text/markdown_format", "renderHtml"), reference),
           "<p><a href=\"/ok\">x</a></p>\n")) {
     zxv_print(zx("FAIL text/markdown_format: assertion"));
     return 1;

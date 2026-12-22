@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value valid = zx_call(zx_import("../../../../modules/json/diagnostics.c", "validate"),
+  Value valid = zx_call(zx_import("ziran/json/diagnostics", "validate"),
                         "{\"n\":1e9999,\"n\":[true,false,null,\"\\uD800\"]}");
   if (!zx_equal(zx_get(valid, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL json/diagnostics: assertion"));
@@ -18,8 +18,8 @@ int main(void) {
     zxv_print(zx("FAIL json/diagnostics: assertion"));
     return 1;
   };
-  Value astral = zx_call(
-      zx_import("../../../../modules/json/diagnostics.c", "validate"), "{\"😀\": 1,}");
+  Value astral =
+      zx_call(zx_import("ziran/json/diagnostics", "validate"), "{\"😀\": 1,}");
   if (!zx_equal(zx_get(astral, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL json/diagnostics: assertion"));
     return 1;
@@ -32,105 +32,87 @@ int main(void) {
     zxv_print(zx("FAIL json/diagnostics: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/diagnostics.c",
-                                         "validate"),
-                               "[1,\n 2 x]"),
-                       "offset"),
-                7)) {
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/json/diagnostics", "validate"), "[1,\n 2 x]"),
+                 "offset"),
+          7)) {
     zxv_print(zx("FAIL json/diagnostics: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/diagnostics.c",
-                                         "validate"),
-                               "[1,\n 2 x]"),
-                       "code"),
-                "comma")) {
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/json/diagnostics", "validate"), "[1,\n 2 x]"),
+                 "code"),
+          "comma")) {
     zxv_print(zx("FAIL json/diagnostics: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/diagnostics.c",
-                                         "validate"),
-                               "{\"a\" 1}"),
-                       "code"),
-                "colon")) {
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/json/diagnostics", "validate"), "{\"a\" 1}"),
+                 "code"),
+          "colon")) {
     zxv_print(zx("FAIL json/diagnostics: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/diagnostics.c",
-                                         "validate"),
-                               "{a:1}"),
-                       "code"),
-                "key")) {
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/json/diagnostics", "validate"), "{a:1}"),
+                 "code"),
+          "key")) {
     zxv_print(zx("FAIL json/diagnostics: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/diagnostics.c",
-                                         "validate"),
-                               "[1,]"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/json/diagnostics", "validate"), "[1,]"),
                        "code"),
                 "trailing-array-comma")) {
     zxv_print(zx("FAIL json/diagnostics: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/diagnostics.c",
-                                         "validate"),
-                               "\"\\q\""),
-                       "code"),
-                "escape")) {
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/json/diagnostics", "validate"), "\"\\q\""),
+                 "code"),
+          "escape")) {
     zxv_print(zx("FAIL json/diagnostics: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/diagnostics.c",
-                                         "validate"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/json/diagnostics", "validate"),
                                "\"\\u00X0\""),
                        "code"),
                 "unicode-escape")) {
     zxv_print(zx("FAIL json/diagnostics: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/diagnostics.c",
-                                         "validate"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/json/diagnostics", "validate"),
                                "\"unfinished"),
                        "code"),
                 "string-end")) {
     zxv_print(zx("FAIL json/diagnostics: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/diagnostics.c",
-                                         "validate"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/json/diagnostics", "validate"),
                                "\"line\nfeed\""),
                        "code"),
                 "control")) {
     zxv_print(zx("FAIL json/diagnostics: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/diagnostics.c",
-                                         "validate"),
-                               "01"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/json/diagnostics", "validate"), "01"),
                        "code"),
                 "extra")) {
     zxv_print(zx("FAIL json/diagnostics: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/diagnostics.c",
-                                         "validate"),
-                               "NaN"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/json/diagnostics", "validate"), "NaN"),
                        "code"),
                 "value")) {
     zxv_print(zx("FAIL json/diagnostics: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/diagnostics.c",
-                                         "validate"),
-                               ""),
-                       "code"),
-                "value")) {
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/json/diagnostics", "validate"), ""), "code"),
+          "value")) {
     zxv_print(zx("FAIL json/diagnostics: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/json/diagnostics.c",
-                                         "validate"),
-                               "[]  "),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/json/diagnostics", "validate"), "[]  "),
                        "offset"),
                 4)) {
     zxv_print(zx("FAIL json/diagnostics: assertion"));
@@ -138,7 +120,7 @@ int main(void) {
   };
   if (!zx_equal(
           zx_get(zx_call(
-                     zx_import("../../../../modules/json/diagnostics.c", "validate"),
+                     zx_import("ziran/json/diagnostics", "validate"),
                      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
                      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
                      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
@@ -162,7 +144,7 @@ int main(void) {
   };
   if (!zx_equal(
           zx_get(zx_call(
-                     zx_import("../../../../modules/json/diagnostics.c", "validate"),
+                     zx_import("ziran/json/diagnostics", "validate"),
                      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
                      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
                      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
@@ -186,7 +168,7 @@ int main(void) {
   };
   if (!zx_equal(
           zx_get(zx_call(
-                     zx_import("../../../../modules/json/diagnostics.c", "validate"),
+                     zx_import("ziran/json/diagnostics", "validate"),
                      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
                      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
                      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
@@ -210,7 +192,7 @@ int main(void) {
   };
   if (!zx_equal(
           zx_get(zx_call(
-                     zx_import("../../../../modules/json/diagnostics.c", "validate"),
+                     zx_import("ziran/json/diagnostics", "validate"),
                      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
                      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
                      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["

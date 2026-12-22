@@ -8,23 +8,20 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/process/command.ts", "env"),
-                        "ZX_EXAMPLE_TOKEN"),
+  if (!zx_equal(zx_call(zx_import("ziran/process/command", "env"), "ZX_EXAMPLE_TOKEN"),
                 "ZX environment example")) {
     zxv_print(zx("FAIL process/command: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_bool(zx_equal(
-                    zx_call(zx_import("../../../../modules/process/command.ts", "env"),
-                            "ZX_EXAMPLE_EMPTY"),
-                    zx_null())),
+  if (!zx_equal(zx_bool(zx_equal(zx_call(zx_import("ziran/process/command", "env"),
+                                         "ZX_EXAMPLE_EMPTY"),
+                                 zx_null())),
                 zx_bool(1))) {
     zxv_print(zx("FAIL process/command: assertion"));
     return 1;
   };
   if (!zx_equal(zx_bool(zx_equal(
-                    zx_call(zx_import("../../../../modules/process/command.ts", "env"),
-                            "invalid=name"),
+                    zx_call(zx_import("ziran/process/command", "env"), "invalid=name"),
                     zx_null())),
                 zx_bool(1))) {
     zxv_print(zx("FAIL process/command: assertion"));

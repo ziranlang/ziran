@@ -8,8 +8,9 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_dispatch = zx_import("../../../../modules/app/protocol.ts", "dispatch");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_dispatch = zx_import("ziran/app/protocol", "dispatch");
   zx_set(api, "dispatch", v_dispatch);
   zxv_export("dispatch", v_dispatch);
   zxv_export("Library", api);

@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value page = zx_call(zx_import("../../../../modules/paint/paint.ts", "openScene"), 30,
-                       zx_bool(0));
+  Value page = zx_call(zx_import("ziran/paint/paint", "openScene"), 30, zx_bool(0));
   if (!zx_equal(zx_get(page, "width"), 960)) {
     zxv_print(zx("FAIL paint/paint: assertion"));
     return 1;
@@ -18,77 +17,58 @@ int main(void) {
     zxv_print(zx("FAIL paint/paint: assertion"));
     return 1;
   };
+  if (!zx_equal(zx_call(zx_import("ziran/paint/paint", "colorAt"), 20, 20), 15)) {
+    zxv_print(zx("FAIL paint/paint: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/paint/paint", "fill"), 20, 20, 7), 691200)) {
+    zxv_print(zx("FAIL paint/paint: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/paint/paint", "colorAt"), 20, 20), 7)) {
+    zxv_print(zx("FAIL paint/paint: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/paint/paint", "remember"));
+  if (!zx_equal(zx_call(zx_import("ziran/paint/paint", "fill"), 20, 20, 9), 691200)) {
+    zxv_print(zx("FAIL paint/paint: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/paint/paint", "colorAt"), 20, 20), 9)) {
+    zxv_print(zx("FAIL paint/paint: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/paint/paint", "undo")), zx_bool(1))) {
+    zxv_print(zx("FAIL paint/paint: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/paint/paint", "colorAt"), 20, 20), 7)) {
+    zxv_print(zx("FAIL paint/paint: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/paint/paint", "setStory"), zx_list("ZX paint example"));
+  Value document = zx_call(zx_import("ziran/paint/paint", "saveDocument"));
+  zx_call(zx_import("ziran/paint/paint", "clearPage"));
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/paint/paint.ts", "colorAt"), 20, 20),
-          15)) {
+          zx_get(zx_call(zx_import("ziran/paint/paint", "loadDocument"), document),
+                 "scene"),
+          30)) {
     zxv_print(zx("FAIL paint/paint: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/paint/paint.ts", "fill"), 20, 20, 7),
-          691200)) {
-    zxv_print(zx("FAIL paint/paint: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/paint/paint.ts", "colorAt"), 20, 20),
-          7)) {
-    zxv_print(zx("FAIL paint/paint: assertion"));
-    return 1;
-  };
-  zx_call(zx_import("../../../../modules/paint/paint.ts", "remember"));
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/paint/paint.ts", "fill"), 20, 20, 9),
-          691200)) {
-    zxv_print(zx("FAIL paint/paint: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/paint/paint.ts", "colorAt"), 20, 20),
-          9)) {
-    zxv_print(zx("FAIL paint/paint: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/paint/paint.ts", "undo")),
-                zx_bool(1))) {
-    zxv_print(zx("FAIL paint/paint: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/paint/paint.ts", "colorAt"), 20, 20),
-          7)) {
-    zxv_print(zx("FAIL paint/paint: assertion"));
-    return 1;
-  };
-  zx_call(zx_import("../../../../modules/paint/paint.ts", "setStory"),
-          zx_list("ZX paint example"));
-  Value document =
-      zx_call(zx_import("../../../../modules/paint/paint.ts", "saveDocument"));
-  zx_call(zx_import("../../../../modules/paint/paint.ts", "clearPage"));
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/paint/paint.ts",
-                                         "loadDocument"),
-                               document),
-                       "scene"),
-                30)) {
+  if (!zx_equal(zx_call(zx_import("ziran/paint/paint", "colorAt"), 20, 20), 7)) {
     zxv_print(zx("FAIL paint/paint: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/paint/paint.ts", "colorAt"), 20, 20),
-          7)) {
+          zx_get(zx_get(zx_call(zx_import("ziran/paint/paint", "pageState")), "story"),
+                 0),
+          "ZX paint example")) {
     zxv_print(zx("FAIL paint/paint: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_get(zx_call(zx_import("../../../../modules/paint/paint.ts",
-                                                "pageState")),
-                              "story"),
-                       0),
-                "ZX paint example")) {
-    zxv_print(zx("FAIL paint/paint: assertion"));
-    return 1;
-  };
-  zx_call(zx_import("../../../../modules/paint/paint.ts", "forgetHistory"));
-  zx_call(zx_import("../../../../modules/paint/paint.ts", "clearPage"));
+  zx_call(zx_import("ziran/paint/paint", "forgetHistory"));
+  zx_call(zx_import("ziran/paint/paint", "clearPage"));
   zxv_print(zx("PASS paint/paint -> modules/paint/paint.ts"));
   return 0;
 }

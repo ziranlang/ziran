@@ -10,9 +10,9 @@ static Value add(double a, double b) {
 int main(void) {
   Value options = zx_call(zx_import("../../mesh-inputs.ts", "options"));
   Value transport = zx_call(zx_import("../../mesh-inputs.ts", "transport"));
-  Value request = zx_call(
-      zx_import("../../../../modules/mesh/account-request.ts", "startAccountRequest"),
-      options, zx_props("method", "GET", "path", "/api/v1/account"), transport);
+  Value request =
+      zx_call(zx_import("ziran/mesh/account-request", "startAccountRequest"), options,
+              zx_props("method", "GET", "path", "/api/v1/account"), transport);
   Value result = zx_method(request, "poll");
   if (!zx_equal(zx_get(result, "state"), "error")) {
     zxv_print(zx("FAIL mesh/account-request: assertion"));

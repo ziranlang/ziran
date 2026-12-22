@@ -10,7 +10,7 @@ static Value add(double a, double b) {
 int main(void) {
   Value address = zx_call(zx_import("../../state.c", "cell"), "hello@example.org");
   Value field = zx_call(
-      zx_import("../../../../modules/mui/text-field.tsx", "TextField"),
+      zx_import("ziran/mui/text-field", "TextField"),
       zx_props("id", "contact", "label",
                zx_get(zx_call(zx_import("../../state.c", "cell"), "Contact"), "read"),
                "type", "email", "value", zx_get(address, "read"), "onInput",

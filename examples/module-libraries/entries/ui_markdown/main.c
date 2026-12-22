@@ -9,7 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value heading = zx_call(
-      zx_import("../../../../modules/ui/markdown.c", "MarkdownLineView"),
+      zx_import("ziran/ui/markdown", "MarkdownLineView"),
       zx_props("line", zx_props("kind", "heading", "level", 2, "marker", "##", "text",
                                 "ZX SDK", "spans",
                                 zx_list(zx_props("text", "ZX", "style", "strong"),
@@ -35,7 +35,7 @@ int main(void) {
     return 1;
   };
   Value literal =
-      zx_call(zx_import("../../../../modules/ui/markdown.c", "MarkdownLineView"),
+      zx_call(zx_import("ziran/ui/markdown", "MarkdownLineView"),
               zx_props("line",
                        zx_props("kind", "heading", "level", 2, "marker", "##", "text",
                                 "**ZX**", "spans", zxv_array()),
@@ -48,9 +48,8 @@ int main(void) {
     zxv_print(zx("FAIL ui/markdown: assertion"));
     return 1;
   };
-  Value document =
-      zx_call(zx_import("../../../../modules/ui/markdown.c", "MarkdownView"),
-              zx_props("source", "# café 😀"));
+  Value document = zx_call(zx_import("ziran/ui/markdown", "MarkdownView"),
+                           zx_props("source", "# café 😀"));
   if (!zx_equal(zx_get(zx_get(document, "props"), "className"),
                 "ziran-markdown-document")) {
     zxv_print(zx("FAIL ui/markdown: assertion"));
@@ -66,7 +65,7 @@ int main(void) {
     return 1;
   };
   Value links = zx_call(
-      zx_import("../../../../modules/ui/markdown.c", "MarkdownView"),
+      zx_import("ziran/ui/markdown", "MarkdownView"),
       zx_props("source", "[Guide][id]\n\n[id]: ./docs/guide.md \"Guide title\""));
   if (!zx_equal(
           zx_get(zx_get(zx_get(zx_get(zx_get(links, "children"), 0), "children"), 0),
@@ -94,7 +93,7 @@ int main(void) {
     return 1;
   };
   Value html =
-      zx_call(zx_import("../../../../modules/ui/markdown.c", "MarkdownView"),
+      zx_call(zx_import("ziran/ui/markdown", "MarkdownView"),
               zx_props("source", "<p align=\"center\">A &amp; <strong>B</strong></p>"));
   if (!zx_equal(zx_get(zx_get(zx_get(zx_get(html, "children"), 0), "props"), "style"),
                 "text-align:center;")) {
@@ -122,7 +121,7 @@ int main(void) {
     zxv_print(zx("FAIL ui/markdown: assertion"));
     return 1;
   };
-  Value tasks = zx_call(zx_import("../../../../modules/ui/markdown.c", "MarkdownView"),
+  Value tasks = zx_call(zx_import("ziran/ui/markdown", "MarkdownView"),
                         zx_props("source", "- [x] done\n- [ ] todo"));
   if (!zx_equal(zx_get(zx_get(zx_get(tasks, "children"), 0), "tag"), "ul")) {
     zxv_print(zx("FAIL ui/markdown: assertion"));
@@ -155,7 +154,7 @@ int main(void) {
     return 1;
   };
   Value parsed = zx_call(
-      zx_import("../../../../modules/ui/markdown.c", "MarkdownDocumentView"),
+      zx_import("ziran/ui/markdown", "MarkdownDocumentView"),
       zx_props(
           "document",
           zx_props("children",

@@ -8,37 +8,32 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/charts/inspection.ts", "inspectChart"),
-                  "sdk-example", "point", 2, zx_bool(1)),
-          zx_bool(1))) {
+  if (!zx_equal(zx_call(zx_import("ziran/charts/inspection", "inspectChart"),
+                        "sdk-example", "point", 2, zx_bool(1)),
+                zx_bool(1))) {
     zxv_print(zx("FAIL charts/inspection: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/charts/inspection.ts",
-                                         "inspection"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/charts/inspection", "inspection"),
                                "sdk-example"),
                        "index"),
                 2)) {
     zxv_print(zx("FAIL charts/inspection: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/charts/inspection.ts",
-                                  "clearInspection"),
+  if (!zx_equal(zx_call(zx_import("ziran/charts/inspection", "clearInspection"),
                         "sdk-example", zx_bool(1)),
                 zx_bool(0))) {
     zxv_print(zx("FAIL charts/inspection: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/charts/inspection.ts",
-                                  "clearInspection"),
+  if (!zx_equal(zx_call(zx_import("ziran/charts/inspection", "clearInspection"),
                         "sdk-example", zx_bool(0)),
                 zx_bool(1))) {
     zxv_print(zx("FAIL charts/inspection: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/charts/inspection.ts",
-                                         "inspection"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/charts/inspection", "inspection"),
                                "sdk-example"),
                        "index"),
                 -1)) {

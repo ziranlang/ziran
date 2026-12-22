@@ -8,15 +8,14 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/desktop/desktop.ts",
-                                         "desktopCapabilities")),
-                       "activity"),
-                zx_bool(1))) {
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/desktop/desktop", "desktopCapabilities")),
+                 "activity"),
+          zx_bool(1))) {
     zxv_print(zx("FAIL desktop/desktop: assertion"));
     return 1;
   };
-  Value activity =
-      zx_call(zx_import("../../../../modules/desktop/desktop.ts", "desktopActivity"));
+  Value activity = zx_call(zx_import("ziran/desktop/desktop", "desktopActivity"));
   if (!zx_equal(zx_get(activity, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL desktop/desktop: assertion"));
     return 1;
@@ -36,16 +35,15 @@ int main(void) {
     zxv_print(zx("FAIL desktop/desktop: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/desktop/desktop.ts",
-                                         "desktopCapabilities")),
-                       "volumes"),
-                zx_bool(1))) {
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/desktop/desktop", "desktopCapabilities")),
+                 "volumes"),
+          zx_bool(1))) {
     zxv_print(zx("FAIL desktop/desktop: assertion"));
     return 1;
   };
-  Value volumes =
-      zx_call(zx_import("../../../../modules/desktop/desktop.ts", "desktopVolumes"),
-              zx_props("op", "volumes"));
+  Value volumes = zx_call(zx_import("ziran/desktop/desktop", "desktopVolumes"),
+                          zx_props("op", "volumes"));
   if (!zx_equal(zx_get(volumes, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL desktop/desktop: assertion"));
     return 1;
@@ -65,9 +63,8 @@ int main(void) {
     zxv_print(zx("FAIL desktop/desktop: assertion"));
     return 1;
   };
-  Value artwork =
-      zx_call(zx_import("../../../../modules/desktop/desktop.ts", "desktopArtwork"),
-              zx_props("op", "icon", "path", "/", "size", 32));
+  Value artwork = zx_call(zx_import("ziran/desktop/desktop", "desktopArtwork"),
+                          zx_props("op", "icon", "path", "/", "size", 32));
   if (!zx_equal(zx_get(artwork, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL desktop/desktop: assertion"));
     return 1;
@@ -77,24 +74,21 @@ int main(void) {
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/desktop/desktop.ts",
-                                   "desktopRequest"),
+          zx_get(zx_call(zx_import("ziran/desktop/desktop", "desktopRequest"),
                          zx_props("op", "release", "image", zx_get(artwork, "image"))),
                  "ok"),
           zx_bool(1))) {
     zxv_print(zx("FAIL desktop/desktop: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/desktop/desktop.ts",
-                                         "desktopArtwork"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/desktop/desktop", "desktopArtwork"),
                                zx_props("op", "icon", "path", "/", "size", 0)),
                        "error"),
                 "invalid")) {
     zxv_print(zx("FAIL desktop/desktop: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/desktop/desktop.ts",
-                                         "desktopHandlers"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/desktop/desktop", "desktopHandlers"),
                                zx_props("op", "handlers", "path", "relative")),
                        "error"),
                 "invalid")) {

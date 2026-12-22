@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value sha1 = zx_call(zx_import("../../../../modules/crypto/hmac.ts", "hmacSha1"),
+  Value sha1 = zx_call(zx_import("ziran/crypto/hmac", "hmacSha1"),
                        zx_list(107, 101, 121), zx_list(97, 98, 99));
   if (!zx_equal(zx_length(sha1), 20)) {
     zxv_print(zx("FAIL crypto/hmac: assertion"));
@@ -94,7 +94,7 @@ int main(void) {
     zxv_print(zx("FAIL crypto/hmac: assertion"));
     return 1;
   };
-  Value sha256 = zx_call(zx_import("../../../../modules/crypto/hmac.ts", "hmacSha256"),
+  Value sha256 = zx_call(zx_import("ziran/crypto/hmac", "hmacSha256"),
                          zx_list(107, 101, 121), zx_list(97, 98, 99));
   if (!zx_equal(zx_length(sha256), 32)) {
     zxv_print(zx("FAIL crypto/hmac: assertion"));
@@ -228,7 +228,7 @@ int main(void) {
     zxv_print(zx("FAIL crypto/hmac: assertion"));
     return 1;
   };
-  Value sha512 = zx_call(zx_import("../../../../modules/crypto/hmac.ts", "hmacSha512"),
+  Value sha512 = zx_call(zx_import("ziran/crypto/hmac", "hmacSha512"),
                          zx_list(107, 101, 121), zx_list(97, 98, 99));
   if (!zx_equal(zx_length(sha512), 64)) {
     zxv_print(zx("FAIL crypto/hmac: assertion"));

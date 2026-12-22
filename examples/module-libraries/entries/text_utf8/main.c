@@ -8,26 +8,20 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/text/utf8.c", "byteLength"), "café"),
-          5)) {
+  if (!zx_equal(zx_call(zx_import("ziran/text/utf8", "byteLength"), "café"), 5)) {
     zxv_print(zx("FAIL text/utf8: assertion"));
     return 1;
   };
-  Value encoded =
-      zx_call(zx_import("../../../../modules/text/utf8.c", "encodeUtf8"), "café");
+  Value encoded = zx_call(zx_import("ziran/text/utf8", "encodeUtf8"), "café");
   if (!zx_equal(zx_get(encoded, 3), 195)) {
     zxv_print(zx("FAIL text/utf8: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/text/utf8.c", "decodeUtf8"), encoded),
-          "café")) {
+  if (!zx_equal(zx_call(zx_import("ziran/text/utf8", "decodeUtf8"), encoded), "café")) {
     zxv_print(zx("FAIL text/utf8: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/text/utf8.c", "displayWidth"),
-                        "界", zx_bool(0)),
+  if (!zx_equal(zx_call(zx_import("ziran/text/utf8", "displayWidth"), "界", zx_bool(0)),
                 2)) {
     zxv_print(zx("FAIL text/utf8: assertion"));
     return 1;

@@ -8,14 +8,13 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value before =
-      zx_call(zx_import("../../../../modules/time/clock.c", "monotonicMilliseconds"));
+  Value before = zx_call(zx_import("ziran/time/clock", "monotonicMilliseconds"));
   if (!zx_equal(zx_bool(zx_number(before) >= zx_number(0)), zx_bool(1))) {
     zxv_print(zx("FAIL time/clock: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_bool(zx_number(zx_call(zx_import("../../../../modules/time/clock.c",
-                                                    "monotonicMilliseconds"))) >=
+  if (!zx_equal(zx_bool(zx_number(zx_call(
+                            zx_import("ziran/time/clock", "monotonicMilliseconds"))) >=
                         zx_number(before)),
                 zx_bool(1))) {
     zxv_print(zx("FAIL time/clock: assertion"));

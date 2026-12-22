@@ -9,37 +9,30 @@ static Value add(double a, double b) {
 
 int main(void) {
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/mesh/password.ts", "passwordText"),
-                  "correct horse"),
+          zx_call(zx_import("ziran/mesh/password", "passwordText"), "correct horse"),
           zx_bool(1))) {
     zxv_print(zx("FAIL mesh/password: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/mesh/password.ts", "passwordText"),
-                  ""),
-          zx_bool(0))) {
+  if (!zx_equal(zx_call(zx_import("ziran/mesh/password", "passwordText"), ""),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL mesh/password: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/mesh/password", "passwordName"), "ziran"),
+                "ziran")) {
+    zxv_print(zx("FAIL mesh/password: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_bool(zx_equal(
+                    zx_call(zx_import("ziran/mesh/password", "passwordName"), ""),
+                    zxv_undefined())),
+                zx_bool(1))) {
     zxv_print(zx("FAIL mesh/password: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/mesh/password.ts", "passwordName"),
-                  "ziran"),
-          "ziran")) {
-    zxv_print(zx("FAIL mesh/password: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_bool(zx_equal(
-              zx_call(zx_import("../../../../modules/mesh/password.ts", "passwordName"),
-                      ""),
-              zxv_undefined())),
-          zx_bool(1))) {
-    zxv_print(zx("FAIL mesh/password: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/mesh/password.ts", "passwordProof"),
+          zx_call(zx_import("ziran/mesh/password", "passwordProof"),
                   zx_list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
                           18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31)),
           "3b3bced584170fd05f99afb254bca5ae831c40a7fcd737d60e4dfa388efdbbb9")) {

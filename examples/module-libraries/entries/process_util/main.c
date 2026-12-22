@@ -8,24 +8,21 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/process/util.c", "isDeepStrictEqual"),
-                  zx_props("rows", zx_list(1, 2)), zx_props("rows", zx_list(1, 2))),
-          zx_bool(1))) {
+  if (!zx_equal(zx_call(zx_import("ziran/process/util", "isDeepStrictEqual"),
+                        zx_props("rows", zx_list(1, 2)),
+                        zx_props("rows", zx_list(1, 2))),
+                zx_bool(1))) {
     zxv_print(zx("FAIL process/util: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/process/util.c", "isDeepStrictEqual"),
-                  zx_list(1, 2), zx_list(2, 1)),
-          zx_bool(0))) {
+  if (!zx_equal(zx_call(zx_import("ziran/process/util", "isDeepStrictEqual"),
+                        zx_list(1, 2), zx_list(2, 1)),
+                zx_bool(0))) {
     zxv_print(zx("FAIL process/util: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/process/util.c", "isDeepStrictEqual"),
-                  1, "1"),
-          zx_bool(0))) {
+  if (!zx_equal(zx_call(zx_import("ziran/process/util", "isDeepStrictEqual"), 1, "1"),
+                zx_bool(0))) {
     zxv_print(zx("FAIL process/util: assertion"));
     return 1;
   };

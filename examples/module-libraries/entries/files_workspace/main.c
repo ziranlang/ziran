@@ -8,8 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value workspace = zx_call(
-      zx_import("../../../../modules/files/workspace.ts", "workspace"), "sdk-adapters");
+  Value workspace =
+      zx_call(zx_import("ziran/files/workspace", "workspace"), "sdk-adapters");
   Value writer = zx_method(workspace, "create", "bytes.txt", 1024);
   zx_method(writer, "write", zx_list(90, 88, 33));
   zx_method(writer, "finish");

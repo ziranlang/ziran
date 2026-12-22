@@ -8,8 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value fit = zx_call(zx_import("../../../../modules/text/fit.c", "chooseTextFit"),
-                      zx_list(24, 18, 12), zx_list(60, 40, 20), 45);
+  Value fit = zx_call(zx_import("ziran/text/fit", "chooseTextFit"), zx_list(24, 18, 12),
+                      zx_list(60, 40, 20), 45);
   if (!zx_equal(zx_get(fit, "size"), 18)) {
     zxv_print(zx("FAIL text/fit: assertion"));
     return 1;

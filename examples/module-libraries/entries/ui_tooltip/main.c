@@ -11,7 +11,7 @@ int main(void) {
   Value open = zx_call(zx_import("../../state.c", "cell"), zx_bool(1));
   Value text = zx_call(zx_import("../../state.c", "cell"), "ZX tooltip");
   Value point = zx_call(zx_import("../../state.c", "cell"), zx_props("x", 10, "y", 20));
-  Value tip = zx_call(zx_import("../../../../modules/ui/tooltip.tsx", "Tooltip"),
+  Value tip = zx_call(zx_import("ziran/ui/tooltip", "Tooltip"),
                       zx_props("id", "example-tooltip", "anchor", "button", "within",
                                "area", "open", zx_get(open, "read"), "text",
                                zx_get(text, "read"), "point", zx_get(point, "read"),

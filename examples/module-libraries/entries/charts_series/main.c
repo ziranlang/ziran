@@ -8,16 +8,15 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/charts/series.ts", "seriesX"),
+  if (!zx_equal(zx_call(zx_import("ziran/charts/series", "seriesX"),
                         zx_props("x", 0.5, "value", 2, "label", "mid"), 200),
                 100)) {
     zxv_print(zx("FAIL charts/series: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/charts/series.ts", "segmentDistance"),
-                  5, 3, 0, 0, 10, 0),
-          9)) {
+  if (!zx_equal(zx_call(zx_import("ziran/charts/series", "segmentDistance"), 5, 3, 0, 0,
+                        10, 0),
+                9)) {
     zxv_print(zx("FAIL charts/series: assertion"));
     return 1;
   };

@@ -8,22 +8,20 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/auth.ts", "twoFactorCode"),
-                        "123456"),
+  if (!zx_equal(zx_call(zx_import("ziran/mesh/auth", "twoFactorCode"), "123456"),
                 zx_bool(1))) {
     zxv_print(zx("FAIL mesh/auth: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/auth.ts", "twoFactorCode"),
-                        "contains space"),
-                zx_bool(0))) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/mesh/auth", "twoFactorCode"), "contains space"),
+          zx_bool(0))) {
     zxv_print(zx("FAIL mesh/auth: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/auth.ts",
-                                  "normalizeTwoFactorCode"),
-                        "123 456"),
-                "123456")) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/mesh/auth", "normalizeTwoFactorCode"), "123 456"),
+          "123456")) {
     zxv_print(zx("FAIL mesh/auth: assertion"));
     return 1;
   };

@@ -8,31 +8,23 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  zx_call(zx_import("../../../../modules/raylib/raygui.c", "GuiSetState"), 2);
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/raylib/raygui.c", "GuiGetState")),
-          2)) {
+  zx_call(zx_import("ziran/raylib/raygui", "GuiSetState"), 2);
+  if (!zx_equal(zx_call(zx_import("ziran/raylib/raygui", "GuiGetState")), 2)) {
     zxv_print(zx("FAIL raylib/raygui: assertion"));
     return 1;
   };
-  zx_call(zx_import("../../../../modules/raylib/raygui.c", "GuiLock"));
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/raylib/raygui.c", "GuiIsLocked")),
-          zx_bool(1))) {
+  zx_call(zx_import("ziran/raylib/raygui", "GuiLock"));
+  if (!zx_equal(zx_call(zx_import("ziran/raylib/raygui", "GuiIsLocked")), zx_bool(1))) {
     zxv_print(zx("FAIL raylib/raygui: assertion"));
     return 1;
   };
-  zx_call(zx_import("../../../../modules/raylib/raygui.c", "GuiUnlock"));
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/raylib/raygui.c", "GuiIsLocked")),
-          zx_bool(0))) {
+  zx_call(zx_import("ziran/raylib/raygui", "GuiUnlock"));
+  if (!zx_equal(zx_call(zx_import("ziran/raylib/raygui", "GuiIsLocked")), zx_bool(0))) {
     zxv_print(zx("FAIL raylib/raygui: assertion"));
     return 1;
   };
-  zx_call(zx_import("../../../../modules/raylib/raygui.c", "GuiSetStyle"), 0, 0,
-          123456);
-  if (!zx_equal(zx_call(zx_import("../../../../modules/raylib/raygui.c", "GuiGetStyle"),
-                        0, 0),
+  zx_call(zx_import("ziran/raylib/raygui", "GuiSetStyle"), 0, 0, 123456);
+  if (!zx_equal(zx_call(zx_import("ziran/raylib/raygui", "GuiGetStyle"), 0, 0),
                 123456)) {
     zxv_print(zx("FAIL raylib/raygui: assertion"));
     return 1;

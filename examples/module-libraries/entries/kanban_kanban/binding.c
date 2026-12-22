@@ -8,37 +8,37 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
   Value _fixture_scratch_inputs_ts_scratch =
       zx_import("../../scratch-inputs.ts", "scratch");
   zx_set(api, "_fixture_scratch_inputs_ts_scratch", _fixture_scratch_inputs_ts_scratch);
   zxv_export("_fixture_scratch_inputs_ts_scratch", _fixture_scratch_inputs_ts_scratch);
-  Value v_add = zx_import("../../../../modules/kanban/kanban.ts", "add");
+  Value v_add = zx_import("ziran/kanban/kanban", "add");
   zx_set(api, "add", v_add);
   zxv_export("add", v_add);
-  Value v_appendLog = zx_import("../../../../modules/kanban/kanban.ts", "appendLog");
+  Value v_appendLog = zx_import("ziran/kanban/kanban", "appendLog");
   zx_set(api, "appendLog", v_appendLog);
   zxv_export("appendLog", v_appendLog);
-  Value v_command = zx_import("../../../../modules/kanban/kanban.ts", "command");
+  Value v_command = zx_import("ziran/kanban/kanban", "command");
   zx_set(api, "command", v_command);
   zxv_export("command", v_command);
-  Value v_createBoard =
-      zx_import("../../../../modules/kanban/kanban.ts", "createBoard");
+  Value v_createBoard = zx_import("ziran/kanban/kanban", "createBoard");
   zx_set(api, "createBoard", v_createBoard);
   zxv_export("createBoard", v_createBoard);
-  Value v_findCard = zx_import("../../../../modules/kanban/kanban.ts", "findCard");
+  Value v_findCard = zx_import("ziran/kanban/kanban", "findCard");
   zx_set(api, "findCard", v_findCard);
   zxv_export("findCard", v_findCard);
-  Value v_loadBoard = zx_import("../../../../modules/kanban/kanban.ts", "loadBoard");
+  Value v_loadBoard = zx_import("ziran/kanban/kanban", "loadBoard");
   zx_set(api, "loadBoard", v_loadBoard);
   zxv_export("loadBoard", v_loadBoard);
-  Value v_readCard = zx_import("../../../../modules/kanban/kanban.ts", "readCard");
+  Value v_readCard = zx_import("ziran/kanban/kanban", "readCard");
   zx_set(api, "readCard", v_readCard);
   zxv_export("readCard", v_readCard);
-  Value v_remove = zx_import("../../../../modules/kanban/kanban.ts", "remove");
+  Value v_remove = zx_import("ziran/kanban/kanban", "remove");
   zx_set(api, "remove", v_remove);
   zxv_export("remove", v_remove);
-  Value v_setBody = zx_import("../../../../modules/kanban/kanban.ts", "setBody");
+  Value v_setBody = zx_import("ziran/kanban/kanban", "setBody");
   zx_set(api, "setBody", v_setBody);
   zxv_export("setBody", v_setBody);
   zxv_export("Library", api);

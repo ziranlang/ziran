@@ -9,9 +9,8 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value image = zx_call(
-      zx_import("../../../../modules/graphics/image.ts", "beginImage"), "image/png",
-      348, "284808b3a709f28d251483d075bf561a07217bc2009baa81f1c636dc2d6bfd16", "record",
-      0);
+      zx_import("ziran/graphics/image", "beginImage"), "image/png", 348,
+      "284808b3a709f28d251483d075bf561a07217bc2009baa81f1c636dc2d6bfd16", "record", 0);
   if (!zx_equal(zx_bool(zx_equal(image, zxv_undefined())), zx_bool(0))) {
     zxv_print(zx("FAIL graphics/image: assertion"));
     return 1;
@@ -20,16 +19,14 @@ int main(void) {
     zxv_print(zx("FAIL graphics/image: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/graphics/image.ts", "pollImage"),
-                        image),
+  if (!zx_equal(zx_call(zx_import("ziran/graphics/image", "pollImage"), image),
                 "pending")) {
     zxv_print(zx("FAIL graphics/image: assertion"));
     return 1;
   };
   if (!zx_equal(
           zx_call(
-              zx_import("../../../../modules/graphics/image.ts", "appendRecordImage"),
-              image,
+              zx_import("ziran/graphics/image", "appendRecordImage"), image,
               "89504e470d0a1a0a0000000d49484452000000940000009401000000005d473d79000001"
               "2349444154789ced96b17143310c431f73eec10dbcff587f037002a4f8be144e5c38fca5"
               "a94212ee880345915285679baf5f107cb0975855757515d555d56b3e257038a573b9d65c"
@@ -44,34 +41,28 @@ int main(void) {
     zxv_print(zx("FAIL graphics/image: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/graphics/image.ts", "finishImage"),
-                  image),
-          zx_bool(1))) {
+  if (!zx_equal(zx_call(zx_import("ziran/graphics/image", "finishImage"), image),
+                zx_bool(1))) {
     zxv_print(zx("FAIL graphics/image: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/graphics/image.ts", "pollImage"),
-                        image),
+  if (!zx_equal(zx_call(zx_import("ziran/graphics/image", "pollImage"), image),
                 "pending")) {
     zxv_print(zx("FAIL graphics/image: assertion"));
     return 1;
   };
-  zx_call(zx_import("../../../../modules/graphics/image.ts", "cancelImage"), image);
-  if (!zx_equal(zx_call(zx_import("../../../../modules/graphics/image.ts", "pollImage"),
-                        image),
+  zx_call(zx_import("ziran/graphics/image", "cancelImage"), image);
+  if (!zx_equal(zx_call(zx_import("ziran/graphics/image", "pollImage"), image),
                 "failed")) {
     zxv_print(zx("FAIL graphics/image: assertion"));
     return 1;
   };
   Value invalid = zx_call(
-      zx_import("../../../../modules/graphics/image.ts", "beginImage"), "image/png",
-      348, "0000000000000000000000000000000000000000000000000000000000000000", "record",
-      0);
+      zx_import("ziran/graphics/image", "beginImage"), "image/png", 348,
+      "0000000000000000000000000000000000000000000000000000000000000000", "record", 0);
   if (!zx_equal(
           zx_call(
-              zx_import("../../../../modules/graphics/image.ts", "appendRecordImage"),
-              invalid,
+              zx_import("ziran/graphics/image", "appendRecordImage"), invalid,
               "89504e470d0a1a0a0000000d49484452000000940000009401000000005d473d79000001"
               "2349444154789ced96b17143310c431f73eec10dbcff587f037002a4f8be144e5c38fca5"
               "a94212ee880345915285679baf5f107cb0975855757515d555d56b3e257038a573b9d65c"
@@ -86,15 +77,12 @@ int main(void) {
     zxv_print(zx("FAIL graphics/image: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/graphics/image.ts", "finishImage"),
-                  invalid),
-          zx_bool(0))) {
+  if (!zx_equal(zx_call(zx_import("ziran/graphics/image", "finishImage"), invalid),
+                zx_bool(0))) {
     zxv_print(zx("FAIL graphics/image: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/graphics/image.ts", "pollImage"),
-                        invalid),
+  if (!zx_equal(zx_call(zx_import("ziran/graphics/image", "pollImage"), invalid),
                 "failed")) {
     zxv_print(zx("FAIL graphics/image: assertion"));
     return 1;

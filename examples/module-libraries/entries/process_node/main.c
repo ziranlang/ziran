@@ -8,27 +8,21 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_get(zx_get(zx_import("../../../../modules/process/node.ts", "process"),
-                        "env"),
-                 "ZX_EXAMPLE_TOKEN"),
-          "ZX environment example")) {
+  if (!zx_equal(zx_get(zx_get(zx_import("ziran/process/node", "process"), "env"),
+                       "ZX_EXAMPLE_TOKEN"),
+                "ZX environment example")) {
     zxv_print(zx("FAIL process/node: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_get(zx_import("../../../../modules/process/node.ts", "process"),
-                        "env"),
-                 "ZX_EXAMPLE_EMPTY"),
-          "")) {
+  if (!zx_equal(zx_get(zx_get(zx_import("ziran/process/node", "process"), "env"),
+                       "ZX_EXAMPLE_EMPTY"),
+                "")) {
     zxv_print(zx("FAIL process/node: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_method(zx_get(zx_import("../../../../modules/process/node.ts", "process"),
-                           "stdout"),
-                    "write", "SDK process output verified"),
-          zx_bool(1))) {
+  if (!zx_equal(zx_method(zx_get(zx_import("ziran/process/node", "process"), "stdout"),
+                          "write", "SDK process output verified"),
+                zx_bool(1))) {
     zxv_print(zx("FAIL process/node: assertion"));
     return 1;
   };

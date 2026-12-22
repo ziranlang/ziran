@@ -8,8 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value digest = zx_call(zx_import("../../../../modules/crypto/blake2b.ts", "blake2b"),
-                         zx_list(97, 98, 99), 32);
+  Value digest =
+      zx_call(zx_import("ziran/crypto/blake2b", "blake2b"), zx_list(97, 98, 99), 32);
   if (!zx_equal(zx_length(digest), 32)) {
     zxv_print(zx("FAIL crypto/blake2b: assertion"));
     return 1;
@@ -142,7 +142,7 @@ int main(void) {
     zxv_print(zx("FAIL crypto/blake2b: assertion"));
     return 1;
   };
-  Value keyed = zx_call(zx_import("../../../../modules/crypto/blake2b.ts", "blake2b"),
+  Value keyed = zx_call(zx_import("ziran/crypto/blake2b", "blake2b"),
                         zx_list(97, 98, 99), 32, zx_list(107, 101, 121));
   if (!zx_equal(zx_length(keyed), 32)) {
     zxv_print(zx("FAIL crypto/blake2b: assertion"));

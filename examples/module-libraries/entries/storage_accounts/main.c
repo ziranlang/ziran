@@ -13,7 +13,7 @@ static Value wait_write(Value write) {
         zx_truth(zx_method(write, "conflict"))) {
       return zx_bool(1);
     }
-    zx_call(zx_import("../../../../modules/process/process.ts", "sleep"), zx(10));
+    zx_call(zx_import("ziran/process/process", "sleep"), zx(10));
   }
   return zx_bool(0);
 }
@@ -22,11 +22,11 @@ int main(void) {
   Value storage =
       zx_call(zx_import("../../entries/storage_accounts/inputs.ts", "localDocuments"));
   Value first =
-      zx_call(zx_import("../../../../modules/storage/accounts.ts", "accountDocuments"),
-              storage, zx_props("owner", "sdk-owner-one", "node", "sdk-local"));
+      zx_call(zx_import("ziran/storage/accounts", "accountDocuments"), storage,
+              zx_props("owner", "sdk-owner-one", "node", "sdk-local"));
   Value second =
-      zx_call(zx_import("../../../../modules/storage/accounts.ts", "accountDocuments"),
-              storage, zx_props("owner", "sdk-owner-two", "node", "sdk-local"));
+      zx_call(zx_import("ziran/storage/accounts", "accountDocuments"), storage,
+              zx_props("owner", "sdk-owner-two", "node", "sdk-local"));
   if (!zx_equal(zx_method(first, "ready"), zx_bool(1))) {
     zxv_print(zx("FAIL storage/accounts: assertion"));
     return 1;
@@ -69,9 +69,8 @@ int main(void) {
     zxv_print(zx("FAIL storage/accounts: assertion"));
     return 1;
   };
-  Value invalid =
-      zx_call(zx_import("../../../../modules/storage/accounts.ts", "accountDocuments"),
-              storage, zx_props("owner", "", "node", "sdk-local"));
+  Value invalid = zx_call(zx_import("ziran/storage/accounts", "accountDocuments"),
+                          storage, zx_props("owner", "", "node", "sdk-local"));
   if (!zx_equal(zx_method(invalid, "ready"), zx_bool(0))) {
     zxv_print(zx("FAIL storage/accounts: assertion"));
     return 1;

@@ -8,15 +8,11 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/time/picker.ts", "pickerPart"),
-                        571, 0),
-                9)) {
+  if (!zx_equal(zx_call(zx_import("ziran/time/picker", "pickerPart"), 571, 0), 9)) {
     zxv_print(zx("FAIL time/picker: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/time/picker.ts", "pickerPart"),
-                        571, 1),
-                31)) {
+  if (!zx_equal(zx_call(zx_import("ziran/time/picker", "pickerPart"), 571, 1), 31)) {
     zxv_print(zx("FAIL time/picker: assertion"));
     return 1;
   };

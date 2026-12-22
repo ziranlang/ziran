@@ -10,9 +10,8 @@ static Value add(double a, double b) {
 int main(void) {
   Value path = zx_call(zx_import("../../host-inputs.ts", "embeddedPath"));
   Value broker = zx_call(zx_import("../../state.c", "cell"), "actual broker reply");
-  Value app = zx_call(
-      zx_import("../../../../modules/embedded-app/embedded.ts", "openEmbeddedFile"),
-      path, zx_get(broker, "read"), zxv_array());
+  Value app = zx_call(zx_import("ziran/embedded-app/embedded", "openEmbeddedFile"),
+                      path, zx_get(broker, "read"), zxv_array());
   if (!zx_equal(zx_bool(zx_equal(app, zxv_undefined())), zx_bool(0))) {
     zxv_print(zx("FAIL embedded-app/embedded: assertion"));
     return 1;
@@ -38,12 +37,12 @@ int main(void) {
     zxv_print(zx("FAIL embedded-app/embedded: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_bool(zx_equal(
-                    zx_call(zx_import("../../../../modules/embedded-app/embedded.ts",
-                                      "openEmbeddedFile"),
-                            path, zx_get(broker, "read"), zx_list("sdk-example-guest")),
-                    zxv_undefined())),
-                zx_bool(1))) {
+  if (!zx_equal(
+          zx_bool(zx_equal(
+              zx_call(zx_import("ziran/embedded-app/embedded", "openEmbeddedFile"),
+                      path, zx_get(broker, "read"), zx_list("sdk-example-guest")),
+              zxv_undefined())),
+          zx_bool(1))) {
     zxv_print(zx("FAIL embedded-app/embedded: assertion"));
     return 1;
   };

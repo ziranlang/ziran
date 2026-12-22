@@ -8,16 +8,15 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_calendarDate =
-      zx_import("../../../../modules/time/calendar.ts", "calendarDate");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_calendarDate = zx_import("ziran/time/calendar", "calendarDate");
   zx_set(api, "calendarDate", v_calendarDate);
   zxv_export("calendarDate", v_calendarDate);
-  Value v_dayOrdinal = zx_import("../../../../modules/time/calendar.ts", "dayOrdinal");
+  Value v_dayOrdinal = zx_import("ziran/time/calendar", "dayOrdinal");
   zx_set(api, "dayOrdinal", v_dayOrdinal);
   zxv_export("dayOrdinal", v_dayOrdinal);
-  Value v_lastDayOfMonth =
-      zx_import("../../../../modules/time/calendar.ts", "lastDayOfMonth");
+  Value v_lastDayOfMonth = zx_import("ziran/time/calendar", "lastDayOfMonth");
   zx_set(api, "lastDayOfMonth", v_lastDayOfMonth);
   zxv_export("lastDayOfMonth", v_lastDayOfMonth);
   zxv_export("Library", api);

@@ -8,73 +8,60 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/server/server.ts", "listen"),
-                         zx_props("port", -1)),
-                 "error"),
-          "request")) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/server/server", "listen"),
+                               zx_props("port", -1)),
+                       "error"),
+                "request")) {
+    zxv_print(zx("FAIL server/server: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/server/server", "listen"),
+                               zx_props("port", 65536)),
+                       "error"),
+                "request")) {
+    zxv_print(zx("FAIL server/server: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/server/server", "listen"),
+                               zx_props("port", 0, "host", "bad host")),
+                       "error"),
+                "request")) {
+    zxv_print(zx("FAIL server/server: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/server/server", "poll"), 0), "error"),
+                "request")) {
     zxv_print(zx("FAIL server/server: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/server/server.ts", "listen"),
-                         zx_props("port", 65536)),
-                 "error"),
+          zx_get(zx_call(zx_import("ziran/server/server", "accept"), 0, 0), "error"),
           "request")) {
     zxv_print(zx("FAIL server/server: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/server/server.ts", "listen"),
-                         zx_props("port", 0, "host", "bad host")),
-                 "error"),
-          "request")) {
-    zxv_print(zx("FAIL server/server: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/server/server.ts", "poll"), 0),
-                 "error"),
-          "request")) {
-    zxv_print(zx("FAIL server/server: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/server/server.ts", "accept"), 0,
-                         0),
-                 "error"),
-          "request")) {
-    zxv_print(zx("FAIL server/server: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/server/server.ts", "respond"),
-                         0, 0, zx_props("status", 200, "body", "")),
-                 "error"),
-          "request")) {
-    zxv_print(zx("FAIL server/server: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/server/server.ts", "send"), 0,
-                         0, "example"),
-                 "error"),
-          "request")) {
-    zxv_print(zx("FAIL server/server: assertion"));
-    return 1;
-  };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/server/server.ts",
-                                         "closeClient"),
-                               0, 0),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/server/server", "respond"), 0, 0,
+                               zx_props("status", 200, "body", "")),
                        "error"),
                 "request")) {
     zxv_print(zx("FAIL server/server: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/server/server.ts", "close"), 0),
+          zx_get(zx_call(zx_import("ziran/server/server", "send"), 0, 0, "example"),
                  "error"),
           "request")) {
+    zxv_print(zx("FAIL server/server: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/server/server", "closeClient"), 0, 0),
+                       "error"),
+                "request")) {
+    zxv_print(zx("FAIL server/server: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/server/server", "close"), 0), "error"),
+                "request")) {
     zxv_print(zx("FAIL server/server: assertion"));
     return 1;
   };

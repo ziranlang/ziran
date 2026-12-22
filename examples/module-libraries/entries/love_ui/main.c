@@ -8,22 +8,19 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  zx_call(zx_import("../../../../modules/love/ui.ts", "open"),
+  zx_call(zx_import("ziran/love/ui", "open"),
           zx_props("tag", "div", "props", zx_object(), "children", zxv_array()));
-  if (!zx_equal(zx_call(zx_import("../../../../modules/love/ui.ts", "isOpen")),
-                zx_bool(1))) {
+  if (!zx_equal(zx_call(zx_import("ziran/love/ui", "isOpen")), zx_bool(1))) {
     zxv_print(zx("FAIL love/ui: assertion"));
     return 1;
   };
-  zx_call(zx_import("../../../../modules/love/ui.ts", "close"));
-  if (!zx_equal(zx_call(zx_import("../../../../modules/love/ui.ts", "isOpen")),
-                zx_bool(0))) {
+  zx_call(zx_import("ziran/love/ui", "close"));
+  if (!zx_equal(zx_call(zx_import("ziran/love/ui", "isOpen")), zx_bool(0))) {
     zxv_print(zx("FAIL love/ui: assertion"));
     return 1;
   };
-  zx_call(zx_import("../../../../modules/love/ui.ts", "close"));
-  if (!zx_equal(zx_call(zx_import("../../../../modules/love/ui.ts", "isOpen")),
-                zx_bool(0))) {
+  zx_call(zx_import("ziran/love/ui", "close"));
+  if (!zx_equal(zx_call(zx_import("ziran/love/ui", "isOpen")), zx_bool(0))) {
     zxv_print(zx("FAIL love/ui: assertion"));
     return 1;
   };

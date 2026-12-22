@@ -12,7 +12,7 @@ static void zx_module_init(void) {
              zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
   zx_set(api, "_cell", zx_import("../../state.c", "cell"));
   zxv_export("_cell", zx_get(api, "_cell"));
-  Value v_default = zx_import("../../../../modules/react/sound.c", "default");
+  Value v_default = zx_import("ziran/react/sound", "default");
   zx_set(api, "default", v_default);
   zxv_export("default", v_default);
   zxv_export("Library", api);

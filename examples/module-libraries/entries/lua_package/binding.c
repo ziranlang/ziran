@@ -19,7 +19,7 @@ static void zx_module_init(void) {
          _fixture_lua_library_c_packageEnvironment);
   zxv_export("_fixture_lua_library_c_packageEnvironment",
              _fixture_lua_library_c_packageEnvironment);
-  Value v_open = zx_import("../../../../modules/lua/package.c", "open");
+  Value v_open = zx_import("ziran/lua/package", "open");
   zx_set(api, "open", v_open);
   zxv_export("open", v_open);
   zxv_export("Library", api);

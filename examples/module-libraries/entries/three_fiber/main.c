@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value canvas = zx_call(zx_import("../../../../modules/three/fiber.tsx", "Canvas"),
+  Value canvas = zx_call(zx_import("ziran/three/fiber", "Canvas"),
                          zx_props("id", "scene", "style",
                                   zx_props("width", 320, "backgroundColor", "red"),
                                   "camera", zx_props("position", zx_list(1, 2, 3)),

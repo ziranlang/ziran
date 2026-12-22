@@ -22,10 +22,9 @@ static void then_equal(Value promise, Value expected, Value label) {
 }
 
 int main(void) {
-  Value element = zx_call(zx_import("../../../../modules/react/jsx-runtime.c", "jsx"),
-                          "p", zx_props("children", "static"), "row");
-  Value rendered =
-      zx_call(zx_import("../../../../modules/react/static.c", "prerender"), element);
+  Value element = zx_call(zx_import("ziran/react/jsx-runtime", "jsx"), "p",
+                          zx_props("children", "static"), "row");
+  Value rendered = zx_call(zx_import("ziran/react/static", "prerender"), element);
   then_equal(zx_call(zx_import("../../react-entries.ts", "hasPrelude"), rendered),
              zx(zx_bool(1)), zx("PASS react/static -> modules/react/static.c"));
   return 0;

@@ -8,14 +8,15 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_decodeHex = zx_import("../../../../modules/bytes/hex.ts", "decodeHex");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_decodeHex = zx_import("ziran/bytes/hex", "decodeHex");
   zx_set(api, "decodeHex", v_decodeHex);
   zxv_export("decodeHex", v_decodeHex);
-  Value v_encodeHex = zx_import("../../../../modules/bytes/hex.ts", "encodeHex");
+  Value v_encodeHex = zx_import("ziran/bytes/hex", "encodeHex");
   zx_set(api, "encodeHex", v_encodeHex);
   zxv_export("encodeHex", v_encodeHex);
-  Value v_isHex = zx_import("../../../../modules/bytes/hex.ts", "isHex");
+  Value v_isHex = zx_import("ziran/bytes/hex", "isHex");
   zx_set(api, "isHex", v_isHex);
   zxv_export("isHex", v_isHex);
   zxv_export("Library", api);

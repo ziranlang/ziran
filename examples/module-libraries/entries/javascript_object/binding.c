@@ -22,8 +22,7 @@ static void zx_module_init(void) {
          _fixture_javascript_realm_ts_objectRealm);
   zxv_export("_fixture_javascript_realm_ts_objectRealm",
              _fixture_javascript_realm_ts_objectRealm);
-  Value v_installObject =
-      zx_import("../../../../modules/javascript/object.c", "installObject");
+  Value v_installObject = zx_import("ziran/javascript/object", "installObject");
   zx_set(api, "installObject", v_installObject);
   zxv_export("installObject", v_installObject);
   zxv_export("Library", api);

@@ -18,6 +18,7 @@
 #include <strings.h>
 #include <poll.h>
 #include <pthread.h>
+#include <sys/epoll.h>
 #include <sys/eventfd.h>
 #include <time.h>
 #include <unistd.h>
@@ -28,6 +29,7 @@
 #include "text.h"
 #include "gpu_capture.h"
 #include "gpu_view.h"
+#include "../../runtime/threading.h"
 #include "../../ui/text_layout.h"
 #include <math.h>
 #include "../../ui/text_input.h"
@@ -73,7 +75,8 @@ static struct {
   int cursor;
   char *committed_text;
   int committed_capacity;
-  Atom wm_delete;
+  Atom wm_delete, wm_state, wm_hidden;
+  int unmapped;
   Colormap cmap;
   Visual *visual;
   int w, h;
@@ -94,6 +97,7 @@ static struct {
   unsigned long background;
   char *title, *input, *paste;
   unsigned modifiers;
+  double event_time;
 } app;
 
 static _Noreturn void die_x11(const char *fmt, ...);
@@ -105,6 +109,7 @@ typedef struct {
   unsigned modifiers;
   unsigned long keysym;
   char *text;
+  double time;
 } EventRecord;
 
 typedef struct XCommand {
@@ -123,6 +128,7 @@ static struct {
   EventRecord events[EVENT_SLOTS];
   int first, count;
   X11GpuView *gpu;
+  int hidden;
 } pump = {.lock = PTHREAD_MUTEX_INITIALIZER,
           .finished = PTHREAD_COND_INITIALIZER,
           .commands_fd = -1,
@@ -228,7 +234,7 @@ static void emit(int mask, int x, int y, unsigned long keysym, const char *text)
     last->modifiers = x11.modifiers;
   } else {
     pump.events[(pump.first + pump.count++) % EVENT_SLOTS] =
-        (EventRecord){mask, x, y, x11.modifiers, keysym, copy};
+        (EventRecord){mask, x, y, x11.modifiers, keysym, copy, zx_executor_clock()};
     copy = NULL;
   }
   pthread_mutex_unlock(&pump.lock);
@@ -249,6 +255,37 @@ static int pop(EventRecord *record) {
     notify(pump.commands_fd);
   }
   return found;
+}
+
+/* A minimized window can stay mapped under a compositing window manager. */
+static int minimized(void) {
+  Atom type;
+  int format, found = 0;
+  unsigned long count = 0, rest;
+  unsigned char *data = NULL;
+  if (XGetWindowProperty(x11.d, x11.win, x11.wm_state, 0, 64, False, XA_ATOM, &type,
+                         &format, &count, &rest, &data) != Success) {
+    return 0;
+  }
+  for (unsigned long i = 0; type == XA_ATOM && format == 32 && i < count; i++) {
+    found |= ((Atom *)data)[i] == x11.wm_hidden;
+  }
+  if (data) {
+    XFree(data);
+  }
+  return found;
+}
+
+/* The app keeps running while its window is hidden, but draws nothing. */
+static void update_hidden(void) {
+  int hidden = x11.unmapped || minimized();
+  pthread_mutex_lock(&pump.lock);
+  int shown = pump.hidden && !hidden;
+  pump.hidden = hidden;
+  pthread_mutex_unlock(&pump.lock);
+  if (shown) {
+    emit(PlatformExpose, 0, 0, 0, NULL);
+  }
 }
 
 static void present(void) {
@@ -1014,6 +1051,8 @@ static void open_display(void *payload) {
   set_title(a->title);
   x11.wm_delete = XInternAtom(x11.d, "WM_DELETE_WINDOW", False);
   XSetWMProtocols(x11.d, x11.win, &x11.wm_delete, 1);
+  x11.wm_state = XInternAtom(x11.d, "_NET_WM_STATE", False);
+  x11.wm_hidden = XInternAtom(x11.d, "_NET_WM_STATE_HIDDEN", False);
   {
     static const char *names[] = {"XdndAware",    "XdndEnter",     "XdndPosition",
                                   "XdndStatus",   "XdndLeave",     "XdndDrop",
@@ -1128,7 +1167,7 @@ int platform_open(const App *a) {
   if (pump.commands_fd < 0 || pump.events_fd < 0) {
     die_x11("cannot create event descriptors");
   }
-  pump.stop = pump.first = pump.count = 0;
+  pump.stop = pump.first = pump.count = pump.hidden = 0;
   pump.head = pump.tail = NULL;
   if (pthread_create(&pump.thread, NULL, x_main, NULL)) {
     die_x11("cannot start the X thread");
@@ -1196,15 +1235,30 @@ int platform_apply(const App *a) {
 }
 
 void x11_appearance_changed(void) {
+  x11_gpu_controls_forget();
   x11_gpu_view_invalidate(app.gpu);
 }
 
 void platform_redraw(const App *a) {
   x11_gpu_images_prune(a);
+  pthread_mutex_lock(&pump.lock);
+  int hidden = pump.hidden;
+  pthread_mutex_unlock(&pump.lock);
+  if (hidden) {
+    return;
+  }
   char error[256];
   if (x11_gpu_view_draw(app.gpu, a, 0, error, sizeof error) < 0) {
     die_x11("GPU frame failed: %s", error);
   }
+}
+
+double platform_event_time(void) {
+  return app.event_time;
+}
+
+double platform_hold(int owner) {
+  return app.gpu ? x11_gpu_view_hold(app.gpu, owner) : zx_executor_clock();
 }
 
 unsigned platform_modifiers(void) {
@@ -1251,10 +1305,8 @@ static void modifiers(unsigned state) {
 
 static int service_listener = -1;
 
-enum { WAKE_SLOTS = 8 };
-
-static int wake_descriptors[WAKE_SLOTS];
-static int wake_count;
+/* Waits for new data on the descriptors that modules added. */
+static int wake_queue = -1;
 
 void platform_poll_with(int descriptor) {
   service_listener = descriptor;
@@ -1267,23 +1319,32 @@ int platform_key_pending(void) {
   return key;
 }
 
+/* Reports new data once, as on Android. A module that reads its descriptor late
+   or never therefore can't keep the loop spinning. */
 int platform_wake(int descriptor, int on) {
-  for (int i = 0; i < wake_count; i++) {
-    if (wake_descriptors[i] == descriptor) {
-      if (!on) {
-        wake_descriptors[i] = wake_descriptors[--wake_count];
-      }
-      return 0;
-    }
-  }
-  if (!on) {
-    return 0;
-  }
-  if (descriptor < 0 || wake_count == WAKE_SLOTS) {
+  if (descriptor < 0) {
     return -1;
   }
-  wake_descriptors[wake_count++] = descriptor;
-  return 0;
+  if (!on) {
+    if (wake_queue >= 0) {
+      epoll_ctl(wake_queue, EPOLL_CTL_DEL, descriptor, NULL);
+    }
+    return 0;
+  }
+  if (wake_queue < 0) {
+    wake_queue = epoll_create1(EPOLL_CLOEXEC);
+    if (wake_queue < 0) {
+      return -1;
+    }
+  }
+  struct epoll_event edge = {.events = EPOLLIN | EPOLLET};
+  return epoll_ctl(wake_queue, EPOLL_CTL_ADD, descriptor, &edge) && errno != EEXIST ? -1
+                                                                                    : 0;
+}
+
+static int wake_ready(void) {
+  struct epoll_event ready[16];
+  return epoll_wait(wake_queue, ready, 16, 0) > 0;
 }
 
 void platform_open_url(const char *url) {
@@ -1391,7 +1452,14 @@ static void read_event(XEvent *e) {
     emit(clipboard, 0, 0, 0, clipboard & PlatformPaste ? x11_clipboard_pasted() : NULL);
     return;
   }
-  if (e->type == Expose) {
+  if ((e->type == UnmapNotify && e->xunmap.window == x11.win) ||
+      (e->type == MapNotify && e->xmap.window == x11.win)) {
+    x11.unmapped = e->type == UnmapNotify;
+    update_hidden();
+  } else if (e->type == PropertyNotify && e->xproperty.window == x11.win &&
+             e->xproperty.atom == x11.wm_state) {
+    update_hidden();
+  } else if (e->type == Expose) {
     if (e->xexpose.count == 0) {
       present();
     }
@@ -1552,6 +1620,7 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
     EventRecord record;
     if (pop(&record)) {
       app.modifiers = record.modifiers;
+      app.event_time = record.time;
       if (record.mask & PlatformKey) {
         free(app.input);
         app.input = record.text;
@@ -1586,24 +1655,19 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
     if (timeout_ms && x11_gpu_images_prepare()) {
       return 0;
     }
-    struct pollfd watch[3 + WAKE_SLOTS] = {
-        {.fd = pump.events_fd, .events = POLLIN},
-        {.fd = service_listener, .events = POLLIN},
-        {.fd = x11_gpu_images_descriptor(), .events = POLLIN}};
-    for (int i = 0; i < wake_count; i++) {
-      watch[3 + i] = (struct pollfd){.fd = wake_descriptors[i], .events = POLLIN};
-    }
-    if (poll(watch, (nfds_t)(3 + wake_count), timeout_ms) <= 0) {
+    struct pollfd watch[] = {{.fd = pump.events_fd, .events = POLLIN},
+                             {.fd = service_listener, .events = POLLIN},
+                             {.fd = x11_gpu_images_descriptor(), .events = POLLIN},
+                             {.fd = wake_queue, .events = POLLIN}};
+    if (poll(watch, sizeof watch / sizeof *watch, timeout_ms) <= 0) {
       return 0;
     }
     if (watch[2].revents && x11_gpu_images_collect()) {
       x11_gpu_view_invalidate(app.gpu);
       return PlatformExpose;
     }
-    for (int i = 0; i < wake_count; i++) {
-      if (watch[3 + i].revents) {
-        return PlatformWake;
-      }
+    if (watch[3].revents && wake_ready()) {
+      return PlatformWake;
     }
     if (watch[1].revents) {
       return 0;

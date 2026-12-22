@@ -5,6 +5,7 @@
 #include "../../ui/scene3d.h"
 #include "../scene3d_values.h"
 #include "../../ui/css/internal.h"
+#include "../../ui/layout/internal.h"
 #include "../../platform/compat.h"
 #include <stdlib.h>
 #include <math.h>
@@ -15,6 +16,7 @@
 typedef struct {
   CssNode css;
   Style base;
+  FrameStyle frame;
 } StyleInput;
 
 static StyleInput retained[BUNDLE_MAX_NODE];
@@ -440,12 +442,25 @@ static int text_attachment(const Node *node, const Style *style,
   return !flex_item && flattens_text(node, style) ? 2 : 0;
 }
 
+static void apply_frame_style(const FrameStyle *frame, Style *style) {
+  if (frame->moved) {
+    style->transform_set = frame->transform_set;
+    memcpy(style->transform, frame->transform, sizeof style->transform);
+    memcpy(style->translate_percent, frame->percent, sizeof style->translate_percent);
+  }
+  if (frame->faded) {
+    style->opacity = frame->opacity;
+    style->opacity_set = 1;
+  }
+}
+
 static void apply_style(int index) {
   Node *node = &zx_ui.bundle->node[index];
   CssNode *css = &retained[index].css;
   Style *base = &retained[index].base;
   css->computed = NULL;
   css_compute(css, base);
+  apply_frame_style(&retained[index].frame, base);
   css->computed = base;
   if (node->placeholder_style) {
     CssNode pseudo = *css;
@@ -595,9 +610,6 @@ static void rebase_node(Node *node, int offset, int styles, int events) {
   if (offset) {
     node->arg += offset;
     node->parent += offset;
-    for (int i = 0; i < node->nkids; i++) {
-      node->kids[i] += offset;
-    }
   }
   if (!events) {
     return;
@@ -711,9 +723,6 @@ static int restore_region(ZxValue token, Node *parent) {
     bundle_layout_cache_free(parent->layout_cache);
     parent->layout_cache = NULL;
   }
-  for (int i = 0; i < old->nkids; i++) {
-    parent->kids[i] = old->kids[i] + offset;
-  }
   for (int i = id + 1; i < end; i++) {
     int previous = i - offset;
     Node *node = &b->node[i];
@@ -723,6 +732,7 @@ static int restore_region(ZxValue token, Node *parent) {
     rebase_node(node, offset, styles, event_offset);
     transferred[previous] = 1;
     retained[i] = prior_styles[previous];
+    zx_ui_ahead_keep(previous, i);
 
     CssNode *css = &retained[i].css;
     /* Move immutable strings with the retained node into this frame's arena.
@@ -916,6 +926,14 @@ int zx_ui_text_frame(int index, ZxValue result) {
   return 1;
 }
 
+/* Every element has a style; a text field has a second one for its placeholder. */
+static void reserve_style(void) {
+  if (zx_ui.bundle->nstyle >= BUNDLE_MAX_STYLE) {
+    zx_error("the view has style %d, but at most %d are possible",
+             zx_ui.bundle->nstyle + 1, BUNDLE_MAX_STYLE);
+  }
+}
+
 static void build_inner(ZxValue *root, Node *parent, int depth,
                         const CssNode *css_parent) {
   if (building_bindings && binding_invalid) {
@@ -1019,8 +1037,6 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
       zx_error("window text must be inside an element");
     }
     free(root.text);
-    zx_ui.bundle->nrootkids = root.nkids;
-    memcpy(zx_ui.bundle->rootkids, root.kids, (size_t)root.nkids * sizeof *root.kids);
     return;
   }
   if (!parent) {
@@ -1041,10 +1057,11 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     binding_invalid = 1;
     return;
   }
-  if (zx_ui.bundle->nnode >= BUNDLE_MAX_NODE ||
-      zx_ui.bundle->nstyle >= BUNDLE_MAX_STYLE) {
-    zx_error("UI scene too large");
+  if (zx_ui.bundle->nnode >= BUNDLE_MAX_NODE) {
+    zx_error("the view has element %d, but at most %d are possible",
+             zx_ui.bundle->nnode + 1, BUNDLE_MAX_NODE);
   }
+  reserve_style();
   int id = zx_ui.bundle->nnode++;
   Node *node = &zx_ui.bundle->node[id];
   memset(node, 0, sizeof *node);
@@ -1159,6 +1176,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   }
   node->control_state = control_state;
   char *css_inline = zx_css_inline(zx_ui.runtime, props);
+  retained[id].frame = (FrameStyle){0};
   CssNode *css_node = &retained[id].css;
   *css_node = (CssNode){.tag = tag_name,
                         .id = css_id,
@@ -1175,9 +1193,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   if (node->tag == UI_TAG_input || node->tag == UI_TAG_textarea) {
     node->editing = zx_ui.focused_input &&
                     !strcmp(zx_ui.focused_input, select_string(node, SEM_ID));
-    if (zx_ui.bundle->nstyle >= BUNDLE_MAX_STYLE) {
-      zx_error("UI scene too large");
-    }
+    reserve_style();
     node->placeholder_style = ++zx_ui.bundle->nstyle;
   }
   node->dialog_open = node->tag == UI_TAG_dialog;
@@ -1253,11 +1269,8 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
       build(input_value, node, depth + 1, css_node);
     }
   }
-  if (parent->nkids >= BUNDLE_MAX_KIDS) {
-    zx_error("too many child elements");
-  }
   node->parent_text_offset = parent->text_length;
-  parent->kids[parent->nkids++] = id;
+  parent->nkids++;
   build_children(value, node, depth, css_node);
   if (!node->text) {
     node->text = empty_text;
@@ -1709,6 +1722,9 @@ static void lookup_snapshot(void) {
     free(lookup_names.ids[i]);
     free(lookup_names.values[i]);
   }
+  free(lookup_names.ids);
+  free(lookup_names.values);
+  lookup_names.ids = lookup_names.values = NULL;
   lookup_names.count = 0;
   Bundle *b = zx_ui.bundle;
   if (!b || !b->nnode) {
@@ -2010,6 +2026,68 @@ static void bindings_storage_advance(void) {
   }
 }
 
+int zx_ui_frame_style(ZxValue source, FrameStyle *next) {
+  ZxValue transform = zx_ui_get(source, "transform"),
+          opacity = zx_ui_get(source, "opacity");
+  if (transform.type == ZX_VOID && opacity.type == ZX_VOID) {
+    return 0;
+  }
+  if (transform.type != ZX_VOID) {
+    if (transform.type != ZX_STRING) {
+      zx_error("frame transform requires a CSS transform list");
+    }
+    Style parsed = {0};
+    char *text = zx_to_utf8(zx_ui.runtime, transform);
+    /* As in a style, a list that CSS cannot read changes nothing. */
+    if (css_transform_read(&parsed, text)) {
+      next->moved = 1;
+      next->transform_set = parsed.transform_set;
+      memcpy(next->transform, parsed.transform, sizeof next->transform);
+      memcpy(next->percent, parsed.translate_percent, sizeof next->percent);
+    }
+    free(text);
+  }
+  if (opacity.type != ZX_VOID) {
+    if (opacity.type != ZX_NUMBER || !isfinite(opacity.number)) {
+      zx_error("frame opacity requires a finite number");
+    }
+    next->faded = 1;
+    next->opacity = (float)fmin(1, fmax(0, opacity.number));
+  }
+  return 1;
+}
+
+int zx_ui_transform_frame(int index, ZxValue result) {
+  Bundle *b = zx_ui.bundle;
+  Style *style = &b->style[b->node[index].style_id];
+  /* A running CSS animation owns the styles it samples. */
+  if (style->motion) {
+    return ZX_FRAME_REBUILD;
+  }
+  FrameStyle next = retained[index].frame;
+  if (!zx_ui_frame_style(result, &next)) {
+    return -1;
+  }
+  int ahead = b->node[index].ahead, sent = zx_ui_ahead_read(index, result);
+  Style moved = *style;
+  apply_frame_style(&next, &moved);
+  retained[index].frame = next;
+  apply_frame_style(&next, &retained[index].base);
+  if (ahead == b->node[index].ahead && !memcmp(&moved, style, sizeof moved)) {
+    /* The window may show the element further on than it is. */
+    return sent ? ZX_FRAME_PAINT : ZX_FRAME_IDLE;
+  }
+  int was_faded = style->opacity_set && (style->opacity < 1 || ahead);
+  *style = moved;
+  /* Editors, popups and the focus ring copy the matrices around them. */
+  if (zx_ui.focused_input || zx_ui.popovers.count || zx_ui.dropdown.open ||
+      zx_ui.dialogs.keyboard || ui_bounds_inside_read(&zx_ui.measurements, b, index) ||
+      !ui_layout_repaint_group(b, index, was_faded)) {
+    return ZX_FRAME_LAYOUT;
+  }
+  return ZX_FRAME_PAINT;
+}
+
 int zx_ui_bindings_frame(int index, ZxValue result) {
   ZxValue request = zx_ui_get(result, "bindings");
   if (request.type == ZX_VOID) {
@@ -2084,14 +2162,12 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
   zx_ui.runtime->jsx_generation++;
   int built = b->nnode;
   int same = !binding_invalid && parent.nkids == first_child + 1 &&
-             parent.kids[first_child] == index && built == mount.end_node &&
-             b->nstyle == binding_style_limit;
+             built == mount.end_node && b->nstyle == binding_style_limit;
   for (int i = index; same && i < mount.end_node; i++) {
     BindingBackup *old = &binding_backup[i - index];
     Node *a = &old->node, *next = &b->node[i];
     same = a->tag == next->tag && a->parent == next->parent &&
            same_text(a->key, next->key) && a->nkids == next->nkids &&
-           !memcmp(a->kids, next->kids, a->nkids * sizeof *a->kids) &&
            a->style_id == next->style_id &&
            a->placeholder_style == next->placeholder_style && !next->dialog_open &&
            !next->popover_open && (i != index || !next->inline_offset) &&
@@ -2135,6 +2211,8 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
       zx_set(zx_ui.runtime, binding_values, zx_number(i),
              roots[3].heap->items[i - index]);
       bindings[i] = old->binding;
+      /* The parents and counts are the same, so the child lists are too. */
+      b->node[i].kids = old->node.kids;
       b->node[i].image.frame_x = old->node.image.frame_x;
       b->node[i].image.frame_y = old->node.image.frame_y;
       dispose_node(&old->node);
@@ -2150,8 +2228,8 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
     for (int i = 0; i < nodes; i++) {
       Node *node = &b->node[i];
       int attached = node->inline_object ? 1 : node->inline_offset ? 2 : 0;
-      if (attached !=
-          text_attachment(node, &retained[i].base, retained[i].css.parent)) {
+      int wanted = text_attachment(node, &retained[i].base, retained[i].css.parent);
+      if (attached != wanted && !(wanted == 1 && node->parent < 0)) {
         same = 0;
       }
       b->style[b->node[i].style_id] = retained[i].base;
@@ -2217,6 +2295,7 @@ void zx_ui_tree_refresh(void) {
     save_prior_tree();
   }
   lookup_snapshot();
+  zx_ui_ahead_rebuild();
   clear_tree(keep);
   if (keep) {
     zx_css_storage_advance();
@@ -2241,6 +2320,7 @@ void zx_ui_tree_refresh(void) {
   building_tree = 1;
   build(zx_ui.runtime->root, NULL, 0, NULL);
   building_tree = 0;
+  bundle_link_children(zx_ui.bundle);
   css_cache_tree(0);
   zx_ui_evaluations_close();
   zx_ui.runtime->jsx_generation++;

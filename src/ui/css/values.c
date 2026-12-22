@@ -627,6 +627,10 @@ static int transform_parse(Style *style, const char *v) {
   return 1;
 }
 
+int css_transform_read(Style *style, const char *text) {
+  return transform_parse(style, text);
+}
+
 /* One position component for transform-origin and circle centers. */
 static int position_component(CssLexeme *token, float *value, unsigned char *mode,
                               int vertical) {
@@ -4086,7 +4090,8 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     }
     Style saved = *style;
     if (apply_prop("align-items", v, style, parent, source, scope)) {
-      style->align_self = style->align;
+      style->align_self =
+          style->align == ALIGN_START ? ALIGN_SELF_START : style->align;
       style->align = saved.align;
       style->flags = saved.flags;
       return 1;

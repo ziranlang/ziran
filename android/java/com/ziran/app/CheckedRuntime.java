@@ -55,6 +55,13 @@ final class CheckedRuntime {
         String directory, AtomicReference<Activity> window, ByteBuffer image);
     private static void nativeInitialize(Context context, AssetManager assets,
         String directory, AtomicReference<Activity> window, ByteBuffer image) {
+        // A packaged app loads while Android prepares its window. Later commands
+        // wait in the queue. Only an opened image can be refused, by its caller.
+        if (image == null) {
+            CheckedRuntime.post(
+                () -> runtimeInitialize(context, assets, directory, window, null));
+            return;
+        }
         CheckedRuntime.call(() -> {
             runtimeInitialize(context, assets, directory, window, image);
             return null;

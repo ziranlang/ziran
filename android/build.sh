@@ -205,6 +205,9 @@ if [ "$EXECUTION" = runner ]; then
         CFLAGS="$CFLAGS -DZIRAN_ANDROID_APP_RUNNER"
     fi
     APP_SOURCE=src/zx/launch.c
+    # The app checks a function only at its first call. Refuse a damaged image here;
+    # emit-native checks it in the other mode.
+    "$COMPILER_BUILD/ziran-compile" inspect "$IMAGE" >/dev/null
 else
     APP_SOURCE=$BUILD/app.ll
     CFLAGS="$CFLAGS -DZIRAN_NATIVE"
@@ -285,7 +288,7 @@ RUNTIME_SOURCES=$(make -s --no-print-directory android-runtime-sources ANDROID_H
 if grep -q '/json/host.c$' "$BUILD/services.sources"; then
     RUNTIME_SOURCES=$(printf '%s\n' "$RUNTIME_SOURCES" | sed 's@modules/json/host.c@@g')
 fi
-SOURCES="src/platform/android/zx_host.c src/platform/android/svg.c src/platform/android/gpu.c src/platform/gpu/scene.c src/platform/gpu/renderer.c src/platform/gpu/three_snapshot.c src/runtime/threading.c $RUNTIME_SOURCES"
+SOURCES="src/platform/android/zx_host.c src/platform/android/svg.c src/platform/android/gpu.c src/platform/gpu/scene.c src/platform/gpu/pace.c src/platform/gpu/renderer.c src/platform/gpu/three_snapshot.c src/runtime/threading.c $RUNTIME_SOURCES"
 LDFLAGS="${LDFLAGS:-} -lEGL -lGLESv3"
 ACTIVITY=com.ziran.app.ZxActivity
 if [ "$RUNNER" = 1 ]; then
@@ -796,7 +799,8 @@ if [ -n "$RES" ]; then
     set -- "$@" "$BUILD/resources.zip"
 fi
 
-"$BT/aapt2" link -o $BUILD/ziran-unsigned.apk \
+# The runtime reads the image in place. Compressed, it would have to unpack it first.
+"$BT/aapt2" link -o $BUILD/ziran-unsigned.apk -0 .zx \
     -I "$JAR" \
     --manifest "$MANIFEST" \
     "$@" \

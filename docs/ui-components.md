@@ -186,6 +186,11 @@ and layout while moving paint, clipping and input geometry together. Scroll
 observers and ineligible scenes retain their normal update behavior. The web
 host sets the same container's scroll position.
 
+Any element may return `{transform: string}`, `{opacity: number}` or both. The
+transform is a CSS transform list. The values replace those of its style until the
+element is built again, so its style must produce the same values. A native scene
+that already draws the element transformed moves it without styling or layout.
+
 `onWheel` also accepts `{handled: boolean, changed: boolean}`. `handled` consumes
 the event (preventing native scrolling and propagation); `changed` requests a
 view rebuild. Use `{handled:true, changed:false}` when a later frame will apply

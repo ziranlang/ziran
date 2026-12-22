@@ -1,5 +1,6 @@
 #include "gpu_view.h"
 #include "../../runtime/threading.h"
+#include "../gpu/pace.h"
 #include "../../ui/damage.h"
 #include <inttypes.h>
 #include <pthread.h>
@@ -19,10 +20,13 @@ struct X11GpuView {
   X11Gpu *context;
   GpuRenderer *renderer;
   GpuScene *scene;
+  GpuPace pace;
+  int moving; /* the last scene had moving views */
   char failure[256];
   pthread_mutex_t lock;
   GpuScene *pending, **discard;
   size_t discards, discard_capacity;
+  GpuHold hold;
   int queued, force, failed, timing;
   char error[256];
 };
@@ -71,14 +75,16 @@ static void open_render(void *payload) {
   }
 }
 
-static void draw_render(void *payload) {
-  X11GpuView *view = payload;
+static void late_render(void *payload);
+
+static void render(X11GpuView *view, int late) {
   uint64_t started = view->timing ? timing_now() : 0;
   GpuScene **discard;
   size_t discards;
   pthread_mutex_lock(&view->lock);
   GpuScene *next = view->pending;
   int force = view->force, failed = view->failed;
+  GpuHold hold = view->hold;
   view->pending = NULL;
   view->force = view->queued = 0;
   take_discards(view, &discard, &discards);
@@ -97,7 +103,13 @@ static void draw_render(void *payload) {
     gpu_scene_destroy(next);
   } else {
     GpuScene *scene = next ? next : view->scene;
-    if (scene) {
+    int show = 1;
+    if (next) {
+      show = gpu_pace_scene(&view->pace, next) || force;
+    } else if (late) {
+      show = gpu_pace_due(&view->pace, scene, zx_executor_clock(), &hold);
+    }
+    if (scene && show) {
       result = gpu_renderer_draw(view->renderer, scene, 0, force);
     }
     if (result < 0) {
@@ -108,6 +120,8 @@ static void draw_render(void *payload) {
       gpu_scene_destroy(view->scene);
       view->scene = next;
     }
+    zx_executor_alarm(view->executor, gpu_pace_next(&view->pace, view->scene, &hold),
+                      late_render, view);
     int damage[4];
     if (result > 0 &&
         !x11_gpu_present_region(
@@ -127,6 +141,14 @@ static void draw_render(void *payload) {
     fprintf(stderr, "ZX_FRAME\t%" PRIu64 "\t%" PRIu64 "\t%d\n", started, completed,
             result);
   }
+}
+
+static void draw_render(void *payload) {
+  render(payload, 0);
+}
+
+static void late_render(void *payload) {
+  render(payload, 1);
 }
 
 static void close_render(void *payload) {
@@ -186,6 +208,7 @@ X11GpuView *x11_gpu_view_open(const char *display, Window window,
   const char *timing = getenv("ZIRAN_FRAME_TIMING");
   view->timing = timing && !strcmp(timing, "1");
   pthread_mutex_init(&view->lock, NULL);
+  view->pace.interval = 1000.0 / 60;
   view->display = strdup(display);
   if (!view->display) {
     copy_error(error, capacity, "cannot allocate GPU view");
@@ -230,9 +253,13 @@ int x11_gpu_view_draw(X11GpuView *view, const App *app, int exposed, char *error
   }
   AppClip damage;
   int changed = ui_damage_update(&view->damage, app, &damage);
+  /* Moving views may have left the places of the last scene. */
+  int moving = app->ahead && app->ahead->count;
+  changed |= moving || view->moving;
   if (!changed && !exposed) {
     return 0;
   }
+  view->moving = moving;
   GpuScene *next = NULL;
   if (changed) {
     next = gpu_scene_capture(app, &view->capture, error, capacity);
@@ -259,6 +286,7 @@ int x11_gpu_view_draw(X11GpuView *view, const App *app, int exposed, char *error
   }
   if (stored && next) {
     view->pending = next;
+    view->hold.owners = 0;
   }
   view->force |= exposed;
   int queued = stored ? queue_draw(view) : -1;
@@ -275,6 +303,14 @@ int x11_gpu_view_draw(X11GpuView *view, const App *app, int exposed, char *error
     return -1;
   }
   return 1;
+}
+
+double x11_gpu_view_hold(X11GpuView *view, int owner) {
+  pthread_mutex_lock(&view->lock);
+  double time = zx_executor_clock();
+  gpu_hold_add(&view->hold, owner, time);
+  pthread_mutex_unlock(&view->lock);
+  return time;
 }
 
 void x11_gpu_view_present(X11GpuView *view) {

@@ -122,6 +122,8 @@ public class ZxActivity extends ResultActivity {
     private native void runtimeGuestMemoryPressure();
     private native void nativeGpuSurface(android.view.Surface surface);
     private native int nativeGpuCapture(int width, int height);
+    private native void runtimeFrameInterval(double milliseconds);
+    private native void runtimePressTime(double milliseconds);
     private native boolean nativeGpuPresented(int width, int height);
     private native void runtimeInputTimingBegin(
         long id, long eventUptime, long receivedUptime, long before, long after);
@@ -485,7 +487,7 @@ public class ZxActivity extends ResultActivity {
     }
     private String focused = "";
     private float scale = 1, offsetX, offsetY;
-    private boolean updating, started, framePending;
+    private boolean updating, starting, started, framePending;
     private int textRevision;
     private KeyListener editorKeys;
     private int configuredType = -1, maximumLength = -2, appliedCaretToken,
@@ -511,7 +513,25 @@ public class ZxActivity extends ResultActivity {
 
     void openProgram(Bundle state) {
         CheckedRuntime.attach(this, null);
-        showView();
+        createView();
+        starting = true;
+        CheckedRuntime.post(() -> {
+            runtimeStart();
+            runOnUiThread(this::programStarted);
+        });
+    }
+
+    private void programStarted() {
+        // The Activity may have closed before this arrived.
+        if (!starting)
+            return;
+        starting = false;
+        started = true;
+        updatePlaybackVisibility();
+        updatePlaybackFrame();
+        requestFrame();
+        if (!resumed)
+            nativePause();
     }
 
     static void applyContentInsets(View content, WindowInsets insets) {
@@ -528,7 +548,7 @@ public class ZxActivity extends ResultActivity {
         }
     }
 
-    final void showView() {
+    private void createView() {
         getWindow().setSoftInputMode(
             WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         // The root owns the union of IME, cutout and system bar insets. Do
@@ -546,6 +566,10 @@ public class ZxActivity extends ResultActivity {
         setContentView(root);
         configureSystemBars();
         root.requestApplyInsets();
+    }
+
+    final void showView() {
+        createView();
         try {
             nativeStart();
             started = true;
@@ -1017,6 +1041,11 @@ public class ZxActivity extends ResultActivity {
     }
 
     void detachRuntime() {
+        if (starting) {
+            CheckedRuntime.call(() -> null);
+            starting = false;
+            started = true;
+        }
         if (started) {
             flushEditor();
             started = false;
@@ -2497,10 +2526,12 @@ public class ZxActivity extends ResultActivity {
             void show(boolean shown, long frameInterval) {
                 visible = shown;
                 interval = frameInterval;
-                if (shown)
+                if (shown) {
+                    runtimeFrameInterval(frameInterval / 1_000_000.0);
                     wake();
-                else
+                } else {
                     cancel();
+                }
             }
 
             void request(boolean layout) {
@@ -2610,15 +2641,17 @@ public class ZxActivity extends ResultActivity {
         }
 
         private boolean attached;
+        // While the program starts, these commands wait behind it. The first frame
+        // then does not depend on the UI thread, which is drawing the window.
         private void updateVisibility() {
-            if (!started)
+            if (!started && !starting)
                 return;
             boolean shown = attached && getWindowVisibility() == VISIBLE;
             long interval = shown ? (long) (1e9 / getDisplay().getRefreshRate()) : 0;
             CheckedRuntime.post(() -> frames.show(shown, interval));
         }
         private void requestCapture() {
-            if (started)
+            if (started || starting)
                 CheckedRuntime.post(() -> frames.request(false));
         }
 
@@ -2949,9 +2982,14 @@ public class ZxActivity extends ResultActivity {
             int changed = event.getActionIndex(), pointerTool = tool;
             float touchX = event.getX(), touchY = event.getY();
             int slop = touchSlop;
-            Runnable touch = ()
-                -> gesture.touch(action, x, y, modifiers, pointerTool, changed,
-                    contacts, touchX, touchY, density, slop);
+            long time = event.getEventTime();
+            Runnable touch = () -> {
+                // A press meets moving views where they were visible.
+                if (action != MotionEvent.ACTION_MOVE)
+                    runtimePressTime(time);
+                gesture.touch(action, x, y, modifiers, pointerTool, changed, contacts,
+                    touchX, touchY, density, slop);
+            };
             if (InputTiming.ENABLED && action == MotionEvent.ACTION_UP)
                 touch = InputTiming.wrap(touch, event.getEventTime(),
                     ZxActivity.this::runtimeInputTimingBegin,

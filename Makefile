@@ -201,7 +201,7 @@ $(BUILD_DIR)/ziran-run: $(CLI_RUNNER_INPUTS) $(wildcard $(RUNNER_GLOBS)) | $(BUI
 # builds and any invocation requesting targets beyond the two CLI binaries.
 CLI_BINARIES := $(BUILD_DIR)/ziran-compile $(BUILD_DIR)/ziran-run
 ifneq ($(filter-out $(CLI_BINARIES),$(or $(MAKECMDGOALS),all)),)
-ZX_UI_ADAPTER := src/zx/scene3d_values.c src/zx/ui/host.c src/zx/ui/properties.c src/zx/ui/tree.c src/zx/ui/input.c src/zx/ui/controls.c src/zx/ui/click.c src/zx/ui/pointer.c src/zx/ui/view.c src/zx/ui/motion.c src/zx/ui/timers.c
+ZX_UI_ADAPTER := src/zx/scene3d_values.c src/zx/ui/host.c src/zx/ui/properties.c src/zx/ui/tree.c src/zx/ui/input.c src/zx/ui/controls.c src/zx/ui/click.c src/zx/ui/pointer.c src/zx/ui/view.c src/zx/ui/motion.c src/zx/ui/ahead.c src/zx/ui/timers.c
 
 # The Canvas and X11 hosts run the same VM, tree, layout and CSS sources.
 ZX_VIEW_CORE := $(ZX_UI_ADAPTER) src/zx/ui/hover.c src/zx/frames.c src/zx/events.c src/zx/styles.c
@@ -217,7 +217,7 @@ android-runtime-sources:
 ZX_UI_HOST := $(ZX_VIEW_CORE) src/platform/posix/data.c src/platform/x11/runner.c src/platform/x11/text.c src/platform/x11/text_field.c
 ZX_UI_HOST += src/platform/x11/platform.c src/platform/x11/clipboard.c src/platform/x11/images.c
 ZX_UI_HOST += src/platform/x11/gpu.c src/platform/x11/gpu_view.c src/platform/x11/gpu_capture.c src/platform/x11/gpu_text.c modules/graphics/cairo_x11.c
-ZX_UI_HOST += src/platform/gpu/scene.c src/platform/gpu/renderer.c src/platform/gpu/three_snapshot.c src/runtime/threading.c
+ZX_UI_HOST += src/platform/gpu/scene.c src/platform/gpu/pace.c src/platform/gpu/renderer.c src/platform/gpu/three_snapshot.c src/runtime/threading.c
 ZX_UI_HOST += modules/three/renderer.c modules/three/x11.c modules/three/surface.c
 ZX_UI_HOST += modules/avif/decode.c modules/avif/x11.c
 # The Windows runner's graphical host: the same UI sources a native app
@@ -229,14 +229,14 @@ WINDOWS_UI_HOST += src/platform/windows/gpu.c src/platform/windows/gpu_view.c
 WINDOWS_UI_HOST += src/platform/windows/fonts.c src/platform/windows/gpu_text.c
 WINDOWS_UI_HOST += src/platform/windows/gpu_capture.c src/platform/windows/images.c
 WINDOWS_UI_HOST += src/platform/windows/runner.c
-WINDOWS_UI_HOST += src/platform/gpu/scene.c src/platform/gpu/renderer.c
+WINDOWS_UI_HOST += src/platform/gpu/scene.c src/platform/gpu/pace.c src/platform/gpu/renderer.c
 WINDOWS_UI_HOST += src/platform/gpu/three_snapshot.c src/runtime/threading.c
 WINDOWS_UI_HEADERS := src/zx/ui.h src/zx/ui/*.h src/ui/*.h src/ui/layout/*.h
 WINDOWS_UI_HEADERS += src/ui/css/*.h src/ui/html/*.h src/accessibility.h
 WINDOWS_UI_HEADERS += src/platform/windows/*.h src/platform/gpu/*.h
 HDRS += src/ui/bounds.h src/ui/scroll.h src/ui/gauge.h
 HDRS += src/ui/popover.h src/ui/tree.h src/ui/dialog.h src/zx/events.h src/zx/frames.h src/ui/svg.h src/ui/scene3d.h src/ui/scene3d_internal.h src/ui/scene3d_math.h src/platform/x11/svg.h src/platform/x11/scene3d.h modules/three/renderer.h modules/three/surface.h src/zx/scene3d_values.h modules/avif/decode.h src/platform/x11/appearance.h
-HDRS += src/platform/x11/gpu.h src/platform/x11/gpu_view.h src/platform/x11/gpu_capture.h src/platform/x11/gpu_text.h src/platform/gpu/scene.h src/platform/gpu/renderer.h src/platform/gpu/internal.h src/platform/gpu/three_snapshot.h src/runtime/threading.h
+HDRS += src/platform/x11/gpu.h src/platform/x11/gpu_view.h src/platform/x11/gpu_capture.h src/platform/x11/gpu_text.h src/platform/gpu/scene.h src/platform/gpu/pace.h src/platform/gpu/renderer.h src/platform/gpu/internal.h src/platform/gpu/three_snapshot.h src/runtime/threading.h
 
 ZX_VIEW_PACKAGES := libxml-2.0 libpng libwebp libavif xft pangocairo xrender cairo-xlib gdk-pixbuf-2.0 egl glesv2
 ZX_VIEW_FLAGS = $(CPPFLAGS) $(shell pkg-config --cflags $(ZX_VIEW_PACKAGES)) -std=gnu11 -O2 -Wall -Wextra $(LDFLAGS) -DZIRAN_UI
@@ -286,6 +286,8 @@ $(BUILD_DIR)/zx-modules.so: src/zx/provider_abi.c $(ZX_PACK_INPUTS) Makefile
 # This variable selects the build-machine cross compiler. Inside the resulting
 # Windows tools, CC selects the Windows-native compiler (gcc.exe by default).
 WINDOWS_CC := $(or $(ZIRAN_WINDOWS_CC),x86_64-w64-mingw32-gcc)
+# The tools link winpthread by name: only MinGW compilers with POSIX threads add it
+# themselves, and Ubuntu selects the one with Win32 threads.
 WINDOWS_FLAGS := -std=gnu11 -O2 -Wall -Wextra -Isrc -static -DWIN32_LEAN_AND_MEAN -municode
 COMPILER_WINDOWS_SRCS := $(filter-out $(HOST_POSIX),$(COMPILER_SRCS)) $(HOST_WINDOWS)
 # The Wine test drives a real Windows-native GCC plus the Clang that compiles
@@ -330,16 +332,21 @@ test-host:
 
 $(BUILD_DIR)/ziran-compile.exe: $(COMPILER_WINDOWS_SRCS) $(COMPILER_HEADERS) $(ZX_CORE) $(ZX_HEADERS) $(HOST_HEADERS) src/platform/windows/entry.h src/platform/windows/host.h src/platform/windows/providers.h Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_NATIVE -o $@ $(COMPILER_WINDOWS_SRCS) $(ZX_CORE) -lbcrypt -ladvapi32 -lm
+	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_NATIVE -o $@ $(COMPILER_WINDOWS_SRCS) $(ZX_CORE) -lbcrypt -ladvapi32 -lwinpthread -lm
 
 $(BUILD_DIR)/ziran-run.exe: $(ZX_PACK_INPUTS) $(ZX_LAUNCH) src/zx/runner.c src/zx/runner.h modules/host/c_service.c src/zx/launch.h $(ZX_HEADERS) $(HOST_COMMON) $(HOST_WINDOWS) $(HOST_HEADERS) $(WINDOWS_UI_HOST) src/platform/posix/data.c src/data.h $(WINDOWS_UI_HEADERS) src/platform/windows/entry.h src/platform/windows/providers.h src/zx/run_config.h $(BUILD_DIR)/.angle-cross.stamp Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_UI -Imodules/host -I$(WINDOWS_ANGLE_SYSROOT)/include -L$(WINDOWS_ANGLE_SYSROOT)/lib -Wl,--export-all-symbols,--out-implib,$(BUILD_DIR)/libziran-run.a -o $@ $(ZX_LAUNCH) src/zx/runner.c modules/host/c_service.c $(HOST_COMMON) $(HOST_WINDOWS) $(WINDOWS_UI_HOST) src/platform/posix/data.c tools/runner/register.c $(filter-out $(ZX_JSON_HOST),$(shell python3 tools/runner/sources.py windows $(addsuffix /native.json,$(ZX_PACK_MODULES)))) -lbcrypt -ladvapi32 -lEGL -lGLESv2 -lshell32 -limm32 -lsqlite3 -ld2d1 -lwindowscodecs -lole32 -lm
+	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_UI -Imodules/host -I$(WINDOWS_ANGLE_SYSROOT)/include -L$(WINDOWS_ANGLE_SYSROOT)/lib -Wl,--export-all-symbols,--out-implib,$(BUILD_DIR)/libziran-run.a -o $@ $(ZX_LAUNCH) src/zx/runner.c modules/host/c_service.c $(HOST_COMMON) $(HOST_WINDOWS) $(WINDOWS_UI_HOST) src/platform/posix/data.c tools/runner/register.c $(filter-out $(ZX_JSON_HOST),$(shell python3 tools/runner/sources.py windows $(addsuffix /native.json,$(ZX_PACK_MODULES)))) -lbcrypt -ladvapi32 -lEGL -lGLESv2 -lshell32 -limm32 -lsqlite3 -ld2d1 -lwindowscodecs -lole32 -lwinpthread -lm
 
 # Small, statically selected host for headless machines without a plugin loader.
-$(BUILD_DIR)/zx-core: src/platform/posix/image.h $(ZX_LAUNCH) $(ZX_POSIX_HOST) src/zx/launch.h $(ZX_HEADERS) Makefile
+# Only the interpreter is built for speed; everything else is built for size.
+$(BUILD_DIR)/zx-core-execute.o: src/zx/execute.c $(ZX_HEADERS) Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(CC) $(CFLAGS) -Isrc $(LDFLAGS) -o $@ $(ZX_LAUNCH) $(ZX_POSIX_HOST) -lm
+	$(CC) $(CFLAGS) -O2 -Isrc -c $< -o $@
+
+$(BUILD_DIR)/zx-core: src/platform/posix/image.h $(BUILD_DIR)/zx-core-execute.o $(ZX_LAUNCH) $(ZX_POSIX_HOST) src/zx/launch.h $(ZX_HEADERS) Makefile
+	@mkdir -p $(BUILD_DIR)
+	$(CC) $(CFLAGS) -Isrc $(LDFLAGS) -o $@ $(BUILD_DIR)/zx-core-execute.o $(filter-out src/zx/execute.c,$(ZX_LAUNCH)) $(ZX_POSIX_HOST) -lm
 
 # A port supplies the context switches in zx/context.h and its own host.
 # Keep the registry, OS mapping code, dynamic loader and UI out of the archive.

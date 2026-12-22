@@ -1,5 +1,5 @@
 /* Compiles the actual host loading helper with a bounded asset-manager double.
- * Closing poisons/unmaps the borrowed buffer before real AOT binding/execution. */
+ * Closing unmaps the borrowed buffer, so a use after the runtime closed crashes. */
 #include "zx/image.h"
 #include "zx/runtime.h"
 #include <assert.h>
@@ -52,10 +52,7 @@ static void AAsset_close(AAsset *asset) {
 
 #ifndef ZIRAN_ANDROID_RUNNER
 static void bind_checked(ZxRuntime *r) {
-  assert(manager.asset.closed);
-  for (uint32_t i = 0; i < r->program.function_count; ++i) {
-    assert(!r->program.functions[i].body && r->program.functions[i].code);
-  }
+  assert(!manager.asset.closed);
   zx_native_bind(r);
   ++bound;
 }
@@ -92,23 +89,22 @@ int main(int argc, char **argv) {
       AAsset_close(&manager.asset);
       return 0;
     }
-    if (!strcmp(manager.mode, "resident-check")) {
-      zx_load_resident(&r, manager.asset.bytes, manager.asset.size, NULL);
-      int cold = 0;
-      for (uint32_t i = 0; i < r.program.function_count; ++i) {
-        cold += r.program.functions[i].body != 0;
-      }
-      assert(cold && !bound);
-      zx_dispose(&r);
-      AAsset_close(&manager.asset);
-      return 0;
-    }
     load_packaged_image(&r, &manager);
 #ifdef ZIRAN_ANDROID_RUNNER
-    assert(!bound && manager.asset.closed);
+    assert(!bound && !manager.asset.closed);
 #else
-    assert(bound == repeat + 1 && manager.asset.closed);
+    assert(bound == repeat + 1 && !manager.asset.closed);
 #endif
+    int cold = 0;
+    for (uint32_t i = 0; i < r.program.function_count; ++i) {
+      cold += r.program.functions[i].body != 0;
+    }
+    assert(cold);
+    if (!strcmp(manager.mode, "load")) {
+      zx_dispose(&r);
+      assert(manager.asset.closed);
+      continue;
+    }
     if (!strcmp(manager.mode, "resource")) {
       assert(r.program.resource_count == 1);
       assert(!strcmp(r.program.resources[0].mime, "application/octet-stream"));
@@ -127,12 +123,15 @@ int main(int argc, char **argv) {
     result = zx_call(&r, probe, NULL, 0);
     assert(result.type == ZX_NUMBER && result.number == 43);
     zx_dispose(&r);
+    assert(manager.asset.closed);
     zx_dispose(&r);
   }
 #ifdef ZIRAN_ANDROID_RUNNER
-  puts("PASS packaged runner: unmapped asset, portable execution, repeated disposal");
+  puts("PASS packaged runner: asset open until disposal, portable execution, repeated "
+       "disposal");
 #else
-  puts("PASS packaged image: unmapped asset, real native binding, AOT/interpreter, "
+  puts("PASS packaged image: asset open until disposal, real native binding, "
+       "AOT/interpreter, "
        "repeated disposal");
 #endif
   return 0;

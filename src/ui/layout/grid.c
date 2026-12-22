@@ -137,9 +137,9 @@ static void item_width(Style *st, unsigned alignment, int cell,
 int layout_grid(Bundle *b, Node *node, Style *st, int x, int y, int width,
                 int content_width, int content_y, unsigned long color, int size,
                 int font, int weight, int italic, int fixed_height) {
-  int kids[BUNDLE_MAX_KIDS], count = 0;
-  CssGridItem items[BUNDLE_MAX_KIDS] = {0};
-  double preferred[BUNDLE_MAX_KIDS];
+  int *kids = layout_items(node->nkids, sizeof *kids), count = 0;
+  CssGridItem *items = layout_items(node->nkids, sizeof *items);
+  double *preferred = layout_items(node->nkids, sizeof *preferred);
   int column_gap = st->flags & STYLE_GAP ? st->column_gap : 0;
   int row_gap = st->flags & STYLE_GAP ? st->row_gap : 0;
   for (int i = 0; i < node->nkids; i++) {
@@ -245,6 +245,9 @@ int layout_grid(Bundle *b, Node *node, Style *st, int x, int y, int width,
       layout_shift_nodes(b, kids[i], dx, dy);
     }
   }
+  free(preferred);
+  free(items);
+  free(kids);
   node->x = x;
   node->y = y;
   node->w = width;

@@ -7,6 +7,7 @@ SHOVEY_PROVIDERS = {
   ["game/i18n/localize"] = require("./game/i18n/localize"),
   ["game/i18n/catalogs"] = require("./game/i18n/catalogs"),
   ["waozi/entity/hosted"] = require("waozi/entity/hosted"),
+  ["waozi/grants/grants"] = require("waozi/grants/grants"),
   ["ziran/love/ui"] = require("ziran/love/ui"),
   ["game/platform.ts"] = require("./game/platform.ts"),
   ["game/island_guest.ts"] = require("./game/island_guest.ts"),

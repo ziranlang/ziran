@@ -6,6 +6,7 @@ import { build } from "esbuild";
 import { decode, hasMountedService, OP, type ZxProgram } from "../../src/zx/format.ts";
 import {
   useCExecutor,
+  requireDocument,
   usesAsync,
   webBindings
 } from "../../src/platform/web/execution.ts";
@@ -45,6 +46,9 @@ export async function buildWeb(
     bindings,
     view || linked.features?.includes("c-executor")
   );
+  if (!view && !linked.features?.includes("c-executor")) {
+    requireDocument(program, bindings);
+  }
   const unbound = new Set<string>();
   const selected = webServices(program, directories, cExecutor, unbound);
   const nativeServices = selected.filter((s) => s.native);

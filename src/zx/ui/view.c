@@ -34,6 +34,9 @@ static int publish_scroll(ScrollBox *box, int layout) {
   }
   ZxValue payload = zx_scroll_event(zx_ui.runtime, box->x, box->y, width, height,
                                     box->max_x, box->max_y);
+  /* Both handlers get the same event. */
+  ZxRoots roots = {zx_ui.runtime->roots, &payload, 1};
+  zx_ui.runtime->roots = &roots;
   if (resized) {
     box->observing = 1;
     box->reported_w = width;
@@ -44,6 +47,7 @@ static int publish_scroll(ScrollBox *box, int layout) {
   if (moved && node->scroll_event != EVENT_ENTRY) {
     zx_event_call(zx_ui.runtime, zx_ui.events.heap->items[node->scroll_event], payload);
   }
+  zx_ui.runtime->roots = roots.parent;
   return 1;
 }
 

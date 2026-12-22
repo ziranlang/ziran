@@ -356,6 +356,20 @@ void zx_ui_open(ZxRuntime *r) {
   css_reset();
   site_open(r);
   css_add_text(":where(dialog){background:var(--mui-surface-raised,#ffffff)}");
+  css_add_text(
+      ":where(select:-ziran-listed){display:inline-block;box-sizing:border-box;"
+      "padding:0;border:1px solid #767676;overflow:hidden auto;white-space:nowrap}"
+      ":where(select:-ziran-listed:disabled){opacity:.7}"
+      ":where(select:-ziran-listed:disabled :-ziran-listed){color:gray}"
+      ":where(option:-ziran-listed){padding:0 2px 1px}"
+      ":where(optgroup:-ziran-listed){padding:0;font-weight:bold}"
+      ":where(optgroup:-ziran-listed option){padding-left:20px;font-weight:normal}"
+      ":where(option:-ziran-listed:disabled){color:gray}"
+      ":where(option:-ziran-listed:checked){background:rgba(128,128,128,.386)}"
+      ":where(select:-ziran-listed:focus option:checked)"
+      "{background:#1967d2;color:white}"
+      ":where(option:-ziran-marked){outline:1px "
+      "solid;outline-offset:-1px}");
   zx_ui.stylesheet_count = 0;
   zx_ui.runtime = r;
   zx_ui.bundle = calloc(1, sizeof *zx_ui.bundle);

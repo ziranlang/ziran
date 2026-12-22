@@ -285,6 +285,34 @@ static int list_integer(ZxValue props, const char *name, int *out) {
   return valid;
 }
 
+/* A select of several choices takes the list of their values. */
+static ZxValue select_values(Node *node, ZxValue list) {
+  size_t count = list.heap->length;
+  node->select_values = calloc(count ? count : 1, sizeof *node->select_values);
+  if (!node->select_values) {
+    zx_error("out of memory");
+  }
+  for (size_t i = 0; i < count; i++) {
+    node->select_values[i] =
+        zx_ui_text_value(zx_get(zx_ui.runtime, list, zx_number((double)i)));
+    node->select_value_count = i + 1;
+  }
+  return zx_utf8(zx_ui.runtime, count ? node->select_values[0] : "");
+}
+
+/* The rows a list box shows. HTML gives its attribute as text. */
+static int select_rows(const Node *node, ZxValue props) {
+  ZxValue size = zx_ui_evaluate(zx_ui_get(props, "size"));
+  double rows = size.type == ZX_NUMBER ? size.number : 0;
+  if (size.type == ZX_STRING) {
+    char *text = zx_ui_text_value(size);
+    rows = strtod(text, NULL);
+    free(text);
+  }
+  int many = ui_node_flag(node, SEM_MULTIPLE);
+  return rows >= 2 || (many && rows >= 1) ? (int)fmin(rows, 32767) : many ? 4 : 0;
+}
+
 void zx_ui_semantics(Node *node, ZxValue props) {
   if (node->tag == UI_TAG_ol) {
     node->list_start_set = list_integer(props, "start", &node->list_start);
@@ -375,6 +403,9 @@ void zx_ui_semantics(Node *node, ZxValue props) {
   while ((field = zx_ui_next_field(&cursor, props, index, fields, count))) {
     int key = field->key;
     ZxValue value = zx_ui_evaluate(zx_ui_get(props, field->name));
+    if (key == SEM_VALUE && node->tag == UI_TAG_select && value.type == ZX_ARRAY) {
+      value = select_values(node, value);
+    }
     if ((value.type == ZX_NULL || value.type == ZX_BOOLEAN) &&
         (key == SEM_FORM || (key == SEM_VALUE && ui_gauge_kind(node)))) {
       value = zx_truth(value) ? zx_utf8(zx_ui.runtime, "") : zx_void();
@@ -382,6 +413,12 @@ void zx_ui_semantics(Node *node, ZxValue props) {
     zx_ui_sem(node, key, value);
   }
 
+  if (node->tag == UI_TAG_select) {
+    node->select_rows = select_rows(node, props);
+  } else if (node->tag == UI_TAG_option || node->tag == UI_TAG_optgroup) {
+    const Node *parent = node->parent >= 0 ? &zx_ui.bundle->node[node->parent] : NULL;
+    node->select_listed = parent && (parent->select_rows || parent->select_listed);
+  }
   if (ui_form_control(node) && !ui_node_flag(node, SEM_DISABLED) &&
       ui_form_disabled_by_fieldset(zx_ui.bundle, node->arg)) {
     for (int i = 0; i < node->nsem; i++) {

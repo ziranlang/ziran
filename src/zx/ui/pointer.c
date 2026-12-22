@@ -131,6 +131,26 @@ static void click_outside(int x, int y) {
   }
 }
 
+/* A finger has no key to add a choice with, so each tap adds or removes one. */
+static void click_list(int list, int option) {
+  Bundle *b = zx_ui.bundle;
+  if (select_focused(&zx_ui.dropdown, b) != list) {
+    select_focus(&zx_ui.dropdown, b, list, 0);
+  }
+  if (b->node[option].tag != UI_TAG_option || b->node[option].select_disabled) {
+    return;
+  }
+  if (!select_many(&b->node[list])) {
+    zx_ui_select_commit(option);
+    return;
+  }
+  int touch = zx_ui.pointer_type && !strcmp(zx_ui.pointer_type, "touch");
+  if (select_pick(&zx_ui.dropdown, b, option,
+                  touch ? SELECT_TOGGLE : zx_ui_select_mode())) {
+    zx_ui_select_picked();
+  }
+}
+
 void zx_ui_click(int x, int y) {
   if (x < 0 || y < 0 || x >= zx_ui.bundle->scene.w || y >= zx_ui.bundle->scene.h) {
     return;
@@ -148,15 +168,21 @@ void zx_ui_click(int x, int y) {
   int lx, ly;
   AppButton *b = click_target(x, y, &lx, &ly);
   if (b) {
-    if (click_disabled(b)) {
+    int list = b->kind == 11 ? select_list(zx_ui.bundle, b->arg) : -1;
+    if (click_disabled(b) ||
+        (list >= 0 && zx_ui_node_flag(&zx_ui.bundle->node[list], SEM_DISABLED))) {
       zx_ui.pointer.click_count = 0;
       return;
     }
     zx_ui.pointer.consumed = 1;
-    ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, press_focus(x, y, b->arg), 0);
-    free(zx_ui.dropdown.id);
-    zx_ui.dropdown.id = NULL;
-    zx_ui.dropdown.open = 0;
+    ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle,
+                    press_focus(x, y, list >= 0 ? list : b->arg), 0);
+    /* A list box keeps its place for a range from click to click. */
+    if (list < 0 || select_focused(&zx_ui.dropdown, zx_ui.bundle) != list) {
+      free(zx_ui.dropdown.id);
+      zx_ui.dropdown.id = NULL;
+      zx_ui.dropdown.open = 0;
+    }
     int clicks = ui_pointer_click(&zx_ui.pointer, zx_ui.bundle, b->arg, x, y,
                                   zx_frame_clock(), click_slop());
     if (b->kind == 3) {
@@ -194,6 +220,8 @@ void zx_ui_click(int x, int y) {
       }
     } else if (b->kind == 6) {
       zx_ui_choice_activate(&zx_ui.bundle->node[b->arg]);
+    } else if (list >= 0) {
+      click_list(list, b->arg);
     } else if (b->kind == 4) {
       if (zx_ui_node_flag(&zx_ui.bundle->node[b->arg], SEM_DISABLED)) {
         return;

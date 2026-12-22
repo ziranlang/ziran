@@ -210,6 +210,9 @@ void zx_ui_input_reveal_line(Node *node, AppClip *box);
 
 /* Shared control actions used by keyboard and pointer input. */
 void zx_ui_select_commit(int option);
+/* The choices of the focused list of several changed. */
+void zx_ui_select_picked(void);
+SelectMode zx_ui_select_mode(void);
 int zx_ui_choice_activate(Node *node);
 int zx_ui_form_button(int index);
 int zx_ui_form_submit(int index);

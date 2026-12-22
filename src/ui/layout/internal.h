@@ -36,6 +36,7 @@ unsigned long layout_page_background(const Style *style);
 /* The color behind TEXT in a field and its list. Without a background of its own,
  * or with one that the platform's text color can't be read on, it suits the text. */
 unsigned long layout_field_background(const Style *style, unsigned long text);
+unsigned long layout_list_background(unsigned long text);
 /* The platform draws the control and chooses its text color. */
 int layout_themed(const Style *style);
 
@@ -125,6 +126,10 @@ void flex_share(int count, int remaining, const double *factors, const double *w
 /* An item that scrolls or names a minimum itself has no automatic one. */
 int layout_ratio_width(const Style *, int padding);
 int layout_automatic_minimum(const Style *, int minimum_flag);
+
+/* A list box keeps this much room beside its options for its scroll mark. */
+enum { LIST_GUTTER = 15, LIST_LABEL_INSET = 2 };
+
 /* Zeroed working memory for COUNT items; free() it. */
 void *layout_items(int count, size_t size);
 int layout_input(Bundle *b, int index, const LayoutBox *box);

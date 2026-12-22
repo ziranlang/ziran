@@ -17,6 +17,7 @@ typedef struct ScrollBox {
   int measured; /* The limits are those of the last layout. */
   LayoutContents content;
   int retained;
+  int placed; /* A list box has moved to its first choice. */
   ScrollClip *clips;
   int clip_count, paint_clips, clip_capacity;
   int layout_x, layout_y;

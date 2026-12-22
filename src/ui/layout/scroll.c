@@ -122,7 +122,7 @@ void layout_scroll_contents(Bundle *b, int index, LayoutContents content) {
       retained = 0;
     }
   }
-  if (grouped) {
+  if (grouped || n->select_rows) {
     retained = 0;
   }
   if (layout_sticky(b, index)) {

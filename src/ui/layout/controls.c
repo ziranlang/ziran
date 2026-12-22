@@ -164,6 +164,10 @@ unsigned long layout_field_background(const Style *style, unsigned long text) {
   return is_dark(text) ? 0xf0f0f0 : 0x222222;
 }
 
+unsigned long layout_list_background(unsigned long text) {
+  return is_dark(text) ? 0xffffff : 0x3b3b3b;
+}
+
 int layout_input(Bundle *b, int idx, const LayoutBox *box) {
   Node *n = &b->node[idx];
   GaugeKind gauge = ui_gauge_kind(n);

@@ -280,7 +280,8 @@ declare namespace JSX {
     bg?: string;
     color?: string;
     gap?: number;
-    value?: string | number;
+    /** A select of several choices takes a list. */
+    value?: string | number | readonly string[];
     [attribute: string]: unknown;
   }
   interface TextControlAttributes extends RuntimeAttributes {
@@ -291,7 +292,15 @@ declare namespace JSX {
     onBlur?: () => void;
   }
   interface SelectAttributes extends TextControlAttributes {
+    multiple?: false;
     onChange?: (value: string) => void;
+  }
+  /** A list box with several choices. Its handlers receive the values of all of them. */
+  interface MultipleSelectAttributes extends RuntimeAttributes {
+    multiple: true;
+    onInput?: (value: string[]) => void;
+    onChange?: (value: string[]) => void;
+    onBlur?: () => void;
   }
   interface TextInputAttributes extends TextControlAttributes {
     type?:
@@ -331,6 +340,6 @@ declare namespace JSX {
     [tag: string]: RuntimeAttributes;
     input: TextInputAttributes | ChoiceInputAttributes;
     textarea: TextControlAttributes;
-    select: SelectAttributes;
+    select: SelectAttributes | MultipleSelectAttributes;
   }
 }

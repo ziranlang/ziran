@@ -1532,6 +1532,8 @@ export class Runtime {
             throw Error("BIND takes a function, a receiver and an array");
           }
           return Function.prototype.bind.call(args[0], args[1], ...args[2]);
+        case VALUE_BUILTIN.METHOD_DEFINE:
+          return undefined; // The browser's own numbers have these methods.
         case VALUE_BUILTIN.DIGITS:
           if (
             args.length !== 2 ||

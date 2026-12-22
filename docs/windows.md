@@ -154,10 +154,15 @@ ziran run main.tsx
 This needs the runner. Install Python 3 from the Microsoft Store, because the
 build calls `python3`, and run `make windows` in `C:\ziran` once.
 
-### Not available yet
+### Later builds are quick
 
-- Quick rebuilds. Each Windows build compiles all C sources again, also when
-  only `main.tsx` changed.
+The first build compiles about a hundred C sources of Ziran, several at a time.
+Ziran keeps the results in `%LOCALAPPDATA%\ziran`, up to 1 GB, and removes the
+oldest first. After a change in `main.tsx`, a build only compiles your app and
+links. Another app that needs the same parts of Ziran reuses them, too. A new
+version of Ziran or GCC, another setting or a changed file makes the build compile
+what depends on it. To see what a build reused, run `set ZIRAN_BUILD_TIMINGS=1`
+before it. `ZIRAN_BUILD_JOBS` lowers the number of sources compiled at a time.
 
 ## Build the Windows tools on Linux
 

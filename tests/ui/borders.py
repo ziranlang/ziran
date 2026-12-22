@@ -1,6 +1,6 @@
-"""Check that borders take their space in layout, with Chromium as the reference.
+"""Check borders, wrapped lines and aspect ratios, with Chromium as the reference.
 
-The test lays out one page of bordered boxes in a Ziran window on a private display and
+The test lays out each page of boxes in a Ziran window on a private display and
 in headless Chromium, and compares every place and size.
 """
 import os
@@ -10,7 +10,6 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / 'tests/ui/borders.tsx'
 SCRIPT = '''<script>
 const root = document.getElementById("b0").getBoundingClientRect();
 document.title = [...document.querySelectorAll("[id^=b]")].map((node) => {
@@ -29,29 +28,32 @@ def boxes(text):
     return {name: tuple(map(float, box)) for name, *box in found}
 
 
-with tempfile.TemporaryDirectory(prefix='borders-') as directory:
-    markup = re.search(r'<main.*</main>', SOURCE.read_text(), re.S)[0].replace('</input>', '')
-    page = Path(directory) / 'borders.html'
-    page.write_text('<!doctype html><body>' + markup + SCRIPT)
-    browser = subprocess.run(
-        ['chromium', '--headless', '--no-sandbox', f'--user-data-dir={directory}/profile',
-         '--dump-dom', page.as_uri()], env=env, capture_output=True, text=True, timeout=60)
-    expected = boxes(browser.stdout)
-    window = subprocess.Popen(
-        ['timeout', '60', 'xvfb-run', '-a', '-s', '-screen 0 640x900x24', 'stdbuf', '-oL',
-         ROOT / 'build/ziran-compile', 'run', SOURCE], cwd=ROOT, env=env, text=True,
-        stdout=subprocess.PIPE, start_new_session=True)
-    lines = []
-    for line in window.stdout:
-        lines.append(line)
-        if line == 'ready\n':
-            break
-    subprocess.run(['pkill', '-TERM', '-s', str(window.pid)])
-    window.wait(10)
+for name in ('borders', 'wrapping'):
+    source = ROOT / f'tests/ui/{name}.tsx'
+    count = int(re.search(r'count = (\d+)', source.read_text())[1])
+    with tempfile.TemporaryDirectory(prefix='borders-') as directory:
+        markup = re.search(r'<main.*</main>', source.read_text(), re.S)[0].replace('</input>', '')
+        page = Path(directory) / 'borders.html'
+        page.write_text('<!doctype html><body>' + markup + SCRIPT)
+        browser = subprocess.run(
+            ['chromium', '--headless', '--no-sandbox', f'--user-data-dir={directory}/profile',
+             '--dump-dom', page.as_uri()], env=env, capture_output=True, text=True, timeout=60)
+        expected = boxes(browser.stdout)
+        window = subprocess.Popen(
+            ['timeout', '60', 'xvfb-run', '-a', '-s', '-screen 0 640x900x24', 'stdbuf', '-oL',
+             ROOT / 'build/ziran-compile', 'run', source], cwd=ROOT, env=env, text=True,
+            stdout=subprocess.PIPE, start_new_session=True)
+        lines = []
+        for line in window.stdout:
+            lines.append(line)
+            if line == 'ready\n':
+                break
+        subprocess.run(['pkill', '-TERM', '-s', str(window.pid)])
+        window.wait(10)
 
-actual = boxes(''.join(lines))
-assert len(expected) == 25, browser.stderr[-600:]
-wrong = [f'{name}: {actual.get(name)}, Chromium {box}' for name, box in expected.items()
-         if actual.get(name) != box]
-assert not wrong, 'boxes differ\n' + '\n'.join(wrong)
-print(f'PASS {len(expected)} bordered boxes match Chromium')
+    actual = boxes(''.join(lines))
+    assert len(expected) == count, browser.stderr[-600:]
+    wrong = [f'{box}: {actual.get(box)}, Chromium {place}'
+             for box, place in expected.items() if actual.get(box) != place]
+    assert not wrong, 'boxes differ\n' + '\n'.join(wrong)
+    print(f'PASS {count} boxes of {name}.tsx match Chromium')

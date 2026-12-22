@@ -123,6 +123,15 @@ static void fit_width(Bundle *b, int index, int align, int column, int size, int
   Node *child = &b->node[index];
   Style *cs = &b->style[child->style_id];
   int self = cs->align_self ? cs->align_self : align, kind = layout_node_kind(b, child);
+  if (kind == ELEM_IMG && cs->contain_size && self == ALIGN_STRETCH &&
+      !(cs->margin_auto & 10) &&
+      (!(cs->flags & STYLE_WIDTH) || cs->width_mode == STYLE_AUTO)) {
+    int margins = (cs->flags & STYLE_MARGIN) ? cs->margin[1] + cs->margin[3] : 0;
+    cs->flags |= STYLE_WIDTH;
+    cs->width_mode = STYLE_BORDER_PX;
+    cs->width = column > margins ? column - margins : 0;
+    return;
+  }
   if ((self == ALIGN_STRETCH && !(cs->margin_auto & 10)) || kind != ELEM_BLOCK ||
       ((cs->flags & STYLE_WIDTH) && cs->width_mode != STYLE_AUTO)) {
     return;

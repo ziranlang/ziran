@@ -35,6 +35,10 @@ Short notes only. Older entries are in the git history.
 - Long words stay whole and flex rows and grids make room, as in browsers; `overflow-wrap` and `word-break` split them.
 - Borders push contents inward in every window, as in browsers, so bordered buttons, fields and boxes of automatic size grow by their border; `transparent` borders are invisible.
 - Rows stretch their children to one height by default, and automatic margins share the free space of rows and columns, as in browsers and React Native.
+- Wrapped lines share the free height unless `align-content` says otherwise, `wrap-reverse` starts at the bottom, and `aspect-ratio` works on every box, as in browsers. Centered content rounds half pixels up.
+- `contain: size` ignores a picture's own size; a picture of unknown size takes no room.
+- Buttons in native windows follow `text-transform`: Material labels are uppercase, as in the browser.
+- Windows without an HTML document run timers in `ziran run`, and native programs may call `performance.now()`.
 - `onLayout` and `bounds(id)` tell an element's place, border, scroll and size; sticky elements and dialog insets are found where drawn.
 - Text without a color is black on white unless the page declares `color-scheme: dark`.
 - Flex columns size items to their contents; positioned siblings stack in tree and `z-index` order.
@@ -46,7 +50,7 @@ Short notes only. Older entries are in the git history.
 - Pointer events tell the position inside the pressed element; buttons and screen readers follow updates that waited for the network.
 
 ### Platforms
-- Windows: `zx2exe` builds an app with its DLLs, an icon, version and publisher; text uses the page's fonts and ClearType at every scale.
+- Windows: `zx2exe` builds an app with its DLLs, an icon, version and publisher; a second build compiles only what changed; text uses the page's fonts and ClearType at every scale.
 - Android: faster pages with large pictures and carousels, earlier first picture, sub-pixel scrolling, autofill, keyboard resizing on Android 15, and every sound on Android 9.
 - Web: Lua runs again with coroutines; pages pick the right engine; JSON is much faster; React DOM, `Promise` and `await` keep their document; programs that read a line ask in a dialog.
 - Browser views decode every picture format once and handle right-click, both wheel directions and Escape.
@@ -63,7 +67,7 @@ Short notes only. Older entries are in the git history.
 - Public types are part of the image (`zxv_types` is gone); a type table from a newer version is refused; packages share one identity and state per file.
 - `npm run bindings` stops when a declaration loses a name or precision.
 - React DOM and React Native entries, animations, gestures and timers match their references more closely; the accessibility example's ARIA states follow its state.
-- Fixed rare crashes during `finally`, scroll handlers, HTML streams, fullscreen and window exit.
+- Fixed rare crashes during `finally`, scroll handlers, HTML streams, disabled fieldset construction, fullscreen and window exit.
 
 ## [0.11.0] - 2026-12-13
 

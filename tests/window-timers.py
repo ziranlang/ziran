@@ -8,8 +8,12 @@ import tempfile
 import threading
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / 'tests/window-timers/main.tsx'
-EXPECTED = ['microtask', 'interval', 'frame', 'timeout last']
+PROGRAMS = {
+    'main.tsx': ['microtask', 'interval', 'frame', 'timeout last'],
+    # Nothing else in these brings the timers or an HTML document.
+    'timer.tsx': ['timer'],
+    'clock.tsx': ['clock runs'],
+}
 ZIRAN = ['sh', str(ROOT / 'tools/native-env'), str(ROOT / 'build/ziran-compile')]
 
 env = dict(os.environ, HARMONY_DESKTOP_RECOVERY='0', LIBGL_ALWAYS_SOFTWARE='1',
@@ -18,7 +22,7 @@ for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRES
     env.pop(key, None)
 
 
-def check(label, command):
+def check(label, command, expected):
     app = subprocess.Popen(
         ['dbus-run-session', '--', ROOT / 'tools/private-display', 'stdbuf', '-oL', *command],
         cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
@@ -29,7 +33,7 @@ def check(label, command):
     try:
         for line in app.stdout:
             lines.append(line.strip())
-            if len(lines) == len(EXPECTED):
+            if len(lines) == len(expected):
                 break
     finally:
         limit.cancel()
@@ -38,13 +42,15 @@ def check(label, command):
         except ProcessLookupError:
             pass
         app.wait(timeout=10)
-    assert lines == EXPECTED, f'{label}: {lines}'
+    assert lines == expected, f'{label}: {lines}'
     print(f'{label}: timers fire')
 
 
 with tempfile.TemporaryDirectory(prefix='window-timers-') as scratch:
-    check('runner', [*ZIRAN, 'run', str(SOURCE)])
-    native = Path(scratch) / 'timers'
-    subprocess.run([*ZIRAN, 'build', str(SOURCE), '--target', 'native', '-o', str(native)],
-                   cwd=ROOT, env=env, check=True, stdout=subprocess.DEVNULL)
-    check('native', [str(native)])
+    for name, expected in PROGRAMS.items():
+        source = ROOT / 'tests/window-timers' / name
+        check(f'{name} in the runner', [*ZIRAN, 'run', str(source)], expected)
+        native = Path(scratch) / source.stem
+        subprocess.run([*ZIRAN, 'build', str(source), '--target', 'native', '-o', str(native)],
+                       cwd=ROOT, env=env, check=True, stdout=subprocess.DEVNULL)
+        check(f'{name} as a native program', [str(native)], expected)

@@ -143,11 +143,17 @@ def run_wine(work, prefix, pictures):
 
 
 def run_native(work, pictures, every_setting):
-    failed = subprocess.run([str(work / "text-pixels.exe"), str(pictures),
-                             *(["every-setting"] if every_setting else [])],
-                            cwd=work, timeout=120).returncode
-    return failed | subprocess.run([str(work / "text-scale.exe")], cwd=work,
-                                   timeout=120).returncode
+    def run(program, *arguments):
+        code = subprocess.run([str(work / program), *arguments], cwd=work,
+                              timeout=120).returncode
+        # A crash prints nothing by itself.
+        if code not in (0, 1):
+            print(f"{program} ended with code 0x{code & 0xffffffff:08x}", flush=True)
+        return code
+
+    failed = run("text-pixels.exe", str(pictures),
+                 *(["every-setting"] if every_setting else []))
+    return failed | run("text-scale.exe")
 
 
 def enlarge(source, target, zoom=4):

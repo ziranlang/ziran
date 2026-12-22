@@ -147,9 +147,19 @@ typedef struct {
 
 static HRESULT WINAPI reference_query(IDWriteTextRenderer *self, REFIID iid,
                                       void **out) {
-  (void)iid;
-  *out = self;
-  return S_OK;
+  /* DirectWrite also asks for newer interfaces, whose methods are missing here. */
+  static const IID known[] = {
+      {0x00000000, 0, 0, {0xc0, 0, 0, 0, 0, 0, 0, 0x46}}, /* IUnknown */
+      {0xeaf3a2da, 0xecf4, 0x4d24, {0xb6, 0x44, 0xb3, 0x4f, 0x68, 0x42, 0x02, 0x4b}},
+      {0xef8a8135, 0x5cc6, 0x45fe, {0x88, 0x25, 0xc5, 0xa0, 0x72, 0x4e, 0xb8, 0x19}}};
+  for (size_t i = 0; i < sizeof known / sizeof *known; i++) {
+    if (IsEqualGUID(iid, &known[i])) {
+      *out = self;
+      return S_OK;
+    }
+  }
+  *out = NULL;
+  return E_NOINTERFACE;
 }
 
 static ULONG WINAPI reference_count(IDWriteTextRenderer *self) {

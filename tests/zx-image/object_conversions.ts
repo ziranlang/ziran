@@ -1,0 +1,51 @@
+// Conversions that need Object.prototype's, Function.prototype's or the
+// wrapper methods in programs that never name one of them. Each case below a
+// separator line is compiled on its own, so each one must keep the installer.
+console.log(`${{ a: 1 }}`);
+// ---
+const record = { a: 1 };
+console.log("" + record);
+// ---
+class Point {
+  x = 1;
+}
+console.log(String(new Point()));
+// ---
+console.log(`${[{ a: 1 }, 2]}`, String([[{ a: 1 }]]));
+// ---
+console.log([{ a: 1 }].join("-"));
+// ---
+const loose: any = [{ a: 1 }];
+console.log(loose.join());
+// ---
+function add(a: number, b: number): number {
+  return a + b;
+}
+console.log(`${add.bind(null)}`);
+// ---
+console.log(String(new Boolean(true)), `${Object(10n)}`);
+// ---
+const value: any = { a: 1 };
+console.log(Number(value), isNaN(value), Math.max(value, 1));
+// ---
+const key: any = { a: 1 };
+const table: any = {};
+table[key] = 1;
+console.log(Object.keys(table)[0]);
+// ---
+const other: any = { a: 1 };
+console.log(other == "[object Object]", other + 1);
+// ---
+const custom: any = { valueOf: () => 42 };
+console.log(+custom, custom + 1, `${{ [Symbol.toPrimitive]: () => "prim" }}`);
+// ---
+const plain: object = { a: 1 };
+console.log(/object/.test(plain as any), encodeURIComponent(plain as any));
+// ---
+const text: any = { a: 1 };
+console.log("x".concat(text), "[object Object]".includes(text));
+// ---
+function show(item: { a: number }) {
+  return `${item}`;
+}
+console.log(show({ a: 1 }), `${new Map()}`);

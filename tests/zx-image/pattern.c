@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <zx.h>
 
-enum { CASELESS = 1, POINTS = 2, EMPTY = 4, LATEST = 8 };
+enum { CASELESS = 1, POINTS = 2, LATEST = 4 };
 
 static void show(const char *pattern, int options, Value text, double start, int how) {
   Value compiled = zxv_pattern_compile(zx(pattern), options);
@@ -52,16 +52,19 @@ int main(void) {
   show("[^\\s\\d-]+", 0, zx("1 -ab"), 0, 0);
   show("\\bfoo\\b", 0, zx("food foo"), 0, 0);
   show("(?<=\\$)\\d+(?!\\d|%)", 0, zx("5 $42"), 0, 0);
-  show("STRASSE", CASELESS, zx("strasse"), 0, 0);
-  show("(?i:ab)c", 0, zx("ABC ABc"), 0, 0);
-  show("(?-i:a)[b-c]", CASELESS, zx("AB aB"), 0, 0);
+  show("(?r)STRASSE", CASELESS, zx("strasse"), 0, 0);
+  show("(?r)\\x{c9}[\\x{3b1}-\\x{3c9}]k", CASELESS, zx("éΣK éΣK"), 0, 0);
+  show("(?ir:ab)c", 0, zx("ABC ABc"), 0, 0);
+  show("(?r)(?-i:a)[b-c]", CASELESS, zx("AB aB"), 0, 0);
   show("(?i:[^b]\\x{e9})", POINTS, zx("bé cÉ"), 0, 0);
-  show("(a)\\1", EMPTY, zx("abaa"), 0, 0);
+  show("(a)(?(1)\\1)", 0, zx("abaa"), 0, 0);
+  show("(a)?b(?:(?(1)\\1))c", 0, zx("bc"), 0, 0);
   show("(?:(a)|b)*", LATEST, zx("a"), 0, 0);
   show("(?:(\\w)(?C1))*!", LATEST, zx("ab!"), 1, 0);
   show("(?<!\\d)(\\d+?)\\K(?C2)px", 0, zx("x120px"), 2, 2);
   show("(?<!\\d)(\\d+?)\\K(?C2)px", 0, zx("x120px"), 4, 3);
-  show("(?:(a)|(b))(?:(?C'G1,2')\\1|(?C'G2,1')\\2)", EMPTY | LATEST, zx("abb"), 0, 0);
+  show("(?:(a)|(b))(?:(?C'G1,2')(?(1)\\1)|(?C'G2,1')(?(2)\\2))", LATEST, zx("abb"), 0,
+       0);
   static const unsigned short mixed[] = {0xd83d, 'a', 0xfffd, 0xd83d, 0xde00, 0xde00};
   Value text = units(mixed, 6);
   show("(?C'U55357-55357')\\x{fffd}", POINTS, text, 0, 0);
@@ -79,7 +82,7 @@ int main(void) {
   show("*a", 0, text, 0, 0);
   show("[b-a]", 0, text, 0, 0);
   show("[a", 0, text, 0, 0);
-  show("(a)\\2", EMPTY, text, 0, 0);
+  show("(a)(?(2)\\2)", 0, text, 0, 0);
   show("a\\", 0, text, 0, 0);
   show("\\C", 0, text, 0, 0);
   show("\\x{10000}", 0, text, 0, 0);

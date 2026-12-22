@@ -1268,9 +1268,7 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     }
     if (!strcmp(name, "tagName") || !strcmp(name, "nodeName")) {
       ZxValue tag = zx_utf8(r, html->name);
-      return !node->xml && html->ns == HTML_NS_HTML
-                 ? zx_text_case(r, tag, 1)
-                 : tag;
+      return !node->xml && html->ns == HTML_NS_HTML ? zx_text_case(r, tag, 1) : tag;
     }
     if (!strcmp(name, "content") && html->template_content) {
       return node->content;

@@ -213,11 +213,17 @@ declare namespace JSX {
   type FrameDeadline = { nextFrame: number } & {
     [Key in FrameUpdateKeys<RetainedFrameUpdate>]?: never;
   };
+  /** Styles as in React: names in camel case, and numbers are pixels unless the property
+   * has no unit. Nothing, null and booleans leave a property out. */
+  interface StyleObject {
+    [property: string]: string | number | boolean | null | undefined;
+  }
   interface RuntimeAttributes {
     children?: unknown;
     id?: string;
     className?: string;
-    style?: string;
+    /** CSS text or a style object. */
+    style?: string | StyleObject;
     /** Return true to consume the click and prevent its default action. */
     onClick?: (event: import("ziran").ClickEvent) => boolean | void;
     onClickOutside?: () => void;

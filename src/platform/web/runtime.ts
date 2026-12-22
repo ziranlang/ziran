@@ -129,7 +129,6 @@ const intrinsicFunctions: Record<number, Function> = {
   108: WeakSet,
   109: WeakRef,
   110: FinalizationRegistry,
-  111: Map.groupBy,
   114: BigInt,
   128: Symbol,
   129: Symbol.for,

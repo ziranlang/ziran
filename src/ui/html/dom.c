@@ -1511,7 +1511,16 @@ static int html_constructor(ZxNative entry) {
   return 0;
 }
 
+/* Programs reach the document through the html.document import. */
+static ZxValue html_document(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)fn;
+  (void)args;
+  (void)count;
+  return zx_call(r, r->builtins[ZX_BUILTIN_DOCUMENT], NULL, 0);
+}
+
 void html_dom_install(ZxRuntime *r) {
+  zx_register_native(r, "html.document", html_document);
   r->host_constructor = html_constructor;
   r->host_method = window_method;
   r->function_constructor = function_constructor;

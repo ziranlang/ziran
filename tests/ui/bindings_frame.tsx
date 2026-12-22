@@ -8,6 +8,7 @@ const stamp = native("test.stamp") as (value: number) => void;
 const tick = signal(0);
 const clicks = signal(0);
 const later = signal(0);
+const quiet = signal(0);
 
 function frame(time: number): any {
   tick.value = time;
@@ -64,6 +65,24 @@ export default () => {
           <input id="entry" value="preserve" disabled={() => tick.value % 2 === 1} />
           {tick.value >= 500 ? <b id="added">Added</b> : null}
         </div>
+        <ul
+          id="quiet"
+          onFrame={(time: number) => {
+            quiet.value = time;
+            return { bindings: true };
+          }}
+        >
+          <li>Quiet {quiet.value}</li>
+          <li id="empty">
+            {quiet.value % 24 < 8 ? "" : quiet.value % 24 < 16 ? " " : "4"}
+          </li>
+          <li style={() => collect("width:" + (50 + quiet.value / 13) + "px")}>Tail</li>
+        </ul>
+        <p id="after">After the quiet list</p>
+        <nav>
+          <i id="early">early</i>
+          <i id="outside">outside</i>
+        </nav>
         <aside id="sibling">
           Unchanged producer<span id="relocated"> child</span>
         </aside>

@@ -21,3 +21,31 @@ input:disabled {
 main:has(#live.moved) > aside {
   display: flex;
 }
+
+#quiet > li:last-child {
+  color: #010203;
+}
+#quiet > li:nth-last-child(2) {
+  color: #040506;
+}
+#quiet > li + li {
+  background: #070809;
+}
+#quiet > li ~ li:last-child {
+  border-color: #0a0b0c;
+}
+#quiet > li:empty {
+  height: 9px;
+}
+#quiet ~ #after {
+  color: #0d0e0f;
+}
+nav > i:last-child {
+  color: #101112;
+}
+nav > i:nth-last-child(2) {
+  color: #131415;
+}
+main:has(#empty:empty) > #after {
+  background: #161718;
+}

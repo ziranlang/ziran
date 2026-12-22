@@ -1934,6 +1934,66 @@ static void finish_tree_styles(Bundle *b, int restyle_all) {
   css_cache_tree(0);
 }
 
+/* Whether a selector anywhere could tell a rebuilt node from the one it
+ * replaced. Attributes that no selector reads may change freely. */
+static int same_selector_inputs(const CssNode *old, const CssNode *next,
+                                const char *old_text, const char *next_text) {
+  if (old->state != next->state || !same_text(old->tag, next->tag) ||
+      !same_text(old->id, next->id) || !same_text(old->classes, next->classes) ||
+      css_text_is_empty(old_text) != css_text_is_empty(next_text)) {
+    return 0;
+  }
+  size_t i = 0, j = 0;
+  for (;;) {
+    while (i < old->attribute_count &&
+           !css_selector_observes_attribute(old->attributes[i].name)) {
+      i++;
+    }
+    while (j < next->attribute_count &&
+           !css_selector_observes_attribute(next->attributes[j].name)) {
+      j++;
+    }
+    if (i == old->attribute_count || j == next->attribute_count) {
+      return i == old->attribute_count && j == next->attribute_count;
+    }
+    if (!same_text(old->attributes[i].name, next->attributes[j].name) ||
+        !same_text(old->attributes[i].value, next->attributes[j].value)) {
+      return 0;
+    }
+    i++;
+    j++;
+  }
+}
+
+/* A binding update that leaves every selector input alone cannot change which
+ * rules match outside the rebuilt nodes. Only those nodes, styled before their
+ * siblings and children were linked, need the structural pass. */
+static void finish_binding_styles(Bundle *b, int first, int end) {
+  sibling_info(b, b->rootkids, b->nrootkids);
+  for (int i = 0; i < b->nnode; i++) {
+    const Node *node = &b->node[i];
+    if (node->nkids) {
+      sibling_info(b, node->kids, node->nkids);
+    }
+  }
+  static unsigned char affected[BUNDLE_MAX_NODE];
+  css_cache_tree(1);
+  body_css.first_child = b->nrootkids ? &retained[b->rootkids[0]].css : NULL;
+  body_css.child_elements = b->nrootkids;
+  body_css.child_count = b->nrootkids;
+  for (int i = first; i < end; i++) {
+    int parent = b->node[i].parent;
+    affected[i] = (parent >= first && affected[parent]) ||
+                  css_structural_target(&retained[i].css);
+    if (!affected[i]) {
+      continue;
+    }
+    apply_style(i);
+    b->style[b->node[i].style_id] = retained[i].base;
+  }
+  css_cache_tree(0);
+}
+
 /* Move every live arena reference before recycling the other arena. Memoized
  * rows own the other arena and therefore request ordinary reconciliation. */
 static void bindings_storage_advance(void) {
@@ -2062,8 +2122,12 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
   b->nnode = nodes;
   b->nstyle = styles;
   if (same) {
+    int same_inputs = 1;
     for (int i = index; i < mount.end_node; i++) {
       BindingBackup *old = &binding_backup[i - index];
+      same_inputs =
+          same_inputs && same_selector_inputs(&old->input.css, &retained[i].css,
+                                              old->node.text, b->node[i].text);
       for (size_t j = 0; j < old->binding.end - old->binding.first; j++) {
         zx_set(zx_ui.runtime, events, zx_number((double)(old->binding.first + j)),
                roots[1].heap->items[bindings[i].first + j]);
@@ -2077,8 +2141,10 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
       free((void *)old->input.css.inline_style);
     }
     int restyle_all = styled_revision != css_revision();
-    if (restyle_all || css_tree_info_needed()) {
+    if (restyle_all || (css_tree_info_needed() && !same_inputs)) {
       finish_tree_styles(b, restyle_all);
+    } else if (css_tree_info_needed()) {
+      finish_binding_styles(b, index, mount.end_node);
     }
     styled_revision = css_revision();
     for (int i = 0; i < nodes; i++) {

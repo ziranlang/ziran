@@ -404,25 +404,29 @@ def javascript_inputs():
 
 
 def python_library_sources():
-    # Follow the compiler import table and quoted C99 dependencies. New shared
-    # kernels must be part of the frozen source evidence for their consumers.
-    table = (ROOT / "src/compiler/frontends/python/parser.c").read_text()
-    paths = re.findall(r'\{"[\w.]+", "([\w-]+/\w+\.c)"\}', table)
-    if not paths:
-        raise ValueError("No Python library entries found in the compiler import table")
+    # Imports resolve to packages, so freeze whole packages: those the compiler
+    # names itself and everything their manifests depend on. The compiler reads
+    # the same manifests, so there is no separate import list to maintain.
     modules = ROOT / "modules"
-    pending = [modules / path for path in paths]
-    pending.extend((modules / "python").glob("*.c"))
+    named = set()
+    for file in (ROOT / "src/compiler").rglob("*.[ch]"):
+        if not {"build", "tests"} & set(file.relative_to(ROOT).parts):
+            named.update(re.findall(r'"([\w-]+)/[\w./-]+"', file.read_text()))
+    pending = [name for name in named if (modules / name / "zx-package.json").is_file()]
+    if "python" not in pending:
+        raise ValueError("The compiler sources name no Python library package")
     seen = set()
     while pending:
-        source = pending.pop().resolve()
-        if source in seen:
+        package = pending.pop()
+        if package in seen:
             continue
-        seen.add(source)
-        yield str(source.relative_to(ROOT))
-        for dep in re.findall(r'(?:#include\s+|zxv?_import\(\s*)"([\w./-]+\.[ch])"',
-                              source.read_text()):
-            pending.append(source.parent / dep)
+        seen.add(package)
+        manifest = json.loads((modules / package / "zx-package.json").read_text())
+        pending.extend(name.removeprefix("ziran/") for name in manifest.get("dependencies", ())
+                       if name.startswith("ziran/"))
+        files = subprocess.check_output(["git", "-C", str(modules / package), "ls-files"], text=True)
+        yield from (f"modules/{package}/{file}" for file in files.splitlines()
+                    if not file.endswith(".md") and "tests" not in Path(file).parts)
 
 
 def capture(name):

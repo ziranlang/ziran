@@ -46,6 +46,12 @@ for program in modules/crypto/tests/context.c modules/text/tests/buffers.c; do
   ./build/ziran-compile build "$program" -o "$work/module.zx"
   timeout 60 ./build/ziran-run "$work/module.zx"
 done
+for header in crypto/digest32 crypto/sha256 crypto/sha256_stream crypto/ziran_crypto \
+  text/ziran_text text/encoding bytes/utf8 bytes/unicode; do
+  printf '#include <ziran/%s.h>\nint main(void) {\n  return 0;\n}\n' "$header" >"$work/header.c"
+  ./build/ziran-compile build "$work/header.c" -o "$work/header.zx"
+  ./build/ziran-run "$work/header.zx"
+done
 ./build/ziran-compile build tests/zxv/error_lines.c -o "$work/lines.zx"
 ./build/ziran-compile build "$work/lines.zx" --target native -o "$work/lines"
 for runner in "./build/ziran-run $work/lines.zx" "$work/lines"; do

@@ -693,6 +693,15 @@ public class ZxActivity extends ResultActivity {
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        // The alarm service reads which reminder opened a running app.
+        if (intent.hasExtra("com.ziran.modules.OPEN")) {
+            setIntent(intent);
+        }
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         resumed = true;

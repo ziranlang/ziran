@@ -97,7 +97,7 @@ jobs:
           $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $picture = [System.Drawing.Bitmap]::new($screen.Width, $screen.Height)
           [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
-          $picture.Save("$PWD\window.png")
+          $picture.Save("$env:GITHUB_WORKSPACE\window.png")
           [void]$app.CloseMainWindow()
           if (!$app.WaitForExit(20000)) { throw 'hello.exe did not close' }
           if ($app.ExitCode) { throw "hello.exe ended with $($app.ExitCode)" }
@@ -112,7 +112,7 @@ jobs:
           name: first-windows-app
           path: |
             examples/windows-app/build
-            examples/windows-app/window.png
+            window.png
       - name: Build the runner
         shell: cmd
         run: make windows

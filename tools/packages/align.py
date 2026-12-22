@@ -291,21 +291,23 @@ def main(argv=None):
     parser.add_argument("stage", choices=("plan", "check", "rewrite", "raise"))
     parser.add_argument("modules", nargs="*", help="rewrite and raise: module directories")
     parser.add_argument("--commit", default="HEAD", help="check: the SDK commit to check")
-    parser.add_argument("--app", action="append", default=[], help="raise: an app to pin as well")
+    parser.add_argument("--app", action="append", default=[], help="raise: an app to pin as well; check: an app whose lock to check")
     parser.add_argument("--dry-run", action="store_true", help="raise: only list the modules")
     parser.add_argument("--ziran", help="raise: the compiler for the apps")
     parser.add_argument("--root", default=os.path.dirname(os.path.dirname(os.path.dirname(
         os.path.abspath(__file__)))), help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    sys.modules["align"] = sys.modules[__name__]
+    import raise_pins
     try:
         if args.stage == "plan":
             modules = load(args.root)
             report(modules, plan(modules))
         elif args.stage == "check":
+            if args.app:
+                raise_pins.check_apps(args.app)
             return check(load(args.root, args.commit))
         elif args.stage == "raise":
-            sys.modules["align"] = sys.modules[__name__]
-            import raise_pins
             raise_pins.run(args.root, args.modules, args.app, args.dry_run,
                            args.ziran or os.path.join(args.root, "build", "ziran-compile"))
         else:

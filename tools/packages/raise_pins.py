@@ -162,6 +162,34 @@ def needed(kept, commits):
     return sorted(found)
 
 
+def named_sources(toml):
+    """The packages in [sources]: Ziran takes a linked one from its commit."""
+    section = re.search(r"^\[sources\]\n(.*?)(?=^\[|\Z)", toml, re.M | re.S)
+    return set(re.findall(r'^"([\w.-]+/[\w.-]+)"\s*=', section[1], re.M)) if section else set()
+
+
+def refuse_local(label, lock, toml):
+    """A lock with "local" entries works only beside the linked checkouts."""
+    local = sorted(name for name, entry in json.loads(lock)["packages"].items()
+                   if entry.get("local"))
+    if local:
+        missing = [name for name in local if name not in named_sources(toml)]
+        raise align.AlignError(
+            "%s: ziran.lock has local packages, which work only on this computer: %s; "
+            "missing in [sources] of ziran.toml: %s"
+            % (label, ", ".join(local), ", ".join(missing) or "none"))
+
+
+def check_apps(apps):
+    """Check the committed locks of APPS."""
+    for app in apps:
+        label = os.path.basename(os.path.abspath(app))
+        lock, toml = (align.git(app, "show", "HEAD:" + file)
+                      for file in ("ziran.lock", "ziran.toml"))
+        refuse_local(label, lock, toml)
+        print("PASS %s locks every package to a commit" % label)
+
+
 def raise_app(root, directory, commits, ziran):
     """Pin one app to the SDK's modules and to the apps raised before it."""
     label = os.path.basename(directory)
@@ -182,6 +210,10 @@ def raise_app(root, directory, commits, ziran):
         with open(os.path.join(directory, LINKS), "w", encoding="utf-8") as handle:
             handle.write("[links]\n" + "".join('"%s" = "%s"\n' % (name, commits[name][1])
                                               for name in needed(kept, commits)))
+        # Update keeps a package local when the old lock had it so.
+        old = kept["ziran.lock"]
+        if old and any(e.get("local") for e in json.loads(old).get("packages", {}).values()):
+            os.unlink(os.path.join(directory, "ziran.lock"))
         entry = re.search(r'^(?:source|entry) = "(.+)"', kept["ziran.toml"].decode(), re.M)[1]
         environment = dict(os.environ, ZIRAN_ROOT=root)
         for step in (["update"], ["check", entry]):
@@ -191,10 +223,11 @@ def raise_app(root, directory, commits, ziran):
                 raise align.AlignError("%s: ziran %s failed: %s"
                                        % (label, step[0], (result.stderr or result.stdout)[-600:]))
         with open(os.path.join(directory, "ziran.lock"), encoding="utf-8") as handle:
-            locked = json.load(handle)["packages"]
+            lock = handle.read()
+        refuse_local(label, lock, kept["ziran.toml"].decode())
+        locked = json.loads(lock)["packages"]
         for name, package_lock in locked.items():
-            # A package that only the app names, as "latest", has no commit here.
-            if name in commits and package_lock.get("commit") not in (None, commits[name][0]):
+            if name in commits and package_lock.get("commit") != commits[name][0]:
                 raise align.AlignError("%s: the lock has %s at %s, the SDK at %s; is its checkout "
                                        "at the SDK's commit?" % (label, name, package_lock.get("commit"),
                                                                  commits[name][0][:12]))

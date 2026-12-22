@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { executionCounts } from "../scoring.ts";
-import { freezeWorker } from "../freeze.ts";
+import { freezeWebEngine, freezeWorker } from "../freeze.ts";
 import { nativeCompiler } from "../native.ts";
 import { prepareReference, runtimeAdapter, type References } from "./adapter.ts";
 import { generate, interactions, invalid } from "./programs.ts";
@@ -278,13 +278,15 @@ function typeTests(profile: Sample) {
 function runtimeTests(
   corpus: Corpus,
   build: ReturnType<typeof nativeCompiler>,
-  references: References
+  references: References,
+  engine: ReturnType<typeof freezeWebEngine>
 ) {
   const compare = runtimeAdapter({
     scratch,
     compiler,
     runner,
     worker,
+    engine,
     references,
     corpus,
     build,
@@ -346,7 +348,10 @@ function prepare() {
   ]);
   const css = probe("css", "color", ["color", "numeric", "syntax"]);
   const build = nativeCompiler(root, scratch, requireCommand, compiler);
-  return { html, css, build };
+  const engine = freezeWebEngine(root, scratch, compiler, (name, args) =>
+    requireCommand(name, args, undefined, 600000)
+  );
+  return { html, css, build, engine };
 }
 
 try {
@@ -381,6 +386,8 @@ try {
     .split("\n")
     .filter(Boolean).length;
   const adapters = [
+    "tests/coverage/freeze.ts",
+    "tests/coverage/web-engine.ts",
     "tests/coverage/native.ts",
     "tests/coverage/scoring.ts",
     ...fs
@@ -388,7 +395,7 @@ try {
       .filter((file) => /\.(ts|py|json)$/.test(file))
       .map((file) => path.relative(root, path.join(here, file)))
   ];
-  const { html, css, build } = prepare();
+  const { html, css, build, engine } = prepare();
   const files = [
     ...adapters,
     builtins,
@@ -396,6 +403,9 @@ try {
     compiler,
     runner,
     worker,
+    engine.worker,
+    engine.module,
+    engine.wasm,
     html,
     css,
     path.join(scratch, "runtime.o")
@@ -403,7 +413,7 @@ try {
   const inputs = fingerprint(files);
   webTests(corpus, html, css);
   typeTests(corpus.typescript);
-  runtimeTests(corpus, build, references);
+  runtimeTests(corpus, build, references, engine);
   const stable = inputs === fingerprint(files);
   const report = {
     base,

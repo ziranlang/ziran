@@ -6,7 +6,7 @@ import { Worker } from "node:worker_threads";
 import { availableParallelism } from "node:os";
 import { consoleCases } from "../console.ts";
 import { commands } from "./commands.ts";
-import { freezeWorker } from "../freeze.ts";
+import { freezeWebEngine, freezeWorker } from "../freeze.ts";
 import { freezeNativeRuntime } from "../native.ts";
 import { prepareReference, type Result } from "../conformance/adapter.ts";
 
@@ -133,6 +133,9 @@ export async function javascript(
     requireCommand,
     path.join(frozenRoot, "src")
   );
+  const engine = freezeWebEngine(root, scratch, compiler, (name, args) =>
+    requireCommand(name, args, undefined, 600000)
+  );
   const after = capture("javascript-inputs-after.json");
   const hashes = (value: typeof captured) =>
     value.inputs.map((item: { path: string; sha256: string }) => [
@@ -155,6 +158,9 @@ export async function javascript(
     worker,
     reference: builtins,
     engine262,
+    web_worker: engine.worker,
+    web_module: engine.module,
+    web_wasm: engine.wasm,
     native_runtime: buildRuntime()
   };
   const fingerprint = () => ({
@@ -195,6 +201,7 @@ export async function javascript(
             compiler,
             runner,
             worker,
+            engine,
             references,
             includeDirectory: path.join(frozenRoot, "src"),
             harness: corpus.harness,

@@ -3,6 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { buildSync } from "esbuild";
+import { useCExecutor, webBindings } from "../../src/platform/web/execution.ts";
+import { decode } from "../../src/zx/format.ts";
 import { readerSetup } from "../../src/zx/reader.ts";
 import { freezeNativeRuntime, nativeLinker } from "./native.ts";
 
@@ -78,6 +80,39 @@ export function freezeWorker(root: string, entry: string, outfile: string) {
     format: "esm",
     outfile
   });
+}
+
+// Programs that wait, among others, run on the C engine in a web build. Build
+// that engine once from a program that needs it.
+export function freezeWebEngine(
+  root: string,
+  dir: string,
+  compiler: string,
+  run: (command: string, args: string[]) => unknown
+) {
+  const output = path.join(dir, "web-engine");
+  const image = output + ".zx";
+  const worker = output + "-worker.mjs";
+  fs.writeFileSync(
+    output + ".ts",
+    'import { print } from "ziran";\nasync function main() { await null; print("ready"); }\nvoid main();\n'
+  );
+  run(compiler, ["source", output + ".ts", "-o", image]);
+  run(compiler, ["build", image, "--target", "web", "-o", output]);
+  freezeWorker(root, path.join(root, "tests/coverage/web-engine.ts"), worker);
+  return { worker, module: output + "-native-module.mjs", wasm: output + ".wasm" };
+}
+
+// Node arguments that run an image on the engine its web build picks.
+export function webArguments(
+  image: string,
+  worker: string[],
+  engine: { worker: string; module: string }
+) {
+  const program = decode(fs.readFileSync(image));
+  return useCExecutor(program, webBindings(program))
+    ? [engine.worker, image, engine.module]
+    : [...worker, image];
 }
 
 // The native DOM host executes inside the compiler. Freeze only the artifact

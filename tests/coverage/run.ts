@@ -19,7 +19,7 @@ import { programs as htmlPrograms } from "./html/platform.ts";
 import { suite as tsSuite } from "./typescript/suite.ts";
 import { referenceEngine } from "./conformance/adapter.ts";
 import { oracle as tsOracle } from "./typescript/oracle.ts";
-import { freeze } from "./freeze.ts";
+import { freeze, freezeWebEngine, webArguments } from "./freeze.ts";
 import { cases as luaCases } from "./lua/cases.ts";
 import { luaOracle } from "./lua/oracle.ts";
 import { nativeBatch as luaNativeBatch } from "./lua/native.ts";
@@ -758,12 +758,20 @@ async function typescript(reference: Inventory): Promise<Result[]> {
     command,
     referenceEngine("node", requireCommand)
   );
-  const { compiler, runner, worker, native, finish } = freeze(
+  const { compiler, runner, worker, native, addArtifacts, finish } = freeze(
     "typescript",
     root,
     directory,
     requireCommand
   );
+  const engine = freezeWebEngine(root, directory, compiler, (name, argv) =>
+    requireCommand(name, argv, root, 600000)
+  );
+  addArtifacts({
+    web_worker: engine.worker,
+    web_module: engine.module,
+    web_wasm: engine.wasm
+  });
   const results: Result[] = [];
   const describe = (error: unknown) =>
     String(error)
@@ -805,7 +813,10 @@ async function typescript(reference: Inventory): Promise<Result[]> {
     }
     await observe("zx", () => requireCommand(runner, [image]).replace(/\n$/, ""));
     await observe("portable", () =>
-      requireCommand(process.execPath, [worker, image]).replace(/\n$/, "")
+      requireCommand(process.execPath, webArguments(image, [worker], engine)).replace(
+        /\n$/,
+        ""
+      )
     );
     await observe("native", () => requireCommand(native(image), []).replace(/\n$/, ""));
     results.push({

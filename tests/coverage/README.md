@@ -64,7 +64,9 @@ npm run coverage:publish
 The runner needs Node 22.18+, Python 3 for reference refreshes, Make and a C11
 compiler. Native checks compile LLVM IR with `clang`. Lua batches also need
 GNU `objcopy` to isolate each image and Emscripten (`emcc` or `EMCC`) for
-the browser runtime. `npm ci`
+the browser runtime. JavaScript and TypeScript need Emscripten too: a program
+runs on the engine that its web build picks, which is the C engine for programs
+that wait. `npm ci`
 installs the pinned reference TypeScript checker. Tests run
 sequentially and delete their temporary sources and executables. Reports default
 to stdout; `--json` produces the full matrix. `--output` writes a report outside

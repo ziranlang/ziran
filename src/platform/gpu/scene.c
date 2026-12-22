@@ -102,9 +102,11 @@ struct GpuBuilder {
   State pushed[4];
   int push_count;
   uint64_t source;
-  float pad;   /* extra quad around the next shape, outside its bounds */
-  float sweep; /* a ring's angle clockwise from the top, or 0 for all of it */
-  int split;   /* the next command starts a new batch */
+  float pad;      /* extra quad around the next shape, outside its bounds */
+  float sweep;    /* a ring's angle clockwise from the top, or 0 for all of it */
+  float contrast; /* text kinds only */
+  int split;      /* the next command starts a new batch */
+  int moving;     /* open transforms the renderer moves on by itself */
   int group_count;
   int groups[GPU_MAX_GROUPS];
   float alpha[GPU_MAX_GROUPS];
@@ -251,7 +253,7 @@ static int emit(GpuBuilder *b, const float *m, float x, float y, float w, float 
     v->box[3] = h;
     v->params[0] = r;
     v->params[1] = border;
-    v->params[2] = mode;
+    v->params[2] = mode > 2 ? mode + (b->contrast + 1) / 32 : mode;
     v->params[3] = b->sweep;
     q->bounds[0] = fminf(q->bounds[0], v->position[0]);
     q->bounds[1] = fminf(q->bounds[1], v->position[1]);
@@ -377,15 +379,15 @@ static int texture_add(GpuBuilder *b, unsigned char *pixels, int w, int h, int m
 
 static int pixels_ok(const GpuPixels *p) {
   return p && p->pixels && p->width > 0 && p->height > 0 && p->width <= 16384 &&
-         p->height <= 16384 && p->stride >= (size_t)p->width * (p->mask ? 1 : 4);
+         p->height <= 16384 && p->stride >= (size_t)p->width * gpu_pixel_bytes(p->mask);
 }
 
 static int pixels_valid(GpuBuilder *b, const GpuPixels *p) {
-  return pixels_ok(p) || fail(b, "invalid texture pixels");
+  return (pixels_ok(p) && p->mask <= GPU_MASK) || fail(b, "invalid texture pixels");
 }
 
 static unsigned char *pixels_copy(const GpuPixels *p) {
-  size_t stride = (size_t)p->width * (p->mask ? 1 : 4);
+  size_t stride = (size_t)p->width * gpu_pixel_bytes(p->mask);
   unsigned char *copy = malloc(stride * p->height);
   if (copy) {
     for (int y = 0; y < p->height; y++) {
@@ -414,7 +416,7 @@ static void page_close(GpuBuilder *b, Atlas *a) {
   GpuTexture *t = &s->textures[a->page];
   int height = a->y + a->row;
   unsigned char *p =
-      realloc(t->pixels, (size_t)GPU_ATLAS_EDGE * height * (t->mask ? 1 : 4));
+      realloc(t->pixels, (size_t)GPU_ATLAS_EDGE * height * gpu_pixel_bytes(t->mask));
   if (p) {
     t->pixels = p;
   }
@@ -502,7 +504,7 @@ static GpuImage *page_find(const PlacementKey *list, size_t count, int height,
 
 static void page_store(const PlacementKey *list, size_t count, int height, uint64_t h,
                        GpuImage *image) {
-  size_t bytes = (size_t)image->width * image->height;
+  size_t bytes = (size_t)image->width * image->height * gpu_pixel_bytes(image->mask);
   PlacementKey *copy = malloc(count * sizeof *copy);
   if (!copy) {
     return;
@@ -518,7 +520,8 @@ static void page_store(const PlacementKey *list, size_t count, int height, uint6
       }
     }
     GlyphPage *old = &glyph_pages.entries[oldest];
-    glyph_pages.bytes -= (size_t)old->image->width * old->image->height;
+    glyph_pages.bytes -= (size_t)old->image->width * old->image->height *
+                         gpu_pixel_bytes(old->image->mask);
     gpu_image_release(old->image);
     free(old->list);
     *old = glyph_pages.entries[--glyph_pages.count];
@@ -561,14 +564,15 @@ static void glyph_page_close(GpuBuilder *b) {
   }
   GpuImage *page = list ? page_find(list, b->placed_count, height, h) : NULL;
   if (list && !page) {
-    unsigned char *pixels = calloc((size_t)GPU_ATLAS_EDGE * height, 1);
+    int mask = s->textures[a->page].mask, bytes = (int)gpu_pixel_bytes(mask);
+    unsigned char *pixels = calloc((size_t)GPU_ATLAS_EDGE * height, bytes);
     for (size_t i = 0; pixels && i < b->placed_count; i++) {
       const Placement *p = &b->placed[i];
       GpuPixels pixels_in = {p->image->pixels, p->image->width, p->image->height,
-                             (size_t)p->image->width, 1};
-      blit(pixels, 1, p->x, p->y, &pixels_in);
+                             (size_t)p->image->width * bytes, mask};
+      blit(pixels, bytes, p->x, p->y, &pixels_in);
     }
-    page = image_wrap(pixels, GPU_ATLAS_EDGE, height, 1);
+    page = image_wrap(pixels, GPU_ATLAS_EDGE, height, mask);
     if (page) {
       page_store(list, b->placed_count, height, h, page);
     }
@@ -581,7 +585,7 @@ static void glyph_page_close(GpuBuilder *b) {
     fail(b, "glyph page composition failed");
   } else {
     GpuTexture *t = &s->textures[a->page];
-    *t = (GpuTexture){NULL, GPU_ATLAS_EDGE, height, 1, 0, page->id, page};
+    *t = (GpuTexture){NULL, GPU_ATLAS_EDGE, height, page->mask, 0, page->id, page};
     fix_uv(s, a->page, height);
   }
   a->page = -1;
@@ -728,8 +732,7 @@ static GpuImage *image_wrap(unsigned char *pixels, int w, int h, int mask) {
 }
 
 GpuImage *gpu_image_create(const GpuPixels *p) {
-  return pixels_ok(p) ? image_wrap(pixels_copy(p), p->width, p->height, p->mask != 0)
-                      : NULL;
+  return pixels_ok(p) ? image_wrap(pixels_copy(p), p->width, p->height, p->mask) : NULL;
 }
 
 int gpu_image_width(const GpuImage *image) {
@@ -782,7 +785,48 @@ int gpu_builder_image(GpuBuilder *b, GpuImage *image, float x, float y, float w,
   float c[4], uv[4] = {u0, v0, u1, v1};
   rgba(tint, c);
   b->source = image->id;
-  return quad(b, id, x, y, w, h, r, 0, image->mask ? 2 : 1, c, uv);
+  return quad(b, id, x, y, w, h, r, 0, image->mask + 1, c, uv);
+}
+
+static int shifts_only(const GpuBuilder *b) {
+  const float *m = b->state.matrix;
+  return m[0] == 1 && m[1] == 0 && m[2] == 0 && m[3] == 1;
+}
+
+int gpu_builder_align(const GpuBuilder *b, float *x, float *y) {
+  const float *m = b->state.matrix;
+  float scale = b->scene->capture.scale;
+  if (!shifts_only(b)) {
+    return 0;
+  }
+  *x = roundf((*x + m[4]) * scale) / scale - m[4];
+  *y = roundf((*y + m[5]) * scale) / scale - m[5];
+  return 1;
+}
+
+int gpu_builder_text_kind(const GpuBuilder *b) {
+  return shifts_only(b) && !b->moving && !b->group_count && b->scene->background[3] == 1
+             ? GPU_TEXT_SUBPIXEL
+             : GPU_TEXT_GRAY;
+}
+
+int gpu_builder_text_image(GpuBuilder *b, GpuImage *mask, float x, float y, float w,
+                           float h, unsigned long color, float contrast, float u0,
+                           float v0, float u1, float v1) {
+  if (b->failed) {
+    return 0;
+  }
+  if (!mask || mask->mask < GPU_TEXT_GRAY || !(contrast >= 0 && contrast < 30)) {
+    return fail(b, "text needs a text mask and a contrast below 30");
+  }
+  if (mask->mask == GPU_TEXT_SUBPIXEL &&
+      gpu_builder_text_kind(b) != GPU_TEXT_SUBPIXEL) {
+    return fail(b, "subpixel text needs an opaque, unrotated target");
+  }
+  b->contrast = contrast;
+  int ok = gpu_builder_glyph_image(b, mask, x, y, w, h, color, u0, v0, u1, v1);
+  b->contrast = 0;
+  return ok;
 }
 
 int gpu_builder_glyph_image(GpuBuilder *b, GpuImage *mask, float x, float y, float w,
@@ -806,12 +850,14 @@ int gpu_builder_glyph_image(GpuBuilder *b, GpuImage *mask, float x, float y, flo
   }
   Atlas *a = &b->glyphs;
   int pw = mask->width + 2, ph = mask->height + 2;
-  if (!shelf(a, pw, ph)) {
+  int bytes = (int)gpu_pixel_bytes(mask->mask);
+  if (!shelf(a, pw, ph) ||
+      gpu_pixel_bytes(b->scene->textures[a->page].mask) != (size_t)bytes) {
     glyph_page_close(b);
     if (b->failed) {
       return 0;
     }
-    a->page = texture_add(b, NULL, GPU_ATLAS_EDGE, GPU_ATLAS_EDGE, 1);
+    a->page = texture_add(b, NULL, GPU_ATLAS_EDGE, GPU_ATLAS_EDGE, mask->mask);
     if (a->page < 0) {
       return 0;
     }
@@ -828,7 +874,7 @@ int gpu_builder_glyph_image(GpuBuilder *b, GpuImage *mask, float x, float y, flo
   float uv[4] = {(tx + u0 * mask->width) / GPU_ATLAS_EDGE, ty + v0 * mask->height,
                  (tx + u1 * mask->width) / GPU_ATLAS_EDGE, ty + v1 * mask->height};
   b->source = mask->id;
-  return quad(b, a->page, x, y, w, h, 0, 0, 2, c, uv);
+  return quad(b, a->page, x, y, w, h, 0, 0, mask->mask + 1, c, uv);
 }
 
 int gpu_builder_glyph(GpuBuilder *b, const GpuPixels *p, float x, float y,
@@ -1314,10 +1360,12 @@ static int group_begin(GpuBuilder *b, int opacity) {
 
 /* The pixels a group covers, from the BOUNDS of what it holds. */
 static void group_area(const GpuScene *s, const float *bounds, float *out) {
+  float span[2];
+  gpu_scene_span(s, span);
   out[0] = fmaxf(0, floorf(bounds[0]) - 1);
   out[1] = fmaxf(0, floorf(bounds[1]) - 1);
-  out[2] = fminf(s->width, ceilf(bounds[2]) + 1);
-  out[3] = fminf(s->height, ceilf(bounds[3]) + 1);
+  out[2] = fminf(span[0], ceilf(bounds[2]) + 1);
+  out[3] = fminf(span[1], ceilf(bounds[3]) + 1);
   if (!(out[2] > out[0] && out[3] > out[1])) {
     memset(out, 0, 4 * sizeof *out);
   }
@@ -1330,6 +1378,8 @@ static int group_end(GpuBuilder *b) {
   GpuScene *s = b->scene;
   int top = --b->group_count;
   GpuBatch *begin = &s->batches[b->groups[top]];
+  float span[2];
+  gpu_scene_span(s, span);
   group_area(s, b->bounds[top], begin->bounds);
   float x0 = begin->bounds[0], y0 = begin->bounds[1], x1 = begin->bounds[2],
         y1 = begin->bounds[3];
@@ -1344,7 +1394,7 @@ static int group_end(GpuBuilder *b) {
     return 1;
   }
   float a = b->alpha[top], c[4] = {a, a, a, a};
-  float uv[4] = {x0 / s->width, 1 - y0 / s->height, x1 / s->width, 1 - y1 / s->height};
+  float uv[4] = {x0 / span[0], 1 - y0 / span[1], x1 / span[0], 1 - y1 / span[1]};
   if (!emit(b, identity, x0, y0, x1 - x0, y1 - y0, 0, 0, 1, c, uv)) {
     return 0;
   }
@@ -1589,6 +1639,7 @@ static int motion_begin(GpuBuilder *b, const App *a, const AppPaint *open,
   s->poses[s->pose_count] = m->now;
   s->pose_count += motion->count;
   b->split = 1;
+  b->moving++;
   return (int)s->motion_count++;
 }
 
@@ -1726,6 +1777,8 @@ static int motion_apply(GpuScene *s, GpuMotion *m, const AppPose *to) {
 static void regroup(GpuScene *s) {
   float bounds[GPU_MAX_GROUPS + 1][4];
   int open[GPU_MAX_GROUPS + 1], depth = 0;
+  float span[2];
+  gpu_scene_span(s, span);
   for (size_t i = 0; i < s->batch_count; i++) {
     GpuBatch *g = &s->batches[i];
     if (g->kind == GPU_GROUP_BEGIN) {
@@ -1743,8 +1796,8 @@ static void regroup(GpuScene *s) {
         static const int corners[6] = {0, 1, 2, 2, 1, 3};
         x->position[0] = x->local[0] = area[corners[v] & 1 ? 2 : 0];
         x->position[1] = x->local[1] = area[corners[v] & 2 ? 3 : 1];
-        x->uv[0] = x->position[0] / s->width;
-        x->uv[1] = 1 - x->position[1] / s->height;
+        x->uv[0] = x->position[0] / span[0];
+        x->uv[1] = 1 - x->position[1] / span[1];
         x->box[0] = area[0];
         x->box[1] = area[1];
         x->box[2] = area[2] - area[0];
@@ -1900,10 +1953,11 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
   b.placed_count = 0;
   b.placed_capacity = s->placed_capacity;
   b.push_count = 0;
+  b.contrast = 0;
   b.pad = 0;
   b.sweep = 0;
   b.source = 0;
-  b.split = 0;
+  b.split = b.moving = 0;
   b.group_count = 0;
   State stack[GPU_MAX_GROUPS];
   int motion[GPU_MAX_GROUPS];
@@ -1927,6 +1981,7 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
       if (motion[depth] >= 0) {
         s->motions[motion[depth]].end = (int)s->batch_count;
         b.split = 1;
+        b.moving--;
       }
       continue;
     }
@@ -1982,7 +2037,8 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
   for (size_t i = 0; i < s->texture_count; i++) {
     GpuTexture *t = &s->textures[i];
     if (!t->image) {
-      t->hash = hash(t->pixels, (size_t)t->width * t->height * (t->mask ? 1 : 4));
+      t->hash =
+          hash(t->pixels, (size_t)t->width * t->height * gpu_pixel_bytes(t->mask));
     }
   }
   finish(s);

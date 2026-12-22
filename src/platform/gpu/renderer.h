@@ -8,6 +8,9 @@ typedef struct {
   int (*three)(void *, void *, unsigned framebuffer, int width, int height);
   int (*buffer_age)(void *);
   void (*damage_region)(void *, const int rect[4]);
+  /* Draw the text kinds, which blend red, green and blue separately. This needs
+   * GL_EXT_blend_func_extended; without it the renderer is not created. */
+  int text_kinds;
 } GpuRenderHost;
 
 GpuRenderer *gpu_renderer_create(const GpuRenderHost *, char *, size_t);

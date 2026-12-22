@@ -5,7 +5,7 @@ name: Windows hosts
 on:
   push:
     branches: [master]
-    paths: [spec/zx-spec, zx-runtime, src/compiler, src/**, tools/runner/**, tests/windows/**, Makefile, .github/workflows/windows.yml]
+    paths: [spec/zx-spec, zx-runtime, src/compiler, src/**, tools/runner/**, tests/windows/**, tools/windows/**, examples/windows-app/**, zx2exe.cmd, Makefile, .github/workflows/windows.yml]
   workflow_dispatch:
 
 # The newest master push supersedes an older Windows run.
@@ -21,11 +21,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Load the recorded headless providers
         run: git submodule update --init -- spec/zx-spec zx-runtime src/compiler modules/crypto modules/host modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text
-      - name: Install the MinGW cross compiler, Wine and 7-Zip
+      - name: Install the MinGW cross compiler, Wine, 7-Zip and a private display
         run: |
           set -eu
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends mingw-w64 wine wine64 p7zip-full
+          sudo apt-get install -y --no-install-recommends mingw-w64 wine wine64 p7zip-full xvfb x11-utils x11-apps libgl1-mesa-dri
       - name: Verify host prerequisites
         run: |
           set -eu
@@ -34,6 +34,11 @@ jobs:
           command -v wine
           command -v wineserver
           command -v 7z
+          command -v curl
+          command -v unzip
+          command -v Xvfb
+          command -v xdpyinfo
+          command -v xwd
           command -v python3
       - name: Fetch verified Windows-native GCC and Clang
         run: python3 tests/windows/toolchain.py "$RUNNER_TEMP/windows-gcc"
@@ -43,6 +48,8 @@ jobs:
         run: make -j"$(nproc)" windows
       - name: Run Windows executables and native compilers under Wine
         run: |
-          python3 tests/windows/run.py --toolchain "$RUNNER_TEMP/windows-gcc" \
+          python3 tests/windows/run.py \
             --cc "$RUNNER_TEMP/windows-gcc/w64devkit/bin/gcc.exe" \
             --clang "$RUNNER_TEMP/windows-gcc/llvm/bin/clang.exe"
+      - name: Click through a window under Wine
+        run: python3 tests/windows/gui.py --toolchain "$RUNNER_TEMP/windows-gcc"

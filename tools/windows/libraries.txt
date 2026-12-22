@@ -1,0 +1,15 @@
+# Files behind graphical Windows programs: SHA-256, name, download address.
+# tools/windows/libraries.sh downloads and checks them. Before the compiler puts
+# a DLL beside a program, it checks the DLL's line again.
+76d67901097e9173d155efc4c2b7d2c8e3122f2c2e0415028eb0c88478a386f9 angle-2.1.27548.zip https://api.nuget.org/v3-flatcontainer/avalonia.angle.windows.natives/2.1.27548.20260419/avalonia.angle.windows.natives.2.1.27548.20260419.nupkg
+45d0fea15971dd1300e5b509f48ca134621e10d9297713b64618fbca21b325fa sqlite-amalgamation-3520000.zip https://www.sqlite.org/2026/sqlite-amalgamation-3520000.zip
+1cde2ce20e7ef758ef1004680f1114b12c5b53fbaefcf4008f2198c32e357a55 sqlite-dll-win-x64-3520000.zip https://www.sqlite.org/2026/sqlite-dll-win-x64-3520000.zip
+b9669499729432653659b99ec9e92f3defed9207c480ec7926024f424e693f9a EGL/egl.h https://raw.githubusercontent.com/google/angle/a62df20d597ce97f6ad41fc95122daeb4d109aaf/include/EGL/egl.h
+92fe2e491f9374afb88e9c8d96be7288f33f27db97d06610ba5671ea732f8aae EGL/eglext.h https://raw.githubusercontent.com/google/angle/a62df20d597ce97f6ad41fc95122daeb4d109aaf/include/EGL/eglext.h
+b748729767798d85ecf8e1923552879328a76d572327b641ce737549b391cc9c EGL/eglplatform.h https://raw.githubusercontent.com/google/angle/a62df20d597ce97f6ad41fc95122daeb4d109aaf/include/EGL/eglplatform.h
+19067ae1c632f194859591f173cb8bc2db562489847b118fc7e61f3ef8831435 EGL/eglext_angle.h https://raw.githubusercontent.com/google/angle/a62df20d597ce97f6ad41fc95122daeb4d109aaf/include/EGL/eglext_angle.h
+b56feb7c5a1de8ed0be161fa5205900f24d15d16fe72005ef68d236c3c39982d GLES3/gl3.h https://raw.githubusercontent.com/google/angle/a62df20d597ce97f6ad41fc95122daeb4d109aaf/include/GLES3/gl3.h
+a9e060dae5a2b11c5a889b679692b7089a10a7e03ebfbb6cf28217f6e322fb08 GLES3/gl3platform.h https://raw.githubusercontent.com/google/angle/a62df20d597ce97f6ad41fc95122daeb4d109aaf/include/GLES3/gl3platform.h
+e206a6931f98ffe1c5c7ece69c4f94bbe1c9279243f40cbe7782848a0d3fa2de KHR/khrplatform.h https://raw.githubusercontent.com/google/angle/a62df20d597ce97f6ad41fc95122daeb4d109aaf/include/KHR/khrplatform.h
+53191a77fe783cd757ca7767077c2a64a662e7043777a5b4ab74980d4a0b73e3 av_libglesv2.dll
+40c1aa0bd474d847be629d773e970ee444d1e006b2e910f4e94c3e676380a3b3 sqlite3.dll

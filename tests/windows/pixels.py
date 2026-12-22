@@ -55,11 +55,6 @@ SOURCES = [
     "tests/windows/gpu_scene_host.c",
 ]
 
-# ANGLE loads these at runtime; they must sit beside the executable.
-ANGLE_RUNTIME = ("libEGL.dll", "libGLESv2.dll", "mozglue.dll", "msvcp140.dll",
-                 "msvcp140_atomic_wait.dll", "vcruntime140.dll",
-                 "vcruntime140_1.dll")
-
 
 def clean_environment():
     environment = os.environ.copy()
@@ -194,8 +189,7 @@ def compare(linux, wine):
 def run_windows(toolchain, work, native, compare_against):
     """Build the fixture with the Windows GCC and run it on ANGLE."""
     compiler = toolchain / "w64devkit" / "bin" / "gcc.exe"
-    include = toolchain / "w64devkit" / "include"
-    libraries = toolchain / "w64devkit" / "lib"
+    build = ROOT / "build"
     executable = work / "scene-pixels.exe"
     wine = not native
     prefix = ["wine"] if wine else []
@@ -207,13 +201,11 @@ def run_windows(toolchain, work, native, compare_against):
     subprocess.run(
         [*prefix, str(winpath(compiler) if wine else compiler),
          "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Isrc",
-         "-I" + winpath(include), "-DWIN32_LEAN_AND_MEAN", *SOURCES,
-         "-L" + winpath(libraries), "-o", winpath(executable),
-         "-lEGL", "-lGLESv2"],
+         "-I" + winpath(build / "windows/include"), "-DWIN32_LEAN_AND_MEAN", *SOURCES,
+         "-L" + winpath(build / "windows/lib"), "-o", winpath(executable),
+         "-langle"],
         cwd=ROOT, check=True)
-    for name in ANGLE_RUNTIME:
-        shutil.copyfile(toolchain / "angle" / name, work / name)
-    shutil.copyfile(toolchain / "sqlite" / "sqlite3.dll", work / "sqlite3.dll")
+    shutil.copyfile(build / "av_libglesv2.dll", work / "av_libglesv2.dll")
     environment = os.environ.copy()
     environment["HARMONY_DESKTOP_RECOVERY"] = "0"
     if native:

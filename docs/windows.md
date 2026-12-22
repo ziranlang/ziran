@@ -1,6 +1,105 @@
-# Windows compiler hosts
+# Windows
 
-Cross-compile the Windows SDK on Linux with MinGW-w64.
+## Your first Windows app
+
+A Windows app is a folder with three files: your TypeScript, a short
+`ziran.toml` and a `build.bat`. You write no C and no headers.
+
+### Install once
+
+1. Turn on **Developer Mode** in the Windows settings. Ziran's source uses
+   symbolic links, and Windows lets you create them only in this mode.
+2. Install [Git](https://git-scm.com/download/win).
+3. Download [w64devkit 2.12.1](https://github.com/skeeto/w64devkit/releases/tag/v2.12.1)
+   (`w64devkit-x64-2.12.1.7z.exe`) and unpack it to `C:\w64devkit`. It
+   contains the C compiler and `make`.
+4. Download [LLVM-MinGW 20261215](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215)
+   (`llvm-mingw-20261215-ucrt-x86_64.zip`) and unpack it to `C:\llvm-mingw`. It
+   contains Clang.
+5. Open **Edit environment variables for your account**. Add `C:\w64devkit\bin`
+   and `C:\ziran` to `Path`. Add a new variable `ZIRAN_CLANG` with the value
+   `C:\llvm-mingw\bin\clang.exe`. Leave the LLVM-MinGW folder out of `Path`,
+   because it has a `gcc.exe` of its own.
+6. Open a new Command Prompt, get Ziran and build it:
+
+   ```bat
+   git config --global core.symlinks true
+   git clone --recurse-submodules https://git.waozi.xyz/ziran/ziran.git C:\ziran
+   cd C:\ziran
+   make compiler-windows
+   ```
+
+`make compiler-windows` builds the compiler. It also downloads the two DLLs
+that apps can need and checks them against `tools/windows/libraries.txt`. Run it
+again after each update of Ziran.
+
+### The three files
+
+[`examples/windows-app`](../examples/windows-app) is a complete project.
+
+`main.tsx` is the app:
+
+```tsx
+import { signal } from "ziran";
+
+const clicks = signal(0);
+
+export default (
+  <window title="Hello Windows" w={360} h={220} bg="#ffffff">
+    <div padding={24}>
+      <h1>Hello, Windows</h1>
+      <p>Clicks: {clicks.value}</p>
+      <button onClick={() => (clicks.value = clicks.value + 1)}>
+        Click me
+      </button>
+    </div>
+  </window>
+);
+```
+
+`ziran.toml` names the program and the file it starts with:
+
+```toml
+[entries]
+hello = "main.tsx"
+```
+
+`build.bat` builds it. If something goes wrong, the window stays open so that
+you can read the message:
+
+```bat
+call zx2exe . || pause
+```
+
+### Build it
+
+Double-click `build.bat`, or type `zx2exe` in the project folder. The result is
+in `build`:
+
+| File | What it is |
+| --- | --- |
+| `hello.exe` | Your app. It opens its window without a console. |
+| `av_libglesv2.dll` | ANGLE, which draws through Direct3D. |
+| `licenses\av_libglesv2.txt` | The licence of ANGLE. Pass it on with the DLL. |
+
+An app that uses `readData` or `writeData` also gets `sqlite3.dll`. To give your
+app to someone, give them the whole `build` folder.
+
+A program without a window gets a console and needs no DLL:
+
+```bat
+zx2exe main.ts -o out\hello.exe
+```
+
+`zx2exe` is short for `ziran build … --target windows`. It takes a project
+folder, a source file or a `.zx` image, and works on Linux too.
+
+If a DLL is missing from the SDK or was changed, the build stops and names the
+file and the command that brings it back.
+
+## Build the Windows tools on Linux
+
+Cross-compile the Windows SDK on Linux with MinGW-w64, curl and unzip.
 
 ```sh
 make -j1 windows
@@ -41,21 +140,18 @@ revealed frame is drawn fresh instead of re-presented. Headless tools
 stay display-free — a build selects the window, renderer and clipboard
 sources only when it has a UI.
 
-Graphical builds load `libEGL.dll`, `libGLESv2.dll` and the scalar data
-host's `sqlite3.dll` at runtime, so those files must sit beside the
-executable. `tests/windows/toolchain.py` provisions them with the toolchain:
-ANGLE headers at a pinned commit into the compiler's `include/`, the runtime
-DLLs extracted from a pinned Firefox installer (which ships real ANGLE
-libraries, unlike Chromium builds that link ANGLE statically) into `angle/`,
-and import libraries generated with `dlltool` — ANGLE's from the committed
-export lists in `tests/windows/angle/`, SQLite's from the export list in the
-pinned `sqlite-dll-win-x64` archive, with `sqlite3.h` from the matching
-amalgamation archive. A Linux cross build needs the same headers and import
-libraries, so `tests/windows/toolchain.py --cross` provisions them into a
-cache-local overlay sysroot — never the host's system directories, which
-CI runners keep read-only — and `make windows` provisions it through a
-stamp and adds its include and library paths before linking the graphical
-runner.
+A graphical program loads `av_libglesv2.dll`, one DLL with ANGLE's EGL and GLES3
+functions, and `sqlite3.dll` if it stores data. `tools/windows/libraries.txt`
+pins both, with the headers, by address and SHA-256. ANGLE comes from the
+`Avalonia.Angle.Windows.Natives` package and SQLite from sqlite.org.
+`tools/windows/libraries.sh` puts the DLLs and their licences into `build/`, and
+headers and import libraries into `build/windows/`. `make compiler-windows` and
+`make windows` run it when a file is missing.
+
+After linking, the compiler reads which DLLs the program imports. It copies the
+pinned ones, after checking them again, and those that a provider names through
+`libraryPaths`. DLLs of Windows itself stay out. On Windows, any other DLL is
+taken from `PATH`; one that isn't there stops the build.
 
 Wine verifies this path as ANGLE over Wine's D3D11. Real Windows uses the
 vendor's D3D11 driver, so pixel results observed under Wine are Wine-observed
@@ -82,11 +178,51 @@ Under Wine the fixture runs on a private X display and reports ANGLE over
 Wine's D3D11 (Wine-observed). On real Windows the same script runs natively
 and compares against the same Linux baseline.
 
+## Text and display scaling
+
+DirectWrite turns text into glyphs, and the shared renderer draws them. The
+Windows settings decide how the edges of letters look:
+
+| Setting | Edges |
+| --- | --- |
+| ClearType on | The red, green and blue stripes of a pixel each get their own share of the text color, in the order the display has them. |
+| ClearType off | Gray. |
+| “Smooth edges of screen fonts” off | Hard. |
+
+Gamma and contrast also come from Windows, for the display the window is on. A
+change in the settings reaches open windows at once.
+
+Text is always gray in a layer with opacity, in a rotated or resized element and
+in an animation that runs with `useNativeDriver`. Separate stripes would leave
+colored edges there.
+
+Sizes and positions in an app are layout units. At a display scale of 100 % one
+unit is one pixel; at 150 % a window of 400 × 300 units has 600 × 450 pixels.
+Letters and SVG images are drawn at this real size and never enlarged afterwards.
+A window that moves to a display with another scale keeps its size in units.
+Windows 10 version 1703 or later is needed.
+
+`tests/windows/text.py` checks all of this. It reads the pixels of drawn text,
+compares a line with what DirectWrite lays out and draws by itself, and opens
+windows at 100, 125, 150 and 200 %. On Linux it runs under Wine:
+
+```sh
+make test-windows-text
+```
+
+Wine's DirectWrite gives all three stripes the same value. A stand-in used only
+by this test, `tests/windows/text_stripes.c`, supplies separate ones. On Windows
+the test runs without it, with your own settings, and can save the pictures:
+
+```bat
+python tests\windows\text.py --pictures pictures
+```
+
 ## Input and text input
 
 The window provider translates Win32 input into the same events the X11 and
-web providers deliver: pointer moves, clicks and the wheel in physical
-pixels, keyboard as X11 keysym plus UTF-8 text pairs, focus-driven resize
+web providers deliver: pointer moves, clicks and the wheel in layout
+units, keyboard as X11 keysym plus UTF-8 text pairs, focus-driven resize
 and close. Typed characters arrive through `WM_CHAR` with surrogate pairs
 assembled, so astral characters surface as one key event.
 
@@ -141,21 +277,24 @@ descriptor. Providers and native executables compile and link with them:
 ```
 
 `linkFlags` adds flags to the link of a native executable. `-static` keeps it
-free of the toolchain's runtime DLLs, such as `libwinpthread-1.dll`; provider
-DLLs already link statically. The accepted flags are `-static`,
+free of the toolchain's runtime DLLs, such as `libwinpthread-1.dll`. Provider
+DLLs, and programs whose providers name no libraries, already link statically.
+The accepted flags are `-static`,
 `-static-libgcc`, `-static-libstdc++`, `-s`, `-Wl,--gc-sections`,
 `-Wl,--strip-all`, `-Wl,--strip-debug`, `-Wl,--no-insert-timestamp` and
 `-Wl,--large-address-aware`. List each option as a separate string.
 
-`"windowed": true` marks a provider that opens its own window. A native
-executable that uses it links for the Windows GUI subsystem (`-mwindows`), so it
+A program with a `<window>` starts without a console by itself. `"windowed":
+true` marks a provider that opens its own window. A native executable that uses
+it links for the Windows GUI subsystem (`-mwindows`), so it
 starts without a console window. Its output still reaches pipes and files, but
 a console that starts it does not show the output. Other targets never read the
 `windows` block, so the key has no effect there.
 
 ## Local verification
 
-On Linux, install MinGW-w64, Wine, Python 3.11 or later, and 7-Zip. Fetch the
+On Linux, install MinGW-w64, Wine, Python 3.11 or later, curl, unzip and 7-Zip.
+Fetch the
 pinned Windows-native GCC and Clang used by the test, outside the checkout:
 
 ```sh
@@ -174,8 +313,10 @@ Both downloads are pinned by version and SHA-256. The test creates an isolated
 Wine prefix and removes it on completion. It runs the actual Windows compiler,
 runner, Clang and GCC, including Unicode paths, binary streams, source
 imports and declarations, failures, native builds, concurrent compilation and
-relocated packages. No visible desktop is used. The Windows workflow requires
-these prerequisites on the `build-native` runner and runs this same test.
+relocated packages. It also builds `examples/windows-app` with its `build.bat`,
+in a folder with a space and an accent in its name, and checks which files come
+out. No visible desktop is used. The Windows workflow on GitHub runs this same
+test and then `tests/windows/gui.py`.
 
 `make test-host` runs the file and process contracts against the POSIX backend.
 The Wine test compiles the same contracts with Windows-native GCC and runs them

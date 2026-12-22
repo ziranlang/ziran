@@ -50,7 +50,8 @@ def run_provider_tests(root, build, work, path, run, cc, image):
                extra={'ZIRAN_RUN_CONFIG': 'missing.json'}).splitlines() == expected
     # An explicit image overrides the default without changing the provider root.
     output = run(runner, '--call', 'answer', '[2]', path(image), extra=env)
-    assert output.splitlines() == [*expected[:2], 'Windows Ω 世界', '42'], output
+    *printed, answer = output.splitlines()
+    assert printed == [*expected[:2], 'Windows Ω 世界'] and json.loads(answer) == 42, output
     entry['ui'] = True
     launch.write_text(json.dumps(config), encoding='utf-8')
     run(runner, extra=env, success=False)

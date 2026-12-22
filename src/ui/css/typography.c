@@ -8,8 +8,8 @@ int css_text_property(const char *p, const char *v, Style *s) {
       s->line_height = -1;
       s->line_height_relative = 0;
     } else {
-      /* Unitless numbers and percentages are multipliers; em resolves to a
-       * fixed pixel height for this element. */
+      /* Unitless numbers are multipliers; em resolves to a fixed pixel height for
+       * this element, and a percentage once its font size is known. */
       char *end;
       double unitless = ascii_strtod(v, &end);
       if (end != v && !*end && unitless >= 0 && isfinite(unitless)) {
@@ -23,7 +23,7 @@ int css_text_property(const char *p, const char *v, Style *s) {
         }
         if (mode == STYLE_PERCENT) {
           s->line_height = (float)(n / 100.0);
-          s->line_height_relative = 1;
+          s->line_height_relative = LINE_HEIGHT_PERCENT;
         } else if (mode == STYLE_PX) {
           s->line_height = (float)n;
           s->line_height_relative = 0;

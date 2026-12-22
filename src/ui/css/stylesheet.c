@@ -2171,8 +2171,16 @@ static const Keyframes *find_keyframes(const CssAnimation *animation) {
   return global;
 }
 
+/* Children inherit the line height of a percentage, not the percentage. */
+static void settle_line_height(Style *style, int text_size) {
+  if (style->line_height_relative == LINE_HEIGHT_PERCENT) {
+    style->line_height *= text_size;
+    style->line_height_relative = 0;
+  }
+}
+
 static const CssAnimationFrames *resolve_keyframes(const CssMotionSpec *spec,
-                                                   const Style *parent) {
+                                                   const Style *parent, int text_size) {
   const CssAnimationFrames *next = NULL;
   for (size_t i = css_motion_animations(spec); i > 0; i--) {
     CssAnimation animation = css_motion_animation(spec, i - 1);
@@ -2196,6 +2204,9 @@ static const CssAnimationFrames *resolve_keyframes(const CssMotionSpec *spec,
       CssKeyframe *frame = &computed->frames[computed->count - 1];
       frame->properties |=
           css_keyframe_declarations(source->decls, &frame->style, parent, group->scope);
+      settle_line_height(&frame->style, (frame->style.flags & STYLE_SIZE)
+                                            ? frame->style.size
+                                            : text_size);
       frame->custom_easing =
           css_motion_keyframe_easing(frame->style.motion, &frame->easing);
     }
@@ -2288,6 +2299,17 @@ void css_compute(const CssNode *node, Style *style) {
   const Style *parent = node->pseudo_element ? node->computed
                         : node->parent       ? node->parent->computed
                                              : NULL;
+  /* In a window an element without a font of its own takes it from the layout around
+   * it. Its declarations still refer to that font. */
+  Style heir;
+  if (parent && !resolve_resource) {
+    heir = *parent;
+    heir.size = parent->text_size ? parent->text_size : 16;
+    heir.font = parent->text_font;
+    heir.weight = parent->text_weight ? parent->text_weight : 40;
+    heir.italic = parent->text_italic;
+    heir.flags |= STYLE_SIZE | STYLE_FONT | STYLE_WEIGHT | STYLE_ITALIC;
+  }
   if (parent) {
     unsigned inherited =
         STYLE_LINE_HEIGHT | STYLE_LETTER_SPACING | STYLE_TEXT_ALIGN | STYLE_COLOR;
@@ -2296,8 +2318,13 @@ void css_compute(const CssNode *node, Style *style) {
          !strcmp(node->tag, "select"))) {
       inherited &= ~(unsigned)STYLE_TEXT_ALIGN;
     }
-    if (resolve_resource) {
-      inherited |= STYLE_FONT | STYLE_WEIGHT | STYLE_ITALIC | STYLE_SIZE;
+    /* The body of a window has no box, so its font starts in the boxes in it. */
+    if (resolve_resource || (!node->pseudo_element && node->parent &&
+                             node->parent->tag && !strcmp(node->parent->tag, "body"))) {
+      inherited |= STYLE_FONT | STYLE_WEIGHT | STYLE_ITALIC;
+      if (resolve_resource || !node->font_size) {
+        inherited |= STYLE_SIZE;
+      }
       style->font = parent->font;
       style->weight = parent->weight;
       style->italic = parent->italic;
@@ -2323,6 +2350,11 @@ void css_compute(const CssNode *node, Style *style) {
     style->list_position = parent->list_position;
     style->writing_mode = parent->writing_mode;
     style->text_direction = parent->text_direction;
+  }
+  const int own_size = node->pseudo_element ? 0 : node->font_size;
+  if (parent && !resolve_resource) {
+    parent = &heir;
+    style->text_size = own_size ? own_size : heir.size;
   }
   /* HTML user-agent list and box-sizing defaults precede the author cascade. */
   if (node->tag && !node->pseudo_element) {
@@ -2392,8 +2424,23 @@ void css_compute(const CssNode *node, Style *style) {
   }
   overflow_compute(style, parent ? parent->overflow_x : 0,
                    parent ? parent->overflow_y : 0);
+  style->text_size = (style->flags & STYLE_SIZE) && style->size ? style->size
+                     : own_size                                 ? own_size
+                     : parent && parent->text_size              ? parent->text_size
+                                                                : 16;
+  style->text_font = (style->flags & STYLE_FONT) ? style->font
+                     : parent                    ? parent->text_font
+                                                 : 0;
+  style->text_weight = (style->flags & STYLE_WEIGHT)   ? style->weight
+                       : parent && parent->text_weight ? parent->text_weight
+                                                       : 40;
+  style->text_italic = (style->flags & STYLE_ITALIC) ? style->italic
+                       : parent                      ? parent->text_italic
+                                                     : 0;
+  settle_line_height(style, style->text_size);
   if (style->motion) {
-    style->animation_frames = resolve_keyframes(style->motion, parent);
+    style->animation_frames =
+        resolve_keyframes(style->motion, parent, style->text_size);
   }
   /* rem lengths follow the root element font size. */
   if (!node->parent && !node->pseudo_element && (style->flags & STYLE_SIZE) &&

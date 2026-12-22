@@ -28,7 +28,7 @@ def boxes(text):
     return {name: tuple(map(float, box)) for name, *box in found}
 
 
-for name in ('borders', 'wrapping', 'row_text', 'line_width'):
+for name in ('borders', 'wrapping', 'row_text', 'line_width', 'inherited_font'):
     source = ROOT / f'tests/ui/{name}.tsx'
     count = int(re.search(r'count = (\d+)', source.read_text())[1])
     with tempfile.TemporaryDirectory(prefix='borders-') as directory:
@@ -37,7 +37,9 @@ for name in ('borders', 'wrapping', 'row_text', 'line_width'):
         markup = re.sub(r'(?<=>)\s*\n\s*|\s*\n\s*(?=<)', '', markup)
         markup = re.sub(r'\s*\n\s*', ' ', markup).replace('{" "}', ' ')
         page = Path(directory) / 'borders.html'
-        page.write_text('<!doctype html><body>' + markup + SCRIPT)
+        body = re.search(r'body = "(.*)"', source.read_text())
+        page.write_text(f'<!doctype html><body style="{body[1] if body else ""}">'
+                        + markup + SCRIPT)
         browser = subprocess.run(
             ['chromium', '--headless', '--no-sandbox', f'--user-data-dir={directory}/profile',
              '--dump-dom', page.as_uri()], env=env, capture_output=True, text=True, timeout=60)

@@ -46,6 +46,7 @@ Short notes only. Older entries are in the git history.
 - `scrollTo(element, x, y)` in `ziran/scroll` moves contents to a place on both axes, also from an effect whose contents are new.
 - `contain: size` ignores a picture's own size; a picture of unknown size takes no room.
 - Text beside an element in a flex row, column or grid is drawn in every window, as an item of its own, and `{() => null}` draws nothing.
+- `font: inherit`, `em` and percentages follow the font of any ancestor in windows, `<p>` takes the font size around it, and `line-height: 150%` is inherited as a height.
 - Boxes that are as wide as their line, such as a label with a check box, keep it on one line, and a button draws its text beside an icon.
 - `<select multiple>` and `<select size>` are list boxes in every window; they used to end the program.
 - Buttons in native windows follow `text-transform`: Material labels are uppercase, as in the browser; in the look of a Linux desktop they keep their case.

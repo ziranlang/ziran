@@ -158,7 +158,8 @@ int css_font_declaration(const char *p, const char *text, Style *s, const Style 
     if (equal(text, "default")) {
       return -1;
     }
-    Style from = equal(text, "inherit") && parent ? *parent : (Style){0};
+    int inherits = equal(text, "inherit") || equal(text, "unset");
+    Style from = inherits && parent ? *parent : (Style){0};
     s->size = (from.flags & STYLE_SIZE) ? from.size : 16;
     s->weight = (from.flags & STYLE_WEIGHT) ? from.weight : 40;
     s->italic = from.italic;
@@ -236,7 +237,7 @@ int css_font_declaration(const char *p, const char *text, Style *s, const Style 
         next.line_height_relative = 1;
       } else if (v.unit == CSS_NUM_PERCENT) {
         next.line_height = v.value / 100;
-        next.line_height_relative = 1;
+        next.line_height_relative = LINE_HEIGHT_PERCENT;
       } else if (v.unit == CSS_NUM_PX && v.value <= 32767) {
         next.line_height = v.value;
       } else {

@@ -101,8 +101,11 @@ static int width_limit(const Style *st, int mode, int value, int available) {
   }
   if (mode == STYLE_CH) {
     /* Use a run to preserve fractional zero advances. The style stores tenths of ch. */
-    int zeros = platform_text_width(st->font, st->size ? st->size : 16, st->weight,
-                                    st->italic, 0, "0000000000");
+    int zeros = st->text_size
+                    ? platform_text_width(st->text_font, st->text_size, st->text_weight,
+                                          st->text_italic, 0, "0000000000")
+                    : platform_text_width(st->font, st->size ? st->size : 16,
+                                          st->weight, st->italic, 0, "0000000000");
     return (zeros * value + 50) / 100;
   }
   return value;

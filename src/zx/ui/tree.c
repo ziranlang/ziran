@@ -1246,7 +1246,8 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
                         .parent = css_parent,
                         .state = control_state,
                         .inline_style = css_inline,
-                        .child_index = parent->nkids};
+                        .child_index = parent->nkids,
+                        .font_size = ui_elements[node->tag].size};
   css_node->attributes =
       zx_css_attributes(zx_ui.runtime, props, &css_node->attribute_count);
   if (zx_ui_get(props, "data-ziran-scope").type != ZX_VOID) {

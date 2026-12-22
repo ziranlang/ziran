@@ -36,6 +36,9 @@ static double em_reference(const Style *style, const Style *parent) {
   if ((style->flags & STYLE_SIZE) && style->size) {
     return style->size;
   }
+  if (style->text_size) {
+    return style->text_size;
+  }
   if (parent && (parent->flags & STYLE_SIZE) && parent->size) {
     return parent->size;
   }

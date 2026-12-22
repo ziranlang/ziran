@@ -5,6 +5,23 @@
 #include <string.h>
 #include <strings.h>
 
+static void select_changed(const Node *node, ZxValue value) {
+  ZxValue roots[] = {
+      value,
+      node->input_event == 0xffff ? zx_void()
+                                  : zx_ui.events.heap->items[node->input_event],
+      node->change_event == 0xffff ? zx_void()
+                                   : zx_ui.events.heap->items[node->change_event]};
+  ZxRoots scope = {zx_ui.runtime->roots, roots, 3};
+  zx_ui.runtime->roots = &scope;
+  for (int i = 1; i < 3; i++) {
+    if (roots[i].type == ZX_FUNCTION) {
+      zx_call(zx_ui.runtime, roots[i], roots, 1);
+    }
+  }
+  zx_ui.runtime->roots = scope.parent;
+}
+
 void zx_ui_select_commit(int option) {
   int index = select_focused(&zx_ui.dropdown, zx_ui.bundle);
   if (index < 0) {
@@ -16,21 +33,34 @@ void zx_ui_select_commit(int option) {
   if (!changed) {
     return;
   }
-  ZxValue roots[] = {
-      zx_utf8(zx_ui.runtime, zx_ui.bundle->node[option].option_value),
-      node->input_event == 0xffff ? (ZxValue){.type = ZX_VOID}
-                                  : zx_ui.events.heap->items[node->input_event],
-      node->change_event == 0xffff ? (ZxValue){.type = ZX_VOID}
-                                   : zx_ui.events.heap->items[node->change_event]};
-  ZxRoots scope = {zx_ui.runtime->roots, roots, 3};
+  select_changed(node, zx_utf8(zx_ui.runtime, zx_ui.bundle->node[option].option_value));
+}
+
+void zx_ui_select_picked(void) {
+  Bundle *b = zx_ui.bundle;
+  int index = select_focused(&zx_ui.dropdown, b);
+  if (index < 0) {
+    return;
+  }
+  select_store_picks(&zx_ui.dropdown, b);
+  ZxValue values = zx_array(zx_ui.runtime, NULL, 0);
+  ZxRoots scope = {zx_ui.runtime->roots, &values, 1};
   zx_ui.runtime->roots = &scope;
-  if (roots[1].type == ZX_FUNCTION) {
-    zx_call(zx_ui.runtime, roots[1], roots, 1);
+  for (int i = index + 1; i < b->nnode; i++) {
+    if (b->node[i].select_picked && select_list(b, i) == index) {
+      zx_set(zx_ui.runtime, values, zx_number((double)values.heap->length),
+             zx_utf8(zx_ui.runtime, b->node[i].option_value));
+    }
   }
-  if (roots[2].type == ZX_FUNCTION) {
-    zx_call(zx_ui.runtime, roots[2], roots, 1);
-  }
+  select_changed(&b->node[index], values);
   zx_ui.runtime->roots = scope.parent;
+}
+
+SelectMode zx_ui_select_mode(void) {
+  unsigned modifiers = platform_modifiers();
+  return modifiers & PlatformShift     ? SELECT_RANGE
+         : modifiers & PlatformControl ? SELECT_TOGGLE
+                                       : SELECT_ONLY;
 }
 
 static int dismiss_popup(void) {

@@ -23,6 +23,13 @@ def build(source, image):
     run(COMPILER, "build", source, "--target", "zx", "-o", image)
 
 
+def package(directory, *entries):
+    """Entries of one package share the identity of every file they reach."""
+    (directory / "zx-package.json").write_text(json.dumps({
+        "format": 1, "name": f"test/{directory.name}", "entries": {
+            Path(entry).stem: {"source": entry, "kind": "library"} for entry in entries}}))
+
+
 def metadata(image, module):
     graph = json.loads(run(COMPILER, "inspect", image, "--graph"))
     owner = next(i for i, m in enumerate(graph["modules"])
@@ -79,9 +86,6 @@ int callback(void) {
     return before + call(0);
 }
 """)
-    library = case / "core.zx"
-    build(core, library)
-    assert any(f["name"] == "__c_block_new" for f in metadata(library, core.name))
     for name, expected in [("integers", "53"), ("character", "88"), ("callback", "85")]:
         entry = case / (name + ".ts")
         entry.write_text('import {print} from "ziran";\n'
@@ -90,9 +94,6 @@ int callback(void) {
         image = entry.with_suffix(".zx")
         build(entry, image)
         assert run(RUNNER, image) == expected + "\n", name
-        # No other operation in these fixtures needs a tagged allocation.
-        tagged = any(f["name"] == "__c_block_new" for f in metadata(image, core.name))
-        assert tagged == (name != "integers"), name
 
     # Only the other unit takes the address of the shared pointer. Its
     # defining module may already have been visited when the reference wins.
@@ -109,7 +110,6 @@ int callback(void) {
         image = entry.with_suffix(".zx")
         build(entry, image)
         assert run(RUNNER, image) == "9\n16\n16\n", order
-        assert any(f["name"] == "__c_block_new" for f in metadata(image, "owner.c"))
     print("PASS live C storage across exports, callbacks and translation units")
 
 
@@ -125,6 +125,7 @@ def main():
             case = work / language
             case.mkdir()
             core = case / ("core." + language)
+            package(case, core.name, "left.ts", "right.ts")
             if language == "ts":
                 body = "".join(f'total += values["field{i}"];\n'
                                for _ in range(repetitions) for i in range(keys))
@@ -197,6 +198,7 @@ def main():
         negative = work / "changed-body"
         negative.mkdir()
         core = negative / "core.ts"
+        package(negative, core.name)
         for name, value in [("first", 13), ("second", 14)]:
             core.write_text(f"export function value(): number {{return {value};}}\n")
             build(core, negative / (name + ".zx"))

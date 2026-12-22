@@ -39,16 +39,16 @@ def main():
             assert result.returncode != 0, changes
             assert 'cannot start' in result.stderr or 'exited with status' in result.stderr, result.stderr
             assert executable.read_bytes() == sentinel, changes
-            assert not list(cache_home.rglob('operation-*')), changes
+            assert not list(cache_home.rglob('build-*')), changes
             assert not list(work.glob('program.*')), changes
         executable.unlink()
         result = subprocess.run(command, cwd=ROOT, env=env, capture_output=True,
                                 text=True, timeout=300)
         assert result.returncode == 0, result.stderr
         subprocess.run([executable], cwd=ROOT, env=env, check=True, timeout=10)
-        assert not list(cache_home.rglob('operation-*'))
+        assert not list(cache_home.rglob('build-*'))
         assert not list(work.glob('program.*'))
-    print('PASS native driver scratch: compiler start/compile/link failures and successful execution; no operation directories; previous output preserved')
+    print('PASS native driver scratch: compiler start/compile/link failures and successful execution; no build folders left; previous output preserved')
 
 
 if __name__ == '__main__':

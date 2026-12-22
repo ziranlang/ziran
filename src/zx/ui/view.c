@@ -34,6 +34,9 @@ static int publish_scroll(ScrollBox *box, int layout) {
   }
   ZxValue payload = zx_scroll_event(zx_ui.runtime, box->x, box->y, width, height,
                                     box->max_x, box->max_y);
+  /* Both handlers get the same event. */
+  ZxRoots roots = {zx_ui.runtime->roots, &payload, 1};
+  zx_ui.runtime->roots = &roots;
   if (resized) {
     box->observing = 1;
     box->reported_w = width;
@@ -44,6 +47,7 @@ static int publish_scroll(ScrollBox *box, int layout) {
   if (moved && node->scroll_event != EVENT_ENTRY) {
     zx_event_call(zx_ui.runtime, zx_ui.events.heap->items[node->scroll_event], payload);
   }
+  zx_ui.runtime->roots = roots.parent;
   return 1;
 }
 
@@ -328,6 +332,8 @@ static void update_frame(double time, enum Refresh refresh) {
     if (zx_ui.scroll_y > zx_ui.scroll_max) {
       zx_ui.scroll_y = zx_ui.scroll_max;
     }
+    /* Measured bounds and the pointer see sticky elements where they are drawn. */
+    layout_stick(zx_ui.bundle, -1, zx_ui.scroll_y, layout_scene_mark(zx_ui.bundle));
     ui_dialog_layout(&zx_ui.dialogs, zx_ui.bundle, zx_ui.scroll_y, reveal_dialog);
     ui_popover_layout(&zx_ui.popovers, &zx_ui.dialogs, zx_ui.bundle, zx_ui.scroll_y,
                       reveal_popover,
@@ -353,7 +359,6 @@ static void update_frame(double time, enum Refresh refresh) {
       zx_error("measured UI layout did not settle");
     }
   }
-  layout_stick(zx_ui.bundle, -1, zx_ui.scroll_y, layout_scene_mark(zx_ui.bundle));
   shift_scene(zx_ui.bundle, -zx_ui.scroll_y);
   zx_ui_input_paint();
   select_paint(&zx_ui.dropdown, zx_ui.bundle);

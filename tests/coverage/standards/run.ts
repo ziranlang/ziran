@@ -3,6 +3,8 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { buildSync } from "esbuild";
 import { freeze, freezeCompiler, freezeWorker } from "../freeze.ts";
+import { decode } from "../../../src/zx/format.ts";
+import { useCExecutor, webBindings } from "../../../src/platform/web/execution.ts";
 import { cases, type JsonCase } from "../json/cases.ts";
 import { cases as xmlCases } from "../xml/cases.ts";
 
@@ -136,7 +138,9 @@ export function json(root: string, scratch: string, env: NodeJS.ProcessEnv) {
       continue;
     }
     observe(`${frontend}/zx`, () => run(frozen.runner, [image]));
-    if (frontend === "lua") {
+    // Use the engine that a web build picks for this image.
+    const graph = decode(fs.readFileSync(image));
+    if (useCExecutor(graph, webBindings(graph))) {
       observe(`${frontend}/portable`, () => {
         frozen.verifyInputs();
         const web = path.join(folder, "web");
@@ -150,9 +154,9 @@ export function json(root: string, scratch: string, env: NodeJS.ProcessEnv) {
         frozen.verifyInputs();
         const module = web + "-native-module.mjs";
         frozen.addArtifacts({
-          lua_worker: worker,
-          lua_module: module,
-          lua_wasm: web + ".wasm"
+          [`${frontend}_worker`]: worker,
+          [`${frontend}_module`]: module,
+          [`${frontend}_wasm`]: web + ".wasm"
         });
         return run(process.execPath, [worker, image, module]);
       });
@@ -190,7 +194,7 @@ export function json(root: string, scratch: string, env: NodeJS.ProcessEnv) {
       frontends: [...frontends],
       runners: [
         "ZX interpreter",
-        "portable JavaScript runtime (Lua uses its C/Wasm provider)",
+        "portable JavaScript runtime, or the C/Wasm runtime where a web build picks it",
         "compiled native"
       ]
     }

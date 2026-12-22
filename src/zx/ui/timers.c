@@ -1,5 +1,5 @@
 #include "../runtime.h"
-#include "internal.h"
+#include "../ui.h"
 #include <math.h>
 #include <string.h>
 

@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""A finished program ends like `ziran run`: same output, errors and exit status."""
+from concurrent.futures import ThreadPoolExecutor
+import os
+from pathlib import Path
+import resource
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+PROGRAMS = ROOT / 'tests/compiler/program_end'
+COMPILER = ROOT / 'build/ziran-compile'
+# The expected output and exit status of every program.
+CASES = {
+    'timers.ts': ('start tick 1 tick 2 tick 3 end first microtask nested', 0),
+    'timers.js': ('start early late', 0),
+    'late_error.ts': ('start', 1),
+    'rejected.ts': ('start', 1),
+    'rejected.js': ('start', 1),
+    'unhandled.ts': ('start', 0),
+    'exit.ts': ('start', 7),
+    'exit_code.ts': ('late', 4),
+    'coroutine.lua': ('one', 1),
+    'rejected.py': ('start', 1),
+    'finished.py': ('[1, 2]', 0),
+}
+
+
+def run(*command):
+    done = subprocess.run([str(c) for c in command], cwd=ROOT, text=True, capture_output=True,
+                          timeout=300, env=dict(os.environ, ZIRAN_ROOT=str(ROOT)))
+    return done.stdout, done.stderr, done.returncode
+
+
+def build(name, directory):
+    program = Path(directory) / name.replace('.', '-')
+    stdout, stderr, status = run(COMPILER, 'build', PROGRAMS / name, '--target', 'native', '-o', program)
+    assert not status, f'{name}: {stdout}{stderr}'
+    return program
+
+
+def main():
+    with tempfile.TemporaryDirectory(prefix='program-end-') as temp:
+        names = [*CASES, 'idle.ts', 'fetch.ts']
+        with ThreadPoolExecutor(4) as workers:
+            programs = dict(zip(names, workers.map(lambda name: build(name, temp), names)))
+        for name, (output, status) in CASES.items():
+            finished = run(programs[name])
+            assert (' '.join(finished[0].split()), finished[2]) == (output, status), (name, finished)
+            assert bool(finished[1]) == (status == 1), (name, finished)
+            interpreted = run(COMPILER, 'run', PROGRAMS / name)
+            assert finished == interpreted, (name, finished, interpreted)
+
+        before = resource.getrusage(resource.RUSAGE_CHILDREN)
+        assert run(programs['idle.ts']) == ('end\n', '', 0)
+        after = resource.getrusage(resource.RUSAGE_CHILDREN)
+        assert after.ru_nvcsw - before.ru_nvcsw < 50, 'the program woke up while it waited for a timer'
+
+        _, error, status = run(programs['fetch.ts'])
+        assert status == 1 and 'ziran/http/text' in error, error
+    print('PASS program end, native as interpreted')
+
+
+if __name__ == '__main__':
+    main()

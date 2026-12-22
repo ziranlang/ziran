@@ -82,7 +82,7 @@ ZX_HEADERS += modules/pcre2/src/pcre2.h.generic modules/pcre2/src/config.h.gener
 ZX_HEADERS += src/zx/trace_compiler.h src/zx/trace_llvm.h src/zx/llvm_code.h
 ZX_HEADERS += src/zx/guard_ids.h src/zx/guarded.h src/zx/scalar_trace.h src/zx/trace_batch.h src/zx/trace_reduce.h src/zx/trace_fields.h
 ZX_HEADERS += src/zx/native_abi.h src/zx/aot_profile.h src/zx/closure.h src/zx/ops01.h src/zx/i32.h src/zx/typed.h src/zx/memory.h src/zx/read01.h
-ZX_HEADERS += src/zx/module_import.h src/zx/disposal.h src/zx/function_members.h src/zx/uri.h src/zx/regexp.h src/zx/string_api.h src/zx/atomic_ops.h src/zx/atomics.h src/zx/intl.h src/zx/intl_format.h src/zx/exotic.h src/zx/properties.h src/zx/reflection.h src/zx/object_ops.h src/zx/iterators.h src/zx/symbols.h src/zx/errors.h src/zx/bigint.h src/zx/collections.h src/zx/data_view.h src/zx/date.h src/zx/temporal.h src/zx/temporal_iso.h src/zx/temporal_duration.h src/zx/date_methods.h src/zx/locale_number.h
+ZX_HEADERS += src/zx/module_import.h src/zx/function_members.h src/zx/uri.h src/zx/regexp.h src/zx/string_api.h src/zx/atomic_ops.h src/zx/atomics.h src/zx/intl.h src/zx/intl_format.h src/zx/exotic.h src/zx/properties.h src/zx/reflection.h src/zx/object_ops.h src/zx/iterators.h src/zx/symbols.h src/zx/errors.h src/zx/bigint.h src/zx/collections.h src/zx/data_view.h src/zx/date.h src/zx/temporal.h src/zx/temporal_iso.h src/zx/temporal_duration.h src/zx/date_methods.h src/zx/locale_number.h
 
 # The standalone build and this SDK compile the same translation units.
 COMPILER_LIST := src/compiler/tools/sources.list
@@ -158,15 +158,17 @@ ziran-compiler-inputs:
 	@$(CC) $(COMPILER_FLAGS) -MM -MT ziran-compile $(COMPILER_SRCS) $(ZX_CORE)
 
 ZX_LAUNCH := src/zx/main.c src/zx/launch.c src/zx/execute.c $(ZX_CORE) $(ZX_JSON_HOST)
-ZX_RUN_SRCS := $(ZX_LAUNCH) src/zx/runner.c src/ui/html/dom.c $(HTML_DOCUMENT_SRCS) modules/host/services.c modules/host/c_service.c
-RUNNER_GLOBS := src/ui/html/dom*.h src/ui/css/*.h
+ZX_RUN_SRCS := $(ZX_LAUNCH) src/zx/runner.c src/zx/ui/timers.c modules/host/services.c modules/host/c_service.c
+RUNNER_GLOBS := src/ui/css/*.h
+# The HTML document is a provider beside the runner, loaded only by images that use it.
+ZX_HTML_SRCS := src/zx/provider_abi.c src/ui/html/provider.c src/ui/html/dom.c $(HTML_DOCUMENT_SRCS)
 RUNNER_FIXED_HEADERS := src/zx/cpu_profile.h src/zx/execution_profile.h $(HTML_DOCUMENT_HEADERS) src/platform/posix/image.h src/zx/launch.h src/zx/run_config.h src/zx/runner.h modules/host/services.h modules/host/c_service.h
 ZX_RUN_HEADERS := $(RUNNER_FIXED_HEADERS) $(wildcard $(RUNNER_GLOBS))
 ZX_RUN_FLAGS := -DZIRAN_POSIX_RUNNER -Imodules/host
 
 # The DOM host shares these display-independent parsers with the UI runner.
 ZX_DOM_CSS := src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c $(CSS_MOTION_SRCS) $(CSS_NUMERIC_SRCS)
-CLI_RUNNER_INPUTS := src/ui/html/css_host.c $(ZX_DOM_CSS) $(ZX_RUN_SRCS) $(RUNNER_FIXED_HEADERS) $(ZX_HEADERS) $(ZX_POSIX_HOST) Makefile tools/compiler-cache.py
+CLI_RUNNER_INPUTS := $(ZX_RUN_SRCS) $(RUNNER_FIXED_HEADERS) $(ZX_HEADERS) $(ZX_POSIX_HOST) Makefile tools/compiler-cache.py
 # Explicit native-loop mode reuses the optional guest compiler. Portable hosts
 # do not build, link or load LLVM. llvm-config is needed only for this target.
 LLVM_CONFIG ?= llvm-config-19
@@ -179,14 +181,25 @@ $(BUILD_DIR)/libzxguest.so: src/zx/guest_llvm.c src/zx/llvm_code.h
 	  $$($(LLVM_CONFIG) --ldflags --libs core executionengine mcjit native irreader passes --system-libs) \
 	  -Wl,--no-undefined -o "$$output"; mv -f "$$output" "$@"
 
-$(BUILD_DIR)/ziran-run: $(CLI_RUNNER_INPUTS) $(wildcard $(RUNNER_GLOBS))
+# A program's first build or run makes these files, often from several builds at
+# once, and make takes any file that exists for finished. Write to $(PARTIAL),
+# which keeps the suffix compilers go by, and end the recipe with $(PUBLISH).
+PARTIAL = $(@D)/.$$$$-$(@F)
+PUBLISH = { test -s "$(PARTIAL)" || { echo "$@: the build wrote no data" >&2; exit 1; }; } && mv -f "$(PARTIAL)" "$@"
+
+$(BUILD_DIR)/zx-html.so: $(ZX_HTML_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(HTML_DOCUMENT_HEADERS) $(wildcard src/ui/html/dom*.h src/ui/css/*.h) $(ZX_HEADERS) Makefile
+	@mkdir -p $(BUILD_DIR)
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc $(ZX_RUN_FLAGS) -pthread -fPIC -shared $(shell pkg-config --cflags libxml-2.0) \
+	  -o "$(PARTIAL)" $(ZX_HTML_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(shell pkg-config --libs libxml-2.0) -lm -pthread && $(PUBLISH)
+
+$(BUILD_DIR)/ziran-run: $(CLI_RUNNER_INPUTS) $(wildcard $(RUNNER_GLOBS)) | $(BUILD_DIR)/zx-html.so
 	@mkdir -p $(BUILD_DIR)
 	@set -e; output=$$(mktemp "$(@D)/.ziran-run.XXXXXXXX"); \
 	trap 'rm -f "$$output"' EXIT; \
 	python3 tools/compiler-cache.py "$(PROJECT_CACHE)/compiler/runner" "$$output" $(CC) \
 	  -std=gnu11 -O2 -Wall -Wextra -Isrc $(ZX_RUN_FLAGS) -pthread $(shell pkg-config --cflags libxml-2.0) \
-	  -- $(ZX_RUN_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(ZX_POSIX_HOST) \
-	  --link -Wl,--export-dynamic -s $(shell pkg-config --libs libxml-2.0) -lm -ldl -pthread; \
+	  -- $(ZX_RUN_SRCS) $(ZX_POSIX_HOST) \
+	  --link -Wl,--export-dynamic -s -lm -ldl -pthread; \
 	chmod u+x "$$output"; mv -f "$$output" "$@"
 
 # Loading unrelated GUI, provider and cross-compiler targets scans their
@@ -236,9 +249,9 @@ ZX_VIEW_FLAGS = $(CPPFLAGS) $(shell pkg-config --cflags $(ZX_VIEW_PACKAGES)) -st
 ZX_VIEW_LIBS = -lm -ldl -lpthread $(LDLIBS) $(shell pkg-config --libs $(ZX_VIEW_PACKAGES))
 ZX_VIEW_HEADERS := src/zx/ui.h $(ZX_HEADERS) Makefile $(HDRS) src/data.h src/ui/css/css.h
 
-$(BUILD_DIR)/ziran-ui: $(ZX_RUN_SRCS) $(ZX_RUN_HEADERS) $(ZX_VIEW_HEADERS) $(ZX_UI_HOST)
+$(BUILD_DIR)/ziran-ui: $(ZX_RUN_SRCS) $(ZX_RUN_HEADERS) $(ZX_VIEW_HEADERS) $(ZX_UI_HOST) | $(BUILD_DIR)/zx-html.so
 	@mkdir -p $(BUILD_DIR)
-	$(CC) $(ZX_VIEW_FLAGS) $(ZX_RUN_FLAGS) -Wl,--export-dynamic -o $@ $(ZX_RUN_SRCS) $(ZX_UI_HOST) $(ZX_VIEW_LIBS)
+	$(CC) $(ZX_VIEW_FLAGS) $(ZX_RUN_FLAGS) -Wl,--export-dynamic -o "$(PARTIAL)" $(filter-out src/zx/ui/timers.c,$(ZX_RUN_SRCS)) $(ZX_UI_HOST) $(ZX_VIEW_LIBS) && $(PUBLISH)
 
 $(BUILD_DIR)/zx-view.so: src/zx/provider_abi.c $(ZX_VIEW_HEADERS) $(ZX_UI_HOST)
 	@mkdir -p $(BUILD_DIR)
@@ -246,7 +259,7 @@ $(BUILD_DIR)/zx-view.so: src/zx/provider_abi.c $(ZX_VIEW_HEADERS) $(ZX_UI_HOST)
 
 $(BUILD_DIR)/zx-data.so: src/zx/provider_abi.c src/platform/posix/zx_data.c src/platform/posix/data.c src/data.h $(ZX_HEADERS) Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -fPIC -shared -o $@ $(filter %.c,$^) -lsqlite3 -lm
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -fPIC -shared -o "$(PARTIAL)" $(filter %.c,$^) -lsqlite3 -lm && $(PUBLISH)
 
 ZX_PACK_MODULES := modules/math modules/json modules/host
 ZX_PACK_INPUTS := tools/runner/sources.py tools/runner/register.c $(foreach module,$(ZX_PACK_MODULES),$(wildcard $(module)/*.c $(module)/*.h $(module)/native.json)) src/compiler/core/arena.c src/compiler/core/strings.c src/compiler/core/source.h src/compiler/core/frontend.h src/compiler/codegen/emit.h src/compiler/codegen/zx01.c src/compiler/codegen/inline_number.h src/compiler/codegen/word_range.h $(ZX_HEADERS)
@@ -288,7 +301,7 @@ WINDOWS_TOOLCHAIN ?= $(CACHE_HOME)/ziran/windows-toolchain
 # pins every file.
 WINDOWS_DLLTOOL := $(or $(ZIRAN_WINDOWS_DLLTOOL),x86_64-w64-mingw32-dlltool)
 WINDOWS_LIBRARIES := $(addprefix $(BUILD_DIR)/,av_libglesv2.dll sqlite3.dll windows/lib/libangle.a windows/lib/libsqlite3.a)
-.PHONY: windows compiler-windows runner-windows windows-toolchain test-windows test-windows-pixels test-windows-text test-windows-gui test-host
+.PHONY: windows compiler-windows runner-windows windows-toolchain test-windows test-windows-pixels test-windows-text test-windows-gui test-host test-android-presentation
 windows: $(BUILD_DIR)/ziran-compile.exe $(BUILD_DIR)/ziran-run.exe
 compiler-windows: $(BUILD_DIR)/ziran-compile.exe $(WINDOWS_LIBRARIES)
 windows-toolchain:
@@ -312,6 +325,10 @@ test-windows-text: $(WINDOWS_LIBRARIES)
 # driven through tests/windows/gui.c with message-posted input only.
 test-windows-gui: windows windows-toolchain
 	python3 tests/windows/gui.py --toolchain $(WINDOWS_TOOLCHAIN) --build-dir $(BUILD_DIR)
+# Android's GPU frame queue and window sizes, with EGL replaced by test functions.
+test-android-presentation:
+	python3 tests/android/presentation-queue.py
+	python3 tests/android/presentation-size.py
 test-host:
 	python3 tests/windows/host.py
 
@@ -348,7 +365,7 @@ $(BUILD_DIR)/libzx.a: $(ZX_PORTABLE) src/zx/launch.h $(ZX_HEADERS) Makefile zx-r
 .PHONY: runner runner-web runner-android runner-windows runner-core runner-portable
 runner-portable: $(BUILD_DIR)/libzx.a
 runner-core: $(BUILD_DIR)/zx-core
-runner: $(BUILD_DIR)/ziran-run $(BUILD_DIR)/zx-view.so $(BUILD_DIR)/zx-data.so $(BUILD_DIR)/zx-modules.so $(ZX_SERVICES)
+runner: $(BUILD_DIR)/ziran-run $(BUILD_DIR)/zx-html.so $(BUILD_DIR)/zx-view.so $(BUILD_DIR)/zx-data.so $(BUILD_DIR)/zx-modules.so $(ZX_SERVICES)
 runner-windows: $(BUILD_DIR)/ziran-run.exe
 runner-web: RUNNER_PROFILE ?= tools/runner/web-providers.tsx
 runner-android: RUNNER_PROFILE ?= tools/runner/providers.tsx
@@ -395,11 +412,10 @@ install-cli: ziran
 	install -Dm755 "$$launcher" "$(BINDIR)/zx2exe"
 endif
 
-# Compile the shared graph reader only for clients of the JavaScript VM.
+# Compile the shared graph reader only for clients of the JavaScript VM. Web
+# builds use the finished copy in tools/web while its sources are unchanged.
 EMCC ?= $(if $(shell command -v emcc),emcc,$(HOME)/emsdk/upstream/emscripten/emcc)
-$(BUILD_DIR)/zx-reader.wasm: tools/web/reader.c src/zx/load.c src/zx/value.c src/zx/native.c src/pcre2.c $(ZX_HEADERS)
+READER_FLAGS := tools/web/reader.flags
+$(BUILD_DIR)/zx-reader.wasm: $(READER_FLAGS) $(filter %.c,$(file <$(READER_FLAGS))) $(ZX_HEADERS) Makefile
 	@mkdir -p $(@D)
-	EMCC_CORES=1 $(EMCC) -Oz -Isrc -ffunction-sections -fdata-sections --no-entry \
-		-sSTANDALONE_WASM -sALLOW_MEMORY_GROWTH -sFILESYSTEM=0 \
-		-sEXPORTED_FUNCTIONS=_malloc,_read_graph,_zx_numeric_shape,_zx_numeric_start,_zx_numeric_apply \
-		$(filter %.c,$^) -o $@
+	EMCC_CORES=1 $(EMCC) @$(READER_FLAGS) -o "$(PARTIAL)" && $(PUBLISH)

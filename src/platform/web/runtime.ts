@@ -1012,7 +1012,7 @@ export class Runtime {
       ][id - 98];
       return (this.builtins[id] = method.bind(promiseConstructor));
     }
-    const fn: any = (...args) => {
+    const shared = (...args) => {
       if (id === 127) {
         if (args.length > 1) {
           return args[0] instanceof args[1];
@@ -1020,24 +1020,6 @@ export class Runtime {
         return isError(args[0]);
       }
       switch (id) {
-        case VALUE_BUILTIN.SAME_VALUE:
-          return Number(args.length === 2 && args[0] === args[1]);
-        case VALUE_BUILTIN.CALL_WITH_RECEIVER:
-          if (args.length !== 3 || !Array.isArray(args[2])) {
-            throw Error(
-              "a receiver call requires a function, a receiver and arguments"
-            );
-          }
-          return Reflect.apply(args[0], args[1], args[2]);
-        case VALUE_BUILTIN.PROPERTY_GET:
-          strictOperands(args, 3, true);
-          return Reflect.get(args[0], args[1], args[2]);
-        case VALUE_BUILTIN.PROPERTY_SET:
-          strictOperands(args, 4, true);
-          return Number(Reflect.set(args[0], args[1], args[2], args[3]));
-        case VALUE_BUILTIN.PROPERTY_HAS:
-          strictOperands(args, 2, true);
-          return Number(args[1] in args[0]);
         case VALUE_BUILTIN.PROPERTY_DEFINE:
           strictOperands(args, 3, true);
           if (Object(args[2]) !== args[2]) {
@@ -1114,39 +1096,6 @@ export class Runtime {
             : -1;
         case VALUE_BUILTIN.IS_BYTES:
           return 0;
-        case VALUE_BUILTIN.VALUE_TYPE:
-          return userdataClass(args[0]) ? 9 : valueType(args[0]);
-        case VALUE_BUILTIN.USERDATA_CLASS:
-          return userdataClass(args[0]);
-        // Neutral string storage: no conversion or property lookup.
-        // Storage lengths only: a guest proxy or an overridden view getter
-        // never runs. Views read their length through the intrinsic slots.
-        case VALUE_BUILTIN.LENGTH_OF:
-          if (args.length === 1 && typeof args[0] === "string") {
-            return args[0].length;
-          }
-          // An array's length is its own data property, never a getter.
-          if (args.length === 1 && Array.isArray(args[0]) && !delegates.has(args[0])) {
-            return args[0].length;
-          }
-          if (args.length === 1 && !delegates.has(args[0])) {
-            const length = typedArrayLength(args[0]);
-            if (length !== undefined) {
-              return length;
-            }
-          }
-          throw Error("a length requires a string, an array or a numeric view");
-        case VALUE_BUILTIN.UNIT_AT: {
-          if (
-            args.length !== 2 ||
-            typeof args[0] !== "string" ||
-            typeof args[1] !== "number"
-          ) {
-            throw Error("a code unit requires a string and an index");
-          }
-          const index = Math.trunc(args[1]);
-          return index >= 0 && index < args[0].length ? args[0].charCodeAt(index) : NaN;
-        }
         case VALUE_BUILTIN.UNITS: {
           if (
             args.length !== 3 ||
@@ -1715,11 +1664,11 @@ export class Runtime {
         case 63:
           return this.currentTask?.promise;
         case 64:
-          if (args.length !== 1 || typeof args[0] !== "function") {
+          if (typeof args[0] !== "function") {
             throw Error("protected call requires a function");
           }
           try {
-            return [true, args[0]()];
+            return [true, args[0](...args.slice(1))];
           } catch (reason) {
             return [false, reason];
           }
@@ -1962,6 +1911,8 @@ export class Runtime {
         }
       }
     };
+    const fn: any =
+      valueOperation(id) ?? numericOperation(this.program.numeric, id) ?? shared;
     const arity =
       id === VALUE_BUILTIN.PROPERTY_SET ||
       id === VALUE_BUILTIN.EXOTIC_NEW ||
@@ -2600,6 +2551,11 @@ export class Runtime {
           const name = this.program.strings[a[2]];
           if (typeof name !== "string") {
             throw Error("invalid native reference");
+          }
+          if (name === "html.document") {
+            // The page's own document is the platform's html.document.
+            write(a[1], () => (this.documentLookup ? document : undefined));
+            break;
           }
           if (!this.native) {
             throw new CompatibilityModuleUnavailable(name);
@@ -3733,6 +3689,12 @@ function storage(length = 0): any[] {
 }
 
 function defineElement(array: any[], index: number, value: unknown) {
+  // Assignment creates the same element when nothing is there to intercept it,
+  // and costs a small part of a property definition.
+  if (!(index in array)) {
+    array[index] = value;
+    return;
+  }
   Object.defineProperty(array, index, {
     value,
     writable: true,
@@ -4013,6 +3975,95 @@ function operands(read, instruction: number[], start: number) {
     defineElement(values, i - start, read(instruction[i]));
   }
   return values;
+}
+
+// A numeric primitive with a fixed number of operands. The shared switch keeps
+// the others and reports an image without the numeric core.
+function numericOperation(numeric: ZxProgram["numeric"], id: number) {
+  const shape = numeric?.shape(id);
+  if (shape !== 1 && shape !== 2) {
+    return;
+  }
+  return (...args: any[]) => {
+    if (
+      args.length !== shape ||
+      typeof args[0] !== "number" ||
+      (shape === 2 && typeof args[1] !== "number")
+    ) {
+      throw Error("numeric primitive requires numbers and valid arity");
+    }
+    return numeric.apply(id, args[0], shape === 2 ? args[1] : 0);
+  };
+}
+
+// The operations C modules use most. Each is a small function, which a browser
+// can optimize; the remaining ones share the large switch in builtin().
+function valueOperation(id: number): ((...args: any[]) => unknown) | undefined {
+  switch (id) {
+    case VALUE_BUILTIN.SAME_VALUE:
+      return (...args) => {
+        return Number(args.length === 2 && args[0] === args[1]);
+      };
+    case VALUE_BUILTIN.CALL_WITH_RECEIVER:
+      return (...args) => {
+        if (args.length !== 3 || !Array.isArray(args[2])) {
+          throw Error("a receiver call requires a function, a receiver and arguments");
+        }
+        return Reflect.apply(args[0], args[1], args[2]);
+      };
+    case VALUE_BUILTIN.PROPERTY_GET:
+      return (...args) => {
+        strictOperands(args, 3, true);
+        return Reflect.get(args[0], args[1], args[2]);
+      };
+    case VALUE_BUILTIN.PROPERTY_SET:
+      return (...args) => {
+        strictOperands(args, 4, true);
+        return Number(Reflect.set(args[0], args[1], args[2], args[3]));
+      };
+    case VALUE_BUILTIN.PROPERTY_HAS:
+      return (...args) => {
+        strictOperands(args, 2, true);
+        return Number(args[1] in args[0]);
+      };
+    case VALUE_BUILTIN.VALUE_TYPE:
+      return (...args) => {
+        return userdataClass(args[0]) ? 9 : valueType(args[0]);
+      };
+    case VALUE_BUILTIN.USERDATA_CLASS:
+      return (...args) => {
+        return userdataClass(args[0]);
+      };
+    case VALUE_BUILTIN.LENGTH_OF:
+      return (...args) => {
+        if (args.length === 1 && typeof args[0] === "string") {
+          return args[0].length;
+        }
+        // An array's length is its own data property, never a getter.
+        if (args.length === 1 && Array.isArray(args[0]) && !delegates.has(args[0])) {
+          return args[0].length;
+        }
+        if (args.length === 1 && !delegates.has(args[0])) {
+          const length = typedArrayLength(args[0]);
+          if (length !== undefined) {
+            return length;
+          }
+        }
+        throw Error("a length requires a string, an array or a numeric view");
+      };
+    case VALUE_BUILTIN.UNIT_AT:
+      return (...args) => {
+        if (
+          args.length !== 2 ||
+          typeof args[0] !== "string" ||
+          typeof args[1] !== "number"
+        ) {
+          throw Error("a code unit requires a string and an index");
+        }
+        const index = Math.trunc(args[1]);
+        return index >= 0 && index < args[0].length ? args[0].charCodeAt(index) : NaN;
+      };
+  }
 }
 
 function spreadArguments(read, a, first) {

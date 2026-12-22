@@ -208,7 +208,7 @@ export async function buildWeb(
       : "") +
     (command ? `await services.get('process').run(async()=>{\n` : "") +
     (cExecutor
-      ? "await natives.start();\n"
+      ? `await natives.start(${view ? "document.body" : ""});\n`
       : "const startup=runtime.start();\nif(startup instanceof Promise)await startup;\n") +
     (command ? `}${hasNatives ? ",natives.commandFiles()" : ""});\n` : "") +
     `if(stdout){console.log(stdout);stdout="";}\n` +

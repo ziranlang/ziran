@@ -219,6 +219,13 @@ export function freeze(
       .readFileSync(path.join(root, "Makefile"), "utf8")
       .matchAll(/^ZX_HEADERS\s*(?::=|\+=)\s*(.+)$/gm)
   ].flatMap((match) => match[1].trim().split(/\s+/));
+  // The start file brings the timers, which read the interface headers.
+  declared.push(
+    ...fs
+      .readdirSync(path.join(root, "src/ui"), { recursive: true, encoding: "utf8" })
+      .filter((file) => file.endsWith(".h"))
+      .map((file) => "src/ui/" + file)
+  );
   const captured = new Map(before.inputs.map((item) => [item.path, item.sha256]));
   const headers = [
     ...before.inputs.filter(

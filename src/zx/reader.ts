@@ -12,13 +12,16 @@ function readerPath() {
   const root =
     env.ZIRAN_ROOT ||
     getBuiltinModule("node:url").fileURLToPath(new URL("../../", import.meta.url));
-  const file = path.resolve(root, env.BUILD_DIR || "build", "zx-reader.wasm");
-  getBuiltinModule("node:child_process").execFileSync(
-    "make",
-    ["-s", "BUILD_DIR=" + path.dirname(file), file],
-    { cwd: root, stdio: ["ignore", "ignore", "inherit"] }
+  // The tool uses the finished reader, or says why it cannot and builds one.
+  const { status, stdout, stderr } = getBuiltinModule("node:child_process").spawnSync(
+    process.execPath,
+    [path.join(root, "tools/web/reader.mjs")],
+    { encoding: "utf8", env: { ...env, ZIRAN_ROOT: root } }
   );
-  return file;
+  if (status !== 0) {
+    throw Error(stderr?.trim() || "Cannot find a ZX image reader");
+  }
+  return stdout.trim();
 }
 
 // Shared by browser hosts, benchmark pages and frozen Node workers. The

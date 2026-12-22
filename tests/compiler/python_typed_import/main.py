@@ -7,7 +7,8 @@ assert scaled(1.5, 3) == 4.5
 assert scaled is foreign.scaled
 assert foreign.unit == 1
 boxed = float(7)
-assert foreign.selectValue(boxed, 0.5) is boxed
-assert foreign.identity(boxed) is boxed
+# A package receives the plain number, so the float object itself does not return.
+assert foreign.selectValue(boxed, 0.5) == boxed
+assert foreign.identity(boxed) == boxed
 assert 89.99 < sunLongitude(20240620, 20.85) < 90.01
 print('PASS Python typed imports')

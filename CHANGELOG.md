@@ -4,6 +4,21 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- `bounds()` and the pointer find a sticky element where it's drawn when the whole window scrolls.
+- Promises, `Array.fromAsync` and disposable stacks are C modules of `ziran/javascript`, linked only into programs that use them.
+- Fixed rare crashes when memory was cleaned up during `finally`, scroll handlers, HTML streams or entering fullscreen.
+- Python (early): not fully tested yet; some operations still give wrong results, and large dictionaries are slow; see the [known issues](docs/known-issues.md).
+- Packages share the files they hold of each other: one identity and one state per file in every image.
+- A type table made by a newer version is refused with an error that says so.
+- C programs: `zxv_types` is gone; public types are now part of the image.
+- Known issues: [docs/known-issues.md](docs/known-issues.md).
+- Draw Android pages at their new size when the keyboard opens or closes on Android 15.
+- Programs without a window now wait for timers, and a failed async main ends with an error status.
+- The return value of a C program's `main` is its exit status.
+- TypeScript: call Map, Set and WeakMap methods on values with several types, such as `(c ? a : b).set(k, v)`.
+- `WeakMap` no longer gets slower with many short-lived keys.
+- `except Exception` in Python catches errors thrown by packages.
+- Pass Python floats as plain numbers to every function, method and callback of a package.
 - Build a Windows app from three files with `zx2exe`: the DLLs it needs lie beside it, and it opens no console.
 - A Linux button whose label takes several lines keeps the text color of its desktop theme, and pointer events tell the position inside the pressed element.
 - Open windows from Python and Java programs with a `zx_view` function.
@@ -29,6 +44,10 @@ Short notes only. Older entries are in the git history.
 - Smooth GPU-drawn rounded edges over one pixel.
 - Draw flat gauges and evenly rounded boxes on the GPU instead of making a bitmap for each size.
 - Run native Lua code faster: JSON decoding takes a third of the time.
+- Scripts in compiled HTML pages run in the browser again.
+- Web builds started at the same time no longer pick up a half-written image reader.
+- Web builds need Emscripten only for programs that use the full engine or C modules.
+- `npm run bindings` stops when a regenerated declaration loses a name or becomes less precise.
 - Run Lua programs on web pages again: pages and editor previews pick the engine from what a program uses.
 - Read a linked package's Android service through relative and symlinked links.
 - Name the missing resource when an Android image is drawn before it is registered.
@@ -52,6 +71,7 @@ Short notes only. Older entries are in the git history.
 - Add Python `cmath`, half-precision floats and more `print()` options.
 - Scalar math gives the same results on every platform through one portable library.
 - Build published packages in parallel.
+- Run function calls and C modules in web builds faster.
 
 ## [0.11.0] - 2026-12-13
 

@@ -175,6 +175,10 @@ jobs:
         if: env.PACKAGE_GROUP == 'cohort'
         run: sh modules/oqs/prepare.sh
 
+      - name: Link every package image into one program
+        if: env.PACKAGE_GROUP == 'cohort'
+        run: npm run check:package-images
+
       - name: Build the whole module cohort (staging only, no publish)
         if: env.PACKAGE_GROUP == 'cohort'
         run: python3 tools/packages/cohort.py build --jobs 4

@@ -60,11 +60,14 @@ static ZxValue html_stream_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     push(r, state[STREAM_CHUNKS], zx_text(r, count ? args[0] : zx_void()));
   } else {
     state[STREAM_CLOSED] = zx_boolean(1);
+    ZxRoots roots = {r->roots, &promise, 1};
+    r->roots = &roots;
     ZxValue result;
     int ok = op != STREAM_CLOSE ||
              zx_protected_call(
                  r, zx_native_closure(r, commit_html_stream, fn.heap->items, 1), NULL,
                  0, &result);
+    r->roots = roots.parent;
     state[STREAM_CHUNKS] = zx_void();
     if (!ok) {
       return zx_promise_reject(r, promise, result);

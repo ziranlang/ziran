@@ -598,19 +598,11 @@ EMSCRIPTEN_KEEPALIVE void zx_web_service_dispose(int index) {
 }
 
 /* UI queries use the same host callbacks as frontend UI builtins. */
+/* Answers while the program starts, as zx_ui_prepare does on native hosts. The
+ * view replaces it when it opens and adds bounds and focus. */
 static ZxValue viewport(ZxRuntime *r) {
   (void)r;
   return call_host(3, 0, NULL, 0);
-}
-
-static ZxValue bounds(ZxRuntime *r, const char *id) {
-  ZxValue arg = zx_utf8(r, id);
-  return call_host(4, 0, &arg, 1);
-}
-
-static void focus(ZxRuntime *r, const char *id, int caret, int has_caret) {
-  ZxValue args[] = {zx_utf8(r, id), zx_number(caret)};
-  call_host(5, 0, args, has_caret ? 2 : 1);
 }
 
 /* Native providers use the same scoped browser storage as the TS runtime. */
@@ -1077,6 +1069,15 @@ static void install_document(ZxRuntime *r) {
 }
 #endif
 
+/* The page's document as the platform import html.document. */
+static ZxValue html_document(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  (void)fn;
+  (void)args;
+  (void)n;
+  ZxValue document = r->builtins[ZX_BUILTIN_DOCUMENT];
+  return document.type == ZX_FUNCTION ? zx_call(r, document, NULL, 0) : document;
+}
+
 static ZxValue register_modules(ZxRuntime *r, ZxValue self, const ZxValue *args,
                                 size_t count) {
   (void)self;
@@ -1094,6 +1095,9 @@ static ZxValue register_modules(ZxRuntime *r, ZxValue self, const ZxValue *args,
     install_document(r);
   }
 #endif
+  if (program_loaded) {
+    zx_register_native(r, "html.document", html_document);
+  }
   zx_web_register(r);
   return zx_void();
 }
@@ -1188,9 +1192,7 @@ EMSCRIPTEN_KEEPALIVE int zx_web_init(int has_view) {
   runtime.random_bytes = random_bytes;
   runtime.call_service = call_service;
   runtime.call_value_service = call_value_service;
-  runtime.viewport = viewport;
-  runtime.bounds = bounds;
-  runtime.focus = focus;
+  runtime.viewport = has_view ? viewport : NULL;
   runtime.read_data = read_data;
   runtime.write_data = write_data;
   runtime.explicit_services = 1;

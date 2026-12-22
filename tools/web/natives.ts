@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
+import { finishedEngine } from "./engines.ts";
 import { hostCache } from "./host-cache.ts";
 
 export interface PreparedNative {
@@ -138,7 +139,10 @@ export const nativeArtifacts = [
   deriveWorker
 ];
 
-function emscriptenCompiler(): { command: string; version: string } {
+export function emscriptenCompiler(reason = ""): {
+  command: string;
+  version: string;
+} {
   const candidates = process.env.EMCC
     ? [process.env.EMCC]
     : ["emcc", path.join(os.homedir(), "emsdk/upstream/emscripten/emcc")];
@@ -153,7 +157,9 @@ function emscriptenCompiler(): { command: string; version: string } {
     }
   }
   throw Error(
-    `Emscripten compiler not found: ${candidates.join(", ")}. Set EMCC to the emcc executable (ziran.emcc in VS Code).`
+    `Emscripten compiler not found: ${candidates.join(", ")}. ${reason && reason + ". "}` +
+      "Compiling the full ZX engine or C modules for the web needs it. " +
+      "Set EMCC to the emcc executable (ziran.emcc in VS Code)."
   );
 }
 
@@ -177,9 +183,13 @@ export function buildNatives(
     }
     return;
   }
+  const reason = finishedEngine(root, output, natives, inputs);
+  if (!reason) {
+    return;
+  }
   const scratch = fs.mkdtempSync(path.join(output, "native-build-"));
   try {
-    const { command: compiler, version } = emscriptenCompiler();
+    const { command: compiler, version } = emscriptenCompiler(reason);
     if (inputs) {
       const executable = compiler.includes("/")
         ? path.resolve(compiler)

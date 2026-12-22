@@ -1,0 +1,6 @@
+local worker = coroutine.wrap(function()
+  coroutine.yield("one")
+  error("in a coroutine")
+end)
+print(worker())
+worker()

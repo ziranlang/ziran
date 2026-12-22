@@ -1816,7 +1816,7 @@ export class Runtime {
             throw Error("protected call requires a function");
           }
           try {
-            return [true, args[0](...args.slice(1))];
+            return [true, Reflect.apply(args[0], undefined, args.slice(1))];
           } catch (reason) {
             this.checkTrap();
             return [false, reason];
@@ -2572,30 +2572,47 @@ export class Runtime {
       this.last.next = task;
     } else {
       this.first = task;
-      queueMicrotask(this.drain);
+      this.steps = 0;
+      this.deadline = performance.now() + 4;
     }
     this.last = task;
+    if (!this.resting) {
+      queueMicrotask(this.runNext);
+    }
   }
 
-  // Give input and rendering a turn during long await loops. Keep the
-  // current task in the queue while stepping so nested calls append once.
-  private drain = () => {
-    const deadline = performance.now() + 4;
-    let steps = 0;
-    while (this.first) {
-      const task = this.first;
-      this.runTask(task);
-      this.first = task.next;
-      task.next = undefined;
-      if (++steps % 64 === 0 && this.first && performance.now() >= deadline) {
-        setTimeout(this.drain, 0);
-        break;
-      }
+  private steps = 0;
+  private deadline = 0;
+  private resting = false;
+
+  // Each resumed task takes a turn of its own, in order with the page's other jobs.
+  // Long await loops give input and rendering a turn. The current task stays in
+  // the queue while it runs, so nested calls append once.
+  private runNext = () => {
+    const task = this.first;
+    if (!task || this.resting) {
+      return;
     }
+    this.runTask(task);
+    this.first = task.next;
+    task.next = undefined;
     if (!this.first) {
       this.last = undefined;
+    } else if (++this.steps % 64 === 0 && performance.now() >= this.deadline) {
+      this.resting = true;
+      setTimeout(this.wake, 0);
+    } else {
+      return;
     }
     this.onAsyncProgress?.();
+  };
+
+  private wake = () => {
+    this.resting = false;
+    this.deadline = performance.now() + 4;
+    for (let task = this.first; task; task = task.next) {
+      queueMicrotask(this.runNext);
+    }
   };
 
   // Images without value services can run synchronous handlers directly.
@@ -3433,16 +3450,10 @@ function setObjectState(args: unknown[], runtime: StateRuntime) {
   const [target, key, name, value, parent] = args;
   const plain = (item: unknown) =>
     typeof item === "object" && item !== null && !Array.isArray(item);
-  // With a parent and no object, the state goes into a new object.
-  if (
-    args.length === 5 &&
-    target === undefined &&
-    plain(key) &&
-    typeof name === "string" &&
-    ((typeof parent === "object" && parent !== null) || typeof parent === "function")
-  ) {
-    const made = Object.create(parent as object);
-    objectStates.set(made, { key, name, value, runtime });
+  if (args.length === 5 && target === undefined && Object(parent) === parent) {
+    const made = {};
+    runtime.builtin(VALUE_BUILTIN.PARENT_SET)(made, parent);
+    setObjectState([made, key, name, value], runtime);
     return made;
   }
   if (args.length !== 4 || !plain(target) || !plain(key) || typeof name !== "string") {

@@ -120,18 +120,62 @@ def bounded_text(work):
     run(COMPILE, 'check', many)
 
 
+def same_program(work, name):
+    """A program is accepted, and does the same, with a package's source and with its image,
+    and the TypeScript compiler accepts it with the declarations the image prints."""
+    run(COMPILE, 'build', work / f'forms/{name}.ts', '-o', work / f'forms/{name}.zx')
+    source = work / f'forms/{name}_used.ts'
+    image = work / f'forms/{name}_image.ts'
+    image.write_text(source.read_text().replace(f'"./{name}"', f'"./{name}.zx"'))
+    output = []
+    for program in (source, image):
+        run(COMPILE, 'build', program, '-o', program.with_suffix('.zx'))
+        output.append(run(COMPILE.with_name('ziran-run'), program.with_suffix('.zx')).stdout)
+    if not output[0].strip() or output[0] != output[1]:
+        raise SystemExit(f'{name}: from source\n{output[0]}from its image\n{output[1]}')
+    run('node', ROOT / 'node_modules/typescript/bin/tsc', '--ignoreConfig', '--noEmit', '--strict',
+        '--target', 'esnext', '--module', 'esnext', '--moduleResolution', 'bundler',
+        '--lib', 'esnext,dom', source, image)
+
+
+def published_together(work):
+    """The image and its declarations are replaced together, links and permissions stay."""
+    source = work / 'published.ts'
+    source.write_text('export const answer: number = 42;\n')
+    run(COMPILE, 'build', source, '-o', '/dev/null')
+    output, real = work / 'published.zx', work / 'real.d.ts'
+    real.write_text('old')
+    real.chmod(0o640)
+    Path(f'{output}.d.ts').symlink_to(real)
+    run(COMPILE, 'build', source, '-o', output)
+    if (not Path(f'{output}.d.ts').is_symlink() or 'answer' not in real.read_text()
+            or real.stat().st_mode & 0o777 != 0o640):
+        raise SystemExit('a build replaced the link or the permissions of a declaration file')
+    stub = Path(f'{output}.pyi')
+    stub.unlink()
+    stub.mkdir()
+    output.write_text('old')
+    result = subprocess.run([COMPILE, 'build', source, '-o', output], capture_output=True)
+    if not result.returncode or output.read_text() != 'old' or list(work.glob('published.zx*.??????')):
+        raise SystemExit('a failed build replaced a part of its outputs')
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix='package-types-') as directory:
         work = Path(directory)
         shutil.copytree(CASES, work, dirs_exist_ok=True)
         _, declared = same_from_image(work, 'declared.c', 'used.tsx', 'invalid.tsx')
         library, inferred = same_from_image(work, 'library.ts', 'library_used.ts', 'library_invalid.ts')
-        # The library uses react; only its own functions, values and two types are stored.
+        # The library uses react; only its own functions, values and three types are stored.
         text = library.with_name('library.zx.d.ts').read_text()
         names = re.findall(r'^export (?:interface|type) (\w+)', text, re.M)
-        if sorted(names) != ['Fixed', 'Links'] or records(library) > 45:
+        if sorted(names) != ['Fixed', 'Links', 'Lookup'] or records(library) > 45:
             raise SystemExit(f'library stores foreign types: {names}, {records(library)} records')
         bounded_text(work)
+        published_together(work)
+        forms = ('results', 'shapes', 'unexported', 'arguments')
+        for name in forms:
+            same_program(work, name)
         # An app exports nothing, so the types it was built from are not in it.
         app = work / 'app.ts'
         app.write_text('import { createContext } from "ziran/react";\nconsole.log(typeof createContext);\n')
@@ -139,7 +183,8 @@ def main():
         if records(work / 'app.zx'):
             raise SystemExit(f'app stores {records(work / "app.zx")} type records')
     print(f'PASS declared types match their image; {declared + inferred} wrong statements refused; no foreign types stored; '
-          'odd names quoted')
+          'odd names quoted; '
+          f'{len(forms)} programs are the same from source and image')
 
 
 if __name__ == '__main__':

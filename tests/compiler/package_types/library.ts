@@ -54,3 +54,13 @@ export function anyObject(value: object): bigint {
 export function theme(): string {
   return typeof createContext;
 }
+
+/* A missing result and one to ignore are two different types. */
+export interface Lookup {
+  get: (key: string) => string | undefined;
+  clear: () => void;
+}
+
+export function lookup(first?: string): Lookup | undefined {
+  return first === undefined ? undefined : { get: (key) => key, clear() {} };
+}

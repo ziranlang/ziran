@@ -1,0 +1,9 @@
+{
+  "bytes/buffer Buffer type.toString": "Buffer extends Uint8Array, which images store without its added members",
+  "bytes/buffer Buffer type.readUInt32BE": "Buffer extends Uint8Array, which images store without its added members",
+  "crypto/node randomBytes call result.toString": "Buffer extends Uint8Array, which images store without its added members",
+  "crypto/node randomBytes call result.readUInt32BE": "Buffer extends Uint8Array, which images store without its added members",
+  "crypto/sha256 createSha256": "A C function exported again from another module takes any arguments",
+  "mesh/password PasswordOperation": "Images have no form for a type that takes arguments",
+  "process/fs-promises FileHandle type.read": "Images have no form for a constrained type parameter"
+}

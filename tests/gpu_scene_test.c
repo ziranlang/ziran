@@ -336,6 +336,31 @@ static GpuScene *stacked(int swap) {
   return s;
 }
 
+/* Boxes on all four sides of a changing one, each a draw call of its own. */
+static GpuScene *neighbors(unsigned long color) {
+  static const int at[5][4] = {{40, 40, 30, 30},
+                               {0, 70, 128, 20},
+                               {0, 20, 128, 20},
+                               {20, 0, 20, 128},
+                               {70, 0, 20, 128}};
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 128;
+  a->bg = 0xffffff;
+  for (int i = 0; i < 5; i++) {
+    const int *p = at[i];
+    rect(a, p[0], p[1], p[2], p[3], 0,
+         i ? 0x204060 * (unsigned long)i & 0xffffff : color);
+    a->paint[i].clipped = 1;
+    a->paint[i].clip = (AppClip){p[0], p[1], p[2], p[3]};
+  }
+  char error[128];
+  GpuScene *s = gpu_scene_capture(a, &(GpuCapture){0}, error, sizeof error);
+  free(a);
+  assert(s && s->batch_count == 5);
+  return s;
+}
+
 static int region[4], regions, region_work;
 
 static void damage_region(void *u, const int rect[4]) {
@@ -409,6 +434,16 @@ static void damage_test(void) {
   assert(gpu_renderer_draw(r, above, 0, 0) == 1 && gpu_renderer_damage(r, rect));
   assert(rect[2] <= 34 && rect[3] <= 34);
   pixel(50, 50, 255, 0, 0);
+  /* Boxes that only border on the change stay whole. */
+  GpuScene *red = neighbors(0xff0000), *green = neighbors(0x00ff00);
+  assert(gpu_renderer_draw(r, red, 0, 0) == 1);
+  assert(gpu_renderer_draw(r, green, 0, 0) == 1 && gpu_renderer_damage(r, rect));
+  frame(partial);
+  assert(gpu_renderer_draw(r, green, 0, 1) == 1);
+  frame(full);
+  assert(!memcmp(partial, full, sizeof full));
+  gpu_scene_destroy(red);
+  gpu_scene_destroy(green);
   gpu_renderer_forget(r);
   gpu_scene_destroy(same);
   gpu_scene_destroy(d);

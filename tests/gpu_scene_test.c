@@ -3,6 +3,7 @@
 #include "platform/gpu/internal.h"
 #include "ui/css/border_types.h"
 #include "ui/css/gradient.h"
+#include "ui/radial_gauge.h"
 #include <EGL/egl.h>
 #include <GLES3/gl3.h>
 #include <assert.h>
@@ -567,6 +568,84 @@ static void css_test(GpuRenderer *renderer) {
   free(a);
 }
 
+static void round_box(App *a) {
+  memset(a, 0, sizeof *a);
+  a->w = a->h = 128;
+  rect(a, 14, 14, 100, 100, 0, 0x0000ff);
+  CssBorderPaint *paint = &a->rect[0].css_box;
+  paint->active = 1;
+  for (int i = 0; i < 4; i++) {
+    paint->shape[i] = 1;
+    paint->radius[i * 2] = paint->radius[i * 2 + 1] = 50;
+  }
+}
+
+static int bitmaps(App *a) {
+  char error[128];
+  GpuScene *s = gpu_scene_capture(a, NULL, error, sizeof error);
+  assert(s);
+  int count = s->texture_count;
+  gpu_scene_destroy(s);
+  return count;
+}
+
+/* An evenly rounded single-colour box is drawn by the rectangle shader; anything
+ * the shader cannot draw keeps its painted bitmap. */
+static void round_fill_test(GpuRenderer *renderer) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  char error[128];
+  round_box(a);
+  GpuScene *s = gpu_scene_capture(a, NULL, error, sizeof error);
+  assert(s && s->texture_count == 0);
+  gpu_renderer_viewport(renderer, 0, 0);
+  assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
+  pixel(64, 64, 0, 0, 255);
+  pixel(20, 20, 0, 0, 0);
+  gpu_scene_destroy(s);
+
+  round_box(a);
+  a->rect[0].css_box.radius[2] = 4;
+  assert(bitmaps(a) == 1);
+  round_box(a); /* an ellipse */
+  for (int i = 0; i < 4; i++) {
+    a->rect[0].css_box.radius[i * 2 + 1] = 20;
+  }
+  assert(bitmaps(a) == 1);
+  round_box(a);
+  for (int i = 0; i < 4; i++) {
+    a->rect[0].css_box.width[i] = 3;
+    a->rect[0].css_box.style[i] = CSS_BORDER_SOLID;
+    a->rect[0].css_box.color[i] = 0xffff0000;
+  }
+  assert(bitmaps(a) == 1);
+  round_box(a);
+  a->rect[0].shadows.count = 1;
+  a->rect[0].shadows.layers[0] = (BoxShadow){.y = 4, .blur = 8, .color = 0x80000000};
+  assert(bitmaps(a) >= 1);
+  round_box(a);
+  CssGradient gradient = {.direction_y = 1, .count = 2};
+  gradient.stops[0].color = 0xffff0000;
+  gradient.stops[1].color = 0xff0000ff;
+  a->rect[0].background_gradient = &gradient;
+  assert(bitmaps(a) == 1);
+  gpu_renderer_forget(renderer);
+  free(a);
+
+  const RadialGauge flat = {
+      .radius = 100, .face = 0xff00796bu, .ink = 0xff00796bu, .value = -1};
+  assert(radial_gauge_is_disc(&flat));
+  RadialGauge marked = flat;
+  marked.progress = 0.25f;
+  assert(!radial_gauge_is_disc(&marked));
+  marked = flat, marked.ticks = 4;
+  assert(!radial_gauge_is_disc(&marked));
+  marked = flat, marked.value = 0;
+  assert(!radial_gauge_is_disc(&marked));
+  marked = flat, marked.ink = 0xffffffffu;
+  assert(!radial_gauge_is_disc(&marked));
+}
+
 static void large_css_test(GpuRenderer *renderer) {
   App *a = calloc(1, sizeof *a);
   assert(a);
@@ -892,6 +971,7 @@ int main(void) {
   image_test(renderer);
   css_test(renderer);
   large_css_test(renderer);
+  round_fill_test(renderer);
   button_test(renderer);
   glyph_image_test(renderer);
   gpu_renderer_destroy(renderer);

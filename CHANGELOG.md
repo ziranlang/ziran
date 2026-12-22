@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Draw flat gauges and evenly rounded boxes on the GPU instead of making a bitmap for each size.
 - Run native Lua code faster: JSON decoding takes a third of the time.
 - Run Lua programs on web pages again: pages and editor previews pick the engine from what a program uses.
 - Read a linked package's Android service through relative and symlinked links.

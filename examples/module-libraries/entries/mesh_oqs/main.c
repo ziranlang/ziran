@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value provider =
-      zx_call(zx_import("../../../../modules/mesh/oqs.ts", "mlKem768Provider"));
+  Value provider = zx_call(zx_import("ziran/mesh/oqs", "mlKem768Provider"));
   Value keys = zx_method(provider, "keygen");
   if (!zx_equal(zx_length(zx_get(keys, "public_key")), 1184)) {
     zxv_print(zx("FAIL mesh/oqs: assertion"));

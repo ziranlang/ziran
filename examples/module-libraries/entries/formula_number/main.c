@@ -8,10 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/formula/number.ts", "numberText"),
-                  42.125),
-          "42.125")) {
+  if (!zx_equal(zx_call(zx_import("ziran/formula/number", "numberText"), 42.125),
+                "42.125")) {
     zxv_print(zx("FAIL formula/number: assertion"));
     return 1;
   };

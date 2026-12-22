@@ -10,8 +10,8 @@ static Value add(double a, double b) {
 int main(void) {
   Value app = zx_props(
       "identity", zx_props("id", "sdk.adapters", "name", "SDK adapters", "icon", ""));
-  Value response = zx_call(zx_import("../../../../modules/app/protocol.ts", "dispatch"),
-                           app, zx_props("mode", 1));
+  Value response =
+      zx_call(zx_import("ziran/app/protocol", "dispatch"), app, zx_props("mode", 1));
   if (!zx_equal(zx_get(zx_get(response, "identity"), "id"), "sdk.adapters")) {
     zxv_print(zx("FAIL app/protocol: assertion"));
     return 1;

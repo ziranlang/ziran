@@ -8,12 +8,10 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value language =
-      zx_call(zx_import("../../../../modules/i18n/languages.ts", "systemLanguage"));
-  if (!zx_equal(
-          zx_method(zx_import("../../../../modules/i18n/languages.ts", "languageCodes"),
-                    "includes", language),
-          zx_bool(1))) {
+  Value language = zx_call(zx_import("ziran/i18n/languages", "systemLanguage"));
+  if (!zx_equal(zx_method(zx_import("ziran/i18n/languages", "languageCodes"),
+                          "includes", language),
+                zx_bool(1))) {
     zxv_print(zx("FAIL i18n/languages: assertion"));
     return 1;
   };

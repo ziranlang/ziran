@@ -9,11 +9,10 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value create =
-      zx_call(zx_import("../../../../modules/namespace/operations.ts", "startFileJob"),
+      zx_call(zx_import("ziran/namespace/operations", "startFileJob"),
               zx_list(zx_props("action", "create", "path", "/adapters-job.txt")));
   Value made =
-      zx_call(zx_import("../../../../modules/namespace/operations.ts", "stepFileJob"),
-              create, 32);
+      zx_call(zx_import("ziran/namespace/operations", "stepFileJob"), create, 32);
   if (!zx_equal(zx_get(made, "status"), "done")) {
     zxv_print(zx("FAIL namespace/operations: assertion"));
     return 1;
@@ -23,11 +22,10 @@ int main(void) {
     return 1;
   };
   Value remove =
-      zx_call(zx_import("../../../../modules/namespace/operations.ts", "startFileJob"),
+      zx_call(zx_import("ziran/namespace/operations", "startFileJob"),
               zx_list(zx_props("action", "delete", "path", "/adapters-job.txt")));
   Value removed =
-      zx_call(zx_import("../../../../modules/namespace/operations.ts", "stepFileJob"),
-              remove, 32);
+      zx_call(zx_import("ziran/namespace/operations", "stepFileJob"), remove, 32);
   if (!zx_equal(zx_get(removed, "status"), "done")) {
     zxv_print(zx("FAIL namespace/operations: assertion"));
     return 1;

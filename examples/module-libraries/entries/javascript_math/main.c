@@ -9,11 +9,9 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value namespace = zx_call(zx_import("../../javascript-realm.ts", "mathNamespace"));
-  if (!zx_equal(
-          zx_bool(zx_equal(
-              zx_call(zx_import("../../../../modules/javascript/math.c", "getMath")),
-              namespace)),
-          zx_bool(1))) {
+  if (!zx_equal(zx_bool(zx_equal(zx_call(zx_import("ziran/javascript/math", "getMath")),
+                                 namespace)),
+                zx_bool(1))) {
     zxv_print(zx("FAIL javascript/math: assertion"));
     return 1;
   };
@@ -32,9 +30,8 @@ int main(void) {
     zxv_print(zx("FAIL javascript/math: assertion"));
     return 1;
   };
-  Value sum =
-      zx_call(zx_import("../../../../modules/javascript/math.c", "createSumPrecise"),
-              zx_call(zx_import("../../javascript-realm.ts", "iteratorKey")));
+  Value sum = zx_call(zx_import("ziran/javascript/math", "createSumPrecise"),
+                      zx_call(zx_import("../../javascript-realm.ts", "iteratorKey")));
   if (!zx_equal(zx_call(sum, zx_call(zx_import("../../javascript-realm.ts", "numbers"),
                                      1, 42, 0)),
                 43)) {

@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value numbers =
-      zx_call(zx_import("../../../../modules/gdx/arrays.c", "IntArray"), zx_bool(0), 2);
+  Value numbers = zx_call(zx_import("ziran/gdx/arrays", "IntArray"), zx_bool(0), 2);
   zx_method(numbers, "add", 3, 7);
   zx_method(numbers, "add", 9);
   if (!zx_equal(zx_method(numbers, "removeIndex", 0), 3)) {
@@ -43,8 +42,7 @@ int main(void) {
     zxv_print(zx("FAIL gdx/arrays: assertion"));
     return 1;
   };
-  Value flags = zx_call(zx_import("../../../../modules/gdx/arrays.c", "BooleanArray"),
-                        zx_bool(0), 2);
+  Value flags = zx_call(zx_import("ziran/gdx/arrays", "BooleanArray"), zx_bool(0), 2);
   zx_method(flags, "add", zx_bool(1), zx_bool(0));
   if (!zx_equal(zx_get(flags, "size"), 2)) {
     zxv_print(zx("FAIL gdx/arrays: assertion"));
@@ -54,8 +52,7 @@ int main(void) {
     zxv_print(zx("FAIL gdx/arrays: assertion"));
     return 1;
   };
-  Value text =
-      zx_call(zx_import("../../../../modules/gdx/arrays.c", "CharArray"), "á😀Z");
+  Value text = zx_call(zx_import("ziran/gdx/arrays", "CharArray"), "á😀Z");
   if (!zx_equal(zx_method(text, "length"), 4)) {
     zxv_print(zx("FAIL gdx/arrays: assertion"));
     return 1;

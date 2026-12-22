@@ -8,28 +8,22 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value element =
-      zx_call(zx_import("../../../../modules/react/index.c", "createElement"), "div",
-              zx_props("id", "example"), "ZX");
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/react/index.c", "isValidElement"),
-                  element),
-          zx_bool(1))) {
+  Value element = zx_call(zx_import("ziran/react/index", "createElement"), "div",
+                          zx_props("id", "example"), "ZX");
+  if (!zx_equal(zx_call(zx_import("ziran/react/index", "isValidElement"), element),
+                zx_bool(1))) {
     zxv_print(zx("FAIL react/index: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/react/index.c", "isValidElement"), 42),
-          zx_bool(0))) {
+  if (!zx_equal(zx_call(zx_import("ziran/react/index", "isValidElement"), 42),
+                zx_bool(0))) {
     zxv_print(zx("FAIL react/index: assertion"));
     return 1;
   };
-  Value copy = zx_call(zx_import("../../../../modules/react/index.c", "cloneElement"),
-                       element, zx_props("id", "changed"), zx_null());
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/react/index.c", "isValidElement"),
-                  copy),
-          zx_bool(1))) {
+  Value copy = zx_call(zx_import("ziran/react/index", "cloneElement"), element,
+                       zx_props("id", "changed"), zx_null());
+  if (!zx_equal(zx_call(zx_import("ziran/react/index", "isValidElement"), copy),
+                zx_bool(1))) {
     zxv_print(zx("FAIL react/index: assertion"));
     return 1;
   };

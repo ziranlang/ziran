@@ -8,12 +8,12 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_reply = zx_import("../../../../modules/rpc/reply.ts", "reply");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_reply = zx_import("ziran/rpc/reply", "reply");
   zx_set(api, "reply", v_reply);
   zxv_export("reply", v_reply);
-  Value v_revisionReply =
-      zx_import("../../../../modules/rpc/reply.ts", "revisionReply");
+  Value v_revisionReply = zx_import("ziran/rpc/reply", "revisionReply");
   zx_set(api, "revisionReply", v_revisionReply);
   zxv_export("revisionReply", v_revisionReply);
   zxv_export("Library", api);

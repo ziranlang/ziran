@@ -8,54 +8,54 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_method(zx_import("../../../../modules/love/love.ts", "math"),
-                          "isConvex", 0, 0, 4, 0, 4, 4, 0, 4),
+  if (!zx_equal(zx_method(zx_import("ziran/love/love", "math"), "isConvex", 0, 0, 4, 0,
+                          4, 4, 0, 4),
                 zx_bool(1))) {
     zxv_print(zx("FAIL love/love: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_method(zx_import("../../../../modules/love/love.ts", "math"),
-                          "isConvex", 0, 0, 4, 0, 1, 1, 0, 4),
+  if (!zx_equal(zx_method(zx_import("ziran/love/love", "math"), "isConvex", 0, 0, 4, 0,
+                          1, 1, 0, 4),
                 zx_bool(0))) {
     zxv_print(zx("FAIL love/love: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_method(zx_import("../../../../modules/love/love.ts", "data"),
-                          "encode", "string", "hex", "abc", 0),
+  if (!zx_equal(zx_method(zx_import("ziran/love/love", "data"), "encode", "string",
+                          "hex", "abc", 0),
                 "616263")) {
     zxv_print(zx("FAIL love/love: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_method(zx_import("../../../../modules/love/love.ts", "data"),
-                          "decode", "string", "hex", "616263"),
+  if (!zx_equal(zx_method(zx_import("ziran/love/love", "data"), "decode", "string",
+                          "hex", "616263"),
                 "abc")) {
     zxv_print(zx("FAIL love/love: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_method(zx_import("../../../../modules/love/love.ts", "data"),
-                          "encode", "string", "base64", "hello", 0),
+  if (!zx_equal(zx_method(zx_import("ziran/love/love", "data"), "encode", "string",
+                          "base64", "hello", 0),
                 "aGVsbG8=")) {
     zxv_print(zx("FAIL love/love: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_method(zx_import("../../../../modules/love/love.ts", "data"),
-                          "decode", "string", "base64", "aGVsbG8="),
+  if (!zx_equal(zx_method(zx_import("ziran/love/love", "data"), "decode", "string",
+                          "base64", "aGVsbG8="),
                 "hello")) {
     zxv_print(zx("FAIL love/love: assertion"));
     return 1;
   };
-  Value packed_data = zx_method(zx_import("../../../../modules/love/love.ts", "data"),
-                                "compress", "data", "gzip", "hello hello hello", 6);
-  if (!zx_equal(zx_method(zx_import("../../../../modules/love/love.ts", "data"),
-                          "decompress", "string", "gzip", packed_data),
+  Value packed_data = zx_method(zx_import("ziran/love/love", "data"), "compress",
+                                "data", "gzip", "hello hello hello", 6);
+  if (!zx_equal(zx_method(zx_import("ziran/love/love", "data"), "decompress", "string",
+                          "gzip", packed_data),
                 "hello hello hello")) {
     zxv_print(zx("FAIL love/love: assertion"));
     return 1;
   };
-  Value packed = zx_method(zx_import("../../../../modules/love/love.ts", "data"),
-                           "compress", "string", "gzip", "hello hello hello", 6);
-  if (!zx_equal(zx_method(zx_import("../../../../modules/love/love.ts", "data"),
-                          "decompress", "string", "gzip", packed),
+  Value packed = zx_method(zx_import("ziran/love/love", "data"), "compress", "string",
+                           "gzip", "hello hello hello", 6);
+  if (!zx_equal(zx_method(zx_import("ziran/love/love", "data"), "decompress", "string",
+                          "gzip", packed),
                 "hello hello hello")) {
     zxv_print(zx("FAIL love/love: assertion"));
     return 1;

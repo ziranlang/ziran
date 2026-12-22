@@ -8,11 +8,12 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_formatUtc = zx_import("../../../../modules/time/utc.ts", "formatUtc");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_formatUtc = zx_import("ziran/time/utc", "formatUtc");
   zx_set(api, "formatUtc", v_formatUtc);
   zxv_export("formatUtc", v_formatUtc);
-  Value v_parseUtc = zx_import("../../../../modules/time/utc.ts", "parseUtc");
+  Value v_parseUtc = zx_import("ziran/time/utc", "parseUtc");
   zx_set(api, "parseUtc", v_parseUtc);
   zxv_export("parseUtc", v_parseUtc);
   zxv_export("Library", api);

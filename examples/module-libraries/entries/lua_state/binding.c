@@ -10,7 +10,7 @@ static void zx_module_init(void) {
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
   zxv_export("_record",
              zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_metadata = zx_import("../../../../modules/lua/state.c", "metadata");
+  Value v_metadata = zx_import("ziran/lua/state", "metadata");
   zx_set(api, "metadata", v_metadata);
   zxv_export("metadata", v_metadata);
   zxv_export("Library", api);

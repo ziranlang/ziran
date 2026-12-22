@@ -14,7 +14,7 @@ static void zx_module_init(void) {
   zx_set(api, "_fixture_mesh_inputs_ts_options", _fixture_mesh_inputs_ts_options);
   zxv_export("_fixture_mesh_inputs_ts_options", _fixture_mesh_inputs_ts_options);
   Value v_buildDeviceRevocationBody =
-      zx_import("../../../../modules/mesh/revocation.ts", "buildDeviceRevocationBody");
+      zx_import("ziran/mesh/revocation", "buildDeviceRevocationBody");
   zx_set(api, "buildDeviceRevocationBody", v_buildDeviceRevocationBody);
   zxv_export("buildDeviceRevocationBody", v_buildDeviceRevocationBody);
   zxv_export("Library", api);

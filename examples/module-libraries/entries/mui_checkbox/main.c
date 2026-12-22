@@ -9,7 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value box = zx_call(
-      zx_import("../../../../modules/mui/checkbox.tsx", "Checkbox"),
+      zx_import("ziran/mui/checkbox", "Checkbox"),
       zx_props("id", "alerts", "label",
                zx_get(zx_call(zx_import("../../state.c", "cell"), "Alerts"), "read"),
                "defaultChecked", zx_bool(1), "required", zx_bool(1)));

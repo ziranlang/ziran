@@ -10,7 +10,7 @@ static Value add(double a, double b) {
 int main(void) {
   if (!zx_equal(
           zx_call(
-              zx_import("../../../../modules/mesh/keys.ts", "publicId"),
+              zx_import("ziran/mesh/keys", "publicId"),
               "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223"
               "2425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f4041424344454647"
               "48494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b"
@@ -52,11 +52,10 @@ int main(void) {
     zxv_print(zx("FAIL mesh/keys: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_bool(zx_equal(
-                    zx_call(zx_import("../../../../modules/mesh/keys.ts", "publicId"),
-                            "5a58"),
-                    zxv_undefined())),
-                zx_bool(1))) {
+  if (!zx_equal(
+          zx_bool(zx_equal(zx_call(zx_import("ziran/mesh/keys", "publicId"), "5a58"),
+                           zxv_undefined())),
+          zx_bool(1))) {
     zxv_print(zx("FAIL mesh/keys: assertion"));
     return 1;
   };

@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value settings =
-      zx_call(zx_import("../../../../modules/mesh/storage.ts", "clearSessionSettings"));
+  Value settings = zx_call(zx_import("ziran/mesh/storage", "clearSessionSettings"));
   if (!zx_equal(zx_get(settings, "sync_auth_token"), "")) {
     zxv_print(zx("FAIL mesh/storage: assertion"));
     return 1;

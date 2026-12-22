@@ -8,22 +8,21 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/rpc/reply.ts", "reply"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/rpc/reply", "reply"),
                                "{\"status\": \"ok\", \"data\": 42}"),
                        "data"),
                 42)) {
     zxv_print(zx("FAIL rpc/reply: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/rpc/reply.ts", "reply"),
-                               "not json"),
-                       "status"),
-                "failed")) {
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/rpc/reply", "reply"), "not json"), "status"),
+          "failed")) {
     zxv_print(zx("FAIL rpc/reply: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/rpc/reply.ts", "revisionReply"),
+          zx_get(zx_call(zx_import("ziran/rpc/reply", "revisionReply"),
                          "{\"status\": \"ok\", \"data\": {\"revision\": \"r2\"}}"),
                  "revision"),
           "r2")) {

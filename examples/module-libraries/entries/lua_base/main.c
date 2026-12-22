@@ -8,33 +8,26 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/lua/base.c", "tostring"), 42),
-                "42")) {
+  if (!zx_equal(zx_call(zx_import("ziran/lua/base", "tostring"), 42), "42")) {
     zxv_print(zx("FAIL lua/base: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/lua/base.c", "tonumber"), "0x1f"),
-          31)) {
+  if (!zx_equal(zx_call(zx_import("ziran/lua/base", "tonumber"), "0x1f"), 31)) {
     zxv_print(zx("FAIL lua/base: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/lua/base.c", "type"), "text"),
-                "string")) {
+  if (!zx_equal(zx_call(zx_import("ziran/lua/base", "type"), "text"), "string")) {
     zxv_print(zx("FAIL lua/base: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/lua/base.c", "select"), "#", 1, 2, 3),
-          3)) {
+  if (!zx_equal(zx_call(zx_import("ziran/lua/base", "select"), "#", 1, 2, 3), 3)) {
     zxv_print(zx("FAIL lua/base: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/lua/base.c", "rawequal"),
-                  zx_call(zx_import("../../../../modules/lua/base.c", "globals")),
-                  zx_call(zx_import("../../../../modules/lua/base.c", "globals"))),
-          zx_bool(1))) {
+  if (!zx_equal(zx_call(zx_import("ziran/lua/base", "rawequal"),
+                        zx_call(zx_import("ziran/lua/base", "globals")),
+                        zx_call(zx_import("ziran/lua/base", "globals"))),
+                zx_bool(1))) {
     zxv_print(zx("FAIL lua/base: assertion"));
     return 1;
   };

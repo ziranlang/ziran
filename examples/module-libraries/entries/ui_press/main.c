@@ -11,7 +11,7 @@ int main(void) {
   Value tap = zx_call(zx_import("../../state.c", "cell"), "");
   Value hold = zx_call(zx_import("../../state.c", "cell"), "");
   Value gesture =
-      zx_call(zx_import("../../../../modules/ui/press.ts", "pressGesture"),
+      zx_call(zx_import("ziran/ui/press", "pressGesture"),
               zx_props("tap", zx_get(tap, "write"), "hold", zx_get(hold, "write")));
   Value event =
       zx_props("button", 0, "clientX", 20, "clientY", 30, "pointerType", "mouse");

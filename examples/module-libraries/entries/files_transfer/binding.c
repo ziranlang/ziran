@@ -8,21 +8,21 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_cancel = zx_import("../../../../modules/files/transfer.ts", "cancel");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_cancel = zx_import("ziran/files/transfer", "cancel");
   zx_set(api, "cancel", v_cancel);
   zxv_export("cancel", v_cancel);
-  Value v_exportFile = zx_import("../../../../modules/files/transfer.ts", "exportFile");
+  Value v_exportFile = zx_import("ziran/files/transfer", "exportFile");
   zx_set(api, "exportFile", v_exportFile);
   zxv_export("exportFile", v_exportFile);
-  Value v_importFile = zx_import("../../../../modules/files/transfer.ts", "importFile");
+  Value v_importFile = zx_import("ziran/files/transfer", "importFile");
   zx_set(api, "importFile", v_importFile);
   zxv_export("importFile", v_importFile);
-  Value v_importStream =
-      zx_import("../../../../modules/files/transfer.ts", "importStream");
+  Value v_importStream = zx_import("ziran/files/transfer", "importStream");
   zx_set(api, "importStream", v_importStream);
   zxv_export("importStream", v_importStream);
-  Value v_poll = zx_import("../../../../modules/files/transfer.ts", "poll");
+  Value v_poll = zx_import("ziran/files/transfer", "poll");
   zx_set(api, "poll", v_poll);
   zxv_export("poll", v_poll);
   zxv_export("Library", api);

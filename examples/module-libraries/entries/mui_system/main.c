@@ -9,8 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value appearance =
-      zx_call(zx_import("../../../../modules/mui/system.ts", "systemTheme"),
-              zx_props("spacing", 6));
+      zx_call(zx_import("ziran/mui/system", "systemTheme"), zx_props("spacing", 6));
   if (!zx_equal(zx_method(appearance, "ready"), zx_bool(1))) {
     zxv_print(zx("FAIL mui/system: assertion"));
     return 1;

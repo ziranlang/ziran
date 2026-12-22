@@ -9,29 +9,25 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value canvas =
-      zx_call(zx_import("../../../../modules/raster/raster.ts", "createCanvas"), 64, 32,
-              "#ffffff");
+      zx_call(zx_import("ziran/raster/raster", "createCanvas"), 64, 32, "#ffffff");
   if (!zx_equal(zx_bool(zx_equal(canvas, 0)), zx_bool(0))) {
     zxv_print(zx("FAIL raster/raster: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/raster/raster.ts", "drawText"),
-                        canvas, "ZX",
+  if (!zx_equal(zx_call(zx_import("ziran/raster/raster", "drawText"), canvas, "ZX",
                         zx_props("x", 0, "y", 0, "width", 64, "height", 32),
                         zx_props("size", 18, "color", "#000000")),
                 zx_bool(1))) {
     zxv_print(zx("FAIL raster/raster: assertion"));
     return 1;
   };
-  zx_call(zx_import("../../../../modules/raster/raster.ts", "clearCanvas"), canvas,
-          "#ff0000");
-  Value image =
-      zx_call(zx_import("../../../../modules/raster/raster.ts", "canvasImage"), canvas);
+  zx_call(zx_import("ziran/raster/raster", "clearCanvas"), canvas, "#ff0000");
+  Value image = zx_call(zx_import("ziran/raster/raster", "canvasImage"), canvas);
   if (!zx_equal(zx_get(image, "mime"), "image/x-ziran-rgba")) {
     zxv_print(zx("FAIL raster/raster: assertion"));
     return 1;
   };
-  zx_call(zx_import("../../../../modules/raster/raster.ts", "freeCanvas"), canvas);
+  zx_call(zx_import("ziran/raster/raster", "freeCanvas"), canvas);
   zxv_print(zx("PASS raster/raster -> modules/raster/raster.ts"));
   return 0;
 }

@@ -8,9 +8,9 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_request =
-      zx_import("../../../../modules/device-secret/device-secret.ts", "request");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_request = zx_import("ziran/device-secret/device-secret", "request");
   zx_set(api, "request", v_request);
   zxv_export("request", v_request);
   zxv_export("Library", api);

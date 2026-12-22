@@ -8,55 +8,47 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/terminal/terminal.c",
-                                         "capabilities")),
-                       "pty"),
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/terminal/terminal", "capabilities")), "pty"),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL terminal/terminal: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/terminal/terminal", "writeConfig"),
+                        "SDK isolated terminal config"),
                 zx_bool(1))) {
     zxv_print(zx("FAIL terminal/terminal: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/terminal/terminal.c", "writeConfig"),
-                  "SDK isolated terminal config"),
-          zx_bool(1))) {
+  if (!zx_equal(zx_call(zx_import("ziran/terminal/terminal", "readConfig")),
+                "SDK isolated terminal config")) {
     zxv_print(zx("FAIL terminal/terminal: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/terminal/terminal.c", "readConfig")),
-          "SDK isolated terminal config")) {
+  if (!zx_equal(zx_call(zx_import("ziran/terminal/terminal", "writeSession"),
+                        "SDK isolated terminal session"),
+                zx_bool(1))) {
     zxv_print(zx("FAIL terminal/terminal: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/terminal/terminal.c", "writeSession"),
-                  "SDK isolated terminal session"),
-          zx_bool(1))) {
+  if (!zx_equal(zx_call(zx_import("ziran/terminal/terminal", "readSession")),
+                "SDK isolated terminal session")) {
     zxv_print(zx("FAIL terminal/terminal: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/terminal/terminal.c", "readSession")),
-          "SDK isolated terminal session")) {
-    zxv_print(zx("FAIL terminal/terminal: assertion"));
-    return 1;
-  };
-  Value pool = zx_call(zx_import("../../../../modules/terminal/terminal.c", "create"));
+  Value pool = zx_call(zx_import("ziran/terminal/terminal", "create"));
   Value cwd = zx_call(zx_import("../../scratch-inputs.ts", "scratch"), "");
-  Value id = zx_call(zx_import("../../../../modules/terminal/terminal.c", "open"), pool,
-                     "/bin/sh", cwd,
+  Value id = zx_call(zx_import("ziran/terminal/terminal", "open"), pool, "/bin/sh", cwd,
                      "printf '\\033]0;SDK PTY\\007ZX PTY verified\\n'; exit 7", 64);
   Value finished =
       zx_call(zx_import("../../entries/terminal_terminal/inputs.ts", "waitForExit"),
-              zx_import("../../../../modules/terminal/terminal.c", "poll"), pool, id);
-  Value state =
-      zx_call(zx_import("../../../../modules/terminal/terminal.c", "poll"), pool, id);
-  Value found = zx_call(zx_import("../../../../modules/terminal/terminal.c", "find"),
-                        pool, id, "ZX PTY verified", 1);
-  zx_call(zx_import("../../../../modules/terminal/terminal.c", "close"), pool, id);
-  Value closed =
-      zx_call(zx_import("../../../../modules/terminal/terminal.c", "poll"), pool, id);
-  zx_call(zx_import("../../../../modules/terminal/terminal.c", "dispose"), pool);
+              zx_import("ziran/terminal/terminal", "poll"), pool, id);
+  Value state = zx_call(zx_import("ziran/terminal/terminal", "poll"), pool, id);
+  Value found = zx_call(zx_import("ziran/terminal/terminal", "find"), pool, id,
+                        "ZX PTY verified", 1);
+  zx_call(zx_import("ziran/terminal/terminal", "close"), pool, id);
+  Value closed = zx_call(zx_import("ziran/terminal/terminal", "poll"), pool, id);
+  zx_call(zx_import("ziran/terminal/terminal", "dispose"), pool);
   if (!zx_equal(zx_bool(zx_equal(id, 0)), zx_bool(0))) {
     zxv_print(zx("FAIL terminal/terminal: assertion"));
     return 1;

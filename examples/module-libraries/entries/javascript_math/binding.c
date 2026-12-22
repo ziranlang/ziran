@@ -28,11 +28,10 @@ static void zx_module_init(void) {
          _fixture_javascript_realm_ts_numbers);
   zxv_export("_fixture_javascript_realm_ts_numbers",
              _fixture_javascript_realm_ts_numbers);
-  Value v_createSumPrecise =
-      zx_import("../../../../modules/javascript/math.c", "createSumPrecise");
+  Value v_createSumPrecise = zx_import("ziran/javascript/math", "createSumPrecise");
   zx_set(api, "createSumPrecise", v_createSumPrecise);
   zxv_export("createSumPrecise", v_createSumPrecise);
-  Value v_getMath = zx_import("../../../../modules/javascript/math.c", "getMath");
+  Value v_getMath = zx_import("ziran/javascript/math", "getMath");
   zx_set(api, "getMath", v_getMath);
   zxv_export("getMath", v_getMath);
   zxv_export("Library", api);

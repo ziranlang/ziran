@@ -9,7 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value environment = zx_call(zx_import("../../lua-library.c", "environment"));
-  zx_call(zx_import("../../../../modules/lua/coroutine.c", "open"), environment);
+  zx_call(zx_import("ziran/lua/coroutine", "open"), environment);
   Value isyieldable_member =
       zx_call(zx_import("../../lua-library.c", "member"), "coroutine", "isyieldable");
   if (!zx_equal(zx_call(isyieldable_member), zx_bool(0))) {

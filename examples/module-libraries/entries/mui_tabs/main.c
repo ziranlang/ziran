@@ -10,7 +10,7 @@ static Value add(double a, double b) {
 int main(void) {
   Value active = zx_call(zx_import("../../state.c", "cell"), "summary");
   Value panel =
-      zx_call(zx_import("../../../../modules/mui/tabs.tsx", "TabPanel"),
+      zx_call(zx_import("ziran/mui/tabs", "TabPanel"),
               zx_props("tabs", "profile", "value", "summary", "selected",
                        zx_get(active, "read"), "children", "Account summary"));
   if (!zx_equal(zx_get(zx_get(panel, "props"), "id"), "profile-panel-summary")) {

@@ -10,30 +10,27 @@ static Value add(double a, double b) {
 int main(void) {
   if (!zx_equal(
           zx_call(
-              zx_import("../../../../modules/clipboard/timed.ts", "timedClipboard"),
+              zx_import("ziran/clipboard/timed", "timedClipboard"),
               "{\"command\":\"write\",\"value\":\"ZX timed clipboard\",\"seconds\":1}"),
           "{\"state\":\"done\"}")) {
     zxv_print(zx("FAIL clipboard/timed: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/clipboard/timed.ts", "timedClipboard"),
-                  "{\"command\":\"tick\"}"),
-          "{\"state\":\"pending\"}")) {
+  if (!zx_equal(zx_call(zx_import("ziran/clipboard/timed", "timedClipboard"),
+                        "{\"command\":\"tick\"}"),
+                "{\"state\":\"pending\"}")) {
     zxv_print(zx("FAIL clipboard/timed: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/clipboard/timed.ts", "timedClipboard"),
-                  "{\"command\":\"write\",\"value\":\"\",\"seconds\":0}"),
-          "{\"state\":\"done\"}")) {
+  if (!zx_equal(zx_call(zx_import("ziran/clipboard/timed", "timedClipboard"),
+                        "{\"command\":\"write\",\"value\":\"\",\"seconds\":0}"),
+                "{\"state\":\"done\"}")) {
     zxv_print(zx("FAIL clipboard/timed: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/clipboard/timed.ts", "timedClipboard"),
-                  "{\"command\":\"tick\"}"),
-          "{\"state\":\"done\"}")) {
+  if (!zx_equal(zx_call(zx_import("ziran/clipboard/timed", "timedClipboard"),
+                        "{\"command\":\"tick\"}"),
+                "{\"state\":\"done\"}")) {
     zxv_print(zx("FAIL clipboard/timed: assertion"));
     return 1;
   };

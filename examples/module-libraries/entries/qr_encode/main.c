@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value code = zx_call(zx_import("../../../../modules/qr/encode.ts", "encode"),
-                       "ZX shared SDK", "M");
+  Value code = zx_call(zx_import("ziran/qr/encode", "encode"), "ZX shared SDK", "M");
   if (!zx_equal(zx_get(code, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL qr/encode: assertion"));
     return 1;

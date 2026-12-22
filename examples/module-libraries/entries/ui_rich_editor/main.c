@@ -8,11 +8,10 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value state =
-      zx_call(zx_import("../../../../modules/ui/rich-editor.tsx", "richEditorState"));
+  Value state = zx_call(zx_import("ziran/ui/rich-editor", "richEditorState"));
   Value document = zx_call(zx_import("../../state.c", "cell"), "Original text");
   Value editor = zx_call(
-      zx_import("../../../../modules/ui/rich-editor.tsx", "RichEditor"),
+      zx_import("ziran/ui/rich-editor", "RichEditor"),
       zx_props("id", "sdk-editor", "state",
                zx_get(zx_call(zx_import("../../state.c", "cell"), state), "read"),
                "value", zx_get(document, "read"), "onInput", zx_get(document, "write"),
@@ -22,17 +21,15 @@ int main(void) {
     zxv_print(zx("FAIL ui/rich-editor: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/ui/rich-editor.tsx",
-                                         "richEditorHistory"),
-                               state),
-                       "canUndo"),
-                zx_bool(0))) {
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/ui/rich-editor", "richEditorHistory"), state),
+                 "canUndo"),
+          zx_bool(0))) {
     zxv_print(zx("FAIL ui/rich-editor: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/ui/rich-editor.tsx",
-                                  "richEditorCommand"),
-                        state, "replaceAll", "Updated **notes**"),
+  if (!zx_equal(zx_call(zx_import("ziran/ui/rich-editor", "richEditorCommand"), state,
+                        "replaceAll", "Updated **notes**"),
                 zx_bool(1))) {
     zxv_print(zx("FAIL ui/rich-editor: assertion"));
     return 1;
@@ -41,17 +38,15 @@ int main(void) {
     zxv_print(zx("FAIL ui/rich-editor: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/ui/rich-editor.tsx",
-                                         "richEditorHistory"),
-                               state),
-                       "canUndo"),
-                zx_bool(1))) {
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/ui/rich-editor", "richEditorHistory"), state),
+                 "canUndo"),
+          zx_bool(1))) {
     zxv_print(zx("FAIL ui/rich-editor: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/ui/rich-editor.tsx",
-                                  "richEditorCommand"),
-                        state, "undo"),
+  if (!zx_equal(zx_call(zx_import("ziran/ui/rich-editor", "richEditorCommand"), state,
+                        "undo"),
                 zx_bool(1))) {
     zxv_print(zx("FAIL ui/rich-editor: assertion"));
     return 1;
@@ -60,17 +55,15 @@ int main(void) {
     zxv_print(zx("FAIL ui/rich-editor: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/ui/rich-editor.tsx",
-                                         "richEditorHistory"),
-                               state),
-                       "canRedo"),
-                zx_bool(1))) {
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/ui/rich-editor", "richEditorHistory"), state),
+                 "canRedo"),
+          zx_bool(1))) {
     zxv_print(zx("FAIL ui/rich-editor: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/ui/rich-editor.tsx",
-                                  "richEditorCommand"),
-                        state, "redo"),
+  if (!zx_equal(zx_call(zx_import("ziran/ui/rich-editor", "richEditorCommand"), state,
+                        "redo"),
                 zx_bool(1))) {
     zxv_print(zx("FAIL ui/rich-editor: assertion"));
     return 1;

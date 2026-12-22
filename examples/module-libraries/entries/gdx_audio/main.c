@@ -9,8 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value resource = zx_call(zx_import("../../runtime-inputs.ts", "toneResource"));
-  Value sound = zx_method(zx_import("../../../../modules/gdx/audio.c", "audio"),
-                          "newSound", resource);
+  Value sound = zx_method(zx_import("ziran/gdx/audio", "audio"), "newSound", resource);
   Value voice = zx_method(sound, "loop", 0);
   if (!zx_equal(zx_bool(zx_equal(voice, -1)), zx_bool(0))) {
     zxv_print(zx("FAIL gdx/audio: assertion"));
@@ -42,8 +41,7 @@ int main(void) {
   };
   zx_method(sound, "dispose");
   zx_method(sound, "dispose");
-  Value music = zx_method(zx_import("../../../../modules/gdx/audio.c", "audio"),
-                          "newMusic", resource);
+  Value music = zx_method(zx_import("ziran/gdx/audio", "audio"), "newMusic", resource);
   zx_method(music, "setVolume", 0);
   if (!zx_equal(zx_method(music, "getVolume"), 0)) {
     zxv_print(zx("FAIL gdx/audio: assertion"));

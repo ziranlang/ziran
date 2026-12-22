@@ -9,8 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   zx_call(zx_import("../../host-inputs.ts", "declareProviders"));
-  Value storage =
-      zx_call(zx_import("../../../../modules/host/host.ts", "service"), "storage");
+  Value storage = zx_call(zx_import("ziran/host/host", "service"), "storage");
   Value ready = zx_call(
       zx_import("../../host-inputs.ts", "parse"),
       zx_call(storage, "{\"op\":\"ready\",\"namespace\":\"sdk-host-example\"}"));
@@ -22,8 +21,7 @@ int main(void) {
     zxv_print(zx("FAIL host/host: assertion"));
     return 1;
   };
-  Value window =
-      zx_call(zx_import("../../../../modules/host/host.ts", "valueService"), "host");
+  Value window = zx_call(zx_import("ziran/host/host", "valueService"), "host");
   if (!zx_equal(zx_call(window, zx_list("open", 2, 2, "SDK host example")),
                 zx_bool(1))) {
     zxv_print(zx("FAIL host/host: assertion"));

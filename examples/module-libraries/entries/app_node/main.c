@@ -8,21 +8,20 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_import("../../../../modules/app/node.c", "nodeContract"),
+  if (!zx_equal(zx_import("ziran/app/node", "nodeContract"),
                 "org.ziranlang.app.node")) {
     zxv_print(zx("FAIL app/node: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_import("../../../../modules/app/node.c", "nodePageLimit"), 256)) {
+  if (!zx_equal(zx_import("ziran/app/node", "nodePageLimit"), 256)) {
     zxv_print(zx("FAIL app/node: assertion"));
     return 1;
   };
   Value transport = zx_call(zx_import("../../state.c", "cell"), "not called");
   Value app = zx_props("id", "documents", "api", 1);
   Value scope = zx_props("owner", "owner-😀", "node", "local-é");
-  Value client =
-      zx_call(zx_import("../../../../modules/app/node.c", "createNodeClient"),
-              zx_get(transport, "close"), app, scope);
+  Value client = zx_call(zx_import("ziran/app/node", "createNodeClient"),
+                         zx_get(transport, "close"), app, scope);
   Value invalid_zero =
       zx_method(client, "list", zx_props("trashed", zx_bool(0), "limit", 0));
   if (!zx_equal(zx_get(invalid_zero, "status"), "error")) {
@@ -149,7 +148,7 @@ int main(void) {
   };
   zx_method(transport, "write", "invalid identity not called");
   Value invalid_client =
-      zx_call(zx_import("../../../../modules/app/node.c", "createNodeClient"),
+      zx_call(zx_import("ziran/app/node", "createNodeClient"),
               zx_get(transport, "close"), zx_props("id", "documents", "api", 0), scope);
   Value invalid_revision = zx_method(invalid_client, "revision");
   if (!zx_equal(zx_get(invalid_revision, "status"), "error")) {

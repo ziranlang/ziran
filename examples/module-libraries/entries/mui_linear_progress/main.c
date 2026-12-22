@@ -10,7 +10,7 @@ static Value add(double a, double b) {
 int main(void) {
   Value amount = zx_call(zx_import("../../state.c", "cell"), 25);
   Value meter = zx_call(
-      zx_import("../../../../modules/mui/linear-progress.tsx", "LinearProgress"),
+      zx_import("ziran/mui/linear-progress", "LinearProgress"),
       zx_props("id", "upload", "label",
                zx_get(zx_call(zx_import("../../state.c", "cell"), "Upload"), "read"),
                "value", zx_get(amount, "read"), "min", 0, "max", 100));

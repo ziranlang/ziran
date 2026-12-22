@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/text/concat.c", "concat"),
+  if (!zx_equal(zx_call(zx_import("ziran/text/concat", "concat"),
                         zx_list("shared", " ", "ZX")),
                 "shared ZX")) {
     zxv_print(zx("FAIL text/concat: assertion"));

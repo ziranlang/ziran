@@ -8,39 +8,35 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_method(zx_import("../../../../modules/gdx/math.c", "MathUtils"),
-                          "nextPowerOfTwo", 17),
-                32)) {
+  if (!zx_equal(
+          zx_method(zx_import("ziran/gdx/math", "MathUtils"), "nextPowerOfTwo", 17),
+          32)) {
     zxv_print(zx("FAIL gdx/math: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_method(zx_import("../../../../modules/gdx/math.c", "MathUtils"),
-                          "isPowerOfTwo", 32),
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/math", "MathUtils"), "isPowerOfTwo", 32),
                 zx_bool(1))) {
     zxv_print(zx("FAIL gdx/math: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_method(zx_import("../../../../modules/gdx/math.c", "MathUtils"),
-                          "floor", -2.25),
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/math", "MathUtils"), "floor", -2.25),
                 -3)) {
     zxv_print(zx("FAIL gdx/math: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_method(zx_import("../../../../modules/gdx/math.c", "MathUtils"),
-                          "map", 0, 10, 20, 40, 5),
-                30)) {
+  if (!zx_equal(
+          zx_method(zx_import("ziran/gdx/math", "MathUtils"), "map", 0, 10, 20, 40, 5),
+          30)) {
     zxv_print(zx("FAIL gdx/math: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_method(zx_import("../../../../modules/gdx/math.c", "MathUtils"),
-                          "lerpAngleDeg", 350, 10, 0.5),
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/math", "MathUtils"), "lerpAngleDeg", 350,
+                          10, 0.5),
                 0)) {
     zxv_print(zx("FAIL gdx/math: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_method(zx_import("../../../../modules/gdx/math.c", "MathUtils"),
-                          "sinDeg", 90),
-                1)) {
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/math", "MathUtils"), "sinDeg", 90), 1)) {
     zxv_print(zx("FAIL gdx/math: assertion"));
     return 1;
   };

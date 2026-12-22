@@ -8,36 +8,33 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value job = zx_call(zx_import("../../../../modules/argon2id/derive.ts", "start"),
-                      zx_list(112, 119), zx_list(0, 1, 2, 3, 4, 5, 6, 7),
+  Value job = zx_call(zx_import("ziran/argon2id/derive", "start"), zx_list(112, 119),
+                      zx_list(0, 1, 2, 3, 4, 5, 6, 7),
                       zx_props("memoryKiB", 32, "passes", 1, "lanes", 1, "length", 16));
   if (!zx_equal(zx_get(job, "state"), "started")) {
     zxv_print(zx("FAIL argon2id/derive: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/argon2id/derive.ts", "cancel"),
-                         zx_get(job, "id")),
-                 "state"),
-          "cancelled")) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/argon2id/derive", "cancel"),
+                               zx_get(job, "id")),
+                       "state"),
+                "cancelled")) {
     zxv_print(zx("FAIL argon2id/derive: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/argon2id/derive.ts", "poll"),
-                         zx_get(job, "id")),
+          zx_get(zx_call(zx_import("ziran/argon2id/derive", "poll"), zx_get(job, "id")),
                  "error"),
           "unknown")) {
     zxv_print(zx("FAIL argon2id/derive: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(
-              zx_call(zx_import("../../../../modules/argon2id/derive.ts", "start"),
-                      zxv_array(), zxv_array(),
-                      zx_props("memoryKiB", 0, "passes", 1, "lanes", 1, "length", 16)),
-              "error"),
-          "request")) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/argon2id/derive", "start"), zxv_array(),
+                               zxv_array(),
+                               zx_props("memoryKiB", 0, "passes", 1, "lanes", 1,
+                                        "length", 16)),
+                       "error"),
+                "request")) {
     zxv_print(zx("FAIL argon2id/derive: assertion"));
     return 1;
   };

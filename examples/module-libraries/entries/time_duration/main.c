@@ -8,10 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/time/duration.ts", "durationText"),
-                  3661),
-          "1h 01m")) {
+  if (!zx_equal(zx_call(zx_import("ziran/time/duration", "durationText"), 3661),
+                "1h 01m")) {
     zxv_print(zx("FAIL time/duration: assertion"));
     return 1;
   };

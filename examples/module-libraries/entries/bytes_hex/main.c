@@ -8,50 +8,43 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/bytes/hex.ts", "encodeHex"),
-                        zx_list(0, 15, 128, 255)),
-                "000f80ff")) {
-    zxv_print(zx("FAIL bytes/hex: assertion"));
-    return 1;
-  };
-  Value decoded =
-      zx_call(zx_import("../../../../modules/bytes/hex.ts", "decodeHex"), "000F80FF");
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/bytes/hex.ts", "encodeHex"), decoded),
+          zx_call(zx_import("ziran/bytes/hex", "encodeHex"), zx_list(0, 15, 128, 255)),
           "000f80ff")) {
     zxv_print(zx("FAIL bytes/hex: assertion"));
     return 1;
   };
+  Value decoded = zx_call(zx_import("ziran/bytes/hex", "decodeHex"), "000F80FF");
+  if (!zx_equal(zx_call(zx_import("ziran/bytes/hex", "encodeHex"), decoded),
+                "000f80ff")) {
+    zxv_print(zx("FAIL bytes/hex: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/bytes/hex", "isHex"), "00ff", 4),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/hex: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/bytes/hex", "isHex"), "00fg", 4),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/hex: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/bytes/hex", "isHex"), "00ff", 3),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/hex: assertion"));
+    return 1;
+  };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/bytes/hex.ts", "isHex"), "00ff", 4),
+          zx_bool(zx_equal(zx_call(zx_import("ziran/bytes/hex", "decodeHex"), "0g"),
+                           zxv_undefined())),
           zx_bool(1))) {
     zxv_print(zx("FAIL bytes/hex: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/bytes/hex.ts", "isHex"), "00fg", 4),
-          zx_bool(0))) {
-    zxv_print(zx("FAIL bytes/hex: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/bytes/hex.ts", "isHex"), "00ff", 3),
-          zx_bool(0))) {
-    zxv_print(zx("FAIL bytes/hex: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_bool(zx_equal(
-              zx_call(zx_import("../../../../modules/bytes/hex.ts", "decodeHex"), "0g"),
-              zxv_undefined())),
-          zx_bool(1))) {
-    zxv_print(zx("FAIL bytes/hex: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_bool(zx_equal(
-              zx_call(zx_import("../../../../modules/bytes/hex.ts", "decodeHex"), "f"),
-              zxv_undefined())),
+          zx_bool(zx_equal(zx_call(zx_import("ziran/bytes/hex", "decodeHex"), "f"),
+                           zxv_undefined())),
           zx_bool(1))) {
     zxv_print(zx("FAIL bytes/hex: assertion"));
     return 1;

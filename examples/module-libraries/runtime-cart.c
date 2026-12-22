@@ -39,6 +39,6 @@ static zx_value cartridge(void) {
 }
 
 static void zx_module_init(void) {
-  quit = zxv_get(zxv_import("../../modules/love/love.ts", "event"), zxv_string("quit"));
-  zxv_export("cartridge", zxv_callback(cartridge), "() => any");
+  quit = zxv_get(zxv_import("ziran/love/love", "event"), zxv_string("quit"));
+  zxv_export("cartridge", zxv_callback(cartridge));
 }

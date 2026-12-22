@@ -9,9 +9,8 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value text = zx_call(zx_import("../../state.c", "cell"), "First label");
-  Value measure =
-      zx_call(zx_import("../../../../modules/ui/text-width.tsx", "measureTextWidth"),
-              "sdk-label-width", zx_get(text, "read"));
+  Value measure = zx_call(zx_import("ziran/ui/text-width", "measureTextWidth"),
+                          "sdk-label-width", zx_get(text, "read"));
   if (!zx_equal(zx_get(zx_get(zx_get(measure, "measurements"), "props"), "aria-hidden"),
                 zx_bool(1))) {
     zxv_print(zx("FAIL ui/text-width: assertion"));

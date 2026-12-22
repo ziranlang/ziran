@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value tasks = zx_call(zx_import("../../../../modules/tasks/tasks.ts", "list"));
+  Value tasks = zx_call(zx_import("ziran/tasks/tasks", "list"));
   if (!zx_equal(zx_get(tasks, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL tasks/tasks: assertion"));
     return 1;
@@ -17,10 +17,8 @@ int main(void) {
     zxv_print(zx("FAIL tasks/tasks: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/tasks/tasks.ts", "wait"), 0),
-                 "error"),
-          "unavailable")) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/tasks/tasks", "wait"), 0), "error"),
+                "unavailable")) {
     zxv_print(zx("FAIL tasks/tasks: assertion"));
     return 1;
   };

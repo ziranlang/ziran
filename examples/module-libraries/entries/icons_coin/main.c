@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value coin = zx_call(zx_import("../../../../modules/icons/coin.tsx", "Coin"),
+  Value coin = zx_call(zx_import("ziran/icons/coin", "Coin"),
                        zx_props("size", 48, "className", "example-coin"));
   if (!zx_equal(zx_get(coin, "tag"), "svg")) {
     zxv_print(zx("FAIL icons/coin: assertion"));

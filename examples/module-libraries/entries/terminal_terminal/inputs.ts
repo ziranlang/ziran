@@ -1,5 +1,5 @@
 // Poll the supplied real operation with a bounded wait; no host replies are made.
-import { sleep } from "../../../../modules/process/process";
+import { sleep } from "ziran/process/process";
 
 export function waitForExit(poll: any, pool: any, id: number) {
   for (let attempt = 0; attempt < 500; attempt++) {

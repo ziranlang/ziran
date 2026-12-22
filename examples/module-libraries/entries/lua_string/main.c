@@ -9,7 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value environment = zx_call(zx_import("../../lua-library.c", "environment"));
-  zx_call(zx_import("../../../../modules/lua/string.c", "open"), environment);
+  zx_call(zx_import("ziran/lua/string", "open"), environment);
   Value upper_member =
       zx_call(zx_import("../../lua-library.c", "member"), "string", "upper");
   if (!zx_equal(zx_call(upper_member, "zx image"), "ZX IMAGE")) {

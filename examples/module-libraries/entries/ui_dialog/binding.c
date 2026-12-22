@@ -8,12 +8,12 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_DialogActions =
-      zx_import("../../../../modules/ui/dialog.tsx", "DialogActions");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_DialogActions = zx_import("ziran/ui/dialog", "DialogActions");
   zx_set(api, "DialogActions", v_DialogActions);
   zxv_export("DialogActions", v_DialogActions);
-  Value v_DialogBody = zx_import("../../../../modules/ui/dialog.tsx", "DialogBody");
+  Value v_DialogBody = zx_import("ziran/ui/dialog", "DialogBody");
   zx_set(api, "DialogBody", v_DialogBody);
   zxv_export("DialogBody", v_DialogBody);
   zxv_export("Library", api);

@@ -8,53 +8,45 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/formula/reference.c", "columnName"),
-                  27),
-          "AB")) {
+  if (!zx_equal(zx_call(zx_import("ziran/formula/reference", "columnName"), 27),
+                "AB")) {
     zxv_print(zx("FAIL formula/reference: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/formula/reference.c", "relocate"),
-                  "=A1+$B$2", 2, 1),
+          zx_call(zx_import("ziran/formula/reference", "relocate"), "=A1+$B$2", 2, 1),
           "=B3+$B$2")) {
     zxv_print(zx("FAIL formula/reference: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/formula/reference.c",
-                                         "findReference"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/formula/reference", "findReference"),
                                "=B3", 0, zxv_array()),
                        "firstRow"),
                 2)) {
     zxv_print(zx("FAIL formula/reference: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/formula/reference.c",
-                                         "findReference"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/formula/reference", "findReference"),
                                "='Tax 😀'!B2", 0, zx_list("Tax 😀")),
                        "end"),
                 12)) {
     zxv_print(zx("FAIL formula/reference: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/formula/reference.c",
-                                         "findReference"),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/formula/reference", "findReference"),
                                "='Tax 😀'!B2", 0, zx_list("Tax 😀")),
                        "sheet"),
                 0)) {
     zxv_print(zx("FAIL formula/reference: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/formula/reference.c", "rewriteSheet"),
-                  "=Tax!A1", "Tax", "Tax 😀"),
-          "='Tax 😀'!A1")) {
+  if (!zx_equal(zx_call(zx_import("ziran/formula/reference", "rewriteSheet"), "=Tax!A1",
+                        "Tax", "Tax 😀"),
+                "='Tax 😀'!A1")) {
     zxv_print(zx("FAIL formula/reference: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/formula/reference.c",
-                                  "shiftReferences"),
+  if (!zx_equal(zx_call(zx_import("ziran/formula/reference", "shiftReferences"),
                         "=$A$4:A1", "Tax",
                         zx_props("local", zx_bool(1), "rows", zx_bool(1), "start", 1,
                                  "count", -2)),

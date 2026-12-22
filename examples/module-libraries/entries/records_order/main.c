@@ -8,9 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value order =
-      zx_call(zx_import("../../../../modules/records/order.ts", "orderedIndices"),
-              zx_list("beta", "alpha", "alpha"));
+  Value order = zx_call(zx_import("ziran/records/order", "orderedIndices"),
+                        zx_list("beta", "alpha", "alpha"));
   if (!zx_equal(zx_get(order, 0), 1)) {
     zxv_print(zx("FAIL records/order: assertion"));
     return 1;

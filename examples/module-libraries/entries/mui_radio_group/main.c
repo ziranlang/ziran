@@ -10,7 +10,7 @@ static Value add(double a, double b) {
 int main(void) {
   Value units = zx_call(zx_import("../../state.c", "cell"), "km");
   Value group = zx_call(
-      zx_import("../../../../modules/mui/radio-group.tsx", "RadioGroup"),
+      zx_import("ziran/mui/radio-group", "RadioGroup"),
       zx_props("id", "units", "label",
                zx_get(zx_call(zx_import("../../state.c", "cell"), "Distance"), "read"),
                "items",

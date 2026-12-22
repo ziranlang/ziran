@@ -8,13 +8,13 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
   Value v_normalizeTwoFactorCode =
-      zx_import("../../../../modules/mesh/auth.ts", "normalizeTwoFactorCode");
+      zx_import("ziran/mesh/auth", "normalizeTwoFactorCode");
   zx_set(api, "normalizeTwoFactorCode", v_normalizeTwoFactorCode);
   zxv_export("normalizeTwoFactorCode", v_normalizeTwoFactorCode);
-  Value v_twoFactorCode =
-      zx_import("../../../../modules/mesh/auth.ts", "twoFactorCode");
+  Value v_twoFactorCode = zx_import("ziran/mesh/auth", "twoFactorCode");
   zx_set(api, "twoFactorCode", v_twoFactorCode);
   zxv_export("twoFactorCode", v_twoFactorCode);
   zxv_export("Library", api);

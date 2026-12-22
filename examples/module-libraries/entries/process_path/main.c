@@ -8,33 +8,32 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/process/path.ts", "basename"),
-                        "/var/log/ziran.txt"),
-                "ziran.txt")) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/process/path", "basename"), "/var/log/ziran.txt"),
+          "ziran.txt")) {
     zxv_print(zx("FAIL process/path: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/process/path.ts", "dirname"),
-                        "/var/log/ziran.txt"),
-                "/var/log")) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/process/path", "dirname"), "/var/log/ziran.txt"),
+          "/var/log")) {
     zxv_print(zx("FAIL process/path: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/process/path.ts", "extname"),
-                        "ziran.txt"),
+  if (!zx_equal(zx_call(zx_import("ziran/process/path", "extname"), "ziran.txt"),
                 ".txt")) {
     zxv_print(zx("FAIL process/path: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/process/path.ts", "join"),
-                        "/var", "log", "../lib"),
-                "/var/lib")) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/process/path", "join"), "/var", "log", "../lib"),
+          "/var/lib")) {
     zxv_print(zx("FAIL process/path: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/process/path.ts", "relative"),
-                        "/var/log", "/var/lib"),
-                "../lib")) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/process/path", "relative"), "/var/log", "/var/lib"),
+          "../lib")) {
     zxv_print(zx("FAIL process/path: assertion"));
     return 1;
   };

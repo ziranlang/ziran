@@ -8,43 +8,32 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/records/records.ts",
-                                  "unsignedInteger"),
-                        "42"),
+  if (!zx_equal(zx_call(zx_import("ziran/records/records", "unsignedInteger"), "42"),
                 42)) {
     zxv_print(zx("FAIL records/records: assertion"));
     return 1;
   };
-  Value text = zx_call(zx_import("../../../../modules/records/records.ts", "recordSet"),
-                       "", 7, 42);
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/records/records.ts", "recordGet"),
-                  text, 7),
-          42)) {
+  Value text = zx_call(zx_import("ziran/records/records", "recordSet"), "", 7, 42);
+  if (!zx_equal(zx_call(zx_import("ziran/records/records", "recordGet"), text, 7),
+                42)) {
+    zxv_print(zx("FAIL records/records: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/records/records", "recordGet"), text, 8), 0)) {
     zxv_print(zx("FAIL records/records: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_call(zx_import("../../../../modules/records/records.ts", "recordGet"),
-                  text, 8),
-          0)) {
-    zxv_print(zx("FAIL records/records: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_call(
-              zx_import("../../../../modules/records/records.ts", "recordGet"),
-              zx_call(zx_import("../../../../modules/records/records.ts", "recordSet"),
-                      text, 7, 9),
-              7),
+          zx_call(zx_import("ziran/records/records", "recordGet"),
+                  zx_call(zx_import("ziran/records/records", "recordSet"), text, 7, 9),
+                  7),
           9)) {
     zxv_print(zx("FAIL records/records: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/records/records.ts", "metaGet"),
-                        zx_call(zx_import("../../../../modules/records/records.ts",
-                                          "metaSet"),
-                                "1,2,3", 1, 42),
+  if (!zx_equal(zx_call(zx_import("ziran/records/records", "metaGet"),
+                        zx_call(zx_import("ziran/records/records", "metaSet"), "1,2,3",
+                                1, 42),
                         1),
                 42)) {
     zxv_print(zx("FAIL records/records: assertion"));

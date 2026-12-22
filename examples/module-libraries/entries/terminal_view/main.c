@@ -10,8 +10,7 @@ static Value add(double a, double b) {
 int main(void) {
   Value props = zx_props("id", "term", "session", zx_null(), "interactive", zx_bool(0),
                          "role", "application", "children", "empty");
-  Value view =
-      zx_call(zx_import("../../../../modules/terminal/view.c", "TerminalView"), props);
+  Value view = zx_call(zx_import("ziran/terminal/view", "TerminalView"), props);
   if (!zx_equal(zx_get(view, "tag"), "div")) {
     zxv_print(zx("FAIL terminal/view: assertion"));
     return 1;

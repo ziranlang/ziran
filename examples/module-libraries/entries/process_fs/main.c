@@ -10,28 +10,22 @@ static Value add(double a, double b) {
 int main(void) {
   Value path =
       zx_call(zx_import("../../scratch-inputs.ts", "scratch"), "adapters-file.txt");
-  zx_call(zx_import("../../../../modules/process/fs.ts", "writeFileSync"), path,
-          "ZX adapters", "utf8");
-  zx_call(zx_import("../../../../modules/process/fs.ts", "appendFileSync"), path,
-          " verified", "utf8");
-  if (!zx_equal(zx_call(zx_import("../../../../modules/process/fs.ts", "readFileSync"),
-                        path, "utf8"),
+  zx_call(zx_import("ziran/process/fs", "writeFileSync"), path, "ZX adapters", "utf8");
+  zx_call(zx_import("ziran/process/fs", "appendFileSync"), path, " verified", "utf8");
+  if (!zx_equal(zx_call(zx_import("ziran/process/fs", "readFileSync"), path, "utf8"),
                 "ZX adapters verified")) {
     zxv_print(zx("FAIL process/fs: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_get(
-              zx_call(zx_import("../../../../modules/process/fs.ts", "statSync"), path),
-              "size"),
+          zx_get(zx_call(zx_import("ziran/process/fs", "statSync"), path), "size"),
           20)) {
     zxv_print(zx("FAIL process/fs: assertion"));
     return 1;
   };
-  zx_call(zx_import("../../../../modules/process/fs.ts", "unlinkSync"), path);
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/process/fs.ts", "existsSync"), path),
-          zx_bool(0))) {
+  zx_call(zx_import("ziran/process/fs", "unlinkSync"), path);
+  if (!zx_equal(zx_call(zx_import("ziran/process/fs", "existsSync"), path),
+                zx_bool(0))) {
     zxv_print(zx("FAIL process/fs: assertion"));
     return 1;
   };

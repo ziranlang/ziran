@@ -8,13 +8,12 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_languageCodes =
-      zx_import("../../../../modules/i18n/languages.ts", "languageCodes");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_languageCodes = zx_import("ziran/i18n/languages", "languageCodes");
   zx_set(api, "languageCodes", v_languageCodes);
   zxv_export("languageCodes", v_languageCodes);
-  Value v_systemLanguage =
-      zx_import("../../../../modules/i18n/languages.ts", "systemLanguage");
+  Value v_systemLanguage = zx_import("ziran/i18n/languages", "systemLanguage");
   zx_set(api, "systemLanguage", v_systemLanguage);
   zxv_export("systemLanguage", v_systemLanguage);
   zxv_export("Library", api);

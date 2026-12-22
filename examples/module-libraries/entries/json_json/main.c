@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value value = zx_call(zx_import("../../../../modules/json/json.ts", "mergeObject"),
+  Value value = zx_call(zx_import("ziran/json/json", "mergeObject"),
                         zx_props("retained", 7, "count", 1), zx_props("count", 42));
   if (!zx_equal(zx_get(value, "retained"), 7)) {
     zxv_print(zx("FAIL json/json: assertion"));
@@ -18,9 +18,7 @@ int main(void) {
     zxv_print(zx("FAIL json/json: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/json/json.ts", "isObject"), value),
-          zx_bool(1))) {
+  if (!zx_equal(zx_call(zx_import("ziran/json/json", "isObject"), value), zx_bool(1))) {
     zxv_print(zx("FAIL json/json: assertion"));
     return 1;
   };

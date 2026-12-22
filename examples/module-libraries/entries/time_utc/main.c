@@ -8,15 +8,14 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/time/utc.ts", "parseUtc"),
-                        "1970-01-01T00:00:01.234Z"),
-                1234)) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/time/utc", "parseUtc"), "1970-01-01T00:00:01.234Z"),
+          1234)) {
     zxv_print(zx("FAIL time/utc: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/time/utc.ts", "formatUtc"), 1234),
-          "1970-01-01T00:00:01.234Z")) {
+  if (!zx_equal(zx_call(zx_import("ziran/time/utc", "formatUtc"), 1234),
+                "1970-01-01T00:00:01.234Z")) {
     zxv_print(zx("FAIL time/utc: assertion"));
     return 1;
   };

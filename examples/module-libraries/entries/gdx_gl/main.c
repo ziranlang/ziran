@@ -7,33 +7,25 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_get(zx_import("../../../../modules/gdx/gl.c", "GL20"), "GL_TEXTURE0"),
-          33984)) {
+  if (!zx_equal(zx_get(zx_import("ziran/gdx/gl", "GL20"), "GL_TEXTURE0"), 33984)) {
     zxv_print(zx("FAIL gdx/gl: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_import("../../../../modules/gdx/gl.c", "GL30"), "GL_TEXTURE0"),
-          33984)) {
+  if (!zx_equal(zx_get(zx_import("ziran/gdx/gl", "GL30"), "GL_TEXTURE0"), 33984)) {
     zxv_print(zx("FAIL gdx/gl: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_import("../../../../modules/gdx/gl.c", "GL31"),
-                       "GL_COMPUTE_SHADER"),
+  if (!zx_equal(zx_get(zx_import("ziran/gdx/gl", "GL31"), "GL_COMPUTE_SHADER"),
                 37305)) {
     zxv_print(zx("FAIL gdx/gl: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_import("../../../../modules/gdx/gl.c", "GL32"),
-                       "GL_GEOMETRY_SHADER"),
+  if (!zx_equal(zx_get(zx_import("ziran/gdx/gl", "GL32"), "GL_GEOMETRY_SHADER"),
                 36313)) {
     zxv_print(zx("FAIL gdx/gl: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_import("../../../../modules/gdx/gl.c", "GL30"),
-                       "GL_TIMEOUT_IGNORED"),
-                -1)) {
+  if (!zx_equal(zx_get(zx_import("ziran/gdx/gl", "GL30"), "GL_TIMEOUT_IGNORED"), -1)) {
     zxv_print(zx("FAIL gdx/gl: assertion"));
     return 1;
   };

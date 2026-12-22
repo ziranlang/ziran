@@ -16,13 +16,13 @@ static void zx_module_init(void) {
          _fixture_entries_time_sky_round_ts_rounded);
   zxv_export("_fixture_entries_time_sky_round_ts_rounded",
              _fixture_entries_time_sky_round_ts_rounded);
-  Value v_moonLongitude = zx_import("../../../../modules/time/sky.ts", "moonLongitude");
+  Value v_moonLongitude = zx_import("ziran/time/sky", "moonLongitude");
   zx_set(api, "moonLongitude", v_moonLongitude);
   zxv_export("moonLongitude", v_moonLongitude);
-  Value v_moonPhase = zx_import("../../../../modules/time/sky.ts", "moonPhase");
+  Value v_moonPhase = zx_import("ziran/time/sky", "moonPhase");
   zx_set(api, "moonPhase", v_moonPhase);
   zxv_export("moonPhase", v_moonPhase);
-  Value v_sunLongitude = zx_import("../../../../modules/time/sky.ts", "sunLongitude");
+  Value v_sunLongitude = zx_import("ziran/time/sky", "sunLongitude");
   zx_set(api, "sunLongitude", v_sunLongitude);
   zxv_export("sunLongitude", v_sunLongitude);
   zxv_export("Library", api);

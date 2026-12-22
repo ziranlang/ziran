@@ -9,8 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value digest =
-      zx_call(zx_import("../../../../modules/crypto/sha512.ts", "digestSha512"),
-              zx_list(97, 98, 99));
+      zx_call(zx_import("ziran/crypto/sha512", "digestSha512"), zx_list(97, 98, 99));
   if (!zx_equal(zx_length(digest), 64)) {
     zxv_print(zx("FAIL crypto/sha512: assertion"));
     return 1;

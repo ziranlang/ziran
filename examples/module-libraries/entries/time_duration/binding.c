@@ -8,9 +8,9 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_durationText =
-      zx_import("../../../../modules/time/duration.ts", "durationText");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_durationText = zx_import("ziran/time/duration", "durationText");
   zx_set(api, "durationText", v_durationText);
   zxv_export("durationText", v_durationText);
   zxv_export("Library", api);

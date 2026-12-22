@@ -7,7 +7,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value decoded = zx_call(zx_import("../../../../modules/qr/qr.ts", "decodeFile"),
+  Value decoded = zx_call(zx_import("ziran/qr/qr", "decodeFile"),
                           "examples/module-libraries/fixtures/qr.png", 65536);
   if (!zx_equal(zx_get(decoded, "ok"), zx_bool(1))) {
     zxv_print(zx("FAIL qr/qr: assertion"));
@@ -17,7 +17,7 @@ int main(void) {
     zxv_print(zx("FAIL qr/qr: assertion"));
     return 1;
   };
-  Value limited = zx_call(zx_import("../../../../modules/qr/qr.ts", "decodeFile"),
+  Value limited = zx_call(zx_import("ziran/qr/qr", "decodeFile"),
                           "examples/module-libraries/fixtures/qr.png", 1);
   if (!zx_equal(zx_get(limited, "ok"), zx_bool(0))) {
     zxv_print(zx("FAIL qr/qr: assertion"));

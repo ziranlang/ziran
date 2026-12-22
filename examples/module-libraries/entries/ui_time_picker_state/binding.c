@@ -8,9 +8,9 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_timePickerState =
-      zx_import("../../../../modules/ui/time-picker-state.ts", "timePickerState");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_timePickerState = zx_import("ziran/ui/time-picker-state", "timePickerState");
   zx_set(api, "timePickerState", v_timePickerState);
   zxv_export("timePickerState", v_timePickerState);
   zxv_export("Library", api);

@@ -8,19 +8,16 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value element = zx_call(zx_import("../../../../modules/react/jsx-runtime.c", "jsx"),
-                          "p", zx_props("children", "x<y"), "row");
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/react/server.c", "renderToString"),
-                  element),
-          "<p>x&lt;y</p>")) {
+  Value element = zx_call(zx_import("ziran/react/jsx-runtime", "jsx"), "p",
+                          zx_props("children", "x<y"), "row");
+  if (!zx_equal(zx_call(zx_import("ziran/react/server", "renderToString"), element),
+                "<p>x&lt;y</p>")) {
     zxv_print(zx("FAIL react/server: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/react/server.c",
-                                  "renderToStaticMarkup"),
-                        element),
-                "<p>x&lt;y</p>")) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/react/server", "renderToStaticMarkup"), element),
+          "<p>x&lt;y</p>")) {
     zxv_print(zx("FAIL react/server: assertion"));
     return 1;
   };

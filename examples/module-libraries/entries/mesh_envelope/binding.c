@@ -8,13 +8,12 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_clearEncryptionKeys =
-      zx_import("../../../../modules/mesh/envelope.ts", "clearEncryptionKeys");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_clearEncryptionKeys = zx_import("ziran/mesh/envelope", "clearEncryptionKeys");
   zx_set(api, "clearEncryptionKeys", v_clearEncryptionKeys);
   zxv_export("clearEncryptionKeys", v_clearEncryptionKeys);
-  Value v_encryptionPublicHex =
-      zx_import("../../../../modules/mesh/envelope.ts", "encryptionPublicHex");
+  Value v_encryptionPublicHex = zx_import("ziran/mesh/envelope", "encryptionPublicHex");
   zx_set(api, "encryptionPublicHex", v_encryptionPublicHex);
   zxv_export("encryptionPublicHex", v_encryptionPublicHex);
   zxv_export("Library", api);

@@ -7,20 +7,20 @@ static Value add(double a, double b) {
 }
 
 static Value _callback_0(Value context, Value arguments) {
+  (void)context;
   (void)arguments;
   Value surface = zx_get(context, "surface");
   Value value = zx_get(context, "value");
   return zx_method(value, "write",
-                   zx_call(zx_import("../../../../modules/cui/cui.c", "slider"),
-                           surface, "gain", "Gain", zx_method(value, "read"), 0, 100));
+                   zx_call(zx_import("ziran/cui/cui", "slider"), surface, "gain",
+                           "Gain", zx_method(value, "read"), 0, 100));
 }
 
 int main(void) {
-  Value surface =
-      zx_call(zx_import("../../../../modules/cui/cui.c", "create"), "sdk-example-host");
+  Value surface = zx_call(zx_import("ziran/cui/cui", "create"), "sdk-example-host");
   Value value = zx_call(zx_import("../../state.c", "cell"), 20);
   Value panel =
-      zx_call(zx_import("../../../../modules/cui/cui.c", "view"), surface,
+      zx_call(zx_import("ziran/cui/cui", "view"), surface,
               zxv_bind(_callback_0, zx_props("surface", surface, "value", value)));
   if (!zx_equal(zx_method(zx_get(panel, "props"), "onFrame", 16), zx_bool(1))) {
     zxv_print(zx("FAIL cui/cui: assertion"));

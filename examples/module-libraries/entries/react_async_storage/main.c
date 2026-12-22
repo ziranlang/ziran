@@ -10,23 +10,22 @@ static Value add(double a, double b) {
 int main(void) {
   Value failure = zx_call(zx_import("../../state.c", "cell"), zx_null());
   Value invalidKey = zx_call(zx_import("../../state.c", "cell"), 42);
-  zx_method(zx_import("../../../../modules/react/async-storage.c", "default"),
-            "getItem", zx_method(invalidKey, "read"), zx_get(failure, "write"));
+  zx_method(zx_import("ziran/react/async-storage", "default"), "getItem",
+            zx_method(invalidKey, "read"), zx_get(failure, "write"));
   if (!zx_equal(zx_get(zx_method(failure, "read"), "message"),
                 "Expected string keys and values")) {
     zxv_print(zx("FAIL react/async-storage: assertion"));
     return 1;
   };
-  zx_method(zx_import("../../../../modules/react/async-storage.c", "default"),
-            "multiGet", zx_list(zx_method(invalidKey, "read")),
-            zx_get(failure, "write"));
+  zx_method(zx_import("ziran/react/async-storage", "default"), "multiGet",
+            zx_list(zx_method(invalidKey, "read")), zx_get(failure, "write"));
   if (!zx_equal(zx_get(zx_method(failure, "read"), "message"),
                 "Expected string keys and values")) {
     zxv_print(zx("FAIL react/async-storage: assertion"));
     return 1;
   };
-  zx_method(zx_import("../../../../modules/react/async-storage.c", "default"),
-            "multiSet", zx_list(zx_list("example", zx_method(invalidKey, "read"))),
+  zx_method(zx_import("ziran/react/async-storage", "default"), "multiSet",
+            zx_list(zx_list("example", zx_method(invalidKey, "read"))),
             zx_get(failure, "write"));
   if (!zx_equal(zx_get(zx_method(failure, "read"), "message"),
                 "Expected string keys and values")) {

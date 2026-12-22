@@ -8,15 +8,14 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value first =
-      zx_call(zx_import("../../../../modules/mui/carousel.tsx", "carouselState"));
+  Value first = zx_call(zx_import("ziran/mui/carousel", "carouselState"));
   if (!zx_equal(zx_get(first, "current"), -1)) {
     zxv_print(zx("FAIL mui/carousel: assertion"));
     return 1;
   };
   Value position = zx_call(zx_import("../../state.c", "cell"), 0);
   Value gallery = zx_call(
-      zx_import("../../../../modules/mui/carousel.tsx", "Carousel"),
+      zx_import("ziran/mui/carousel", "Carousel"),
       zx_props("id", "photos", "state", first, "label",
                zx_get(zx_call(zx_import("../../state.c", "cell"), "Photos"), "read"),
                "previousLabel",

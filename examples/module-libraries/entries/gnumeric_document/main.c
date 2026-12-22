@@ -9,9 +9,8 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value services = zx_call(zx_import("../../document-inputs.ts", "calculations"));
-  Value book =
-      zx_call(zx_import("../../../../modules/gnumeric/document.c", "createDocument"),
-              zxv_array(), services);
+  Value book = zx_call(zx_import("ziran/gnumeric/document", "createDocument"),
+                       zxv_array(), services);
   if (!zx_equal(zx_method(book, "sheetCount"), 1)) {
     zxv_print(zx("FAIL gnumeric/document: assertion"));
     return 1;
@@ -76,9 +75,8 @@ int main(void) {
     return 1;
   };
   zx_method(book, "free");
-  Value imported =
-      zx_call(zx_import("../../../../modules/gnumeric/document.c", "createCsvDocument"),
-              "alpha,2,=B1*2\r\n\"café,😀\",,3", services);
+  Value imported = zx_call(zx_import("ziran/gnumeric/document", "createCsvDocument"),
+                           "alpha,2,=B1*2\r\n\"café,😀\",,3", services);
   if (!zx_equal(zx_method(imported, "cellText", 0, 1, 0), "café,😀")) {
     zxv_print(zx("FAIL gnumeric/document: assertion"));
     return 1;

@@ -9,8 +9,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value digest =
-      zx_call(zx_import("../../../../modules/crypto/sha256.ts", "digestSha256"),
-              zx_list(97, 98, 99));
+      zx_call(zx_import("ziran/crypto/sha256", "digestSha256"), zx_list(97, 98, 99));
   if (!zx_equal(zx_length(digest), 32)) {
     zxv_print(zx("FAIL crypto/sha256: assertion"));
     return 1;
@@ -143,9 +142,8 @@ int main(void) {
     zxv_print(zx("FAIL crypto/sha256: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/crypto/sha256.ts", "sha256"), "abc"),
-          "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")) {
+  if (!zx_equal(zx_call(zx_import("ziran/crypto/sha256", "sha256"), "abc"),
+                "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")) {
     zxv_print(zx("FAIL crypto/sha256: assertion"));
     return 1;
   };

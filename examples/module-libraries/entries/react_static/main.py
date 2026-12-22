@@ -11,6 +11,6 @@ def then_equal(promise, expected, label):
 def add(a, b):
     return a + b
 
-element = m._fixture_______modules_react_jsx_runtime_c_jsx("p", _record("children", "static"), "row")
+element = m._fixture_ziran_react_jsx_runtime_jsx("p", _record("children", "static"), "row")
 rendered = m.prerender(element)
 then_equal(m._fixture_react_entries_ts_hasPrelude(rendered), True, "PASS react/static -> modules/react/static.c")

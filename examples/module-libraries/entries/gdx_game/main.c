@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value viewport =
-      zx_call(zx_import("../../../../modules/gdx/game.c", "FitViewport"), 100, 50);
+  Value viewport = zx_call(zx_import("ziran/gdx/game", "FitViewport"), 100, 50);
   zx_method(viewport, "update", 400, 400, zx_bool(1));
   if (!zx_equal(zx_method(viewport, "getScreenX"), 0)) {
     zxv_print(zx("FAIL gdx/game: assertion"));

@@ -8,8 +8,8 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value digest = zx_call(zx_import("../../../../modules/crypto/sha1.ts", "digestSha1"),
-                         zx_list(97, 98, 99));
+  Value digest =
+      zx_call(zx_import("ziran/crypto/sha1", "digestSha1"), zx_list(97, 98, 99));
   if (!zx_equal(zx_length(digest), 20)) {
     zxv_print(zx("FAIL crypto/sha1: assertion"));
     return 1;

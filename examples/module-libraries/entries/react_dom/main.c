@@ -9,30 +9,27 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value value = zx_call(zx_import("../../state.c", "cell"), 17);
-  if (!zx_equal(zx_call(zx_import("../../../../modules/react/dom.c", "flushSync"),
-                        zx_get(value, "read")),
-                17)) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/react/dom", "flushSync"), zx_get(value, "read")),
+          17)) {
     zxv_print(zx("FAIL react/dom: assertion"));
     return 1;
   };
-  zx_call(zx_import("../../../../modules/react/dom.c", "flushSync"),
-          zx_get(value, "close"));
+  zx_call(zx_import("ziran/react/dom", "flushSync"), zx_get(value, "close"));
   if (!zx_equal(zx_method(value, "read"), zx_bool(0))) {
     zxv_print(zx("FAIL react/dom: assertion"));
     return 1;
   };
-  Value reason = zx_call(zx_import("../../../../modules/react/dom.c", "browser"),
-                         "This branch needs a browser");
+  Value reason =
+      zx_call(zx_import("ziran/react/dom", "browser"), "This branch needs a browser");
   if (!zx_equal(zx_get(reason, "_reason"), "This branch needs a browser")) {
     zxv_print(zx("FAIL react/dom: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_bool(zx_equal(
-              zx_get(zx_call(zx_import("../../../../modules/react/dom.c", "browser")),
-                     "_reason"),
-              zxv_undefined())),
-          zx_bool(1))) {
+  if (!zx_equal(zx_bool(zx_equal(
+                    zx_get(zx_call(zx_import("ziran/react/dom", "browser")), "_reason"),
+                    zxv_undefined())),
+                zx_bool(1))) {
     zxv_print(zx("FAIL react/dom: assertion"));
     return 1;
   };

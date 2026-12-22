@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value map =
-      zx_call(zx_import("../../../../modules/gdx/collections.c", "ObjectIntMap"));
+  Value map = zx_call(zx_import("ziran/gdx/collections", "ObjectIntMap"));
   zx_method(map, "put", "red", 3);
   if (!zx_equal(zx_method(map, "getAndIncrement", "red", 0, 4), 3)) {
     zxv_print(zx("FAIL gdx/collections: assertion"));
@@ -19,8 +18,7 @@ int main(void) {
     zxv_print(zx("FAIL gdx/collections: assertion"));
     return 1;
   };
-  Value copy =
-      zx_call(zx_import("../../../../modules/gdx/collections.c", "ObjectIntMap"), map);
+  Value copy = zx_call(zx_import("ziran/gdx/collections", "ObjectIntMap"), map);
   if (!zx_equal(zx_method(map, "remove", "red", -1), 7)) {
     zxv_print(zx("FAIL gdx/collections: assertion"));
     return 1;
@@ -38,7 +36,7 @@ int main(void) {
     zxv_print(zx("FAIL gdx/collections: assertion"));
     return 1;
   };
-  Value objects = zx_call(zx_import("../../../../modules/gdx/collections.c", "Array"));
+  Value objects = zx_call(zx_import("ziran/gdx/collections", "Array"));
   zx_method(objects, "add", "one", "two");
   if (!zx_equal(zx_method(objects, "removeIndex", 0), "one")) {
     zxv_print(zx("FAIL gdx/collections: assertion"));

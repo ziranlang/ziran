@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value environment = zx_call(zx_import("../../lua-library.c", "environment"));
-  zx_call(zx_import("../../../../modules/lua/bit.c", "open"), environment);
+  zx_call(zx_import("ziran/lua/bit", "open"), environment);
   Value band_member =
       zx_call(zx_import("../../lua-library.c", "member"), "bit", "band");
   if (!zx_equal(zx_call(band_member, 12, 10), 8)) {

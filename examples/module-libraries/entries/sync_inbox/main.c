@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value inbox =
-      zx_call(zx_import("../../../../modules/sync/inbox.ts", "createInbox"), 0);
+  Value inbox = zx_call(zx_import("ziran/sync/inbox", "createInbox"), 0);
   if (!zx_equal(zx_get(zx_method(inbox, "progress"), "complete"), zx_bool(0))) {
     zxv_print(zx("FAIL sync/inbox: assertion"));
     return 1;

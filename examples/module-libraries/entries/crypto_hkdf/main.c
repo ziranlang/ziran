@@ -8,7 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value digest = zx_call(zx_import("../../../../modules/crypto/hkdf.ts", "hkdfSha256"),
+  Value digest = zx_call(zx_import("ziran/crypto/hkdf", "hkdfSha256"),
                          zx_list(11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11,
                                  11, 11, 11, 11, 11, 11, 11, 11),
                          zx_list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12),

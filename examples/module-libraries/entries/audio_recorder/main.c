@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value status =
-      zx_call(zx_import("../../../../modules/audio/recorder.ts", "recordingState"));
+  Value status = zx_call(zx_import("ziran/audio/recorder", "recordingState"));
   if (!zx_equal(zx_get(status, "pending"), zx_bool(0))) {
     zxv_print(zx("FAIL audio/recorder: assertion"));
     return 1;
@@ -26,8 +25,7 @@ int main(void) {
     zxv_print(zx("FAIL audio/recorder: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/audio/recorder.ts",
-                                         "recordingState")),
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/audio/recorder", "recordingState")),
                        "recording"),
                 zx_bool(0))) {
     zxv_print(zx("FAIL audio/recorder: assertion"));

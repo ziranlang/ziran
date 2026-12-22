@@ -8,11 +8,12 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_Card = zx_import("../../../../modules/mui/material.ts", "Card");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_Card = zx_import("ziran/mui/material", "Card");
   zx_set(api, "Card", v_Card);
   zxv_export("Card", v_Card);
-  Value v_Divider = zx_import("../../../../modules/mui/material.ts", "Divider");
+  Value v_Divider = zx_import("ziran/mui/material", "Divider");
   zx_set(api, "Divider", v_Divider);
   zxv_export("Divider", v_Divider);
   zxv_export("Library", api);

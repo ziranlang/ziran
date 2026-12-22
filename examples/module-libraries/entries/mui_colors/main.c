@@ -8,46 +8,37 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/mui/colors.ts", "normalizeColor"),
-                  "#F0A"),
-          "#ff00aa")) {
+  if (!zx_equal(zx_call(zx_import("ziran/mui/colors", "normalizeColor"), "#F0A"),
+                "#ff00aa")) {
     zxv_print(zx("FAIL mui/colors: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mui/colors.ts", "mixColor"),
-                        "#000", "#fff", 0.5),
+  if (!zx_equal(zx_call(zx_import("ziran/mui/colors", "mixColor"), "#000", "#fff", 0.5),
                 "#808080")) {
     zxv_print(zx("FAIL mui/colors: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/mui/colors.ts", "luminance"), "#000"),
-          0)) {
+  if (!zx_equal(zx_call(zx_import("ziran/mui/colors", "luminance"), "#000"), 0)) {
     zxv_print(zx("FAIL mui/colors: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mui/colors.ts", "contrastRatio"),
-                        "#000", "#fff"),
+  if (!zx_equal(zx_call(zx_import("ziran/mui/colors", "contrastRatio"), "#000", "#fff"),
                 21)) {
     zxv_print(zx("FAIL mui/colors: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mui/colors.ts", "contrastText"),
-                        "#000"),
+  if (!zx_equal(zx_call(zx_import("ziran/mui/colors", "contrastText"), "#000"),
                 "#ffffff")) {
     zxv_print(zx("FAIL mui/colors: assertion"));
     return 1;
   };
   Value palette =
-      zx_call(zx_import("../../../../modules/mui/colors.ts", "createPalette"),
-              "#336699", zx_bool(0));
+      zx_call(zx_import("ziran/mui/colors", "createPalette"), "#336699", zx_bool(0));
   if (!zx_equal(zx_get(palette, "main"), "#336699")) {
     zxv_print(zx("FAIL mui/colors: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_bool(zx_equal(zx_call(zx_import("../../../../modules/mui/colors.ts",
-                                                   "createPalette"),
+  if (!zx_equal(zx_bool(zx_equal(zx_call(zx_import("ziran/mui/colors", "createPalette"),
                                          "invalid color", zx_bool(0)),
                                  zxv_undefined())),
                 zx_bool(1))) {

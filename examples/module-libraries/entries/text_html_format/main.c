@@ -8,10 +8,9 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value fragment =
-      zx_call(zx_import("../../../../modules/text/html_format.c", "parseFragment"),
-              "<div title=\"A&amp;B\" data-code=\"✓\"><p>Hello &copy; "
-              "&#x1F331;<em>nested</em></p><ul><li>A<li>B</ul></div>");
+  Value fragment = zx_call(zx_import("ziran/text/html_format", "parseFragment"),
+                           "<div title=\"A&amp;B\" data-code=\"✓\"><p>Hello &copy; "
+                           "&#x1F331;<em>nested</em></p><ul><li>A<li>B</ul></div>");
   if (!zx_equal(zx_get(zx_get(fragment, "children"), "length"), 1)) {
     zxv_print(zx("FAIL text/html_format: assertion"));
     return 1;
@@ -88,9 +87,8 @@ int main(void) {
     zxv_print(zx("FAIL text/html_format: assertion"));
     return 1;
   };
-  Value table =
-      zx_call(zx_import("../../../../modules/text/html_format.c", "parseFragment"),
-              "<table><tr><td>A<td>B</table>");
+  Value table = zx_call(zx_import("ziran/text/html_format", "parseFragment"),
+                        "<table><tr><td>A<td>B</table>");
   if (!zx_equal(zx_get(zx_get(zx_get(table, "children"), 0), "tag"), "table")) {
     zxv_print(zx("FAIL text/html_format: assertion"));
     return 1;
@@ -147,7 +145,7 @@ int main(void) {
     return 1;
   };
   Value raw =
-      zx_call(zx_import("../../../../modules/text/html_format.c", "parseFragment"),
+      zx_call(zx_import("ziran/text/html_format", "parseFragment"),
               "<details open><summary>More &trade;</summary><p>Résumé "
               "日本語</p></details><script>if (a < b) value = \"&amp;\";</script>");
   if (!zx_equal(zx_get(zx_get(zx_get(raw, "children"), 0), "tag"), "details")) {
@@ -199,7 +197,7 @@ int main(void) {
     return 1;
   };
   Value links =
-      zx_call(zx_import("../../../../modules/text/html_format.c", "parseFragment"),
+      zx_call(zx_import("ziran/text/html_format", "parseFragment"),
               "<a href=\"./guide?x=1&amp;y=2\" title=\"Local guide\">Guide</a><img "
               "src=\"images/logo.svg\" alt=\"A &amp; B\">");
   if (!zx_equal(
@@ -226,9 +224,8 @@ int main(void) {
     zxv_print(zx("FAIL text/html_format: assertion"));
     return 1;
   };
-  Value mixed =
-      zx_call(zx_import("../../../../modules/text/html_format.c", "parseFragment"),
-              "before<!--ignored--><b>bold</b>after");
+  Value mixed = zx_call(zx_import("ziran/text/html_format", "parseFragment"),
+                        "before<!--ignored--><b>bold</b>after");
   if (!zx_equal(zx_get(zx_get(mixed, "children"), "length"), 3)) {
     zxv_print(zx("FAIL text/html_format: assertion"));
     return 1;
@@ -246,7 +243,7 @@ int main(void) {
     return 1;
   };
   Value nul = zx_call(
-      zx_import("../../../../modules/text/html_format.c", "parseFragment"),
+      zx_import("ziran/text/html_format", "parseFragment"),
       "<p title=\"A&#0;B\">before&#0;after &#0; &#x1F331; &#128;</p><p>tail</p>");
   if (!zx_equal(zx_get(zx_get(nul, "children"), "length"), 2)) {
     zxv_print(zx("FAIL text/html_format: assertion"));
@@ -273,11 +270,10 @@ int main(void) {
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_get(zx_call(zx_import("../../../../modules/text/html_format.c",
-                                          "parseFragment"),
-                                ""),
-                        "children"),
-                 "length"),
+          zx_get(
+              zx_get(zx_call(zx_import("ziran/text/html_format", "parseFragment"), ""),
+                     "children"),
+              "length"),
           0)) {
     zxv_print(zx("FAIL text/html_format: assertion"));
     return 1;

@@ -8,8 +8,7 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value sides =
-      zx_call(zx_import("../../../../modules/print/booklet.ts", "bookletSides"), 8);
+  Value sides = zx_call(zx_import("ziran/print/booklet", "bookletSides"), 8);
   if (!zx_equal(zx_length(sides), 4)) {
     zxv_print(zx("FAIL print/booklet: assertion"));
     return 1;
@@ -46,8 +45,7 @@ int main(void) {
     zxv_print(zx("FAIL print/booklet: assertion"));
     return 1;
   };
-  Value padded =
-      zx_call(zx_import("../../../../modules/print/booklet.ts", "bookletSides"), 6);
+  Value padded = zx_call(zx_import("ziran/print/booklet", "bookletSides"), 6);
   if (!zx_equal(zx_get(zx_get(padded, 0), 0), 0)) {
     zxv_print(zx("FAIL print/booklet: assertion"));
     return 1;
@@ -80,15 +78,12 @@ int main(void) {
     zxv_print(zx("FAIL print/booklet: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_length(zx_call(
-              zx_import("../../../../modules/print/booklet.ts", "bookletSides"), 0)),
-          0)) {
+  if (!zx_equal(zx_length(zx_call(zx_import("ziran/print/booklet", "bookletSides"), 0)),
+                0)) {
     zxv_print(zx("FAIL print/booklet: assertion"));
     return 1;
   };
-  Value parts = zx_call(
-      zx_import("../../../../modules/print/booklet.ts", "bookletPartIndices"), sides);
+  Value parts = zx_call(zx_import("ziran/print/booklet", "bookletPartIndices"), sides);
   if (!zx_equal(zx_length(zx_get(parts, "cover")), 2)) {
     zxv_print(zx("FAIL print/booklet: assertion"));
     return 1;

@@ -1,5 +1,5 @@
-import { jsx } from "../../modules/react/jsx-runtime.c";
-import { renderToStaticMarkup } from "../../modules/react/server.c";
+import { jsx } from "ziran/react/jsx-runtime";
+import { renderToStaticMarkup } from "ziran/react/server";
 
 // The compiler's memo cache is a hook, so read it while a component renders.
 export function renderCached(cache: (size: number) => any[], text: string): string {

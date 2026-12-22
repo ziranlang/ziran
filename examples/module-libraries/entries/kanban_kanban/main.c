@@ -9,29 +9,25 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value board = zx_call(zx_import("../../scratch-inputs.ts", "scratch"), "board");
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/kanban/kanban.ts", "createBoard"),
-                  board, "SDK local board"),
-          0)) {
+  if (!zx_equal(zx_call(zx_import("ziran/kanban/kanban", "createBoard"), board,
+                        "SDK local board"),
+                0)) {
     zxv_print(zx("FAIL kanban/kanban: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/kanban/kanban.ts", "loadBoard"),
-                         board),
-                 "title"),
-          "SDK local board")) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/kanban/kanban", "loadBoard"), board),
+                       "title"),
+                "SDK local board")) {
     zxv_print(zx("FAIL kanban/kanban: assertion"));
     return 1;
   };
-  Value card = zx_call(zx_import("../../../../modules/kanban/kanban.ts", "add"), board,
-                       "todo", "SDK remaining card", "Local example body");
+  Value card = zx_call(zx_import("ziran/kanban/kanban", "add"), board, "todo",
+                       "SDK remaining card", "Local example body");
   if (!zx_equal(zx_bool(zx_equal(card, zx_null())), zx_bool(0))) {
     zxv_print(zx("FAIL kanban/kanban: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_get(zx_call(zx_import("../../../../modules/kanban/kanban.ts",
-                                                "readCard"),
+  if (!zx_equal(zx_get(zx_get(zx_call(zx_import("ziran/kanban/kanban", "readCard"),
                                       board, "todo", card),
                               "card"),
                        "title"),
@@ -39,14 +35,13 @@ int main(void) {
     zxv_print(zx("FAIL kanban/kanban: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/kanban/kanban.ts", "setBody"),
-                        board, "todo", card, "Updated local body"),
+  if (!zx_equal(zx_call(zx_import("ziran/kanban/kanban", "setBody"), board, "todo",
+                        card, "Updated local body"),
                 0)) {
     zxv_print(zx("FAIL kanban/kanban: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_get(zx_call(zx_import("../../../../modules/kanban/kanban.ts",
-                                                "readCard"),
+  if (!zx_equal(zx_get(zx_get(zx_call(zx_import("ziran/kanban/kanban", "readCard"),
                                       board, "todo", card),
                               "card"),
                        "body"),
@@ -54,40 +49,36 @@ int main(void) {
     zxv_print(zx("FAIL kanban/kanban: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/kanban/kanban.ts", "appendLog"),
-                        board, "todo", card, "sdk-example", "checked"),
+  if (!zx_equal(zx_call(zx_import("ziran/kanban/kanban", "appendLog"), board, "todo",
+                        card, "sdk-example", "checked"),
                 0)) {
     zxv_print(zx("FAIL kanban/kanban: assertion"));
     return 1;
   };
   if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/kanban/kanban.ts", "findCard"),
-                         board, card),
+          zx_get(zx_call(zx_import("ziran/kanban/kanban", "findCard"), board, card),
                  "column"),
           "todo")) {
     zxv_print(zx("FAIL kanban/kanban: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/kanban/kanban.ts", "remove"),
-                        board, "todo", card),
-                0)) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/kanban/kanban", "remove"), board, "todo", card),
+          0)) {
     zxv_print(zx("FAIL kanban/kanban: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_bool(zx_equal(
-              zx_call(zx_import("../../../../modules/kanban/kanban.ts", "findCard"),
-                      board, card),
-              zx_null())),
-          zx_bool(1))) {
+  if (!zx_equal(zx_bool(zx_equal(
+                    zx_call(zx_import("ziran/kanban/kanban", "findCard"), board, card),
+                    zx_null())),
+                zx_bool(1))) {
     zxv_print(zx("FAIL kanban/kanban: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_get(zx_call(zx_import("../../../../modules/kanban/kanban.ts", "command"),
-                         board, zx_list("unknown-sdk-command"), 0),
-                 "status"),
-          2)) {
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/kanban/kanban", "command"), board,
+                               zx_list("unknown-sdk-command"), 0),
+                       "status"),
+                2)) {
     zxv_print(zx("FAIL kanban/kanban: assertion"));
     return 1;
   };

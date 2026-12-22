@@ -8,23 +8,21 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value progress = zx_call(
-      zx_import("../../../../modules/mui/progress.ts", "progressValue"), 25, 0, 100);
+  Value progress =
+      zx_call(zx_import("ziran/mui/progress", "progressValue"), 25, 0, 100);
   if (!zx_equal(zx_get(progress, "percent"), 25)) {
     zxv_print(zx("FAIL mui/progress: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/mui/progress.ts",
-                                         "progressValue"),
-                               200, 0, 100),
-                       "value"),
-                100)) {
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/mui/progress", "progressValue"), 200, 0, 100),
+                 "value"),
+          100)) {
     zxv_print(zx("FAIL mui/progress: assertion"));
     return 1;
   };
   Value buffered =
-      zx_call(zx_import("../../../../modules/mui/progress.ts", "bufferedProgressValue"),
-              25, 75, 0, 100);
+      zx_call(zx_import("ziran/mui/progress", "bufferedProgressValue"), 25, 75, 0, 100);
   if (!zx_equal(zx_get(zx_get(buffered, "progress"), "percent"), 25)) {
     zxv_print(zx("FAIL mui/progress: assertion"));
     return 1;
@@ -33,12 +31,10 @@ int main(void) {
     zxv_print(zx("FAIL mui/progress: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_bool(zx_equal(
-              zx_call(zx_import("../../../../modules/mui/progress.ts", "progressValue"),
-                      1, 5, 5),
-              zxv_undefined())),
-          zx_bool(1))) {
+  if (!zx_equal(zx_bool(zx_equal(
+                    zx_call(zx_import("ziran/mui/progress", "progressValue"), 1, 5, 5),
+                    zxv_undefined())),
+                zx_bool(1))) {
     zxv_print(zx("FAIL mui/progress: assertion"));
     return 1;
   };

@@ -8,11 +8,12 @@ static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
-  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_isObject = zx_import("../../../../modules/json/json.ts", "isObject");
+  zxv_export("_record",
+             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_isObject = zx_import("ziran/json/json", "isObject");
   zx_set(api, "isObject", v_isObject);
   zxv_export("isObject", v_isObject);
-  Value v_mergeObject = zx_import("../../../../modules/json/json.ts", "mergeObject");
+  Value v_mergeObject = zx_import("ziran/json/json", "mergeObject");
   zx_set(api, "mergeObject", v_mergeObject);
   zxv_export("mergeObject", v_mergeObject);
   zxv_export("Library", api);

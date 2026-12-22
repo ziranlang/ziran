@@ -10,7 +10,7 @@ static void zx_module_init(void) {
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
   zxv_export("_record",
              zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_jsxDEV = zx_import("../../../../modules/react/jsx-dev-runtime.c", "jsxDEV");
+  Value v_jsxDEV = zx_import("ziran/react/jsx-dev-runtime", "jsxDEV");
   zx_set(api, "jsxDEV", v_jsxDEV);
   zxv_export("jsxDEV", v_jsxDEV);
   zxv_export("Library", api);

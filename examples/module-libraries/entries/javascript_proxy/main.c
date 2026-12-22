@@ -11,9 +11,8 @@ int main(void) {
   Value constructor =
       zx_call(zx_import("../../javascript-realm.ts", "proxyConstructor"));
   if (!zx_equal(
-          zx_bool(zx_equal(
-              zx_call(zx_import("../../../../modules/javascript/proxy.c", "getProxy")),
-              constructor)),
+          zx_bool(zx_equal(zx_call(zx_import("ziran/javascript/proxy", "getProxy")),
+                           constructor)),
           zx_bool(1))) {
     zxv_print(zx("FAIL javascript/proxy: assertion"));
     return 1;

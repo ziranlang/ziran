@@ -8,31 +8,25 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/javascript/date.c", "parseISODateUTC"),
-                  "2026-12-22T01:02:03.004Z"),
-          1797901323004.0)) {
+  if (!zx_equal(zx_call(zx_import("ziran/javascript/date", "parseISODateUTC"),
+                        "2026-12-22T01:02:03.004Z"),
+                1797901323004.0)) {
     zxv_print(zx("FAIL javascript/date: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/javascript/date.c", "formatISODate"),
-                  0),
-          "1970-01-01T00:00:00.000Z")) {
+  if (!zx_equal(zx_call(zx_import("ziran/javascript/date", "formatISODate"), 0),
+                "1970-01-01T00:00:00.000Z")) {
     zxv_print(zx("FAIL javascript/date: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/javascript/date.c", "makeUTCDate"),
-                  1970, 0, 2, 0, 0, 0, 0),
-          86400000)) {
+  if (!zx_equal(zx_call(zx_import("ziran/javascript/date", "makeUTCDate"), 1970, 0, 2,
+                        0, 0, 0, 0),
+                86400000)) {
     zxv_print(zx("FAIL javascript/date: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("../../../../modules/javascript/date.c", "clipDateTime"),
-                  12.75),
-          12)) {
+  if (!zx_equal(zx_call(zx_import("ziran/javascript/date", "clipDateTime"), 12.75),
+                12)) {
     zxv_print(zx("FAIL javascript/date: assertion"));
     return 1;
   };

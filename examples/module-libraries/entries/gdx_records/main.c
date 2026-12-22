@@ -8,13 +8,11 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  Value palette = zx_call(zx_import("../../../../modules/gdx/records.c", "ListStyle"));
+  Value palette = zx_call(zx_import("ziran/gdx/records", "ListStyle"));
   Value color = zx_get(palette, "fontColorSelected");
   zx_method(color, "set", 1, 0.5, 0, 1);
-  Value style = zx_call(zx_import("../../../../modules/gdx/records.c", "LabelStyle"),
-                        zx_null(), color);
-  Value copy =
-      zx_call(zx_import("../../../../modules/gdx/records.c", "LabelStyle"), style);
+  Value style = zx_call(zx_import("ziran/gdx/records", "LabelStyle"), zx_null(), color);
+  Value copy = zx_call(zx_import("ziran/gdx/records", "LabelStyle"), style);
   if (!zx_equal(
           zx_bool(zx_equal(zx_get(copy, "fontColor"), zx_get(style, "fontColor"))),
           zx_bool(0))) {
@@ -26,13 +24,11 @@ int main(void) {
     zxv_print(zx("FAIL gdx/records: assertion"));
     return 1;
   };
-  Value drawable =
-      zx_call(zx_import("../../../../modules/gdx/records.c", "BaseDrawable"));
+  Value drawable = zx_call(zx_import("ziran/gdx/records", "BaseDrawable"));
   zx_method(drawable, "setMinWidth", 42);
-  Value button = zx_call(zx_import("../../../../modules/gdx/records.c", "ButtonStyle"),
-                         drawable, zx_null(), zx_null());
-  Value buttonCopy =
-      zx_call(zx_import("../../../../modules/gdx/records.c", "ButtonStyle"), button);
+  Value button = zx_call(zx_import("ziran/gdx/records", "ButtonStyle"), drawable,
+                         zx_null(), zx_null());
+  Value buttonCopy = zx_call(zx_import("ziran/gdx/records", "ButtonStyle"), button);
   if (!zx_equal(zx_bool(zx_equal(zx_get(buttonCopy, "up"), drawable)), zx_bool(1))) {
     zxv_print(zx("FAIL gdx/records: assertion"));
     return 1;
@@ -41,16 +37,15 @@ int main(void) {
     zxv_print(zx("FAIL gdx/records: assertion"));
     return 1;
   };
-  Value model = zx_call(zx_import("../../../../modules/gdx/records.c", "ModelData"));
+  Value model = zx_call(zx_import("ziran/gdx/records", "ModelData"));
   zx_method(zx_get(model, "nodes"), "add",
-            zx_call(zx_import("../../../../modules/gdx/records.c", "ModelNode")));
+            zx_call(zx_import("ziran/gdx/records", "ModelNode")));
   if (!zx_equal(zx_get(zx_get(model, "nodes"), "size"), 1)) {
     zxv_print(zx("FAIL gdx/records: assertion"));
     return 1;
   };
   Value attribute =
-      zx_method(zx_import("../../../../modules/gdx/records.c", "VertexAttribute"),
-                "TexCoords", 3);
+      zx_method(zx_import("ziran/gdx/records", "VertexAttribute"), "TexCoords", 3);
   if (!zx_equal(zx_method(attribute, "getKey"), 1027)) {
     zxv_print(zx("FAIL gdx/records: assertion"));
     return 1;

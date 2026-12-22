@@ -12,12 +12,12 @@ CASES = {
         ('element.type', 'p'), ('element.key', 'row'), ('element.props.children', 'ZX'),
     ],
     'react/server': [
-        ('element = fixture("../../modules/react/jsx-runtime.c", "jsx", "p", {"children": "x<y"}, "row")', None),
+        ('element = fixture("ziran/react/jsx-runtime", "jsx", "p", {"children": "x<y"}, "row")', None),
         ('m.renderToString(element)', '<p>x&lt;y</p>'),
         ('m.renderToStaticMarkup(element)', '<p>x&lt;y</p>'),
     ],
     'react/static': [
-        ('element = fixture("../../modules/react/jsx-runtime.c", "jsx", "p", {"children": "static"}, "row")', None),
+        ('element = fixture("ziran/react/jsx-runtime", "jsx", "p", {"children": "static"}, "row")', None),
         ('rendered = m.prerender(element)', None),
         ('then_equal(fixture("react-entries.ts", "hasPrelude", rendered), True)', None),
     ],

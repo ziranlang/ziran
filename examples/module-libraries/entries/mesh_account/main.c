@@ -8,15 +8,13 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/account.ts",
-                                  "buildTwoFactorActionBody"),
+  if (!zx_equal(zx_call(zx_import("ziran/mesh/account", "buildTwoFactorActionBody"),
                         "123456", zx_bool(0)),
                 "{\"code\":\"123456\"}")) {
     zxv_print(zx("FAIL mesh/account: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("../../../../modules/mesh/account.ts",
-                                  "buildTwoFactorActionBody"),
+  if (!zx_equal(zx_call(zx_import("ziran/mesh/account", "buildTwoFactorActionBody"),
                         "123456", zx_bool(1)),
                 "{\"code\":\"123456\",\"revoke_other_sessions\":true}")) {
     zxv_print(zx("FAIL mesh/account: assertion"));

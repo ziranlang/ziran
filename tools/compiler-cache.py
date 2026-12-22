@@ -109,7 +109,7 @@ class Archive:
         for file, (_, deps) in zip(self.dirty, compiled):
             # An edit during compilation must still be visible to the next make.
             self.units[file] = {
-                dep: self.digest(dep) if Path(dep).stat().st_mtime_ns <= self.started else None
+                dep: None if newer(dep, self.started) else self.digest(dep)
                 for dep in deps
             }
         saved = self.tmp / "compiler.json"
@@ -272,7 +272,6 @@ def native(cache, plan):
                 "LD_PRELOAD", "SOURCE_DATE_EPOCH", "GCC_COMPARE_DEBUG")}
         ], sort_keys=True).encode()
 
-        begun = time.time_ns()
         changed = []
 
         def compile_one(item):
@@ -292,8 +291,7 @@ def native(cache, plan):
             depfile = tmp / (str(position) + ".d")
             run([argv[0], *unit_flags, "-E", "-CC", "-MD", "-MF", depfile, "-MT", "unit",
                  source, "-o", preprocessed], check=True, env=env)
-            changed.extend(dep for dep in read_dependencies(depfile)
-                           if Path(dep).stat().st_mtime_ns > begun)
+            changed.extend(dep for dep in read_dependencies(depfile) if newer(dep, begun))
             digest = hashlib.sha256(configuration)
             digest.update(json.dumps(unit_flags).encode())
             with preprocessed.open("rb") as file:
@@ -321,7 +319,12 @@ def native(cache, plan):
             # replacing each source at its original argument position.
             ordered = sorted(sources, key=lambda item: Path(item[1]).stat().st_size,
                              reverse=True)
-            compiled = list(pool.map(compile_one, ordered))
+            for _ in range(3):
+                changed.clear()
+                begun = time.time_ns()
+                compiled = list(pool.map(compile_one, ordered))
+                if not changed:
+                    break
         refuse_changes(changed)
         for position, obj, _ in compiled:
             argv[position] = obj
@@ -418,10 +421,20 @@ def native_units(cache, plan):
                   f'link={time.monotonic() - prepared:.3f}s', file=sys.stderr)
 
 
+def newer(file, start):
+    """Whether FILE changed, or went away, after START."""
+    try:
+        return os.stat(file).st_mtime_ns > start
+    except FileNotFoundError:
+        return True
+
+
 def refuse_changes(files):
-    if files:
+    names = sorted(set(files))
+    if names:
+        more = f" and {len(names) - 3} more" if len(names) > 3 else ""
         sys.exit("sources changed during the build, run it again: "
-                 + " ".join(sorted(set(files))))
+                 + " ".join(names[:3]) + more)
 
 
 def compile_steady(cache, groups, stack, workers, attempts):

@@ -32,10 +32,21 @@ with tempfile.TemporaryDirectory(prefix='ziran-distribution-') as directory:
             'source': 'enabled.ts', 'capability': 'waltPay',
             'excludedSource': 'disabled.ts'}, 'disabled': {'source': 'disabled.ts'}}}))
     (root / 'ziran.toml').write_text('[app]\nsource="main.ts"\n[dependencies]\n"test/connector"="latest"\n"ziran/host"="latest"\n')
-    (root / 'ziran.local.toml').write_text('[links]\n"test/connector"=' + json.dumps(str(connector)) + '\n"ziran/host"=' + json.dumps(str(SDK / 'modules/host')) + '\n')
+    # Link ziran/host and every SDK module it depends on, recording each
+    # one's declared dependencies as its manifest states them.
+    linked, pending = {}, ['ziran/host']
+    while pending:
+        name = pending.pop()
+        if name in linked:
+            continue
+        manifest = json.loads((SDK / 'modules' / name.split('/', 1)[1] / 'zx-package.json').read_text())
+        linked[name] = manifest.get('dependencies', {})
+        pending.extend(linked[name])
+    (root / 'ziran.local.toml').write_text('[links]\n"test/connector"=' + json.dumps(str(connector)) + '\n' + ''.join(
+        f'"{name}"=' + json.dumps(str(SDK / 'modules' / name.split('/', 1)[1])) + '\n' for name in sorted(linked)))
     (root / 'ziran.lock').write_text(json.dumps({'format': 3, 'dependencies': {'test/connector':'latest','ziran/host':'latest'}, 'packages': {
         'test/connector': {'local': True, 'dependencies': {}},
-        'ziran/host': {'local': True, 'dependencies': {}}}, 'imports': {}}))
+        **{name: {'local': True, 'dependencies': deps} for name, deps in sorted(linked.items())}}, 'imports': {}}))
     (root / 'modules').mkdir()
     stamp = hashlib.sha256(b'modules/OWNER/NAME.zx-or-directory;cached-hosts-v2\n' + (root / 'ziran.lock').read_bytes()).hexdigest()
     (root / 'modules/.ziran-installed').write_text(stamp)
@@ -66,7 +77,9 @@ with tempfile.TemporaryDirectory(prefix='ziran-distribution-') as directory:
     env = dict(os.environ, ZIRAN_WALT_PAY='0')
     env.pop('ZIRAN_DISTRIBUTION', None)
     run('build', 'main.ts', '-o', str(root / 'unknown.zx'), env=env, cwd=root)
-    assert b'"edition":"unknown"' in (root / 'unknown.zx').read_bytes()
+    # An unknown edition says nothing, so the image carries no descriptor;
+    # the service still reports unknown (checked in the loop above).
+    assert b'vnd.ziran.distribution' not in (root / 'unknown.zx').read_bytes()
     for flags in ({'ZIRAN_DISTRIBUTION':'other'}, {'ZIRAN_DISTRIBUTION':'direct','ZIRAN_WALT_PAY':'yes'}):
         result = subprocess.run([str(SDK / 'ziran'), 'build', 'main.ts', '-o', str(root / 'bad.zx')], cwd=root, env=dict(env, **flags), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         assert result.returncode != 0

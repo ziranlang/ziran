@@ -7,8 +7,9 @@ Its default is `0`. Neither F-Droid nor Play accepts that capability, even when
 the build environment requests it. Android maps `standard` to `direct` and
 checks that supplied images match the package identity and capability.
 
-Every linked application carries one resource with MIME
-`application/vnd.ziran.distribution+json`. Libraries do not choose distribution.
+Every application built for an edition (`direct`, `fdroid`, `gplay`) carries one
+resource with MIME `application/vnd.ziran.distribution+json`. Builds without an
+edition carry none and read as `unknown`. Libraries do not choose distribution.
 The portable native service `service("distribution")("state")` returns:
 
 ```json

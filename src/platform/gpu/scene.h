@@ -31,6 +31,9 @@ int gpu_scene_width(const GpuScene *);
 int gpu_scene_height(const GpuScene *);
 size_t gpu_scene_vertex_count(const GpuScene *);
 size_t gpu_scene_batch_count(const GpuScene *);
+/* A single-colour rounded box whose smoothed edge is drawn in full. */
+int gpu_builder_round_fill(GpuBuilder *, float, float, float, float, float,
+                           unsigned long);
 int gpu_builder_rect(GpuBuilder *, float, float, float, float, float, float,
                      unsigned long, unsigned long);
 int gpu_builder_texture(GpuBuilder *, const GpuPixels *, float, float, float, float,

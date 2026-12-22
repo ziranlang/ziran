@@ -66,11 +66,7 @@ static void layout_deferred(Bundle *b, const DeferredPosition *d) {
   } else {
     Node *o = &b->node[d->owner];
     Style *os = &b->style[o->style_id];
-    int dm, dp, ds;
-    layout_elem_defaults(o->tag, &dm, &dp, &ds);
-    int padding =
-        (os->flags & STYLE_PADDING) ? os->padding[0] + os->padding[2] : dp * 2;
-    cbh = o->h + padding;
+    cbh = o->h - css_border_width(os, 0) - css_border_width(os, 2);
   }
   int left = inset_offset(st, 3, cbw);
   int right = inset_offset(st, 1, cbw);
@@ -462,9 +458,10 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
    * final box. */
   if (st->position != POSITION_STATIC || st->transform_set ||
       b->overlay_root == idx + 1) {
-    cb_x = bx;
-    cb_y = by;
-    cb_w = bw;
+    /* It lies inside the borders. */
+    cb_x = bx + css_border_width(st, 3);
+    cb_y = by + css_border_width(st, 0);
+    cb_w = bw - css_border_width(st, 1) - css_border_width(st, 3);
     cb_h = -1;
     cb_owner = idx;
   }
@@ -532,7 +529,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   if (kind == ELEM_BUTTON) {
     int bottom = layout_button(b, idx, &box);
     if (cb_owner == idx) {
-      cb_w = n->w;
+      cb_w = n->w - css_border_width(st, 1) - css_border_width(st, 3);
     }
     defer_positioned(b, n, cx, cy, n->w - pl - pr, color, size, font, weight, italic);
     return bottom;
@@ -768,11 +765,14 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
   int kind = layout_node_kind(b, n);
   Style *style = &b->style[n->style_id], saved = *style;
   /* The layout routines use padding as the distance from the outer box
-   * to its content. Include used HTML borders while resolving this box. */
-  if (style->html && (style->edge_width_set || style->border_css.style_set ||
-                      (style->flags & STYLE_BORDER))) {
+   * to its content. Include used borders while resolving this box. */
+  int dm, dp, ds;
+  layout_elem_defaults(n->tag, &dm, &dp, &ds);
+  if (style->edge_width_set || style->border_css.style_set ||
+      (style->flags & STYLE_BORDER)) {
+    int unset = style->html || (style->flags & STYLE_PADDING) ? 0 : dp;
     for (int i = 0; i < 4; i++) {
-      int inset = style->padding[i] + css_border_width(style, i);
+      int inset = style->padding[i] + unset + css_border_width(style, i);
       style->padding[i] = inset > 32767 ? 32767 : inset;
     }
     style->flags |= STYLE_PADDING;
@@ -782,8 +782,6 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
   int parent_height = b->overlay_root == idx + 1 ? b->scene.h : containing_height,
       outer_height = containing_height,
       percent = (style->flags & STYLE_HEIGHT) && style->height_mode == STYLE_PERCENT;
-  int dm, dp, ds;
-  layout_elem_defaults(n->tag, &dm, &dp, &ds);
   int padding_y = (style->flags & STYLE_PADDING)
                       ? (style->padding[0] > 0 ? style->padding[0] : 0) +
                             (style->padding[2] > 0 ? style->padding[2] : 0)
@@ -872,11 +870,9 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
     }
   }
   containing_height = outer_height;
-  if (style->html) {
-    memcpy(style->padding, saved.padding, sizeof style->padding);
-    style->flags =
-        (style->flags & ~(unsigned)STYLE_PADDING) | (saved.flags & STYLE_PADDING);
-  }
+  memcpy(style->padding, saved.padding, sizeof style->padding);
+  style->flags =
+      (style->flags & ~(unsigned)STYLE_PADDING) | (saved.flags & STYLE_PADDING);
   if (percent) {
     style->height_mode = saved.height_mode;
     style->height = saved.height;

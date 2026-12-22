@@ -51,7 +51,7 @@ int layout_box_edges_x(const Style *st, int default_padding, int include_border)
                                           : default_padding;
   int has_border =
       st->edge_width_set || st->border_css.style_set || (st->flags & STYLE_BORDER);
-  if (has_border && (include_border || !st->html)) {
+  if (has_border && include_border) {
     int border = css_border_width(st, 3) + css_border_width(st, 1);
     if (st->html && !(st->flags & STYLE_PADDING)) {
       return border;
@@ -71,7 +71,7 @@ int layout_box_edges_y(const Style *st, int default_padding, int include_border)
                                            : default_padding;
   int has_border =
       st->edge_width_set || st->border_css.style_set || (st->flags & STYLE_BORDER);
-  if (has_border && (include_border || !st->html)) {
+  if (has_border && include_border) {
     int border = css_border_width(st, 0) + css_border_width(st, 2);
     if (st->html && !(st->flags & STYLE_PADDING)) {
       return border;

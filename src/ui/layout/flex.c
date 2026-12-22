@@ -17,9 +17,7 @@ int layout_preferred_width(Bundle *b, int idx, int available, int size, int font
   layout_elem_defaults(n->tag, &dm, &dp, &ds);
   int margins = (st->flags & STYLE_MARGIN) ? st->margin[1] + st->margin[3] : dm * 2;
   int padding = (st->flags & STYLE_PADDING) ? st->padding[1] + st->padding[3] : dp * 2;
-  if (st->html) {
-    padding += css_border_width(st, 1) + css_border_width(st, 3);
-  }
+  padding += css_border_width(st, 1) + css_border_width(st, 3);
   int edges_x = layout_box_edges_x(st, dp, 1);
   if (!minimum && (st->basis_mode == STYLE_PX ||
                    (st->basis_mode == STYLE_PERCENT && !no_percentage))) {

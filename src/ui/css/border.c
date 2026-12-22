@@ -32,6 +32,18 @@ static unsigned long effective_color(const Style *s, int side, unsigned long cur
                                                       : current;
 }
 
+/* A border color is opaque or fully transparent. */
+static int line_color(const char *text, const Style *style, const Style *parent,
+                      unsigned long *out) {
+  u32 color;
+  unsigned alpha;
+  if (!css_color(text, style, parent, &color, &alpha) || (alpha && alpha != 255)) {
+    return 0;
+  }
+  *out = alpha ? color : STYLE_TRANSPARENT;
+  return 1;
+}
+
 static int line_style(const char *text) {
   for (unsigned i = 0; i < sizeof styles / sizeof *styles; i++) {
     if (!strcasecmp(text, styles[i])) {
@@ -226,8 +238,7 @@ static int border_color_declaration(const char *p, const char *text, Style *out,
   for (int i = 0; i < 4; i++) {
     if (all || side == i) {
       unsigned bit = 1u << i;
-      u32 color = 0;
-      unsigned alpha;
+      unsigned long color = 0;
       const char *v = tokens[all ? order(count, i) : 0];
       int current = reset || !strcasecmp(v, "currentcolor");
       if (inherit) {
@@ -235,8 +246,7 @@ static int border_color_declaration(const char *p, const char *text, Style *out,
                     ? effective_color(parent, i,
                                       (parent->flags & STYLE_COLOR) ? parent->color : 0)
                     : 0;
-      } else if (!current &&
-                 (!css_color(v, out, parent, &color, &alpha) || alpha != 255)) {
+      } else if (!current && !line_color(v, out, parent, &color)) {
         return -1;
       }
       next.edge_color[i] = color;
@@ -446,8 +456,7 @@ int css_border_declaration(const char *p, const char *text, Style *out,
   } else {
     unsigned char width = 3;
     int pattern = CSS_BORDER_NONE, got_width = 0, got_style = 0, got_color = 0;
-    u32 color = 0;
-    unsigned alpha;
+    unsigned long color = 0;
     for (int i = 0; i < count; i++) {
       int style = line_style(tokens[i]);
       unsigned char w;
@@ -459,8 +468,7 @@ int css_border_declaration(const char *p, const char *text, Style *out,
         got_width = 1;
       } else if (!strcasecmp(tokens[i], "currentcolor") && !got_color) {
         got_color = 2;
-      } else if (!got_color && css_color(tokens[i], out, parent, &color, &alpha) &&
-                 alpha == 255) {
+      } else if (!got_color && line_color(tokens[i], out, parent, &color)) {
         got_color = 1;
       } else {
         return -1;

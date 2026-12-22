@@ -38,7 +38,14 @@ def inspect(directory, label, files):
     if edited:
         raise align.AlignError("%s has uncommitted edits in %s"
                                % (label, ", ".join(line[3:] for line in edited)))
-    return align.git(directory, "rev-parse", "origin/master").strip()
+    tip = align.git(directory, "rev-parse", "origin/master").strip()
+    # Git moves the checkout only when nobody's open edits are in the way.
+    newer = set(lines(directory, "diff", "--name-only", "HEAD", tip))
+    blocked = newer & set(lines(directory, "diff", "--name-only", "--ignore-submodules=all", "HEAD"))
+    if blocked:
+        raise align.AlignError("%s has uncommitted edits in files that origin/master also changed: %s"
+                               % (label, ", ".join(sorted(blocked))))
+    return tip
 
 
 def forward(directory):

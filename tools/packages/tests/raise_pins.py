@@ -106,6 +106,19 @@ with tempfile.TemporaryDirectory(prefix="ziran-raise-") as directory:
     assert pins(modules / "mid")["t/base"] == base
     manifest.write_text(kept)
 
+    # So do edits that would keep a checkout from moving to origin/master.
+    git(modules / "top", "commit", "-q", "--allow-empty", "-m", "same")
+    (modules / "top/code.c").write_text("int three;\n")
+    commit(modules / "top", "three")
+    git(modules / "top", "push", "-q", "origin", "HEAD:master")
+    git(modules / "top", "reset", "-q", "--soft", top)
+    git(modules / "top", "reset", "-q")
+    (modules / "top/code.c").write_text("int mine;\n")
+    code, text = align(sdk, "raise", "base")
+    assert code == 1 and "that origin/master also changed: code.c" in text, text
+    assert pins(modules / "mid")["t/base"] == base
+    (modules / "top/code.c").write_text("int one;\n")
+
     code, text = align(sdk, "raise", "base", "--dry-run")
     assert code == 0 and "would raise: base, mid, top" in text, text
 
@@ -126,7 +139,7 @@ with tempfile.TemporaryDirectory(prefix="ziran-raise-") as directory:
     assert pins(modules / "top") == {"t/mid": heads["mid"], "t/base": heads["base"]}
     assert heads["side"] == side
     assert git(modules / "mid", "status", "--porcelain") == "M code.c"
-    assert git(modules / "top", "rev-list", "--count", "HEAD") == "2"
+    assert git(modules / "top", "rev-list", "--count", "HEAD") == "4"
     assert git(sdk, "rev-parse", "HEAD") == git(origin, "rev-parse", "master") != before
     assert align(sdk, "check")[0] == 0
     assert pins(app) == {"t/top": heads["top"]}

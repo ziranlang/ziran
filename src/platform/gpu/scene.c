@@ -1213,8 +1213,11 @@ static int raster_draw(GpuBuilder *b, int kind, const AppRect *r,
                        const BoxShadow *shadow, float radius, uint32_t tint) {
   float scale = b->scene->capture.scale;
   int width, height;
-  if (kind == RasterBox && !raster_size(r, scale, &width, &height) &&
-      raster_dimensions(r, scale, &width, &height)) {
+  // A box larger than the view is drawn from the tiles that can be seen. A whole
+  // picture of it may be too large to keep, and would be drawn again every time.
+  if (kind == RasterBox && raster_dimensions(r, scale, &width, &height) &&
+      ((double)r->w * r->h > (double)b->scene->width * b->scene->height ||
+       !raster_size(r, scale, &width, &height))) {
     return box_tiles(b, r, scale, width, height);
   }
   GpuImage *image = raster(kind, r, shadow, scale, NULL);

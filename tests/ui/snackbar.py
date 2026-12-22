@@ -100,7 +100,7 @@ def check(image, display, size, shots):
             opened = time.monotonic()
             assert box[0] + box[2] == size[0] - margin and box[1] == margin, box
             close = window.state()['saved-close']
-            assert close[2] >= 40 and close[3] >= 40, close
+            assert close[2] >= 48 and close[3] >= 48, close
             window.click('fail')
             stacked = window.until(lambda: 'failed' in window.state() and
                                    not overlap(window.state()['saved'],

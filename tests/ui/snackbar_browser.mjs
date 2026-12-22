@@ -58,7 +58,7 @@ async function check(width, height) {
   assert.equal(await at("saved-close").getAttribute("aria-label"), "Close");
   assert.equal(await at("failed-close").getAttribute("aria-label"), "Dismiss");
   const close = await at("saved-close").boundingBox();
-  assert(close.width >= 40 && close.height >= 40);
+  assert(close.width >= 48 && close.height >= 48);
   if (shots) {
     await page.screenshot({ path: path.join(shots, `web-${width}.png`) });
   }

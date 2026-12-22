@@ -33,6 +33,7 @@ ZIRAN_ROOT="$PWD" build/ziran-compile encode examples/two-counters/main.c \
 | --- | --- |
 | [hello-world](hello-world) | The same console program in TypeScript, TSX, JavaScript, Lua, Python, Java and C. Compare their `.zx` images. |
 | [hello-window](hello-window) | The smallest window: one heading. |
+| [windows-app](windows-app) | A Windows program from three files. See [Windows](../docs/windows.md). |
 | [greetings](greetings) | Console output from functions in a second module. |
 | [sum](sum) | A headless script with a signal. |
 | [counter](counter) | A reactive counter with app metadata, an icon and a social image. |

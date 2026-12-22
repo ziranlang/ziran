@@ -1,0 +1,9 @@
+#!/bin/sh
+# zx2exe PROJECT [-o PROGRAM.exe]
+# Build a Windows program from a project folder, source file or ZX image, with the
+# DLLs it needs beside it. Without arguments, build the current folder.
+set -eu
+if [ $# -eq 0 ]; then
+    set -- .
+fi
+exec "$(dirname "$0")/ziran" build "$@" --target windows

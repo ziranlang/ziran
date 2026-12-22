@@ -274,36 +274,35 @@ $(BUILD_DIR)/zx-modules.so: src/zx/provider_abi.c $(ZX_PACK_INPUTS) Makefile
 # Windows tools, CC selects the Windows-native compiler (gcc.exe by default).
 WINDOWS_CC := $(or $(ZIRAN_WINDOWS_CC),x86_64-w64-mingw32-gcc)
 # The tools link winpthread by name: only MinGW compilers with POSIX threads add it
-# themselves, and Ubuntu selects the one with Win32 threads.
-WINDOWS_FLAGS := -std=gnu11 -O2 -Wall -Wextra -Isrc -static -DWIN32_LEAN_AND_MEAN -municode
+# themselves, and Ubuntu selects the one with Win32 threads. GCC on Windows replaces
+# a long header path with the one its link leads to, so src/zx is named again.
+WINDOWS_FLAGS := -std=gnu11 -O2 -Wall -Wextra -Isrc -iquote src/zx -static -DWIN32_LEAN_AND_MEAN -municode
 COMPILER_WINDOWS_SRCS := $(filter-out $(HOST_POSIX),$(COMPILER_SRCS)) $(HOST_WINDOWS)
 # The Wine test drives a real Windows-native GCC plus the Clang that compiles
 # LLVM IR to COFF. tests/windows/toolchain.py fetches both, pinned by version
 # and SHA-256, outside the checkout; see docs/windows.md.
 WINDOWS_TOOLCHAIN ?= $(CACHE_HOME)/ziran/windows-toolchain
-# tests/windows/toolchain.py --cross fills this cache-local overlay with the
-# pinned ANGLE headers, import libraries and SQLite pieces the graphical
-# runner's cross compile needs; system sysroots stay untouched (CI runners
-# keep them read-only).
-WINDOWS_ANGLE_SYSROOT := $(CACHE_HOME)/ziran/windows-angle/sysroot
+# Graphical Windows programs load ANGLE and SQLite. The compiler copies the DLLs
+# from the build folder beside each program that needs them, and links with the
+# headers and import libraries in build/windows. tools/windows/libraries.txt
+# pins every file.
+WINDOWS_DLLTOOL := $(or $(ZIRAN_WINDOWS_DLLTOOL),x86_64-w64-mingw32-dlltool)
+WINDOWS_LIBRARIES := $(addprefix $(BUILD_DIR)/,av_libglesv2.dll sqlite3.dll windows/lib/libangle.a windows/lib/libsqlite3.a)
 .PHONY: windows compiler-windows runner-windows windows-toolchain test-windows test-windows-pixels test-windows-gui test-host
 windows: $(BUILD_DIR)/ziran-compile.exe $(BUILD_DIR)/ziran-run.exe
-compiler-windows: $(BUILD_DIR)/ziran-compile.exe
+compiler-windows: $(BUILD_DIR)/ziran-compile.exe $(WINDOWS_LIBRARIES)
 windows-toolchain:
 	python3 tests/windows/toolchain.py $(WINDOWS_TOOLCHAIN)
-# The graphical runner links ANGLE and SQLite through the cache-local cross
-# sysroot, so the cross build provisions it through a stamp before linking.
-$(BUILD_DIR)/.angle-cross.stamp: tests/windows/toolchain.py tests/windows/angle/libEGL.def tests/windows/angle/libGLESv2.def
-	@mkdir -p $(BUILD_DIR)
-	python3 tests/windows/toolchain.py --cross
-	touch $@
+$(WINDOWS_LIBRARIES) &: tools/windows/libraries.sh tools/windows/libraries.txt tools/windows/angle.def
+	sh tools/windows/libraries.sh "$(BUILD_DIR)" $(WINDOWS_DLLTOOL)
+	@touch $(WINDOWS_LIBRARIES)
 test-windows: windows windows-toolchain
 	python3 tests/windows/run.py --cc $(WINDOWS_TOOLCHAIN)/w64devkit/bin/gcc.exe \
 	  --clang $(WINDOWS_TOOLCHAIN)/llvm/bin/clang.exe --build-dir $(abspath $(BUILD_DIR))
 # Bounded pixel comparison of the shared renderer's fixture scene: the
 # Linux Mesa baseline under its own X server and Windows ANGLE under
 # Wine on a private display (Wine-observed, never real-Windows pixels).
-test-windows-pixels: windows-toolchain
+test-windows-pixels: windows-toolchain $(WINDOWS_LIBRARIES)
 	python3 tests/windows/pixels.py --toolchain $(WINDOWS_TOOLCHAIN)
 # Headless GUI checks for both flavors: the runner and a --target native exe
 # each open a real window under Wine (Wine-observed) on a private display,
@@ -317,9 +316,9 @@ $(BUILD_DIR)/ziran-compile.exe: $(COMPILER_WINDOWS_SRCS) $(COMPILER_HEADERS) $(Z
 	@mkdir -p $(BUILD_DIR)
 	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_NATIVE -o $@ $(COMPILER_WINDOWS_SRCS) $(ZX_CORE) -lbcrypt -ladvapi32 -lwinpthread -lm
 
-$(BUILD_DIR)/ziran-run.exe: $(ZX_PACK_INPUTS) $(ZX_LAUNCH) src/zx/runner.c src/zx/runner.h modules/host/c_service.c src/zx/launch.h $(ZX_HEADERS) $(HOST_COMMON) $(HOST_WINDOWS) $(HOST_HEADERS) $(WINDOWS_UI_HOST) src/platform/posix/data.c src/data.h $(WINDOWS_UI_HEADERS) src/platform/windows/entry.h src/platform/windows/providers.h src/zx/run_config.h $(BUILD_DIR)/.angle-cross.stamp Makefile
+$(BUILD_DIR)/ziran-run.exe: $(ZX_PACK_INPUTS) $(ZX_LAUNCH) src/zx/runner.c src/zx/runner.h modules/host/c_service.c src/zx/launch.h $(ZX_HEADERS) $(HOST_COMMON) $(HOST_WINDOWS) $(HOST_HEADERS) $(WINDOWS_UI_HOST) src/platform/posix/data.c src/data.h $(WINDOWS_UI_HEADERS) src/platform/windows/entry.h src/platform/windows/providers.h src/zx/run_config.h $(WINDOWS_LIBRARIES) Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_UI -Imodules/host -I$(WINDOWS_ANGLE_SYSROOT)/include -L$(WINDOWS_ANGLE_SYSROOT)/lib -Wl,--export-all-symbols,--out-implib,$(BUILD_DIR)/libziran-run.a -o $@ $(ZX_LAUNCH) src/zx/runner.c modules/host/c_service.c $(HOST_COMMON) $(HOST_WINDOWS) $(WINDOWS_UI_HOST) src/platform/posix/data.c tools/runner/register.c $(filter-out $(ZX_JSON_HOST),$(shell python3 tools/runner/sources.py windows $(addsuffix /native.json,$(ZX_PACK_MODULES)))) -lbcrypt -ladvapi32 -lEGL -lGLESv2 -lshell32 -limm32 -lsqlite3 -ld2d1 -lwindowscodecs -lole32 -lwinpthread -lm
+	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_UI -Imodules/host -I$(BUILD_DIR)/windows/include -L$(BUILD_DIR)/windows/lib -Wl,--export-all-symbols,--out-implib,$(BUILD_DIR)/libziran-run.a -o $@ $(ZX_LAUNCH) src/zx/runner.c modules/host/c_service.c $(HOST_COMMON) $(HOST_WINDOWS) $(WINDOWS_UI_HOST) src/platform/posix/data.c tools/runner/register.c $(filter-out $(ZX_JSON_HOST),$(shell python3 tools/runner/sources.py windows $(addsuffix /native.json,$(ZX_PACK_MODULES)))) -lbcrypt -ladvapi32 -langle -lshell32 -limm32 -lsqlite3 -ld2d1 -lwindowscodecs -lole32 -lwinpthread -lm
 
 # Small, statically selected host for headless machines without a plugin loader.
 # Only the interpreter is built for speed; everything else is built for size.
@@ -388,7 +387,9 @@ install-cli: ziran
 	@set -e; launcher=$$(mktemp); trap 'rm -f "$$launcher"' EXIT; \
 	printf '%s\n' '#!/bin/sh' 'exec "$(CURDIR)/ziran" "$$@"' > "$$launcher"; \
 	install -Dm755 "$$launcher" "$(BINDIR)/ziran"; \
-	install -Dm755 "$$launcher" "$(BINDIR)/zx"
+	install -Dm755 "$$launcher" "$(BINDIR)/zx"; \
+	printf '%s\n' '#!/bin/sh' 'exec "$(CURDIR)/zx2exe" "$$@"' > "$$launcher"; \
+	install -Dm755 "$$launcher" "$(BINDIR)/zx2exe"
 endif
 
 # Compile the shared graph reader only for clients of the JavaScript VM.

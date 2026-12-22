@@ -33,10 +33,6 @@ BG = (0x10, 0x10, 0x10)
 BUTTON = (0x2d, 0x6c, 0xdf)
 TOLERANCE = 4
 
-ANGLE_RUNTIME = ("libEGL.dll", "libGLESv2.dll", "mozglue.dll", "msvcp140.dll",
-                 "msvcp140_atomic_wait.dll", "vcruntime140.dll",
-                 "vcruntime140_1.dll")
-
 
 def clean_environment():
     environment = os.environ.copy()
@@ -316,10 +312,8 @@ def main():
         if not (arguments.build_dir / name).is_file():
             parser.error(f"Build {name} with make windows first")
     compiler = arguments.toolchain / "w64devkit" / "bin" / "gcc.exe"
-    for path in (compiler, arguments.toolchain / "angle",
-                 arguments.toolchain / "sqlite"):
-        if not path.exists():
-            parser.error(f"missing {path}; run tests/windows/toolchain.py first")
+    if not compiler.exists():
+        parser.error(f"missing {compiler}; run tests/windows/toolchain.py first")
     if not shutil.which("wine"):
         raise SystemExit("wine is required on non-Windows hosts")
 
@@ -344,10 +338,6 @@ def main():
                         "-o", winpath(work / "gui.exe"),
                         winpath(ROOT / DRIVER), "-lgdi32"],
                        cwd=work, env=environment, check=True, timeout=240)
-        for name in ANGLE_RUNTIME:
-            shutil.copyfile(arguments.toolchain / "angle" / name, work / name)
-        shutil.copyfile(arguments.toolchain / "sqlite" / "sqlite3.dll",
-                        work / "sqlite3.dll")
 
         compiler_exe = arguments.build_dir / "ziran-compile.exe"
         runner_exe = arguments.build_dir / "ziran-run.exe"
@@ -383,12 +373,8 @@ def main():
             run_environment = dict(environment)
             for name in ("CC", "ZIRAN_CLANG", "ZIRAN_ROOT"):
                 run_environment.pop(name, None)
-            # The runner side loads ANGLE from its own directory; the Wine
-            # loader also needs the native toolchain's DLL directories.
-            run_environment["PATH"] = (
-                winpath(arguments.toolchain / "w64devkit" / "bin") + ";"
-                + winpath(arguments.toolchain / "llvm" / "bin") + ";"
-                + run_environment.get("PATH", ""))
+            # Both programs load their DLLs from their own folder, so neither
+            # gets a toolchain on its search path.
             # The driver binary leads every command and takes the scripted
             # geometry, then the app: it spawns the app itself and prints
             # the markers gui.py captures pixels between.

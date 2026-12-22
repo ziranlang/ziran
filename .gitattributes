@@ -1,0 +1,5 @@
+# Shells need these endings, whatever a checkout converts.
+*.sh text eol=lf
+tools/windows/libraries.txt text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf

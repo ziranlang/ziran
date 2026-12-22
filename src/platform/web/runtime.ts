@@ -3311,9 +3311,21 @@ const objectStates = new WeakMap<
 >();
 
 function setObjectState(args: unknown[], runtime: StateRuntime) {
-  const [target, key, name, value] = args;
+  const [target, key, name, value, parent] = args;
   const plain = (item: unknown) =>
     typeof item === "object" && item !== null && !Array.isArray(item);
+  // With a parent and no object, the state goes into a new object.
+  if (
+    args.length === 5 &&
+    target === undefined &&
+    plain(key) &&
+    typeof name === "string" &&
+    ((typeof parent === "object" && parent !== null) || typeof parent === "function")
+  ) {
+    const made = Object.create(parent as object);
+    objectStates.set(made, { key, name, value, runtime });
+    return made;
+  }
   if (args.length !== 4 || !plain(target) || !plain(key) || typeof name !== "string") {
     throw Error("a hidden state requires an ordinary object, a key object and a name");
   }

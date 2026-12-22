@@ -23,7 +23,7 @@ Value zx_view(void) {
               zx_list(element("tr", zx_object(), zx_list(cell("A"), cell("B"))),
                       element("tr", zx_object(), zx_list(cell("C"), cell("D")))));
   Value content = element(
-      "div", zx_props("padding", 16),
+      "div", zx_props("padding", 16, "color", "#fff"),
       zx_list(heading, paragraph, element("hr", zx_object(), zx_array()), list, table,
               element("input", zx_props("value", "placeholder"), zx_array()),
               element("img", zx_props("width", 120, "height", 60), zx_array())));

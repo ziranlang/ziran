@@ -24,7 +24,8 @@ Short notes only. Older entries are in the git history.
 - `except Exception` in Python catches errors thrown by packages.
 - Pass Python floats as plain numbers to every function, method and callback of a package.
 - Build a Windows app from three files with `zx2exe`: the DLLs it needs lie beside it, it opens no console, and its errors go to a file. `ziran run` opens windows on Windows too.
-- A Linux button whose label takes several lines keeps the text color of its desktop theme, and pointer events tell the position inside the pressed element.
+- Text without a color is black on a white page, as in browsers. It is white on dark only where the page declares `color-scheme: dark`. Buttons and fields without colors match it, and controls drawn by the desktop keep the text color of its theme.
+- Pointer events tell the position inside the pressed element.
 - Open windows from Python and Java programs with a `zx_view` function.
 - Functions that run repeatedly are interpreted faster, and C images with simple `printf` calls are much smaller.
 - Windows text uses the fonts a page names and follows the ClearType settings, and windows, text and icons have the right size at every display scale.

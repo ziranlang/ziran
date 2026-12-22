@@ -1026,7 +1026,9 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     }
     zx_ui.bundle->scene.w = zx_ui_numeric(props, "w", DEFAULT_WIDTH);
     zx_ui.bundle->scene.h = zx_ui_numeric(props, "h", DEFAULT_HEIGHT);
-    zx_ui.bundle->scene.bg = zx_ui_color(zx_ui_get(props, "bg"), 0x202020);
+    ZxValue background = zx_ui_evaluate(zx_ui_get(props, "bg"));
+    zx_ui.bundle->has_background = background.type != ZX_VOID;
+    zx_ui.bundle->scene.bg = zx_ui_color(background, 0xffffff);
     ZxValue title = zx_ui_evaluate(zx_ui_get(props, "title"));
     zx_ui.bundle->scene.title =
         title.type == ZX_VOID ? strdup("Ziran") : zx_ui_text_value(title);

@@ -131,6 +131,39 @@ static int layout_gauge(Bundle *b, Node *n, const LayoutBox *box, GaugeKind kind
   return n->y + n->h + box->margin_bottom;
 }
 
+unsigned long (*app_theme_text)(AppAppearance, unsigned long);
+
+int layout_themed(const Style *style) {
+  return style->native_appearance && app_theme_text;
+}
+
+/* The platform paints the face of a native control, so its text color goes with it. */
+static unsigned long control_text(AppAppearance appearance, unsigned long color) {
+  return app_theme_text ? app_theme_text(appearance, color) : color;
+}
+
+static int is_dark(unsigned long color) {
+  return 299 * ((color >> 16) & 255) + 587 * ((color >> 8) & 255) +
+             114 * (color & 255) <
+         128000;
+}
+
+unsigned long layout_page_text(const Style *style) {
+  return style->color_scheme == COLOR_SCHEME_DARK ? 0xffffff : 0;
+}
+
+unsigned long layout_page_background(const Style *style) {
+  return style->color_scheme == COLOR_SCHEME_DARK ? 0x202020 : 0xffffff;
+}
+
+unsigned long layout_field_background(const Style *style, unsigned long text) {
+  if ((style->flags & STYLE_BG) &&
+      (!layout_themed(style) || is_dark(style->bg) != is_dark(text))) {
+    return style->bg;
+  }
+  return is_dark(text) ? 0xf0f0f0 : 0x222222;
+}
+
 int layout_input(Bundle *b, int idx, const LayoutBox *box) {
   Node *n = &b->node[idx];
   GaugeKind gauge = ui_gauge_kind(n);
@@ -218,8 +251,8 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
     TextLayout text;
     TextFont face = {font, size, weight, italic, st->letter_spacing};
     RichTextRuns rich = rich_text_runs(b, n, value, face, color);
-    text_layout_init_runs(&text, value, iw - pl - pr - 2 * border, 1, face,
-                          rich.items, rich.count);
+    text_layout_init_runs(&text, value, iw - pl - pr - 2 * border, 1, face, rich.items,
+                          rich.count);
     lines = text.count > 0 ? (int)text.count : 1;
     text_layout_dispose(&text);
     free(rich.items);
@@ -231,20 +264,22 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
       val = &n->sem[i];
     }
   }
-  layout_add_rect(b, bx, by, iw, ih, (st->flags & STYLE_BG) ? st->bg : 0x222222, radius,
-                  border, border_color);
+  layout_add_rect(b, bx, by, iw, ih, layout_field_background(st, color), radius, border,
+                  border_color);
   AppRect *field = &b->scene.rect[b->scene.nrect - 1];
   field->shadows = st->shadows;
   if (st->native_appearance) {
     field->appearance = (AppAppearance){
         n->select_prepared ? AppNativeSelect : AppNativeEntry, n->control_state};
+    color = control_text(field->appearance, color);
   }
   int first_text = b->scene.ntext;
   float spacing = st->letter_spacing;
   int editor_draws_value = n->editing && val && val->type == SEM_STRING && *val->str;
 #ifndef __ANDROID__
-  editor_draws_value = editor_draws_value && (st->flags & STYLE_BG) &&
-                       style_background_alpha(st->bg) < 255;
+  editor_draws_value = editor_draws_value &&
+                       (layout_themed(st) || ((st->flags & STYLE_BG) &&
+                                              style_background_alpha(st->bg) < 255));
 #endif
   if (n->select_prepared) {
     int text_y = by + (ih - platform_text_height(font, size, weight, italic)) / 2;
@@ -318,8 +353,6 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
   return by + ih + mb;
 }
 
-unsigned long (*app_theme_text)(AppAppearance, unsigned long);
-
 int layout_button(Bundle *b, int idx, const LayoutBox *box) {
   Node *n = &b->node[idx];
   Style *st = &b->style[n->style_id];
@@ -334,7 +367,9 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
 
   char *label;
   int tw, bh, bwidth;
-  unsigned long bb = (st->flags & STYLE_BG) ? st->bg : 0x333333;
+  unsigned long bb = (st->flags & STYLE_BG) ? st->bg
+                     : is_dark(color)       ? 0xdddddd
+                                            : 0x333333;
 
   if (b->scene.nbutton >= MAX_BUTTON) {
     bundle_fatal("too many buttons");
@@ -395,26 +430,21 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
   n->h = bh;
   int arg = n->arg < 0 ? 0 : n->arg;
   int face = b->scene.nbutton;
+  AppAppearance appearance = {0};
+  if (st->native_appearance) {
+    appearance = (AppAppearance){
+        st->native_appearance == STYLE_NATIVE_PRIMARY ? AppNativePrimaryButton
+        : st->native_appearance == STYLE_NATIVE_FLAT  ? AppNativeFlatButton
+                                                      : AppNativeButton,
+        n->control_state};
+    color = control_text(appearance, color);
+  }
   layout_add_button(b, bx, by, bwidth, bh, bb, label, n->event, arg, 0, size, font,
                     weight, italic, radius, border, border_color);
   b->scene.button[b->scene.nbutton - 1].foreground = color;
   b->scene.button[b->scene.nbutton - 1].letter_spacing = st->letter_spacing;
   b->scene.button[b->scene.nbutton - 1].shadows = st->shadows;
-  if (st->native_appearance) {
-    unsigned kind = AppNativeButton;
-    if (st->native_appearance == STYLE_NATIVE_PRIMARY) {
-      kind = AppNativePrimaryButton;
-    } else if (st->native_appearance == STYLE_NATIVE_FLAT) {
-      kind = AppNativeFlatButton;
-    }
-    AppAppearance appearance = {kind, n->control_state};
-    b->scene.button[b->scene.nbutton - 1].appearance = appearance;
-    /* The host colors a label on one line. Lines and children are texts of the
-     * page and need the same color. */
-    if (app_theme_text && (wrapped || visual_children)) {
-      color = app_theme_text(appearance, color);
-    }
-  }
+  b->scene.button[b->scene.nbutton - 1].appearance = appearance;
   if (wrapped) {
     b->scene.button[b->scene.nbutton - 1].label = NULL;
     int align = (st->flags & STYLE_TEXT_ALIGN) ? st->text_align : 1;

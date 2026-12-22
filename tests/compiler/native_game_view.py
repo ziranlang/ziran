@@ -71,6 +71,9 @@ def main():
                             ('translucent', b'\x99\x99\x99')):
             count = pixels(picture, color)
             assert count > 300, f'the {name} box has {count} pixels'
+        rows = [next(at for at in range(0, len(picture), 3) if picture[at:at + 3] == color) // 1200
+                for color in (b'\0\xff\0', b'\x99\x99\x99')]
+        assert rows[0] < rows[1] < rows[0] + 60, f'the translucent box is at row {rows[1]}, the dashed at {rows[0]}'
         windows = [line for line in (project / 'windows').read_text().splitlines() if '400x400+0+0' in line
                    and line.lstrip().startswith('0x')]
         others = [line for line in (project / 'windows').read_text().splitlines()

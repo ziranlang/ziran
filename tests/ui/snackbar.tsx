@@ -5,6 +5,7 @@ import "ziran/mui/palette.css";
 import "ziran/mui/foundation.css";
 import "ziran/mui/typography.css";
 import "ziran/mui/controls.css";
+import "./snackbar.css";
 
 const saved = signal(false);
 const failed = signal(false);
@@ -54,7 +55,8 @@ function report(): boolean {
 export default (
   <window title="Toast check" w={800} h={600}>
     <main
-      className={dark.value ? "mui mui-dark" : "mui mui-light"}
+      id="toast-app"
+      className={dark.value ? "toast-app mui mui-dark" : "toast-app mui mui-light"}
       style="padding-top:200px"
       onFrame={report}
     >

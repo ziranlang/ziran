@@ -1,0 +1,9 @@
+/* An app's own paragraph rules must not reach the toast's message. */
+#toast-app p,
+.toast-app p {
+  margin: 40px;
+  color: var(--mui-text);
+  font-size: 40px;
+  line-height: 3;
+  text-align: right;
+}

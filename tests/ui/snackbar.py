@@ -72,7 +72,11 @@ class Window:
         x, y, width, height = self.state()[name]
         self.tool('mousemove', '--window', self.id, str(int(x + 3)), str(int(y + height / 2)))
         time.sleep(0.4)
-        area = f'{int(width) - 8}x{int(height) - 8}+{int(x) + 4}+{int(y) + 4}'
+        return self.levels(x + 4, y + 4, width - 8, height - 8)
+
+    def levels(self, x, y, width, height):
+        """Return the contrast between an area's lightest and darkest pixels."""
+        area = f'{int(width)}x{int(height)}+{int(x)}+{int(y)}'
         levels = subprocess.run(['import', '-window', self.id, '-crop', area, '-colorspace',
                                  'Gray', '-format', '%[fx:minima] %[fx:maxima]', 'info:-'],
                                 env=self.env, capture_output=True, text=True, check=True).stdout
@@ -99,6 +103,7 @@ def check(image, display, size, shots):
             box = window.until(lambda: window.state().get('saved'))
             opened = time.monotonic()
             assert box[0] + box[2] == size[0] - margin and box[1] == margin, box
+            assert box[3] == 56, ('one line of text keeps its size', box)
             close = window.state()['saved-close']
             assert close[2] >= 48 and close[3] >= 48, close
             window.click('fail')
@@ -127,6 +132,10 @@ def check(image, display, size, shots):
             window.click('delete')
             window.until(lambda: 'undo-action' in window.state())
             for scheme in ('light', 'dark'):
+                x, y, _, height = window.state()['undo']
+                time.sleep(0.3)
+                ratio, levels = window.levels(x + 16, y + 8, 90, height - 16)
+                assert ratio > 4.5, (scheme, 'message', levels)
                 for name in ('undo-action', 'undo-close'):
                     ratio, levels = window.contrast(name)
                     assert ratio > 2.5, (scheme, name, levels)

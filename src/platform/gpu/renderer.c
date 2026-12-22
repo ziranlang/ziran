@@ -88,7 +88,10 @@ static const char *fragment_source =
     "vec4 clipA[16];uniform vec4 clipB[16];uniform vec4 clipC[16];out vec4 outputColor;"
     "float distanceBox(vec2 p,vec4 b,float r){vec2 "
     "q=abs(p-b.xy-b.zw*.5)-b.zw*.5+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}"
-    "float coverage(float d){float aa=max(fwidth(d),.001);return clamp(.5-d/aa,0.,1.);}"
+    /* The gradient's length, not fwidth's sum of its parts: that sum blurs a
+     * diagonal edge over 1.41 pixels. */
+    "float coverage(float d){float aa=max(length(vec2(dFdx(d),dFdy(d))),.001);"
+    "return clamp(.5-d/aa,0.,1.);}"
     "void main(){float cover=1.;for(int i=0;i<16;i++){if(i>=clips)break;vec4 "
     "a=clipA[i],b=clipB[i],c=clipC[i];if(c.x<=0.||c.y<=0.)cover=0.;vec2 "
     "pt=vec2(a.x*screen.x+a.z*screen.y,a.y*screen.x+a.w*screen.y)+b.xy;vec4 "

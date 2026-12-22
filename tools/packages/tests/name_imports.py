@@ -66,8 +66,7 @@ with tempfile.TemporaryDirectory(prefix="ziran-name-imports-") as directory:
         '#include <ziran_value.h>\n'
         '\n'
         'static void zx_module_init(void) {\n'
-        '  zxv_export("Bit", zxv_import("test/bits/extra.c", "zx_extra_bit"),\n'
-        '             "() => string");\n'
+        '  zxv_export("Bit", zxv_import("test/bits/extra.c", "zx_extra_bit"));\n'
         '}\n')
     (lib / "extra.c").write_text(
         '#include <ziran_value.h>\n'
@@ -110,8 +109,32 @@ with tempfile.TemporaryDirectory(prefix="ziran-name-imports-") as directory:
         result = run_ziran(["run", "main.ts"], cwd=app)
         assert result.returncode != 0, result.stdout
         assert "does not exist" in result.stderr, result.stderr
+
+        # A package checkout has no lock. Its sources reach the packages its
+        # dependencies name, at any depth and through a cycle.
+        checkouts = parent / "checkouts"
+        chain = {"top": ["test/middle"], "middle": ["test/lower"], "lower": ["test/base"],
+                 "base": ["test/middle"]}
+        for name, needs in chain.items():
+            (checkouts / name).mkdir(parents=True)
+            (checkouts / name / "zx-package.json").write_text(json.dumps(
+                {"format": 1, "name": f"test/{name}",
+                 "dependencies": {need: "1" * 40 for need in needs},
+                 "entries": {name: {"source": f"{name}.ts", "kind": "library"}}}))
+            source = (f'import {{value as inner}} from "{needs[0]}/{needs[0].split("/")[1]}";\n'
+                      f'export function {name}(): string {{ return inner() + " {name}"; }}\n'
+                      f'export {{{name} as value}};\n')
+            (checkouts / name / f"{name}.ts").write_text(
+                source if name != "base" else
+                'export function value(): string { return "base"; }\n')
+        (checkouts / "top/try.ts").write_text(
+            'import {print} from "ziran"; import {value} from "test/middle/middle";\n'
+            'export function main() { print(value()); }\n')
+        result = run_ziran(["run", "try.ts"], cwd=checkouts / "top")
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.strip() == "base lower middle", result.stdout
     finally:
-        for cache in cache_roots([workspace, parent / "moved"]):
+        for cache in cache_roots([workspace, parent / "moved", parent / "checkouts/top"]):
             shutil.rmtree(cache, ignore_errors=True)
 
 print("PASS dependency sources resolve by package name and follow relocation")

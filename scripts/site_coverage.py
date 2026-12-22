@@ -330,7 +330,9 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
     if inventories_only:
         return
     for key, label, report in site_compatibility.export_reports():
-        catalog[key] = catalog_export_card(key, label, report)
+        # The React suite compares React DOM's exports by the same names.
+        tested = read_snapshot('react')['react'] if key == 'react-dom' else None
+        catalog[key] = catalog_export_card(key, label, report, tested)
     order = [key for _, names in GROUPS.values() for key in names]
     if set(order) != catalog.keys() or len(order) != len(catalog):
         raise ValueError('Each compatibility card needs one category')
@@ -1312,12 +1314,27 @@ def catalog_counts(name, suite):
     return counts
 
 
-def catalog_export_card(name, label, report):
+def export_outcomes(name, report, suite):
+    """Sort exposed names by the behavior the suite measured for this version."""
+    if suite is None:
+        return [], [], report['exposed']
+    if not any(source['name'].split()[0] == name and source['version'] == report['version']
+               for source in suite['sources']):
+        raise ValueError(f'{name}: the measured suite does not cover version {report["version"]}')
+    statuses = {feature['id']: feature['status'] for feature in suite['features']}
+    return tuple([symbol for symbol in report['exposed']
+                  if statuses.get(symbol, 'untested') == status]
+                 for status in ('pass', 'fail', 'untested'))
+
+
+def catalog_export_card(name, label, report, suite=None):
+    passed, failed, untested = export_outcomes(name, report, suite)
     tag_anchor = reference_tag_anchor(name, API_DOCS[name], f'{label} {report["version"]}')
     lists = []
-    for field, state_title in [('absent', 'Failing · missing exports'), ('exposed', 'Untested · exported'),
-                               ('members', 'Untested · declarations')]:
-        names = report[field]
+    for names, state_title in [(report['absent'], 'Failing · missing exports'),
+                               (failed, 'Failing · behavior'), (passed, 'Passed · behavior'),
+                               (untested, 'Untested · exported'),
+                               (report['members'], 'Untested · declarations')]:
         if names:
             items = ''.join(f'<li><code>{escape(symbol)}</code></li>' for symbol in names)
             lists.append(f'<h3>{state_title} · {len(names)}</h3><ul>{items}</ul>')
@@ -1330,10 +1347,12 @@ def catalog_export_card(name, label, report):
              f'  <button popovertarget="{name}-names" popovertargetaction="hide" '
              f'aria-label="Close">×</button>\n'
              f'  <h2>{label} · {escape(report["version"])}</h2>\n'
-             f'  <p>Matching an export name does not verify behavior. Missing exports fail the name check.</p>'
+             f'  <p>Matching an export name does not verify behavior. Missing exports fail the name check.'
+             f'{" Passed entries match upstream results in the React suite." if suite else ""}</p>'
              f'  <p>Inventory sources · {" · ".join(pins)}</p>{"".join(lists)}</div>')
     blob = ' '.join((name, label, 'UI', REFERENCE_TAGS[name], 'Exports'))
-    return catalog_card(name, label, (0, report['missing'], len(report['exposed']) + len(report['members'])),
+    return catalog_card(name, label, (len(passed), report['missing'] + len(failed),
+                                      len(untested) + len(report['members'])),
                         tag_anchor=tag_anchor, category='UI', scope='Exports and members' if report['members'] else 'Exports',
                         popover=popup, blob=blob)
 

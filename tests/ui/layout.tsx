@@ -5,9 +5,15 @@ const escapes = signal(0);
 const outside = signal(0);
 const styled = signal(true);
 const submits = signal(0);
+const terminal = signal("");
+const row = signal("");
+const wheel = signal("");
 const touched = signal("");
 
 const opened = signal(false);
+const wide = signal(false);
+const places = signal(0);
+const place = signal("");
 const picture: (step: number) => ImageHandle = native("layout.picture");
 let step = 0;
 
@@ -16,8 +22,19 @@ function touch(event: any): boolean {
   return true;
 }
 
+/* Uses a place once, however often layout runs. */
+function placed(event: any): boolean {
+  const next = [event.x, event.y, event.width, event.height].join(" ");
+  if (next === place.value) {
+    return false;
+  }
+  place.value = next;
+  places.value++;
+  return true;
+}
+
 export default (
-  <window title="Layout fixes" w={640} h={1200}>
+  <window title="Layout fixes" w={640} h={1500}>
     <div id="stage" style="position:relative;width:400px;height:300px">
       <img id="empty" width={120} height={60} />
       <svg id="icon" viewBox="0 0 16 16" width={16} height={16}>
@@ -126,6 +143,20 @@ export default (
           style="width:80px;height:30px;padding:10px;border:2px solid #000"
         />
       </div>
+      <div
+        id="scrolled"
+        style="width:200px;height:30px;padding:5px 7px;overflow-y:auto"
+      >
+        <div
+          style={"height:20px;width:" + (wide.value ? 90 : 60) + "px"}
+          {...{ onLayout: placed }}
+        />
+        <div style="height:80px" />
+      </div>
+      <button id="widen" onClick={() => (wide.value = !wide.value)}>
+        Widen
+      </button>
+      <p id="place">{places.value + ": " + place.value}</p>
       <div id="margin-row" style="display:flex;width:300px">
         <div id="margined" style="width:20px;height:20px;margin:8px 0" />
       </div>
@@ -281,6 +312,37 @@ export default (
         </button>
         <p id="submits">Submits {submits.value}</p>
       </form>
+      <pre
+        id="terminal"
+        tabIndex={0}
+        onKeyDown={(event: KeyEvent) => {
+          terminal.value += event.key + " ";
+          return true;
+        }}
+        onWheel={(event: WheelEvent) => {
+          wheel.value = `${event.deltaX} ${event.deltaY} ${event.ctrlKey}`;
+          return true;
+        }}
+      >
+        Terminal
+      </pre>
+      <div
+        id="area"
+        style="width:300px"
+        onClick={() => {}}
+        onKeyDown={(event: KeyEvent) => {
+          row.value += event.key + " ";
+          return false;
+        }}
+      >
+        <input id="area-field" style="width:100px" />
+        <p id="area-row" tabIndex={-1}>
+          Row
+        </p>
+      </div>
+      <p id="typed">{terminal.value}</p>
+      <p id="row-typed">{row.value}</p>
+      <p id="wheeled">{wheel.value}</p>
     </div>
   </window>
 );

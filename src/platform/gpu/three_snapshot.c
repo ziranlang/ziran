@@ -47,7 +47,7 @@ typedef struct {
   Shared **shared;
   size_t shared_count, shared_capacity;
   GpuThreeCache *cache;
-  int failed;
+  int failed, pending;
 } Snapshot;
 
 static int grow(void **p, size_t *cap, size_t n, size_t size) {
@@ -216,6 +216,10 @@ static AppImage image(Snapshot *s, const AppImage *src) {
   if (!e && !s->failed) {
     int w = 0, h = 0;
     unsigned char *rgba = s->cache->decode(&loaded, &w, &h);
+    if (!rgba && w < 0) {
+      s->pending = 1;
+      return dst;
+    }
     app_image_result(&loaded, rgba != NULL);
     if (!rgba || w <= 0 || h <= 0 || (size_t)w > SIZE_MAX / 4 / (size_t)h) {
       free(rgba);
@@ -276,6 +280,11 @@ GpuThreeCache *gpu_three_cache_create(GpuThreeDecoder decode) {
     c->decode = decode;
   }
   return c;
+}
+
+GpuThreeFrame *gpu_three_frame_retain(GpuThreeFrame *frame) {
+  __atomic_add_fetch(&frame->references, 1, __ATOMIC_RELAXED);
+  return frame;
 }
 
 void gpu_three_frame_release(GpuThreeFrame *frame) {
@@ -394,7 +403,7 @@ Scene3d *gpu_three_snapshot(GpuThreeCache *cache, const Scene3d *src) {
         previous < i ? s->scene.draws[previous].material : material(s, from->material);
   }
   evict(cache);
-  if (s->failed) {
+  if (s->failed || s->pending) {
     gpu_three_snapshot_destroy(&s->scene);
     return NULL;
   }

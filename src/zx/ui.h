@@ -29,6 +29,7 @@ int zx_ui_pointer_down(int x, int y, const char *type);
 void zx_ui_press(int x, int y, const char *type);
 void zx_ui_middle_press(int x, int y);
 void zx_ui_middle_release(int x, int y);
+void zx_ui_secondary_release(int x, int y);
 void zx_ui_pointer_move(int x, int y);
 void zx_ui_pointer_contacts(const float *points, int count, int changed, int phase);
 void zx_ui_pointer_up(int x, int y, int cancelled);
@@ -51,6 +52,9 @@ int zx_ui_dismiss(void);
 int zx_ui_back(void);
 void zx_ui_scroll(int pixels);
 void zx_ui_scroll_delta(int x, int y);
+/* A wheel turned by X and Y. Its handlers see both; without SCROLL nothing else
+ * happens. Returns whether a handler took it. */
+int zx_ui_wheel_delta(int x, int y, int scroll);
 void zx_ui_scroll_input(int pixels);
 /* Apply scroll state during a handler; the host refreshes after dispatch. */
 int zx_ui_scroll_by(ZxRuntime *, int pixels);

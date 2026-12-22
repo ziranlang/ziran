@@ -20,13 +20,13 @@ int main(void) {
                       .nsem = 1,
                       .sem = {{.key = SEM_ID, .type = SEM_STRING, .str = "picker"}},
                       .nkids = 4,
-                      .kids = {1, 2, 3, 5}};
+                      .kids = (uint16_t[]){1, 2, 3, 5}};
   b->node[1].tag = b->node[2].tag = b->node[4].tag = b->node[5].tag = UI_TAG_option;
   b->node[3] = (Node){.tag = UI_TAG_optgroup,
                       .nsem = 1,
                       .sem = {{.key = SEM_DISABLED, .int_value = 1}},
                       .nkids = 1,
-                      .kids = {4}};
+                      .kids = (uint16_t[]){4}};
   /* One offscreen option, then an option, a disabled group and its child,
    * and the final option. The menu has a one-pixel top and bottom border. */
   SelectMenu menu = {.id = "picker",

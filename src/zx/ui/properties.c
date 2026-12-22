@@ -624,6 +624,7 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
       {"onWheel", offsetof(Node, wheel_event)},
       {"onScroll", offsetof(Node, scroll_event)},
       {"onScrollLayout", offsetof(Node, scroll_layout_event)},
+      {"onLayout", offsetof(Node, layout_event)},
       {"onClick", offsetof(Node, event)},
       {"onSubmit", offsetof(Node, submit_event)},
       {"onContextMenu", offsetof(Node, context_event)},
@@ -653,12 +654,14 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
     }
     if (field->key < 0) {
       int types_slot = EVENT_ENTRY;
-      ZxValue types = zx_ui_get(props, "viewTransitionTypes");
+      ZxValue types = zx_ui_evaluate(zx_ui_get(props, "viewTransitionTypes"));
       if (types.type == ZX_ARRAY && types.heap->length > 0) {
         types_slot = (int)zx_ui.events.heap->length;
         zx_set(zx_ui.runtime, zx_ui.events, zx_number(types_slot), types);
       }
-      zx_frames_add_transition(&zx_ui.frames, id, event, types_slot);
+      ZxValue background = zx_ui_evaluate(zx_ui_get(props, "data-background-frames"));
+      zx_frames_add_transition(&zx_ui.frames, id, event, types_slot,
+                               zx_ui_key_is(background, "true"));
       zx_ui_ahead_read(id, props);
     } else {
       *(int *)((char *)node + field->key) = event;

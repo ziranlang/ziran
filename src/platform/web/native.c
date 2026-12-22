@@ -442,9 +442,22 @@ static int service_name(const char *known, const uint16_t *name, size_t length) 
   return at == length && !known[at];
 }
 
+/* A service that C registered with this engine, for strings and values alike. */
+static WebValueService *own_service(ZxValue name) {
+  WebValueService *s = web_value_services;
+  while (s && !service_name(s->name, name.heap->text, name.heap->length)) {
+    s = s->next;
+  }
+  return s;
+}
+
 static ZxValue call_service(ZxRuntime *r, ZxValue name, ZxValue request) {
   if (service_name("distribution", name.heap->text, name.heap->length)) {
     return zx_distribution_state(r, request);
+  }
+  WebValueService *own = own_service(name);
+  if (own) {
+    return own->call(r, own->state, request);
   }
   ZxValue args[] = {name, request};
 #ifdef ZIRAN_WEB_HOST_SUSPENSION
@@ -475,10 +488,9 @@ static ZxValue call_service(ZxRuntime *r, ZxValue name, ZxValue request) {
 }
 
 static ZxValue call_value_service(ZxRuntime *r, ZxValue name, ZxValue request) {
-  for (WebValueService *s = web_value_services; s; s = s->next) {
-    if (service_name(s->name, name.heap->text, name.heap->length)) {
-      return s->call(r, s->state, request);
-    }
+  WebValueService *own = own_service(name);
+  if (own) {
+    return own->call(r, own->state, request);
   }
   ZxValue args[] = {name, request};
   return call_host(2, 0, args, 2);
@@ -865,6 +877,33 @@ static ZxValue doc_element_by_id(ZxRuntime *r, ZxValue self, const ZxValue *args
   return found;
 }
 
+static ZxValue doc_create(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                          size_t count) {
+  (void)r;
+  (void)self;
+  (void)args;
+  (void)count;
+  zx_error(
+      "this page creates elements with document, but it runs in the WebAssembly "
+      "engine, which has no DOM. Programs that use <window>, ziran/lua, ziran/love "
+      "or ziran/wasm4 need that engine. Show the page in a <window>, or leave them "
+      "out to use the DOM");
+}
+
+static ZxValue host_document(ZxRuntime *r, ZxValue window) {
+  ZxValue create = zx_native_closure(r, doc_create, NULL, 0);
+  ZxValue keys[] = {zx_utf8(r, "querySelector"),   zx_utf8(r, "getElementById"),
+                    zx_utf8(r, "defaultView"),     zx_utf8(r, "createElement"),
+                    zx_utf8(r, "createElementNS"), zx_utf8(r, "createTextNode")};
+  ZxValue values[] = {zx_native_closure(r, doc_query_selector, NULL, 0),
+                      zx_native_closure(r, doc_element_by_id, NULL, 0),
+                      window,
+                      create,
+                      create,
+                      create};
+  return zx_object(r, keys, values, 6);
+}
+
 #ifndef ZX_NO_ASYNC
 /* Without a DOM host, document.defaultView carries the timer globals. They
    run on the ZX scheduler after every job queued before them, as in the
@@ -1036,12 +1075,7 @@ static void install_timers(ZxRuntime *r) {
                          zx_native_closure(r, queue_microtask, NULL, 0),
                          zx_object(r, &now_name, &now, 1)};
   ZxValue window = zx_object(r, names, functions, 6);
-  ZxValue document_keys[] = {zx_utf8(r, "querySelector"), zx_utf8(r, "getElementById"),
-                             zx_utf8(r, "defaultView")};
-  ZxValue document_values[] = {zx_native_closure(r, doc_query_selector, NULL, 0),
-                               zx_native_closure(r, doc_element_by_id, NULL, 0),
-                               window};
-  ZxValue document = zx_object(r, document_keys, document_values, 3);
+  ZxValue document = host_document(r, window);
   ZxValue state[] = {zx_array(r, NULL, 0), zx_number(0), zx_array(r, NULL, 0),
                      zx_array(r, NULL, 0), document};
   timers = add(&retained, zx_array(r, state, 5));
@@ -1055,14 +1089,19 @@ static void install_timers(ZxRuntime *r) {
   r->promise_rejection = track_rejection;
 }
 #else
+static ZxValue sync_document(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  (void)r;
+  (void)args;
+  (void)count;
+  return fn.heap->items[0];
+}
+
 /* Gallery pages read the host document before any timers exist, so a sync
    build still carries the document host. */
 static void install_document(ZxRuntime *r) {
-  ZxValue keys[] = {zx_utf8(r, "querySelector"), zx_utf8(r, "getElementById"),
-                    zx_utf8(r, "defaultView")};
-  ZxValue values[] = {zx_native_closure(r, doc_query_selector, NULL, 0),
-                      zx_native_closure(r, doc_element_by_id, NULL, 0), zx_null()};
-  r->builtins[ZX_BUILTIN_DOCUMENT] = zx_object(r, keys, values, 3);
+  ZxValue document = host_document(r, zx_null());
+  r->builtins[ZX_BUILTIN_DOCUMENT] = zx_native_closure(r, sync_document, &document, 1);
   r->builtins[ZX_BUILTIN_QUERY_SELECTOR] =
       zx_native_closure(r, doc_query_selector, NULL, 0);
   r->builtins[ZX_BUILTIN_ELEMENT_BY_ID] =

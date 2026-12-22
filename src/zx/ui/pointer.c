@@ -96,6 +96,24 @@ static int click_slop(void) {
              : 4;
 }
 
+/* A press focuses the nearest focusable element around what it hits. Look no
+ * further out than BOUND, or everywhere when it is negative. HTML has no such
+ * bound, and a press on nothing focusable removes the focus. */
+static int press_focus(int x, int y, int bound) {
+  int at = ui_pointer_hit(zx_ui.bundle, x, y), limit = zx_ui.html_input ? -1 : bound;
+  while (at >= 0 && at != limit && !ui_dialog_focusable(zx_ui.bundle, at)) {
+    at = zx_ui.bundle->node[at].parent;
+  }
+  if (at >= 0 || !zx_ui.html_input) {
+    return at >= 0 ? at : bound;
+  }
+  /* A rich text field lies behind the text it draws, not around it. */
+  while (bound >= 0 && !ui_dialog_focusable(zx_ui.bundle, bound)) {
+    bound = zx_ui.bundle->node[bound].parent;
+  }
+  return bound;
+}
+
 static void click_outside(int x, int y) {
   int hit = ui_pointer_hit(zx_ui.bundle, x, y), called = 0;
   for (int i = 0; i < zx_ui.bundle->nnode; i++) {
@@ -135,7 +153,7 @@ void zx_ui_click(int x, int y) {
       return;
     }
     zx_ui.pointer.consumed = 1;
-    ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, b->arg, 0);
+    ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, press_focus(x, y, b->arg), 0);
     free(zx_ui.dropdown.id);
     zx_ui.dropdown.id = NULL;
     zx_ui.dropdown.open = 0;
@@ -186,6 +204,10 @@ void zx_ui_click(int x, int y) {
     return;
   }
   zx_ui.pointer.click_count = 0;
+  int focus = press_focus(x, y, -1);
+  if (focus >= 0 || zx_ui.html_input) {
+    ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, focus, 0);
+  }
   zx_ui_input_focus(-1);
   free(zx_ui.dropdown.id);
   zx_ui.dropdown.id = NULL;
@@ -320,6 +342,25 @@ void zx_ui_middle_press(int x, int y) {
 void zx_ui_middle_release(int x, int y) {
   if (zx_ui.pointer_button == 1) {
     zx_ui_pointer_up(x, y, 0);
+  }
+}
+
+/* The right button opens the context menu when pressed; its release reaches the
+ * nearest onPointerUp. */
+void zx_ui_secondary_release(int x, int y) {
+  int button = zx_ui.pointer_button, invoked = 0;
+  zx_ui.pointer_button = 2;
+  for (int at = ui_pointer_hit(zx_ui.bundle, x, y);
+       at >= 0 && !invoked && ui_dialog_pointer_allows(zx_ui.bundle, at);
+       at = zx_ui.bundle->node[at].parent) {
+    invoked = zx_ui.bundle->node[at].pointer_event[2] != 0xffff;
+    if (invoked) {
+      pointer_call(&zx_ui.bundle->node[at], 2, x, y);
+    }
+  }
+  zx_ui.pointer_button = button;
+  if (invoked) {
+    zx_ui_update();
   }
 }
 
@@ -480,14 +521,19 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
       free(zx_ui.pointer.capture);
       zx_ui.pointer.capture =
           ui_capture_name(zx_ui.bundle, (int)(node - zx_ui.bundle->node));
-      ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, (int)(node - zx_ui.bundle->node),
-                      0);
+      int focus = press_focus(x, y, (int)(node - zx_ui.bundle->node));
+      ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, focus, 0);
+      int blurred = zx_ui.html_input && zx_ui.focused_input &&
+                    (focus < 0 || zx_ui_input_node() != &zx_ui.bundle->node[focus]);
+      if (blurred) {
+        zx_ui_input_focus(-1);
+      }
       if (node->swipe_threshold > 0 && node->scroll &&
           node->scroll->retained == SCROLL_PAN && node->w > 0) {
         zx_ui.page =
             (PageGesture){.active = 1, .x = x, .y = y, .started = zx_frame_clock()};
       }
-      if (pointer_call(node, 0, x, y) || invoked) {
+      if (pointer_call(node, 0, x, y) || invoked || blurred) {
         zx_ui_update();
       } else if (zx_ui.page.active) {
         zx_ui_present_page(node);
@@ -850,13 +896,13 @@ void zx_ui_pointer_leave(void) {
   }
 }
 
-int zx_ui_wheel(int pixels, int at) {
+int zx_ui_wheel(int x, int y, int at) {
   int invoked = 0;
   while (at >= 0 && ui_dialog_pointer_allows(zx_ui.bundle, at)) {
     Node *node = &zx_ui.bundle->node[at];
     if (node->wheel_event != 0xffff) {
-      ZxValue payload = zx_wheel_event(zx_ui.runtime, zx_ui.pointer.x, zx_ui.pointer.y,
-                                       pixels, platform_modifiers());
+      ZxValue payload = zx_wheel_delta_event(
+          zx_ui.runtime, zx_ui.pointer.x, zx_ui.pointer.y, x, y, platform_modifiers());
       ZxValue result = zx_event_call(
           zx_ui.runtime, zx_ui.events.heap->items[node->wheel_event], payload);
       if (result.type == ZX_OBJECT && zx_ui_get(result, "handled").type != ZX_VOID) {

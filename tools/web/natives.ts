@@ -30,6 +30,19 @@ export interface NativeBuild {
   files?: { source: string; path: string }[];
 }
 
+// The compiler writes the functions a package or project lists in
+// compiled-functions.txt as LLVM units, bound to this exact image.
+export function compiledUnits(directory: string) {
+  const list = path.join(directory, "units.list");
+  return fs.existsSync(list)
+    ? fs
+        .readFileSync(list, "utf8")
+        .trim()
+        .split("\n")
+        .map((name) => path.join(directory, name))
+    : [];
+}
+
 const viewSources = [
   "src/zx/scene3d_values.c",
   "src/zx/ui/host.c",
@@ -169,7 +182,8 @@ export function buildNatives(
   root: string,
   output: string,
   natives: NativeBuild,
-  inputs?: PreviewInputs
+  inputs?: PreviewInputs,
+  compiled: string[] = []
 ) {
   // Re-resolve providers before reusing the native part of a preview. A
   // service manifest can change the link even when the app is unchanged.
@@ -296,6 +310,7 @@ export function buildNatives(
       }
       files.set(file.path, file.source);
     }
+    const compiledObject = path.join(scratch, "compiled.o");
     const register = path.join(scratch, "register.c");
     const declare = natives.initializers.map((name) => {
       if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
@@ -308,7 +323,9 @@ export function buildNatives(
       '#include "zx/runtime.h"\n' +
         'const char zx_app_root[] = "/app";\n' +
         declare.join("") +
+        (compiled.length ? "void zx_native_bind(ZxRuntime *);\n" : "") +
         "void zx_web_register(ZxRuntime *r) {\n" +
+        (compiled.length ? "  zx_native_bind(r);\n" : "") +
         natives.initializers.map((name) => `  ${name}(r, NULL);\n`).join("") +
         "}\n"
     );
@@ -326,7 +343,8 @@ export function buildNatives(
       // value.c inlines the RegExp engine on every target; the web module
       // must link the bundled 16-bit PCRE2 just like the native builds.
       path.join(root, "src/pcre2.c"),
-      path.join(root, "modules/json/host.c")
+      path.join(root, "modules/json/host.c"),
+      ...(compiled.length ? ["compiled"] : [])
     ]
       .map((name) => (name.endsWith(".c") ? name : path.join(root, `src/zx/${name}.c`)))
       .filter(
@@ -384,6 +402,7 @@ export function buildNatives(
       ...core,
       path.join(root, "src/platform/web/native.c"),
       register,
+      ...(compiled.length ? [compiledObject] : []),
       ...new Set(natives.sources),
       ...[...new Set(natives.libraries ?? [])].flatMap((file) => [
         "--js-library",
@@ -482,10 +501,18 @@ export function buildNatives(
       ],
       natives.includes,
       assets,
-      inputs
+      inputs,
+      compiled
     );
     if (cache.restore()) {
       return;
+    }
+    if (compiled.length) {
+      execFileSync(
+        compiler,
+        ["-r", "-O2", "-Wno-override-module", ...compiled, "-o", compiledObject],
+        { stdio: "inherit" }
+      );
     }
     const dependencies = execFileSync(compiler, arguments_, {
       stdio: ["ignore", "pipe", "inherit"],

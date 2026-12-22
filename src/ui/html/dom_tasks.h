@@ -56,8 +56,7 @@ static ZxValue queue_task(ZxRuntime *r, ZxValue callback, ZxValue arguments,
                        interval, frame);
 }
 
-/* A negative result means the queue is idle, zero means make another turn. */
-double html_dom_pump(ZxRuntime *r) {
+double html_dom_timers(ZxRuntime *r, int run) {
   if (r->builtins[ZX_BUILTIN_DOCUMENT].type != ZX_FUNCTION) {
     return -1;
   }
@@ -76,8 +75,8 @@ double html_dom_pump(ZxRuntime *r) {
     }
   }
   double now = monotonic_ms();
-  if (now < first_due) {
-    return first_due - now;
+  if (now < first_due || !run) {
+    return fmax(0, first_due - now);
   }
   ZxValue record = queue.heap->items[index];
   ZxValue live[] = {record, state[0]};
@@ -116,6 +115,11 @@ double html_dom_pump(ZxRuntime *r) {
   state[0] = live[1];
   r->roots = roots.parent;
   return 0;
+}
+
+/* A negative result means the queue is idle, zero means make another turn. */
+double html_dom_pump(ZxRuntime *r) {
+  return html_dom_timers(r, 1);
 }
 
 static ZxValue timer_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {

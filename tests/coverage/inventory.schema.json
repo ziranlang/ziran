@@ -39,6 +39,7 @@
         "raygui",
         "direct2d",
         "react",
+        "react-native",
         "mui",
         "cui",
         "marked",

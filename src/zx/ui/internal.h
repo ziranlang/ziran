@@ -68,6 +68,9 @@ typedef struct {
   char *document_id;
 } ZxUiState;
 
+/* The size of a window that states none. */
+enum { DEFAULT_WIDTH = 400, DEFAULT_HEIGHT = 300 };
+
 extern ZxUiState zx_ui;
 extern CssFontFace zx_ui_font_face;
 int zx_ui_is_site(void);

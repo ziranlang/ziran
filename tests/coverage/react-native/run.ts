@@ -1,0 +1,165 @@
+import { strict as assert } from "node:assert";
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync, spawn } from "node:child_process";
+import { buildCompiler, compilerBuild } from "../compiler.ts";
+import { root } from "../components/browser.ts";
+import { animated } from "./animated.ts";
+import { hooks } from "./hooks.ts";
+import { platform } from "./platform.ts";
+import { services } from "./services.ts";
+import { values } from "./values.ts";
+
+const here = import.meta.dirname;
+
+/* Run the probe in a window of its own virtual display and message bus. */
+async function windowed(env: NodeJS.ProcessEnv) {
+  const own: NodeJS.ProcessEnv = {
+    ...env,
+    ZIRAN_ROOT: root,
+    BUILD_DIR: compilerBuild,
+    HARMONY_DESKTOP_RECOVERY: "0",
+    LIBGL_ALWAYS_SOFTWARE: "1"
+  };
+  for (const name of ["WAYLAND_DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS"]) {
+    delete own[name];
+  }
+  delete own.DISPLAY;
+  const screen = ["-screen", "0", "1000x800x24", "-nolisten", "tcp"];
+  const display = spawn("Xvfb", ["-displayfd", "3", ...screen], {
+    env: own,
+    stdio: ["ignore", "ignore", "ignore", "pipe"]
+  });
+  try {
+    own.DISPLAY = await new Promise<string>((ready, fail) => {
+      display.once("error", fail);
+      display.once("exit", () => fail(Error("The virtual display did not start")));
+      display.stdio[3]!.once("data", (data) => ready(":" + String(data).trim()));
+    });
+    const compiler = path.join(compilerBuild, "ziran-compile");
+    const probe = path.join(here, "probe.tsx");
+    const run = ["--", "stdbuf", "-oL", compiler, "run", probe];
+    const app = spawn("dbus-run-session", run, { cwd: root, env: own, detached: true });
+    let output = "";
+    let errors = "";
+    try {
+      await new Promise<void>((done, fail) => {
+        const limit = setTimeout(done, 90000);
+        const finish = () => {
+          clearTimeout(limit);
+          done();
+        };
+        app.once("error", fail);
+        app.once("exit", finish);
+        app.stderr.on("data", (data) => (errors += data));
+        app.stdout.on("data", (data) => {
+          output += data;
+          if (/^complete$/m.test(output)) {
+            finish();
+          }
+        });
+      });
+    } finally {
+      if (app.exitCode === null) {
+        process.kill(-app.pid!, "SIGTERM");
+      }
+    }
+    return { output, errors };
+  } finally {
+    display.kill();
+  }
+}
+
+type Result = { feature: string; status: "pass" | "fail" };
+
+/* An export such as Easing passes once cases cover every one of its members. */
+function namespaces(features: { id: string; category: string }[], results: Result[]) {
+  const status = new Map<string, Result["status"]>();
+  for (const { feature, status: outcome } of results) {
+    if (status.get(feature) !== "fail") {
+      status.set(feature, outcome);
+    }
+  }
+  return features
+    .filter((feature) => feature.category === "Exports")
+    .flatMap(({ id }) => {
+      const members = features.filter((feature) => feature.id.startsWith(`${id}.`));
+      const covered = members.filter((member) => status.has(member.id));
+      if (!members.length || covered.length < members.length || status.has(id)) {
+        return [];
+      }
+      const passed = covered.filter(
+        (member) => status.get(member.id) === "pass"
+      ).length;
+      const outcome = passed === members.length ? ("pass" as const) : ("fail" as const);
+      return [
+        {
+          id: `${id}: all members`,
+          feature: id,
+          expected: [`${members.length} members match`],
+          actual: [`${passed} members match`],
+          status: outcome,
+          backends: { native: outcome }
+        }
+      ];
+    });
+}
+
+export async function reactNative(
+  reference: {
+    sources: { version: string }[];
+    features: { id: string; category: string }[];
+  },
+  env: NodeJS.ProcessEnv
+) {
+  buildCompiler();
+  const runner = path.join(compilerBuild, "ziran-ui");
+  execFileSync("make", ["-s", "-j4", `BUILD_DIR=${compilerBuild}`, runner], {
+    cwd: root,
+    env,
+    stdio: ["ignore", "ignore", "inherit"]
+  });
+  const recorded = JSON.parse(
+    fs.readFileSync(path.join(here, "expected.json"), "utf8")
+  );
+  assert.equal(recorded.version, reference.sources[0].version);
+  const cases = [
+    ...values({}),
+    ...animated({}),
+    ...platform({}),
+    ...services({}),
+    ...hooks({}, [])
+  ];
+  assert.deepEqual(
+    Object.keys(recorded.cases),
+    cases.map((item) => item.id),
+    "Record the reference again after changing a case"
+  );
+  const { output, errors } = await windowed(env);
+  const measured = new Map<string, string>(
+    output
+      .split("\n")
+      .filter((line) => line.startsWith("case "))
+      .map((line) => JSON.parse(line.slice(5)))
+  );
+  if (!measured.size) {
+    throw Error(`The probe did not run: ${errors.slice(0, 2000)}`);
+  }
+  const results = cases.flatMap(({ id, covers }) =>
+    covers.map((feature) => {
+      const expected = recorded.cases[id];
+      const actual = measured.get(id) ?? "the probe stopped before this case";
+      const status = actual === expected ? ("pass" as const) : ("fail" as const);
+      return {
+        id: covers.length > 1 ? `${id}: ${feature}` : id,
+        feature,
+        expected: [expected],
+        actual: [actual],
+        status,
+        ...(status === "fail" ? { detail: `expected ${expected}, got ${actual}` } : {}),
+        backends: { native: status }
+      };
+    })
+  );
+  return [...results, ...namespaces(reference.features, results)];
+}

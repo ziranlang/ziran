@@ -19,6 +19,8 @@ Short notes only. Older entries are in the git history.
 - Android 9 plays every sound instead of only the first one.
 - Buttons and screen readers on web pages follow updates that waited for the network.
 - Match more of React DOM's server, static, test and JSX entries.
+- Match React Native's animation, gesture, press and platform rules, checked against React Native itself.
+- Timers fire in native windows, and `useWindowDimensions` works in the first render.
 - Improve TypeScript overloads, generics, regular expressions and class checks.
 - Add Python `cmath`, half-precision floats and more `print()` options.
 - Scalar math gives the same results on every platform through one portable library.

@@ -67,4 +67,12 @@ const char *zx_ui_pending_text(void);
 const char *zx_ui_input_tag(void);
 void zx_ui_close(void);
 int zx_ui_run(ZxRuntime *);
+/* Let modules read the window size before the window opens. They get the default size
+ * first and the real one with the first frame. */
+void zx_ui_prepare(ZxRuntime *);
+/* The time in ms until the next script timer, or -1 without one. With RUN, one timer
+ * that is due runs first and the result is 0. */
+extern double (*zx_ui_timers)(ZxRuntime *, int run);
+/* Give a runtime without an HTML document its script timers. */
+void zx_ui_timers_install(ZxRuntime *);
 #endif

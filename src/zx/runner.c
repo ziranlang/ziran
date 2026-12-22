@@ -140,9 +140,12 @@ RunView zx_run_view_prepare(ZxRuntime *r) {
 #endif
   void (*prepare)(ZxRuntime *) = dlsym(view, "zx_view_prepare");
   RunView run = dlsym(view, "zx_ui_run");
-  if (!prepare || !run) {
+  double (**timers)(ZxRuntime *, int) = dlsym(view, "zx_ui_timers");
+  if (!prepare || !run || !timers) {
     zx_error("incompatible ZX graphical host");
   }
+  /* The runner's document keeps the timers and the window runs them. */
+  *timers = html_dom_timers;
   prepare(r);
   return run;
 }

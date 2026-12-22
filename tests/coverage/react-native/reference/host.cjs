@@ -1,0 +1,96 @@
+// React Native's JavaScript runs in Node with these stand-ins for its Android host.
+// Native calls that need no answer are accepted. Constants describe one fixed phone.
+const pixels = { width: 1080, height: 1920, scale: 2, fontScale: 1, densityDpi: 320 };
+const version = { major: 0, minor: 88, patch: 1, prerelease: null };
+const constants = {
+  PlatformConstants: {
+    Version: 34,
+    Release: "14",
+    Serial: "serial",
+    Fingerprint: "fingerprint",
+    Model: "model",
+    Brand: "brand",
+    Manufacturer: "maker",
+    ServerHost: "",
+    uiMode: "normal",
+    isTesting: false,
+    isDisableAnimations: false,
+    reactNativeVersion: version
+  },
+  DeviceInfo: {
+    Dimensions: { windowPhysicalPixels: pixels, screenPhysicalPixels: pixels }
+  },
+  I18nManager: { isRTL: false, doLeftAndRightSwapInRTL: true },
+  SourceCode: { scriptURL: "http://localhost/index.bundle" },
+  StatusBarManager: { HEIGHT: 24, DEFAULT_BACKGROUND_COLOR: 0 },
+  AppState: { initialAppState: "active" },
+  ToastAndroid: { SHORT: 0, LONG: 1, TOP: 49, BOTTOM: 81, CENTER: 17 }
+};
+
+let scheme = "light";
+const services = {
+  Appearance: {
+    getColorScheme: () => scheme,
+    setColorScheme(value) {
+      scheme = value;
+    }
+  }
+};
+
+const nativeModule = (name) =>
+  new Proxy(
+    {},
+    {
+      get(_, key) {
+        if (services[name]?.[key]) {
+          return services[name][key];
+        }
+        if (key === "getConstants") {
+          return () => constants[name] ?? {};
+        }
+        return key === "then" ? undefined : () => {};
+      }
+    }
+  );
+const modules = {};
+globalThis.__turboModuleProxy = (name) =>
+  name.startsWith("Missing") ? null : (modules[name] ??= nativeModule(name));
+globalThis.__nativeComponentRegistry__hasComponent = (name) =>
+  !name.startsWith("Missing");
+globalThis.__fbBatchedBridgeConfig = { remoteModuleConfig: [] };
+globalThis.RN$Bridgeless = true;
+globalThis.RN$registerCallableModule = () => {};
+globalThis.nativePerformanceNow = () => performance.now();
+globalThis.nativeFabricUIManager = new Proxy({}, { get: () => () => ({}) });
+globalThis.window = globalThis;
+globalThis.ErrorUtils = {
+  setGlobalHandler() {},
+  getGlobalHandler: () => () => {},
+  reportError() {},
+  reportFatalError() {},
+  applyWithGuard: (run, context, args) => run.apply(context, args),
+  applyWithGuardIfNeeded: (run, context, args) => run.apply(context, args),
+  inGuard: () => false,
+  guard: (run) => run
+};
+
+// React Native replaces the timers with ones that its host drives. Keep Node's.
+const timers = {
+  setTimeout,
+  clearTimeout,
+  setInterval,
+  clearInterval,
+  setImmediate,
+  queueMicrotask,
+  Promise,
+  requestAnimationFrame: (run) => setTimeout(() => run(performance.now()), 16),
+  cancelAnimationFrame: clearTimeout
+};
+for (const [name, value] of Object.entries(timers)) {
+  Object.defineProperty(globalThis, name, {
+    value,
+    configurable: false,
+    writable: false
+  });
+}
+console.warn = console.error = () => {};

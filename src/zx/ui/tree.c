@@ -1006,8 +1006,8 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
         *values[i] = option.number != 0;
       }
     }
-    zx_ui.bundle->scene.w = zx_ui_numeric(props, "w", 400);
-    zx_ui.bundle->scene.h = zx_ui_numeric(props, "h", 300);
+    zx_ui.bundle->scene.w = zx_ui_numeric(props, "w", DEFAULT_WIDTH);
+    zx_ui.bundle->scene.h = zx_ui_numeric(props, "h", DEFAULT_HEIGHT);
     zx_ui.bundle->scene.bg = zx_ui_color(zx_ui_get(props, "bg"), 0x202020);
     ZxValue title = zx_ui_evaluate(zx_ui_get(props, "title"));
     zx_ui.bundle->scene.title =

@@ -130,11 +130,12 @@ const suiteNames = [
   "marked",
   "xterm",
   "react",
+  "react-native",
   "mui",
   "cui",
   ...pyLibSuites
 ];
-const uiSuites = ["react", "mui", "cui", "css"];
+const uiSuites = ["react", "react-native", "mui", "cui", "css"];
 if (![...suiteNames, "formats", "ui", "all", "publish"].includes(selected)) {
   throw Error(`Use ${suiteNames.join(", ")}, formats, ui, all or publish`);
 }
@@ -1175,6 +1176,10 @@ try {
     },
     cui: (reference) => cui(reference, scratch, env),
     react: (reference) => components(reference, scratch, env),
+    "react-native": async (reference) => {
+      const { reactNative } = await import("./react-native/run.ts");
+      return reactNative(reference, env);
+    },
     mui: (reference) => components(reference, scratch, env),
     ...Object.fromEntries(
       pyLibSuites.map((lib) => [

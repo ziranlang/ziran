@@ -568,6 +568,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_runtimeInitialize(
   load_packaged_image(&machine, manager);
 #endif
   zx_host_prepare(&machine);
+  zx_ui_timers_install(&machine);
   picture_callback = picture_action = zx_void();
   playback_callback = zx_void();
   picture_enabled = 0;

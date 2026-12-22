@@ -7,8 +7,12 @@
  * capture, not with a silent blank. */
 void zx_data_prepare(ZxRuntime *runtime);
 int windows_images_prepare(void);
+void zx_ui_prepare(ZxRuntime *runtime);
+void zx_ui_timers_install(ZxRuntime *runtime);
 
 void zx_view_prepare(ZxRuntime *runtime) {
+  zx_ui_prepare(runtime);
+  zx_ui_timers_install(runtime);
   zx_data_prepare(runtime);
   windows_images_prepare();
 }

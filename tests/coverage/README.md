@@ -483,6 +483,15 @@ Each suite verifies its installed entry's hash and package version. The lockfile
 pins the renderer, styling dependencies and bundler. Ziran apps use the C99
 implementations in `modules/react` and `modules/mui/material`.
 
+## React Native comparison
+
+`npm run coverage:react-native` runs the cases in `react-native/` as one compiled ZX
+application in a window on a private virtual display. Each answer must equal the
+one that React Native's own JavaScript gave, saved in `expected.json`. After changing
+a case, record the answers again. `react-native/refresh.ts` explains how. It
+needs a folder with the pinned React Native package and gives it a stand-in for the
+Android host. Values that depend on the device, such as `Platform.OS`, are left out.
+
 ## Pinned definitions
 
 - HTML uses the [11 December 2026 WHATWG snapshot](https://html.spec.whatwg.org/commit-snapshots/1c556c5897b7448c6dd1b9adc20305547168499a/).

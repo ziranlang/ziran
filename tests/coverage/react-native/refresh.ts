@@ -1,0 +1,114 @@
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { execFileSync } from "node:child_process";
+import { build } from "esbuild";
+
+/* Record what React Native itself answers. Its packages are large and only this
+ * script needs them, so install them in a folder of their own first:
+ *   npm install --ignore-scripts react-native@0.88.1 react@19.3.1 react-test-renderer@19.3.1 \
+ *     @react-native/babel-preset @babel/core babel-plugin-transform-flow-enums
+ *   node tests/coverage/react-native/refresh.ts FOLDER */
+const here = import.meta.dirname;
+const packages = path.resolve(process.argv[2] ?? "");
+const require = createRequire(path.join(packages, "package.json"));
+const entries = JSON.parse(
+  fs.readFileSync(path.join(here, "../compatibility/exports.json"), "utf8")
+);
+const pin = entries.find((entry: any) => entry.name === "react-native");
+const { version } = require("react-native/package.json");
+if (version !== pin.version) {
+  throw Error(`Install react-native ${pin.version}, not ${version}`);
+}
+
+const url = (file: string) =>
+  `https://cdn.jsdelivr.net/npm/react-native@${version}/${file}`;
+const inventory = {
+  $schema: "../inventory.schema.json",
+  suite: "react-native",
+  sources: [
+    {
+      name: "react-native types",
+      version,
+      url: url(pin.file),
+      sha256: pin.sha256,
+      license: "MIT"
+    }
+  ],
+  features: [...pin.exports, ...pin.members].map((id: string) => {
+    const owner = id.split(".")[0];
+    const category = !pin.exports.includes(owner)
+      ? "Declarations"
+      : id === owner
+        ? "Exports"
+        : "Members";
+    return { id, name: id, url: url(pin.file), category };
+  }),
+  excluded: []
+};
+
+const babel = require("@babel/core");
+const presets = [
+  [require.resolve("@react-native/babel-preset"), { enableBabelRuntime: false }]
+];
+const plugins = [require.resolve("babel-plugin-transform-flow-enums")];
+const scratch = fs.mkdtempSync(path.join(packages, "reference-"));
+try {
+  const bundle = path.join(scratch, "bundle.cjs");
+  await build({
+    entryPoints: [path.join(here, "reference/entry.ts")],
+    outfile: bundle,
+    bundle: true,
+    platform: "neutral",
+    format: "cjs",
+    nodePaths: [path.join(packages, "node_modules")],
+    alias: { react: path.join(packages, "node_modules/react") },
+    mainFields: ["react-native", "main"],
+    conditions: ["react-native", "require"],
+    resolveExtensions: [".android.js", ".native.js", ".js", ".jsx", ".json", ".ts"],
+    define: { __DEV__: "true", "process.env.NODE_ENV": '"development"' },
+    loader: { ".png": "dataurl" },
+    logLevel: "error",
+    plugins: [
+      {
+        name: "react-native",
+        setup(context) {
+          const filter = /node_modules\/(react-native|@react-native)\/.*\.js$/;
+          context.onLoad({ filter }, async ({ path: filename }) => {
+            const { code } = await babel.transformFileAsync(filename, {
+              presets,
+              plugins,
+              babelrc: false,
+              configFile: false,
+              compact: false
+            });
+            return { contents: code, loader: "js" };
+          });
+        }
+      }
+    ]
+  });
+  const host = path.join(here, "reference/host.cjs");
+  const output = execFileSync(process.execPath, ["-r", host, bundle], {
+    encoding: "utf8",
+    timeout: 60000
+  });
+  const lines = output.split("\n");
+  if (!lines.includes("complete")) {
+    throw Error("React Native did not finish every case");
+  }
+  const cases = lines
+    .filter((line) => line.startsWith("case "))
+    .map((line) => JSON.parse(line.slice(5)));
+  const failed = cases.filter(([, text]) => text.startsWith("failed: "));
+  if (failed.length) {
+    throw Error(`Invalid cases:\n${failed.map((item) => item.join(": ")).join("\n")}`);
+  }
+  const save = (name: string, value: unknown) =>
+    fs.writeFileSync(path.join(here, name), JSON.stringify(value, null, 2) + "\n");
+  save("expected.json", { version, cases: Object.fromEntries(cases) });
+  save("inventory.json", inventory);
+  console.log(`Recorded ${cases.length} cases from React Native ${version}`);
+} finally {
+  fs.rmSync(scratch, { recursive: true, force: true });
+}

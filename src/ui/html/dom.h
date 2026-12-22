@@ -6,5 +6,7 @@
 void html_dom_install(ZxRuntime *runtime);
 /* Run one ready task, or return the delay in ms (-1 for an empty queue). */
 double html_dom_pump(ZxRuntime *runtime);
+/* The same delay without running a task, unless RUN is set. */
+double html_dom_timers(ZxRuntime *runtime, int run);
 
 #endif

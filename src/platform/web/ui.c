@@ -16,6 +16,7 @@ void web_open_url(const char *);
 void web_clipboard_write(const char *);
 void web_clipboard_read(void);
 void web_wake(void);
+void web_frame_end(void);
 void *web_scene3d_capture(const AppImage *) __attribute__((weak));
 void web_scene3d_release(void *) __attribute__((weak));
 int web_scene3d_draw(void *, void *, unsigned, int, int) __attribute__((weak));
@@ -397,7 +398,9 @@ EMSCRIPTEN_KEEPALIVE int zx_web_ui_frame(double time, int unchanged, int *out) {
   int ok = web_ui_call(frame, args, 2, &delay);
   out[0] = frame_changed;
   out[1] = (int)delay;
-  return status = ok;
+  status = ok;
+  web_frame_end();
+  return ok;
 }
 
 static ZxValue pointer(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {

@@ -10,6 +10,7 @@ Short notes only. Older entries are in the git history.
 - Android scrolling keeps sub-pixel motion, and text fields support system autofill.
 - Correcting text in the middle of an editor keeps the cursor in place.
 - Android 9 plays every sound instead of only the first one.
+- Buttons and screen readers on web pages follow updates that waited for the network.
 - Match more of React DOM's server, static, test and JSX entries.
 - Improve TypeScript overloads, generics, regular expressions and class checks.
 - Add Python `cmath`, half-precision floats and more `print()` options.

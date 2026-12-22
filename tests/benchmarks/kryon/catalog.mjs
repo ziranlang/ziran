@@ -73,14 +73,8 @@ try {
   const ready = await page
     .waitForFunction(
       () => {
-        const status = document.querySelector(".notice")?.textContent?.trim() ?? "";
         const refresh = document.querySelector("header button");
-        return (
-          status.startsWith("Live Gitea data") ||
-          (refresh &&
-            !refresh.disabled &&
-            !/^(Connecting|Opening|Reading)/.test(status))
-        );
+        return refresh !== null && !refresh.disabled;
       },
       null,
       { timeout: 300000 }
@@ -92,11 +86,10 @@ try {
       return null;
     });
   const count = await page.locator(".module-link").count();
-  const notice = (await page.locator(".notice").innerText()).trim();
-  console.log(
-    `Modules • UI ${ui} ms • ${count} entries • ${notice} • ${responses} API responses`
-  );
-  if (!ready || !count || !notice.startsWith("Live Gitea data") || failures.length) {
+  const problems = await page.locator("#catalog-problem").allInnerTexts();
+  failures.push(...problems.filter((problem) => problem !== ""));
+  console.log(`Modules • UI ${ui} ms • ${count} entries • ${responses} API responses`);
+  if (!ready || !count || failures.length) {
     const requests = [...pending].map((request) => new URL(request.url()).pathname);
     const idle = lastResponseAt ? Math.round(performance.now() - lastResponseAt) : null;
     throw new Error(
@@ -110,6 +103,7 @@ try {
     for (const query of ["text", "UI", "terminal"]) {
       const [duration, matches] = await page.evaluate(async (q) => {
         const input = document.querySelector("#search");
+        input.focus();
         const begin = performance.now();
         input.value = q;
         input.dispatchEvent(new Event("input", { bubbles: true }));

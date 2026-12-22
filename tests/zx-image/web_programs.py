@@ -9,9 +9,10 @@ pick the right one after another program used the cache. A build that needs the
 C executor but finds no Emscripten must stop with a message. Name programs to
 run only those.
 
-Two source checks keep the choice right: the compiler's preview cache and the
-page builder must agree on the operations the browser runner lacks, and nothing
-new may create byte strings, which that runner relies on never seeing.
+Three source checks keep the choice right: the compiler's preview cache and the
+page builder must agree on the operations the browser runner lacks, that runner
+must have every other one, and nothing new may create byte strings, which it
+relies on never seeing.
 """
 
 from concurrent.futures import ThreadPoolExecutor
@@ -99,8 +100,24 @@ def browser_operations(work):
     driver = (ROOT / "src/compiler/driver/build.c").read_text()
     body = driver.split("static int browser_builtin(", 1)[1].split("return 0;", 1)[0]
     compiled = set(re.findall(r"case (ZX_BUILTIN_\w+):", body))
-    return "" if lacking == compiled else (
-        "operations.ts and build.c disagree on: " + ", ".join(sorted(lacking ^ compiled)))
+    if lacking != compiled:
+        return "operations.ts and build.c disagree on: " + ", ".join(sorted(lacking ^ compiled))
+    # An operation the browser runner lacks but does not list would stop a page
+    # that the build has sent to that runner.
+    program = work / "listed.ts"
+    program.write_text("console.log(1);\n")
+    image = work / "listed.zx"
+    built = run([tool("ziran-compile"), "build", program, "-o", image])
+    if built.returncode:
+        return built.stderr[-600:]
+    ran = run(["node", Path(__file__).with_name("web_builtins.ts"), image,
+               json.dumps([int(i) for i in ids.values()])])
+    if ran.returncode or not ran.stdout:
+        return f"web_builtins.ts exited {ran.returncode}: {ran.stderr[-600:]}"
+    named = {int(number): name for name, number in ids.items()}
+    missing = [named.get(item, item) for item in json.loads(ran.stdout)]
+    return "" if not missing else (
+        "operations.ts lists operations the browser runner lacks: " + ", ".join(missing))
 
 
 def byte_string_sources():

@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 272,
+  "library_entries": 302,
   "spec_groups": [
     "adapters",
     "app_node",
@@ -39,26 +39,26 @@
     "runtime_ui",
     "services"
   ],
-  "example_entries": 272,
-  "unexercised_entries": 0,
+  "example_entries": 278,
+  "unexercised_entries": 24,
   "matrix": {
     "python": {
-      "passed": 272
+      "passed": 273
     },
     "ts": {
-      "passed": 272
+      "passed": 273
     },
     "js": {
-      "passed": 272
+      "passed": 273
     },
     "lua": {
-      "passed": 272
+      "passed": 273
     },
     "c99": {
-      "passed": 272
+      "passed": 273
     },
     "java": {
-      "passed": 272
+      "passed": 273
     }
   },
   "modules": [
@@ -28734,6 +28734,252 @@
         "write_member = fixture(\"lua-library.c\", \"member\", \"io\", \"write\")",
         "write_member(\"\")",
         "equal(write_member, type_member)"
+      ]
+    },
+    {
+      "module": "lua/json",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/lua_json/main.c",
+      "source_sha256": "964d6d7a71bcb6cc7fd29aaeaaddcb4dc72da3103a15da33dc063d90fc7db9fe",
+      "runner_entry": "examples/module-libraries/entries/lua_json/main.c",
+      "module_sha256": "82bf5d8cabb411c211458705588e8ca2a25876ac3760ed9a44e209e53d5dd530",
+      "inputs": {
+        "examples/module-libraries/entries/lua_json/main.c": "964d6d7a71bcb6cc7fd29aaeaaddcb4dc72da3103a15da33dc063d90fc7db9fe",
+        "examples/module-libraries/entries/lua_json/binding.c": "952cc229df66889f71c561ed3a6654a4200b1a47108abe4c0b42c4169dce57aa",
+        "examples/module-libraries/entries/lua_json/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/lua-library.c": "27f4cc4e9dbe8b4cebd474c51f1ade00341b14b7c5ab8000912bdb753c3859c6",
+        "modules/lua/base.c": "2cc4d0a51f83709ee8e083e56b1ab287a1adc502af7345d117d1923122b0c1ac"
+      },
+      "compiler_sha256": "76efb48d38d10c6bab703fa7b83bd965bab8628ed7cab5b648a7658ed679c0b1",
+      "runner_sha256": "e35a2f11ddb865a7005a333f75aca109c468b873f4629ad2e6a9c571d542d5c8",
+      "prepared_fixture": {},
+      "seconds": 0.423,
+      "diagnostic": "",
+      "verified_at": "2026-12-22T23:40:30.743421+00:00",
+      "package": "ziran/lua",
+      "entry": "json",
+      "module_source": "modules/lua/json.c",
+      "assertions": 9,
+      "operations": [
+        "m.decode(\"1.25e2\", None)",
+        "m.decode(\"true\", None)",
+        "m.decode(\"false\", None)",
+        "m.decode(\"null\", \"json-null\")",
+        "m.decode(\"\\\"z\\\\u0078\\\"\", None)",
+        "decoded = m.decode('{\"answer\":42,\"items\":[1.25,null,false]}', \"json-null\")",
+        "fixture(\"lua-library.c\", \"rawget\", decoded, \"answer\")",
+        "items = fixture(\"lua-library.c\", \"rawget\", decoded, \"items\")",
+        "fixture(\"lua-library.c\", \"rawget\", items, 1)",
+        "fixture(\"lua-library.c\", \"rawget\", items, 2)",
+        "fixture(\"lua-library.c\", \"rawget\", items, 3)"
+      ]
+    },
+    {
+      "module": "lua/json",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/lua_json/Main.java",
+      "source_sha256": "79742b042b9fda3cfc2c0d0ce9bab2ab5d7bf3f25a98606a69a7ee2817de383c",
+      "runner_entry": "examples/module-libraries/entries/lua_json/Main.java",
+      "module_sha256": "82bf5d8cabb411c211458705588e8ca2a25876ac3760ed9a44e209e53d5dd530",
+      "inputs": {
+        "examples/module-libraries/entries/lua_json/Main.java": "79742b042b9fda3cfc2c0d0ce9bab2ab5d7bf3f25a98606a69a7ee2817de383c",
+        "examples/module-libraries/entries/lua_json/binding.c": "952cc229df66889f71c561ed3a6654a4200b1a47108abe4c0b42c4169dce57aa",
+        "examples/module-libraries/entries/lua_json/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/lua-library.c": "27f4cc4e9dbe8b4cebd474c51f1ade00341b14b7c5ab8000912bdb753c3859c6",
+        "modules/lua/base.c": "2cc4d0a51f83709ee8e083e56b1ab287a1adc502af7345d117d1923122b0c1ac"
+      },
+      "compiler_sha256": "76efb48d38d10c6bab703fa7b83bd965bab8628ed7cab5b648a7658ed679c0b1",
+      "runner_sha256": "e35a2f11ddb865a7005a333f75aca109c468b873f4629ad2e6a9c571d542d5c8",
+      "prepared_fixture": {},
+      "seconds": 0.37,
+      "diagnostic": "",
+      "verified_at": "2026-12-22T23:40:30.744070+00:00",
+      "package": "ziran/lua",
+      "entry": "json",
+      "module_source": "modules/lua/json.c",
+      "assertions": 9,
+      "operations": [
+        "m.decode(\"1.25e2\", None)",
+        "m.decode(\"true\", None)",
+        "m.decode(\"false\", None)",
+        "m.decode(\"null\", \"json-null\")",
+        "m.decode(\"\\\"z\\\\u0078\\\"\", None)",
+        "decoded = m.decode('{\"answer\":42,\"items\":[1.25,null,false]}', \"json-null\")",
+        "fixture(\"lua-library.c\", \"rawget\", decoded, \"answer\")",
+        "items = fixture(\"lua-library.c\", \"rawget\", decoded, \"items\")",
+        "fixture(\"lua-library.c\", \"rawget\", items, 1)",
+        "fixture(\"lua-library.c\", \"rawget\", items, 2)",
+        "fixture(\"lua-library.c\", \"rawget\", items, 3)"
+      ]
+    },
+    {
+      "module": "lua/json",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/lua_json/main.js",
+      "source_sha256": "ad982e7f999d21b48e635ffd335a586907339ef5b95065ff84c93a26f36fb2cf",
+      "runner_entry": "examples/module-libraries/entries/lua_json/main.js",
+      "module_sha256": "82bf5d8cabb411c211458705588e8ca2a25876ac3760ed9a44e209e53d5dd530",
+      "inputs": {
+        "examples/module-libraries/entries/lua_json/main.js": "ad982e7f999d21b48e635ffd335a586907339ef5b95065ff84c93a26f36fb2cf",
+        "examples/module-libraries/entries/lua_json/binding.c": "952cc229df66889f71c561ed3a6654a4200b1a47108abe4c0b42c4169dce57aa",
+        "examples/module-libraries/entries/lua_json/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/lua-library.c": "27f4cc4e9dbe8b4cebd474c51f1ade00341b14b7c5ab8000912bdb753c3859c6",
+        "modules/lua/base.c": "2cc4d0a51f83709ee8e083e56b1ab287a1adc502af7345d117d1923122b0c1ac"
+      },
+      "compiler_sha256": "76efb48d38d10c6bab703fa7b83bd965bab8628ed7cab5b648a7658ed679c0b1",
+      "runner_sha256": "e35a2f11ddb865a7005a333f75aca109c468b873f4629ad2e6a9c571d542d5c8",
+      "prepared_fixture": {},
+      "seconds": 0.58,
+      "diagnostic": "",
+      "verified_at": "2026-12-22T23:40:30.744241+00:00",
+      "package": "ziran/lua",
+      "entry": "json",
+      "module_source": "modules/lua/json.c",
+      "assertions": 9,
+      "operations": [
+        "m.decode(\"1.25e2\", None)",
+        "m.decode(\"true\", None)",
+        "m.decode(\"false\", None)",
+        "m.decode(\"null\", \"json-null\")",
+        "m.decode(\"\\\"z\\\\u0078\\\"\", None)",
+        "decoded = m.decode('{\"answer\":42,\"items\":[1.25,null,false]}', \"json-null\")",
+        "fixture(\"lua-library.c\", \"rawget\", decoded, \"answer\")",
+        "items = fixture(\"lua-library.c\", \"rawget\", decoded, \"items\")",
+        "fixture(\"lua-library.c\", \"rawget\", items, 1)",
+        "fixture(\"lua-library.c\", \"rawget\", items, 2)",
+        "fixture(\"lua-library.c\", \"rawget\", items, 3)"
+      ]
+    },
+    {
+      "module": "lua/json",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/lua_json/main.lua",
+      "source_sha256": "371d12494b5cd24fefc9a0f06a38c5a38dc2f4e55777b39e7a7fa43f73f312ee",
+      "runner_entry": "examples/module-libraries/entries/lua_json/main.lua",
+      "module_sha256": "82bf5d8cabb411c211458705588e8ca2a25876ac3760ed9a44e209e53d5dd530",
+      "inputs": {
+        "examples/module-libraries/entries/lua_json/main.lua": "371d12494b5cd24fefc9a0f06a38c5a38dc2f4e55777b39e7a7fa43f73f312ee",
+        "examples/module-libraries/entries/lua_json/binding.c": "952cc229df66889f71c561ed3a6654a4200b1a47108abe4c0b42c4169dce57aa",
+        "examples/module-libraries/entries/lua_json/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/lua-library.c": "27f4cc4e9dbe8b4cebd474c51f1ade00341b14b7c5ab8000912bdb753c3859c6",
+        "modules/lua/base.c": "2cc4d0a51f83709ee8e083e56b1ab287a1adc502af7345d117d1923122b0c1ac"
+      },
+      "compiler_sha256": "76efb48d38d10c6bab703fa7b83bd965bab8628ed7cab5b648a7658ed679c0b1",
+      "runner_sha256": "e35a2f11ddb865a7005a333f75aca109c468b873f4629ad2e6a9c571d542d5c8",
+      "prepared_fixture": {},
+      "seconds": 0.633,
+      "diagnostic": "",
+      "verified_at": "2026-12-22T23:40:30.744386+00:00",
+      "package": "ziran/lua",
+      "entry": "json",
+      "module_source": "modules/lua/json.c",
+      "assertions": 9,
+      "operations": [
+        "m.decode(\"1.25e2\", None)",
+        "m.decode(\"true\", None)",
+        "m.decode(\"false\", None)",
+        "m.decode(\"null\", \"json-null\")",
+        "m.decode(\"\\\"z\\\\u0078\\\"\", None)",
+        "decoded = m.decode('{\"answer\":42,\"items\":[1.25,null,false]}', \"json-null\")",
+        "fixture(\"lua-library.c\", \"rawget\", decoded, \"answer\")",
+        "items = fixture(\"lua-library.c\", \"rawget\", decoded, \"items\")",
+        "fixture(\"lua-library.c\", \"rawget\", items, 1)",
+        "fixture(\"lua-library.c\", \"rawget\", items, 2)",
+        "fixture(\"lua-library.c\", \"rawget\", items, 3)"
+      ]
+    },
+    {
+      "module": "lua/json",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/lua_json/main.py",
+      "source_sha256": "04bea0236a29bd537e9e2333778bb0dd4933d01c03ae2933f7377c2025e3c0e8",
+      "runner_entry": "examples/module-libraries/entries/lua_json/main.py",
+      "module_sha256": "82bf5d8cabb411c211458705588e8ca2a25876ac3760ed9a44e209e53d5dd530",
+      "inputs": {
+        "examples/module-libraries/entries/lua_json/main.py": "04bea0236a29bd537e9e2333778bb0dd4933d01c03ae2933f7377c2025e3c0e8",
+        "examples/module-libraries/entries/lua_json/binding.c": "952cc229df66889f71c561ed3a6654a4200b1a47108abe4c0b42c4169dce57aa",
+        "examples/module-libraries/entries/lua_json/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/lua-library.c": "27f4cc4e9dbe8b4cebd474c51f1ade00341b14b7c5ab8000912bdb753c3859c6",
+        "modules/lua/base.c": "2cc4d0a51f83709ee8e083e56b1ab287a1adc502af7345d117d1923122b0c1ac"
+      },
+      "compiler_sha256": "76efb48d38d10c6bab703fa7b83bd965bab8628ed7cab5b648a7658ed679c0b1",
+      "runner_sha256": "e35a2f11ddb865a7005a333f75aca109c468b873f4629ad2e6a9c571d542d5c8",
+      "prepared_fixture": {},
+      "seconds": 1.637,
+      "diagnostic": "",
+      "verified_at": "2026-12-22T23:40:30.744526+00:00",
+      "package": "ziran/lua",
+      "entry": "json",
+      "module_source": "modules/lua/json.c",
+      "assertions": 9,
+      "operations": [
+        "m.decode(\"1.25e2\", None)",
+        "m.decode(\"true\", None)",
+        "m.decode(\"false\", None)",
+        "m.decode(\"null\", \"json-null\")",
+        "m.decode(\"\\\"z\\\\u0078\\\"\", None)",
+        "decoded = m.decode('{\"answer\":42,\"items\":[1.25,null,false]}', \"json-null\")",
+        "fixture(\"lua-library.c\", \"rawget\", decoded, \"answer\")",
+        "items = fixture(\"lua-library.c\", \"rawget\", decoded, \"items\")",
+        "fixture(\"lua-library.c\", \"rawget\", items, 1)",
+        "fixture(\"lua-library.c\", \"rawget\", items, 2)",
+        "fixture(\"lua-library.c\", \"rawget\", items, 3)"
+      ]
+    },
+    {
+      "module": "lua/json",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/lua_json/main.ts",
+      "source_sha256": "cbb975258802754baedea4797038ba2f3029a07b801d45589e7e1f84bb8ce6a1",
+      "runner_entry": "examples/module-libraries/entries/lua_json/main.ts",
+      "module_sha256": "82bf5d8cabb411c211458705588e8ca2a25876ac3760ed9a44e209e53d5dd530",
+      "inputs": {
+        "examples/module-libraries/entries/lua_json/main.ts": "cbb975258802754baedea4797038ba2f3029a07b801d45589e7e1f84bb8ce6a1",
+        "examples/module-libraries/entries/lua_json/binding.c": "952cc229df66889f71c561ed3a6654a4200b1a47108abe4c0b42c4169dce57aa",
+        "examples/module-libraries/entries/lua_json/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/lua-library.c": "27f4cc4e9dbe8b4cebd474c51f1ade00341b14b7c5ab8000912bdb753c3859c6",
+        "modules/lua/base.c": "2cc4d0a51f83709ee8e083e56b1ab287a1adc502af7345d117d1923122b0c1ac"
+      },
+      "compiler_sha256": "76efb48d38d10c6bab703fa7b83bd965bab8628ed7cab5b648a7658ed679c0b1",
+      "runner_sha256": "e35a2f11ddb865a7005a333f75aca109c468b873f4629ad2e6a9c571d542d5c8",
+      "prepared_fixture": {},
+      "seconds": 0.524,
+      "diagnostic": "",
+      "verified_at": "2026-12-22T23:40:30.744662+00:00",
+      "package": "ziran/lua",
+      "entry": "json",
+      "module_source": "modules/lua/json.c",
+      "assertions": 9,
+      "operations": [
+        "m.decode(\"1.25e2\", None)",
+        "m.decode(\"true\", None)",
+        "m.decode(\"false\", None)",
+        "m.decode(\"null\", \"json-null\")",
+        "m.decode(\"\\\"z\\\\u0078\\\"\", None)",
+        "decoded = m.decode('{\"answer\":42,\"items\":[1.25,null,false]}', \"json-null\")",
+        "fixture(\"lua-library.c\", \"rawget\", decoded, \"answer\")",
+        "items = fixture(\"lua-library.c\", \"rawget\", decoded, \"items\")",
+        "fixture(\"lua-library.c\", \"rawget\", items, 1)",
+        "fixture(\"lua-library.c\", \"rawget\", items, 2)",
+        "fixture(\"lua-library.c\", \"rawget\", items, 3)"
       ]
     },
     {
@@ -64905,13 +65151,16 @@
       ]
     }
   ],
-  "updated_at": "2026-12-22T17:35:52.393420+00:00",
+  "pending_evidence": [
+    "javascript/array-async",
+    "javascript/async-disposable",
+    "javascript/disposable",
+    "javascript/promise",
+    "mui/styles"
+  ],
+  "updated_at": "2026-12-22T23:40:30.754987+00:00",
   "refreshed_modules": [
-    "argon2id/password",
-    "process/fs-promises",
-    "process/timers-promises",
-    "react/static",
-    "wasm4/index"
+    "lua/json"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

@@ -85,3 +85,5 @@ The `capture_state` examples make non-capturing status queries only. They never 
 WebSocket examples use a bounded, real loopback peer on an ephemeral port. `websocket-peer.py` validates the HTTP upgrade and masked frames, echoes text and binary data, and shuts down and joins its thread after each example. No external server or persistent service is used.
 
 For a focused replacement when unrelated modules have changed since the last full run, use `report.py --module app/links RESULTS.json`. It validates all six replacement cells and their hashes, retains the other historical rows unchanged, and records separate update and full-matrix dates. A retained row is not a current-tree rerun.
+
+New examples without recorded runs remain U in a focused update and appear in `pending_evidence`. They do not prevent an independently verified entry from being recorded. A full report still requires every generated entry in all six frontends.

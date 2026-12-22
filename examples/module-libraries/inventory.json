@@ -613,11 +613,51 @@
     "example": true
   },
   {
+    "module": "javascript/clone",
+    "source": "javascript/clone.c",
+    "package": "ziran/javascript",
+    "entry": "clone",
+    "example": false,
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/zxv/clone.js."
+  },
+  {
     "module": "javascript/date",
     "source": "javascript/date.c",
     "package": "ziran/javascript",
     "entry": "date",
     "example": true
+  },
+  {
+    "module": "javascript/regexp",
+    "source": "javascript/regexp.c",
+    "package": "ziran/javascript",
+    "entry": "regexp",
+    "example": false,
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/zx-image/js_regexp.py."
+  },
+  {
+    "module": "javascript/temporal",
+    "source": "javascript/temporal.c",
+    "package": "ziran/javascript",
+    "entry": "temporal",
+    "example": false,
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/coverage/typescript/temporal.ts."
+  },
+  {
+    "module": "javascript/intl",
+    "source": "javascript/intl.c",
+    "package": "ziran/javascript",
+    "entry": "intl",
+    "example": false,
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/zxv/intl.js."
+  },
+  {
+    "module": "javascript/locale",
+    "source": "javascript/locale.c",
+    "package": "ziran/javascript",
+    "entry": "locale",
+    "example": false,
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/zxv/intl.js."
   },
   {
     "module": "javascript/reflect",
@@ -631,6 +671,154 @@
     "source": "javascript/proxy.c",
     "package": "ziran/javascript",
     "entry": "proxy",
+    "example": true
+  },
+  {
+    "module": "javascript/promise",
+    "source": "javascript/promise.c",
+    "package": "ziran/javascript",
+    "entry": "promise",
+    "example": true
+  },
+  {
+    "module": "javascript/iterator",
+    "source": "javascript/iterator.c",
+    "package": "ziran/javascript",
+    "entry": "iterator",
+    "example": false,
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/coverage/typescript/collections.ts."
+  },
+  {
+    "module": "javascript/collection-source",
+    "source": "javascript/collection-source.c",
+    "package": "ziran/javascript",
+    "entry": "collection-source",
+    "example": false,
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/zx-image/collection_methods.py."
+  },
+  {
+    "module": "javascript/collections",
+    "source": "javascript/collections.c",
+    "package": "ziran/javascript",
+    "entry": "collections",
+    "example": false,
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/zx-image/collection_methods.py."
+  },
+  {
+    "module": "javascript/number-methods",
+    "source": "javascript/number-methods.c",
+    "package": "ziran/javascript",
+    "entry": "number-methods",
+    "example": false,
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/zx-image/number_methods.py."
+  },
+  {
+    "module": "javascript/string-methods",
+    "source": "javascript/string-methods.c",
+    "package": "ziran/javascript",
+    "entry": "string-methods",
+    "example": false,
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/zx-image/string_methods.py."
+  },
+  {
+    "module": "javascript/array-methods",
+    "source": "javascript/array-methods.c",
+    "package": "ziran/javascript",
+    "entry": "array-methods",
+    "example": false,
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/zx-image/array_methods.py."
+  },
+  {
+    "module": "javascript/typed-array-methods",
+    "source": "javascript/typed-array-methods.c",
+    "package": "ziran/javascript",
+    "entry": "typed-array-methods",
+    "example": false,
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/zx-image/typed_array_methods.py."
+  },
+  {
+    "module": "javascript/function-prototype",
+    "source": "javascript/function-prototype.c",
+    "package": "ziran/javascript",
+    "entry": "function-prototype",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+  },
+  {
+    "module": "javascript/string-number",
+    "source": "javascript/string-number.c",
+    "package": "ziran/javascript",
+    "entry": "string-number",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+  },
+  {
+    "module": "javascript/object-statics",
+    "source": "javascript/object-statics.c",
+    "package": "ziran/javascript",
+    "entry": "object-statics",
+    "example": false,
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/zx-image/object_statics.py."
+  },
+  {
+    "module": "javascript/primitive",
+    "source": "javascript/primitive.c",
+    "package": "ziran/javascript",
+    "entry": "primitive",
+    "example": false,
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/zx-image/primitive_methods.py."
+  },
+  {
+    "module": "javascript/function",
+    "source": "javascript/function.c",
+    "package": "ziran/javascript",
+    "entry": "function",
+    "example": false,
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/zx-image/function_methods.py."
+  },
+  {
+    "module": "javascript/object-prototype",
+    "source": "javascript/object-prototype.c",
+    "package": "ziran/javascript",
+    "entry": "object-prototype",
+    "example": false,
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/zx-image/object_methods.py."
+  },
+  {
+    "module": "javascript/array-async",
+    "source": "javascript/array-async.c",
+    "package": "ziran/javascript",
+    "entry": "array-async",
+    "example": true
+  },
+  {
+    "module": "javascript/disposable",
+    "source": "javascript/disposable.c",
+    "package": "ziran/javascript",
+    "entry": "disposable",
+    "example": true
+  },
+  {
+    "module": "javascript/operands",
+    "source": "javascript/operands.c",
+    "package": "ziran/javascript",
+    "entry": "operands",
+    "example": false,
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/compiler/operands.py."
+  },
+  {
+    "module": "javascript/operators",
+    "source": "javascript/operators.c",
+    "package": "ziran/javascript",
+    "entry": "operators",
+    "example": false,
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/compiler/operators.py."
+  },
+  {
+    "module": "javascript/async-disposable",
+    "source": "javascript/async-disposable.c",
+    "package": "ziran/javascript",
+    "entry": "async-disposable",
     "example": true
   },
   {
@@ -715,6 +903,13 @@
     "source": "lua/bit.c",
     "package": "ziran/lua",
     "entry": "bit",
+    "example": true
+  },
+  {
+    "module": "lua/json",
+    "source": "lua/json.c",
+    "package": "ziran/lua",
+    "entry": "json",
     "example": true
   },
   {
@@ -1110,6 +1305,13 @@
     "example": true
   },
   {
+    "module": "mui/styles",
+    "source": "mui/styles.ts",
+    "package": "ziran/mui",
+    "entry": "styles",
+    "example": true
+  },
+  {
     "module": "mui/switch",
     "source": "mui/switch.tsx",
     "package": "ziran/mui",
@@ -1300,6 +1502,38 @@
     "package": "ziran/process",
     "entry": "util",
     "example": true
+  },
+  {
+    "module": "python/awaiting",
+    "source": "python/awaiting.c",
+    "package": "ziran/python",
+    "entry": "awaiting",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+  },
+  {
+    "module": "python/asyncio",
+    "source": "python/asyncio.c",
+    "package": "ziran/python",
+    "entry": "asyncio",
+    "example": false,
+    "unexercised": "Python only; tested by tests/compiler/python_async.py."
+  },
+  {
+    "module": "python/asyncio_sync",
+    "source": "python/asyncio_sync.py",
+    "package": "ziran/python",
+    "entry": "asyncio_sync",
+    "example": false,
+    "unexercised": "Python only, linked for locks, events and queues; tested by tests/compiler/program_end/waiting.py."
+  },
+  {
+    "module": "python/format",
+    "source": "python/format.c",
+    "package": "ziran/python",
+    "entry": "format",
+    "example": false,
+    "unexercised": "Linked for format(), f-strings and %; tested by the programs in tests/coverage/python."
   },
   {
     "module": "qr/qr",

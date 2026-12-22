@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Android: when the GPU is slower than the display, a tap shows in the next picture instead of behind older ones.
 - `<b>` and `<strong>` are bold in apps, as in browsers.
 - Programs without a window that use React Native link as native programs again.
 - An animated picture with a percentage height no longer lays out the whole page for each new picture.

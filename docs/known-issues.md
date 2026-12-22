@@ -30,11 +30,14 @@ Fixes for these are finished and follow in 0.12.1, except where a line says othe
 
 ## Lua
 
-- Lua is much slower than in 0.11.0, above all in the browser: `pairs` is about 24 times slower natively, and tail calls about ten times.
+- Lua is much slower than in 0.11.0, above all in the browser: `pairs` is about 24 times slower natively, and tail calls about ten times (roughly 0.9 instead of 0.1 microseconds each).
 - `pairs` and `next` fail on records and lists from other languages. Before passing a table to a function of another language that has no declared type for it, convert it with `table.torecord` or `table.array`.
 - LÖVE's `mapPixel` and `performAtomic` callbacks lose their results.
-- Lua packages can't be loaded from TypeScript, JavaScript or C, and `love.filesystem.load` can't load the project's own files.
-- load, loadstring, loadfile, dofile, string.dump, newproxy, debug hooks and weak tables (`__mode`) aren't available, so LÖVE threads don't work either.
+- load, loadstring, loadfile, dofile and string.dump are missing. love.filesystem.load and love.thread.newThread cannot load Lua files or text either.
+- newproxy, debug hooks and weak tables (`__mode`) aren't available.
+- TypeScript and JavaScript programs cannot use a package written in Lua from its compiled image. Import its Lua source instead.
+- C programs cannot read or write Lua tables.
+- LÖVE from TypeScript and Python: 195 of 334 functions can be imported. The others work only in Lua.
 - Errors raised by LÖVE functions name a line in lua.c instead of the program's own line; the stack trace shows the right one.
 
 ## Python (early)

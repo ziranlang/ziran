@@ -4,6 +4,7 @@
 #include "../../ui/layout/internal.h"
 #include "../../ui/tree.h"
 #include <stdlib.h>
+#include <limits.h>
 #include <math.h>
 #include <string.h>
 
@@ -424,32 +425,103 @@ int zx_ui_scroll_by(ZxRuntime *r, int pixels) {
   return 1;
 }
 
-int zx_ui_scroll_element_by(ZxRuntime *r, const char *id, int pixels) {
+static ScrollBox *element_scroll(ZxRuntime *r, const char *id, int *index) {
   if (r != zx_ui.runtime || !zx_ui.bundle || !id || !*id) {
-    return 0;
+    return NULL;
   }
   for (int i = 0; i < zx_ui.bundle->nnode; i++) {
-    Node *node = &zx_ui.bundle->node[i];
-    if (!strcmp(zx_ui_node_string(node, SEM_ID), id)) {
-      const Style *style = &zx_ui.bundle->style[node->style_id];
-      ScrollBox *scroll = node->scroll;
-      if (!scroll || style->overflow_y < OVERFLOW_AUTO) {
-        return 0;
-      }
-      double next = (double)scroll->y + pixels;
-      int previous = scroll->y;
-      scroll->y = next < 0 ? 0 : next > scroll->max_y ? scroll->max_y : (int)next;
-      if (scroll->y != previous) {
-        /* Virtual lists must see the new window during the first tree build,
-         * rather than rebuilding once with the old measured position and then
-         * repeating the build after layout discovers the scroll displacement. */
-        ui_bounds_move_contents(&zx_ui.measurements, zx_ui.bundle, i, 0,
-                                previous - scroll->y);
-      }
-      return 1;
+    if (!strcmp(zx_ui_node_string(&zx_ui.bundle->node[i], SEM_ID), id)) {
+      *index = i;
+      return zx_ui.bundle->node[i].scroll;
     }
   }
-  return 0;
+  return NULL;
+}
+
+/* A command for an element that the tree under construction doesn't hold yet. An
+ * effect that follows new contents runs before those are elements. */
+struct PendingScroll {
+  struct PendingScroll *next;
+  int has_x, has_y, x, y;
+  char id[];
+};
+
+static void keep_scroll(const char *id, const int *x, const int *y) {
+  struct PendingScroll *item = malloc(sizeof *item + strlen(id) + 1);
+  if (!item) {
+    zx_error("cannot retain scroll command");
+  }
+  item->next = NULL;
+  item->has_x = x != NULL;
+  item->has_y = y != NULL;
+  item->x = x ? *x : 0;
+  item->y = y ? *y : 0;
+  strcpy(item->id, id);
+  struct PendingScroll **end = &zx_ui.pending_scrolls;
+  while (*end) {
+    end = &(*end)->next;
+  }
+  *end = item;
+}
+
+void zx_ui_scroll_pending(int apply) {
+  while (zx_ui.pending_scrolls) {
+    struct PendingScroll *item = zx_ui.pending_scrolls;
+    zx_ui.pending_scrolls = item->next;
+    if (apply) {
+      zx_ui_scroll_element_to(zx_ui.runtime, item->id, item->has_x ? &item->x : NULL,
+                              item->has_y ? &item->y : NULL);
+    }
+    free(item);
+  }
+}
+
+static int limit_scroll(double place, int max) {
+  return place < 0 ? 0 : place > max ? max : (int)place;
+}
+
+static void move_scroll(ScrollBox *scroll, int index, double x, double y) {
+  int old_x = scroll->x, old_y = scroll->y;
+  if (!scroll->measured) {
+    /* An effect runs before its contents have a size; layout sets the limit. */
+    scroll->x = limit_scroll(x, INT_MAX);
+    scroll->y = limit_scroll(y, INT_MAX);
+    return;
+  }
+  scroll->x = limit_scroll(x, scroll->max_x);
+  scroll->y = limit_scroll(y, scroll->max_y);
+  if (scroll->x != old_x || scroll->y != old_y) {
+    /* Virtual lists must see the new window during the first tree build,
+     * rather than rebuilding once with the old measured position and then
+     * repeating the build after layout discovers the scroll displacement. */
+    ui_bounds_move_contents(&zx_ui.measurements, zx_ui.bundle, index, old_x - scroll->x,
+                            old_y - scroll->y);
+  }
+}
+
+int zx_ui_scroll_element_by(ZxRuntime *r, const char *id, int pixels) {
+  int index;
+  ScrollBox *scroll = element_scroll(r, id, &index);
+  if (!scroll || zx_ui.bundle->style[zx_ui.bundle->node[index].style_id].overflow_y <
+                     OVERFLOW_AUTO) {
+    return 0;
+  }
+  move_scroll(scroll, index, scroll->x, (double)scroll->y + pixels);
+  return 1;
+}
+
+int zx_ui_scroll_element_to(ZxRuntime *r, const char *id, const int *x, const int *y) {
+  int index;
+  ScrollBox *scroll = element_scroll(r, id, &index);
+  if (!scroll) {
+    if (r == zx_ui.runtime && id && *id && zx_ui_tree_building()) {
+      keep_scroll(id, x, y);
+      return 1;
+    }
+    return 0;
+  }
+  move_scroll(scroll, index, x ? *x : scroll->x, y ? *y : scroll->y);
+  return 1;
 }
 
 static int can_retain_scroll(void) {

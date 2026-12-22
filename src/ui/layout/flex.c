@@ -1,5 +1,6 @@
 #include "internal.h"
 #include "../choice.h"
+#include "../../platform/compat.h"
 #include <limits.h>
 #include <string.h>
 #include "../css/border.h"

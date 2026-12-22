@@ -244,7 +244,10 @@ static void update_frame(double time, enum Refresh refresh) {
       input_focus_changed = zx_ui.focused_input != NULL;
       zx_ui.reveal_focus = 1;
       int index = ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle);
-      zx_ui_input_focus(-1);
+      /* A field that already has the focus never lost it. */
+      if (index < 0 || zx_ui_input_node() != &zx_ui.bundle->node[index]) {
+        zx_ui_input_focus(-1);
+      }
       free(zx_ui.dropdown.id);
       zx_ui.dropdown.id = NULL;
       zx_ui.dropdown.open = 0;
@@ -267,7 +270,10 @@ static void update_frame(double time, enum Refresh refresh) {
           request_has_caret = zx_ui.pending_caret_valid;
       zx_ui.pending_focus = NULL;
       zx_ui.pending_caret_valid = 0;
-      for (int i = 0; i < zx_ui.bundle->nnode; i++) {
+      if (!*request) {
+        zx_ui_input_focus(-1);
+      }
+      for (int i = 0; *request && i < zx_ui.bundle->nnode; i++) {
         if (!strcmp(zx_ui_node_string(&zx_ui.bundle->node[i], SEM_ID), request) &&
             ui_dialog_focusable(zx_ui.bundle, i)) {
           ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, i, 1);

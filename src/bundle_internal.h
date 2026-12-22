@@ -92,7 +92,7 @@ typedef struct {
   int retained_end;
   /* What an in-flow positioned element last added to the scene. */
   int painted[2], pressed[2];
-  int blur_event, error_event;
+  int focus_event, blur_event, error_event;
   const char *image_url;
   unsigned char image_failed, portal_body;
   struct LayoutCache *layout_cache;

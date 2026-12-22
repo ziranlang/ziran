@@ -237,6 +237,7 @@ static const ZxUiField binding_events[] = {
     {"onDismiss", offsetof(Node, dismiss_event)},
     {"onInput", offsetof(Node, input_event)},
     {"onSelectionChange", offsetof(Node, selection_event)},
+    {"onFocus", offsetof(Node, focus_event)},
     {"onBlur", offsetof(Node, blur_event)},
     {"onChange", offsetof(Node, change_event)},
 };
@@ -649,6 +650,7 @@ static void rebase_node(Node *node, int offset, int styles, int events) {
                      &node->input_event,
                      &node->change_event,
                      &node->selection_event,
+                     &node->focus_event,
                      &node->blur_event,
                      &node->key_event,
                      &node->document_key_event,
@@ -1124,8 +1126,8 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
               node->submit_event = 0xffff;
   node->arg = id;
   node->parent = parent->arg;
-  node->pinch_event = node->wheel_event = node->context_event = node->blur_event =
-      node->dismiss_event = node->error_event = 0xffff;
+  node->pinch_event = node->wheel_event = node->context_event = node->focus_event =
+      node->blur_event = node->dismiss_event = node->error_event = 0xffff;
   node->scroll_event = node->scroll_layout_event = node->layout_event = EVENT_ENTRY;
   for (int i = 0; i < 6; i++) {
     node->pointer_event[i] = 0xffff;

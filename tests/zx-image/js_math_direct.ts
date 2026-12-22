@@ -322,4 +322,20 @@ if (changed !== 102.5 || missing !== "TypeError" || Math.floor(2.5) !== 2) {
     print("argument order " + results.join(" ") + " " + counted.n);
   }
 }
+// The same through a property read: a getter may replace the method too.
+{
+  const abs = Math.abs;
+  const point = {
+    get x() {
+      (Math as any).abs = () => "replaced";
+      return -4;
+    }
+  };
+  const first = Math.abs(point.x);
+  (Math as any).abs = abs;
+  if (first !== 4) {
+    failed++;
+    print("getter argument " + first);
+  }
+}
 print(failed ? "FAILED " + failed : "Math calls: " + count + " results equal PASS");

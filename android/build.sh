@@ -540,6 +540,14 @@ compile_source() {
     object_count=$((object_count + 1))
     objects="$objects $object_count.o"
     case "$source" in "$BUILD/"*.ll)
+        # One process looks up all generated units. Only missing ones need a job.
+        if [ "$object_count" = 1 ]; then
+            python3 "$ZIRAN_ROOT/tools/android-object-key.py" --reuse "$OBJECT_CACHE" "$out" \
+                "$BUILD/units.list" "$compiler_id" "$BUILD" "$PROJECT" "${SQLITE:-}" \
+                "${PROJECT_CACHE:-}" "${CRYPTO_PREFIX:-}" \
+                "$TOOLCHAIN/$cc" $LTO_FLAGS -Wno-override-module "$@"
+        fi
+        if [ -e "$out/$object_count.reused" ]; then return; fi
         start_object "$ZIRAN_ROOT" "$out/$object_count.o" "$source" \
             "$TOOLCHAIN/$cc" $LTO_FLAGS -Wno-override-module "$@"
         return
@@ -675,7 +683,7 @@ build_abi() (
     objects=
     compiler_id=$(compiler_identity "$cc")
     objects_started=$(date +%s%N)
-    rm -f "$out/jobs"
+    rm -f "$out/jobs" "$out"/*.reused
     mkfifo "$out/jobs"
     exec 3<>"$out/jobs"
     job=0
@@ -828,9 +836,26 @@ if [ "$RUNNER" = 1 ]; then
     echo android/runner/RunnerActivity.java >>"$BUILD/java-sources"
 fi
 sed '/^$/d' "$BUILD/services.java" >>"$BUILD/java-sources"
-javac -classpath "$JAR" -d "$BUILD/classes" @"$BUILD/java-sources"
-"$BT/d8" --release --min-api "$MIN_SDK" --lib "$JAR" \
-    --output $BUILD/dex $(find $BUILD/classes -type f -name '*.class')
+# Most edits leave the Java sources alone. The key covers their contents, both
+# compilers, the Android API and the options.
+java_key=$({
+    echo "android-dex-1 $MIN_SDK"
+    javac -version 2>&1
+    sha256sum "$JAR" "$BT/lib/d8.jar" | cut -c1-64
+    LC_ALL=C sort "$BUILD/java-sources" | while IFS= read -r source; do
+        printf '%s ' "${source##*/}"
+        sha256sum <"$source"
+    done
+} | sha256sum)
+java_cached=$OBJECT_CACHE/${java_key%% *}.dex
+if ! cp "$java_cached" "$BUILD/dex/classes.dex" 2>/dev/null; then
+    javac -classpath "$JAR" -d "$BUILD/classes" @"$BUILD/java-sources"
+    "$BT/d8" --release --min-api "$MIN_SDK" --lib "$JAR" \
+        --output $BUILD/dex $(find $BUILD/classes -type f -name '*.class')
+    java_staged=$(mktemp "$java_cached.XXXXXXXX")
+    cp "$BUILD/dex/classes.dex" "$java_staged"
+    mv "$java_staged" "$java_cached"
+fi
 
 if [ "$EDITION" = fdroid ]; then
     # ZIP stores local DOS timestamps. Normalize only staged build outputs.

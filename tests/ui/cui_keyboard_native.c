@@ -1,6 +1,7 @@
 #include "../../src/zx/ui/internal.h"
 #include "../../src/ui/tree.h"
 #include <assert.h>
+#include <locale.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -31,8 +32,15 @@ static void expect(const char *label) {
   abort();
 }
 
+/* Semantic boxes are CSS text, which uses a decimal point in every locale. */
+static void expect_box(int index) {
+  AppClip box = ui_node_window_box(zx_ui.bundle, index);
+  assert(box.x > 0 && box.y > 0 && box.w > 0 && box.h > 0);
+}
+
 int main(int argc, char **argv) {
   assert(argc == 2);
+  assert(setlocale(LC_NUMERIC, ""));
   FILE *file = fopen(argv[1], "rb");
   assert(file);
   fseek(file, 0, SEEK_END);
@@ -50,6 +58,7 @@ int main(int argc, char **argv) {
   zx_ui_frame(16);
   zx_ui_frame(32);
   expect("Samples 3 at 25");
+  expect_box(button("Record"));
   ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, button("Record"), 1);
   zx_ui_key(0xff0d, "");
   zx_ui_frame(48);
@@ -68,5 +77,7 @@ int main(int argc, char **argv) {
   zx_ui_close();
   zx_dispose(&runtime);
   free(bytes);
-  puts("Native CUI Enter, Space, refocus and single activation passed");
+  printf("Native CUI Enter, Space, refocus and single activation passed with decimal "
+         "sign %s\n",
+         localeconv()->decimal_point);
 }

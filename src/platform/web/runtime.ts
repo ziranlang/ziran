@@ -407,14 +407,19 @@ function userdataClass(value: unknown) {
   if (delegates.has(value)) {
     return "Exotic";
   }
+  // Each prototype chain of a program ends in a proxy, which makes instanceof slow:
+  // decide first what needs none.
+  if (Array.isArray(value)) {
+    return undefined;
+  }
+  if (objectStates.get(value)?.made) {
+    return isZxPromise(value) ? "Promise" : undefined;
+  }
   if (value instanceof Map) {
     return "Map";
   }
   if (value instanceof Set) {
     return "Set";
-  }
-  if (Array.isArray(value)) {
-    return undefined;
   }
   if (ArrayBuffer.isView(value)) {
     return value instanceof DataView ? "DataView" : "TypedArray";
@@ -1161,6 +1166,7 @@ export class Runtime {
               return callback(context, [this, ...values]);
             }
           }[name];
+          weakMapSet.call(functionNames, receiving, name);
           return functionShape(receiving, name, length);
         }
         case VALUE_BUILTIN.RESULT_TYPE:
@@ -1563,7 +1569,7 @@ export class Runtime {
         case VALUE_BUILTIN.PATTERN_COMPILE:
           return compilePattern(args);
         case VALUE_BUILTIN.PATTERN_MATCH:
-          return matchPattern(args);
+          return matchPattern(args, this.arrayPrototype);
         case VALUE_BUILTIN.BIND:
           if (
             args.length !== 3 ||
@@ -3521,7 +3527,13 @@ const delegateRevokers = new WeakMap<object, () => void>();
 type StateRuntime = { builtin(id: number): (...args: any[]) => unknown };
 const objectStates = new WeakMap<
   object,
-  { key: unknown; name: string; value: unknown; runtime: StateRuntime }
+  {
+    key: unknown;
+    name: string;
+    value: unknown;
+    runtime: StateRuntime;
+    made: boolean; // Whether the object was made together with its state.
+  }
 >();
 
 function setObjectState(args: unknown[], runtime: StateRuntime) {
@@ -3529,9 +3541,9 @@ function setObjectState(args: unknown[], runtime: StateRuntime) {
   const plain = (item: unknown) =>
     typeof item === "object" && item !== null && !Array.isArray(item);
   if (args.length === 5 && target === undefined && Object(parent) === parent) {
-    const made = {};
-    runtime.builtin(VALUE_BUILTIN.PARENT_SET)(made, parent);
+    const made = Object.create(parent as object);
     setObjectState([made, key, name, value], runtime);
+    objectStates.get(made)!.made = true;
     return made;
   }
   if (args.length !== 4 || !plain(target) || !plain(key) || typeof name !== "string") {
@@ -3541,7 +3553,7 @@ function setObjectState(args: unknown[], runtime: StateRuntime) {
   if (state && state.key !== key) {
     throw TypeError("the object already has a state of another module");
   }
-  objectStates.set(target as object, { key, name, value, runtime });
+  objectStates.set(target as object, { key, name, value, runtime, made: false });
   return undefined;
 }
 

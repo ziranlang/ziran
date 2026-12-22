@@ -1,0 +1,96 @@
+missing on record: undefined
+missing on array: undefined
+missing on number: undefined
+missing in record: false
+inherited in record: true
+inherited in array: true
+own only: false
+own keys: b,a
+record constructor: Object
+record parent: Object
+record shares its parent: true
+array constructor: Array
+array parent: Array > Object
+array shares its parent: true
+function constructor: Function
+function parent: Function > Object
+function shares its parent: true
+async constructor: AsyncFunction
+async parent: AsyncFunction > Function > Object
+async shares its parent: true
+boolean constructor: Boolean
+boolean parent: Boolean > Object
+boolean shares its parent: true
+number constructor: Number
+number parent: Number > Object
+number shares its parent: true
+string constructor: String
+string parent: String > Object
+string shares its parent: true
+bigint constructor: BigInt
+bigint parent: BigInt > Object
+bigint shares its parent: true
+symbol constructor: Symbol
+symbol parent: Symbol > Object
+symbol shares its parent: true
+promise constructor: Promise
+promise parent: Promise > Object
+promise shares its parent: true
+map constructor: Map
+map parent: Map > Object
+map shares its parent: true
+set constructor: Set
+set parent: Set > Object
+set shares its parent: true
+weakmap constructor: WeakMap
+weakmap parent: WeakMap > Object
+weakmap shares its parent: true
+weakset constructor: WeakSet
+weakset parent: WeakSet > Object
+weakset shares its parent: true
+bytes constructor: Uint8Array
+bytes parent: Uint8Array > TypedArray > Object
+bytes shares its parent: true
+floats constructor: Float64Array
+floats parent: Float64Array > TypedArray > Object
+floats shares its parent: true
+buffer constructor: ArrayBuffer
+buffer parent: ArrayBuffer > Object
+buffer shares its parent: true
+view constructor: DataView
+view parent: DataView > Object
+view shares its parent: true
+error constructor: TypeError
+error parent: TypeError > Error > Object
+error shares its parent: true
+thrown type error: TypeError
+thrown range error: RangeError
+record made before: from Object
+record made after: from Object
+array through both: 3,from Object
+number: 42
+string: HEY!
+function: fn
+boolean: false
+listed through the parent: own,shared
+deleted again: undefined
+getter sees the value: got 7
+setter catches the write: seen=5
+read-only stops the write: throws TypeError
+define passes it: 3
+own parent: hello child true
+null parent: undefined,false,a
+changed parent: hello late
+array with another parent: 2,undefined
+circle: throws TypeError
+literal __proto__: hello lit
+assigned __proto__: hello setname
+computed __proto__: __proto__=5
+read __proto__: true
+fields named like the parent's: 1,2,3,constructor,toString,valueOf
+write a name the parent has: minetoString
+top: null
+fixed top: throws TypeError
+iterator: true
+symbol on a parent: seenseen
+isPrototypeOf: true,true,false

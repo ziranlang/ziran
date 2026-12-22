@@ -82,7 +82,7 @@ ZX_HEADERS += modules/pcre2/src/pcre2.h.generic modules/pcre2/src/config.h.gener
 ZX_HEADERS += src/zx/trace_compiler.h src/zx/trace_llvm.h src/zx/llvm_code.h
 ZX_HEADERS += src/zx/guard_ids.h src/zx/guarded.h src/zx/scalar_trace.h src/zx/trace_batch.h src/zx/trace_reduce.h src/zx/trace_fields.h
 ZX_HEADERS += src/zx/native_abi.h src/zx/aot_profile.h src/zx/closure.h src/zx/ops01.h src/zx/i32.h src/zx/typed.h src/zx/memory.h src/zx/read01.h
-ZX_HEADERS += src/zx/module_import.h src/zx/function_members.h src/zx/methods.h src/zx/uri.h src/zx/pattern.h src/zx/regexp.h src/zx/atomic_ops.h src/zx/atomics.h src/zx/locale_data.h src/zx/exotic.h src/zx/properties.h src/zx/reflection.h src/zx/object_ops.h src/zx/iterators.h src/zx/symbols.h src/zx/errors.h src/zx/bigint.h src/zx/collections.h src/zx/data_view.h src/zx/zone_name.h
+ZX_HEADERS += src/zx/module_import.h src/zx/function_members.h src/zx/methods.h src/zx/uri.h src/zx/pattern.h src/zx/atomic_ops.h src/zx/atomics.h src/zx/locale_data.h src/zx/exotic.h src/zx/properties.h src/zx/reflection.h src/zx/object_ops.h src/zx/iterators.h src/zx/symbols.h src/zx/errors.h src/zx/bigint.h src/zx/collections.h src/zx/data_view.h src/zx/zone_name.h
 
 # The standalone build and this SDK compile the same translation units.
 COMPILER_LIST := src/compiler/tools/sources.list
@@ -251,9 +251,14 @@ ZX_VIEW_FLAGS = $(CPPFLAGS) $(shell pkg-config --cflags $(ZX_VIEW_PACKAGES)) -st
 ZX_VIEW_LIBS = -lm -ldl -lpthread $(LDLIBS) $(shell pkg-config --libs $(ZX_VIEW_PACKAGES))
 ZX_VIEW_HEADERS := src/zx/ui.h $(ZX_HEADERS) Makefile $(HDRS) src/data.h src/ui/css/css.h
 
-$(BUILD_DIR)/ziran-ui: $(ZX_RUN_SRCS) $(ZX_RUN_HEADERS) $(ZX_VIEW_HEADERS) $(ZX_UI_HOST) | $(BUILD_DIR)/zx-html.so
+# A runner with windows. Both lists have the timers.
+ZX_WINDOW_SRCS := $(filter-out src/zx/ui/timers.c,$(ZX_RUN_SRCS)) $(ZX_UI_HOST)
+# The same for a test with a main function of its own.
+ZX_WINDOW_TEST_SRCS := $(filter-out src/zx/main.c,$(ZX_WINDOW_SRCS))
+
+$(BUILD_DIR)/ziran-ui: $(ZX_WINDOW_SRCS) $(ZX_RUN_HEADERS) $(ZX_VIEW_HEADERS) | $(BUILD_DIR)/zx-html.so
 	@mkdir -p $(BUILD_DIR)
-	$(STEADY) $(CC) $(ZX_VIEW_FLAGS) $(ZX_RUN_FLAGS) -Wl,--export-dynamic -o "$(PARTIAL)" $(filter-out src/zx/ui/timers.c,$(ZX_RUN_SRCS)) $(ZX_UI_HOST) $(ZX_VIEW_LIBS) && $(PUBLISH)
+	$(STEADY) $(CC) $(ZX_VIEW_FLAGS) $(ZX_RUN_FLAGS) -Wl,--export-dynamic -o "$(PARTIAL)" $(ZX_WINDOW_SRCS) $(ZX_VIEW_LIBS) && $(PUBLISH)
 
 $(BUILD_DIR)/zx-view.so: src/zx/provider_abi.c $(ZX_VIEW_HEADERS) $(ZX_UI_HOST)
 	@mkdir -p $(BUILD_DIR)

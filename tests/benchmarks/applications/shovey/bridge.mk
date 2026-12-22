@@ -12,5 +12,5 @@ endif
 shovey-bridge:
 	python3 tools/compiler-cache.py "$(PROJECT_CACHE)/shovey-bridge" "$(BRIDGE)" $(CC) \
 	  $(ZX_VIEW_FLAGS) $(ZX_RUN_FLAGS) -fPIC -shared -Isrc $(LUAJIT_CFLAGS) \
-	  -- tests/benchmarks/applications/shovey/bridge.c $(filter-out src/zx/main.c,$(ZX_RUN_SRCS)) $(ZX_UI_HOST) \
+	  -- tests/benchmarks/applications/shovey/bridge.c $(ZX_WINDOW_TEST_SRCS) \
 	  --link $(ZX_VIEW_LIBS)

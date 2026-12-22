@@ -7,6 +7,6 @@ check-editor-keys: $(BUILD_DIR)/ziran-compile
 	ZIRAN_ROOT="$(CURDIR)" $(BUILD_DIR)/ziran-compile build tests/ui/editor_keys.tsx -o "$(BUILD_DIR)/editor-keys.zx"; \
 	$(CC) $(ZX_VIEW_FLAGS) $(ZX_RUN_FLAGS) -Wl,--export-dynamic -Isrc \
 	  -Wl,--wrap=platform_open,--wrap=platform_redraw,--wrap=platform_apply,--wrap=platform_close \
-	  -o "$(BUILD_DIR)/editor-keys" $(filter-out src/zx/main.c,$(ZX_RUN_SRCS)) $(ZX_UI_HOST) \
+	  -o "$(BUILD_DIR)/editor-keys" $(ZX_WINDOW_TEST_SRCS) \
 	  tests/ui/editor_keys.c $(ZX_VIEW_LIBS); \
 	"$(BUILD_DIR)/editor-keys" "$(BUILD_DIR)/editor-keys.zx"

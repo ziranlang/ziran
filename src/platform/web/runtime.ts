@@ -1570,7 +1570,7 @@ export class Runtime {
         case VALUE_BUILTIN.PATTERN_COMPILE:
           return compilePattern(args);
         case VALUE_BUILTIN.PATTERN_MATCH:
-          return matchPattern(args, this.arrayPrototype);
+          return matchPattern(args, (items) => this.normalizeArray(items));
         case VALUE_BUILTIN.BIND:
           if (
             args.length !== 3 ||
@@ -2300,8 +2300,6 @@ export class Runtime {
       this.readProperty,
       this.writeProperty,
       valueType,
-      (id: number, count: number) =>
-        this.missingArguments(this.program.functions[id], count),
       this.invokeMethod,
       (pairs: unknown[]) => spreadArguments((value) => value, pairs, 0),
       unary,
@@ -2309,12 +2307,6 @@ export class Runtime {
     );
     this.compiled = compiled;
     this.numericCandidates = numeric;
-  }
-
-  private missingArguments(fn: ZxFunction, count: number): never {
-    throw Error(
-      `${this.program.strings[fn.name]}: expected ${fn.arity} arguments, received ${count}`
-    );
   }
 
   private synchronousFunction(id, captures, constructible: boolean) {
@@ -2756,8 +2748,9 @@ export class Runtime {
 
   private *executeFrame(id, captures, args, suspend: boolean): Execution {
     const fn = this.program.functions[id];
+    // A parameter without an argument is undefined.
     if (args.length < fn.arity) {
-      this.missingArguments(fn, args.length);
+      args = Array.from({ length: fn.arity }, (_, i) => args[i]);
     }
     for (let i = 0; i < fn.arity; i++) {
       if (fn.parameters[i] !== 255 && valueType(args[i]) !== fn.parameters[i]) {

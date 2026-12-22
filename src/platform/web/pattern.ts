@@ -12,6 +12,9 @@ const ALL = 8;
 const WHETHER = 16;
 const WHOLE = 32;
 
+// Makes an array of the browser one of the program.
+type Arrays = (items: unknown[]) => unknown;
+
 class Unsupported extends Error {}
 
 function refuse(reason: string): never {
@@ -48,9 +51,9 @@ export class Pattern {
   }
 
   // The answer that the options ask for.
-  answer(text: string, start: number, options: number, arrays: object) {
+  answer(text: string, start: number, options: number, array: Arrays) {
     if (options & ALL) {
-      return this.all(text, start, options, arrays);
+      return this.all(text, start, options, array);
     }
     const found = start > text.length ? null : this.find(text, start, options);
     if (options & WHETHER) {
@@ -59,10 +62,10 @@ export class Pattern {
     if (!found) {
       return null;
     }
-    return options & TEXTS ? texts(found, arrays) : this.offsets(found);
+    return options & TEXTS ? texts(found, array) : this.offsets(found);
   }
 
-  private all(text: string, start: number, options: number, arrays: object) {
+  private all(text: string, start: number, options: number, array: Arrays) {
     const result: unknown[] = [];
     let found;
     while (start <= text.length && (found = this.find(text, start, options))) {
@@ -70,7 +73,7 @@ export class Pattern {
       if (options & WHOLE) {
         result.push(found[0]);
       } else if (options & TEXTS) {
-        result.push(texts(found, arrays));
+        result.push(texts(found, array));
       } else if (this.groups) {
         result.push(...this.offsets(found));
       } else {
@@ -104,7 +107,7 @@ export class Pattern {
 }
 
 // The text of each group and then where the match starts.
-function texts(found: RegExpExecArray, arrays: object) {
+function texts(found: RegExpExecArray, array: Arrays) {
   // A match also has properties, and a program may have changed Array.prototype, so
   // the browser's own slice is slow here.
   const result: unknown[] = [];
@@ -112,7 +115,7 @@ function texts(found: RegExpExecArray, arrays: object) {
     result[i] = found[i];
   }
   result[found.length] = found.index;
-  return Object.setPrototypeOf(result, arrays);
+  return array(result);
 }
 
 let modifiers: boolean | undefined;
@@ -504,8 +507,7 @@ export function compilePattern(args: unknown[]) {
   }
 }
 
-// ARRAYS is the prototype of the arrays in the answer.
-export function matchPattern(args: unknown[], arrays: object) {
+export function matchPattern(args: unknown[], array: Arrays) {
   const [pattern, text, start, options] = args;
   if (
     args.length !== 4 ||
@@ -516,7 +518,7 @@ export function matchPattern(args: unknown[], arrays: object) {
   ) {
     throw Error("PATTERN_MATCH takes a pattern, a text, a start and option bits");
   }
-  return pattern.answer(text, start, options, arrays);
+  return pattern.answer(text, start, options, array);
 }
 
 function bits(value: unknown, limit: number): value is number {

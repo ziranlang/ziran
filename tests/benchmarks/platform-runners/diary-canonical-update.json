@@ -1,0 +1,92 @@
+{
+  "measured": "2026-12-22T00:03Z to 00:08Z",
+  "accepted": true,
+  "sources": {
+    "diary": "fe5a271e510f05d38dbceb43da46777ba4d6aeb0",
+    "entity": "27f62efa58047e09e1bf356e122992270423ab41",
+    "sdk": "e832470d14582d2ff894796cfe1a867d8f4c2fe1",
+    "ui": "a7e1001cdb0bb1ca79230b8dba57e888b9940fde",
+    "compiler": "f0369530b6f449fbc3c5fcf2516e0db449006c06",
+    "zx_runtime": "0a31f6d24f42b0809c3a91810d174b341ea26e07",
+    "local_links": false,
+    "compiler_binary_sha256": "f1f323229c5e28fc819e09d50c56dc14cfc63c8460e65f2d8ce01e34fdabed77"
+  },
+  "build": {
+    "command": "ZIRAN_ANDROID_EXECUTION=aot ZIRAN_ANDROID_VERSION_CODE=11 android/build.sh build",
+    "abis": [
+      "armeabi-v7a",
+      "arm64-v8a"
+    ]
+  },
+  "image_sha256": "0168232511dd1cc59b40cc023e0018662c018dab4f0c5c93727a8d5d8c7989c4",
+  "apk_sha256": "77beb1154fea983768cf1298e45756065e60a0eee05fe7f1c0fe209bd86ca088",
+  "signer_sha256": "6d524c753f045bc4b8d841f81420f164074d0481c131f1c7eb5c595b515519c5",
+  "android": {
+    "device": "moto e6 play",
+    "android": "9",
+    "executed_abi": "armeabi-v7a",
+    "package": "xyz.waozi.diary",
+    "previous_version_code": 10,
+    "installed_version_code": 11,
+    "first_install_date_kept": true,
+    "installed_apk_matches_build": true,
+    "data_files_before_install": {
+      "diary/data.db": "89a2318c76452be80e1d743f163f3dd96623b2b05604aa06985c6b5501238362",
+      "diary/data.db-shm": "9d30885f951afd8a3ebe5a7246c4a956e846726d6b593310e59e8d43d99e787f",
+      "diary/data.db-wal": "d9a73c1c25640f54c47b63eb3eddad99c4d520739c38709d9c03416666d57324",
+      "entity/data.db": "96363bb846071e9a5c9f285a04654c660ae64749b9c26ed0548befeb5f1da219",
+      "entity/data.db-shm": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb",
+      "entity/data.db-wal": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "data_files_identical_after_install": true,
+    "input": "adb taps on the soft keyboard, plus key events for the first text, one arrow key and final cleanup",
+    "checks": {
+      "opens_into_editable_day_signed_out": "passed",
+      "middle_correction_keeps_caret_through_delete_insert_autosave": "passed",
+      "failed_save_shows_top_toast_with_retry": "passed; journal folder made read-only with run-as, then restored",
+      "close_button_dismisses_toast_with_one_tap": "passed",
+      "retry_while_still_failing_keeps_toast": "passed",
+      "retry_after_repair_saves_and_clears_toast": "passed",
+      "signed_out_spelling_uses_toast": "passed",
+      "entry_survives_process_restart": "passed",
+      "no_inline_messages_in_journal_calendar_profile": "passed",
+      "logcat_crash_or_anr": "none"
+    },
+    "not_tested": [
+      "signed-in sync and conflict messages",
+      "photo gallery",
+      "native frame timing: the installed APK has no frame timing producer",
+      "arm64-v8a execution"
+    ],
+    "cold_starts_ms": [
+      {
+        "total": 1350,
+        "wait": 1390
+      },
+      {
+        "total": 1282,
+        "wait": 1309
+      },
+      {
+        "total": 1271,
+        "wait": 1298
+      },
+      {
+        "total": 1276,
+        "wait": 1298
+      },
+      {
+        "total": 1288,
+        "wait": 1313
+      }
+    ],
+    "cold_start_metric": "am force-stop, then am start -W; warm filesystem cache",
+    "test_text_removed_through_editor": true
+  },
+  "linux": {
+    "image_sha256": "0168232511dd1cc59b40cc023e0018662c018dab4f0c5c93727a8d5d8c7989c4",
+    "display": "private Xvfb, software GL",
+    "middle_correction_saved": "one typoZ two",
+    "type_save_reopen_append": "passed"
+  }
+}

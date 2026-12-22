@@ -864,6 +864,47 @@ public class LongEditorTest {
     }
 
     @Test
+    public void middleCorrectionSurvivesControlledEchoAndLayout() {
+        frame("diary-entry-text", PASTE, 0, PASTE.length(), revision(), 0);
+        int beforeTap = revision();
+        assertTrue(ime.setSelection(MID - 1, MID));
+        // A frame captured before the tap must not restore the end position.
+        frame("diary-entry-text", PASTE, 1, PASTE.length(), beforeTap, 0);
+        assertEquals(MID - 1, editor.getSelectionStart());
+        assertEquals(MID, editor.getSelectionEnd());
+        assertTrue(ime.commitText("x", 1));
+        String corrected = PASTE.substring(0, MID - 1) + "x" + PASTE.substring(MID);
+        android.text.Editable sameText = editor.getText();
+        int deliveries = Bridge.edits.size();
+        for (int i = 0; i < 3; i++) {
+            frame("diary-entry-text", corrected, 0, MID, revision(), i);
+            layout();
+            assertSame("equal echoes retain IME text", sameText, editor.getText());
+            assertEquals(MID, editor.getSelectionStart());
+            assertEquals(MID, editor.getSelectionEnd());
+        }
+        assertEquals(deliveries, Bridge.edits.size());
+        assertTrue(ime.setSelection(MID, MID));
+        assertTrue(ime.commitText("y", 1));
+        assertEquals(corrected.substring(0, MID) + "y" + corrected.substring(MID),
+            editor.getText().toString());
+        assertEquals(MID + 1, editor.getSelectionEnd());
+    }
+
+    @Test
+    public void programmaticTextUpdateKeepsMiddleSelection() {
+        frame("diary-entry-text", PASTE, 0, PASTE.length(), revision(), 0);
+        assertTrue(ime.setSelection(MID - 2, MID));
+        int deliveries = Bridge.edits.size();
+        String updated = PASTE + "external update";
+        frame("diary-entry-text", updated, 0, MID, revision(), 0);
+        assertEquals(updated, editor.getText().toString());
+        assertEquals(MID - 2, editor.getSelectionStart());
+        assertEquals(MID, editor.getSelectionEnd());
+        assertEquals(deliveries, Bridge.edits.size());
+    }
+
+    @Test
     public void delayedCaretFrameDuringComposition() {
         int pasted = revision();
         ime.setSelection(MID, MID);

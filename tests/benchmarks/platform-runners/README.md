@@ -45,9 +45,9 @@ before releasing the Moto. These APKs predate the opt-in input latency producer.
 launch or frame samples. Its dedicated test package conflicts with the existing
 `xyz.waozi.diary` application's canonical installed-service provider. The real
 app, drafts and exported service contract were preserved. A differently named
-package alone cannot coinstall the same canonical application identity. Diary's
-Android verification remains open; changing or removing its provider is not an
-acceptable substitute for testing its production contract. ARM64 libraries were
+package alone cannot coinstall the same canonical application identity. Diary
+is verified through an in-place update of the canonical app instead, recorded
+below; changing or removing its provider is not an acceptable substitute. ARM64 libraries were
 built and inspected, but this Moto run executes ARMv7 only. No Pixel run or
 optimality claim is established by these results.
 
@@ -121,8 +121,11 @@ a freshly built private portable archive. Strict completion fails. The separate
 policy ratchet and 19 self-tests pass; that is not runtime conformance. Both npm
 commands honor `BUILD_DIR`, so the archive built is the archive inspected.
 
-[Diary update prerequisites](diary-android-update-prerequisites.json) retain
-read-only installed APK and certificate digests. The installed canonical Diary
-version code is 9 and its signer matches the previous development APK. This
-does not install or verify a fresh canonical build; its future update must
-preserve the signer and avoid a version downgrade.
+[Diary's in-place update](diary-canonical-update.json) installs version 11 over
+the owner's canonical Diary on the Moto with the signer and data files kept. The
+APK and the Linux package contain the same image. Both keep the caret during a
+correction in the middle of the text; the phone run also covers the failed-save
+toast, Retry and a process restart. Five cold starts took 1271 to 1350 ms
+`TotalTime`. The APK has no frame timing producer, so Diary's native frame cost on
+Android remains unmeasured. The earlier read-only
+[update prerequisites](diary-android-update-prerequisites.json) are retained.

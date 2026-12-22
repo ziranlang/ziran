@@ -5,14 +5,14 @@ import * as m from "ziran/gdx/geometry";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
-  const circle: any = m.Circle(2, 3, 5);
+  const circle: any = new m.Circle(2, 3, 5);
   if (!((circle as any).contains(5, 7) == true)) {
     throw new Error("circle.contains(5, 7)");
   }
   if (!((circle as any).contains(8, 3) == false)) {
     throw new Error("circle.contains(8, 3)");
   }
-  const point: any = m.GridPoint3(3, 4, 12);
+  const point: any = new m.GridPoint3(3, 4, 12);
   if (!((point as any).dst(3, 4, 0) == 12)) {
     throw new Error("point.dst(3, 4, 0)");
   }
@@ -23,7 +23,7 @@ export function main() {
   if (!((point as any).y == 5)) {
     throw new Error("point.y");
   }
-  const ellipse: any = m.Ellipse(2, 3, 8, 4);
+  const ellipse: any = new m.Ellipse(2, 3, 8, 4);
   if (!((ellipse as any).contains(2, 3) == true)) {
     throw new Error("ellipse.contains(2, 3)");
   }

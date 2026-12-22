@@ -13,14 +13,17 @@ Wine's D3D11), never real-Windows rendering.
 import argparse
 import os
 from pathlib import Path
+import re
 import shutil
 import struct
 import subprocess
 import tempfile
 import threading
+import zlib
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tests" / "windows" / "counter" / "main.tsx"
+EXAMPLE = ROOT / "examples" / "windows-app" / "main.tsx"
 
 DRIVER = "tests/windows/gui.c"
 INIT_W, INIT_H = 220, 140
@@ -122,9 +125,14 @@ class Frame:
 
 
 def capture(display):
-    dump = subprocess.run(["xwd", "-root", "-silent", "-display", display],
-                          check=True, stdout=subprocess.PIPE,
-                          timeout=30).stdout
+    # xwd visits every window and fails when one closes meanwhile.
+    for _ in range(5):
+        result = subprocess.run(["xwd", "-root", "-silent", "-display", display],
+                                stdout=subprocess.PIPE, timeout=30)
+        if result.returncode == 0:
+            break
+    result.check_returncode()
+    dump = result.stdout
     header = struct.unpack(">25I", dump[:100])
     header_size, _, _, _, width, height = header[:6]
     byte_order, _, _, _, bits_per_pixel, bytes_per_line = header[7:13]
@@ -139,6 +147,35 @@ def near(actual, wanted, tolerance=TOLERANCE, what=""):
     if max(abs(a - b) for a, b in zip(actual, wanted)) > tolerance:
         raise SystemExit(f"{what}: pixel {actual} is not within {tolerance} "
                          f"of {wanted}")
+
+
+def save_png(frame, path):
+    def chunk(kind, data):
+        body = kind + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
+
+    rows = b"".join(b"\0" + bytes(value for x in range(SCREEN_W)
+                                  for value in frame.pixel(x, y))
+                    for y in range(SCREEN_H))
+    path.write_bytes(
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", SCREEN_W, SCREEN_H, 8, 2, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+
+
+def shows_button(frame):
+    return any(frame.pixel(x, y) == BUTTON
+               for y in range(0, SCREEN_H, 4) for x in range(0, SCREEN_W, 4))
+
+
+def shows_text(frame):
+    """Dark letters on a white page: a thin stroke with white on both sides."""
+    for y in range(SCREEN_H):
+        row = "".join("W" if min(pixel) > 250 else "D" if max(pixel) < 96 else "-"
+                      for pixel in (frame.pixel(x, y) for x in range(SCREEN_W)))
+        if re.search("W{12}-{0,3}D{1,8}-{0,3}W{8}", row):
+            return True
+    return False
 
 
 def static_frame(display, client, what, attempts=40):
@@ -310,6 +347,8 @@ def main():
                         help="directory tests/windows/toolchain.py fills")
     parser.add_argument("--build-dir", type=Path, default=ROOT / "build",
                         help="directory holding ziran-compile.exe and ziran-run.exe")
+    parser.add_argument("--picture", type=Path,
+                        help="PNG file for the screen of a page that didn't show")
     arguments = parser.parse_args()
     for name in ("ziran-compile.exe", "ziran-run.exe"):
         if not (arguments.build_dir / name).is_file():
@@ -377,6 +416,7 @@ def main():
             # no screen, and a window that joins it fails with error 1400.
             subprocess.run(["wineserver", "-k"], cwd=work, env=environment,
                            check=False, timeout=30)
+            environment["WINEDEBUG"] = "fixme-all,err+all"
             run_environment = dict(environment)
             for name in ("CC", "ZIRAN_CLANG", "ZIRAN_ROOT"):
                 run_environment.pop(name, None)
@@ -396,9 +436,9 @@ def main():
             # cache and presents progressively; run each flavor once and
             # wait for the button to appear anywhere on the root, so the
             # marker captures see settled frames quickly.
-            def warm_up(name, command, program=None):
-                """Launch the app bare (no driver), wait for its button to
-                appear anywhere on the root, then kill it by image name."""
+            def warm_up(name, command, program=None, ready=shows_button):
+                """Launch the app bare (no driver), wait until its page shows,
+                then kill it by image name."""
                 print(f"[{name}] warming the shader cache", flush=True)
                 warm_err = (work / f"{name}-warm.err").open("wb")
                 warm = subprocess.Popen(["wine", *[str(part) for part in
@@ -410,12 +450,8 @@ def main():
                 settled = False
                 while time.time() - began < 90:
                     frame = capture(display)
-                    for y in range(0, SCREEN_H, 4):
-                        if any(frame.pixel(x, y) == BUTTON
-                               for x in range(0, SCREEN_W, 4)):
-                            settled = True
-                            break
-                    if settled:
+                    if ready(frame):
+                        settled = True
                         break
                     if warm.poll() is not None:
                         break
@@ -427,6 +463,8 @@ def main():
                 warm.wait(timeout=30)
                 warm_err.close()
                 if not settled:
+                    if arguments.picture:
+                        save_png(frame, arguments.picture)
                     raise SystemExit(
                         f"{name}: the warm-up launch never rendered the "
                         f"fixture (exit {warm.returncode}): "
@@ -440,10 +478,11 @@ def main():
             warm_up("runner", [winpath(runner_exe), winpath(image)])
             drive_flavor("runner", drive_command(runner_exe, image), work,
                          display, run_environment, checks)
-            # The compiler starts the runner itself for `ziran run`.
+            # The compiler starts the runner itself for `ziran run`. The first
+            # app of the guide gives its text no color and must still show it.
             run_environment = dict(environment)
-            warm_up("ziran run", [winpath(compiler_exe), "run", winpath(FIXTURE)],
-                    runner_exe.name)
+            warm_up("ziran run", [winpath(compiler_exe), "run", winpath(EXAMPLE)],
+                    runner_exe.name, shows_text)
             checks.append("ziran run")
         finally:
             # wineserver keeps writing into the prefix after wine exits;

@@ -49,7 +49,11 @@ export default (
     <div padding={24}>
       <h1>Hello, Windows</h1>
       <p>Clicks: {clicks.value}</p>
-      <button onClick={() => (clicks.value = clicks.value + 1)}>
+      <button
+        onClick={() => {
+          clicks.value = clicks.value + 1;
+        }}
+      >
         Click me
       </button>
     </div>
@@ -216,6 +220,10 @@ Windows settings decide how the edges of letters look:
 Gamma and contrast also come from Windows, for the display the window is on. A
 change in the settings reaches open windows at once.
 
+Letters are kerned and joined to ligatures as the font asks, like in a browser.
+`letter-spacing` takes ligatures apart. A letter that the font lacks comes from
+another installed font.
+
 A font list means its first font that is installed. These names stand for fonts of
 Windows, as in a browser:
 
@@ -230,8 +238,10 @@ Windows, as in a browser:
 | `math` | Cambria Math |
 
 Text without a font name, or with a list of fonts that are all missing, also gets
-the font of Windows' own controls. Font files, such as those from `@font-face`, do not
-load on Windows yet: use installed fonts.
+the font of Windows' own controls.
+
+`@font-face` loads the font files packed with an HTML page: TrueType, OpenType, WOFF
+and WOFF2. They go before an installed font of the same name.
 
 Text is always gray in a layer with opacity, in a rotated or resized element and
 in an animation that runs with `useNativeDriver`. Separate stripes would leave
@@ -245,7 +255,7 @@ Windows 10 version 1703 or later is needed.
 
 `tests/windows/text.py` checks all of this. It reads the pixels of drawn text,
 compares a line with what DirectWrite lays out and draws by itself, checks the font
-of each kind of list, and opens windows at 100, 125, 150 and 200 %. On Linux it runs under Wine:
+of each kind of list, loads font files, and opens windows at 100, 125, 150 and 200 %. On Linux it runs under Wine:
 
 ```sh
 make test-windows-text

@@ -147,7 +147,8 @@ def render(node, lang):
         # C export builds and returns the value. Only TypeScript checks the
         # declared type, and a declared class needs `new` there.
         call = ast.Call(func=node.args[0], args=node.args[1:], keywords=[])
-        declared = front.CURRENT and front.CURRENT['module'] in ('react/sound', 'three/three')
+        declared = front.CURRENT and (front.CURRENT['module'].startswith('gdx/') or front.CURRENT['module'] in
+                                      ('bytes/encoding', 'process/async-hooks', 'react/sound', 'three/three'))
         return ('new ' if lang == 'ts' and declared else '') + render(call, lang)
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'equal':
         args = [render(arg, lang) for arg in node.args]

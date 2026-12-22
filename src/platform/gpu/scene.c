@@ -1458,7 +1458,7 @@ static void finish(GpuScene *s) {
                                    : 0;
     const GpuTexture *t = g->texture >= 0 ? &s->textures[g->texture] : NULL;
     uint64_t texture = t ? (t->id ? t->id : t->hash) : 0;
-    g->simple = (g->kind == GPU_DRAW || g->kind == GPU_GROUP_END) && !g->clip_count;
+    g->simple = g->kind == GPU_DRAW || g->kind == GPU_GROUP_END;
     for (int v = g->first; v < g->first + g->count; v += 6) {
       GpuQuad *q = &s->quads[v / 6];
       const GpuVertex *x = &s->vertices[v];

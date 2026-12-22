@@ -8,12 +8,16 @@ and /cui down. This refuses unless:
 - the tracked files in site/ are committed,
 - every generated output from scripts/site_assets.py is present,
 - every runtime file a committed page or script names exists,
+- every local stylesheet and script a committed page links carries ?v= with
+  the hash of its current contents, so a browser never pairs a new page with
+  an old cached asset,
 - scripts/site_links.py passes.
 
     python3 scripts/site_deploy.py --check   # checks only
     python3 scripts/site_deploy.py           # checks, then deploys
 """
 import argparse
+import hashlib
 import re
 import subprocess
 import sys
@@ -26,6 +30,8 @@ WRANGLER = 'wrangler@4.152.0'
 GENERATED = ['mui.html', 'cui.html', 'mui', 'cui', 'examples',
              'assets/mui-runtime', 'assets/cui-runtime', 'assets/framework-runtime']
 RUNTIME = re.compile(r'assets/(?:mui|cui|framework)-runtime/[A-Za-z0-9._-]+')
+# The same links that scripts/site_assets.py versions.
+ASSET = re.compile(r'(?:href|src|data-runtime)="([^"?#]+\.(?:css|js))(?:\?v=([0-9a-f]+))?(?:[?#][^"]*)?"')
 
 
 def git(*args):
@@ -50,6 +56,19 @@ def problems():
     for runtime, page in sorted(named):
         if not (SITE / runtime).is_file():
             found.append(f'{page} names site/{runtime}, which is missing')
+    for name in git('ls-files', '--', 'site').splitlines():
+        if not name.endswith('.html'):
+            continue
+        page = ROOT / name
+        for path, version in ASSET.findall(page.read_text(errors='replace')):
+            if path.startswith(('https://', 'http://', '//')):
+                continue
+            asset = SITE / path[1:] if path.startswith('/') else page.parent / path
+            if not asset.is_file():
+                continue  # site_links.py names missing files
+            if version != hashlib.sha256(asset.read_bytes()).hexdigest()[:12]:
+                found.append(f'{name} links {path} without its current ?v= hash; '
+                             'run python3 scripts/site_assets.py and commit the pages')
     links = subprocess.run([sys.executable, str(ROOT / 'scripts/site_links.py')],
                            capture_output=True, text=True)
     if links.returncode:

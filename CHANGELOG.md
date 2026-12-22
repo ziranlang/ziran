@@ -5,6 +5,14 @@ Short notes only. Older entries are in the git history.
 ## [Unreleased]
 
 - `Boolean`, `Symbol` and `BigInt` prototype methods come from `ziran/javascript` instead of the runner.
+- A control placed directly in a window takes its own row, like any other block.
+- C modules such as gdx, terminal, text and zip give importers their exact TypeScript types; their classes need `new`.
+- Android: pages with large pictures and carousels draw faster; hidden neighbors and square clips cost no shader work.
+- `asyncio` in Python has `sleep`, `gather` and `create_task` with cancelling; async programs run again after the promise change.
+- Web apps with their own engine can compile their busiest functions; `tools/compiled-functions.py` records which.
+- `ziran-run --call` and stored data write numbers as `42` instead of `4.2e1`.
+- Python's `except TypeError` and `except ValueError` catch errors of C modules and the runner.
+- Linux: a program that exits or fails while its window opens no longer crashes, and saves first.
 - Programs that read a line ask for it in a dialog on a web page, and a console program shows there why it stopped.
 - Every language can use LÖVE and other Lua libraries: they read, set and loop over Lua tables.
 - Lua programs load their own files by name again, and library calls and loops are several times faster.
@@ -23,6 +31,14 @@ Short notes only. Older entries are in the git history.
 - The return value of a C program's `main` is its exit status.
 - TypeScript: call Map, Set and WeakMap methods on values with several types, such as `(c ? a : b).set(k, v)`.
 - `WeakMap` no longer gets slower with many short-lived keys.
+- Python dictionaries and sets no longer get slower with every entry they hold.
+- Python integer arithmetic, comparisons, `len` and list indexes run several times faster, and index errors read as in CPython.
+- Python: `asyncio.run` works inside functions, `await` in every expression, and `asyncio.sleep` exists.
+- Python raises an error where it silently calculated by JavaScript's rules.
+- Python has the set and Counter operators, `IntEnum`, the common list, tuple, range and set methods, and nearly all of `math`.
+- Python has the usual methods of `str`, `bytes`, `int` and `float`, `%` formatting, `str.format` and full format specs.
+- Python dates, paths and namedtuples work as dictionary keys. Dates compare across time zones.
+- Counter, defaultdict, OrderedDict and lru_cache stay fast with many keys.
 - `except Exception` in Python catches errors thrown by packages.
 - Pass Python floats as plain numbers to every function, method and callback of a package.
 - Build a Windows app from three files with `zx2exe`: the DLLs it needs lie beside it, it opens no console, and its errors go to a file. `ziran run` opens windows on Windows too.
@@ -30,7 +46,7 @@ Short notes only. Older entries are in the git history.
 - Pointer events tell the position inside the pressed element.
 - Open windows from Python and Java programs with a `zx_view` function.
 - Functions that run repeatedly are interpreted faster, and C images with simple `printf` calls are much smaller.
-- Windows text uses the fonts a page names and follows the ClearType settings, and windows, text and icons have the right size at every display scale.
+- Windows text uses the fonts a page names or brings along in `@font-face`, with their kerning and ligatures, and follows the ClearType settings, and windows, text and icons have the right size at every display scale.
 - React Native animations with `useNativeDriver` keep moving while the program is busy, on Linux, Windows and Android.
 - Frame callbacks can return `transform` and `opacity` to move or fade an element without layout.
 - Stack positioned siblings in tree and `z-index` order, for painting and for pointer input.

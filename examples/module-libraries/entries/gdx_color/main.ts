@@ -5,7 +5,7 @@ import * as m from "ziran/gdx/color";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
-  const color: any = m.Color(1, 0.5, 0, 1);
+  const color: any = new m.Color(1, 0.5, 0, 1);
   if (!((color as any).toString() == "ff7f00ff")) {
     throw new Error("color.toString()");
   }

@@ -11,7 +11,8 @@ export function hostCache(
   sources: string[],
   includes: string[],
   assets?: string,
-  inputs?: Set<string>
+  inputs?: Set<string>,
+  compiled: string[] = []
 ) {
   const slot = createHash("sha256").update(JSON.stringify(identity)).digest("hex");
   const directory = path.join(
@@ -50,13 +51,21 @@ export function hostCache(
     inputs?.add(file);
     hash.update(file).update("\0").update(fs.readFileSync(file)).update("\0");
   }
+  // An engine with an app's own functions fits only that app. Their files have a
+  // new folder in every build, so only names and contents count.
+  for (const file of compiled) {
+    hash.update(path.basename(file)).update("\0").update(fs.readFileSync(file));
+  }
   const digest = hash.digest("hex");
   // The SDK has many unrelated headers. Keep the search directories (so
   // adding a shadowing header invalidates the host) and the files Clang read.
   // Explicit sources, including embedded files, are always dependencies.
-  function trackHeaders(used?: string[]) {
-    if (!inputs || !used) {
+  function trackHeaders(used: string[], elsewhere: Record<string, string>) {
+    if (!inputs) {
       return;
+    }
+    for (const file of Object.keys(elsewhere)) {
+      inputs.add(file);
     }
     const required = new Set([...sources, ...used]);
     for (const file of files) {
@@ -77,11 +86,21 @@ export function hostCache(
       }
     }
   }
+  const contentHash = (file: string) =>
+    createHash("sha256").update(fs.readFileSync(file)).digest("hex");
   function savedHost() {
     return unlessCode(["ENOENT"], () => {
       const file = path.join(directory, "host.json");
       const saved = JSON.parse(fs.readFileSync(file, "utf8"));
-      return saved.digest === digest ? saved : undefined;
+      // Sources also include headers next to them, outside the searched
+      // directories. Only the compiler knows those.
+      const current =
+        saved.digest === digest &&
+        saved.elsewhere &&
+        Object.entries(saved.elsewhere).every(
+          ([file, hash]) => contentHash(file) === hash
+        );
+      return current ? saved : undefined;
     });
   }
   return {
@@ -97,28 +116,34 @@ export function hostCache(
       if (!saved || !copied || savedHost()?.id !== saved.id) {
         return false;
       }
-      trackHeaders(saved.used);
+      trackHeaders(saved.used, saved.elsewhere);
       return true;
     },
-    save(names: string[], dependencies?: string) {
-      let used: string[] | undefined;
-      if (dependencies) {
-        const rules = dependencies
-          .replace(/\\\r?\n/g, " ")
-          .trim()
-          .split(/\r?\n/);
-        const paths = rules.flatMap((line) => {
-          if (!line.startsWith("zx: ")) {
-            throw Error("Invalid native dependency list");
-          }
-          return (line.slice(4).match(/(?:\\.|[^\s\\])+/g) ?? []).map((file) =>
-            path.resolve(file.replace(/\\(.)/g, "$1").replaceAll("$$", "$"))
-          );
-        });
-        const included = new Set(paths);
-        used = [...files].filter((file) => included.has(file));
-        trackHeaders(used);
-      }
+    save(names: string[], dependencies: string) {
+      const rules = dependencies
+        .replace(/\\\r?\n/g, " ")
+        .trim()
+        .split(/\r?\n/);
+      const paths = rules.flatMap((line) => {
+        if (!line.startsWith("zx: ")) {
+          throw Error("Invalid native dependency list");
+        }
+        return (line.slice(4).match(/(?:\\.|[^\s\\])+/g) ?? []).map((file) =>
+          path.resolve(file.replace(/\\(.)/g, "$1").replaceAll("$$", "$"))
+        );
+      });
+      const included = new Set(paths);
+      const used = [...files].filter((file) => included.has(file));
+      // The build removes its generated files; the identity covers them.
+      const elsewhere = Object.fromEntries(
+        [...included]
+          .filter(
+            (file) =>
+              !files.has(file) && !file.startsWith(path.resolve(output) + path.sep)
+          )
+          .map((file) => [file, contentHash(file)])
+      );
+      trackHeaders(used, elsewhere);
       fs.mkdirSync(path.dirname(directory), { recursive: true });
       const staging = fs.mkdtempSync(directory + "-");
       const older = staging + "-old";
@@ -129,7 +154,7 @@ export function hostCache(
         }
         fs.writeFileSync(
           path.join(staging, "host.json"),
-          JSON.stringify({ id: path.basename(staging), digest, files, used })
+          JSON.stringify({ id: path.basename(staging), digest, files, used, elsewhere })
         );
         // Move an older host aside. If another build saves one in between,
         // that one stays; this build already has its own files.

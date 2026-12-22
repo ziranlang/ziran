@@ -13,4 +13,6 @@ double x11_gpu_view_hold(X11GpuView *, int owner);
 void x11_gpu_view_present(X11GpuView *);
 void x11_gpu_view_invalidate(X11GpuView *);
 void x11_gpu_view_close(X11GpuView *);
+/* End the process after an X11 error, on any thread and with the view open. */
+_Noreturn void x11_gpu_exit(void);
 #endif

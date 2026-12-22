@@ -756,7 +756,7 @@ static _Noreturn void die_x11(const char *fmt, ...) {
   vfprintf(stderr, fmt, ap);
   va_end(ap);
   fputc('\n', stderr);
-  exit(1);
+  x11_gpu_exit();
 }
 
 /* CSS font stacks are passed intact to the system's text layout engine. */
@@ -967,6 +967,12 @@ static void release_display(void) {
   memset(&x11, 0, sizeof x11);
 }
 
+/* Xlib's own handler ends the process while the driver may be in use. */
+static int lost_display(Display *display) {
+  (void)display;
+  die_x11("lost the connection to the display");
+}
+
 typedef struct {
   const App *app;
   int ok;
@@ -985,6 +991,7 @@ static void open_display(void *payload) {
     die_x11("cannot initialize text input locale");
   }
   XSetErrorHandler(on_xerror);
+  XSetIOErrorHandler(lost_display);
   x11.d = XOpenDisplay(NULL);
   if (!x11.d) {
     pump.stop = 1;

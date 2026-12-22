@@ -203,10 +203,34 @@ export function finishedEngine(
   }
 }
 
+/** The path of a source in the SDK, also if a link there leads elsewhere. */
+function sourcePath(root: string, file: string) {
+  const within = (directory: string, target: string) => {
+    const relative = path.relative(directory, target);
+    return relative.startsWith("..") || path.isAbsolute(relative)
+      ? undefined
+      : relative;
+  };
+  let source = within(root, file);
+  for (const folder of ["", "modules", "tools"]) {
+    const parent = path.join(root, folder);
+    for (const name of source === undefined ? fs.readdirSync(parent) : []) {
+      const entry = path.join(parent, name);
+      const inside = within(fs.realpathSync(entry), fs.realpathSync(file));
+      if (inside !== undefined) {
+        source = path.join(folder, name, inside);
+      }
+    }
+  }
+  if (source === undefined) {
+    throw Error(`Cannot record a web engine source outside the SDK: ${file}`);
+  }
+  return source.split(path.sep).join("/");
+}
+
 function build(root: string, directory: string): Record {
   process.env.ZIRAN_WEB_ENGINE = "build";
-  // Preparation lists the headers each source used and gives the same engine.
-  process.env.ZIRAN_WEB_PREVIEW = "prepare";
+  delete process.env.ZIRAN_WEB_PREVIEW;
   const record: Record = {
     emcc: emscriptenCompiler().version.split("\n")[0],
     sources: {},
@@ -221,13 +245,8 @@ function build(root: string, directory: string): Record {
       const inputs = new PreviewInputs();
       buildNatives(root, output, engineParts(root, name), inputs);
       for (const file of inputs) {
-        const source = path.relative(root, fs.realpathSync(file));
-        if (
-          !source.startsWith("..") &&
-          !path.isAbsolute(source) &&
-          fs.statSync(file).isFile()
-        ) {
-          used.add(source.split(path.sep).join("/"));
+        if (!inputs.tools.has(file) && fs.statSync(file).isFile()) {
+          used.add(sourcePath(root, file));
         }
       }
       record.engines[name] = Object.fromEntries(
@@ -253,7 +272,7 @@ function build(root: string, directory: string): Record {
   return record;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (fs.realpathSync(process.argv[1] ?? ".") === fileURLToPath(import.meta.url)) {
   const root = path.resolve(path.dirname(process.argv[1]), "../..");
   const [mode, directory] = process.argv.slice(2);
   if (!["--write", "--build"].includes(mode) || !directory) {

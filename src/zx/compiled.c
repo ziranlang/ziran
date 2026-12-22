@@ -294,6 +294,7 @@ int zx_ir_units(Invocation *ctx, ZxValue *out, const ZxValue *text, const ZxValu
  * Successful admission records exactly one entry using the original ID. */
 int zx_ir_scalar_leaf(Invocation *parent, uint32_t id, uint32_t height) {
   ZxRuntime *r = parent->runtime;
+  (void)id; /* Only profiling and guest builds count entries. */
   if (r->depth + height > 512 || r->heap_count > r->next_collection ||
       (r->next_collection_bytes && r->allocation_bytes >= r->next_collection_bytes)) {
     return 0;

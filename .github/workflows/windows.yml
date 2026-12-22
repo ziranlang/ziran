@@ -52,7 +52,14 @@ jobs:
             --cc "$RUNNER_TEMP/windows-gcc/w64devkit/bin/gcc.exe" \
             --clang "$RUNNER_TEMP/windows-gcc/llvm/bin/clang.exe"
       - name: Click through a window under Wine
-        run: python3 tests/windows/gui.py --toolchain "$RUNNER_TEMP/windows-gcc"
+        run: python3 tests/windows/gui.py --toolchain "$RUNNER_TEMP/windows-gcc" --picture wine-window.png
+      - name: Keep the screen of a page that didn't show
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wine-window
+          path: wine-window.png
+          if-no-files-found: ignore
 
   # "Your first Windows app" from docs/windows.md, step by step on real Windows.
   first-app:
@@ -97,7 +104,7 @@ jobs:
           $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $picture = [System.Drawing.Bitmap]::new($screen.Width, $screen.Height)
           [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
-          $picture.Save("$PWD\window.png")
+          $picture.Save("$env:GITHUB_WORKSPACE\window.png")
           [void]$app.CloseMainWindow()
           if (!$app.WaitForExit(20000)) { throw 'hello.exe did not close' }
           if ($app.ExitCode) { throw "hello.exe ended with $($app.ExitCode)" }
@@ -112,7 +119,7 @@ jobs:
           name: first-windows-app
           path: |
             examples/windows-app/build
-            examples/windows-app/window.png
+            window.png
       - name: Build the runner
         shell: cmd
         run: make windows

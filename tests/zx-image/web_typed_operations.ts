@@ -57,6 +57,8 @@ const operation = (code: number[], type: number, expected: Case["expected"]) =>
 const arithmetic = [ZX01.ADD, ZX01.SUB, ZX01.MUL, ZX01.NEG];
 const integer = [ZX01.SDIV, ZX01.UDIV, ZX01.SREM, ZX01.UREM, ZX01.BAND, ZX01.BOR];
 integer.push(ZX01.XOR, ZX01.SHL, ZX01.LSHR, ZX01.ASHR, ...arithmetic);
+const floating = [...arithmetic, ZX01.DIV, ZX01.FREM, ZX01.FLOOR, ZX01.CEIL];
+floating.push(ZX01.TRUNC, ZX01.SQRT);
 for (const op of integer) {
   operation([OP.I32, 2, op, 0, 0, 1], I32, (x, y) => runtime.i32(op, 0, x, y));
 }
@@ -77,7 +79,7 @@ for (const mode of [5, 6]) {
 }
 for (const type of [I32, I64, F32, F64]) {
   const float = type === F32 || type === F64;
-  for (const op of float ? [...arithmetic, ZX01.DIV, ZX01.FREM] : integer) {
+  for (const op of float ? floating : integer) {
     operation([OP.TYPED, 2, type, op, 0, 1], type, (x, y) =>
       runtime.typed(type, op, x, y)
     );

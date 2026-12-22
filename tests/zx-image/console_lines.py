@@ -23,6 +23,9 @@ await new Runtime(program, { write }).start();
 # Cases whose arguments the operand kinds prove: they print without the module.
 # TypeScript's types also prove the big integer of `10n ** 20n`.
 DIRECT = {'js': {0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11}, 'ts': {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}}
+# Cases whose console can format %j, so it links JSON: a first text that is not
+# a literal, or one with %j, followed by more arguments, or console as a value.
+JSON = {14, 19, 20, 21, 22}
 
 
 def check(extension):
@@ -41,6 +44,9 @@ def check(extension):
         console = any(m['id'].endswith('/console.c') for m in details['modules'])
         if console == (index in DIRECT[extension]):
             raise AssertionError((extension, index, 'links' if console else 'lacks', 'console.c'))
+        json_linked = any(m['id'].endswith('/json.c') for m in details['modules'])
+        if json_linked != (index in JSON):
+            raise AssertionError((extension, index, 'links' if json_linked else 'lacks', 'json.c'))
         native.append(run('build/ziran-run', str(image)))
         web.append(run('node', str(bundle)))
     joined = lambda outputs: ''.join(text.rstrip('\n') + '\n' for text in outputs)

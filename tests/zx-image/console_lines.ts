@@ -52,3 +52,8 @@ write("through a value", -0);
 // ---
 console.log = (...values: unknown[]) => console.info("replaced", ...values);
 console.log(-0);
+// ---
+console.log("%j and %s", { a: [1, "b"] }, 2);
+// ---
+console.log("%j");
+console.log("%j", 1 + 1, "%j");

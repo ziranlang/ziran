@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- TypeScript: `Array.fromAsync(generator())`, `new Set(generator())` and other uses of generators as iterables compile and give the same result as Node.
 - `new Date(2020, 1e100)` and other months far out of range give an invalid date again.
 - Windows apps can have an icon, a version and a publisher: `icon`, `version` and `publisher` under `[package]` in `ziran.toml`.
 - `floor`, `ceil`, `trunc` and `sqrt` in C are single operations, about eight times faster in native programs.

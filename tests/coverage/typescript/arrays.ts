@@ -114,11 +114,19 @@ export function arrays(p: Probes) {
   }
   p.run("Array", "print(new Array<number>(5).length);");
   p.run("ArrayConstructor.of", "print(Array.of(4).length, Array.of(4)[0]);");
-  p.run("ArrayConstructor.from", 'print(Array.from("abc", c => c + c)[1]);');
+  p.run(
+    "ArrayConstructor.from",
+    `function* count() { yield 1; yield 2; }
+print(Array.from("abc", c => c + c)[1], Array.from(count()).join(), new Set(count()).size);`
+  );
   p.run(
     "ArrayConstructor.fromAsync",
-    "print((await Array.fromAsync([Promise.resolve(4)]))[0]);",
-    "4",
+    `async function* count() { yield 1; yield 2; }
+const source: AsyncIterable<number> = count();
+const all: number[] = await Array.fromAsync(count());
+const named: string[] = await Array.fromAsync(source, (n) => "n" + n);
+print((await Array.fromAsync([Promise.resolve(4)]))[0] + all.join() + named.join());`,
+    "41,2n1,n2",
     "",
     true
   );

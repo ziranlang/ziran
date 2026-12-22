@@ -896,8 +896,9 @@ type WebEnvironment = {
 async function webEnvironment(directory: string): Promise<WebEnvironment> {
   const output = path.join(directory, "web-lua");
   const source = path.join(directory, "web-bootstrap.lua");
-  // Reach io and os so the shared web module carries their host natives.
-  fs.writeFileSync(source, 'print("ok", io ~= nil, os ~= nil)\n');
+  // Reach io, os and coroutines so the shared web module carries their host
+  // natives and stack switching.
+  fs.writeFileSync(source, 'print("ok", io ~= nil, os ~= nil, coroutine.running())\n');
   const image = path.join(directory, "web-bootstrap.zx");
   fs.writeFileSync(image, compileImage(source));
   requireCommand(

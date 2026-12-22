@@ -720,10 +720,9 @@ export class Runtime {
     Object.defineProperty(this.objectPrototype, "toString", {
       value: {
         toString(this: unknown) {
-          const name = objectClassName(this);
-          return name === undefined
-            ? Object.prototype.toString.call(runtime.boxString(this))
-            : `[object ${name}]`;
+          const text = Object.prototype.toString.call(runtime.boxString(this));
+          const state = objectStates.get(this as object);
+          return state && text === "[object Object]" ? `[object ${state.name}]` : text;
         }
       }.toString
     });
@@ -3635,14 +3634,6 @@ function setObjectState(args: unknown[]) {
   }
   objectStates.set(target as object, { key, name, value });
   return undefined;
-}
-
-function objectClassName(value: unknown) {
-  const state =
-    typeof value === "object" && value !== null ? objectStates.get(value) : undefined;
-  return state && typeof Reflect.get(value as object, Symbol.toStringTag) !== "string"
-    ? state.name
-    : undefined;
 }
 
 // EXOTIC_NEW: a host Proxy over the backing object (or a shadow of the right

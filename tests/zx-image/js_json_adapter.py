@@ -27,9 +27,9 @@ def main(fixture_name):
     image = ROOT / "build" / (stem + ".zx")
     bundle = ROOT / "build" / (stem + "-driver.mjs")
     source = fixture.read_text()
-    if fixture_name == "js_json_lowering.mjs":
+    if fixture_name != "js_json_adapter.mjs":
         reference = ("const print=console.log;\n" +
-                     source.replace("import { print } from \"ziran\";\n", "") +
+                     source.replace("import { print } from \"ziran\";\n", "").replace("export function main", "function main") +
                      "\nmain();")
     else:
         end = source.index('const J = getJSON();') + len('const J = getJSON();')
@@ -63,5 +63,5 @@ process.stdout.write(output.join(""));
 
 
 if __name__ == '__main__':
-    for fixture_name in ("js_json_adapter.mjs", "js_json_lowering.mjs"):
+    for fixture_name in ("js_json_adapter.mjs", "js_json_lowering.mjs", "js_json_cases.mjs", "js_json_blocks.mjs"):
         main(fixture_name)

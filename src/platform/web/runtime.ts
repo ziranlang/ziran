@@ -1438,10 +1438,7 @@ export class Runtime {
           return wrapped;
         }
         case 184:
-          return (
-            args[0] instanceof
-            (args[1] === 2 ? this.stringConstructor : args[1] === 32 ? Number : Boolean)
-          );
+          return boxedIs(args[0], args[1]);
         case 176:
           return escapeRegExp(args[0]);
         case 174:
@@ -3747,6 +3744,78 @@ Object.defineProperty(Date.prototype, "toTemporalInstant", {
     }
   }.toTemporalInstant
 });
+
+const boxedMethods = new Map<unknown, () => unknown>([
+  [2, String.prototype.valueOf],
+  [32, Number.prototype.valueOf],
+  [114, BigInt.prototype.valueOf],
+  [128, Symbol.prototype.valueOf],
+  [177, Boolean.prototype.valueOf]
+]);
+const boxedTags = new Map<unknown, string>([
+  [2, "[object String]"],
+  [32, "[object Number]"],
+  [177, "[object Boolean]"]
+]);
+
+// Whether reading this name from a value finds nothing and runs no code of the
+// program. Getters are not called, and a Proxy anywhere in the chain counts as
+// a program that would notice.
+function lacksName(value: object, name: PropertyKey): boolean {
+  for (let link: object | null = value; link; link = Object.getPrototypeOf(link)) {
+    if (delegates.has(link) || Object.hasOwn(link, name)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// Whether an object wraps a plain value of this kind. The built-in tag tells it
+// for three kinds when no tag of the program's own is in reach. Otherwise only
+// the intrinsic method knows, and its error for every other object is slow in a
+// browser. So ordinary objects are asked for a big integer without that error:
+// writing them with an empty list of names reads only toJSON, which is absent
+// here, and fails only for that kind.
+function boxedIs(value: unknown, kind: unknown): boolean {
+  const method = boxedMethods.get(kind);
+  if (!method) {
+    throw Error("a boxed test takes a value and the kind of a plain value");
+  }
+  if (typeof value !== "object" || value === null || delegates.has(value)) {
+    return false;
+  }
+  if (Array.isArray(value)) {
+    return false;
+  }
+  if (lacksName(value, Symbol.toStringTag)) {
+    const actual = Object.prototype.toString.call(value);
+    const tag = boxedTags.get(kind);
+    if (tag) {
+      return actual === tag;
+    }
+    if (actual !== "[object Object]") {
+      return false;
+    }
+    if (kind === 114 && lacksName(value, "toJSON")) {
+      try {
+        JSON.stringify(value, []);
+        return false;
+      } catch {
+        return true;
+      }
+    }
+  }
+  const limit = Error.stackTraceLimit;
+  Error.stackTraceLimit = 0;
+  try {
+    method.call(value);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    Error.stackTraceLimit = limit;
+  }
+}
 
 // A setter reads [[DateValue]] before converting its arguments. If it was
 // invalid, the setter still performs coercion but leaves any writes made by

@@ -5,6 +5,7 @@ Short notes only. Older entries are in the git history.
 ## [Unreleased]
 
 - Insets of an element in an open dialog count from the dialog, not from the page.
+- JSON in the browser is many times faster, and long texts no longer block a page.
 - `bounds()` and the pointer find a sticky element where it's drawn when the whole window scrolls.
 - Promises, `Array.fromAsync` and disposable stacks are C modules of `ziran/javascript`, linked only into programs that use them.
 - Fixed rare crashes when memory was cleaned up during `finally`, scroll handlers, HTML streams or entering fullscreen.

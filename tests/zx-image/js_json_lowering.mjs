@@ -37,8 +37,4 @@ export function main() {
       }
     })
   );
-  const realm = globalThis;
-  const key = ["J", "S", "O", "N"].join("");
-  print(realm[key] === J);
-  print(realm[key].parse('{"dynamic":9}').dynamic);
 }

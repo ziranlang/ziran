@@ -296,6 +296,12 @@ function sizeClass(bytes: number) {
   return c;
 }
 
+const SHORT_TEXT = 48;
+const PAGE = 10;
+const textEncoder = new TextEncoder();
+const textDecoder = new TextDecoder();
+const markDecoder = new TextDecoder("utf-8", { ignoreBOM: true });
+
 // A trap ends the program. The runtime that raised it runs no guest code again,
 // so no guest handler or cleanup can observe it.
 export class ZxTrap extends Error {
@@ -319,6 +325,9 @@ export class LinearMemory {
   stackLimit = 0;
   bins = new Uint32Array(32);
   refs = new Map<number, unknown>();
+  // How many of them each page of memory holds. Nearly all copied or freed bytes
+  // hold none, and then nobody has to go through the table.
+  private refPages = new Map<number, number>();
   trap: (reason: string) => never;
 
   constructor(trap: (reason: string) => never) {
@@ -446,15 +455,53 @@ export class LinearMemory {
     this.stack = saved || !this.stackLimit ? saved : this.stackLimit + STACK;
   }
 
-  dropRefs(first: number, end: number) {
+  // The addresses from FIRST up to END that hold a dynamic value.
+  private refsIn(first: number, end: number): number[] {
+    const found: number[] = [];
+    if (end <= first) {
+      return found;
+    }
+    let held = false;
+    for (let page = first >>> PAGE; page <= (end - 1) >>> PAGE && !held; page++) {
+      held = this.refPages.has(page);
+    }
+    if (!held) {
+      return found;
+    }
+    if (end - first < this.refs.size) {
+      for (let address = first; address < end; address++) {
+        if (this.refs.has(address)) {
+          found.push(address);
+        }
+      }
+      return found;
+    }
     for (const address of this.refs.keys()) {
       if (address >= first && address < end) {
-        this.refs.delete(address);
+        found.push(address);
+      }
+    }
+    return found;
+  }
+
+  dropRefs(first: number, end: number) {
+    for (const address of this.refsIn(first, end)) {
+      this.refs.delete(address);
+      const page = address >>> PAGE,
+        left = this.refPages.get(page)! - 1;
+      if (left) {
+        this.refPages.set(page, left);
+      } else {
+        this.refPages.delete(page);
       }
     }
   }
 
   storeValue(address: number, value: unknown) {
+    if (!this.refs.has(address)) {
+      const page = address >>> PAGE;
+      this.refPages.set(page, (this.refPages.get(page) ?? 0) + 1);
+    }
     this.refs.set(address, value);
     this.view.setUint32(address, (address ^ MARK) >>> 0, true);
   }
@@ -474,13 +521,9 @@ export class LinearMemory {
     this.check(from, bytes);
     this.check(to, bytes);
     const moved: [number, unknown][] = [];
-    for (const [address, value] of this.refs) {
-      if (
-        address >= from &&
-        address < from + bytes &&
-        this.view.getUint32(address, true) === (address ^ MARK) >>> 0
-      ) {
-        moved.push([to + address - from, value]);
+    for (const address of this.refsIn(from, from + bytes)) {
+      if (this.view.getUint32(address, true) === (address ^ MARK) >>> 0) {
+        moved.push([to + address - from, this.refs.get(address)]);
       }
     }
     this.bytes.copyWithin(to, from, from + bytes);
@@ -545,6 +588,23 @@ export class LinearMemory {
     }
   }
 
+  // Most texts are a name or a word. The host's decoder costs far more to call
+  // than such a text costs to read.
+  private text(at: number, length: number, decoder: TextDecoder): string {
+    if (length <= SHORT_TEXT) {
+      let text = "";
+      for (let i = at; i < at + length; i++) {
+        const byte = this.bytes[i];
+        if (byte > 127) {
+          return decoder.decode(this.bytes.subarray(at, at + length));
+        }
+        text += String.fromCharCode(byte);
+      }
+      return text;
+    }
+    return decoder.decode(this.bytes.subarray(at, at + length));
+  }
+
   // a, b and c are i32 except a text value for Utf8, a byte string for Data
   // and a string for UnitData.
   operation(op: number, a: unknown, b: unknown, c: unknown): unknown {
@@ -585,7 +645,7 @@ export class LinearMemory {
       case Memory.Zeroed:
         return this.zeroed(x, y);
       case Memory.Text:
-        return new TextDecoder().decode(this.bytes.subarray(x, x + this.length(x)));
+        return this.text(x, this.length(x), textDecoder);
       case Memory.Enter:
         return this.enter(x);
       case Memory.Leave:
@@ -607,7 +667,27 @@ export class LinearMemory {
         return undefined;
       }
       case Memory.Utf8: {
-        const encoded = new TextEncoder().encode(a as string);
+        const text = a as string;
+        if (text.length <= SHORT_TEXT) {
+          const start = this.alloc(text.length + 1);
+          if (!start) {
+            return 0;
+          }
+          let at = 0;
+          for (; at < text.length; at++) {
+            const unit = text.charCodeAt(at);
+            if (unit > 127) {
+              break;
+            }
+            this.bytes[start + at] = unit;
+          }
+          if (at === text.length) {
+            this.bytes[start + at] = 0;
+            return start;
+          }
+          this.free(start);
+        }
+        const encoded = textEncoder.encode(text);
         const address = this.alloc(encoded.length + 1);
         if (!address) {
           return 0;
@@ -630,9 +710,7 @@ export class LinearMemory {
         if (y) {
           this.check(x, y);
         }
-        return new TextDecoder("utf-8", { ignoreBOM: true }).decode(
-          this.bytes.subarray(x, x + y)
-        );
+        return this.text(x, y, markDecoder);
       }
       case Memory.Units: {
         if (y) {
@@ -671,8 +749,15 @@ export class LinearMemory {
 
   length(address: number) {
     this.check(address, 1);
-    const end = this.bytes.indexOf(0, address);
-    if (end < 0) {
+    const near = address + SHORT_TEXT;
+    let end = address;
+    while (this.bytes[end]) {
+      if (++end === near) {
+        end = this.bytes.indexOf(0, end);
+        break;
+      }
+    }
+    if (end < 0 || end >= this.bytes.length) {
       this.trap("memory access out of range");
     }
     return end - address;

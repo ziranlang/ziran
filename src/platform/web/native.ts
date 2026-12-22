@@ -1407,6 +1407,24 @@ export async function prepareNatives(
         });
       }
     },
+    /** Add files a browser service opened, at the same indexes, for C code. */
+    publishResources(resources: ResourceData[]) {
+      for (let at = wasm._zx_web_resource_count(); at < resources.length; at++) {
+        const data = resources[at];
+        const buffer = wasm._zx_web_alloc(data.bytes.length);
+        wasm.HEAPU8.set(data.bytes, buffer);
+        // The C resource table owns this buffer until native runtime disposal.
+        const index = scope((current) =>
+          wasm._zx_web_resource_add(
+            current.string(data.mime),
+            buffer,
+            data.bytes.length
+          )
+        );
+        resourceIndexes.set(data, index);
+        resourceData.set(index, data);
+      }
+    },
     service(name: string, value: unknown) {
       const index = serviceIndex(name);
       if (index < 0) {

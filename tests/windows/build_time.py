@@ -106,9 +106,14 @@ def measure(work, project, cc, clang):
     del arguments[out:out + 2]
     sources = [a for a in arguments if a.endswith('.c')]
     objects = [a for a in arguments if a.endswith('.o')]
-    rest = [a for a in arguments if a not in sources and a not in objects]
-    link = [a for a in rest if a.startswith(('-l', '-L', '-Wl,', '-static', '-mwindows'))]
-    flags = [a for a in rest if a not in link]
+    flags, link = [], []
+    rest = iter(a for a in arguments if a not in sources and a not in objects)
+    for a in rest:
+        only_link = a.startswith(('-l', '-L', '-Wl,', '-static', '-mwindows'))
+        kept = link if only_link else flags
+        kept.append(a)
+        if a in ('-L', '-l', '-I', '-iquote', '-include'):
+            kept.append(next(rest))
 
     def compile_source(item, folder, preprocess=False):
         number, source = item

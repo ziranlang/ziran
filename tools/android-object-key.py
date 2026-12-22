@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
-"""Hash native inputs using the Android build's existing virtual source roots."""
+"""Hash native inputs using the Android build's existing virtual source roots.
+
+Usage: android-object-key.py SOURCE PREPROCESSED COMPILER ROOT... FLAG...
+       android-object-key.py --reuse CACHE OUT UNITS COMPILER ROOT... FLAG...
+
+The second form copies every cached object of the generated UNITS to OUT/N.o and
+marks it with OUT/N.reused, where N is the unit's line in the list.
+"""
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import sys
 
 
-def main():
-    source, preprocessed, compiler, build, project, sqlite, project_cache, crypto, *flags = sys.argv[1:]
+def object_key(source, preprocessed, compiler, build, project, sqlite, project_cache, crypto, *flags):
     # These maps already apply during compilation. Hash their virtual names so
     # equivalent SDK inputs do not depend on the owning app's cache directory.
     maps = [(build, '/ziran-android-build'),
@@ -54,7 +61,30 @@ def main():
                 # Rewrite only line-marker filenames. A source string, macro
                 # value or LLVM constant containing a real path keeps its value.
                 digest.update(line)
-    print(digest.hexdigest())
+    return digest.hexdigest()
+
+
+def reuse(cache, out, units, compiler, build, *rest):
+    for number, unit in enumerate(Path(units).read_text().splitlines(), 1):
+        source = os.path.join(build, unit)
+        cached = Path(cache, object_key(source, source, compiler, build, *rest) + '.o')
+        target = Path(out, f'{number}.o')
+        try:
+            # Objects are complete when they get their name, so no lock is needed.
+            shutil.copyfile(cached, target)
+            os.utime(cached)
+        except FileNotFoundError:
+            continue
+        if os.environ.get('ZIRAN_BUILD_TIMINGS') == '1':
+            Path(out, f'{number}.o.timing').write_text(f'reused\t{source}\n')
+        Path(out, f'{number}.reused').touch()
+
+
+def main():
+    if sys.argv[1] == '--reuse':
+        reuse(*sys.argv[2:])
+    else:
+        print(object_key(*sys.argv[1:]))
 
 
 if __name__ == '__main__':

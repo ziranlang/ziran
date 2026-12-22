@@ -3687,7 +3687,18 @@ static int apply_prop(const char *prop, const char *value, Style *style,
        reset_property(p, v, style, parent))) {
     return 1;
   }
-  if (!strcasecmp(p, "object-fit")) {
+  if (!strcasecmp(p, "contain")) {
+    char parts[8][512];
+    int count = css_value_parts(v, parts, 8, 0), size = 0;
+    if (count < 1) {
+      goto bad;
+    }
+    for (int i = 0; i < count; i++) {
+      size |= !strcasecmp(parts[i], "size") || !strcasecmp(parts[i], "strict");
+    }
+    style->contain_size =
+        !strcasecmp(v, "inherit") && parent ? parent->contain_size : size;
+  } else if (!strcasecmp(p, "object-fit")) {
     if (!strcasecmp(v, "contain")) {
       style->object_fit = OBJECT_CONTAIN;
     } else if (!strcasecmp(v, "cover")) {
@@ -4090,22 +4101,22 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     }
     style->flags |= STYLE_ALIGN;
   } else if (strcasecmp(p, "align-content") == 0) {
-    /* Reuses the justify distribution values; zero stays the start default. */
-    if (strcasecmp(v, "flex-start") == 0 || strcasecmp(v, "start") == 0 ||
-        strcasecmp(v, "normal") == 0 || strcasecmp(v, "initial") == 0) {
-      style->align_content = JUSTIFY_START;
+    /* One more than the justify distribution; zero is the default, which stretches. */
+    if (strcasecmp(v, "flex-start") == 0 || strcasecmp(v, "start") == 0) {
+      style->align_content = JUSTIFY_START + 1;
     } else if (strcasecmp(v, "center") == 0) {
-      style->align_content = JUSTIFY_CENTER;
+      style->align_content = JUSTIFY_CENTER + 1;
     } else if (strcasecmp(v, "flex-end") == 0 || strcasecmp(v, "end") == 0) {
-      style->align_content = JUSTIFY_END;
+      style->align_content = JUSTIFY_END + 1;
     } else if (strcasecmp(v, "space-between") == 0) {
-      style->align_content = JUSTIFY_SPACE_BETWEEN;
+      style->align_content = JUSTIFY_SPACE_BETWEEN + 1;
     } else if (strcasecmp(v, "space-around") == 0) {
-      style->align_content = JUSTIFY_SPACE_AROUND;
+      style->align_content = JUSTIFY_SPACE_AROUND + 1;
     } else if (strcasecmp(v, "space-evenly") == 0) {
-      style->align_content = JUSTIFY_SPACE_EVENLY;
-    } else if (strcasecmp(v, "stretch") == 0) {
-      style->align_content = JUSTIFY_START;
+      style->align_content = JUSTIFY_SPACE_EVENLY + 1;
+    } else if (strcasecmp(v, "stretch") == 0 || strcasecmp(v, "normal") == 0 ||
+               strcasecmp(v, "initial") == 0) {
+      style->align_content = 0;
     } else {
       goto bad;
     }

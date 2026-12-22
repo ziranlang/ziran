@@ -1,0 +1,6 @@
+1,2,3
+0,1 closed
+caught boom true
+finally
+9
+1,2,3

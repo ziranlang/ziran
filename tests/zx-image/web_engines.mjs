@@ -1,0 +1,50 @@
+// Opens a built program and waits until its page shows or prints the text. With
+// no text, the page only has to show something. Errors fail.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { chromium } from "playwright-core";
+
+const [directory, text] = process.argv.slice(2);
+const types = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".mjs": "text/javascript",
+  ".wasm": "application/wasm"
+};
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+try {
+  const page = await browser.newPage();
+  const printed = [];
+  const failures = [];
+  page.on("console", (message) =>
+    (message.type() === "error" ? failures : printed).push(message.text())
+  );
+  page.on("pageerror", (error) => failures.push(error.message));
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    const file = path.join(directory, url.pathname);
+    return url.hostname === "127.0.0.1" && fs.existsSync(file)
+      ? route.fulfill({
+          path: file,
+          contentType: types[path.extname(file)] ?? "application/octet-stream"
+        })
+      : route.fulfill({ status: 204 });
+  });
+  await page.goto("http://127.0.0.1/index.html");
+  const deadline = Date.now() + 30000;
+  let shown = "";
+  while (!failures.length && Date.now() < deadline) {
+    shown = [...printed, await page.evaluate(() => document.body.textContent)].join(
+      "\n"
+    );
+    if (text ? shown.includes(text) : shown.trim()) {
+      break;
+    }
+    await page.waitForTimeout(50);
+  }
+  assert.deepEqual(failures, []);
+  assert(text ? shown.includes(text) : shown.trim(), `the page shows: ${shown}`);
+} finally {
+  await browser.close();
+}

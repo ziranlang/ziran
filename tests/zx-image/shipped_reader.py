@@ -113,7 +113,7 @@ def without_emscripten(directory):
     source = directory / 'program.lua'
     source.write_text(ENGINE, encoding='utf-8')
     stopped = run(compiler, 'build', source, '--target', 'web', '-o', directory / 'lua/index',
-                  **environment)
+                  ZIRAN_WEB_ENGINE='build', **environment)
     assert stopped.returncode and 'full ZX engine' in stopped.stderr, stopped.stderr
 
 

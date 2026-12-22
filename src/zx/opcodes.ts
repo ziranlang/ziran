@@ -155,7 +155,8 @@ export const VALUE_BUILTIN = {
   DIGITS: 282,
   BIND: 283,
   PATTERN_COMPILE: 284,
-  PATTERN_MATCH: 285
+  PATTERN_MATCH: 285,
+  METHOD_DEFINE: 287
 } as const;
 
 export const ZX01 = {

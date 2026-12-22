@@ -1,8 +1,11 @@
 /* :has() and the style cache: cached styles must equal uncached ones through
- * random tree, class and state changes, and the cache must still be used. */
+ * random tree, class and state changes, and the cache must still be used.
+ * Leaving rules out by their names must never lose one that applies, and an
+ * element styled in an unfinished tree is styled again whenever that matters. */
 #include "../src/app.h"
 #include "../src/ui/css/css.h"
 #include "../src/ui/css/font.h"
+#include "../src/ui/css/internal.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -82,8 +85,8 @@ static void add_class(Item *item) {
 }
 
 /* Node 0 is html and node 1 body; a parent always precedes its child. */
-static void link_tree(void) {
-  for (int i = 0; i < NODES; i++) {
+static void link_nodes(int count) {
+  for (int i = 0; i < count; i++) {
     CssNode *css = &items[i].css;
     css->parent = i ? &items[items[i].parent].css : NULL;
     css->previous_sibling = css->next_sibling = css->first_child = NULL;
@@ -91,16 +94,16 @@ static void link_tree(void) {
     css->type_index = css->type_count = 0;
     css->computed = &items[i].style;
   }
-  for (int parent = 0; parent < NODES; parent++) {
+  for (int parent = 0; parent < count; parent++) {
     CssNode *last = NULL;
-    int count = 0;
-    for (int i = parent + 1; i < NODES; i++) {
+    int children = 0;
+    for (int i = parent + 1; i < count; i++) {
       if (items[i].parent != parent) {
         continue;
       }
       CssNode *css = &items[i].css;
       css->previous_sibling = last;
-      css->child_index = count++;
+      css->child_index = children++;
       if (last) {
         ((CssNode *)last)->next_sibling = css;
       } else {
@@ -108,19 +111,24 @@ static void link_tree(void) {
       }
       last = css;
     }
-    items[parent].css.child_elements = count;
+    items[parent].css.child_elements = children;
     for (CssNode *css = (CssNode *)items[parent].css.first_child; css;
          css = (CssNode *)css->next_sibling) {
-      css->child_count = count;
+      css->child_count = children;
     }
   }
+}
+
+static void link_tree(void) {
+  link_nodes(NODES);
 }
 
 static void start_tree(void) {
   memset(items, 0, sizeof items);
   for (int i = 0; i < NODES; i++) {
     Item *item = &items[i];
-    item->parent = i < 2 ? 0 : 1 + (int)roll((unsigned)(i - 1) < 9 ? (unsigned)(i - 1) : 9);
+    item->parent =
+        i < 2 ? 0 : 1 + (int)roll((unsigned)(i - 1) < 9 ? (unsigned)(i - 1) : 9);
     item->input = i > 1 && !roll(6);
     item->css.tag = !i ? "html" : i == 1 ? "body" : item->input ? "input" : "div";
     if (i > 1) {
@@ -189,7 +197,8 @@ static void equal_styles(unsigned start) {
         if (cache) {
           cached[round][i] = style;
         } else if (memcmp(&cached[round][i], &style, sizeof style)) {
-          fprintf(stderr, "seed %u round %d node %d <%s class=\"%s\">: cached style differs\n",
+          fprintf(stderr,
+                  "seed %u round %d node %d <%s class=\"%s\">: cached style differs\n",
                   start, round, i, items[i].css.tag, items[i].classes);
           exit(1);
         }
@@ -232,12 +241,141 @@ static void baseline_uses_cache(void) {
   assert(hits[1] == NODES);
 }
 
+static void random_compound(char *out, int depth) {
+  static const char *const tags[] = {"", "", "", "*", "div", "DIV", "input", "body"};
+  const char *tag = tags[roll(8)];
+  strcat(out, tag);
+  unsigned parts = roll(3) + !*tag;
+  for (unsigned i = 0; i < parts; i++) {
+    const char *name = names[roll(sizeof names / sizeof *names)];
+    char *end = out + strlen(out);
+    unsigned kind = roll(depth ? 9 : 5);
+    if (kind < 3) {
+      sprintf(end, ".%s", name);
+    } else if (kind == 3) {
+      strcpy(end, roll(2) ? "[data-x=\"on\"]" : "[data-x='a].b(']");
+    } else if (kind == 4) {
+      sprintf(end, roll(2) ? "#%s" : ":not(#%s)", name);
+    } else {
+      static const char *const lists[] = {":where(", ":is(", ":not(", ":has("};
+      strcpy(end, lists[kind - 5]);
+      random_compound(out, 0);
+      if (!roll(3)) {
+        strcat(out, roll(2) ? ", " : " ");
+        random_compound(out, 0);
+      }
+      strcat(out, ")");
+    }
+  }
+}
+
+static void random_selector(char *out) {
+  static const char *const joints[] = {" ", " ", " > ", " + ", " ~ ", ", "};
+  *out = 0;
+  random_compound(out, 1);
+  for (unsigned i = roll(4); i; i--) {
+    strcat(out, joints[roll(6)]);
+    random_compound(out, 1);
+  }
+  if (!roll(8)) {
+    strcat(out, "::before");
+  }
+}
+
+static void filtered_selectors_match(void) {
+  size_t matches = 0, left_out = 0, pairs = 0;
+  css_reset();
+  seed = 42;
+  for (int round = 0; round < 6000; round++) {
+    if (round % 100 == 0) {
+      start_tree();
+      link_tree();
+      for (int i = 2; i < NODES; i++) {
+        items[i].css.id = roll(3) ? NULL : names[roll(sizeof names / sizeof *names)];
+      }
+    }
+    char text[2048];
+    random_selector(text);
+    CssFilter filter;
+    CssSelector *selector = css_selector_compile(text, &filter);
+    for (int i = 0; i < NODES; i++) {
+      CssNode node = items[i].css;
+      node.pseudo_element = round % 3 ? NULL : "before";
+      CssNodeFilter own;
+      CssNames ancestors;
+      css_filter_node(&node, &own);
+      css_ancestors(&node, &ancestors);
+      int plain = 0, filtered = 0;
+      int applies = css_selector_match(selector, &node, NULL, &plain);
+      int found = css_selector_match_filtered(selector, &node, NULL, &own, &ancestors,
+                                              &filtered);
+      if (applies != found || plain != filtered ||
+          (applies && !css_filter_allows(&filter, &own))) {
+        fprintf(stderr, "%s: node %d of round %d is left out\n", text, i, round);
+        exit(1);
+      }
+      pairs++;
+      matches += (size_t)applies;
+      left_out += !css_filter_allows(&filter, &own);
+    }
+    css_selector_free(selector);
+  }
+  assert(matches > pairs / 100 && left_out > pairs / 2);
+}
+
+static void unfinished_trees_settle(void) {
+  size_t kept = 0, again = 0;
+  seed = 7;
+  for (int round = 0; round < 1500; round++) {
+    char text[16384];
+    size_t used = 0;
+    for (int i = 0; i < 5; i++) {
+      char selector[2048];
+      random_selector(selector);
+      used += (size_t)sprintf(text + used, "%s { width: %dpx; --r%d: %d }\n", selector,
+                              10 + i, i, i);
+    }
+    load(text);
+    start_tree();
+    for (int i = 0; i < NODES; i++) {
+      link_nodes(i + 1);
+      Style style;
+      css_compute(&items[i].css, &style);
+      items[i].style = style;
+    }
+    link_tree();
+    CssNames names = {0};
+    for (int i = 0; i < NODES; i++) {
+      css_names_add(&items[i].css, &names);
+    }
+    int affected[NODES] = {0};
+    for (int i = 0; i < NODES; i++) {
+      affected[i] = (i && affected[items[i].parent]) ||
+                    css_structural_target(&items[i].css, &names);
+      Style style;
+      css_compute(&items[i].css, &style);
+      if (!affected[i] && memcmp(&items[i].style, &style, sizeof style)) {
+        fprintf(stderr, "round %d node %d <%s class=\"%s\"> keeps a wrong style:\n%s",
+                round, i, items[i].css.tag, items[i].classes, text);
+        exit(1);
+      }
+      items[i].style = style;
+      kept += !affected[i];
+      again += (size_t)affected[i];
+    }
+  }
+  assert(kept > again / 4 && again > kept / 20);
+}
+
 int main(void) {
+  filtered_selectors_match();
+  unfinished_trees_settle();
   for (unsigned start = 1; start <= 12; start++) {
     equal_styles(start * 7919u);
   }
   baseline_uses_cache();
   css_reset();
-  puts("css relations: cached and uncached styles agree; baseline styles are reused");
+  puts("css relations: cached and uncached styles agree; baseline styles are reused; "
+       "filtered rules match as the others do");
   return 0;
 }

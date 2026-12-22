@@ -72,6 +72,14 @@ typedef struct {
   unsigned char has_tag, has_id, pseudo;
 } CssNodeFilter;
 
+/* Which tags, ids and classes occur in a set of elements. Two names may share a
+ * bit, so a set bit only means that the name can occur. */
+#define CSS_NAME_BITS 8192
+
+typedef struct {
+  uint64_t bits[CSS_NAME_BITS / 64];
+} CssNames;
+
 unsigned css_pseudo(const char *, size_t);
 int css_functional_pseudo(const char *, size_t);
 int css_match(const char *, const CssNode *, int *);
@@ -87,11 +95,17 @@ int css_indexed_positions(void);
 int css_selector_observes_id(const char *);
 int css_selector_observes_attribute(const char *);
 int css_selector_match(const CssSelector *, const CssNode *, const CssNode *, int *);
+int css_selector_match_filtered(const CssSelector *, const CssNode *, const CssNode *,
+                                const CssNodeFilter *, const CssNames *, int *);
+void css_ancestors(const CssNode *, CssNames *);
+void css_names_add(const CssNode *, CssNames *);
+int css_selector_structural_target(const CssSelector *, const CssNodeFilter *,
+                                   const CssNames *, const CssNames *);
 unsigned css_observed_states(const char *, int custom_properties);
 int css_tree_info_needed(void);
 int css_sibling_info_needed(void);
 unsigned css_relative_states(void);
-int css_structural_target(const CssNode *node);
+int css_structural_target(const CssNode *node, const CssNames *names);
 uint64_t css_selector_parent_classes(const CssSelector *selector);
 uint64_t css_selector_path_tags(const CssSelector *selector);
 uint64_t css_node_path_tags(const CssNode *node);

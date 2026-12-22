@@ -8,8 +8,8 @@
 #include <string.h>
 
 void zx_view_prepare(ZxRuntime *);
-static char log_text[256];
-static int applied, prepared;
+static char log_text[1024];
+static int applied, prepared, touches, waiting;
 
 static int scene_shows(const App *scene, const char *text) {
   for (int i = 0; i < scene->ntext; i++) {
@@ -30,6 +30,11 @@ void __wrap_platform_redraw(const App *scene) {
   assert(!scene_shows(scene, "Second page"));
 }
 
+/* A touch arrives while the second page is half built. */
+static int input_waiting(void) {
+  return waiting;
+}
+
 static void page_prepared(const App *scene) {
   assert(scene_shows(scene, "Second page") && !scene_shows(scene, "Fading"));
   prepared++;
@@ -40,6 +45,7 @@ static ZxValue calls(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
   assert(count == 1);
   char *name = zx_to_utf8(r, args[0]);
   strcat(strcat(log_text, name), " ");
+  waiting = touches && !strcmp(name, "half");
   free(name);
   return zx_void();
 }
@@ -63,14 +69,26 @@ static void click(const char *id) {
   zx_ui_pointer_up(node->x + 2, node->y + 2, 0);
 }
 
-/* One frame; returns whether it built the page. */
-static int frame(void) {
+static int count(const char *name) {
+  int found = 0;
+  for (const char *at = log_text; (at = strstr(at, name)); at++) {
+    found++;
+  }
+  return found;
+}
+
+/* One frame, LATER milliseconds from now; returns whether it built the page. */
+static int frame(int later) {
   int before = prepared;
   *log_text = 0;
-  zx_ui_frame(zx_frame_clock());
+  zx_ui_frame(zx_frame_clock() + later);
   assert(find("home") >= 0 && find("second") < 0);
-  assert(prepared == before ? !*log_text
-                            : !strcmp(log_text, "show mount back unmount "));
+  if (prepared == before) {
+    assert(!*log_text);
+  } else {
+    assert(count("show") == 1 && count("mount") == 2 && count("unmount") == 1 &&
+           count("back") == 1 && count("half") && count("half") == count("rest"));
+  }
   return prepared != before;
 }
 
@@ -98,28 +116,46 @@ int main(int argc, char **argv) {
   assert(applied == 1);
   assert(!zx_ui_prepared && !*log_text);
   zx_ui_prepared = page_prepared;
+  zx_ui_input_waiting = input_waiting;
 
-  assert(frame() && applied == 2);
+  assert(frame(0) && applied == 2);
   assert(!zx_ui.focused_input && !zx_ui.pending_focus);
 
   zx_ui_input_focus(find("entry"));
   zx_ui_update();
-  assert(!frame() && zx_ui.focused_input);
+  assert(!frame(0) && zx_ui.focused_input);
   zx_ui_input_focus(-1);
   zx_ui_update();
-  assert(frame());
+  assert(frame(0));
 
   int down = 40;
   assert(zx_ui_scroll_element_to(&runtime, "list", NULL, &down));
   zx_ui_update();
-  assert(!frame() && zx_ui.bundle->node[find("list")].scroll->y == 40);
+  assert(!frame(0) && zx_ui.bundle->node[find("list")].scroll->y == 40);
   down = 0;
   assert(zx_ui_scroll_element_to(&runtime, "list", NULL, &down));
   zx_ui_update();
-  assert(frame());
+  assert(frame(0));
 
+  /* A touch in the middle: the page is left at once, and built again later. */
+  touches = 1;
+  *log_text = 0;
+  int before = prepared;
+  zx_ui_frame(zx_frame_clock());
+  assert(prepared == before && count("half") == 1 && !count("rest"));
+  assert(count("stopped") == 1 && !count("back") && count("unmount") == 1);
+  assert(find("home") >= 0 && find("second") < 0 && !zx_ui.focused_input);
+  touches = waiting = 0;
+  assert(frame(0));
+
+  /* Not within a second of a touch, nor under a dialog. */
+  click("motion-button");
+  assert(!frame(0) && !frame(500));
+  click("motion-button");
+  zx_ui_motion_sample(zx_frame_clock() + 5000);
+  assert(frame(6000));
   click("dialog-button");
-  assert(zx_ui.dialogs.count == 1 && !frame() && zx_ui.dialogs.count == 1);
+  assert(zx_ui.dialogs.count == 1 && !frame(8000) && zx_ui.dialogs.count == 1);
 
   puts("pages built ahead stay out of sight");
   return 0;

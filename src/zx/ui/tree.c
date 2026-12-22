@@ -849,8 +849,9 @@ static void build_children(ZxValue element, Node *parent, int depth,
   build(children, parent, depth + 1, css);
   region_depth--;
   int id = parent->arg;
-  if (frame_count == zx_ui.frames.count && revision == css_revision() &&
-      b->nstyle - style == b->nnode - id - 1 && can_retain_region(id)) {
+  if (!zx_ui_interrupted() && frame_count == zx_ui.frames.count &&
+      revision == css_revision() && b->nstyle - style == b->nnode - id - 1 &&
+      can_retain_region(id)) {
     size_t end = zx_ui.events.heap->length;
     parent->retained_end = b->nnode;
     regions[id] = (NativeRegion){
@@ -983,7 +984,7 @@ static void reserve_style(void) {
 
 static void build_inner(ZxValue *root, Node *parent, int depth,
                         const CssNode *css_parent) {
-  if (building_bindings && binding_invalid) {
+  if ((building_bindings && binding_invalid) || zx_ui_interrupted()) {
     return;
   }
   ZxValue producer = *root;

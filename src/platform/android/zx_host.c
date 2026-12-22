@@ -14,6 +14,7 @@
 #include "ui/radial_gauge.h"
 #include <math.h>
 #include <limits.h>
+#include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/epoll.h>
@@ -799,6 +800,13 @@ int platform_wake(int descriptor, int on) {
   return epoll_ctl(wake_queue, EPOLL_CTL_ADD, descriptor, &edge);
 }
 
+/* A touch that the runtime has yet to handle. */
+static atomic_int touch_waiting;
+
+static int input_waiting(void) {
+  return atomic_load_explicit(&touch_waiting, memory_order_relaxed);
+}
+
 static void capture_prepared(const App *page);
 
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStart(JNIEnv *env,
@@ -882,6 +890,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStart(JNIEnv *env,
   }
   zx_ui_request_page_preloads(&page_preloads);
   zx_ui_prepared = capture_prepared;
+  zx_ui_input_waiting = input_waiting;
   zx_ui_open(&machine);
   if (picture_enabled) {
     apply_picture_config(env);
@@ -1061,6 +1070,14 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimePointer(
   return JNI_FALSE;
 }
 
+/* Callable by the UI thread, before it hands the touch over. */
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeTouchWaiting(JNIEnv *env,
+                                                                        jobject self) {
+  (void)env;
+  (void)self;
+  atomic_store_explicit(&touch_waiting, 1, memory_order_relaxed);
+}
+
 /* The next press belongs to what was visible at TIME, in frame milliseconds. */
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimePressTime(JNIEnv *env,
                                                                       jobject self,
@@ -1068,6 +1085,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimePressTime(JNIEnv *en
   assert_runtime_owner();
   (void)env;
   (void)self;
+  atomic_store_explicit(&touch_waiting, 0, memory_order_relaxed);
   zx_ui_press_time(time);
 }
 
@@ -2922,8 +2940,14 @@ static int capture_label(GpuBuilder *b, const AppText *t, int kind, int index) {
   return gpu_builder_image(b, m->image, lx, ly, lw, lh, 0, 0xffffffff, u0, v0, u1, v1);
 }
 
+/* Set while a page nobody sees yet is rastered. */
+static int capture_ahead;
+
 static int capture_text(void *user, GpuBuilder *b, const AppText *t) {
   (void)user;
+  if (capture_ahead && input_waiting()) {
+    return 1;
+  }
   return capture_label(b, t, PaintText, (int)(t - scene->text));
 }
 
@@ -3323,6 +3347,9 @@ static int capture_gauge(GpuBuilder *b, const AppImage *image,
 
 static int capture_image(void *user, GpuBuilder *b, const AppImage *image) {
   (void)user;
+  if (capture_ahead && input_waiting()) {
+    return 1;
+  }
   if (image->svg) {
     return capture_svg(b, image);
   }
@@ -3391,7 +3418,9 @@ static void capture_prepared(const App *page) {
                            .release_three = release_three,
                            .scale = capture.sx};
     char error[256];
+    capture_ahead = 1;
     GpuScene *frame = gpu_scene_capture(scene, &provider, error, sizeof error);
+    capture_ahead = 0;
     if (!frame && !(*jni)->ExceptionCheck(jni)) {
       zx_error("%s", error);
     }

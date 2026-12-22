@@ -8,8 +8,8 @@ const animated = signal(false);
 const show = () => {
   calls("show");
   page.value = "second";
-  return () => {
-    calls("back");
+  return (finished: boolean) => {
+    calls(finished ? "back" : "stopped");
     page.value = "home";
   };
 };
@@ -43,7 +43,18 @@ export default (
         ) : (
           <section id="second" key="second" ref={mounted}>
             <input id="late" defaultValue="second page" />
-            <p>Second page</p>
+            <p>
+              {() => {
+                calls("half");
+                return "Second page";
+              }}
+            </p>
+            <p>
+              {() => {
+                calls("rest");
+                return "More";
+              }}
+            </p>
           </section>
         )
       }

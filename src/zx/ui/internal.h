@@ -52,9 +52,11 @@ typedef struct {
   /* A handler fired outside the input path left state dirty; the next frame
    * must rebuild before the host may go idle. */
   int refresh_pending;
-  int hidden;     /* the page is in the background: nothing is drawn */
-  int preparing;  /* a page is built that nobody sees yet */
-  int html_input; /* web pages: focus, Escape and touch scrolling follow HTML */
+  int hidden;        /* the page is in the background: nothing is drawn */
+  int preparing;     /* a page is built that nobody sees yet */
+  int interrupted;   /* somebody touched the window meanwhile: leave that page */
+  double pointer_at; /* the latest press or release */
+  int html_input;    /* web pages: focus, Escape and touch scrolling follow HTML */
   unsigned form_submission;
   unsigned selection_request_token;
   int pending_caret, pending_caret_valid, pending_caret_token;
@@ -171,9 +173,12 @@ void zx_ui_ahead_dispose(void);
 /* Hand the finished scene to the window. */
 void zx_ui_redraw(void);
 /* Builds what VIEW shows without showing it, so that its first visit finds styles,
- * texts and pictures ready. VIEW returns the function that goes back. Returns 0,
- * without calling VIEW, when the window holds something a second build could lose. */
+ * texts and pictures ready. VIEW returns the function that goes back; it hears whether
+ * the page was finished. Returns 0, without calling VIEW, soon after a touch and when
+ * the window holds something a second build could lose. */
 int zx_ui_build_ahead(ZxValue view, double time);
+/* Whether the page built ahead has to make way for input. */
+int zx_ui_interrupted(void);
 /* Host element handles: refs, lookups, view transitions and image errors.
  * Refs detach at the start of the build that drops them, so a replacement
  * cleans up before the next attach runs. */

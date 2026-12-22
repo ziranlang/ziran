@@ -236,6 +236,7 @@ typedef struct AppImage {
   int resource, decode_edge;
   int natural_w, natural_h; /* Encoded dimensions, before provider downsampling. */
   unsigned char natural_checked;
+  unsigned char sized; /* Layout found both sides without looking at the picture. */
   int (*load)(void *, int, const unsigned char **, size_t *, const char **, int *);
   void (*result)(void *, int, int);
   void *source;

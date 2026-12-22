@@ -222,6 +222,9 @@ static void update_frame(double time, enum Refresh refresh) {
                    zx_ui.viewport_h > 0 ? zx_ui.viewport_h : zx_ui.bundle->scene.h);
       zx_ui_tree_refresh();
     }
+    if (zx_ui_interrupted()) {
+      return;
+    }
     if (refresh != LAYOUT) {
       zx_ui_motion_refresh(time);
       sampled = 1;
@@ -405,7 +408,7 @@ static void update_frame(double time, enum Refresh refresh) {
   }
   zx_ui.bundle->scene.cursor = ui_pointer_cursor(&zx_ui.pointer, zx_ui.bundle);
   if (zx_ui.preparing) {
-    if (zx_ui_prepared) {
+    if (zx_ui_prepared && !zx_ui_interrupted()) {
       zx_ui_prepared(&zx_ui.bundle->scene);
     }
     return;
@@ -417,11 +420,23 @@ static void update_frame(double time, enum Refresh refresh) {
 }
 
 void (*zx_ui_prepared)(const App *);
+int (*zx_ui_input_waiting)(void);
+
+int zx_ui_interrupted(void) {
+  if (zx_ui.preparing && !zx_ui.interrupted && zx_ui_input_waiting) {
+    zx_ui.interrupted = zx_ui_input_waiting();
+  }
+  return zx_ui.preparing && zx_ui.interrupted;
+}
+
+/* Whoever has just touched the window is likely to do it again. */
+enum { PREPARE_QUIET = 1000 };
 
 /* Focus, dialogs, scroll offsets and running animations belong to the elements on
  * screen, which building another page removes. */
-static int can_prepare(void) {
-  if (zx_ui.hidden || zx_ui.preparing || zx_ui.pointer.down || zx_ui.pointer.capture ||
+static int can_prepare(double time) {
+  if ((zx_ui.pointer_at && time - zx_ui.pointer_at < PREPARE_QUIET) || zx_ui.hidden ||
+      zx_ui.preparing || zx_ui.pointer.down || zx_ui.pointer.capture ||
       zx_ui.page.active || zx_ui.page.snapping || zx_ui.dialogs.count ||
       zx_ui.popovers.count || zx_ui.dropdown.open || zx_ui.focused_input ||
       zx_ui.pending_focus || zx_ui.pending_scrolls || zx_ui.scroll_y ||
@@ -437,7 +452,7 @@ static int can_prepare(void) {
 }
 
 int zx_ui_build_ahead(ZxValue view, double time) {
-  if (!can_prepare()) {
+  if (!can_prepare(time)) {
     return 0;
   }
   ZxValue back = zx_call(zx_ui.runtime, view, NULL, 0);
@@ -447,7 +462,9 @@ int zx_ui_build_ahead(ZxValue view, double time) {
   ZxRoots roots = {zx_ui.runtime->roots, &back, 1};
   zx_ui.runtime->roots = &roots;
   zx_ui.preparing = 1;
+  zx_ui.interrupted = 0;
   update_frame(time, REBUILD);
+  ZxValue finished = zx_boolean(!zx_ui_interrupted());
   zx_ui.preparing = 0;
   /* What the page wanted to focus or scroll waits for its visit. */
   free(zx_ui.pending_focus);
@@ -457,7 +474,7 @@ int zx_ui_build_ahead(ZxValue view, double time) {
   if (zx_ui.focused_input) {
     zx_ui_input_focus(-1);
   }
-  zx_call(zx_ui.runtime, back, NULL, 0);
+  zx_call(zx_ui.runtime, back, &finished, 1);
   update_frame(time, REBUILD);
   zx_ui.runtime->roots = roots.parent;
   return 1;

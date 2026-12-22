@@ -63,5 +63,5 @@ process.stdout.write(output.join(""));
 
 
 if __name__ == '__main__':
-    for fixture_name in ("js_json_adapter.mjs", "js_json_lowering.mjs", "js_json_cases.mjs", "js_json_blocks.mjs"):
+    for fixture_name in ("js_json_adapter.mjs", "js_json_lowering.mjs", "js_json_cases.mjs", "js_json_blocks.mjs", "js_json_documents.mjs"):
         main(fixture_name)

@@ -4,13 +4,15 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- `JSON.stringify` of large data takes about 40% less time, and much less with an indent.
 - `const [a, b] = value` takes about half the time when the type of `value` is unknown.
 - LÖVE games run in browsers from TypeScript, JavaScript, Python, C and Java as they do from Lua.
 - Functions and classes have the same `name` as in JavaScript, also in TypeScript.
 - Spread arguments work in every built-in call that TypeScript accepts, such as `new Date(...parts)`.
 - Class fields without a type, such as `items = new Set([1, 2])`, get the type TypeScript gives them; an empty `new Map()` holds anything.
 - A page opens faster the first time: rules that cannot apply to an element are left out early.
-- An app can have pages built at rest, before their first visit: `onFrame` returns `prepare` next to `nextFrame`.
+- An app can have pages built at rest, before their first visit: `onFrame` returns `prepare` next to `nextFrame`. A touch ends the work.
+- A moving picture in a box of a fixed size is painted without a new layout, also when its size is in percent.
 - A method that uses `this` works when it is called through an interface, an object type or a ref.
 - Building an Android app again after a small change takes a quarter of the time: unchanged Java and generated code are found at once, and the linker optimizes only what changed.
 ### Language rules leave the runner

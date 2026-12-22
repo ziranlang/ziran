@@ -29,6 +29,9 @@ CASES = {
     "table-string": ('local t={name="native", 6, 7}; return t.name .. t[1]*t[2]', "", False, False),
     "method": ('print(("native"):upper(), ("abc"):sub(2))', "NATIVE\tbc\n", True, False),
     "closure": ('local n=40; local function f(x) n=n+x; return n end; print(f(2),f(3))', "42\t45\n", True, False),
+    "varargs": ('local function f(...) return ... end; print(f(1,nil,3))', "1\tnil\t3\n", True, False),
+    "unused-varargs": ('local function f(...) return 42 end; print(f(1,nil,3))', "42\n", True, False),
+    "nested-varargs": ('local function f(...) local function g(...) return ... end; return g(42) end; print(f(1,2))', "42\n", True, False),
     "math": ('print(math.abs(-42))', "42\n", True, True),
     "dynamic": ('local k="ma".."th"; print(_G[k].abs(-42), type(_G.string), type(_G.print))', "42\ttable\tfunction\n", True, True),
     "environment": ('local g=getfenv(); print(g.math.abs(-42), g.string.upper("native"))', "42\tNATIVE\n", True, True),
@@ -73,6 +76,8 @@ def check(name, source, expected, base=None, math=None):
     run(ROOT / "spec/zx-spec/build/zx01-check", image)
     graph = json.loads(run(COMPILER, "inspect", image, "--graph"))["graph"]
     names = {fn["name"] for fn in graph["functions"]}
+    if name == "constant":
+        assert not {"table_entry", "pack_entry"} & names, names
     if name == "c-module":
         assert "unused_bound" not in names and {"answer", "factory", "unused"} <= names, names
     if base is not None:
@@ -118,6 +123,18 @@ def check_sibling_imports(work):
         check(name, bridge, "42 42 7\n")
 
 
+def check_resolved_import():
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as directory:
+        work = Path(directory)
+        (work / "value.lua").write_text('return {value=42}\n')
+        source = work / "main.lua"
+        source.write_text('local t=require("./value.lua"); print(t.value)\n')
+        check("resolved-require", source, "42\n", True, False)
+        graph = json.loads(run(COMPILER, "inspect", ROOT / "build/lua-reachability-resolved-require.zx", "--graph"))["graph"]
+        names = {fn["name"] for fn in graph["functions"]}
+        assert not {"package_open", "package_require", "string_gsub"} & names, names
+
+
 def main():
     run(os.environ.get("CC", "cc"), "-std=gnu11", "-O1", "-Isrc",
         "tests/compiler/lua_reachability.c", "src/zx/context.c", "-Wl,--export-dynamic",
@@ -154,6 +171,20 @@ def main():
         bridge.write_text('import {answer} from "./library.c"; import {print} from "ziran"; '
                           'export function main() { print(answer(null)); }\n')
         check("c-module", bridge, "1\n2\n42\n")
+        # Literal library fields retain their callbacks without unrelated members.
+        source.write_text('print(string.upper("native"), table.concat({"a","b"}))\n')
+        check("members", source, "NATIVE\tab\n")
+        graph = json.loads(run(COMPILER, "inspect", ROOT / "build/lua-reachability-members.zx", "--graph"))["graph"]
+        names = {fn["name"] for fn in graph["functions"]}
+        assert {"string_upper", "table_concat"} <= names, names
+        assert not {"string_gsub", "string_format", "table_sort"} & names, names
+        # Aliasing and computed method names expose the full family.
+        source.write_text('local t=table; local s=string; local k="upper"; print(s[k]("native"),t.concat({"a","b"}))\n')
+        check("member-alias", source, "NATIVE\tab\n")
+        # Later chunks must not restore a member deleted by earlier code.
+        (work / "value.lua").write_text('string.upper=nil; return 42\n')
+        source.write_text('local x=require("./value.lua"); print(type(string.upper),x)\n')
+        check("member-deleted", source, "nil\t42\n")
         # Existing source examples exercise the same linker through real
         # module consumers rather than generated size-only programs.
         check("lua-total", ROOT / "examples/lua-total/main.lua", "sum: 10\ncount: 2\n")
@@ -168,6 +199,7 @@ def main():
     print(f"PASS hello-window: {image.stat().st_size} bytes, "
           f"{len(gzip.compress(image.read_bytes(), mtime=0))} gzip bytes, "
           f"{len(graph['functions'])} functions; independent ZX01 verifier", flush=True)
+    check_resolved_import()
     print("PASS Lua reachability and observable bootstrap behavior")
 
 

@@ -69,6 +69,14 @@ function float(type: number, op: number, x: number, y: number): number {
       return round(x % y);
     case ZX01.NEG:
       return -x;
+    case ZX01.FLOOR:
+      return Math.floor(x);
+    case ZX01.CEIL:
+      return Math.ceil(x);
+    case ZX01.TRUNC:
+      return Math.trunc(x);
+    case ZX01.SQRT:
+      return round(Math.sqrt(x));
     default:
       throw Error("invalid float operation");
   }

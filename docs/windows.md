@@ -190,6 +190,15 @@ Take the first free one. One part per merge request is best.
 | 10  | `ocr`, `server`                                     | `ocr` needs `process`; `server` needs Winsock.                                                                                                                                                                                                                                                                                                                     |
 | 11  | AVIF pictures, 3D views, the game window of `host`  | libavif, the 3D renderer on ANGLE, and SDL. Please ask before you start.                                                                                                                                                                                                                                                                                           |
 
+### A test that fails on Windows
+
+`tests\windows\react_native.py` stops with "the wheel does not move the scroll" on
+GitHub's Windows Server (run 51250558057, 23 December 2026). Everything before it works:
+the page opens, a button takes clicks and a field takes text. The same page scrolls with
+the wheel on Linux. The test posts `WM_MOUSEMOVE` and `WM_MOUSEWHEEL` to the window, while
+the real pointer is elsewhere, so look first at what `WM_MOUSELEAVE` in
+`src/platform/windows/window.c` does to the scroll that follows, and try a real wheel.
+
 ### How to add a part
 
 A part belongs to a module, and each module in `modules/` is a repository of its own.

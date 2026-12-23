@@ -5,7 +5,8 @@ A Pages deploy replaces the whole site. The galleries and previews are build
 outputs that Git ignores, so a deploy from a tree without them takes /ui, /mui
 and /cui down. This refuses unless:
 
-- the tracked files in site/ are committed,
+- the tracked files in site/ are committed, with the core pages rendered from
+  the current module pins,
 - every generated output from scripts/site_assets.py is present,
 - every runtime file a committed page or script names exists,
 - every local stylesheet and script a committed page links carries ?v= with
@@ -41,6 +42,9 @@ def git(*args):
 
 def problems():
     found = []
+    # A page rendered again here differs only when its committed copy is outdated.
+    subprocess.run([sys.executable, 'scripts/site_core.py'], cwd=ROOT, check=True,
+                   stdout=subprocess.DEVNULL)
     dirty = git('status', '--porcelain', '--untracked-files=no', '--', 'site')
     if dirty:
         found.append('uncommitted site files:\n' + dirty.rstrip())

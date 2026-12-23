@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- TypeScript takes a list where a type asks for some of its methods, such as `{ map(...) }`.
 - The first picture on Linux and web pages measures text in the fonts its CSS names, so nothing jumps at the first click. A web font that arrives late lays the page out once more.
 - Recursion goes 4,000 calls deep instead of 512, also on Windows and Android and in async functions. Endless recursion is a RangeError on every device.
 - Native TypeScript and JavaScript run loops over arrays, records and numbers without calling the runtime until something unusual comes: a matrix product takes 2 ms instead of 6. Programs with an inner `for…of` after a loop that never runs no longer stop the compiler forever.

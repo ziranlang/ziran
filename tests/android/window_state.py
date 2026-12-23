@@ -24,11 +24,11 @@ def lines():
     return re.findall(r'window-\S.*', shell('logcat -d -v raw'))
 
 
-def wait(text, seconds=20):
+def wait(text, seconds=20, times=1):
     end = time.time() + seconds
     while time.time() < end:
         found = [line.strip() for line in lines()]
-        if any(line.startswith(text) for line in found):
+        if sum(line.startswith(text) for line in found) >= times:
             return found
         time.sleep(0.3)
     raise AssertionError(f'no {text!r} in {lines()}')
@@ -37,6 +37,7 @@ def wait(text, seconds=20):
 def start():
     shell(f'logcat -c; monkey -p {PACKAGE} -c android.intent.category.LAUNCHER 1')
     saved = [line for line in wait('window-saved') if line.startswith('window-saved')][0]
+    wait('window-state active active', 5)
     time.sleep(2)
     return saved
 
@@ -58,12 +59,12 @@ try:
     print('home', wait('window-state background background', 5))
     time.sleep(1)
     print('back', [shell(f'monkey -p {PACKAGE} -c android.intent.category.LAUNCHER 1') and '',
-                   *wait('window-state active active', 5)][1:])
+                   *wait('window-state active active', 5, 2)][1:])
     time.sleep(1)
     order = [line.split()[1] for line in lines() if line.startswith('window-state')]
     print('order', order)
-    changes = [state for state in order if state in ('background', 'active')]
-    assert changes == ['background', 'active'], order
+    # As window_order.tsx logs it with stock React Native; "active" comes once after the start.
+    assert order == ['active', 'background', 'blur', 'active', 'focus'], order
 
     # Ended as soon as Android has paused it: both writes of the handler are there.
     shell(f'input keyevent KEYCODE_HOME; while dumpsys activity activities | grep -q "mResumedActivity.*{PACKAGE}";'
@@ -74,7 +75,21 @@ try:
     assert len(parts) == 2, saved
     for part in parts:
         assert [word for word in part.split() if word in ('background', 'active')] == [
-            'background', 'active', 'background'], saved
+            'active', 'background', 'active', 'background'], saved
+
+    # Removed from the recent apps right after Home: the same.
+    stack = re.search(rf'Stack id=(\d+)[^\n]*\n(?:(?!Stack id)[^\n]*\n)*?[^\n]*{re.escape(PACKAGE)}/',
+                      shell('am stack list')).group(1)
+    shell(f'input keyevent KEYCODE_HOME; while dumpsys activity activities | grep -q "mResumedActivity.*{PACKAGE}";'
+          f' do :; done; am stack remove {stack}')
+    time.sleep(1)
+    assert PACKAGE not in shell('am stack list'), 'the task is still there'
+    print('removed, process', shell(f'pidof {PACKAGE} || true').strip() or 'ended')
+    saved = start()
+    print('saved', saved)
+    for part in saved.removeprefix('window-saved ').split('|'):
+        words = [word for word in part.split() if word in ('background', 'active')]
+        assert words[-1:] == ['background'], saved
 
     # A listener that takes eight seconds doesn't hold up Android.
     press('slow')

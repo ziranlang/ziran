@@ -341,8 +341,8 @@ export function buildNatives(
       "execute",
       "apps",
       ...(asyncTasks ? ["async", "fiber", "context"] : []),
-      // value.c compiles and matches patterns on every target; the web module
-      // must link the bundled 16-bit PCRE2 just like the native builds.
+      // Native code can open any image, so it always links patterns.
+      "pattern",
       path.join(root, "src/pcre2.c"),
       path.join(root, "modules/json/host.c"),
       ...(compiled.length ? ["compiled"] : [])

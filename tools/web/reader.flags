@@ -1,4 +1,4 @@
 -Oz -Isrc -ffunction-sections -fdata-sections --no-entry
 -sSTANDALONE_WASM -sALLOW_MEMORY_GROWTH -sFILESYSTEM=0
 -sEXPORTED_FUNCTIONS=_malloc,_read_graph,_zx_numeric_shape,_zx_numeric_start,_zx_numeric_apply
-tools/web/reader.c src/zx/load.c src/zx/value.c src/zx/native.c src/pcre2.c
+tools/web/reader.c src/zx/load.c src/zx/value.c src/zx/native.c src/zx/pattern_missing.c

@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""A native program carries PCRE2 only when something in it needs patterns."""
+import os
+import subprocess
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+MESSAGE = 'built without text patterns'
+PROGRAMS = {
+    # name: (file, source, output, whether the program carries PCRE2)
+    'console': ('main.js', 'console.log("plain");\n', 'plain\n', False),
+    'own pattern': ('main.js', 'console.log("a1b22".replace(new RegExp("[0-9]+", "g"), "-"));\n',
+                    'a-b-\n', True),
+    # Only the package's C module names a pattern.
+    'pattern in a package': ('main.py', 'import re\nprint(re.sub("a+", "b", "caat"))\n', 'cbt\n', True),
+    'opens installed applications': (
+        'main.ts', 'import { service } from "ziran";\nconst apps = service("apps");\n'
+        'console.log(typeof apps);\n', 'function\n', True),
+    'opens embedded applications': (
+        'main.ts', 'import { openEmbedded } from "ziran/embedded-app/embedded";\n'
+        'console.log(typeof openEmbedded);\n', 'function\n', True),
+}
+
+
+def run(*command, **options):
+    result = subprocess.run([str(part) for part in command], cwd=ROOT, capture_output=True, text=True,
+                            env={**os.environ, 'ZIRAN_ROOT': str(ROOT)}, **options)
+    return result
+
+
+def main():
+    compiler = ROOT / 'build/ziran-compile'
+    with tempfile.TemporaryDirectory(prefix='ziran-patterns-') as work:
+        work = Path(work)
+        for name, (file, source, output, patterns) in PROGRAMS.items():
+            (work / file).write_text(source)
+            program = work / name.replace(' ', '-')
+            built = run(compiler, 'build', work / file, '--target', 'native', '-o', program)
+            assert built.returncode == 0, (name, built.stderr[-2000:])
+            ran = run(program)
+            assert (ran.returncode, ran.stdout) == (0, output), (name, ran.stdout, ran.stderr)
+            assert (MESSAGE.encode() not in program.read_bytes()) == patterns, name
+            print(f'PASS {name}: {program.stat().st_size} bytes')
+        # An image with patterns in a host without them.
+        image, host = work / 'pattern.zx', work / 'host'
+        built = run(compiler, 'build', 'tests/zx-image/pattern.c', '-o', image)
+        assert built.returncode == 0, built.stderr
+        built = run('cc', '-std=gnu11', '-O1', '-Isrc', 'tests/zx-image/consumer.c', 'src/zx/context.c',
+                    'src/zx/pattern_missing.c', 'build/libzx.a', '-lm', '-o', host)
+        assert built.returncode == 0, built.stderr[-2000:]
+        ran = run(host, image, 'valid')
+        assert ran.returncode == 1 and MESSAGE in ran.stderr, (ran.returncode, ran.stdout, ran.stderr)
+        print('PASS an image that needs patterns in a program without them')
+
+
+if __name__ == '__main__':
+    main()

@@ -4,8 +4,8 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Native programs without text patterns are smaller: 400 KB on Linux and Windows, 265 KB in the Android library.
 - Terminals and other boxes around a focused field scroll with far less work, and new contents appear at their scroll position at once.
-- Terminals and other boxes around a focused field scroll with a tenth of the work, and new contents appear at their scroll position at once.
 - Loops and recursive functions over numbers in TypeScript run 2 to 15 times faster as native programs.
 - `Math.floor`, `Math.max`, `Math.imul` and nine others are plain arithmetic: up to 100 times faster as native programs. Images that need no other part of `Math` are up to 155 KB smaller.
 - `RegExp` is a module with the same results on every target, linked only where a program uses it. Searches with a pattern in the source are up to 20 times faster. Apps with patterns must be built again.

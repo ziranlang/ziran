@@ -64,8 +64,9 @@ $(BUILD_DIR)/ziran-cache: src/compiler/tools/cache-retain.c src/compiler/driver/
 # UI-independent ZX execution and checked TypeScript frontend.
 ZX_CORE := src/zx/value.c src/zx/native.c src/zx/protect.c src/zx/frontend.c src/zx/number.c src/zx/load.c src/zx/resources.c src/zx/verified.c src/zx/apps.c
 ZX_CORE += src/zx/async.c src/zx/fiber.c src/zx/context.c
-# RegExp links the 16-bit PCRE2 library on every target.
-ZX_CORE += src/pcre2.c
+# Text patterns and their 16-bit PCRE2 library. Native builds of one program link
+# src/zx/pattern_missing.c instead when nothing in it needs them.
+ZX_CORE += src/zx/pattern.c src/pcre2.c
 ZX_JSON_HOST := modules/json/host.c
 ZX_POSIX_HOST := src/platform/posix/host.c
 ZX_HEADERS := src/numeric_text.h src/zx/array_methods.h src/zx/numeric_views.h src/zx/typed_array.h src/zx/typed_encoding.h src/zx/context.h src/zx/runtime.h src/zx/heap.h src/zx/image.h src/zx/series.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def src/zx/sha256.h
@@ -82,7 +83,7 @@ ZX_HEADERS += modules/pcre2/src/pcre2.h.generic modules/pcre2/src/config.h.gener
 ZX_HEADERS += src/zx/trace_compiler.h src/zx/trace_llvm.h src/zx/llvm_code.h
 ZX_HEADERS += src/zx/guard_ids.h src/zx/guarded.h src/zx/scalar_trace.h src/zx/trace_batch.h src/zx/trace_reduce.h src/zx/trace_fields.h
 ZX_HEADERS += src/zx/native_abi.h src/zx/aot_profile.h src/zx/closure.h src/zx/ops01.h src/zx/i32.h src/zx/typed.h src/zx/memory.h src/zx/read01.h
-ZX_HEADERS += src/zx/module_import.h src/zx/function_members.h src/zx/methods.h src/zx/uri.h src/zx/pattern.h src/zx/atomic_ops.h src/zx/atomics.h src/zx/locale_data.h src/zx/exotic.h src/zx/properties.h src/zx/reflection.h src/zx/object_ops.h src/zx/iterators.h src/zx/symbols.h src/zx/errors.h src/zx/bigint.h src/zx/collections.h src/zx/data_view.h src/zx/zone_name.h
+ZX_HEADERS += src/zx/module_import.h src/zx/function_members.h src/zx/methods.h src/zx/uri.h src/zx/atomic_ops.h src/zx/atomics.h src/zx/locale_data.h src/zx/exotic.h src/zx/properties.h src/zx/reflection.h src/zx/object_ops.h src/zx/iterators.h src/zx/symbols.h src/zx/errors.h src/zx/bigint.h src/zx/collections.h src/zx/data_view.h src/zx/zone_name.h
 
 # The standalone build and this SDK compile the same translation units.
 COMPILER_LIST := src/compiler/tools/sources.list

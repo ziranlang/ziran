@@ -32,4 +32,9 @@ export function main() {
   run("window.error = String(new Error('e')) + new window.TypeError('t');");
   run("window.tag = Object.prototype.toString.call([].values());");
   print(page.error, page.tag);
+  // The third one meets a parent that nobody has given a name yet.
+  const steps = "Object.getPrototypeOf(async function* () {}).prototype";
+  for (const value of ["Iterator", steps, "Iterator"]) {
+    print(typeof new page.Function("return " + value)());
+  }
 }

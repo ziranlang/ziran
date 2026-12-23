@@ -156,6 +156,15 @@ with tempfile.TemporaryDirectory(prefix="ziran-raise-") as directory:
     assert (app / "ziran.local.toml").read_text() == "# mine\n"
     assert not git(app, "status", "--porcelain")
 
+    # An app that is no package has no zx-package.json.
+    plain = work / "plain"
+    repository(plain, {"app.ts": "", "ziran.toml": toml % top, "ziran.lock": "{}\n",
+                       ".gitignore": "ziran.local.toml\n"})
+    code, text = align(sdk, "raise", "--app", str(plain), "--ziran", str(ziran))
+    assert code == 0 and "app plain " in text, text
+    assert git(plain, "show", "origin/master:ziran.toml") + "\n" == toml % heads["top"]
+    assert not (plain / "zx-package.json").exists() and not git(plain, "status", "--porcelain")
+
     # A lock that works only beside the linked checkouts is neither made nor passed.
     assert align(sdk, "check", "--app", str(app))[0] == 0
     good = git(app, "rev-parse", "HEAD")

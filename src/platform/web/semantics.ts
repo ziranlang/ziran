@@ -92,6 +92,13 @@ export interface SemanticsHost {
   withString(value: string, use: (pointer: number) => number): number;
 }
 
+/** An element that a module adds for itself, such as a file chooser or a download. */
+const hostNode = Symbol.for("ziran.web.hostNode");
+
+function fromHost(event: Event) {
+  return event.target !== null && Reflect.get(event.target, hostNode) === true;
+}
+
 export function mountSemantics(
   wasm: SemanticsModule,
   canvas: HTMLElement,
@@ -469,6 +476,9 @@ export function mountSemantics(
       root,
       "click",
       (event: MouseEvent) => {
+        if (fromHost(event)) {
+          return;
+        }
         event.preventDefault();
         const at = owner(event.target);
         if (event.detail === 0 && at >= 0 && !((states.get(at) ?? 0) & DISABLED)) {
@@ -476,7 +486,11 @@ export function mountSemantics(
         }
       }
     ],
-    [root, "auxclick", (event: MouseEvent) => event.preventDefault()],
+    [
+      root,
+      "auxclick",
+      (event: MouseEvent) => fromHost(event) || event.preventDefault()
+    ],
     [root, "dragstart", (event: DragEvent) => event.preventDefault()],
     [root, "submit", (event: SubmitEvent) => event.preventDefault()]
   ];

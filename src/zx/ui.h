@@ -93,6 +93,22 @@ int zx_ui_scroll_element_to(ZxRuntime *, const char *id, const int *x, const int
 int zx_ui_scroll_element_glide(ZxRuntime *, const char *id, const int *x, const int *y);
 void zx_ui_resize(int width, int height);
 void zx_ui_selection(int anchor, int caret);
+/* Selecting text with a finger, for hosts with handles and a menu of their own. A long
+ * press at X and Y selects a word; returns 0 where no text can be selected. */
+int zx_ui_text_hold(int x, int y);
+/* The finger of that long press moves on and takes further words with it. */
+void zx_ui_text_pull(int x, int y);
+/* A finger moves the first or the LAST end by its handle, for the first time if TAKEN.
+ */
+void zx_ui_text_grip(int last, int x, int y, int taken);
+/* For both ends: x, top and bottom of its line in the window, and 1 if it shows,
+ * 0 before and 2 after what shows of its list.
+ * Returns 0 without a selection. */
+int zx_ui_text_ends(int places[8]);
+void zx_ui_text_select_all(void);
+void zx_ui_text_clear(void);
+/* The selected text or NULL. Free it. */
+char *zx_ui_text_selected(void);
 /* Pending focus caret request for system editors: token changes on each request. */
 void zx_ui_input_caret_request(int *token, int *caret);
 void zx_ui_input_selection_request(int *token, int *anchor, int *caret);

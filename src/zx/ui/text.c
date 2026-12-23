@@ -1,8 +1,12 @@
-/* Selecting text with the mouse, and copying it. */
+/* Selecting text with the mouse and with fingers, and copying it. */
 #include "internal.h"
+#include "../../ui/pointer.h"
 #include "../../ui/selection.h"
 #include <stdlib.h>
 #include <string.h>
+
+/* A long press has selected text. The lift that follows leaves it. */
+static int kept;
 
 static struct {
   int held; /* The mouse button went down on text and is still down. */
@@ -14,9 +18,86 @@ static void show(void) {
   zx_ui_update();
 }
 
+/* A finger selects by a long press, and its drags scroll. */
+static int touched(void) {
+  return zx_ui.pointer_type && !strcmp(zx_ui.pointer_type, "touch");
+}
+
+int zx_ui_text_hold(int x, int y) {
+  int hit = zx_ui.bundle ? ui_pointer_hit(zx_ui.bundle, x, y) : -1;
+  if (hit < 0 || !ui_selectable(zx_ui.bundle, hit)) {
+    return 0;
+  }
+  ui_selection_open(zx_ui.bundle, hit);
+  show(); /* The lines are known after a layout. */
+  if (!ui_selection_word(zx_ui.bundle, x, y)) {
+    ui_selection_close();
+    return 0;
+  }
+  kept = 1;
+  show();
+  return 1;
+}
+
+void zx_ui_text_pull(int x, int y) {
+  if (ui_selection_active() && ui_selection_drag(zx_ui.bundle, x, y)) {
+    show();
+  }
+}
+
+void zx_ui_text_grip(int last, int x, int y, int taken) {
+  if (ui_selection_active() && ui_selection_grip(zx_ui.bundle, last, x, y, taken)) {
+    show();
+  }
+}
+
+void zx_ui_text_tap(void) {
+  if (touched() && !kept) {
+    zx_ui_text_clear();
+  }
+  kept = 0;
+}
+
+void zx_ui_text_clear(void) {
+  if (ui_selection_active()) {
+    ui_selection_close();
+    show();
+  }
+}
+
+void zx_ui_text_select_all(void) {
+  if (ui_selection_active()) {
+    ui_selection_all();
+    show();
+  }
+}
+
+char *zx_ui_text_selected(void) {
+  return ui_selection_text();
+}
+
+int zx_ui_text_ends(int places[8]) {
+  SelectionEnd ends[2];
+  if (!ui_selection_active() || !zx_ui.bundle ||
+      !ui_selection_ends(zx_ui.bundle, ends)) {
+    return 0;
+  }
+  for (int i = 0; i < 2; i++) {
+    places[4 * i] = ends[i].x;
+    places[4 * i + 1] = ends[i].top;
+    places[4 * i + 2] = ends[i].bottom;
+    places[4 * i + 3] = ends[i].shown;
+  }
+  return 1;
+}
+
 /* A press ends the selection, unless Shift extends it. The second and third press in
  * the same place select the word and the paragraph. */
 void zx_ui_text_press(int hit, int x, int y) {
+  if (touched()) {
+    press.held = press.count = kept = 0;
+    return;
+  }
   int selectable = hit >= 0 && ui_selectable(zx_ui.bundle, hit);
   int extend = selectable && ui_selection_touches(zx_ui.bundle, hit) &&
                (platform_modifiers() & PlatformShift);

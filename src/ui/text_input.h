@@ -20,6 +20,11 @@ void text_input_sync(TextInput *, const char *value);
 void text_input_select(TextInput *, size_t cursor, int extend);
 void text_input_point(TextInput *, size_t cursor, int extend, int unit);
 void text_input_drag(TextInput *, size_t cursor);
+/* The word, line or whole text around byte CURSOR. */
+void text_input_unit(const TextInput *, size_t cursor, int unit, size_t *start,
+                     size_t *end);
+/* Whether the bytes from START to END are nothing but spaces. */
+int text_input_blank(const TextInput *, size_t start, size_t end);
 size_t text_input_utf16(const char *value, size_t byte);
 size_t text_input_byte(const char *value, size_t units);
 void text_input_place(TextInput *, size_t caret, size_t anchor);

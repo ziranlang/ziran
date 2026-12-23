@@ -66,6 +66,7 @@ import {
 } from "./resources.ts";
 import { shadowRealmIntrinsic } from "./shadow-realm.ts";
 import { tableChanges, textHash } from "./tables.ts";
+import { PageHost, type PageOptions } from "./page-host.ts";
 import { factsOf, keepFacts } from "./function-facts.ts";
 
 // Guest code can replace WeakMap.prototype methods. Keep the runner's own tables
@@ -194,45 +195,6 @@ function randomUnit() {
   return (words[1] * 2 ** 21 + (words[0] >>> 11)) * 2 ** -53;
 }
 
-// Keep browser File objects in the host. Portable code sees only paths, and
-// a provider in the same VM can redeem each path once, even on a later frame.
-const dropLimit = 32;
-class FileDrops {
-  private pending: File[] = [];
-  private files = new Map<string, File>();
-
-  add(files: FileList) {
-    for (let i = 0; i < files.length && this.pending.length < dropLimit; i++) {
-      this.pending.push(files[i]);
-    }
-  }
-
-  poll(limit = dropLimit) {
-    return this.pending.splice(0, limit).map((file) => this.mount(file));
-  }
-
-  mount(file: File) {
-    if (this.files.size >= dropLimit) {
-      this.files.delete(this.files.keys().next().value);
-    }
-    const id = crypto.getRandomValues(new Uint32Array(4)).join("-");
-    const path = `/dropped/${id}/${file.name}`;
-    this.files.set(path, file);
-    return path;
-  }
-
-  take(path: string) {
-    const file = this.files.get(path);
-    this.files.delete(path);
-    return file;
-  }
-
-  clear() {
-    this.pending.length = 0;
-    this.files.clear();
-  }
-}
-
 // Both the packaged web app and the document runner resolve portable callbacks
 // in the owning VM, after provider preparation and only on the first call.
 export function serviceHost(
@@ -306,7 +268,7 @@ type Execution = Generator<ZxPromise, any, Settlement>;
 // Only the versioned provider entry point can create a suspension. An ordinary
 // promise returned by a service remains a value, even inside synchronous code.
 const pauses = new WeakSet<object>();
-class HostPause {
+export class HostPause {
   readonly wait: ZxPromise;
   readonly frame?: Execution;
   constructor(wait: ZxPromise, frame?: Execution) {
@@ -437,7 +399,7 @@ if (typeof SharedArrayBuffer === "function") {
   userdataTypes.push(["SharedArrayBuffer", SharedArrayBuffer]);
 }
 
-export class Runtime {
+export class Runtime extends PageHost<ZxProgram> {
   // Raw C memory, created on first use and owned by this runtime.
   private linear?: LinearMemory;
   private readonly createRealm?: () => object;
@@ -490,7 +452,6 @@ export class Runtime {
   private errors = new Map<string, Function>();
   private errorPrototypes = new Map<Function, object>();
   private moduleNamespaces?: ModuleNamespaces;
-  program: ZxProgram;
   globals: any[][];
   private numberBits = new DataView(new ArrayBuffer(8));
   depth = 0;
@@ -520,9 +481,6 @@ export class Runtime {
   builtins: any[] = storage();
   styles: string[] = [];
   private onStyle?: (css: string) => void;
-  resources: any[] = [];
-  readonly resourceURLs = new Map<number, string>();
-  readonly drops = new FileDrops();
 
   // A script-owned UI has no declarative mount. Register imports immediately
   // so layout effects see the styles of their own module on first render.
@@ -545,77 +503,28 @@ export class Runtime {
     };
   }
 
-  resourceURL(index: number): string {
-    const resource = this.program.resources?.[index];
-    if (!resource) {
-      throw Error("invalid resource reference");
-    }
-    let url = this.resourceURLs.get(index);
-    if (!url) {
-      url = URL.createObjectURL(
-        new Blob([Uint8Array.from(resource.bytes)], { type: resource.mime })
-      );
-      this.resourceURLs.set(index, url);
-    }
-    return url;
-  }
-
-  resourceObject(index: number, mime: string): object {
-    return (this.resources[index] ??= Object.defineProperty(
-      { __ziranResource: index, mime },
-      "url",
-      { get: () => this.resourceURL(index) }
-    ));
-  }
-
   root: any;
-  onAsyncProgress?: () => void;
   onSignal?: (fn: ZxFunction, cell: { value: unknown }) => void;
-  callService?: (
-    name: string,
-    request: string
-  ) => string | undefined | HostPause | Promise<string | undefined>;
-  callValueService?: (name: string, request: unknown) => unknown;
   native?: (name: string, snapshot?: boolean) => (...args: unknown[]) => unknown;
   nativeResource?: (
     index: number
   ) => NonNullable<ZxProgram["resources"]>[number] | undefined;
   image?: (id: number) => ImageBitmap | undefined;
   rgbaImage?: (id: number, target?: HTMLCanvasElement) => HTMLCanvasElement | undefined;
-  viewport?: () => { width: number; height: number };
   documentLookup?: (query: string, byId: boolean) => Element | null;
   bounds?: (
     id: string
   ) => { x: number; y: number; width: number; height: number } | undefined;
   focus?: (id: string, caret?: number) => void;
-  write: (text: string, kind?: "line" | "stream") => void;
-  writeError?: (text: string) => void;
-  // The next byte of standard input, or -1 at its end.
-  readInput?: () => number;
-  now: () => number;
-  readData: (
-    namespace: string,
-    key: string,
-    initial: string | number
-  ) => string | number;
-  writeData: (namespace: string, key: string, value: string | number) => void;
   constructor(
     program: ZxProgram,
-    host: {
+    host: PageOptions & {
       createRealm?: () => object;
-      write?: Runtime["write"];
-      writeError?: Runtime["writeError"];
-      readInput?: Runtime["readInput"];
-      now?: () => number;
-      readData?: Runtime["readData"];
-      writeData?: Runtime["writeData"];
-      callService?: Runtime["callService"];
-      callValueService?: Runtime["callValueService"];
       native?: Runtime["native"];
       image?: Runtime["image"];
     } = {}
   ) {
-    this.program = program;
+    super(program, host);
     const runtime = this;
     if (program.parents) {
       this.parents = new Parents(program.parents, {
@@ -764,8 +673,6 @@ export class Runtime {
       value: true
     });
     this.createRealm = host.createRealm;
-    this.callService = host.callService;
-    this.callValueService = host.callValueService;
     this.native = host.native;
     this.image = host.image;
     this.globals = program.modules.map((m) => {
@@ -779,46 +686,6 @@ export class Runtime {
       return slots;
     });
     this.depth = 0;
-    this.write =
-      host.write ??
-      ((text, kind) => {
-        if (kind === "stream") {
-          this.stdoutLine += text;
-          if (text !== "\n") {
-            return;
-          }
-          text = this.stdoutLine.slice(0, -1);
-          this.stdoutLine = "";
-        }
-        console.log(text);
-      });
-    this.writeError = host.writeError;
-    this.readInput = host.readInput;
-    this.now = host.now ?? (() => Date.now() / 1000);
-    this.readData =
-      host.readData ??
-      ((namespace, key, initial) => {
-        if (typeof localStorage === "undefined") {
-          throw Error("data host is unavailable");
-        }
-        const raw = localStorage.getItem(`ziran:${namespace}:main:${key}`);
-        if (raw === null) {
-          return initial;
-        }
-        const value = JSON.parse(raw);
-        if (typeof value !== typeof initial) {
-          throw Error(`wrong data type for ${key}`);
-        }
-        return value;
-      });
-    this.writeData =
-      host.writeData ??
-      ((namespace, key, value) => {
-        if (typeof localStorage === "undefined") {
-          throw Error("data host is unavailable");
-        }
-        localStorage.setItem(`ziran:${namespace}:main:${key}`, JSON.stringify(value));
-      });
   }
   // Host intrinsics, including functions returned by built-in methods, share
   // the same prototype identities as values created directly by guest code.
@@ -914,7 +781,6 @@ export class Runtime {
     return value;
   }
 
-  private stdoutLine = "";
   private stderrLine = "";
   private errorDecoder = new TextDecoder("utf-8", { ignoreBOM: true });
   private streamDecoder = new TextDecoder("utf-8", { ignoreBOM: true });

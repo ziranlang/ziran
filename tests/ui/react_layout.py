@@ -21,7 +21,7 @@ kinds = [('gone', 0, 300, 5), ('Pressable', 5, 300, 11), ('Pressable style', 16,
          ('TouchableOpacity', 28, 300, 13), ('TouchableHighlight', 41, 300, 14),
          ('TouchableWithoutFeedback', 55, 300, 15), ('ScrollView', 70, 300, 16),
          ('FlatList', 86, 300, 17), ('SectionList', 103, 300, 18), ('Text', 121, 300, 19),
-         ('TextInput', 140, 300, 21), ('Image', 161, 22, 22), ('ImageBackground', 183, 300, 23)]
+         ('TextInput', 140, 300, 21), ('Image', 161, 22, 22)]
 
 
 def report(name, y, width, height, x=0):
@@ -70,7 +70,9 @@ def inside(image):
 
     # Controls take 40 pixels; the second view and the text take 50 more.
     expect('open', [], {report('first', 40, 300, 20), report('second', 60, 288, 30, 12)}
-           | views(110))
+           | views(110)
+           # Its picture tells, at the corner of its box, so it never moves.
+           | {report('ImageBackground', 0, 300, 23)})
     before = lines(1)
     assert before[-1] == 'render 288', before[-3:]
     press(10)

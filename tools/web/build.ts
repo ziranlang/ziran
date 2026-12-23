@@ -10,7 +10,7 @@ import {
   usesAsync,
   webBindings
 } from "../../src/platform/web/execution.ts";
-import { readerSetup } from "../../src/zx/reader.ts";
+import { engineSetup, readerSetup } from "../../src/zx/reader.ts";
 import { compileBundle } from "../../src/platform/web/compile.ts";
 import { buildCService } from "./c-service.ts";
 import {
@@ -97,6 +97,10 @@ export async function buildWeb(
   const nativeAudio =
     !cExecutor && hasNatives && hosted.some((s) => s.name === "audio");
   const hasLiveProvider = hasMountedService(program);
+  // The engine reads and runs the image itself, so its page needs neither the image
+  // reader nor the TypeScript runner. Services written in TypeScript still do.
+  const engineOnly =
+    cExecutor && !runner && !preview && !hosted.length && !hasLiveProvider;
   const command = hosted.some((service) => service.name === "process");
   if (command && hasNatives) {
     natives.features = [...(natives.features ?? []), "command-files"];
@@ -143,8 +147,11 @@ export async function buildWeb(
       ? "sha256-" + createHash("sha256").update(image).digest("base64")
       : "";
   const request = integrity ? `,{integrity:${JSON.stringify(integrity)}}` : "";
+  const documents = program.view < 0 && !engineOnly;
   const applicationEntry =
-    `import {decode} from './src/zx/format.ts';\nimport {Runtime,serviceHost as createServiceHost} from './src/platform/web/runtime.ts';\n` +
+    (engineOnly
+      ? `import {PageHost} from './src/platform/web/page-host.ts';\n`
+      : `import {decode} from './src/zx/format.ts';\nimport {Runtime,serviceHost as createServiceHost} from './src/platform/web/runtime.ts';\n`) +
     `import {pageErrors,pageInput} from './src/platform/web/input.ts';\n` +
     (preview ? `import {launchPreview} from './src/platform/web/preview.ts';\n` : "") +
     (hasLiveProvider
@@ -160,7 +167,9 @@ export async function buildWeb(
       )
       .join("") +
     `const response=await fetch(new URL('./app.zx',import.meta.url)${request});\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nconst bytes=new Uint8Array(await response.arrayBuffer());\nasync function prepare(bytes,program){\n` +
-    `const serviceHost=createServiceHost(program,()=>runtime,(module,index)=>${cExecutor ? "natives.export(module,index)" : "runtime.exportAt(module,index)"});\n` +
+    (engineOnly
+      ? ""
+      : `const serviceHost=createServiceHost(program,()=>runtime,(module,index)=>${cExecutor ? "natives.export(module,index)" : "runtime.exportAt(module,index)"});\n`) +
     `const serviceResources=${cExecutor ? "[...(program.resources ?? [])]" : "program.resources ?? []"};\n` +
     (nativeAudio ? `const audioResources=[];\n` : "") +
     (cExecutor || nativeAudio ? `let syncServiceResources;\n` : "") +
@@ -180,8 +189,8 @@ export async function buildWeb(
     `const input=pageInput(),errors=pageErrors();\n` +
     `const write=(text,mode)=>{if(mode==="line")text+="\\n";input.wrote(text);stdout+=text;let at;\n` +
     `while((at=stdout.indexOf("\\n"))>=0){console.log(stdout.slice(0,at));stdout=stdout.slice(at+1);}};\n` +
-    `const runtime=new Runtime(program,{callService:(name,request)=>{${cExecutor || nativeAudio ? "syncServiceResources?.(name);" : ""}${cExecutor ? "const reply=services.get(name)?.call?.(request);publishServiceResources?.();return reply;" : "return services.get(name)?.call?.(request);"}},callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id),write,writeError:errors.write,readInput:input.read});\n` +
-    (program.view < 0 ? `const detachDocument=runtime.attachDocument();\n` : "") +
+    `const runtime=new ${engineOnly ? "PageHost" : "Runtime"}(program,{callService:(name,request)=>{${cExecutor || nativeAudio ? "syncServiceResources?.(name);" : ""}${cExecutor ? "const reply=services.get(name)?.call?.(request);publishServiceResources?.();return reply;" : "return services.get(name)?.call?.(request);"}},callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id),write,writeError:errors.write,readInput:input.read});\n` +
+    (documents ? `const detachDocument=runtime.attachDocument();\n` : "") +
     (factory ? `runtime.installCompiled(${factory});\n` : "") +
     (hasNatives
       ? `const natives=await prepareNatives(createNativeModule,()=>runtime${cExecutor ? ",bytes" : ""});\nruntime.native=natives.native;\nruntime.nativeResource=natives.resource;\nruntime.rgbaImage=natives.rgbaImage;\nruntime.guestNative=natives.guestNative;\n` +
@@ -202,7 +211,7 @@ export async function buildWeb(
       : "") +
     `let disposed=false;\nreturn {runtime,errors,${view ? "ui:(container,failure)=>natives.ui(container,failure),exportAt:(module,index)=>natives.export(module,index)," : ""}dispose(){\n` +
     `if(disposed)return;disposed=true;\nfor(const s of services.values())s.dispose?.();\n` +
-    (program.view < 0 ? `detachDocument();\n` : "") +
+    (documents ? `detachDocument();\n` : "") +
     (hasNatives ? `natives.dispose();\n` : "") +
     `},async start(){\n` +
     (hosted.length
@@ -217,7 +226,7 @@ export async function buildWeb(
     `}};}\n` +
     (preview
       ? `await launchPreview(bytes,prepare${view ? ",(app,failure)=>app.ui(document.body,failure)" : ""}${hasLiveProvider ? ",attachMountedApp" : ""});\n`
-      : `const app=await prepare(bytes,decode(bytes));\n` +
+      : `const app=await prepare(bytes,${engineOnly ? `{view:${program.view}}` : "decode(bytes)"});\n` +
         `addEventListener('pagehide',(e)=>{if(!e.persisted)app.dispose();});\n` +
         `try{await app.start();}catch(error){app.dispose();${program.view < 0 ? "app.errors.show(error);" : ""}throw error;}\n` +
         (view
@@ -283,7 +292,10 @@ export async function buildWeb(
     },
     absWorkingDir: root,
     stdin: {
-      contents: readerSetup(runner ? "" : "pageErrors().show(error);") + entry,
+      contents:
+        (engineOnly ? engineSetup : readerSetup)(
+          runner ? "" : "pageErrors().show(error);"
+        ) + entry,
       resolveDir: root,
       sourcefile: "main.js"
     },

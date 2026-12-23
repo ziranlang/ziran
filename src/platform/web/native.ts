@@ -1,4 +1,5 @@
 import { rgbaCanvas } from "./images.ts";
+import type { PageHost } from "./page-host.ts";
 import type { Runtime } from "./runtime.ts";
 import { mountScene, sceneSize, type SceneModule, type SceneView } from "./ui.ts";
 
@@ -47,24 +48,8 @@ type NativeModule = Record<`_zx_web_${string}`, (...args: number[]) => number> &
   IDBFS?: unknown;
 };
 type ModuleFactory = (options: Record<string, unknown>) => Promise<NativeModule>;
-type Host = Pick<
-  Runtime,
-  | "callService"
-  | "suspendHostV1"
-  | "callValueService"
-  | "now"
-  | "write"
-  | "readInput"
-  | "writeError"
-  | "viewport"
-  | "readData"
-  | "writeData"
-  | "program"
-  | "resources"
-  | "resourceObject"
-  | "onAsyncProgress"
-  | "drops"
->;
+// Only the TypeScript runner can suspend its program for a service.
+type Host = PageHost & Partial<Pick<Runtime, "suspendHostV1">>;
 type ResourceData = { mime: string; bytes: Uint8Array };
 type Callable = (...args: unknown[]) => unknown;
 type Container = Record<string, unknown> | unknown[];

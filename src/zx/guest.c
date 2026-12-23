@@ -16,7 +16,7 @@
 #endif
 
 #ifdef ZIRAN_GUEST_LLVM
-#include "../compiler/codegen/native/native_emit.h"
+#include "native_guest.h"
 #include "heap.h"
 #include "opcodes.h"
 #include <dlfcn.h>

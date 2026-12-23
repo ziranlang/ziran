@@ -539,13 +539,6 @@
         "ea499d3d33b32802b061d6eaddf2d6fa9ee027766cf66a55c24a71cbbf6903bb": 1,
         "fcfe0f628a4c428111ee4df29631a51f818ebbced35f1716612f0af9fdadfbe9": 1
       }
-    },
-    {
-      "rule": "runtime-language-import",
-      "path": "src/zx/guest.c",
-      "statements": {
-        "1d3e16efd3a6acabdf6ddee0cc57ee38085a6fc6d1ddea4e9eb92c7996f96678": 1
-      }
     }
   ]
 }

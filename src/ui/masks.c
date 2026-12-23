@@ -311,7 +311,7 @@ static unsigned char *shadow(int w, int h, float radius, float spread, int box_r
     free(scratch);
     return NULL;
   }
-  float outer = fmaxf(0, radius + spread);
+  float outer = css_shadow_radius(radius, spread);
   /* On the integer grid, every blur pass preserves both mirror axes. The
      padding exceeds the filter radius, even on a one-pixel element. */
   int rows = symmetric ? (height + 1) / 2 : height;

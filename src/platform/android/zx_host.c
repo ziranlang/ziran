@@ -3,7 +3,6 @@
 #include <android/asset_manager_jni.h>
 #include <android/bitmap.h>
 #include <android/configuration.h>
-#include <android/log.h>
 #include <android/looper.h>
 #ifdef __ARM_NEON
 #include <arm_neon.h>
@@ -46,6 +45,7 @@
 #define ZIRAN_ANDROID_STARTUP_TIMING 0
 #endif
 #if ZIRAN_ANDROID_STARTUP_TIMING && !defined(ZIRAN_ANDROID_RUNNER)
+#include <android/log.h>
 #include <time.h>
 static double startup_begin, startup_previous;
 
@@ -566,23 +566,9 @@ static ZxValue keep_screen_on(ZxRuntime *r, ZxValue self, const ZxValue *args,
                                               (jboolean)(args[0].number != 0)));
 }
 
-/* What the program prints goes to the device's log, one entry a line. The log cuts
- * entries at about 4 KB, so longer lines take several, split between characters. */
 static void log_write(void *host, const char *bytes, size_t length) {
   (void)host;
-  static char line[4000];
-  static size_t used;
-  for (size_t i = 0; i < length; i++) {
-    int full = used + 4 >= sizeof line && ((unsigned char)bytes[i] & 0xc0) != 0x80;
-    if (bytes[i] == '\n' || full) {
-      line[used] = 0;
-      used = 0;
-      __android_log_write(ANDROID_LOG_INFO, "Ziran", line);
-    }
-    if (bytes[i] != '\n' && used + 1 < sizeof line) {
-      line[used++] = bytes[i];
-    }
-  }
+  zx_log_bytes(1, bytes, length);
 }
 
 JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_runtimeInitialize(

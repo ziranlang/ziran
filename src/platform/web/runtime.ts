@@ -927,32 +927,35 @@ export class Runtime {
       return fs.readSync(0, buffer, 0, 1, null) ? buffer[0] : -1;
     }
     if (
-      (stream !== 1 && stream !== 2) ||
+      ![1, 2, 3].includes(stream) ||
       !Number.isInteger(byte) ||
       byte < -1 ||
       byte > 255
     ) {
       throw Error("invalid C stream or byte");
     }
-    if (stream === 2 && !this.writeError && typeof process !== "undefined") {
+    // Warnings, the third stream, are errors with a colour of their own.
+    const errors = stream > 1;
+    const show = stream === 3 ? console.warn : console.error;
+    if (errors && !this.writeError && typeof process !== "undefined") {
       if (byte !== -1) {
         process.stderr.write(Uint8Array.of(byte));
       }
     } else if (byte !== -1) {
-      const decoder = stream === 2 ? this.errorDecoder : this.streamDecoder;
+      const decoder = errors ? this.errorDecoder : this.streamDecoder;
       const text = decoder.decode(Uint8Array.of(byte), { stream: true });
       if (text && stream === 1) {
         this.write(text, "stream");
       } else if (text && this.writeError) {
         this.writeError(text);
       } else if (text === "\n") {
-        console.error(this.stderrLine);
+        show(this.stderrLine);
         this.stderrLine = "";
       } else {
         this.stderrLine += text;
       }
-    } else if (stream === 2 && this.stderrLine) {
-      console.error(this.stderrLine);
+    } else if (errors && this.stderrLine) {
+      show(this.stderrLine);
       this.stderrLine = "";
     } else if (stream === 1 && this.stdoutLine) {
       console.log(this.stdoutLine);

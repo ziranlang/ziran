@@ -270,6 +270,10 @@ def check(name, source, expected, base=None, math=None):
         if name == 'print-unicode-local':
             assert any(op['op'] == 'debug.scope'
                        for block in chunks[0]['blocks'] for op in block['instructions']), name
+        if name == 'print-unicode-length' or name.startswith('print-length-'):
+            assert image.stat().st_size < 2048, (name, image.stat().st_size)
+            assert not any(module['identity'].startswith('package://ziran/lua/')
+                           for module in graph['modules']), (name, graph['modules'])
     assert image.read_bytes()[:4] == b"ZX01"
     actual = run(RUNNER, image).decode()
     assert actual == expected, (name, repr(actual), repr(expected))

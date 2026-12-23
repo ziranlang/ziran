@@ -208,12 +208,15 @@ stay display-free — a build selects the window, renderer and clipboard
 sources only when it has a UI.
 
 A graphical program loads `av_libglesv2.dll`, one DLL with ANGLE's EGL and GLES3
-functions, and `sqlite3.dll` if it stores data. `tools/windows/libraries.txt`
-pins both, with the headers, by address and SHA-256. ANGLE comes from the
-`Avalonia.Angle.Windows.Natives` package and SQLite from sqlite.org.
+functions, `sqlite3.dll` if it stores data and `libcurl-x64.dll` if it uses the
+network, as every React Native app can. `tools/windows/libraries.txt` pins them,
+with the headers, by address and SHA-256. ANGLE comes from the
+`Avalonia.Angle.Windows.Natives` package, SQLite from sqlite.org and curl, with
+the libraries it contains, from curl.se.
 `tools/windows/libraries.sh` puts the DLLs and their licences into `build/`, and
 headers and import libraries into `build/windows/`. `make compiler-windows` and
-`make windows` run it when a file is missing.
+`make windows` run it when a file is missing. If a module asks for another
+package, set `ZIRAN_WINDOWS_PKG_CONFIG` to a pkg-config that finds it.
 
 After linking, the compiler reads which DLLs the program imports. It copies the
 pinned ones, after checking them again, and those that a provider names through

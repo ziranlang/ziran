@@ -5,7 +5,7 @@ name: Windows hosts
 on:
   push:
     branches: [master]
-    paths: [spec/zx-spec, zx-runtime, src/compiler, src/**, tools/runner/**, tests/windows/**, tools/windows/**, examples/windows-app/**, zx2exe.cmd, Makefile, .github/workflows/windows.yml]
+    paths: [spec/zx-spec, zx-runtime, src/compiler, src/**, tools/runner/**, tests/windows/**, tools/windows/**, examples/windows-app/**, modules/react, modules/scroll, modules/websocket, modules/http, zx2exe.cmd, Makefile, .github/workflows/windows.yml]
   workflow_dispatch:
 
 # A run finishes even when master moves on. Only the newest push waits for it.
@@ -123,7 +123,7 @@ jobs:
         run: git config --global core.symlinks true
       - uses: actions/checkout@v4
       - name: Load the recorded headless providers
-        run: git submodule update --init -- spec/zx-spec zx-runtime src/compiler modules/crypto modules/host modules/javascript modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text
+        run: git submodule update --init -- spec/zx-spec zx-runtime src/compiler modules/crypto modules/host modules/javascript modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text modules/react modules/scroll modules/ui modules/websocket
       - name: Fetch the GCC and Clang of the guide
         run: python tests\windows\toolchain.py
       - name: Build Ziran
@@ -186,6 +186,16 @@ jobs:
           "ZIRAN_CLANG=$tools\llvm\bin\clang.exe" >> $env:GITHUB_ENV
       - name: Build the same app again and check that no C source compiles twice
         run: python tests/windows/build_time.py --cc gcc --clang "$env:ZIRAN_CLANG"
+      - name: Use a React Native page with mouse and keyboard
+        run: python tests/windows/react_native.py --program react-native\react-native.exe --picture react-native-page
+      - name: Keep the React Native page and its pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: react-native-page
+          path: |
+            react-native
+            react-native-page*.png
       - name: Build the runner
         shell: cmd
         run: make windows

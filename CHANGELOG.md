@@ -14,6 +14,7 @@ Short notes only. Older entries are in the git history.
 - Android answers a touch without waiting for the next display period, and pages with large pictures come back sooner: the pictures stay on the graphics chip, up to the size of two windows.
 - A focus ring appears after a key, not when a page moves the focus after a click or a touch.
 - The desktop module loads file icons and thumbnails at the display's size.
+- React Native apps run on Windows, with `Platform.OS` "windows", and network modules find curl there.
 - Windows on Linux follow the scale of the display, from the desktop's settings, `GDK_SCALE` or `Xft.dpi`: sharp at every size, with the same layout, also when it changes. Clipped edges stay sharp at 125 and 150 % on every system.
 - Building a text piece by piece, as in `text += part`, takes time in proportion to its length: 100,000 pieces take 6 ms instead of 181 ms.
 - Built-in functions such as `[].slice` or `String.fromCharCode` can be read as values in TypeScript, with TypeScript's own types.

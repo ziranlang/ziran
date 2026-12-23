@@ -378,6 +378,13 @@
     },
     {
       "rule": "prototype-policy",
+      "path": "src/platform/web/methods.ts",
+      "statements": {
+        "2d30b2501456a4dc1515902302ac83cb726f22a9da3c825c4fa8d2bbc08d7a45": 1
+      }
+    },
+    {
+      "rule": "prototype-policy",
       "path": "src/platform/web/modules.ts",
       "statements": {
         "4a916e247e0b3c0e7aa856ecdad952990f832623a184d3938b5f47fa37498b3c": 1,
@@ -399,6 +406,33 @@
       "path": "src/platform/web/numeric.ts",
       "statements": {
         "8a7e27dd0df2f7c10088c66e3e42113a0319f629c49fce421938592973509647": 1
+      }
+    },
+    {
+      "rule": "prototype-policy",
+      "path": "src/platform/web/own-values.ts",
+      "statements": {
+        "2fc60089f26cb3e10ebb918e2a45a6030550a530538d329ec0543df04860322f": 1,
+        "946ae318b24e9c606e39bee311be63015d400e346a0a91cbd7c5c396a3e2686b": 1
+      }
+    },
+    {
+      "rule": "prototype-policy",
+      "path": "src/platform/web/parents.ts",
+      "statements": {
+        "18f03c9432ba94472cf8d8022b5e594422442669fbe08733992f9e907f021615": 1,
+        "1e59b96b4e6f7ac5e7ba222166df540568541f86a02d25abaf1b4f042d3ccd10": 1,
+        "2b9242534176581d762335c49087c50793fba821d29b8c91bb1d2537831bc9a8": 1,
+        "4bd977c8d93078e8348a8588358c5ddb45d0807d72b26e750ccfa56a9166f6dc": 1,
+        "687b3651372330c3269a6351bf32ddd3cd6a6ef2f20b5ccd3196e32d9419e870": 1,
+        "751fcc9452fca8547bedd03e13db3309a7472562fd9c0dc3dbb3cf15c901d75d": 1,
+        "9c4097460891bf287daf8b3370cba71fdc8e6e226dbec557d905b803ecd79959": 1,
+        "9ebbae0d0e2849d6e66118f4336a2bd4530dd93426dc378ca2fad46cfd80ba7b": 1,
+        "ac44843295739d1bdedc7b9cf65ce3b9ff6736405d2c024641645d50787d1d9d": 1,
+        "d8b115df0c7eb5a7677760936aecb08708e56a5ad3b025a84bb782d93bbc068c": 1,
+        "ed3d147d60efbb4eefcd89d38fc2524cd0fb954006aff9aec6f3329f5c9c2ea6": 1,
+        "fa2abf1b6511071844d43bcb8e4968de15c6acf70b7b21a091fb21ce1da1790d": 1,
+        "fd2abf18cc12a86884d5ca1fb7316ea7d58415703c25ea3cafc5cd8f40a7288f": 1
       }
     },
     {

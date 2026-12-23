@@ -389,6 +389,13 @@
     "example": true
   },
   {
+    "module": "formula/calculate",
+    "source": "formula/calculate.c",
+    "package": "ziran/formula",
+    "entry": "calculate",
+    "example": true
+  },
+  {
     "module": "formula/integer",
     "source": "formula/integer.ts",
     "package": "ziran/formula",

@@ -165,7 +165,9 @@ ScrollBox *ui_scroll_owner(Bundle *b, int index, int vertical) {
   for (int i = index; i >= 0; i = b->node[i].parent) {
     const Node *n = &b->node[i];
     ScrollBox *s = n->scroll;
-    if (s && scrolls(b, n, vertical) && (vertical ? s->max_y : s->max_x) > 0) {
+    /* A short list can be pulled down, too. */
+    if (s && scrolls(b, n, vertical) &&
+        ((vertical ? s->max_y : s->max_x) > 0 || (vertical && n->scroll_pulls))) {
       owner = s;
       if (!n->scroll_yields) {
         break;

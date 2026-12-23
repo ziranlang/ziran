@@ -657,12 +657,13 @@ static void page_preloads(ZxValue props) {
 
 static void bind_scroll_rules(Node *node, ZxValue rules) {
   node->scroll_rules = EVENT_ENTRY;
-  node->scroll_locked = node->scroll_yields = 0;
+  node->scroll_locked = node->scroll_yields = node->scroll_pulls = 0;
   if (rules.type == ZX_OBJECT) {
     node->scroll_rules = (int)zx_ui.events.heap->length;
     zx_set(zx_ui.runtime, zx_ui.events, zx_number(node->scroll_rules), rules);
     node->scroll_locked = zx_truth(zx_ui_evaluate(zx_ui_get(rules, "scrollLocked")));
     node->scroll_yields = zx_truth(zx_ui_evaluate(zx_ui_get(rules, "scrollYields")));
+    node->scroll_pulls = zx_truth(zx_ui_evaluate(zx_ui_get(rules, "scrollPulls")));
   }
 }
 

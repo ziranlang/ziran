@@ -4,6 +4,7 @@
 Run bounded, resumable parts within the project's resource budget. This
 compiles images and inspects their graphs; it does not execute apps or declare
 behavior equivalent merely because an example directory has the same name.
+It leaves the table of source lines out of every comparison.
 """
 import argparse
 from collections import Counter, defaultdict
@@ -15,12 +16,16 @@ import re
 import signal
 from pathlib import Path
 import subprocess
+import sys
 import time
 import tomllib
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from image_lines import without_lines
+
 EXTENSIONS = {'.ts', '.tsx', '.js', '.jsx', '.lua', '.py', '.java', '.c'}
 EXCLUDED = {'modules', 'node_modules', 'vendor', 'build', '.git'}
-AUDIT_SCHEMA = 6
+AUDIT_SCHEMA = 7
 
 
 def digest(data):
@@ -178,7 +183,9 @@ def measure(root, out, env, group, source, revision, timeout):
     if not ok:
         result['status'] = compile_status(message, Path(env['XDG_CACHE_HOME']))
     if ok:
-        result.update(bytes=image.stat().st_size, sha256=digest(image.read_bytes()))
+        # Source lines differ between languages by nature.
+        data = without_lines(image.read_bytes())
+        result.update(bytes=len(data), sha256=digest(data))
         ok, message = command([root / 'spec/zx-spec/build/zx01-check', image],
                               out, env, timeout)
         if not ok:
@@ -325,7 +332,8 @@ def write_report(out, summary):
              f"Complete comparable groups: {len(comparable)}. Byte-identical: {exact}. "
              f"Different images: {len(comparable) - exact}.", '',
              'This report checks compilation, the independent image reader, byte equality and '
-             'dependency graphs. It does not establish app behavior or that differently written '
+             'dependency graphs. Images are compared without their tables of source lines, which '
+             'differ by nature. It does not establish app behavior or that differently written '
              'sources have the same meaning. SDK/compiler/binary identities are in revision-*.json; '
              'each result names its revision. Groups with mixed revisions are not compared.', '',
              '## Dependency differences', '',

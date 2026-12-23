@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
-"""Literal output prunes Lua only when neutral text preserves every byte."""
+"""Literal output prunes Lua only when neutral text preserves every byte.
+
+Images of different languages are compared without their tables of source lines."""
 import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tests"))
+from image_lines import without_lines
 
 
 def main():
@@ -50,7 +55,7 @@ def main():
                                        image, "--graph"))["graph"]
                 lua = any('/lua/' in module['identity'] for module in graph['modules'])
                 assert lua == (text is None), (name, spelling, lua)
-                images.append(image.read_bytes())
+                images.append(without_lines(image.read_bytes()))
                 if spelling == "print":
                     native = image.with_suffix(".native")
                     run(ROOT / "build/ziran-compile", "build", image,
@@ -65,7 +70,7 @@ def main():
                     "--sdk-from", ROOT, "-o", image)
                 run(ROOT / "spec/zx-spec/build/zx01-check", image)
                 assert run(ROOT / "build/ziran-run", image) == data + b"\n", name
-                assert image.read_bytes() == images[0] == images[1], name
+                assert without_lines(image.read_bytes()) == images[0] == images[1], name
             print(f"PASS literal {name}: {len(images[0])} bytes; saved/native, "
                   + ("identical TS/Lua/_G.print images" if text is not None
                      else "raw bytes preserved, Lua adapter retained"), flush=True)

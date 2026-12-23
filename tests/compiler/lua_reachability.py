@@ -11,9 +11,13 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tests"))
+from image_lines import without_lines
+
 COMPILER = ROOT / "build/ziran-compile"
 RUNNER = ROOT / "build/zx-core"
 ENV = dict(os.environ, ZIRAN_ROOT=str(ROOT), ZIRAN_BUILD_JOBS="1")
@@ -403,8 +407,9 @@ def main():
             sizes[name] = check(name, source, expected, base, math)
         if args.case:
             return
-        assert (ROOT / "build/lua-reachability-global-literal.zx").read_bytes() == \
-               (ROOT / "build/lua-reachability-literal-print.zx").read_bytes()
+        # The same program, so everything but the table of source lines is the same.
+        assert without_lines((ROOT / "build/lua-reachability-global-literal.zx").read_bytes()) == \
+               without_lines((ROOT / "build/lua-reachability-literal-print.zx").read_bytes())
         check_host_environment(work)
         assert sizes["constant"] < sizes["dynamic"] / 2, sizes
         assert sizes["loop"] < sizes["dynamic"] / 2, sizes

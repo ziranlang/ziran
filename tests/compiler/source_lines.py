@@ -59,21 +59,20 @@ def main():
         one, two = temp / 'one', temp / 'a much longer folder name/two'
         for folder in (one, two):
             shutil.copytree(PROGRAMS, folder)
-        for name, lines in CASES.items():
-            expected = [] if name == 'lines.c' else lines
+        for name, expected in CASES.items():
             image = build(one / name, one / f'{name}.zx')
             assert frames(run(RUNNER, image), name) == expected, (name, run(RUNNER, image).stderr)
             native = build(one / name, one / f'{name}.out', 'native')
             assert frames(run(native), name) == expected, (name, 'native', run(native).stderr)
             direct = run(COMPILER, 'run', one / name)
-            assert frames(direct, name) == lines, (name, 'run', direct.stderr)
+            assert frames(direct, name) == expected, (name, 'run', direct.stderr)
             other = build(two / name, two / f'{name}.zx')
             assert image.read_bytes() == other.read_bytes(), f'{name}: the folder changes the image'
             for part in (temp.name, str(Path.home())):
                 assert part.encode() not in image.read_bytes(), f'{name}: names a private folder'
             # Lua has instructions for its lines, as its programs can ask for them.
-            assert bool(table(image)) == (name not in ('lines.lua', 'lines.c')), name
-        # Lines of C are for `ziran run` only, its functions always have a name.
+            assert bool(table(image)) == (name != 'lines.lua'), name
+        # Lines of packages in C are for `ziran run` only, their functions always have a name.
         lua = run(RUNNER, one / 'lines.lua.zx').stderr, run(COMPILER, 'run', one / 'lines.lua').stderr
         assert not re.search(r'package://\S+\.c:\d+: in', lua[0]) and 'package://ziran/lua/' in lua[0], lua[0]
         assert re.search(r'package://ziran/lua/\S+\.c:\d+: in \w+', lua[1]), lua[1]

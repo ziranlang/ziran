@@ -4,6 +4,8 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Scripts of a `ShadowRealm` have their own `Date`, `RegExp`, `Promise` and other libraries, and `globalThis` has all standard names; they could change those of the program before.
+- In the browser, a call that is too deep gives the same `RangeError` or `RecursionError` as elsewhere.
 - `onScroll` can be written on an element and has the type `ScrollEvent`; it was refused as unsupported.
 - Functions made inside loops are about five times faster in native programs, and loops that change variables around them or at the top level two to six times.
 - `line-clamp` and `-webkit-line-clamp` show the first lines of a text and end the last one with an ellipsis; `numberOfLines` above 1 in React Native uses it.

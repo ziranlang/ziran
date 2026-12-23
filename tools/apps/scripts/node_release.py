@@ -22,7 +22,10 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 # and revision are those in src/zx/image.h, while host_api comes from the app.
 RUNTIME = "kryon-app-v1"
 SIGNING_DOMAIN = "mesh-zib-release-v2"
-ZX_REVISION = 1
+# Revision 2 adds public type descriptors. Bits 1, 2 and 4 name the compact
+# code, block prefixes and text every current image uses.
+ZX_REVISIONS = (1, 2)
+ZX_FEATURES = 7
 ZX_HEADER = Struct("<4sIII")
 METADATA_LIMIT = 65536
 MAX_NUMBER = 2**31 - 1
@@ -99,8 +102,10 @@ def validate_release(value, app_id, publishers):
 
 
 def _current_image(data, size):
-    return (len(data) >= ZX_HEADER.size and
-            ZX_HEADER.unpack_from(data) == (b"ZX01", ZX_REVISION, size, 0))
+    if len(data) < ZX_HEADER.size:
+        return False
+    magic, revision, length, features = ZX_HEADER.unpack_from(data)
+    return magic == b"ZX01" and revision in ZX_REVISIONS and length == size and features == ZX_FEATURES
 
 
 def node_app_release(name, key, key_id, beta=False, *, ledger_path, bundle_directory, publishers=()):
@@ -111,8 +116,8 @@ def node_app_release(name, key, key_id, beta=False, *, ledger_path, bundle_direc
     if not _node_id(app_id) or app_id.rsplit(".", 1)[1] != name:
         raise ValueError(f"{name} is not an app in the ledger")
     revision = component.get("zx_revision", ledger.get("zx_revision"))
-    if type(revision) is not int or revision != ZX_REVISION:
-        raise ValueError(f"{name} ledger must name ZX revision {ZX_REVISION}")
+    if type(revision) is not int or revision not in ZX_REVISIONS:
+        raise ValueError(f"{name} ledger must name ZX revision 1 or 2")
     bundle = bundle_directory / f"{name}.zx"
     with bundle.open("rb") as source:
         size = os.fstat(source.fileno()).st_size

@@ -64,6 +64,7 @@
     "javascript",
     "love",
     "lua",
+    "marked",
     "mui",
     "numpy",
     "pcre2",
@@ -100,5 +101,13 @@
     "tkinter",
     "wasm4"
   ],
-  "component": ["charts", "counter", "icons", "kanban", "mesh", "paint", "sync"]
+  "component": [
+    "charts",
+    "counter",
+    "icons",
+    "kanban",
+    "mesh",
+    "paint",
+    "sync"
+  ]
 }

@@ -184,10 +184,56 @@ static ZxValue window_operation(ZxRuntime *r, int operation, const ZxValue *args
   return zx_boolean(!intrinsic && define_expando(r, accessor, key, value));
 }
 
-static int window_method(ZxRuntime *r, int operation, const ZxValue *args, size_t count,
-                         ZxValue *result) {
+static int element_construct(ZxRuntime *, ZxValue, ZxValue, ZxValue *);
+static ZxValue class_fields(ZxRuntime *);
+static ZxValue derived_object(ZxRuntime *, ZxValue, ZxValue, ZxValue);
+static ZxValue class_prototype(ZxRuntime *, ZxValue, const char *);
+
+/* The prototype of an object of the host, or nothing. */
+static ZxValue object_parent(ZxRuntime *r, ZxValue object) {
+  Node *node = zx_userdata_data(object, &node_class);
+  if (object.heap->items[1].type != ZX_VOID || !node ||
+      node->html.type != HTML_ELEMENT || node->html.ns != HTML_NS_HTML) {
+    return object.heap->items[1];
+  }
+  ZxValue fields = class_fields(r);
+  return fields.type != ZX_OBJECT
+             ? zx_void()
+             : class_prototype(r, fields,
+                               element_in(node, "button") ? "HTMLButtonElement"
+                                                          : "HTMLElement");
+}
+
+static int host_object_method(ZxRuntime *r, int operation, const ZxValue *args,
+                              size_t count, ZxValue *result) {
+  if (operation == ZX_OPERATION_CONSTRUCT && args[0].type == ZX_FUNCTION) {
+    if (element_construct(r, args[0], args[2], result)) {
+      return 1;
+    }
+    if (args[0].heap == args[2].heap) {
+      return 0;
+    }
+    *result = derived_object(r, args[0], args[1], args[2]);
+    return 1;
+  }
+  if (args[0].type != ZX_USERDATA) {
+    return 0;
+  }
   const char *name = args[0].heap->userdata_class->name;
   if (strcmp(name, "Window") && strcmp(name, "Location")) {
+    if (args[0].heap->builtin != ZX_USERDATA_ACCESSOR) {
+      return 0;
+    }
+    if (operation == ZX_OPERATION_PARENT) {
+      *result = object_parent(r, args[0]);
+      return result->type != ZX_VOID;
+    }
+    if (operation == ZX_OPERATION_DEFINE && count > 2 && args[2].type == ZX_OBJECT) {
+      /* The field of a class; the host keeps no attributes of a field. */
+      zx_set(r, args[0], args[1], field(r, args[2], "value"));
+      *result = zx_boolean(1);
+      return 1;
+    }
     return 0;
   }
   *result = window_operation(r, operation, args, count);

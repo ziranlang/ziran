@@ -1339,6 +1339,32 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
   return zx_void();
 }
 
+/* A member that the class of a custom element has goes before the element's own: the
+ * program then reads it from the class, and only a setter runs here. */
+static int class_member(ZxRuntime *r, Node *node, const ZxValue *args, size_t count) {
+  if (node->definition.type != ZX_FUNCTION ||
+      node->self.heap->items[1].type == ZX_VOID ||
+      (node->custom_fields.type == ZX_OBJECT &&
+       zx_has(r, node->custom_fields, args[1]))) {
+    return 0;
+  }
+  ZxValue *def = node->definition.heap->items;
+  ZxValue end = class_prototype(r, class_fields(r),
+                                def[CE_BASE].type == ZX_NULL ? "HTMLElement"
+                                                             : "HTMLButtonElement");
+  ZxValue member = class_descriptor(r, node->self.heap->items[1], end, args[1]);
+  if (member.type == ZX_VOID || count == 2) {
+    return member.type != ZX_VOID;
+  }
+  ZxValue set = field(r, member, "set");
+  if (set.type == ZX_FUNCTION) {
+    zx_call_this(r, set, node->self, &args[2], 1);
+  } else if (field(r, member, "get").type == ZX_FUNCTION) {
+    dom_exception(r, "TypeError", "this member of the class has only a getter");
+  }
+  return set.type == ZX_FUNCTION;
+}
+
 static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
   (void)fn;
@@ -1354,6 +1380,9 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   char name[64];
   member_name(args[1], name);
   ZxValue result = zx_void();
+  if (class_member(r, node, args, count)) {
+    return zx_void();
+  }
   if (count == 2) {
     result = read_node(r, node, name, args[1]);
   } else if (element_in(node, "canvas") && token_in("width height", name)) {
@@ -1533,6 +1562,7 @@ static int html_constructor(ZxNative entry) {
                                           new_registry,
                                           canvas_constructor,
                                           illegal_constructor,
+                                          element_constructor,
                                           url_constructor,
                                           blob_constructor,
                                           event_source,
@@ -1561,7 +1591,7 @@ static ZxValue html_document(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 void html_dom_install(ZxRuntime *r) {
   zx_register_native(r, "html.document", html_document);
   r->host_constructor = html_constructor;
-  r->host_method = window_method;
+  r->host_method = host_object_method;
   r->function_constructor = function_constructor;
   r->promise_rejection = queue_rejection;
   r->builtins[ZX_BUILTIN_DOM_PARSER] = zx_native_closure(r, dom_parser, NULL, 0);
@@ -1573,7 +1603,8 @@ void html_dom_install(ZxRuntime *r) {
                        zx_number(monotonic_ms()),
                        zx_array(r, NULL, 0),
                        zx_array(r, NULL, 0),
-                       zx_void()};
+                       zx_void(),
+                       zx_array(r, NULL, 0)};
   ZxValue captured[] = {zx_array(r, initial, sizeof initial / sizeof *initial),
                         zx_void()};
   r->builtins[ZX_BUILTIN_DOCUMENT] = zx_native_closure(r, document_call, captured, 2);

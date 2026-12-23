@@ -1,6 +1,8 @@
-/* Definitions and registries belong to their document or scoped root. Keep the
- * initializer and static data in traced captures so detached instances retain
- * class identity without depending on a process-wide table. */
+/* A definition holds a class that extends HTMLElement as CE_INIT, without properties,
+ * or the initializer and static members of a class of a program with types. Definitions
+ * and registries belong to their document or scoped root. Keep the initializer and
+ * static data in traced captures so detached instances retain class identity without
+ * depending on a process-wide table. */
 #include "zx/heap.h"
 
 enum { CE_INIT, CE_PROPERTIES, CE_BASE, CE_NAME, CE_REGISTRY, CE_OBSERVED };
@@ -32,8 +34,24 @@ static int custom_is_connected(Node *node) {
   return root->html.type == HTML_DOCUMENT;
 }
 
+/* The class of a definition, as the program knows it. */
+static ZxValue custom_class(ZxValue definition) {
+  return definition.type == ZX_FUNCTION &&
+                 definition.heap->items[CE_PROPERTIES].type == ZX_VOID
+             ? definition.heap->items[CE_INIT]
+             : definition;
+}
+
 static void custom_callback(ZxRuntime *r, Node *node, const char *name,
                             const ZxValue *args, size_t count) {
+  ZxValue type = custom_class(node->definition);
+  if (type.heap != node->definition.heap) {
+    ZxValue method = field(r, field(r, type, "prototype"), name);
+    if (method.type == ZX_FUNCTION) {
+      zx_call_this(r, method, node->self, args, count);
+    }
+    return;
+  }
   ZxValue callback = field(r, node->custom_fields, name);
   if (callback.type == ZX_FUNCTION) {
     if (callback.heap->builtin == ZX_HEAP_CLOSURE) {
@@ -94,14 +112,18 @@ static void custom_upgrade(ZxRuntime *r, Node *node, ZxValue registry) {
   }
   ZxValue *def = ctor.heap->items;
   if (autonomous != (def[CE_BASE].type == ZX_NULL) ||
-      (!autonomous &&
-       !zx_same_value(def[CE_BASE], zx_utf8(r, node->html.name)))) {
+      (!autonomous && !zx_same_value(def[CE_BASE], zx_utf8(r, node->html.name)))) {
     return;
   }
   node->definition = ctor;
   node->registry = registry;
   node->custom_fields = zx_object(r, NULL, NULL, 0);
-  node->form_associated = autonomous && zx_truth(field(r, ctor, "formAssociated"));
+  ZxValue type = custom_class(ctor);
+  int plain = type.heap != ctor.heap;
+  if (plain) {
+    node->custom_fields = own_fields(r);
+  }
+  node->form_associated = autonomous && zx_truth(field(r, type, "formAssociated"));
   /* Callbacks may replace the whole attribute arena. Snapshot before executing
    * user code, including the constructor. */
   ZxValue initial = zx_array(r, NULL, 0);
@@ -121,7 +143,19 @@ static void custom_upgrade(ZxRuntime *r, Node *node, ZxValue registry) {
   }
   ZxValue result;
   node->initializing = 1;
-  int ok = zx_protected_call(r, def[CE_INIT], &node->self, 1, &result);
+  int ok;
+  if (plain) {
+    ZxValue upgrades = host_state(r).heap->items[HOST_UPGRADES];
+    ZxValue pair[] = {type, node->self},
+            construct[] = {type, zx_array(r, NULL, 0), type};
+    size_t depth = upgrades.heap->length;
+    push(r, upgrades, zx_array(r, pair, 2));
+    ok = zx_protected_call(r, zx_builtin(r, ZX_BUILTIN_CONSTRUCT), construct, 3,
+                           &result);
+    host_state(r).heap->items[HOST_UPGRADES].heap->length = depth;
+  } else {
+    ok = zx_protected_call(r, def[CE_INIT], &node->self, 1, &result);
+  }
   node->initializing = 0;
   if (!ok) {
     node->definition = zx_null();
@@ -170,7 +204,7 @@ static void custom_tree(ZxRuntime *r, Node *root, int move) {
     int connected = custom_is_connected(node);
     if (move && connected && node->custom_connected) {
       if (move == CE_MOVE_PRESERVE &&
-          field(r, node->custom_fields, "connectedMoveCallback").type == ZX_FUNCTION) {
+          field(r, node->self, "connectedMoveCallback").type == ZX_FUNCTION) {
         custom_callback(r, node, "connectedMoveCallback", NULL, 0);
         continue;
       }
@@ -217,6 +251,53 @@ static ZxValue custom_construct(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   node->registry = def[CE_REGISTRY];
   custom_tree(r, node, 0);
   return node->self;
+}
+
+static ZxValue element_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                   size_t count) {
+  (void)fn;
+  (void)args;
+  (void)count;
+  dom_exception(r, "TypeError", "Illegal constructor");
+}
+
+/* What `super()` of a class that extends HTMLElement returns: the element that is being
+ * upgraded, or a new one with the name that the class is defined for. */
+static int element_construct(ZxRuntime *r, ZxValue target, ZxValue type,
+                             ZxValue *result) {
+  if (r->natives[target.heap->function].function != element_constructor) {
+    return 0;
+  }
+  ZxValue upgrades = host_state(r).heap->items[HOST_UPGRADES];
+  size_t last = upgrades.heap->length;
+  if (last && upgrades.heap->items[last - 1].heap->items[0].heap == type.heap) {
+    *result = upgrades.heap->items[last - 1].heap->items[1];
+    /* A second element of the same class in its constructor is a new one. */
+    upgrades.heap->items[last - 1].heap->items[0] = zx_void();
+    return 1;
+  }
+  Node *doc = unwrap(host_state(r).heap->items[0]);
+  ZxValue all = registry_data(doc->registry)[REG_DEFINITIONS];
+  for (size_t i = 0; i < all.heap->length; i++) {
+    ZxValue definition = all.heap->items[i];
+    ZxValue *def = definition.heap->items;
+    if (custom_class(definition).heap != type.heap) {
+      continue;
+    }
+    Node *node = create_element(r, def[CE_BASE].type == ZX_NULL ? all.heap->keys[i]
+                                                                : def[CE_BASE]);
+    if (def[CE_BASE].type == ZX_STRING) {
+      write_attribute(r, node, "is", all.heap->keys[i], 0);
+    }
+    node->registry = def[CE_REGISTRY];
+    node->definition = definition;
+    node->custom_fields = own_fields(r);
+    node->form_associated =
+        def[CE_BASE].type == ZX_NULL && zx_truth(field(r, type, "formAssociated"));
+    *result = node->self;
+    return 1;
+  }
+  dom_exception(r, "TypeError", "Illegal constructor");
 }
 
 static ZxValue custom_instance(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -305,7 +386,8 @@ static ZxValue registry_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   if (!strcmp(method, "getName")) {
     for (size_t i = 0; i < defs.heap->length; i++) {
-      if (args[0].type == ZX_FUNCTION && defs.heap->items[i].heap == args[0].heap) {
+      if (args[0].type == ZX_FUNCTION &&
+          custom_class(defs.heap->items[i]).heap == args[0].heap) {
         return defs.heap->keys[i];
       }
     }
@@ -314,7 +396,7 @@ static ZxValue registry_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue name = zx_text(r, args[0]);
   ZxValue current = zx_get(r, defs, name);
   if (!strcmp(method, "get")) {
-    return current;
+    return custom_class(current);
   }
   if (!valid_custom_name(r, name)) {
     dom_exception(r, "SyntaxError", "invalid custom element name");
@@ -322,7 +404,7 @@ static ZxValue registry_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue pending = zx_get(r, data[REG_PROMISES], name);
   if (!strcmp(method, "whenDefined")) {
     if (current.type == ZX_FUNCTION) {
-      return zx_promise_resolve(r, zx_promise_new(r), current);
+      return zx_promise_resolve(r, zx_promise_new(r), custom_class(current));
     }
     if (pending.type == ZX_VOID) {
       pending = zx_promise_new(r);
@@ -330,13 +412,38 @@ static ZxValue registry_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     }
     return pending;
   }
-  if (count < 2 || args[1].type != ZX_FUNCTION ||
-      args[1].heap->builtin != ZX_HEAP_NATIVE ||
-      r->natives[args[1].heap->function].function != custom_construct) {
+  ZxValue definition = count > 1 ? args[1] : zx_void();
+  if (definition.type != ZX_FUNCTION) {
     dom_exception(r, "TypeError", "expected an HTML element constructor");
   }
-  ZxValue *def = args[1].heap->items;
-  if (current.type != ZX_VOID || def[CE_NAME].type != ZX_VOID) {
+  int used = 0;
+  if (definition.heap->builtin != ZX_HEAP_NATIVE ||
+      r->natives[definition.heap->function].function != custom_construct) {
+    for (size_t i = 0; i < defs.heap->length; i++) {
+      used |= custom_class(defs.heap->items[i]).heap == args[1].heap;
+    }
+    ZxValue data[] = {args[1],   zx_void(), zx_null(),
+                      zx_void(), zx_void(), zx_array(r, NULL, 0)};
+    ZxValue base = count > 2 && args[2].type == ZX_OBJECT ? field(r, args[2], "extends")
+                                                          : zx_void();
+    if (base.type != ZX_VOID) {
+      data[CE_BASE] = zx_text(r, base);
+    }
+    ZxValue proto = class_prototype(r, class_fields(r), "HTMLElement");
+    if (own_function(r, proto, zx_utf8(r, "remove")).type == ZX_VOID) {
+      share_methods(
+          r, proto,
+          "addEventListener removeEventListener dispatchEvent append "
+          "appendChild attachInternals attachShadow blur click cloneNode closest "
+          "contains focus getAttribute hasAttribute insertAdjacentHTML "
+          "insertBefore matches querySelector querySelectorAll remove "
+          "removeAttribute removeChild setAttribute");
+    }
+    definition =
+        zx_native_closure(r, custom_construct, data, sizeof data / sizeof *data);
+  }
+  ZxValue *def = definition.heap->items;
+  if (used || current.type != ZX_VOID || def[CE_NAME].type != ZX_VOID) {
     dom_exception(r, "NotSupportedError", "duplicate custom element definition");
   }
   ZxValue base =
@@ -347,6 +454,9 @@ static ZxValue registry_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (!zx_same_value(base, def[CE_BASE])) {
     dom_exception(r, "NotSupportedError", "customized element base does not match");
   }
+  /* The getter is code of the program. */
+  ZxRoots kept = {r->roots, &definition, 1};
+  r->roots = &kept;
   ZxValue observed = field(r, args[1], "observedAttributes");
   if (observed.type == ZX_ARRAY) {
     for (size_t i = 0; i < observed.heap->length; i++) {
@@ -355,7 +465,8 @@ static ZxValue registry_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   def[CE_NAME] = name;
   def[CE_REGISTRY] = registry;
-  zx_set(r, defs, name, args[1]);
+  zx_set(r, defs, name, definition);
+  r->roots = kept.parent;
   for (size_t i = 0; i < roots.heap->length; i++) {
     custom_tree(r, unwrap(roots.heap->items[i]), 0);
   }
@@ -396,9 +507,8 @@ static void custom_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
   const char *names[] = {"HTMLElement", "HTMLButtonElement"};
   for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
     ZxValue base = i ? zx_utf8(r, "button") : zx_null();
-    ZxValue type = zx_object(r, NULL, NULL, 0);
-    put(r, type, "extend", zx_native_closure(r, custom_extend, &base, 1));
-    put(r, type, "@@hasInstance", zx_native_closure(r, custom_instance, &base, 1));
+    ZxValue type = zx_native_closure(r, element_constructor, NULL, 0);
+    define_hidden(r, type, "extend", zx_native_closure(r, custom_extend, &base, 1), 1);
     put(r, fields, names[i], type);
   }
 }

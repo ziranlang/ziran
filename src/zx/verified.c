@@ -1,9 +1,10 @@
 /* The launch digest store for resident image launches: `<apps root>/verified/`
    holds one marker file per verified digest. A digest enters the store when a
    launch fully checks its image; later launches of the same image skip the
-   checked decode. The store lives under the application root, the same trust
-   domain as the installed-app registry, so marker presence means the runtime
-   itself completed a checked launch of exactly those bytes. */
+   checked decode, as long as the same program reads it. The store lives under the
+   application root, the same trust domain as the installed-app registry, so marker
+   presence means the runtime itself completed a checked launch of exactly those bytes.
+ */
 
 #include "runtime.h"
 
@@ -42,27 +43,48 @@ static const char *verified_root(void) {
   return root;
 }
 
-int zx_digest_verified(const char digest[65]) {
-  char path[4200];
+static int marker_path(const char digest[65], char *path, size_t size) {
   const char *root = verified_root();
-  if (!root || snprintf(path, sizeof path, "%s/verified/%s", root, digest) >=
-                   (int)sizeof path) {
+  return root && snprintf(path, size, "%s/verified/%s", root, digest) < (int)size;
+}
+
+/* Names this program's file. Another reader may refuse what this one took, so a
+   marker holds only for the file that wrote it. An update changes the time of the
+   last change even when it keeps the file's own date. */
+static int reader_identity(char *text, size_t size) {
+  struct stat status;
+  if (stat("/proc/self/exe", &status)) {
     return 0;
   }
-  struct stat status;
-  return !stat(path, &status) && S_ISREG(status.st_mode);
+  int length = snprintf(
+      text, size, "%llx %llx %llx %llx %lx\n", (unsigned long long)status.st_dev,
+      (unsigned long long)status.st_ino, (unsigned long long)status.st_size,
+      (unsigned long long)status.st_ctim.tv_sec, (unsigned long)status.st_ctim.tv_nsec);
+  return length > 0 && length < (int)size ? length : 0;
+}
+
+int zx_digest_verified(const char digest[65]) {
+  char path[4200], reader[128], marker[128];
+  int length = reader_identity(reader, sizeof reader);
+  if (!length || !marker_path(digest, path, sizeof path)) {
+    return 0;
+  }
+  int fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+  if (fd < 0) {
+    return 0;
+  }
+  ssize_t count = read(fd, marker, sizeof marker);
+  close(fd);
+  return count == length && !memcmp(marker, reader, (size_t)length);
 }
 
 void zx_digest_record(const char digest[65]) {
-  char path[4200];
+  char path[4200], reader[128];
+  int length = reader_identity(reader, sizeof reader);
   const char *root = verified_root();
-  if (!root || snprintf(path, sizeof path, "%s/verified/%s", root, digest) >=
-                   (int)sizeof path) {
+  if (!length || !marker_path(digest, path, sizeof path)) {
     return;
   }
-  /* Create the store directory, then drop an exclusive marker. Races are
-     harmless: another process recording the same digest loses the O_EXCL
-     race and the marker already says what this one would. */
   char store[4096];
   if (snprintf(store, sizeof store, "%s/verified", root) >= (int)sizeof store) {
     return;
@@ -73,8 +95,12 @@ void zx_digest_record(const char digest[65]) {
   if (mkdir(store, 0700) && errno != EEXIST) {
     return;
   }
-  int fd = open(path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
+  /* A marker that is cut short, or mixed from two programs, vouches for nothing. */
+  int fd = open(
+      path, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC, 0600);
   if (fd >= 0) {
+    ssize_t written = write(fd, reader, (size_t)length);
+    (void)written;
     close(fd);
   }
 }

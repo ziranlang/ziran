@@ -275,6 +275,8 @@ void zx_ui_select_commit(int option);
 void zx_ui_select_picked(void);
 SelectMode zx_ui_select_mode(void);
 int zx_ui_choice_activate(Node *node);
+/* Opens or closes the details element of a summary; 0 for other elements. */
+int zx_ui_unfold(int index);
 int zx_ui_form_button(int index);
 int zx_ui_form_submit(int index);
 void zx_ui_range_publish(Node *node, double value, int input, int change);

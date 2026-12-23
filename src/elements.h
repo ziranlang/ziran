@@ -127,7 +127,7 @@ enum {
   X(strong, ELEM_INLINE, 0, 0, 0)                                                      \
   X(style, ELEM_NONE, 0, 0, 0)                                                         \
   X(sub, ELEM_INLINE, 0, 0, 0)                                                         \
-  X(summary, ELEM_BLOCK, 4, 0, 0)                                                      \
+  X(summary, ELEM_BLOCK, 0, 0, 0)                                                      \
   X(sup, ELEM_INLINE, 0, 0, 0)                                                         \
   X(table, ELEM_BLOCK, 0, 0, 0)                                                        \
   X(tbody, ELEM_BLOCK, 0, 0, 0)                                                        \

@@ -42,6 +42,20 @@ int choice_prepare(ChoiceState *state, const char *id, const char *group, int ra
   return value->checked;
 }
 
+/* The reader opens and closes a details element. So does a new value of its property.
+ */
+int choice_unfold(ChoiceState *state, const char *id, int open) {
+  choice_prepare(state, id, "", 0, 0, open);
+  ChoiceValue *value = state->values;
+  while (strcmp(value->id, id)) {
+    value++;
+  }
+  if (value->given != open) {
+    value->given = value->checked = open;
+  }
+  return value->checked;
+}
+
 void choice_begin(ChoiceState *state) {
   for (size_t i = 0; i < state->count; i++) {
     state->values[i].seen = 0;

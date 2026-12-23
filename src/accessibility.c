@@ -78,7 +78,7 @@ static const char *default_role(const Node *n) {
   if (!strcmp(tag, "a")) {
     return "link";
   }
-  if (!strcmp(tag, "button")) {
+  if (!strcmp(tag, "button") || n->opener) {
     return "button";
   }
   if (!strcmp(tag, "label")) {

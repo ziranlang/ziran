@@ -26,7 +26,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests/zx-image"))
 from web_programs import LUA, OTHERS  # noqa: E402
 
-ENVIRONMENT = dict(os.environ, ZIRAN_ROOT=str(ROOT))
+# Until 1931 clocks there were 3 hours, 50 minutes and 40 seconds behind.
+ENVIRONMENT = dict(os.environ, ZIRAN_ROOT=str(ROOT), TZ="America/Asuncion")
 SOURCES = ["value", "native", "protect", "frontend", "number", "load", "resources", "execute",
            "apps", "async", "fiber", "context", "pattern", "compiled", "wasm/translate",
            "wasm/no_bodies"]

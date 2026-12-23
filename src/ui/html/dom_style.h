@@ -89,8 +89,8 @@ static void choose_declaration(Cascaded *winner, const char *key, const char *te
   }
 }
 
-static void sheet_rules(Cascaded *winner, const CssNode *target, const char *key,
-                        char *css) {
+static void sheet_rules(ZxRuntime *r, Cascaded *winner, Node *node, const char *pseudo,
+                        const char *key, char *css) {
   const char *cursor = css;
   char *selector = css, *body = NULL;
   CssLexeme token;
@@ -102,9 +102,9 @@ static void sheet_rules(Cascaded *winner, const CssNode *target, const char *key
       body = (char *)cursor;
     } else if (token.kind == '}' && depth && !--depth) {
       *(char *)token.start = 0;
-      int score = 0;
-      if (css_match(trim(selector), target, &score)) {
-        choose_declaration(winner, key, body, score, 1);
+      int weight = rule_weight(r, node, pseudo, selector);
+      if (weight >= 0) {
+        choose_declaration(winner, key, body, weight, 1);
       }
       selector = (char *)cursor;
     } else if (!depth && token.kind == ';') {
@@ -126,27 +126,10 @@ static void author_style(ZxRuntime *r, Node *node, const char *pseudo, const cha
     if (type && *type && strcasecmp(type, "text/css")) {
       continue;
     }
-    CssNode target = {.tag = node->html.name,
-                      .id = attribute(node, "id"),
-                      .classes = attribute(node, "class"),
-                      .pseudo_element = pseudo};
-    for (const HtmlAttribute *a = node->html.attributes; a; a = a->next) {
-      target.attribute_count++;
-    }
-    CssAttribute *attrs = calloc(target.attribute_count, sizeof *attrs);
-    if (target.attribute_count && !attrs) {
-      zx_error("out of memory");
-    }
-    size_t i = 0;
-    for (const HtmlAttribute *a = node->html.attributes; a; a = a->next) {
-      attrs[i++] = (CssAttribute){a->name, a->value};
-    }
-    target.attributes = attrs;
     char *css = zx_to_utf8(r, n->linked_css.type == ZX_STRING ? n->linked_css
                                                               : text_content(r, n));
-    sheet_rules(&winner, &target, key, css);
+    sheet_rules(r, &winner, node, pseudo, key, css);
     free(css);
-    free(attrs);
   }
   if (!pseudo) {
     choose_declaration(&winner, key, attribute(node, "style"), INT_MAX, 1);
@@ -336,9 +319,10 @@ static int computed_mentions(const char *text, const char *word) {
 
 static double computed_font_size(ZxRuntime *r, Node *node, const char *pseudo) {
   char size[512];
-  for (Node *p = node; p && p->html.type == HTML_ELEMENT; p = parent(p)) {
+  for (Node *p = node; p && p->html.type == HTML_ELEMENT;
+       p = pseudo ? p : parent(p), pseudo = NULL) {
     size[0] = 0;
-    author_style(r, p, p == node ? pseudo : NULL, "font-size", size);
+    author_style(r, p, pseudo, "font-size", size);
     char *unit;
     double number = ascii_strtod(size, &unit);
     if (*size && unit != size && !strcmp(unit, "px")) {
@@ -396,8 +380,9 @@ static Node *cascaded_style(ZxRuntime *r, Node *node, const char *pseudo,
       css_property_inherits(key) ||
       token_in("direction writing-mode text-emphasis-style text-size-adjust", key);
   Node *p = node;
-  for (; p && p->html.type == HTML_ELEMENT; p = parent(p)) {
-    author_style(r, p, p == node ? pseudo : NULL, key, value);
+  /* A part of an element inherits from that element. */
+  for (; p && p->html.type == HTML_ELEMENT; p = pseudo ? p : parent(p), pseudo = NULL) {
+    author_style(r, p, pseudo, key, value);
     if (!strcasecmp(value, "inherit") || (inherited && !strcasecmp(value, "unset"))) {
       strcpy(value, computed_initial(key));
       continue;

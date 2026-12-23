@@ -379,7 +379,7 @@ static Node *blob_document(ZxRuntime *r, ZxValue resource) {
     doc = new_html_document(r);
     Node *pre = create_element(r, zx_utf8(r, "pre"));
     append(r, pre, text_node(r, text));
-    append(r, unwrap(query(r, doc, "body", 0, 0)), pre);
+    append(r, unwrap(find_element(doc, "body", 0)), pre);
   } else {
     doc = parsed ? import_tree(r, parsed) : parse_html_document(r, text);
   }

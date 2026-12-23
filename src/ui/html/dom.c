@@ -1,6 +1,8 @@
 #include "dom.h"
 #include "internal.h"
 #include "../../numeric_text.h"
+#include "../css/syntax.h"
+#include "../css/tree_selectors.h"
 #include <ctype.h>
 #include <math.h>
 #include <stdlib.h>
@@ -406,101 +408,12 @@ static int token_in(const char *list, const char *token) {
 
 #include "dom_selectors.h"
 
-static int matches_one(Node *node, const char *selector, int by_id) {
-  if (node->html.type != HTML_ELEMENT) {
-    return 0;
-  }
-  if (by_id || *selector == '#') {
-    const char *id = html_element_attribute(&node->html, "id");
-    return id && *id && !strcmp(id, selector + !by_id);
-  }
-  if (*selector == '.') {
-    return token_in(html_element_attribute(&node->html, "class"), selector + 1);
-  }
-  size_t length =
-      *selector == '*'
-          ? 1
-          : strspn(selector,
-                   "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_");
-  if (length && *selector != '*' &&
-      (strlen(node->html.name) != length ||
-       strncasecmp(node->html.name, selector, length))) {
-    return 0;
-  }
-  selector += length;
-  if (*selector == '[') {
-    return attribute_matches(node, selector + 1);
-  }
-  if (*selector == ':') {
-    return pseudo_matches(node, selector);
-  }
-  if (!length || *selector) {
-    zx_error("unsupported DOM selector");
-  }
-  return 1;
-}
-
-/* Commas in quoted attribute values and functional selectors belong to
- * that selector, not to the outer selector list. */
-static int matches(Node *node, const char *selector, int by_id) {
-  if (by_id || !strchr(selector, ',')) {
-    return matches_one(node, selector, by_id);
-  }
-  int quote = 0, depth = 0, found = 0;
-  const char *start = selector;
-  for (const char *p = start;; p++) {
-    if (!*p || (*p == ',' && !quote && !depth)) {
-      while (start < p && isspace((unsigned char)*start)) {
-        start++;
-      }
-      const char *end = p;
-      while (end > start && isspace((unsigned char)end[-1])) {
-        end--;
-      }
-      if (end == start || end - start > 4096) {
-        zx_error("invalid DOM selector");
-      }
-      char part[4097];
-      memcpy(part, start, (size_t)(end - start));
-      part[end - start] = 0;
-      found |= matches_one(node, part, 0);
-      if (!*p) {
-        return found;
-      }
-      start = p + 1;
-    } else if (*p == '\\' && p[1]) {
-      p++;
-    } else if (quote) {
-      if (*p == quote) {
-        quote = 0;
-      }
-    } else if (*p == '\'' || *p == '"') {
-      quote = *p;
-    } else if (*p == '(' || *p == '[') {
-      depth++;
-    } else if ((*p == ')' || *p == ']') && depth) {
-      depth--;
-    }
-  }
-}
-
 static void push(ZxRuntime *r, ZxValue array, ZxValue value) {
   zx_set(r, array, zx_number((double)array.heap->length), value);
 }
 
-static ZxValue query(ZxRuntime *r, Node *root, const char *selector, int by_id,
-                     int all) {
-  ZxValue result = all ? zx_array(r, NULL, 0) : zx_null();
-  for (Node *node = first(root); node; node = following(root, node)) {
-    if (matches(node, selector, by_id)) {
-      if (!all) {
-        return node->self;
-      }
-      push(r, result, node->self);
-    }
-  }
-  return result;
-}
+static _Noreturn void dom_exception(ZxRuntime *, const char *, const char *);
+#include "dom_query.h"
 
 static ZxValue token_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                             size_t count) {
@@ -664,7 +577,6 @@ static void custom_attribute(ZxRuntime *, Node *, const char *, ZxValue);
 static void custom_callback(ZxRuntime *, Node *, const char *, const ZxValue *, size_t);
 static void select_attribute_changed(Node *, const char *);
 #include "dom_attributes.h"
-static _Noreturn void dom_exception(ZxRuntime *, const char *, const char *);
 #include "dom_xml.h"
 #include "dom_markup.h"
 #include "dom_controls.h"
@@ -960,15 +872,13 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                : value                         ? zx_utf8(r, value)
                                                : zx_null();
     } else if (!strcmp(method, "matches")) {
-      result = zx_boolean(matches(node, text, 0));
+      result = zx_boolean(closest(r, node, text, 0) != NULL);
     } else if (!strcmp(method, "closest")) {
-      while (node && !matches(node, text, 0)) {
-        node = parent(node);
-      }
-      result = handle(node);
+      result = handle(closest(r, node, text, 1));
     } else {
-      result = query(r, node, text, !strcmp(method, "getElementById"),
-                     !strcmp(method, "querySelectorAll"));
+      result = !strcmp(method, "getElementById")
+                   ? find_element(node, text, 1)
+                   : query(r, node, text, !strcmp(method, "querySelectorAll"));
     }
     free(text);
   }
@@ -1097,8 +1007,8 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       if (node->focus.type == ZX_USERDATA) {
         return node->focus;
       }
-      ZxValue body = query(r, node, "body", 0, 0);
-      return body.type == ZX_NULL ? query(r, node, "html", 0, 0) : body;
+      ZxValue body = find_element(node, "body", 0);
+      return body.type == ZX_NULL ? find_element(node, "html", 0) : body;
     }
     if (!strcmp(name, "readyState")) {
       return zx_utf8(r, node->stream.type == ZX_STRING ? "loading" : "complete");
@@ -1126,7 +1036,7 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       return method(r, node, key);
     }
     if (!strcmp(name, "body") || !strcmp(name, "head")) {
-      return query(r, node, name, 0, 0);
+      return find_element(node, name, 0);
     }
   }
   if (!strcmp(name, "isConnected")) {
@@ -1587,7 +1497,9 @@ static ZxValue document_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     zx_error("document lookup requires a string");
   }
   char *selector = zx_to_utf8(r, args[0]);
-  ZxValue result = query(r, unwrap(document), selector, zx_truth(fn.heap->items[1]), 0);
+  ZxValue result = zx_truth(fn.heap->items[1])
+                       ? find_element(unwrap(document), selector, 1)
+                       : query(r, unwrap(document), selector, 0);
   free(selector);
   return result;
 }

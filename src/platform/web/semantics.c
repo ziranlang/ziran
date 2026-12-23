@@ -73,7 +73,9 @@ static const char *const attributes[SEM_KEY_COUNT] = {
     [SEM_OPTIMUM] = "optimum",
     [SEM_AUTOCAPITALIZE] = "autocapitalize",
     [SEM_AUTOCORRECT] = "autocorrect",
-    [SEM_ENTERKEYHINT] = "enterkeyhint"};
+    [SEM_ENTERKEYHINT] = "enterkeyhint",
+    [SEM_ARIA_DESCRIPTION] = "aria-description",
+    [SEM_ARIA_BUSY] = "aria-busy"};
 
 static struct {
   char *data;

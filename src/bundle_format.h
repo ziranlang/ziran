@@ -89,10 +89,13 @@ enum {
   SEM_LOW,
   SEM_HIGH,
   SEM_OPTIMUM,
-  SEM_KEY_COUNT
   SEM_AUTOCAPITALIZE,
   SEM_AUTOCORRECT,
   SEM_ENTERKEYHINT,
+  SEM_ARIA_DESCRIPTION,
+  SEM_ARIA_BUSY,
+  SEM_ACCESSIBLE, /* One element to a screen reader, named by its contents. */
+  SEM_KEY_COUNT
 };
 
 enum { SEM_STRING = 0, SEM_BOOL, SEM_INT };

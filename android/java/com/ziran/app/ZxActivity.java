@@ -1768,9 +1768,6 @@ public class ZxActivity extends ResultActivity {
                 return InputType.TYPE_CLASS_TEXT;
         }
     }
-    // The remaining fields describe surfaces above the editor, in scene order.
-    private static final int EDITOR_FIELDS = 44;
-
     /* The words of HTML's inputmode, autocapitalize, autocorrect and enterkeyhint. */
     private static int keyboardHints(
         int kind, String mode, String capitals, String correct) {
@@ -1817,6 +1814,9 @@ public class ZxActivity extends ResultActivity {
                 return EditorInfo.IME_ACTION_UNSPECIFIED;
         }
     }
+    // The remaining fields describe surfaces above the editor, in scene order.
+    private static final int EDITOR_FIELDS = 44;
+
     private boolean sameEditorLayout(String[] input) {
         if (editorLayout == null || editorScale != scale || editorOffsetX != offsetX
             || editorOffsetY != offsetY)
@@ -2243,14 +2243,14 @@ public class ZxActivity extends ResultActivity {
             if (input[2].equals("password"))
                 kind |= InputType.TYPE_NUMBER_VARIATION_PASSWORD;
         }
-        if (configuredType != kind) {
-            editor.setSingleLine(!input[11].equals("1"));
-            editor.setInputType(kind);
         kind = keyboardHints(kind, input[12], input[41], input[42]);
         int action = returnKey(input[43]);
         if ((editor.getImeOptions() & EditorInfo.IME_MASK_ACTION) != action)
             editor.setImeOptions(action);
         editor.setShowSoftInputOnFocus(!input[12].equals("none"));
+        if (configuredType != kind) {
+            editor.setSingleLine(!input[11].equals("1"));
+            editor.setInputType(kind);
             editorKeys = editor.getKeyListener();
             configuredType = kind;
         }
@@ -2861,9 +2861,14 @@ public class ZxActivity extends ResultActivity {
                     boolean valueRole = role.equals("combobox")
                         || role.equals("progressbar") || role.equals("meter")
                         || role.equals("slider");
-                    info.setContentDescription(valueRole && !data[2].isEmpty()
-                            ? (data[0].isEmpty() ? data[2] : data[0] + ", " + data[2])
-                            : data[0]);
+                    String description = valueRole && !data[2].isEmpty()
+                        ? (data[0].isEmpty() ? data[2] : data[0] + ", " + data[2])
+                        : data[0];
+                    if ((Integer.parseInt(data[5]) & 16384) != 0)
+                        description += description.isEmpty() ? "busy" : ", busy";
+                    info.setContentDescription(description);
+                    if (Build.VERSION.SDK_INT >= 28 && !data[13].isEmpty())
+                        info.setTooltipText(data[13]);
                     if (!data[8].isEmpty())
                         info.setViewIdResourceName(getPackageName() + ":id/" + data[8]);
                     int flags = Integer.parseInt(data[5]);

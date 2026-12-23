@@ -17,7 +17,8 @@ enum {
   A11Y_EXPANDABLE = 1 << 10,
   A11Y_RANGE = 1 << 11,
   A11Y_MIXED = 1 << 12,
-  A11Y_INERT = 1 << 13
+  A11Y_INERT = 1 << 13,
+  A11Y_BUSY = 1 << 14
 };
 
 typedef struct {
@@ -39,6 +40,7 @@ typedef struct {
   const char *current;
   const char *orientation;
   const char *haspopup;
+  const char *description;
   int x, y, w, h;
   unsigned flags;
   int click_event;

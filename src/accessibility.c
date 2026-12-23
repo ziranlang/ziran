@@ -226,6 +226,7 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
   out->current = sem_str(src, SEM_CURRENT);
   out->orientation = sem_str(src, SEM_ORIENTATION);
   out->haspopup = sem_str(src, SEM_HASPOPUP);
+  out->description = sem_str(src, SEM_ARIA_DESCRIPTION);
 
   name = sem_str(src, SEM_ARIA_LABEL);
   if (!name) {
@@ -323,6 +324,12 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
   }
   if (sem_bool(src, SEM_READONLY, 0)) {
     out->flags |= A11Y_READONLY;
+  }
+  if (sem_bool(src, SEM_ARIA_BUSY, 0)) {
+    out->flags |= A11Y_BUSY;
+  }
+  if (sem_bool(src, SEM_ACCESSIBLE, 0)) {
+    out->flags |= A11Y_FOCUSABLE;
   }
   if (out->live) {
     out->flags |= A11Y_LIVE;
@@ -492,6 +499,28 @@ static void resolve_names(Bundle *b) {
   }
 }
 
+/* The names of everything inside, for an element that stands for its contents. */
+static void collect_contents(Bundle *b, const Node *src, char *out, size_t *used) {
+  for (int i = 0; i < src->nkids; i++) {
+    const Node *kid = &b->node[src->kids[i]];
+    if (kid->portal_body || !visible(b, kid)) {
+      continue;
+    }
+    const char *name = sem_str(kid, SEM_ARIA_LABEL);
+    if (!name) {
+      name = sem_str(kid, SEM_ALT);
+    }
+    if (!name && !kid->nkids) {
+      name = kid->text;
+    }
+    if (has_name(name)) {
+      append_name(out, sizeof native_labelpool[0], used, name);
+    } else {
+      collect_contents(b, kid, out, used);
+    }
+  }
+}
+
 static void build_node(Bundle *b, int idx, int parent, int ax, int ay, int aw, int ah) {
   Node *src = &b->node[idx];
   int id;
@@ -532,6 +561,15 @@ static void build_node(Bundle *b, int idx, int parent, int ax, int ay, int aw, i
   source_nodes[id] = src;
   fill_node(b, &tree[id], src);
 
+  if (sem_bool(src, SEM_ACCESSIBLE, 0) && !document_mode) {
+    if (!has_name(tree[id].name) && !sem_str(src, SEM_VALUETEXT)) {
+      size_t used = 0;
+      native_labelpool[id][0] = 0;
+      collect_contents(b, src, native_labelpool[id], &used);
+      tree[id].name = native_labelpool[id];
+    }
+    return;
+  }
   for (int i = 0; i < src->nkids; i++) {
     build_node(b, src->kids[i], id, x, y, w, h);
   }

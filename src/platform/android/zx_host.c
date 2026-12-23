@@ -3539,13 +3539,13 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_runtimeNode(JNIEnv 
     snprintf(max, sizeof max, "%.17g", node->range_max);
     snprintf(now, sizeof now, "%.17g", node->range_value);
   }
-  const char *values[] = {node->name,    node->role, node->value, node->placeholder,
-                          children,      flags,      bounds,      parent,
-                          node->id_attr, min,        max,         now,
-                          node->haspopup};
+  const char *values[] = {
+      node->name, node->role, node->value,    node->placeholder, children,
+      flags,      bounds,     parent,         node->id_attr,     min,
+      max,        now,        node->haspopup, node->description};
   jobjectArray result =
-      (*env)->NewObjectArray(env, 13, (*env)->FindClass(env, "java/lang/String"), NULL);
-  for (int i = 0; i < 13; i++) {
+      (*env)->NewObjectArray(env, 14, (*env)->FindClass(env, "java/lang/String"), NULL);
+  for (int i = 0; i < 14; i++) {
     jstring value = java_text(values[i] ? values[i] : "");
     (*env)->SetObjectArrayElement(env, result, i, value);
     (*env)->DeleteLocalRef(env, value);

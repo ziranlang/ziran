@@ -6,24 +6,28 @@
 
 COMMAND gets a new, empty HOME, XDG_DATA_HOME, XDG_CONFIG_HOME, XDG_CACHE_HOME, XDG_STATE_HOME,
 XDG_RUNTIME_DIR and ZX_NAMESPACE_ROOT, a display and a session bus of its own, and a network that
-holds only this computer's loopback. Everything it started ends with it and its folders go.
+holds only this computer's loopback. The kernel (Landlock) keeps it from every socket that was
+there before, so from the user's session bus and keyring, from writing anywhere in the user's
+home, and from reading the records and settings there. Everything it started ends with it and its
+folders go.
 
 --folder keeps the folders in DIRECTORY, so that the next start finds the same records.
 --same-network stays in the caller's network, for a private server that runs there already. It
 has to be one with loopback alone, as `unshare -rn` makes it. To start both together, run
 `tools/private-app sh -c 'server & app'` instead.
 
-Compile first and start the finished program here: the compiler's cache isn't there. A folder
-inside the user's home is refused with status 97. This is no sandbox: a program that names a
-path of the user itself still reaches it.
+`ziran run` works in here with the downloaded libraries of the compiler, but compiles everything
+anew. A folder inside the user's home is refused with status 97.
 """
 
 import ctypes
+import hashlib
 import os
 import pwd
 import re
 import shutil
 import signal
+import struct
 import subprocess
 import sys
 import tempfile
@@ -48,6 +52,19 @@ DROPPED = re.compile(
     r'DISPLAY|WAYLAND_|XAUTHORITY|ICEAUTHORITY|SESSION_MANAGER|DBUS_|GNOME_KEYRING|SSH_|GPG_|GNUPG|'
     r'XDG_SESSION|ZX_|ENTITY_|MESH_|.*(TOKEN|SECRET|PASSWORD|API_KEY)'
 )
+# Landlock, from linux/landlock.h. The calls have these numbers on every architecture.
+CREATE_RULESET, ADD_RULE, RESTRICT_SELF = 444, 445, 446
+LANDLOCK_VERSION = 10  # the first one that knows sockets by their path
+PR_SET_NO_NEW_PRIVS = 38
+WRITE_FILE, READ_FILE, READ_DIR, TRUNCATE, RESOLVE_UNIX = 1 << 1, 1 << 2, 1 << 3, 1 << 14, 1 << 16
+CHANGE_FOLDER = sum(1 << bit for bit in range(4, 14))  # make, remove, rename
+READ = READ_FILE | READ_DIR
+WRITE = WRITE_FILE | TRUNCATE | CHANGE_FOLDER
+ON_FILE = WRITE_FILE | TRUNCATE | READ_FILE
+SCOPED = 1 | 2  # abstract sockets and signals stay inside too
+# What an app may read in the user's home: tools and downloads, never records or settings.
+READABLE = ('.cache/ziran', '.nix-profile')
+RECORDS = ('share', 'state')  # in ~/.local
 libc = ctypes.CDLL(None, use_errno=True)
 
 
@@ -56,13 +73,84 @@ def refuse(reason):
     sys.exit(REFUSED)
 
 
+def homes_of_user():
+    """HOME first: inside `unshare -r` the account's own entry is that of root."""
+    account = pwd.getpwuid(os.getuid()).pw_dir
+    return list(dict.fromkeys(Path(home).resolve() for home in (os.environ.get('HOME', account), account)))
+
+
 def outside(path):
     """PATH with every link resolved, if it lies outside the user's home."""
     path = Path(path).resolve()
-    for home in {pwd.getpwuid(os.getuid()).pw_dir, os.environ.get('HOME', '/nonexistent')}:
-        if path.is_relative_to(Path(home).resolve()):
+    for home in homes_of_user():
+        if path.is_relative_to(home):
             refuse(f'{path} lies in the home of the user')
     return path
+
+
+def system(name, number, *arguments):
+    result = libc.syscall(number, *arguments)
+    if result < 0:
+        raise OSError(ctypes.get_errno(), f'{name}: {os.strerror(ctypes.get_errno())}')
+    return result
+
+
+def entries(folder):
+    try:
+        return list(folder.iterdir())
+    except OSError:
+        return []
+
+
+def beside(homes, folder=Path('/')):
+    """Everything that is neither in HOMES nor holds one of them."""
+    for entry in entries(folder):
+        if any(home.is_relative_to(entry) for home in homes):
+            if entry not in homes:
+                yield from beside(homes, entry)
+        else:
+            yield entry
+
+
+def restrict(homes, own):
+    """Take the user's sockets, records and settings from this process and all it starts."""
+    handled = struct.pack('=QQQ', READ | WRITE | RESOLVE_UNIX, 0, SCOPED)
+    rules = system('Landlock', CREATE_RULESET, handled, len(handled), 0)
+
+    def allow(path, rights):
+        try:
+            opened = os.open(path, os.O_PATH | os.O_CLOEXEC)
+        except OSError:
+            return
+        if not Path(path).is_dir():
+            rights &= ON_FILE
+        system(f'Landlock rule for {path}', ADD_RULE, rules, 1, struct.pack('=Qi', rights, opened), 0)
+        os.close(opened)
+
+    for path in beside(homes):
+        allow(path, READ | WRITE)
+    for home in homes:
+        for path in entries(home):
+            if not path.name.startswith('.'):
+                allow(path, READ)
+        for path in entries(home / '.local'):
+            if path.name not in RECORDS:
+                allow(path, READ)
+        for name in READABLE:
+            allow(home / name, READ)
+    allow(DISPLAY.parents[1], READ)
+    allow(own, READ | WRITE)
+    libc.prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0)
+    system('Landlock', RESTRICT_SELF, rules, 0)
+
+
+def downloads(home, cache):
+    """Show the compiler the libraries it has downloaded for this checkout."""
+    root = os.environ.get('ZIRAN_ROOT') or str(DISPLAY.parents[1])
+    project = Path('ziran/projects', hashlib.sha256(root.encode()).hexdigest(), 'dependencies')
+    if (home / '.cache' / project).is_dir() and not (cache / project).exists():
+        (cache / project).parent.mkdir(parents=True, exist_ok=True)
+        (cache / project).symlink_to(home / '.cache' / project)
 
 
 def only_loopback():
@@ -132,12 +220,17 @@ def main():
     if same_network and not only_loopback():
         refuse('--same-network needs a network with loopback alone')
 
+    version = libc.syscall(CREATE_RULESET, None, 0, 1)
+    if version < LANDLOCK_VERSION:
+        refuse(f'needs Landlock {LANDLOCK_VERSION} of the kernel to close the session bus, found {version}')
+
     # Sockets need short paths, so not below TMPDIR.
     base = outside(folder or '/tmp')
     if folder:
         base.mkdir(mode=0o700, parents=True, exist_ok=True)
     else:
         base = Path(tempfile.mkdtemp(prefix='app.', dir=base))
+    homes = homes_of_user()
     environment = {name: value for name, value in os.environ.items() if not DROPPED.match(name)}
     environment.update(HARMONY_DESKTOP_RECOVERY='0', TMPDIR='/tmp')
     display = None
@@ -151,11 +244,17 @@ def main():
         if not same_network:
             up = 'ip link set lo up && exec "$@"'
             command = ['unshare', '--map-root-user', '--net', 'sh', '-c', up, 'private-app', *command]
+        downloads(homes[0], base / 'cache')
+
+        def prepare():
+            libc.prctl(PR_SET_PDEATHSIG, signal.SIGTERM)
+            restrict(homes, base)
+
         libc.prctl(PR_SET_CHILD_SUBREAPER, 1)
         display = subprocess.Popen(
             [DISPLAY, '-s', screen, *command],
             env=environment,
-            preexec_fn=lambda: libc.prctl(PR_SET_PDEATHSIG, signal.SIGTERM),
+            preexec_fn=prepare,
         )
         return display.wait()
     finally:

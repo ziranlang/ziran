@@ -78,9 +78,13 @@ tools/private-app sh -c 'build/server & exec build/app' # a private server besid
 ```
 
 The app gets new, empty folders for its home, data, settings, cache, state and runtime files, a
-display and a session bus of its own, and a network with loopback alone. All of it ends with the
-command. A folder in the user's home is refused with status 97. Compile before, because the
-compiler's cache isn't there. Variables that begin with `ZX_` are dropped; pass one with
+display and a session bus of its own, and a network with loopback alone. The kernel keeps it from
+the sockets that existed before (session bus, keyring, desktop), from writing in the user's home,
+and from reading records and settings there. All of it ends with the command. A folder in the
+user's home is refused with status 97, and so is a kernel without Landlock 10.
+
+`ziran run` works inside with the libraries the compiler has downloaded, but compiles everything
+anew. Variables that begin with `ZX_` are dropped; pass one with
 `tools/private-app env ZX_NAME=value build/app`.
 
 ## Install the CLI and prepare previews

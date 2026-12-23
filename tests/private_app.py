@@ -2,7 +2,9 @@
 
 import os
 import pwd
+import shutil
 import signal
+import socket
 import subprocess
 import tempfile
 import time
@@ -46,7 +48,50 @@ def refused(*command, **options):
     return done.stderr
 
 
+def connects(path):
+    """Whether a program inside reaches the socket at PATH."""
+    script = f"import socket; socket.socket(socket.AF_UNIX).connect('{path}'); print('REACHED')"
+    done = run('python3', '-c', script)
+    assert 'REACHED' in done.stdout or 'PermissionError' in done.stderr, done
+    return 'REACHED' in done.stdout
+
+
+def closed():
+    """The kernel keeps the app from the user's sockets and records, also when it knows their paths."""
+    with tempfile.TemporaryDirectory(prefix='private-app-', dir='/tmp') as folder:
+        path = str(Path(folder, 'bus'))
+        with socket.socket(socket.AF_UNIX) as server:
+            server.bind(path)
+            server.listen()
+            with socket.socket(socket.AF_UNIX) as client:
+                client.connect(path)
+            assert not connects(path)
+    for path in (f'/run/user/{os.getuid()}/bus', '/run/dbus/system_bus_socket'):
+        if Path(path).exists():
+            assert not connects(path), path
+
+    # A made-up home; /var/tmp because the app may make files next to its own folder in /tmp.
+    with tempfile.TemporaryDirectory(prefix='private-app-', dir='/var/tmp') as folder:
+        for name in ('.local/share/app', '.local/bin', '.config', 'project'):
+            Path(folder, name).mkdir(parents=True)
+            Path(folder, name, 'file').write_text('text')
+        user = dict(os.environ, HOME=folder)
+        for name, seen in (('.local/share/app', False), ('.config', False), ('.local/bin', True), ('project', True)):
+            assert (run('cat', f'{folder}/{name}/file', env=user).stdout == 'text') == seen, name
+            assert run('sh', '-c', f'echo new > {folder}/{name}/file', env=user).returncode, name
+            assert run('rm', '-f', f'{folder}/{name}/file', env=user).returncode, name
+            assert Path(folder, name, 'file').read_text() == 'text'
+
+    # Whoever asks for the keyring gets a new one without the user's collections.
+    if shutil.which('gnome-keyring-daemon') and shutil.which('gdbus'):
+        done = run('gdbus', 'call', '--session', '--dest', 'org.freedesktop.secrets',
+                   '--object-path', '/org/freedesktop/secrets', '--method',
+                   'org.freedesktop.DBus.Properties.Get', 'org.freedesktop.Secret.Service', 'Collections')
+        assert done.stdout.count('/secrets/collection/') == 1 and 'collection/session' in done.stdout, done
+
+
 def main():
+    closed()
     user = dict(
         os.environ,
         DBUS_SESSION_BUS_ADDRESS='unix:path=/run/user/bus',

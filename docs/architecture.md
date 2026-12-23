@@ -45,6 +45,8 @@ To inspect the LLVM IR, pass a saved image or read it from standard input.
 - **Profiles.** By default, the compiler emits every linked function.
   `ZIRAN_NATIVE_PROFILE` selects functions by call count and must match the image hash.
   The ZX interpreter runs the remaining functions and dynamically loaded code.
+  `ziran run` picks them itself: after five seconds of computing it compiles the busiest
+  functions in the background, uses them at once and keeps them in the native cache.
   See [LLVM lowering and measurements](https://git.waozi.xyz/ziran/ziran/src/commit/7c5b86ce5646ad1fbc3b78398fa9d0ad442c2233/plans/zx01/llvm.md).
 
 ### Functions compiled for the browser

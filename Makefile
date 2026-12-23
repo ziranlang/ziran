@@ -82,7 +82,7 @@ ZX_HEADERS += src/zx/signatures.h src/zx/intrinsics01.h src/zx/builtin_ids.h
 ZX_HEADERS += src/pcre2.h modules/pcre2/ziran/pcre2.h modules/pcre2/ziran/config.h
 ZX_HEADERS += modules/pcre2/src/pcre2.h.generic modules/pcre2/src/config.h.generic
 ZX_HEADERS += src/zx/trace_compiler.h src/zx/trace_llvm.h src/zx/llvm_code.h
-ZX_HEADERS += src/zx/guard_ids.h src/zx/guarded.h src/zx/scalar_trace.h src/zx/trace_batch.h src/zx/trace_reduce.h src/zx/trace_fields.h
+ZX_HEADERS += src/zx/guard_ids.h src/zx/guarded.h src/zx/scalar_trace.h src/zx/trace_batch.h src/zx/step_tidy.h src/zx/trace_reduce.h src/zx/trace_fields.h
 ZX_HEADERS += src/zx/native_abi.h src/zx/aot_profile.h src/zx/closure.h src/zx/ops01.h src/zx/i32.h src/zx/typed.h src/zx/memory.h src/zx/read01.h
 ZX_HEADERS += src/zx/module_import.h src/zx/function_members.h src/zx/methods.h src/zx/uri.h src/zx/atomic_ops.h src/zx/atomics.h src/zx/locale_data.h src/zx/exotic.h src/zx/properties.h src/zx/reflection.h src/zx/object_ops.h src/zx/iterators.h src/zx/symbols.h src/zx/errors.h src/zx/bigint.h src/zx/collections.h src/zx/data_view.h src/zx/zone_name.h
 
@@ -160,11 +160,11 @@ ziran-compiler-inputs:
 	@$(CC) $(COMPILER_FLAGS) -MM -MT ziran-compile $(COMPILER_SRCS) $(ZX_CORE)
 
 ZX_LAUNCH := src/zx/main.c src/zx/launch.c src/zx/execute.c $(ZX_CORE) $(ZX_JSON_HOST)
-ZX_RUN_SRCS := $(ZX_LAUNCH) src/zx/runner.c src/zx/ui/timers.c modules/host/services.c modules/host/c_service.c
+ZX_RUN_SRCS := $(ZX_LAUNCH) src/zx/runner.c src/zx/hot_code.c src/zx/ui/timers.c modules/host/services.c modules/host/c_service.c
 RUNNER_GLOBS := src/ui/css/*.h
 # The HTML document is a provider beside the runner, loaded only by images that use it.
 ZX_HTML_SRCS := src/zx/provider_abi.c src/ui/html/provider.c src/ui/html/dom.c $(HTML_DOCUMENT_SRCS)
-RUNNER_FIXED_HEADERS := src/zx/cpu_profile.h src/zx/execution_profile.h $(HTML_DOCUMENT_HEADERS) src/platform/posix/image.h src/zx/launch.h src/zx/run_config.h src/zx/runner.h modules/host/services.h modules/host/c_service.h
+RUNNER_FIXED_HEADERS := src/zx/cpu_profile.h src/zx/execution_profile.h $(HTML_DOCUMENT_HEADERS) src/platform/posix/image.h src/zx/launch.h src/zx/run_config.h src/zx/runner.h src/zx/hot_code.h modules/host/services.h modules/host/c_service.h
 ZX_RUN_HEADERS := $(RUNNER_FIXED_HEADERS) $(wildcard $(RUNNER_GLOBS))
 ZX_RUN_FLAGS := -DZIRAN_POSIX_RUNNER -Imodules/host
 

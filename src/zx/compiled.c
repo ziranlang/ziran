@@ -631,4 +631,19 @@ zx_bind_aot_v2(ZxRuntime *r, const char *digest, const uint32_t *layout, size_t 
   zx_native_bind(r);
   return 1;
 }
+
+/* Adds the compiled functions of a running program. The others stay as they are. */
+__attribute__((visibility("default"))) int
+zx_bind_hot_v1(ZxRuntime *r, const char *digest, const uint32_t *layout, size_t bytes) {
+  if (!zx_same_native_layout(layout, bytes) || strcmp(digest, zx_image_digest) ||
+      r->program.function_count != zx_body_count) {
+    return 0;
+  }
+  for (uint32_t i = 0; i < zx_body_count; i++) {
+    if (zx_bodies[i]) {
+      zx_steps_replace(r, i, enter);
+    }
+  }
+  return 1;
+}
 #endif

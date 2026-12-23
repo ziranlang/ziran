@@ -5,6 +5,7 @@
 #include "image.h"
 #include "../../modules/json/host.h"
 #include "runner.h"
+#include "hot_code.h"
 #include "opcodes.h"
 #include "c_service.h"
 
@@ -446,8 +447,24 @@ static RunProviders descriptor_providers(ZxRuntime *runtime, const char *descrip
   free(root);
   RunProviders providers = providers_load(&r, modules, "");
   unsigned char needed[PACK_COUNT] = {0};
+#ifdef __linux__
+  int image_copy = property(&r, config, "hotCode").type == ZX_VOID
+                       ? -1
+                       : fcntl((int)image_fd.number, F_DUPFD_CLOEXEC, 3);
+#endif
   read_program(runtime, (int)image_fd.number, "ZX image", &providers, needed, NULL);
   provide_data(runtime, &providers, needed);
+#ifdef __linux__
+  ZxValue hot = property(&r, config, "hotCode");
+  if (hot.type != ZX_VOID) {
+    char *digest = text(&r, hot, "digest"), *library = text(&r, hot, "library");
+    char *compiler = text(&r, hot, "compiler");
+    zx_hot_code_begin(runtime, image_copy, digest, library, compiler);
+    free(digest);
+    free(library);
+    free(compiler);
+  }
+#endif
   zx_dispose(&r);
   return providers;
 }

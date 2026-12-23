@@ -3,8 +3,9 @@
 
 One value of unknown type keeps a whole function on the slower route, where
 every register lives in memory. This names the functions that must stay on the
-typed one, and compares what the program prints with Node, interpreted and
-native."""
+typed one, and those whose loops must run on 32-bit integers without a single
+operation on doubles. It compares what the program prints with Node, interpreted
+and native."""
 import json
 import os
 import re
@@ -13,8 +14,9 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-COMPILER = ROOT / 'build' / 'ziran-compile'
+COMPILER = os.environ.get('ZIRAN_COMPILER', str(ROOT / 'build' / 'ziran-compile'))
 TYPED = ('fib', 'even', 'odd', 'floats', 'words', 'hash', 'unsigned')
+INTEGER = ('counted', 'remainders', 'backwards')
 SOURCE = """
 function fib(n: number): number { return n < 2 ? n : fib(n - 1) + fib(n - 2); }
 function even(n: number): boolean { return n === 0 ? true : odd(n - 1); }
@@ -27,9 +29,17 @@ function hash(n: number): number {
   return h >>> 0;
 }
 function unsigned(x: number): number { return ~x + (x >> 1) + (x >>> 28) + (x & 0xff0000); }
+function counted(): number { let h = 1; for (let i = 0; i < 100000; i++) h = (h + i * 3) | 0; return h; }
+function remainders(): number {
+  let h = 0;
+  for (let i = 0; i < 100000; i++) h = (h + i % 26 + Math.floor(i / 7)) | 0;
+  return h;
+}
+function backwards(): number { let h = 0; for (let i = 90000; i >= 0; i -= 2) h ^= i * 5 - 1; return h; }
 let replaced = function (n: number): number { return n + 1; };
 function calls(n: number): number { return replaced(n); }
 console.log(fib(20), even(101), odd(101), floats(40), words(100000), hash(1000));
+console.log(counted(), remainders(), backwards());
 for (const x of [0, -0, 1.9, -1.9, 2147483648, -2147483649, 4294967296.5, 2 ** 53 + 2, 1e300, NaN, Infinity]) {
   console.log(unsigned(x), x | 0, x ^ 5, x << 3, x >>> 0, ~x);
 }
@@ -54,13 +64,20 @@ with tempfile.TemporaryDirectory() as directory:
     run(COMPILER, 'build', source, '-o', image)
     table = json.loads(run(COMPILER, 'inspect', image, '--details'))
     run(COMPILER, 'emit-native', image, '--functions-only', '-o', work / 'main.ll')
-    bodies = set(re.findall(r'^define internal \w+ @zx_t(\d+)\(',
-                            (work / 'main.ll').read_text(), re.M))
+    bodies = dict(re.findall(r'^define internal \w+ @zx_t(\d+)\((.*?)^}',
+                             (work / 'main.ll').read_text(), re.M | re.S))
     for index, function in enumerate(table['functionTable']):
-        if function['module'] == table['root'] and function['name'] in TYPED:
-            assert str(index) in bodies, f'{function["name"]} is not typed native code'
+        if function['module'] != table['root']:
+            continue
+        name = function['name']
+        if name in TYPED + INTEGER:
+            assert str(index) in bodies, f'{name} is not typed native code'
+        if name in INTEGER:
+            doubles = re.findall(r'\bf(?:add|sub|mul|div|rem|cmp) .*', bodies[str(index)])
+            assert not doubles, f'{name} works on doubles: {doubles[0]}'
     run(COMPILER, 'build', source, '--target', 'native', '-o', work / 'main')
     expected = run('node', '--experimental-transform-types', '--no-warnings', source)
     assert run(ROOT / 'build' / 'ziran-run', image) == expected
     assert run(work / 'main') == expected
-print(f'PASS {len(TYPED)} functions are typed native code, with the same results as Node')
+print(f'PASS {len(TYPED + INTEGER)} functions are typed native code, {len(INTEGER)} of them '
+      'only on integers, with the same results as Node')

@@ -25,4 +25,23 @@ int ui_glide_move(Glide *, double time);
 /* Where a glide with these values would end. */
 int ui_glide_end(float density, float friction, int place, int speed, int least,
                  int most, int over);
+
+/* The light at an end that a finger pulls beyond or a glide runs into, as EdgeEffect
+ * draws it before Android 12: part of a large circle that reaches into the contents. */
+typedef struct {
+  int state;
+  float strength, reach;   /* Shown now, from 0 to 1. */
+  float along, along_goal; /* Where the finger is along the end, from 0 to 1. */
+  float pulled, depth;     /* DEPTH is the most that it reaches, in display pixels. */
+  float strength_from, strength_to, reach_from, reach_to, duration;
+  double since;
+} Glow;
+
+/* DISTANCE is part of the length of the contents' box. */
+void ui_glow_pull(Glow *, double time, float distance, float along);
+void ui_glow_release(Glow *, double time);
+/* A glide of SPEED display pixels a second runs into the end. */
+void ui_glow_absorb(Glow *, double time, float speed);
+/* Moves on to TIME. Returns whether it still shows. */
+int ui_glow_move(Glow *, double time);
 #endif

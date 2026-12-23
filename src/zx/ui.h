@@ -60,6 +60,9 @@ void zx_ui_scroll_delta(int x, int y);
 /* A finger that an element holds has moved by DX and DY. Returns whether the element
  * gives it to the contents around it, which then scroll. */
 int zx_ui_pointer_yield(int x, int y, int dx, int dy);
+/* Contents show light at their ends, as on Android before 12. SCALE is the number of
+ * display pixels in a pixel; zero shows none. */
+void zx_ui_edge_glow(float scale);
 /* A finger drags the contents under it by this many pixels. */
 void zx_ui_pan(int dx, int dy);
 /* It lets go of them at this speed, in display pixels a second in the direction in

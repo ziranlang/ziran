@@ -2103,6 +2103,34 @@ static int paint(GpuBuilder *b, const App *a, const AppPaint *p) {
   }
 }
 
+/* The matrix only stretches, so that the circle keeps its winding on every side. */
+static int glows(GpuBuilder *b, const App *a, int after) {
+  for (int i = 0; i < 2; i++) {
+    const AppGlow *g = &a->glow[i];
+    if (!g->color || g->after != after || g->reach <= 0) {
+      continue;
+    }
+    int down = g->side == 0 || g->side == 2, far = g->side == 1 || g->side == 2;
+    float length = down ? g->box.w : g->box.h, depth = g->depth, r = g->radius;
+    float along = length / 2 + g->shift - r;
+    float in = far ? -depth : depth - 2 * r, edge = far ? -depth : 0;
+    float x = g->box.x + (g->side == 1 ? g->box.w : 0);
+    float y = g->box.y + (g->side == 2 ? g->box.h : 0);
+    float matrix[] = {down ? 1 : g->reach, 0, 0, down ? g->reach : 1, x, y};
+    int ok = gpu_builder_push(b, NULL, &g->clip) && gpu_builder_push(b, matrix, NULL) &&
+             clip(b, down ? 0 : edge, down ? edge : 0, down ? length : depth,
+                  down ? depth : length, 0, 0) &&
+             gpu_builder_round_fill(b, down ? along : in, down ? in : along, 2 * r,
+                                    2 * r, r, g->color);
+    if (!ok) {
+      return 0;
+    }
+    gpu_builder_pop(b);
+    gpu_builder_pop(b);
+  }
+  return 1;
+}
+
 GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error,
                             size_t capacity) {
   if (capacity) {
@@ -2169,6 +2197,9 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
     if (a->editor.visible && i == a->editor.paint_after &&
         (!s->capture.editor || !s->capture.editor(s->capture.user, &b, &a->editor))) {
       fail(&b, "editor provider failed or unavailable");
+      break;
+    }
+    if (!glows(&b, a, i)) {
       break;
     }
     if (i == a->npaint) {

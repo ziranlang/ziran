@@ -1,4 +1,5 @@
 /* Android's platform widgets and Canvas host the same checked ZX UI as X11. */
+#include <android/api-level.h>
 #include <android/asset_manager_jni.h>
 #include <android/bitmap.h>
 #include <android/configuration.h>
@@ -3509,6 +3510,11 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeGpuCapture(JNIEnv *en
   }
   capture.sx = (float)width / scene->w;
   capture.sy = (float)height / scene->h;
+  static int level;
+  if (!level) {
+    level = android_get_device_api_level();
+  }
+  zx_ui_edge_glow(level < 31 ? capture.sx : 0);
   capture.stamp++;
   GpuCapture provider = {.text = capture_text,
                          .image = capture_image,

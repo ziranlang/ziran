@@ -49,3 +49,10 @@ function show(item: { a: number }) {
   return `${item}`;
 }
 console.log(show({ a: 1 }), `${new Map()}`);
+// ---
+class Mine extends Error {}
+console.log(String(new Error("e")), `${new TypeError("t")}`, "" + new Mine("m"));
+// ---
+console.log(String(new Error("alone")));
+// ---
+console.log(`${new Error("alone")}`);

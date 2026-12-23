@@ -199,7 +199,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   module_globals(r, doc, fields);
   performance_globals(r, doc, fields);
   put(r, fields, "originAgentCluster", zx_boolean(doc->opaque_origin || doc->isolated));
-  put(r, fields, "Error", zx_native_closure(r, worker_error_object, NULL, 0));
+  error_globals(r, fields);
   put(r, fields, "eval", zx_native_closure(r, window_eval, &doc->self, 1));
   put(r, fields, "Function", document_function(r, doc));
   init_host_constructors(r, fields, doc->window);

@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Android keeps its start picture until an app or game shows its first real one, for up to four seconds.
 - `Boolean`, `Symbol` and `BigInt` prototype methods come from `ziran/javascript` instead of the runner.
 - `new Date(2020, 1e100)` and other months far out of range give an invalid date again.
 - Windows apps can have an icon, a version and a publisher: `icon`, `version` and `publisher` under `[package]` in `ziran.toml`.

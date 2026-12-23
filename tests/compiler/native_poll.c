@@ -35,6 +35,7 @@ static void check_poll(int byte_limit) {
   assert(runtime.heap_count == before && ctx.native.frame.line == 37);
   /* Drop the original references. The next poll must keep the copies alive. */
   text = global = *cell.heap->items = zx_void();
+  before -= zx_runs_unused(&runtime);
   zx_ir_poll(&ctx);
   assert(runtime.heap_count == before - 1);
   assert(registers[0].heap->text[0] == 'l');

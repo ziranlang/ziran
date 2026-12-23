@@ -24,10 +24,11 @@ static inline uint64_t zx_profile_now(void) {
 }
 
 static inline void zx_profile_allocations(ZxHeapProfile *profile, const ZxRuntime *r) {
-  profile->objects += r->heap_count - profile->live;
+  size_t count = r->heap_count - zx_runs_unused(r);
+  profile->objects += count - profile->live;
   profile->bytes += r->allocation_bytes;
-  if (profile->peak < r->heap_count) {
-    profile->peak = r->heap_count;
+  if (profile->peak < count) {
+    profile->peak = count;
   }
 }
 

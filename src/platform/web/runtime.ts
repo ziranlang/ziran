@@ -37,7 +37,8 @@ import { compile } from "./compile.ts";
 import { ModuleNamespaces } from "./modules.ts";
 import { CompatibilityModuleUnavailable } from "./execution.ts";
 import { browserBuiltin } from "./operations.ts";
-import { Parents } from "./parents.ts";
+import { Methods } from "./methods.ts";
+import { parentNames, Parents } from "./parents.ts";
 import {
   DataView,
   bufferConstructor,
@@ -455,6 +456,7 @@ export class Runtime {
   // Proxy around them cannot expose the guest prototypes to reflection.
   private prototypes = new Map<object, object>();
   private parents?: Parents;
+  private readonly methods = new Methods();
   private stringPrototype = Object.defineProperties(
     Object.setPrototypeOf(new String(""), this.objectPrototype),
     stringDescriptors
@@ -620,7 +622,9 @@ export class Runtime {
         parentOf: (value) => this.prototypeOf(value),
         delegates,
         hidden: realmPrototype,
-        run: (initializer, kind) => this.closure(initializer)(kind)
+        run: (initializer, kind) => this.closure(initializer)(kind),
+        own: (kind) => this.ownParent(kind),
+        has: (parent, key) => key in parent || getProperty(parent, key) !== undefined
       });
     }
     realmFunctions.add(this.functionPrototype);
@@ -822,6 +826,19 @@ export class Runtime {
     return (
       this.prototypes.get(parent) ?? this.parents?.resolve(value, parent) ?? parent
     );
+  }
+  // The browser's own parent of a kind of values below 128, see parents.ts.
+  private ownParent(kind: number): object | undefined {
+    const name = parentNames.get(kind);
+    if (name) {
+      return this.builtin(104)(name) as object | undefined;
+    }
+    const views = 17;
+    const iterators = [[], "", new Map(), new Set()];
+    return kind === views
+      ? Object.getPrototypeOf(Uint8Array.prototype)
+      : iterators[kind - 20] &&
+          Object.getPrototypeOf(iterators[kind - 20][Symbol.iterator]());
   }
   private hasPrototype(value: unknown, prototype: object) {
     for (let p = this.prototypeOf(value); p !== null; p = this.prototypeOf(p)) {
@@ -1521,7 +1538,17 @@ export class Runtime {
           }
           return Function.prototype.bind.call(args[0], args[1], ...args[2]);
         case VALUE_BUILTIN.METHOD_DEFINE:
-          return undefined; // The browser's own numbers have these methods.
+          return this.methods.define(args);
+        case VALUE_BUILTIN.METHODS: {
+          const own = args.length === 1 ? this.ownParent(args[0]) : undefined;
+          return this.normalizeArray(
+            this.methods.of(args[0], (name) =>
+              own && !Reflect.getOwnPropertyDescriptor(own, name)?.get
+                ? getProperty(own, name)
+                : undefined
+            )
+          );
+        }
         case VALUE_BUILTIN.LOCALE:
           if (args.length !== 2 || args[0] !== 0 || !Array.isArray(args[1])) {
             throw Error("this host formats through its own object");
@@ -3108,6 +3135,7 @@ export class Runtime {
       return;
     }
     this.initialized = true;
+    this.parents?.complete();
     return this.initializeFrom(0);
   }
   private initializeFrom(index: number): void | Promise<void> {

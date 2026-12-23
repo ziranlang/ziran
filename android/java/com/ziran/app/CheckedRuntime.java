@@ -33,6 +33,11 @@ final class CheckedRuntime {
         return owner().call(command);
     }
 
+    /** Waits for COMMAND no longer than MILLIS. It still finishes after that. */
+    static void callWithin(Runnable command, long millis) {
+        owner().callWithin(command, millis);
+    }
+
     static <T> T uiCall(java.util.concurrent.Callable<T> command) {
         return ZxRuntimeThread.uiCall(command);
     }

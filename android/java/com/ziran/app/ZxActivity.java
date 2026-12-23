@@ -101,12 +101,18 @@ public class ZxActivity extends ResultActivity {
             return null;
         });
     }
-    private native void runtimePause();
+    /** Android reports a hanging app after five seconds without an answer. */
+    private static final long PAUSE_LIMIT_MS = 3000;
+    private native void runtimeWindowState(String state);
     private void nativePause() {
-        CheckedRuntime.call(() -> {
-            runtimePause();
-            return null;
-        });
+        CheckedRuntime.callWithin(
+            () -> runtimeWindowState("background"), PAUSE_LIMIT_MS);
+    }
+    private void nativeWindowState(String state) {
+        if (!started)
+            return;
+        CheckedRuntime.post(() -> runtimeWindowState(state));
+        requestFrame();
     }
     private native void runtimePictureEvent(String event);
     private void nativePictureEvent(String event) {
@@ -680,6 +686,7 @@ public class ZxActivity extends ResultActivity {
     protected void onResume() {
         super.onResume();
         resumed = true;
+        nativeWindowState("active");
         openingOwnScreen = false;
         pictureEntering = false;
         if (pictureEnabled) {
@@ -1238,6 +1245,7 @@ public class ZxActivity extends ResultActivity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
+        nativeWindowState(hasFocus ? "focus" : "blur");
         if (hasFocus)
             updateMotionScale();
         // SystemUI re-applies bar appearance when the keyguard or the shade

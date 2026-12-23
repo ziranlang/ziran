@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- React Native's own `index.js` starts an app without a line for Ziran.
 - `<details>` tells `onToggle` when it opens or closes, gets the title "Details" without a `<summary>`, and only one of those with the same `name` is open, as in Chromium.
 - `align-content` places the text of a field that is higher than it, and `field-sizing: content` also takes the width of a field from its text, as in Chromium.
 - Native loops check counters and indexes less often: a matrix product takes 1.5 times as long as in C instead of 1.9, a sieve as long as in C.

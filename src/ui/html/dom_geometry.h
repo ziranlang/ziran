@@ -214,15 +214,13 @@ static ZxValue geometry_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return rect;
 }
 
-static size_t decode_percent(char *);
-
 static void scroll_fragment(ZxRuntime *r, Node *doc) {
   char *hash = zx_to_utf8(r, url_part(r, doc->address, "hash"));
   char *name = hash + (*hash == '#');
   decode_percent(name);
   Node *target = NULL;
   for (Node *n = first(doc); *name && n; n = following(doc, n)) {
-    if (matches(n, name, 1)) {
+    if (has_id(n, name)) {
       target = n;
       break;
     }

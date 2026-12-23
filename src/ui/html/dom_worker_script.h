@@ -274,8 +274,7 @@ static void append_parents(ZxRuntime *r, ZxProgram *q, uint32_t first,
  * only those that it needs, so its code cannot use the ones of the page's copy. This
  * gives the script a variable of its own for each library that it shares, and returns
  * their numbers. */
-static uint32_t *own_constants(ZxRuntime *r, ZxProgram *q, const uint32_t *modules,
-                               uint32_t shared) {
+static uint32_t *own_constants(ZxProgram *q, const uint32_t *modules, uint32_t shared) {
   uint32_t *bases = grow_script_table(NULL, 0, q->module_count, sizeof *bases);
   ZxModule *root = &q->modules[q->root];
   uint32_t slots = root->slots;
@@ -330,7 +329,7 @@ static ZxValue append_script(ZxRuntime *r, ZxRuntime *image) {
     map[i] = p->string_count;
     p->strings[p->string_count++] = zx_string(r, s->text, s->length);
   }
-  uint32_t *bases = own_constants(r, q, modules, before);
+  uint32_t *bases = own_constants(q, modules, before);
   for (uint32_t i = 0; i < module_count; i++) {
     if (modules[i] < before) {
       continue;

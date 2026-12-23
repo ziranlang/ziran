@@ -51,6 +51,7 @@ Short notes only. Older entries are in the git history.
 - Shadows of round boxes have no gap to their box, smoother edges, and the shape of boxes with different corners. A list of 200 cards with shadows scrolls at 40 to 50 pictures a second on a Moto e6 play instead of one every two seconds.
 - Boxes of all sizes with the same corners share one picture of their shadow, and what the box covers is not drawn: 23 KB instead of 17 MB in that list, and a third of the pixels.
 - Custom elements of a page are ordinary classes: they can extend each other and mixins, and override members of `HTMLElement`, `Event` and `EventTarget` with `super`.
+- `querySelector`, `matches`, `closest` and `getComputedStyle` of an HTML page understand all selectors, such as `div > p.a:not(:first-child)`; so far they knew only the simplest.
 - Every node of an HTML page has its class with a prototype, such as `HTMLInputElement` or `Text`, and keeps the fields that a script gives it. Copies of parsed elements work, and `hidden`, `tabIndex` and `colSpan` can be set.
 - Pages look more like in a browser: `<details>` closes and opens with a click, Enter or Space, a `<textarea>` is as high as its `rows` (2 without them), and the numbers of a list are no longer cut off.
 - Texts and tables are faster in native programs: counting words in a Map takes 1.7 ms instead of 2.9 for 45,000 words, a short `slice` 10 ns instead of 18, a template 19 ns instead of 32, and adding a letter 3 ns instead of 5. A long `slice` no longer copies.

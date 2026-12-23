@@ -17,7 +17,7 @@ static Node *target_element(Node *node, const char *name) {
   }
   Node *root = tree_root(node);
   for (Node *n = root; n; n = following(root, n)) {
-    if (matches(n, id, 1)) {
+    if (has_id(n, id)) {
       return n;
     }
   }
@@ -220,7 +220,7 @@ static ZxValue collect(ZxRuntime *r, Node *owner, CollectionKind kind,
                          "object select textarea")) {
         key = NULL;
       }
-      if (!*name || (!matches(n, name, 1) && (!key || strcmp(key, name)))) {
+      if (!*name || (!has_id(n, name) && (!key || strcmp(key, name)))) {
         continue;
       }
     }

@@ -92,128 +92,239 @@ static int is_checked(Node *node) {
 }
 
 static int option_state(Node *);
+static ZxValue validity(ZxRuntime *, Node *, int);
+static int will_validate(Node *);
+static ZxValue control_value(ZxRuntime *, Node *);
+static const char *direction_of(ZxRuntime *, Node *);
+static ZxValue document_url(ZxRuntime *, Node *);
+static ZxValue url_part(ZxRuntime *, ZxValue, const char *);
+static ZxValue field(ZxRuntime *, ZxValue, const char *);
+static int submit_button(Node *);
+static size_t decode_percent(char *);
 
-static int pseudo_matches(Node *node, const char *selector) {
-  if (!strcmp(selector, ":fullscreen")) {
-    return zx_userdata_data(tree_root(node)->fullscreen, &node_class) == node;
-  }
-  if (!strcmp(selector, ":modal")) {
-    return node->modal;
-  }
-  if (!strcmp(selector, ":popover-open")) {
-    return node->popover_open;
-  }
-  if (!strcmp(selector, ":checked") && element_in(node, "option")) {
-    return option_state(node);
-  }
-  if (!strcmp(selector, ":defined")) {
-    return node->definition.type == ZX_FUNCTION || !strchr(node->html.name, '-');
-  }
-  if (!strncmp(selector, ":state(", 7)) {
-    const char *name = selector + 7;
-    size_t n = strcspn(name, ")");
-    if (!n || strcmp(name + n, ")")) {
-      zx_error("invalid state selector");
-    }
-    if (node->states.type == ZX_ARRAY) {
-      for (size_t i = 0; i < node->states.heap->length; i++) {
-        ZxValue state = node->states.heap->items[i];
-        size_t j = 0;
-        while (j < n && j < state.heap->length &&
-               state.heap->text[j] == (unsigned char)name[j]) {
-          j++;
-        }
-        if (j == n && j == state.heap->length) {
-          return 1;
-        }
-      }
-    }
+/* Whether NODE has one of the states that a program gives a custom element. */
+static int custom_state(const Node *node, const char *name) {
+  if (node->states.type != ZX_ARRAY) {
     return 0;
   }
-  if (!strcmp(selector, ":focus") || !strcmp(selector, ":focus-within")) {
+  size_t n = strlen(name);
+  for (size_t i = 0; i < node->states.heap->length; i++) {
+    ZxValue state = node->states.heap->items[i];
+    size_t j = 0;
+    while (j < n && j < state.heap->length &&
+           state.heap->text[j] == (unsigned char)name[j]) {
+      j++;
+    }
+    if (j == n && j == state.heap->length) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/* Whether no radio button of the group of NODE is checked. */
+static int group_unchecked(Node *node) {
+  const char *name = attribute(node, "name");
+  if (is_checked(node)) {
+    return 0;
+  }
+  Node *root = tree_root(node);
+  for (Node *n = root; name && *name && n; n = following(root, n)) {
+    if (element_in(n, "input") && !strcmp(input_type(n), "radio") && is_checked(n) &&
+        attribute(n, "name") && !strcmp(attribute(n, "name"), name)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static int element_valid(ZxRuntime *r, Node *node) {
+  if (!element_in(node, "form fieldset")) {
+    return zx_truth(validity(r, node, 0));
+  }
+  for (Node *n = first(node); n; n = following(node, n)) {
+    if ((element_in(n, "input select textarea button") || n->form_associated) &&
+        will_validate(n) && !zx_truth(validity(r, n, 0))) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static int default_state(Node *node) {
+  if (element_in(node, "option")) {
+    return attribute(node, "selected") != NULL;
+  }
+  if (element_in(node, "input") && token_in("checkbox radio", input_type(node))) {
+    return attribute(node, "checked") != NULL;
+  }
+  Node *form = node;
+  while (form && !element_in(form, "form")) {
+    form = parent(form);
+  }
+  for (Node *n = form; submit_button(node) && n; n = following(form, n)) {
+    if (submit_button(n)) {
+      return n == node;
+    }
+  }
+  return 0;
+}
+
+static int target_state(ZxRuntime *r, Node *node) {
+  const char *id = attribute(node, "id");
+  Node *root = tree_root(node);
+  if (!id || !*id || root->html.type != HTML_DOCUMENT) {
+    return 0;
+  }
+  char *hash = zx_to_utf8(r, url_part(r, document_url(r, root), "hash"));
+  char *name = hash + (*hash == '#');
+  decode_percent(name);
+  int target = !strcmp(name, id);
+  free(hash);
+  return target;
+}
+
+static int language_state(Node *node, const char *ranges) {
+  for (; node; node = parent(node)) {
+    const char *language = attribute(node, "lang");
+    language = language ? language : attribute(node, "xml:lang");
+    if (language) {
+      CssAttribute lang = {"lang", language};
+      CssNode element = {.attributes = &lang, .attribute_count = 1};
+      return css_tree_pseudo_match(&element, "lang", 4, ranges);
+    }
+  }
+  return 0;
+}
+
+static int empty_state(Node *node) {
+  for (Node *child = first(node); child; child = next(child)) {
+    if (child->html.type == HTML_ELEMENT ||
+        (child->html.type == HTML_TEXT && child->html.data_length)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/* Whether no sibling before NODE, or with BACK after it, is an element, or with TYPE
+ * one of the same name. */
+static int outermost(Node *node, int back, int type) {
+  for (Node *n = back ? next(node) : node->previous; n;
+       n = back ? next(n) : n->previous) {
+    if (n->html.type == HTML_ELEMENT &&
+        (!type || !strcmp(n->html.name, node->html.name))) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/* Whether an element has the state `:NAME` or `:NAME(ARGUMENT)` of a selector. There is
+ * no pointer here, so `hover` and the like match nothing. */
+static int state_matches(ZxRuntime *r, Node *node, const char *name,
+                         const char *argument) {
+  if (!strcmp(name, "root")) {
+    return parent(node) && parent(node)->html.type == HTML_DOCUMENT;
+  }
+  if (!strcmp(name, "empty")) {
+    return empty_state(node);
+  }
+  if (token_in("first-child last-child only-child first-of-type last-of-type "
+               "only-of-type",
+               name)) {
+    int type = strstr(name, "type") != NULL;
+    return (*name == 'l' || outermost(node, 0, type)) &&
+           (*name == 'f' || outermost(node, 1, type));
+  }
+  if (!strcmp(name, "lang")) {
+    return language_state(node, argument);
+  }
+  if (!strcmp(name, "dir")) {
+    return !strcasecmp(argument, direction_of(r, node));
+  }
+  if (!strcmp(name, "state")) {
+    return custom_state(node, argument);
+  }
+  if (!strcmp(name, "fullscreen")) {
+    return zx_userdata_data(tree_root(node)->fullscreen, &node_class) == node;
+  }
+  if (!strcmp(name, "modal")) {
+    return node->modal;
+  }
+  if (!strcmp(name, "popover-open")) {
+    return node->popover_open;
+  }
+  if (!strcmp(name, "open")) {
+    return element_in(node, "details dialog") && attribute(node, "open");
+  }
+  if (token_in("link any-link", name)) {
+    return element_in(node, "a area") && attribute(node, "href");
+  }
+  if (!strcmp(name, "target")) {
+    return target_state(r, node);
+  }
+  if (!strcmp(name, "defined")) {
+    return node->definition.type == ZX_FUNCTION || !strchr(node->html.name, '-');
+  }
+  if (token_in("focus focus-visible focus-within", name)) {
     Node *active = zx_userdata_data(tree_root(node)->focus, &node_class);
-    if (!strcmp(selector, ":focus-within")) {
-      while (active && active != node) {
-        active = parent(active);
-      }
+    while (!strcmp(name, "focus-within") && active && active != node) {
+      active = parent(active);
     }
     return active == node;
   }
-  if (!strcmp(selector, ":checked")) {
-    return element_in(node, "input") && token_in("checkbox radio", input_type(node)) &&
-           is_checked(node);
+  if (!strcmp(name, "checked")) {
+    return element_in(node, "option")
+               ? option_state(node)
+               : element_in(node, "input") &&
+                     token_in("checkbox radio", input_type(node)) && is_checked(node);
   }
-  if (!strcmp(selector, ":enabled") || !strcmp(selector, ":disabled")) {
+  if (!strcmp(name, "indeterminate")) {
+    return element_in(node, "progress")
+               ? !attribute(node, "value")
+               : element_in(node, "input") && !strcmp(input_type(node), "radio") &&
+                     group_unchecked(node);
+  }
+  if (!strcmp(name, "default")) {
+    return default_state(node);
+  }
+  if (token_in("enabled disabled", name)) {
     return (node->form_associated ||
             element_in(node,
                        "button fieldset input optgroup option select textarea")) &&
-           disabled(node) == !strcmp(selector, ":disabled");
+           disabled(node) == (*name == 'd');
   }
-  if (!strcmp(selector, ":read-only") || !strcmp(selector, ":read-write")) {
+  if (token_in("required optional", name)) {
+    return element_in(node, "input select textarea") &&
+           (attribute(node, "required") != NULL) == (*name == 'r');
+  }
+  if (token_in("read-only read-write", name)) {
     int writable = accepts_readonly(node)
                        ? !disabled(node) && !attribute(node, "readonly")
                        : editable(node);
-    return writable == !strcmp(selector, ":read-write");
+    return writable == !strcmp(name, "read-write");
   }
-  zx_error("unsupported DOM pseudo-class %s", selector);
-}
-
-static int attribute_matches(Node *node, const char *p) {
-  const char *space = " \t\r\n\f";
-  p += strspn(p, space);
-  size_t size = strcspn(p, " \t\r\n\f=~]");
-  const char *value = NULL;
-  if (!size) {
-    zx_error("missing selector attribute");
+  if (!strcmp(name, "placeholder-shown")) {
+    return element_in(node, "input textarea") && attribute(node, "placeholder") &&
+           !control_value(r, node).heap->length;
   }
-  for (const HtmlAttribute *a = node->html.attributes; a; a = a->next) {
-    if (strlen(a->name) == size && !strncasecmp(a->name, p, size)) {
-      value = a->value;
-      break;
+  if (token_in("valid invalid", name)) {
+    return (element_in(node, "form fieldset") ||
+            ((element_in(node, "input select textarea button") ||
+              node->form_associated) &&
+             will_validate(node))) &&
+           element_valid(r, node) == (*name == 'v');
+  }
+  if (token_in("in-range out-of-range", name)) {
+    if (!element_in(node, "input") || !will_validate(node) ||
+        !(attribute(node, "min") || attribute(node, "max"))) {
+      return 0;
     }
+    ZxValue state = validity(r, node, 1);
+    int out = zx_truth(field(r, state, "rangeUnderflow")) ||
+              zx_truth(field(r, state, "rangeOverflow"));
+    return out == (*name == 'o');
   }
-  int fold =
-      size == 4 && !strncasecmp(p, "type", 4) && element_in(node, "input button");
-  p += size;
-  p += strspn(p, space);
-  if (!strcmp(p, "]")) {
-    return value != NULL;
-  }
-  int tokens = *p == '~';
-  p += tokens;
-  if (*p != '=') {
-    zx_error("unsupported DOM attribute operator");
-  }
-  p++;
-  p += strspn(p, space);
-  char quote = *p == '\'' || *p == '"' ? *p++ : 0;
-  const char *end = quote ? strchr(p, quote) : p + strcspn(p, " \t\r\n\f]");
-  if (!end || (!quote && p == end)) {
-    zx_error("invalid attribute selector value");
-  }
-  const char *tail = end + !!quote;
-  tail += strspn(tail, space);
-  if ((*tail == 's' || *tail == 'i') && tail != end + !!quote) {
-    fold = *tail++ == 'i';
-    tail += strspn(tail, space);
-  }
-  if (strcmp(tail, "]")) {
-    zx_error("unsupported attribute selector suffix");
-  }
-  size = (size_t)(end - p);
-  if (!value) {
-    return 0;
-  }
-  do {
-    if (tokens) {
-      value += strspn(value, space);
-    }
-    size_t n = tokens ? strcspn(value, space) : strlen(value);
-    if (n == size && (n || !tokens) &&
-        !(fold ? strncasecmp(value, p, n) : memcmp(value, p, n))) {
-      return 1;
-    }
-    value += n;
-  } while (tokens && *value);
   return 0;
 }

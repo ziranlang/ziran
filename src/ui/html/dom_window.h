@@ -78,7 +78,7 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (frame.type != ZX_VOID) {
     return frame;
   }
-  ZxValue named = query(r, doc, name, 1, 0);
+  ZxValue named = find_element(doc, name, 1);
   return named.type == ZX_NULL ? zx_void() : named;
 }
 

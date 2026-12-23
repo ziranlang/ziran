@@ -108,7 +108,7 @@ static Node *title_element(Node *document) {
 static void set_title(ZxRuntime *r, Node *document, ZxValue value) {
   Node *title = title_element(document);
   if (!title) {
-    ZxValue head = query(r, document, "head", 0, 0);
+    ZxValue head = find_element(document, "head", 0);
     if (head.type == ZX_NULL) {
       return;
     }

@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Before Android 12, apps without a theme of their own show their icon while they start, on a light or dark background as the phone is set. Before, the window was empty.
 - Web programs that open other apps can run apps that wait for something. The coverage suites use an engine with patterns and waiting for all their programs.
 - Font sizes keep their fraction, as in browsers: 13.33 px or `0.9em` are no longer rounded to whole pixels. On Linux, letters take the desktop's smoothing and hinting, as GTK's do.
 - Loops up to the `length` of a typed array are about ten times faster in native programs, and twenty to thirty times in the browser.
@@ -17,8 +18,8 @@ Short notes only. Older entries are in the git history.
 - Programs without a window that use `document` run again in `ziran run`; they stopped with "property access requires an object".
 - An error in an async function that nobody catches no longer disappears: a program without a window prints it with its trace and ends with code 1, as in Node; an app reports it, on Android in the log, and keeps running. Python names tasks whose error was never retrieved when `asyncio.run` ends.
 - A comparison such as `v > 3` in a native loop gives the right answer again when `v` comes from a function that writes something and gives numbers and other values.
-- With `ziran/mui` on a Linux desktop, the GTK theme now also draws switches, sliders, progress bars and red buttons, and text in buttons and fields has the desktop's size.
 - Building a text letter by letter is six times faster in native programs: 100,000 letters take 0.8 ms instead of 5.
+- With `ziran/mui` on a Linux desktop, the GTK theme now also draws switches, sliders, progress bars and red buttons, and text in buttons and fields has the desktop's size.
 - Loops over arrays run faster in native programs, and add 30 % less code: the sum of a list takes a quarter less time.
 - An SVG shape such as `<text>` outside an `<svg>` gives a warning with its place and shows nothing, instead of ending the app.
 - `ziran/mui/platform.css` is gone: apps remove its import. Each style file holds its own platform rules, and their order no longer matters.

@@ -396,6 +396,15 @@ if [ -z "$RES" ] && grep -Fq 'android:icon="@drawable/icon"' "$MANIFEST"; then
     RES=$BUILD/launcher-res
     ./ziran icons "$PROJECT/assets/icon.png" -o "$RES"
 fi
+rm -rf "$BUILD/start-res"
+if [ "$RUNNER" != 1 ]; then
+    start_window=$(python3 android/start_window.py "$MANIFEST" "$BUILD/StartManifest.xml" "$BUILD/start-res")
+    if [ "$start_window" = own ]; then
+        MANIFEST=$BUILD/StartManifest.xml
+        if [ -n "$RES" ]; then cp -R "$RES/." "$BUILD/start-res/"; fi
+        RES=$BUILD/start-res
+    fi
+fi
 
 # Native objects compile in parallel and are reused across builds. The key
 # covers the compiler, every option and the preprocessed source (the input

@@ -14,6 +14,8 @@ The Android script uses the SDK and NDK, builds the native providers listed by
 the linked app and signs a development APK by default. Projects can supply an
 Android manifest and resources through `ZIRAN_ANDROID_MANIFEST` and
 `ZIRAN_ANDROID_RES`. Use the app's own Android build script when it has one.
+An app whose manifest names one of Android's own themes (`@android:style/…`) gets a
+start window with its icon. Name a theme of your own to choose another one.
 Rebuild previously generated scene images from their original source on the
 current compiler. Keep the package ID, Android application ID and app signing
 identity when upgrading an existing installation.

@@ -5,8 +5,8 @@ An app and a LÖVE game that need six seconds to start are filmed on the given t
 device, which must be awake and unlocked. That is longer than the window may
 wait, so the app's own copy of the picture has to follow. Both are removed again.
 
-Before Android 12 the start picture is only the window's background, which must not turn
-black. Passed on Android 9 (Moto e6 play), and on Android 12 and 15 emulators in
+Before Android 12 the start picture is only the window's background, which has to show
+the app's icon and must not turn black. Passed on Android 9 (Moto e6 play), and on Android 12 and 15 emulators in
 December 2026. Android 12 or later has to be tested again when such a device exists.
 Only --rotate changes a setting of the device, the rotation, and puts it back.
 """
@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import zlib
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = 'org.ziranlang.test.start'
@@ -48,14 +49,32 @@ def shell(*args):
     return adb('shell', *args).decode(errors='replace').strip()
 
 
+def icon():
+    """A red square."""
+    def chunk(kind, data):
+        check = zlib.crc32(kind + data)
+        return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', check)
+    side = 512
+    rows = (b'\0' + b'\xd0\x20\x20' * side) * side
+    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>2I5B', side, side, 8, 2, 0, 0, 0))
+            + chunk(b'IDAT', zlib.compress(rows)) + chunk(b'IEND', b''))
+
+
 def build(folder, name, text):
     (folder / 'ziran.toml').touch()
     (folder / name).write_text(text)
+    (folder / 'assets').mkdir()
+    (folder / 'assets/icon.png').write_bytes(icon())
+    stock = 'LoveManifest.xml' if name.endswith('.lua') else 'ZxManifest.xml'
+    manifest = (ROOT / 'android' / stock).read_text()
+    (folder / 'manifest.xml').write_text(
+        manifest.replace('<application ', '<application android:icon="@drawable/icon" ', 1))
     apk = folder / (name + '.apk')
     result = subprocess.run(
         ['sh', 'android/build.sh', 'build', folder / name], cwd=ROOT, text=True,
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         env={**os.environ, 'ZIRAN_ANDROID_ABIS': shell('getprop', 'ro.product.cpu.abi'),
+             'ZIRAN_ANDROID_MANIFEST': str(folder / 'manifest.xml'),
              'ZIRAN_ANDROID_PACKAGE': PACKAGE, 'ZIRAN_ANDROID_APK': str(apk)})
     assert result.returncode == 0, result.stdout[-2000:]
     return apk
@@ -111,7 +130,7 @@ def unresponsive():
 
 def check(activity):
     # Android 12 draws the icon for a start by the system. The plain shell gets a colour.
-    icon = int(shell('getprop', 'ro.build.version.sdk')) >= 31 and shell('id', '-u') == '0'
+    icon = int(shell('getprop', 'ro.build.version.sdk')) < 31 or shell('id', '-u') == '0'
     for _ in range(3):
         start(activity)
         seen = film(40, 'page')

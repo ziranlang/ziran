@@ -55,12 +55,13 @@ static struct {
   int due;
   /* Every body at once, as tests need it. */
   int at_once;
-  /* Milliseconds spent on so many instructions, beginning with a slow phone. */
+  /* Milliseconds spent on so many instructions. Begins as if the engine were as
+     slow as a browser that has only just loaded it. */
   double took, instructions;
   /* Places of suspended calls, noted while the stack unwinds. */
   ZxWasmRequest suspended[32];
   uint32_t suspended_count;
-} live = {.took = 4, .instructions = 1000};
+} live = {.took = 4, .instructions = 300};
 
 EM_JS_DEPS(zx_live, "$wasmTable,$wasmMemory");
 EM_JS(int, live_slots, (int count), { return wasmTable.grow(count); });
@@ -479,7 +480,7 @@ static int live_call(Invocation *ctx, ZxValue fn, const ZxValue *receiver,
   uint32_t apart = site->own_arguments || count != f->arity ? count : 0;
   size_t slots = (size_t)f->registers + f->locals;
   if (!site->body || f->result == ZX_RESULT_ASYNC || count < f->arity || !stack ||
-      slots + apart > stack->capacity - stack->used || r->depth >= ZX_WASM_CALL_DEPTH) {
+      slots + apart > stack->capacity - stack->used || r->depth >= ZX_CALL_DEPTH) {
     return 0;
   }
   const ZxValue *registers = ctx->native.frame.registers;

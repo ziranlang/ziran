@@ -5,9 +5,6 @@
 /* What generated code calls in the engine. CTX is the running invocation of
    compiled.c, and every function follows the interpreter's rules. */
 
-/* How many calls can be active, as in the interpreter. */
-enum { ZX_WASM_CALL_DEPTH = 512 };
-
 /* Offsets in the invocation: the line being run and the running closure. */
 extern const uint32_t zx_wasm_line_offset, zx_wasm_closure_offset;
 /* The function that carries out instruction OP, as a table index. */

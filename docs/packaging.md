@@ -342,7 +342,8 @@ stays interpreted.
 A page can set `globalThis.zxLiveCode` before the program starts: `"off"` leaves
 everything interpreted, `"now"` translates each function as soon as it is busy,
 and `"all"` translates every function first. `npm run check:live-code` compares
-these ways to run.
+these ways to run in Node, and `tests/zx-image/live_browsers.py` in a page of
+Chromium, Firefox, WebKitGTK or Chrome on an attached phone.
 
 ## Installed application services on Linux
 

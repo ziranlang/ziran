@@ -49,5 +49,7 @@ int main(int argc, char **argv) {
     }
   }
 #endif
-  return 0;
+  /* After a suspended call nothing waits for what main returns, and the runtime
+     counts as in use. */
+  emscripten_force_exit(0);
 }

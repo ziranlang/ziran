@@ -85,7 +85,7 @@ static int function(Module *m, uint32_t id, uint32_t entry, int typed, int resum
         }
       }
       get(&w, 0);
-      constant(&w, ZX_WASM_CALL_DEPTH);
+      constant(&w, ZX_CALL_DEPTH);
       op(&w, 0x4f);
       op(&w, 0x04);
       op(&w, EMPTY);

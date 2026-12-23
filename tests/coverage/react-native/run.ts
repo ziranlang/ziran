@@ -108,6 +108,42 @@ function namespaces(features: { id: string; category: string }[], results: Resul
     });
 }
 
+/* A property that the module itself lists as ignored fails until it has an effect. */
+export function ignored(features: { id: string }[], results: { feature: string }[]) {
+  const header = path.join(root, "modules/react/native_ignored.h");
+  const types = [...fs.readFileSync(header, "utf8").matchAll(/"((?:[^"\\]|\\.)*)"/g)]
+    .map((part) => part[1].replaceAll('\\"', '"').replaceAll("\\n", "\n"))
+    .join("");
+  const names = (union: string, all: Record<string, string>): string[] =>
+    union.split("|").flatMap((part) => {
+      const name = part.trim();
+      return name.startsWith('"') ? [name.slice(1, -1)] : names(all[name], all);
+    });
+  const shared: Record<string, string> = Object.fromEntries(
+    [...types.matchAll(/^type (\w+) = ([^;]*);/gm)].map(([, name, union]) => [
+      name,
+      union
+    ])
+  );
+  const known = new Set(features.map((feature) => feature.id));
+  const measured = new Set(results.map((result) => result.feature));
+  const list = types.slice(types.indexOf("{", types.indexOf("JSXIgnored")) + 1);
+  return [...list.matchAll(/(\w+): ([^;]*);/g)].flatMap(([, component, union]) =>
+    names(union, shared)
+      .map((name) => `${component}Props.${name}`)
+      .filter((feature) => known.has(feature) && !measured.has(feature))
+      .map((feature) => ({
+        id: `${feature}: effect`,
+        feature,
+        expected: ["has its effect"],
+        actual: ["has no effect yet"],
+        status: "fail" as const,
+        detail: "The property is accepted without effect. The compiler warns about it.",
+        backends: { native: "fail" as const }
+      }))
+  );
+}
+
 export async function reactNative(
   reference: {
     sources: { version: string }[];
@@ -167,5 +203,6 @@ export async function reactNative(
       };
     })
   );
+  results.push(...ignored(reference.features, results));
   return [...results, ...namespaces(reference.features, results)];
 }

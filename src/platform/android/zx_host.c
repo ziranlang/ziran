@@ -158,7 +158,9 @@ static unsigned char *loaded_image(uint32_t id) {
   return &loaded_images[id];
 }
 
-static int dynamic_images[7];
+/* Images of providers that have a bitmap, or 0 for a free place. Memory limits them. */
+static int *dynamic_images;
+static size_t dynamic_capacity;
 static int page_images[MAX_IMAGE], page_image_count;
 static ZxPagePreloads page_preloads;
 static int refresh_page_preloads;
@@ -925,7 +927,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStop(JNIEnv *env,
   loaded_capacity = 0;
   page_image_count = 0;
   refresh_page_preloads = 0;
-  memset(dynamic_images, 0, sizeof dynamic_images);
+  free(dynamic_images);
+  dynamic_images = NULL;
+  dynamic_capacity = 0;
   (*env)->DeleteGlobalRef(env, activity);
   (*env)->DeleteGlobalRef(env, activity_class);
   activity = activity_class = NULL;
@@ -1894,13 +1898,24 @@ static int register_rgba(JNIEnv *env, const AppImage *image) {
 
 static int *image_slot(int resource) {
   int *free_slot = NULL;
-  for (size_t i = 0; i < sizeof dynamic_images / sizeof *dynamic_images; i++) {
+  for (size_t i = 0; i < dynamic_capacity; i++) {
     if (dynamic_images[i] == resource) {
       return &dynamic_images[i];
     }
     if (!dynamic_images[i]) {
       free_slot = &dynamic_images[i];
     }
+  }
+  if (!free_slot) {
+    size_t capacity = dynamic_capacity ? dynamic_capacity * 2 : 16;
+    int *grown = realloc(dynamic_images, capacity * sizeof *grown);
+    if (!grown) {
+      return NULL;
+    }
+    memset(grown + dynamic_capacity, 0, (capacity - dynamic_capacity) * sizeof *grown);
+    free_slot = &grown[dynamic_capacity];
+    dynamic_images = grown;
+    dynamic_capacity = capacity;
   }
   return free_slot;
 }
@@ -2128,7 +2143,7 @@ static int prune_images(JNIEnv *env) {
       }
     }
   }
-  for (size_t slot = 0; slot < sizeof dynamic_images / sizeof *dynamic_images; slot++) {
+  for (size_t slot = 0; slot < dynamic_capacity; slot++) {
     int id = dynamic_images[slot];
     if (!id) {
       continue;

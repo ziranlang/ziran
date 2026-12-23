@@ -15,6 +15,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 host = (ROOT / 'src/platform/android/zx_host.c').read_text()
 helper = re.search(r'static unsigned char \*loaded_image\(uint32_t id\) \{.*?\n\}\n', host, re.S).group()
+slots = re.search(r'static int \*image_slot\(int resource\) \{.*?\n\}\n', host, re.S).group()
 outside = host.replace(helper, '')
 assert not re.search(r'loaded_images\s*\[', outside), 'index loaded flags only through loaded_image()'
 HARNESS = r'''
@@ -30,6 +31,8 @@ static void zx_error(const char *text) { message = text; longjmp(failed, 1); }
 static void assert_runtime_owner(void) {}
 static unsigned char *loaded_images;
 static uint32_t loaded_capacity;
+static int *dynamic_images;
+static size_t dynamic_capacity;
 #include "helper.h"
 #define CHECK(x) do { if (!(x)) { printf("failed: %s\n", #x); return 1; } } while (0)
 int main(void) {
@@ -54,7 +57,23 @@ int main(void) {
   loaded_capacity = 90;
   CHECK(*loaded_image(85) == 0);
   free(loaded_images);
-  puts("loaded image flags grow with appended resources");
+  /* A gallery shows many images of a provider at once; places are used again. */
+  for (int id = -1; id >= -200; id--) {
+    int *slot = image_slot(id);
+    CHECK(slot && !*slot);
+    *slot = id;
+  }
+  for (int id = -1; id >= -200; id--) {
+    CHECK(*image_slot(id) == id);
+  }
+  size_t capacity = dynamic_capacity;
+  *image_slot(-7) = 0;
+  int *again = image_slot(-300);
+  CHECK(!*again);
+  *again = -300;
+  CHECK(dynamic_capacity == capacity && *image_slot(-300) == -300);
+  free(dynamic_images);
+  puts("loaded image flags grow with appended resources, and places for images of providers with the scene");
   return 0;
 }
 '''
@@ -63,7 +82,7 @@ parser.add_argument('--ndk', type=Path, help='Also run an armeabi-v7a build with
 args = parser.parse_args()
 with tempfile.TemporaryDirectory(prefix='ziran-loaded-images-') as scratch:
     work = Path(scratch)
-    (work / 'helper.h').write_text(helper)
+    (work / 'helper.h').write_text(helper + slots)
     (work / 'main.c').write_text(HARNESS)
     subprocess.run(['cc', '-std=gnu11', '-g', '-fsanitize=address,undefined', '-Wall', '-Werror',
                     '-I', work, work / 'main.c', '-o', work / 'check'], check=True)

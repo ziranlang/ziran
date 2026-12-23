@@ -103,6 +103,17 @@ typedef struct {
   size_t first_event, end_event, token_slot;
 } NativeRegion;
 
+/* The reference on a node before this build. */
+typedef struct {
+  int node;
+  ZxValue ref;
+} PriorRef;
+
+static PriorRef *prior_refs;
+static size_t prior_ref_count, prior_ref_capacity;
+static UiBinding *prior_bindings;
+static ZxValue prior_binding_values;
+
 static NativeRegion regions[BUNDLE_MAX_NODE], prior_regions[BUNDLE_MAX_NODE];
 
 enum { REGION_SLOTS = 2 * BUNDLE_MAX_NODE };
@@ -112,7 +123,7 @@ static struct {
   int index;
 } prior_region_index[REGION_SLOTS];
 
-static int region_count, region_depth;
+static int region_count;
 
 static size_t region_slot(ZxHeap *token) {
   uintptr_t address = (uintptr_t)token >> 4;
@@ -725,6 +736,25 @@ static void binding_roots(int keep_prior) {
   zx_ui.runtime->roots = roots.parent;
 }
 
+/* Adds to one of the host's own arrays, which no program sees. */
+static void append_value(ZxValue array, ZxValue value) {
+  zx_array_push(zx_ui.runtime, array, value);
+}
+
+/* Whether this build has met REF already. */
+static int ref_was_seen(ZxValue ref) {
+  if (ref_seen.type != ZX_ARRAY) {
+    return 0;
+  }
+  for (size_t i = 0; i < ref_seen.heap->length; i++) {
+    ZxValue prior = ref_seen.heap->items[i];
+    if (prior.type == ref.type && prior.heap == ref.heap) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 static size_t retain_region_token(ZxValue token) {
   ZxRuntime *runtime = zx_ui.runtime;
   if (region_tokens.type != ZX_ARRAY) {
@@ -732,8 +762,51 @@ static size_t retain_region_token(ZxValue token) {
     binding_roots(0);
   }
   size_t slot = region_tokens.heap->length;
-  zx_set(runtime, region_tokens, zx_number((double)slot), token);
+  append_value(region_tokens, token);
   return slot;
+}
+
+/* A kept node keeps its reference. Only one whose number changed is told so. */
+static void restore_refs(int first, int end, int offset) {
+  for (size_t i = 0; i < prior_ref_count; i++) {
+    const PriorRef *prior = &prior_refs[i];
+    if (prior->node < first || prior->node >= end) {
+      continue;
+    }
+    if (offset) {
+      zx_ui_ref_attach(prior->node + offset, prior->ref);
+    } else if (!ref_was_seen(prior->ref)) {
+      append_value(ref_seen, prior->ref);
+    }
+  }
+}
+
+/* The parts inside a kept one stay known, so that they can be kept alone next time.
+ * Only the outermost has a stored layout. */
+static void restore_inner(int index, int previous, int styles, int offset,
+                          int event_offset) {
+  Node *node = &zx_ui.bundle->node[index];
+  bundle_layout_cache_free(node->layout_cache);
+  node->layout_cache = NULL;
+  node->retained_end = 0;
+  UiBinding binding = prior_bindings[previous];
+  binding.first += event_offset;
+  binding.end += event_offset;
+  binding.end_node += offset;
+  bindings[index] = binding;
+  append_value(binding_values, prior_binding_values.heap->items[previous]);
+  NativeRegion region = prior_regions[previous];
+  if (region.token.type != ZX_ARRAY) {
+    return;
+  }
+  region.end += offset;
+  region.style += styles;
+  region.first_event += event_offset;
+  region.end_event += event_offset;
+  region.token_slot = retain_region_token(region.token);
+  regions[index] = region;
+  region_count++;
+  prior_region_index[region_slot(region.token.heap)].index = -1;
 }
 
 static int restore_region(ZxValue token, Node *parent) {
@@ -800,6 +873,7 @@ static int restore_region(ZxValue token, Node *parent) {
     node->scroll = NULL;
     rebase_node(node, offset, styles, event_offset);
     transferred[previous] = 1;
+    restore_inner(i, previous, styles, offset, event_offset);
     retained[i] = prior_styles[previous];
     zx_ui_ahead_keep(previous, i);
 
@@ -828,9 +902,9 @@ static int restore_region(ZxValue token, Node *parent) {
   b->nnode = end;
   b->nstyle = first_style + end - id - 1;
   for (size_t i = 0; i < events; i++) {
-    zx_set(zx_ui.runtime, zx_ui.events, zx_number((double)(first_event + i)),
-           prior_events.heap->items[region->first_event + i]);
+    append_value(zx_ui.events, prior_events.heap->items[region->first_event + i]);
   }
+  restore_refs(old_id + 1, region->end, offset);
   prior_region_index[slot].index = -1;
   regions[id] = (NativeRegion){token,
                                region->revision,
@@ -853,6 +927,9 @@ static int can_retain_region(int id) {
         !strcmp(retained[i].css.tag, "select")) {
       return 0;
     }
+    if (regions[i].token.type == ZX_ARRAY) {
+      i = regions[i].end - 1;
+    }
   }
   return 1;
 }
@@ -860,9 +937,22 @@ static int can_retain_region(int id) {
 static void build_children(ZxValue element, Node *parent, int depth,
                            const CssNode *css) {
   ZxValue children = zx_ui_get(element, "children");
-  ZxValue token = region_depth || element.heap->length <= 3
-                      ? zx_void()
-                      : zx_ui_get(element, "nativeMemo");
+  ZxValue token = zx_void();
+  int drawn = 0;
+  if (element.heap->length > 3) {
+    token = zx_ui_get(element, "nativeMemo");
+    if (token.type != ZX_ARRAY) {
+      /* React names what a component drew. Unlike an application that promises that
+       * nothing in it changes, it may have drawn something that reads a variable. */
+      token = zx_ui_get(element, "drawn");
+      drawn = 1;
+      if (zx_ui.frames.count &&
+          zx_ui.frames.items[zx_ui.frames.count - 1].node == parent->arg) {
+        /* Its frame callback may change the children by itself. */
+        token = zx_void();
+      }
+    }
+  }
   if (building_bindings || token.type != ZX_ARRAY || strcmp(css->tag, "div")) {
     build(children, parent, depth + 1, css);
     return;
@@ -880,17 +970,17 @@ static void build_children(ZxValue element, Node *parent, int depth,
   Bundle *b = zx_ui.bundle;
   unsigned long revision = css_revision();
   size_t frame_count = zx_ui.frames.count;
+  unsigned long reads = zx_ui_reads;
   int style = b->nstyle;
   size_t first_event = zx_ui.events.heap->length;
-  region_depth++;
   build(children, parent, depth + 1, css);
-  region_depth--;
   int id = parent->arg;
   if (!zx_ui_interrupted() && frame_count == zx_ui.frames.count &&
       revision == css_revision() && b->nstyle - style == b->nnode - id - 1 &&
-      can_retain_region(id)) {
+      (!drawn || reads == zx_ui_reads) && can_retain_region(id)) {
     size_t end = zx_ui.events.heap->length;
-    parent->retained_end = b->nnode;
+    /* A drawn part gets a stored layout when it is kept for the first time. */
+    parent->retained_end = drawn ? 0 : b->nnode;
     regions[id] = (NativeRegion){
         token, revision, b->nnode, style, first_event, end, retain_region_token(token)};
     region_count++;
@@ -1183,7 +1273,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   node->tag = zx_ui_tag(tag);
   bindings[id].first = zx_ui.events.heap->length;
   BuildPlace place = bindings[id].place = build_place;
-  zx_set(zx_ui.runtime, binding_values, zx_number(id - binding_base), producer);
+  append_value(binding_values, producer);
   const UiElement *element = &ui_elements[node->tag];
   const char *tag_name = element->name;
   if (element->kind == ELEM_SVG || element->kind == ELEM_SHAPE) {
@@ -1200,6 +1290,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   if (*css_id &&
       zx_ui_key_is(zx_ui_evaluate(zx_ui_get(props, "data-ziran-measure")), "retain")) {
     ui_bounds_probe(&zx_ui.measurements, css_id);
+    zx_ui_reads++;
   }
   ZxValue key = zx_ui_evaluate(zx_ui_get(props, "key"));
   if (key.type != ZX_VOID && key.type != ZX_NULL) {
@@ -1455,7 +1546,8 @@ static void forget_prior_tree(void) {
     dispose_node(&prior_nodes[i]);
   }
   prior_count = prior_age = 0;
-  prior_events = prior_roots = zx_void();
+  prior_events = prior_roots = prior_binding_values = zx_void();
+  prior_ref_count = 0;
 }
 
 /* No row transferred to the current tree. Discard unrelated nodes and
@@ -1486,6 +1578,27 @@ static void keep_prior_rows(void) {
   binding_roots(1);
 }
 
+static void save_refs(void) {
+  size_t count = ref_state.type == ZX_ARRAY ? ref_state.heap->length : 0;
+  if (count > prior_ref_capacity) {
+    prior_ref_capacity = count + count / 4;
+    free(prior_refs);
+    prior_refs = malloc(prior_ref_capacity * sizeof *prior_refs);
+    if (!prior_refs) {
+      zx_error("cannot retain references");
+    }
+  }
+  prior_ref_count = 0;
+  for (size_t i = 0; i < count; i++) {
+    ZxValue entry = ref_state.heap->items[i];
+    ZxValue node = zx_ui_get(entry, "node");
+    if (node.type == ZX_NUMBER && node.number >= 0) {
+      prior_refs[prior_ref_count++] =
+          (PriorRef){(int)node.number, zx_ui_get(entry, "ref")};
+    }
+  }
+}
+
 static void save_prior_tree(void) {
   Bundle *b = zx_ui.bundle;
   const size_t count = (size_t)b->nnode;
@@ -1495,7 +1608,9 @@ static void save_prior_tree(void) {
     prior_capacity = count + count / 4;
     prior_nodes = malloc(prior_capacity * sizeof *prior_nodes);
     prior_styles = malloc(prior_capacity * sizeof *prior_styles);
-    if (!prior_nodes || !prior_styles) {
+    free(prior_bindings);
+    prior_bindings = malloc(prior_capacity * sizeof *prior_bindings);
+    if (!prior_nodes || !prior_styles || !prior_bindings) {
       zx_error("cannot retain native regions");
     }
   }
@@ -1503,6 +1618,9 @@ static void save_prior_tree(void) {
   memcpy(prior_nodes, b->node, count * sizeof *prior_nodes);
   memcpy(prior_styles, retained, count * sizeof *prior_styles);
   memcpy(prior_regions, regions, count * sizeof *prior_regions);
+  memcpy(prior_bindings, bindings, count * sizeof *prior_bindings);
+  prior_binding_values = binding_values;
+  save_refs();
   memset(prior_region_index, 0, sizeof prior_region_index);
   for (int i = 0; i < b->nnode; i++) {
     if (prior_regions[i].token.type != ZX_ARRAY) {
@@ -1534,7 +1652,6 @@ static void clear_tree(int keep) {
     memset(regions, 0, (size_t)b->nnode * sizeof *regions);
     region_count = 0;
   }
-  region_depth = 0;
   App *scene = &b->scene;
   free(scene->title);
   scene->title = NULL;
@@ -1681,14 +1798,7 @@ void zx_ui_refs_end(void) {
   for (size_t i = ref_state.heap->length; i-- > 0;) {
     ZxValue entry = ref_state.heap->items[i];
     ZxValue ref = zx_get(r, entry, zx_utf8(r, "ref"));
-    int seen = 0;
-    if (ref_seen.type == ZX_ARRAY) {
-      for (size_t j = 0; j < ref_seen.heap->length && !seen; j++) {
-        ZxValue prior = ref_seen.heap->items[j];
-        seen = prior.type == ref.type && prior.heap == ref.heap;
-      }
-    }
-    if (seen) {
+    if (ref_was_seen(ref)) {
       continue;
     }
     if (ref.type == ZX_OBJECT) {
@@ -1725,12 +1835,7 @@ void zx_ui_ref_attach(int id, ZxValue ref) {
   if (ref_seen.type != ZX_ARRAY) {
     ref_seen = zx_array(r, NULL, 0);
   }
-  int seen = 0;
-  for (size_t j = 0; j < ref_seen.heap->length && !seen; j++) {
-    ZxValue prior = ref_seen.heap->items[j];
-    seen = prior.type == ref.type && prior.heap == ref.heap;
-  }
-  if (!seen) {
+  if (!ref_was_seen(ref)) {
     zx_set(r, ref_seen, zx_number((double)ref_seen.heap->length), ref);
   }
   ZxValue entry = ref_entry(r, ref);
@@ -1788,6 +1893,7 @@ void zx_ui_transition_watch(int id, ZxValue handler, ZxValue name) {
   if (building_bindings || handler.type != ZX_FUNCTION) {
     return;
   }
+  zx_ui_reads++;
   if (transition_watch.type != ZX_ARRAY) {
     transition_watch = zx_array(r, NULL, 0);
     binding_roots(0);
@@ -2321,7 +2427,7 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
   Bundle *b = zx_ui.bundle;
   UiBinding mount = bindings[index];
   Node *original = &b->node[index];
-  if (region_count || prior_count || !mount.end_node || original->inline_offset ||
+  if (prior_count || !mount.end_node || original->inline_offset ||
       original->dialog_open || original->popover_open) {
     return ZX_FRAME_REBUILD;
   }
@@ -2562,8 +2668,9 @@ void zx_ui_tree_refresh(void) {
   }
   if (zx_ui.viewport_w <= 0 && zx_ui.viewport_h <= 0 && zx_ui.bundle->scene.w > 0 &&
       zx_ui.bundle->scene.h > 0) {
+    unsigned long revision = css_revision();
     css_viewport(zx_ui.bundle->scene.w, zx_ui.bundle->scene.h);
-    restyle_all = 1;
+    restyle_all |= revision != css_revision();
   }
   if (restyle_all) {
     css_cache_tree(1);

@@ -14,6 +14,7 @@ addToLibrary({
     return 0;
   },
   // Emscripten's own function keeps a line that never ends.
+  fd_write__deps: [],
   fd_write(stream, buffers, count, result) {
     let size = 0;
     for (; count; count--, buffers += 8) {

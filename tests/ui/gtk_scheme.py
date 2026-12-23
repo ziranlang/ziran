@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 
 from accent_ink import Samples, drawn, luminance
+from box_shadows import private_display
 from button_tones import pixels
 from snackbar import BUILD, ROOT
 
@@ -42,11 +43,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--shots', help='Keep screenshots in this directory')
     options = parser.parse_args()
-    display = f':{90 + os.getpid() % 900}'
-    server = subprocess.Popen(['Xvfb', display, '-screen', '0', '1024x900x24', '-noreset',
-                               '-nolisten', 'tcp'],
-                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    try:
+    with private_display() as display:
         with tempfile.TemporaryDirectory(prefix='scheme-') as temporary:
             image = Path(temporary) / 'scheme.zx'
             subprocess.run([BUILD / 'ziran-compile', 'build', ROOT / 'tests/ui/gtk_scheme.tsx',
@@ -54,6 +51,3 @@ if __name__ == '__main__':
                            check=True)
             for theme, dark in THEMES:
                 check(image, display, theme, dark, options.shots)
-    finally:
-        server.terminate()
-        server.wait(10)

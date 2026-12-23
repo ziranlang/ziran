@@ -344,6 +344,8 @@ typedef struct {
   unsigned char fill_set;
   unsigned char box_sizing;
   unsigned char color_scheme;
+  unsigned short line_clamp; /* how many lines a block shows, or 0 for all */
+  unsigned char clamp_kind, old_box, old_vertical;
   /* The font that text in the element has: its own, that of its kind of element or
    * an ancestor's. Zero size in a style that no element has. */
   float text_size;
@@ -395,6 +397,10 @@ enum {
 };
 
 enum { TEXT_OVERFLOW_CLIP, TEXT_OVERFLOW_ELLIPSIS };
+
+/* line-clamp ends the last line with an ellipsis. The older -webkit-line-clamp does it
+ * too, but only in a box with an old display value and orientation, as in browsers. */
+enum { CLAMP_ELLIPSIS, CLAMP_BARE, CLAMP_OLD };
 
 enum { OVERFLOW_WRAP_NORMAL, OVERFLOW_WRAP_BREAK_WORD, OVERFLOW_WRAP_ANYWHERE };
 

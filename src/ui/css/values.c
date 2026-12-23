@@ -1712,6 +1712,7 @@ static int reset_property(const char *p, const char *v, Style *style,
   }
   if (!strcasecmp(p, "display")) {
     style->display = STYLE_DISPLAY_DEFAULT;
+    style->old_box = 0;
     style->flags &= ~(unsigned)STYLE_DISPLAY;
     return 1;
   }
@@ -3706,6 +3707,9 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     }
     style->contain_size =
         !strcasecmp(v, "inherit") && parent ? parent->contain_size : size;
+  } else if (!strcasecmp(p, "line-clamp") || !strcasecmp(p, "-webkit-line-clamp") ||
+             !strcasecmp(p, "-webkit-box-orient")) {
+    return css_clamp_property(p, v, style, parent);
   } else if (!strcasecmp(p, "object-fit")) {
     if (!strcasecmp(v, "contain")) {
       style->object_fit = OBJECT_CONTAIN;
@@ -3978,7 +3982,8 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       goto bad;
     }
   } else if (strcasecmp(p, "display") == 0) {
-    if (!strcasecmp(v, "block") || !strcasecmp(v, "inline-block")) {
+    int old = !strcasecmp(v, "-webkit-box") || !strcasecmp(v, "-webkit-inline-box");
+    if (old || !strcasecmp(v, "block") || !strcasecmp(v, "inline-block")) {
       style->display = STYLE_DISPLAY_BLOCK;
     } else if (!strcasecmp(v, "list-item")) {
       style->display = STYLE_DISPLAY_LIST_ITEM;
@@ -4003,7 +4008,8 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     } else {
       goto bad;
     }
-    style->inline_box = !strncasecmp(v, "inline-", 7);
+    style->inline_box = !strncasecmp(v + (old ? 8 : 0), "inline-", 7);
+    style->old_box = (unsigned char)old;
     style->flags |= STYLE_DISPLAY;
   } else if (strcasecmp(p, "flex-direction") == 0) {
     if (strcasecmp(v, "row") == 0) {

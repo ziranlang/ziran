@@ -6,6 +6,7 @@ Short notes only. Older entries are in the git history.
 
 - `onScroll` can be written on an element and has the type `ScrollEvent`; it was refused as unsupported.
 - Functions made inside loops are about five times faster in native programs, and loops that change variables around them or at the top level two to six times.
+- `line-clamp` and `-webkit-line-clamp` show the first lines of a text and end the last one with an ellipsis; `numberOfLines` above 1 in React Native uses it.
 - A web page whose program prints text loads about 24 KB less: its scripts leave out the file system and what only windows need.
 - With `ziran/mui`, buttons and fields stay readable on Linux if the app is dark and the desktop light, or the reverse: GTK draws them in the look that the page's `color-scheme` names.
 - `box-shadow` takes `inset`: the shadow is drawn over the background, inside the border and its round corners.

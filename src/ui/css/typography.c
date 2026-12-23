@@ -1,6 +1,43 @@
 #include "internal.h"
+#include <limits.h>
 #include <math.h>
+#include <stdlib.h>
+#include <string.h>
 #include <strings.h>
+
+/* Both ways to clamp lines set the same values, so the later one counts. */
+int css_clamp_property(const char *p, const char *v, Style *s, const Style *parent) {
+  static const Style initial;
+  int same = !strcasecmp(v, "inherit");
+  const Style *from = same && parent ? parent : &initial;
+  int reset = same || !strcasecmp(v, "initial") || !strcasecmp(v, "unset") ||
+              !strcasecmp(v, "revert");
+  if (!strcasecmp(p, "-webkit-box-orient")) {
+    int vertical = !strcasecmp(v, "vertical") || !strcasecmp(v, "block-axis");
+    s->old_vertical = reset ? from->old_vertical : (unsigned char)vertical;
+    return reset || vertical || !strcasecmp(v, "horizontal") ||
+           !strcasecmp(v, "inline-axis");
+  }
+  if (reset || !strcasecmp(v, "none")) {
+    s->line_clamp = from->line_clamp;
+    s->clamp_kind = from->clamp_kind;
+    return 1;
+  }
+  char *end;
+  long lines = strtol(v, &end, 10);
+  int kind = *p == '-' ? CLAMP_OLD : CLAMP_ELLIPSIS;
+  if (end == v || lines < 1) {
+    return 0;
+  }
+  if (kind == CLAMP_ELLIPSIS && !strcasecmp(end, " no-ellipsis")) {
+    kind = CLAMP_BARE;
+  } else if (*end && (kind == CLAMP_OLD || strcasecmp(end, " ellipsis"))) {
+    return 0;
+  }
+  s->line_clamp = (unsigned short)(lines > USHRT_MAX ? USHRT_MAX : lines);
+  s->clamp_kind = (unsigned char)kind;
+  return 1;
+}
 
 int css_text_property(const char *p, const char *v, Style *s) {
   if (!strcasecmp(p, "line-height")) {

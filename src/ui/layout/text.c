@@ -548,6 +548,13 @@ int layout_lines_width(Bundle *b, const Node *node, int available, TextFont font
   return widest;
 }
 
+/* How many lines STYLE shows of a text, or 0 for all. */
+static size_t shown_lines(const Style *style) {
+  return style->clamp_kind == CLAMP_OLD && !(style->old_box && style->old_vertical)
+             ? 0
+             : style->line_clamp;
+}
+
 int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int width,
                            const LayoutBox *box) {
   int y = box->content_y;
@@ -605,17 +612,25 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
   text_layout_init_flow(&layout, text, width, mode, font, runs.items, runs.count,
                         box->first_line_advance);
   int base_height = line_height(style, font);
-  for (size_t i = 0; i < layout.count; i++) {
+  size_t shown = !start && end == node->text_length ? shown_lines(style) : 0;
+  shown = shown && shown < layout.count ? shown : layout.count;
+  for (size_t i = 0; i < shown; i++) {
     TextLine line = layout.lines[i];
+    int cut = i + 1 == shown && shown < layout.count && style->clamp_kind != CLAMP_BARE;
+    /* The ellipsis follows the last word, not the space at which the line broke. */
+    while (cut && line.end > line.start && text[line.end - 1] == ' ' &&
+           style->white_space != WHITE_SPACE_PRE_WRAP) {
+      line.end--;
+    }
     int advance_first = i ? 0 : box->first_line_advance;
     int x = box->content_x + advance_first, height = base_height;
     int line_width = width - advance_first;
     int ellipsis = style->text_overflow == TEXT_OVERFLOW_ELLIPSIS &&
                    style->overflow_x != OVERFLOW_VISIBLE;
-    int text_width = (style->text_align || ellipsis)
+    int text_width = (style->text_align || ellipsis || cut)
                          ? text_layout_width(&layout, line.start, line.end)
                          : 0;
-    ellipsis = ellipsis && text_width > line_width;
+    ellipsis = cut || (ellipsis && text_width > line_width);
     /* Truncation changes paint, not the line box's original font metrics. */
     if (runs.count && line.start < line.end) {
       size_t first = text_layout_run(&layout, line.start);

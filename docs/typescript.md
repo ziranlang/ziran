@@ -258,6 +258,12 @@ clipping and leaves the full node value available to accessibility. Custom
 overflow strings, two-sided overflow markers and bidirectional text overflow
 remain unimplemented.
 
+`line-clamp: 3` shows the first three lines of an element's own text, with an
+ellipsis at the end of the last one unless `no-ellipsis` follows the number. It
+also works as `-webkit-line-clamp` together with `display: -webkit-box` and
+`-webkit-box-orient: vertical`, as in browsers. Lines in blocks inside the
+element aren't counted.
+
 Lines end where Chromium ends them: after spaces and hyphens, and between
 Chinese, Japanese and Korean characters. A word that is too long for its line
 stays whole and sticks out, and flex rows and grids make room for it unless the

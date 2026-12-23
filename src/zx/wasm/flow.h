@@ -28,12 +28,20 @@ static void instructions(Work *w, uint32_t b) {
   memset(w->names, 0, f->registers * sizeof *w->names);
   w->memory_valid = block->memory == 2;
   w->line_pending = 0;
+  if (f->code_lines) {
+    /* Blocks that lead here can have stored different lines. */
+    w->line = 0;
+  }
   uint32_t pc = block->start;
   w->now = &pc;
   for (; pc < block->end; pc++) {
     unsigned code = f->code[pc].op;
     if (code == ZX_OP_JUMP || code == ZX_OP_BRANCH || code == ZX_OP_RETURN) {
       break;
+    }
+    if (f->code_lines && f->code_lines[pc] && f->code_lines[pc] != w->line) {
+      w->line = f->code_lines[pc];
+      w->line_pending = 1;
     }
     uint32_t from = w->read_count;
     Result result = effect(w);

@@ -24,8 +24,8 @@ const uint32_t *read_graph(const unsigned char *bytes, size_t size) {
   ZxRuntime runtime = {0};
   zx_load(&runtime, bytes, size);
   const ZxProgram *p = &runtime.program;
-  uint64_t count = 8 + 2ull * p->string_count + 5ull * p->module_count +
-                   10ull * p->function_count + 4ull * p->resource_count;
+  uint64_t count = 8 + 2ull * p->string_count + 6ull * p->module_count +
+                   11ull * p->function_count + 4ull * p->resource_count;
   for (uint32_t i = 0; i < p->module_count; i++) {
     count += 3ull * p->modules[i].export_count;
   }
@@ -53,6 +53,7 @@ const uint32_t *read_graph(const unsigned char *bytes, size_t size) {
   for (uint32_t i = 0; i < p->module_count; i++) {
     const ZxModule *m = &p->modules[i];
     *at++ = m->id;
+    *at++ = m->source;
     *at++ = m->init;
     *at++ = m->slots;
     *at++ = (uintptr_t)m->types; /* Zero when every slot is dyn. */
@@ -77,6 +78,7 @@ const uint32_t *read_graph(const unsigned char *bytes, size_t size) {
     *at++ = f->length;
     /* Use the address of the instruction array, not an entry point. */
     *at++ = (uintptr_t)f->code;
+    *at++ = (uintptr_t)f->code_lines; /* Zero without known source lines. */
   }
   for (uint32_t i = 0; i < p->resource_count; i++) {
     const ZxResource *r = &p->resources[i];

@@ -82,6 +82,8 @@ static int function(Module *m, uint32_t id, uint32_t entry, int typed, int resum
       for (uint32_t pc = 0; pc < f->length && !w.line; pc++) {
         if (f->code[pc].op == ZX_OP_LINE) {
           w.line = f->code[pc].args[0];
+        } else if (f->code_lines) {
+          w.line = f->code_lines[pc];
         }
       }
       get(&w, 0);

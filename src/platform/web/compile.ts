@@ -205,6 +205,28 @@ const stores = [
   "setFloat64"
 ];
 
+// Operations that cannot fail, so no error needs their source line.
+const silent = new Set([
+  OP.LINE,
+  OP.CLEAR,
+  OP.UNDEFINED,
+  OP.NULL,
+  OP.BOOLEAN,
+  OP.NUMBER,
+  OP.STRING,
+  OP.MOVE,
+  OP.LOCAL_GET,
+  OP.LOCAL_SET,
+  OP.LOCAL_NEW,
+  OP.CELL_LOCAL,
+  OP.GLOBAL_GET,
+  OP.GLOBAL_SET,
+  OP.CLOSURE,
+  OP.JUMP,
+  OP.BRANCH,
+  OP.RETURN
+]);
+
 function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean) {
   // Bound the number of JS locals, nested labels and expanded assignments.
   // A Runtime can also be constructed directly from an in-memory program.
@@ -325,7 +347,15 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
   // Keep the public closure (and its constructibility) unchanged. Leaf functions
   // and images without value services use the ordinary synchronous body.
   const resumable = services && code.some(([op]) => invokes(op) || op === OP.TRY);
-  out.push(resumable ? `return vm.runHostFrame((function*(){` : `vm.depth++;try{`);
+  // An error takes the line of the place that it leaves. Functions without source
+  // lines have nothing to tell.
+  const { lines } = fn;
+  const start = lines ? `let at=0;` : "";
+  out.push(
+    resumable
+      ? `return vm.runHostFrame((function*(){${start}${lines ? "try{" : ""}`
+      : `${start}vm.depth++;try{`
+  );
   if (variables.length) {
     out.push(`let ${variables};`);
   }
@@ -338,7 +368,8 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
   // Facts are local to a straight-line run of instructions. Rejoin with no
   // assumptions, including at the first instruction of every loop.
   const kinds = new Map<number, string>();
-  let expanded = 0;
+  let expanded = 0,
+    line = 0;
   for (pc = 0; pc < code.length; pc++) {
     const instruction = code[pc];
     const [op, a, b, c, d] = instruction;
@@ -347,6 +378,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
       fresh.clear();
       keys.clear();
       constants.clear();
+      line = -1;
     }
     if (flow.before[pc].length) {
       out.push(...flow.before[pc].map(label));
@@ -354,6 +386,10 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
     expanded += op === OP.CLEAR ? b : instruction.length;
     if (expanded > 32768) {
       return;
+    }
+    if (lines && !silent.has(op) && lines[pc] !== line) {
+      line = lines[pc];
+      out.push(`at=${line};`);
     }
     let expression: string;
     let record: Map<string, string> | undefined;
@@ -774,7 +810,10 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
   out.push(
     ...flow.before[code.length].map(label),
     `throw Error("function has no return");`,
-    resumable ? `}).apply(undefined,arguments));` : `}finally{vm.depth--;}`,
+    lines ? `}catch(error){throw vm.passed(error,${id},at);` : "",
+    resumable
+      ? `${lines ? "}" : ""}}).apply(undefined,arguments));`
+      : `}finally{vm.depth--;}`,
     `}${lambda ? `}).zx${id}` : ""};`
   );
   dropUnused(code, reads, writes, removable, out);

@@ -50,7 +50,10 @@ export function pageErrors() {
       flush();
       // A program that ends itself, as Python does after an uncaught exception,
       // has already written its reason.
-      const reason = String(error);
+      const { stack } = Object(error);
+      const traced =
+        typeof stack === "string" && stack.includes("\nstack traceback:\n");
+      const reason = traced ? stack : String(error);
       const ended = reason.includes("process termination requires");
       const content = (text + (ended ? "" : reason)).trim();
       if (content) {

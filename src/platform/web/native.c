@@ -153,6 +153,25 @@ EMSCRIPTEN_KEEPALIVE int zx_web_retained(int id) {
   return put(value_at(&retained, id));
 }
 
+/* Where the last failure that the page was told about began. */
+static ZxTrace failure;
+
+/* Keeps an error that nothing in the program took, in the program's own words. */
+static int keep_failure(ZxValue error) {
+  const ZxTrace *first = zx_trace_of(&runtime, error);
+#ifndef ZX_NO_ASYNC
+  const ZxTrace *body = zx_async_trace(&runtime, error);
+  first = body ? body : first;
+#endif
+  /* Finding the words can run code that throws other errors. */
+  failure = first ? *first : (ZxTrace){0};
+  return add(&retained, zx_error_words(&runtime, error));
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_error_trace(void) {
+  return put(failure.count ? zx_trace_text(&runtime, &failure) : zx_void());
+}
+
 /* "TypeError: message" for an error of the language, else undefined. */
 EMSCRIPTEN_KEEPALIVE int zx_web_error_text(int id) {
   ZxValue error = value_at(&retained, id);
@@ -1047,15 +1066,13 @@ static void report_failures(void) {
   ZxValue errors = timer_state().heap->items[TIMERS_ERRORS];
   ZxValue rejections = timer_state().heap->items[TIMERS_REJECTIONS];
   for (size_t i = 0; i < errors.heap->length; i++) {
-    host_async_failed(add(&retained, zx_error_words(&runtime, errors.heap->items[i])),
-                      0);
+    host_async_failed(keep_failure(errors.heap->items[i]), 0);
   }
   errors.heap->length = 0;
   for (size_t i = 0; i < rejections.heap->length; i++) {
     ZxValue promise = rejections.heap->items[i];
     if (zx_promise_notify_unhandled(promise)) {
-      host_async_failed(
-          add(&retained, zx_error_words(&runtime, zx_promise_value(promise))), 1);
+      host_async_failed(keep_failure(zx_promise_value(promise)), 1);
     }
   }
   rejections.heap->length = 0;
@@ -1317,7 +1334,7 @@ static void root_settled(void *host, ZxValue value, int ok) {
   if (ok) {
     runtime.root = value;
   }
-  host_started(ok, ok ? 0 : add(&retained, zx_error_words(&runtime, value)));
+  host_started(ok, ok ? 0 : keep_failure(value));
 }
 #endif
 
@@ -1333,7 +1350,7 @@ EMSCRIPTEN_KEEPALIVE void zx_web_start(void) {
     return;
   }
 #endif
-  host_started(ok, ok ? 0 : add(&retained, zx_error_words(&runtime, result)));
+  host_started(ok, ok ? 0 : keep_failure(result));
 }
 
 #ifndef ZX_NO_ASYNC
@@ -1363,7 +1380,7 @@ static void step(ZxNative work, const ZxValue *args, size_t count) {
   int ok = zx_protected_call(&runtime, zx_native_closure(&runtime, work, NULL, 0), args,
                              count, &result);
   if (!ok) {
-    host_async_failed(add(&retained, result), 0);
+    host_async_failed(keep_failure(result), 0);
   }
   if (timers) {
     report_failures();

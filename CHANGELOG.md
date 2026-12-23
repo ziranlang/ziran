@@ -6,7 +6,7 @@ Short notes only. Older entries are in the git history.
 
 - Terminals and other boxes around a focused field scroll with far less work, and new contents appear at their scroll position at once.
 - Terminals and other boxes around a focused field scroll with a tenth of the work, and new contents appear at their scroll position at once.
-- Loops over numbers and 32-bit integers in TypeScript run 2 to 15 times faster as native programs.
+- Loops and recursive functions over numbers in TypeScript run 2 to 15 times faster as native programs.
 - `RegExp` is a module with the same results on every target, linked only where a program uses it. Searches with a pattern in the source are up to 20 times faster. Apps with patterns must be built again.
 - The compiler cache is cleaned while builds run, so it no longer grows without limit on a busy computer.
 - `JSON.parse` and `JSON.stringify` of ordinary data are 2 to 40 times faster in native programs, as fast as in 0.11.0 or faster.

@@ -62,6 +62,7 @@ static void input_focus(int index, int caret, int notify) {
   }
   if (previous && !same) {
     focus_changed(previous, previous->blur_event);
+    zx_ui_focus_leaves();
   }
   free(zx_ui.focused_input);
   zx_ui.focused_input = NULL;

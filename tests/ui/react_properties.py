@@ -90,7 +90,7 @@ def inside(directory):
     page.onward()  # focus
     page.tap(100, 120, 'press', 'b+', 'a+')
     page.tap(100, 205, 'f+', 'b-', 'a-', 'a+')
-    page.tap(100, 250, 'f-', 'g+', 'a-', 'a+')
+    page.tap(100, 250, 'f-', 'a-', 'g+', 'a+')
     page.key('Tab', 'g-', 'a-')
     page.key('Tab', 'b+', 'a+')
     page.key('Tab', 'b-', 'a-', 'v+', 'a+')

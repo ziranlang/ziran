@@ -110,6 +110,8 @@ int zx_ui_scroll_silent(ScrollBox *, double now);
  * tree, and move the box after the layout. Returns whether it moved. */
 void zx_ui_scroll_note(void);
 int zx_ui_scroll_hold(ScrollBox *);
+/* Tells the elements around the element with the focus that it goes. */
+void zx_ui_focus_leaves(void);
 /* A contact begins, before the press that it may be. */
 void zx_ui_touch_begin(int x, int y);
 /* Sets the place of a box along one axis, tells of it and draws it. */

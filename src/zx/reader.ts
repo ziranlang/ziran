@@ -2,11 +2,12 @@
 // Reuse compiled code, but never share mutable memory between images.
 let reader: WebAssembly.Module | undefined;
 
-export function installReader(bytes: Uint8Array<ArrayBuffer>) {
+// Compiles the SDK's own bytes, by default an empty module.
+export function compileModule(bytes = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])) {
   try {
-    reader = new WebAssembly.Module(bytes);
+    return new WebAssembly.Module(bytes);
   } catch (error) {
-    // The bytes are the SDK's own, so it is the page that refuses to compile them.
+    // The bytes are right, so it is the page that refuses to compile them.
     if (error instanceof WebAssembly.CompileError || error instanceof EvalError) {
       throw Error(
         "This page's security rules (Content-Security-Policy) do not allow WebAssembly. " +
@@ -16,6 +17,10 @@ export function installReader(bytes: Uint8Array<ArrayBuffer>) {
     }
     throw error;
   }
+}
+
+export function installReader(bytes: Uint8Array<ArrayBuffer>) {
+  reader = compileModule(bytes);
 }
 
 function readerPath() {
@@ -43,6 +48,13 @@ export function readerSetup(failed = "") {
   return `import {installReader} from './src/zx/reader.ts';
     import reader from ${JSON.stringify(readerPath())};
     try{installReader(reader);}catch(error){${failed}throw error;}\n`;
+}
+
+// The same for a page whose engine reads the image: only the check whether the page
+// may compile WebAssembly.
+export function engineSetup(failed = "") {
+  return `import {compileModule} from './src/zx/reader.ts';
+    try{compileModule();}catch(error){${failed}throw error;}\n`;
 }
 
 interface GraphReader {

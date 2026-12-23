@@ -1176,6 +1176,8 @@ public class ZxActivity extends ResultActivity {
             closeProgram();
             return;
         }
+        if (view.selection.dismiss())
+            return;
         flushEditor();
         CheckedRuntime.post(() -> {
             boolean handled = runtimeDismiss();
@@ -2758,10 +2760,44 @@ public class ZxActivity extends ResultActivity {
                         }
                     });
                 }
+                showSelection();
                 overran = System.nanoTime() - frameTimeNanos > interval;
                 schedule(delay);
             }
         }
+
+        private int[] shownEnds;
+        // The handles follow the text, also while it scrolls.
+        private void showSelection() {
+            int[] ends = runtimeTextEnds();
+            if (java.util.Arrays.equals(ends, shownEnds))
+                return;
+            shownEnds = ends;
+            post(() -> selection.show(ends, scale, offsetX, offsetY));
+        }
+
+        private final TextSelection selection =
+            new TextSelection(this, new TextSelection.Text() {
+                @Override
+                public void grip(boolean last, int x, int y, boolean taken) {
+                    runtimeTextGrip(last, x, y, taken);
+                    frames.request(true);
+                }
+                @Override
+                public void all() {
+                    runtimeTextAll();
+                    frames.request(true);
+                }
+                @Override
+                public void clear() {
+                    runtimeTextClear();
+                    frames.request(true);
+                }
+                @Override
+                public String selected() {
+                    return runtimeTextSelected();
+                }
+            });
 
         private boolean attached;
         // While the program starts, these commands wait behind it. The first frame
@@ -2969,7 +3005,8 @@ public class ZxActivity extends ResultActivity {
                     bounds.offset(origin[0], origin[1]);
                     info.setBoundsInScreen(bounds);
                     Rect visible = new Rect();
-                    info.setVisibleToUser(isShown() && getGlobalVisibleRect(visible)
+                    info.setVisibleToUser(!bounds.isEmpty() && isShown()
+                        && getGlobalVisibleRect(visible)
                         && Rect.intersects(bounds, visible));
                     return info;
                 }
@@ -3018,7 +3055,7 @@ public class ZxActivity extends ResultActivity {
             }
         }
         private final class Gesture {
-            private boolean captured, multiple, dragging;
+            private boolean captured, multiple, dragging, selecting;
             private float startX, lastX, startY, lastY;
             // Sub-pixel scroll motion carries across deliveries instead of
             // being rounded away in each one.
@@ -3028,7 +3065,7 @@ public class ZxActivity extends ResultActivity {
             // Android's ScrollView, the way up to there moves nothing.
             private void drag(
                 int x, int y, float touchX, float touchY, float density, float[] from) {
-                if (from != null && !dragging) {
+                if (from != null && !dragging && !selecting) {
                     float dx = from[0] - startX, dy = from[1] - startY;
                     // A pressed row gives the finger to its list.
                     if (captured)
@@ -3038,7 +3075,10 @@ public class ZxActivity extends ResultActivity {
                     lastX = from[0];
                     lastY = from[1];
                 }
-                if (dragging) {
+                if (selecting) {
+                    if (from != null)
+                        runtimeTextPull(x, y);
+                } else if (dragging) {
                     float dx = (lastX - touchX) / density + leftX;
                     float dy = (lastY - touchY) / density + leftY;
                     if ((int) dx != 0 || (int) dy != 0)
@@ -3050,12 +3090,28 @@ public class ZxActivity extends ResultActivity {
                 lastY = touchY;
             }
 
+            // The finger rests on text long enough to select a word of it.
+            void hold(int x, int y) {
+                if (dragging || multiple || !runtimeTextHold(x, y))
+                    return;
+                selecting = true;
+                frames.request(true);
+                post(() -> {
+                    selection.begin();
+                    selection.busy();
+                });
+            }
+
             void touch(int action, int x, int y, int modifiers, int tool, int changed,
                 float[] contacts, float touchX, float touchY, float density,
                 float[] from, float[] speed, int slowest) {
                 int count = contacts.length / 3;
                 if (action == MotionEvent.ACTION_DOWN)
-                    multiple = false;
+                    multiple = selecting = false;
+                else if (selecting
+                    && (action == MotionEvent.ACTION_UP
+                        || action == MotionEvent.ACTION_CANCEL))
+                    post(selection::rest);
                 if (captured && count > 1)
                     multiple = true;
                 if (captured && multiple) {
@@ -3083,7 +3139,7 @@ public class ZxActivity extends ResultActivity {
                 } else if (action == MotionEvent.ACTION_UP) {
                     // The last move can be missing; after a drag it is no tap.
                     drag(x, y, touchX, touchY, density, from);
-                    if (!captured && !dragging)
+                    if (!captured && !dragging && (!selecting || from == null))
                         runtimeTap(x, y, modifiers);
                     else {
                         if (dragging) {
@@ -3153,6 +3209,15 @@ public class ZxActivity extends ResultActivity {
                     || Math.abs(touchY - pressY) > touchSlop))
                 dragFrom = new float[] {touchX, touchY};
             float[] from = dragFrom;
+            if (action == MotionEvent.ACTION_DOWN
+                && tool == MotionEvent.TOOL_TYPE_FINGER) {
+                hold = () -> CheckedRuntime.post(() -> gesture.hold(x, y));
+                postDelayed(hold, android.view.ViewConfiguration.getLongPressTimeout());
+            } else if (hold != null
+                && (action != MotionEvent.ACTION_MOVE || from != null)) {
+                removeCallbacks(hold);
+                hold = null;
+            }
             long time = event.getEventTime();
             Runnable touch = () -> {
                 // A press meets moving views where they were visible.
@@ -3209,6 +3274,7 @@ public class ZxActivity extends ResultActivity {
         private VelocityTracker velocity;
         private float pressX, pressY;
         private float[] dragFrom;
+        private Runnable hold;
         private final int slowestFling =
             android.view.ViewConfiguration.get(ZxActivity.this)
                 .getScaledMinimumFlingVelocity();

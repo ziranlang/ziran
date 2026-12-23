@@ -4,6 +4,7 @@
 #include "text_input.h"
 #include "tree.h"
 #include <limits.h>
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -356,6 +357,142 @@ int ui_selection_drag(const Bundle *b, int x, int y) {
   text_input_drag(&selection.text, selection.text.drag_unit ? inside : at);
   widen();
   return cursor != selection.text.cursor || anchor != selection.text.anchor;
+}
+
+int ui_selection_word(const Bundle *b, int x, int y) {
+  if (!selection.name || !selection.text.value) {
+    return 0;
+  }
+  TextInput *text = &selection.text;
+  size_t inside, start, end;
+  nearest(b, x, y, &inside);
+  text_input_unit(text, inside, TEXT_INPUT_WORD, &start, &end);
+  if (text_input_blank(text, start, end) && start) {
+    /* A press between two words means the one before. */
+    inside = start - 1;
+    text_input_unit(text, inside, TEXT_INPUT_WORD, &start, &end);
+  }
+  if (text_input_blank(text, start, end)) {
+    return 0;
+  }
+  text_input_point(text, inside, 0, TEXT_INPUT_WORD);
+  widen();
+  return 1;
+}
+
+/* Finds where the character before (LAST) or after byte AT is shown. */
+static const Piece *piece_at(const Bundle *b, size_t at, int last) {
+  for (size_t i = 0; i < selection.piece_count; i++) {
+    const Piece *piece = &selection.pieces[i];
+    if (piece->line < b->scene.ntext &&
+        (last ? piece->at < at && at <= piece->at + piece->length
+              : piece->at <= at && at < piece->at + piece->length)) {
+      return piece;
+    }
+  }
+  return NULL;
+}
+
+static int piece_x(const Bundle *b, const Piece *piece, size_t at) {
+  const AppText *line = &b->scene.text[piece->line];
+  TextFont font = {line->font, line->size, line->weight, line->italic,
+                   line->letter_spacing};
+  return line->x + width(font, line->text, at - piece->at);
+}
+
+int ui_selection_ends(const Bundle *b, SelectionEnd ends[2]) {
+  if (!selection.name || b != selection.bundle || !selection.text.value) {
+    return 0;
+  }
+  size_t place[2];
+  bounds(&place[0], &place[1]);
+  if (place[0] == place[1]) {
+    return 0;
+  }
+  for (int i = 0; i < 2; i++) {
+    const Piece *piece = piece_at(b, place[i], i);
+    ends[i] = (SelectionEnd){0};
+    if (!piece) {
+      continue; /* Its line is not shown. */
+    }
+    const Node *n = &b->node[piece->owner];
+    float x = piece_x(b, piece, place[i]);
+    float top = b->scene.text[piece->line].y - piece->inset;
+    float bottom = top + piece->height, matrix[6];
+    ends[i].shown = !n->clipped                                                 ? 1
+                    : bottom <= n->clip.y || x < n->clip.x                      ? 0
+                    : top >= n->clip.y + n->clip.h || x > n->clip.x + n->clip.w ? 2
+                                                                                : 1;
+    float x_top = x, x_bottom = x;
+    if (ui_node_window_transform(b, piece->owner, matrix)) {
+      x_top = matrix[0] * x + matrix[2] * top + matrix[4];
+      x_bottom = matrix[0] * x + matrix[2] * bottom + matrix[4];
+      float down = matrix[1] * x + matrix[3] * bottom + matrix[5];
+      top = matrix[1] * x + matrix[3] * top + matrix[5];
+      bottom = down;
+    }
+    ends[i].x = (int)lroundf((x_top + x_bottom) / 2);
+    ends[i].top = (int)lroundf(top);
+    ends[i].bottom = (int)lroundf(bottom);
+  }
+  return 1;
+}
+
+int ui_selection_grip(const Bundle *b, int last, int x, int y, int taken) {
+  /* How far the finger is from the end that jumped to the border of a word. */
+  static int ahead, within;
+  if (!selection.name || !selection.text.value) {
+    return 0;
+  }
+  if (taken) {
+    ahead = within = 0;
+  }
+  TextInput *text = &selection.text;
+  size_t place[2], inside, start, end;
+  bounds(&place[0], &place[1]);
+  size_t before = place[last], at = nearest(b, x, y, &inside);
+  int outwards = last ? at > before : at < before;
+  if (outwards && !within) {
+    text_input_unit(text, last && at ? at - 1 : at, TEXT_INPUT_WORD, &start, &end);
+    size_t half = start + (end - start) / 2, border = last ? end : start;
+    if (last ? at < half : at > half) {
+      return 0;
+    }
+    at = border;
+    const Piece *piece = piece_at(b, at, last);
+    ahead = piece ? piece_x(b, piece, at) - x : 0;
+  } else if (!outwards) {
+    /* The finger pulls the end along from where it took it. */
+    at = nearest(b, x + ahead, y, &inside);
+    if (last ? at >= before : at <= before) {
+      return 0;
+    }
+    text_input_unit(text, at, TEXT_INPUT_WORD, &start, &end);
+    within = at != start;
+  } else {
+    text_input_unit(text, at, TEXT_INPUT_WORD, &start, &end);
+    within = at != start && text->value[at];
+  }
+  size_t other = place[!last];
+  if (last ? at <= other : at >= other) {
+    at = other;
+    if (last) {
+      at = after(text->value, at);
+    } else {
+      size_t next = 0;
+      for (size_t i = 0; i < other; i = after(text->value, i)) {
+        next = i;
+      }
+      at = next;
+    }
+  }
+  if (at == before) {
+    return 0;
+  }
+  text_input_place(text, last ? at : place[1], last ? place[0] : at);
+  text->drag_unit = 0;
+  widen();
+  return 1;
 }
 
 void ui_selection_all(void) {

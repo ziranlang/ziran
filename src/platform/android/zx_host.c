@@ -1304,6 +1304,79 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimePanTouch(JNIEnv 
   return zx_ui_pan_touch(x, y) ? JNI_TRUE : JNI_FALSE;
 }
 
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimeTextHold(JNIEnv *env,
+                                                                         jobject self,
+                                                                         jint x,
+                                                                         jint y) {
+  assert_runtime_owner();
+  (void)self;
+  jni = env;
+  return zx_ui_text_hold(x, y) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeTextPull(JNIEnv *env,
+                                                                     jobject self,
+                                                                     jint x, jint y) {
+  assert_runtime_owner();
+  (void)self;
+  jni = env;
+  zx_ui_text_pull(x, y);
+}
+
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeTextGrip(
+    JNIEnv *env, jobject self, jboolean last, jint x, jint y, jboolean taken) {
+  assert_runtime_owner();
+  (void)self;
+  jni = env;
+  zx_ui_text_grip(last == JNI_TRUE, x, y, taken == JNI_TRUE);
+}
+
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeTextAll(JNIEnv *env,
+                                                                    jobject self) {
+  assert_runtime_owner();
+  (void)self;
+  jni = env;
+  zx_ui_text_select_all();
+}
+
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeTextClear(JNIEnv *env,
+                                                                      jobject self) {
+  assert_runtime_owner();
+  (void)self;
+  jni = env;
+  zx_ui_text_clear();
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_ziran_app_ZxActivity_runtimeTextSelected(JNIEnv *env, jobject self) {
+  assert_runtime_owner();
+  (void)self;
+  jni = env;
+  char *text = zx_ui_text_selected();
+  jstring result = text ? java_text(text) : NULL;
+  free(text);
+  return result;
+}
+
+JNIEXPORT jintArray JNICALL
+Java_com_ziran_app_ZxActivity_runtimeTextEnds(JNIEnv *env, jobject self) {
+  assert_runtime_owner();
+  (void)self;
+  int places[8];
+  jint values[8];
+  if (!zx_ui_text_ends(places)) {
+    return NULL;
+  }
+  for (int i = 0; i < 8; i++) {
+    values[i] = places[i];
+  }
+  jintArray result = (*env)->NewIntArray(env, 8);
+  if (result) {
+    (*env)->SetIntArrayRegion(env, result, 0, 8, values);
+  }
+  return result;
+}
+
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeViewport(JNIEnv *env,
                                                                      jobject self,
                                                                      jint width,
@@ -3607,7 +3680,17 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_runtimeNode(JNIEnv 
     at +=
         (size_t)snprintf(children + at, room - at, "%s%d", i ? "," : "", node->kids[i]);
   }
-  snprintf(bounds, sizeof bounds, "%d,%d,%d,%d", node->x, node->y, node->w, node->h);
+  AppClip box = {node->x, node->y, node->w, node->h};
+  const Bundle *b = bundle_active();
+  if (id > 0 && node->source >= 0 && node->source < b->nnode) {
+    /* What a list hides is not on the screen for Android either. */
+    const Node *source = &b->node[node->source];
+    if (source->clipped && !source->transformed) {
+      box = app_clip_intersect(box, source->clip);
+    }
+  }
+  snprintf(bounds, sizeof bounds, "%d,%d,%d,%d", box.x, box.y, box.w > 0 ? box.w : 0,
+           box.h > 0 ? box.h : 0);
   snprintf(parent, sizeof parent, "%d", node->parent);
   snprintf(flags, sizeof flags, "%u", node->flags);
   char min[32] = "", max[32] = "", now[32] = "";

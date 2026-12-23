@@ -196,8 +196,8 @@ static int word_boundary(const char *s, size_t at, unsigned regional, int select
   return 1;
 }
 
-static void selection_range(const TextInput *input, size_t cursor, int unit,
-                            size_t *start, size_t *end) {
+void text_input_unit(const TextInput *input, size_t cursor, int unit, size_t *start,
+                     size_t *end) {
   const char *s = input->value;
   size_t length = strlen(s);
   if (cursor > length) {
@@ -255,7 +255,7 @@ void text_input_point(TextInput *input, size_t cursor, int extend, int unit) {
     return;
   }
   size_t start, end;
-  selection_range(input, cursor, unit, &start, &end);
+  text_input_unit(input, cursor, unit, &start, &end);
   int backwards = extend && input->anchor > end;
   if (extend && input->anchor < start) {
     start = input->anchor;
@@ -275,7 +275,7 @@ void text_input_drag(TextInput *input, size_t cursor) {
     return;
   }
   size_t start, end;
-  selection_range(input, cursor, input->drag_unit, &start, &end);
+  text_input_unit(input, cursor, input->drag_unit, &start, &end);
   if (end <= input->drag_start) {
     input->anchor = input->drag_end;
     input->cursor = start;
@@ -297,6 +297,13 @@ char *text_input_mask(const char *value) {
 
 static int space(const char *s, size_t at) {
   return s[at] == ' ' || s[at] == '\t' || s[at] == '\r' || s[at] == '\n';
+}
+
+int text_input_blank(const TextInput *input, size_t start, size_t end) {
+  while (start < end && space(input->value, start)) {
+    start++;
+  }
+  return start >= end;
 }
 
 static size_t word_end(const char *s, size_t at, int direction) {

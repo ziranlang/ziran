@@ -18,6 +18,21 @@ void ui_selection_point(const Bundle *, int x, int y, int extend, int unit);
 /* Returns whether the selection changed. */
 int ui_selection_drag(const Bundle *, int x, int y);
 void ui_selection_all(void);
+/* Selects the word nearest to the window's X and Y. Returns 0 where there is none. */
+int ui_selection_word(const Bundle *, int x, int y);
+
+/* An end of the selection in the window: the line it is on, from TOP to BOTTOM. SHOWN is
+ * 1 unless a list hides it, then 0 before the part that shows and 2 after it. */
+typedef struct {
+  int x, top, bottom, shown;
+} SelectionEnd;
+
+/* Where the first and the last end are. Returns 0 without a selection. */
+int ui_selection_ends(const Bundle *, SelectionEnd ends[2]);
+/* A finger holds end LAST by its handle at the window's X and Y, for the first time if
+ * TAKEN. Outwards the end goes from word to word, inwards by characters, as on Android.
+ * It never passes the other end. Returns whether the selection changed. */
+int ui_selection_grip(const Bundle *, int last, int x, int y, int taken);
 /* The selected text, or NULL when there is none. Free it. */
 char *ui_selection_text(void);
 

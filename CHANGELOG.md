@@ -4,6 +4,8 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Android selects text with `user-select`: a long press takes the word, handles change the ends, and the menu copies, shares or selects all.
+- Screen readers on Android skip rows a list hides.
 - Turning the wheel fast calls `onScroll` and draws once per frame on Linux and Windows, no longer once per step.
 - Native TypeScript adds to arrays with `push` and takes from them with `pop` without a call: 100,000 numbers take 0.2 ms instead of 3.
 - Scrolling a page with still 3D figures no longer draws them anew for every picture.
@@ -21,7 +23,7 @@ Short notes only. Older entries are in the git history.
 - Native TypeScript and JavaScript run loops over arrays, records and numbers without calling the runtime until something unusual comes: a matrix product takes 2 ms instead of 6. Programs with an inner `for…of` after a loop that never runs no longer stop the compiler forever.
 - Text keeps a color that lets the page show through, such as `rgba(0, 0, 0, 0.6)`, and so does everything that uses `currentcolor`. Before, the color was ignored and Material UI pages were too dark.
 - A `box-shadow` without a color takes the color of the text.
-- On Linux the mouse selects text with `user-select: text`: words, paragraphs, across elements, copied as written with Ctrl+C. Phones and browsers follow.
+- On Linux the mouse selects text with `user-select: text`: words, paragraphs, across elements, copied as written with Ctrl+C. Browsers follow.
 - On Linux a pasted text no longer waits for the next key or mouse movement now and then.
 - The browser runner accepts images that name the parents of plain values. Its values keep the browser's own, which get the keys they lack.
 - Experiment: with `ZIRAN_WEB_LIVE=1`, a web build with the Wasm engine turns its busy functions and loops into WebAssembly while it runs, a little between pictures and compiled beside the page. Three runs of a React page and a Lua game took 6 to 14 % less script time per picture.

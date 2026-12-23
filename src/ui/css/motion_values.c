@@ -4,7 +4,7 @@
 #include <strings.h>
 #include <string.h>
 
-typedef enum { BACKGROUND_COLOR, COLOR, BYTE, SHORT, NUMBER, OPACITY } PropertyKind;
+typedef enum { ALPHA_COLOR, COLOR, BYTE, SHORT, NUMBER, OPACITY } PropertyKind;
 
 typedef struct {
   const char *name;
@@ -19,10 +19,10 @@ typedef struct {
   {name, offsetof(Style, member), offsetof(Style, mode), flag, kind}
 
 static const Property properties[] = {
-    FIELD("background-color", bg, STYLE_BG, BACKGROUND_COLOR),
+    FIELD("background-color", bg, STYLE_BG, ALPHA_COLOR),
     FIELD("color", color, STYLE_COLOR, COLOR),
-    FIELD("border-color", border_color, STYLE_BORDER_COLOR, COLOR),
-    FIELD("outline-color", outline_color, STYLE_OUTLINE, COLOR),
+    FIELD("border-color", border_color, STYLE_BORDER_COLOR, ALPHA_COLOR),
+    FIELD("outline-color", outline_color, STYLE_OUTLINE, ALPHA_COLOR),
     FIELD("accent-color", accent, STYLE_ACCENT, COLOR),
     DIMENSION("width", width, width_mode, STYLE_WIDTH, SHORT),
     DIMENSION("height", height, height_mode, STYLE_HEIGHT, SHORT),
@@ -91,7 +91,7 @@ CssMotionValue css_motion_get(const Style *style, unsigned index) {
     result.mode = bytes[p->mode];
   }
   switch (p->kind) {
-  case BACKGROUND_COLOR:
+  case ALPHA_COLOR:
   case COLOR:
     result.number = *(const unsigned long *)value;
     break;
@@ -123,7 +123,7 @@ void css_motion_set(Style *style, unsigned index, CssMotionValue value) {
     bytes[p->mode] = value.mode;
   }
   switch (p->kind) {
-  case BACKGROUND_COLOR:
+  case ALPHA_COLOR:
   case COLOR:
     *(unsigned long *)field = (unsigned long)value.number;
     break;
@@ -161,11 +161,11 @@ CssMotionValue css_motion_interpolate(unsigned index, CssMotionValue from,
     return progress < 0.5 ? from : to;
   }
   PropertyKind kind = properties[index].kind;
-  if (kind == COLOR || kind == BACKGROUND_COLOR) {
+  if (kind == COLOR || kind == ALPHA_COLOR) {
     unsigned long a = (unsigned long)from.number, b = (unsigned long)to.number;
     unsigned long color = 0;
-    unsigned from_alpha = kind == BACKGROUND_COLOR ? style_background_alpha(a) : 255;
-    unsigned to_alpha = kind == BACKGROUND_COLOR ? style_background_alpha(b) : 255;
+    unsigned from_alpha = kind == ALPHA_COLOR ? style_background_alpha(a) : 255;
+    unsigned to_alpha = kind == ALPHA_COLOR ? style_background_alpha(b) : 255;
     double alpha = from_alpha + ((int)to_alpha - (int)from_alpha) * progress;
     if (alpha <= 0) {
       from.number = STYLE_TRANSPARENT;

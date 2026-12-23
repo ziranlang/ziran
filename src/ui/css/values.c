@@ -4392,12 +4392,10 @@ static int apply_prop(const char *prop, const char *value, Style *style,
   } else if (strcasecmp(p, "border-color") == 0) {
     u32 c;
     unsigned alpha;
-    /* Border colors render as opaque RGB; alpha-carrying values are not
-     * supported and their declaration is dropped. */
-    if (!css_color(v, style, parent, &c, &alpha) || alpha != 255) {
+    if (!css_color(v, style, parent, &c, &alpha)) {
       goto bad;
     }
-    style->border_color = c;
+    style->border_color = style_background_color(c, alpha);
     style->flags |= STYLE_BORDER_COLOR;
     style->edge_color_set = 0;
   } else if (strcasecmp(p, "border") == 0) {
@@ -4429,8 +4427,8 @@ static int apply_prop(const char *prop, const char *value, Style *style,
         }
         style->border = (unsigned char)w;
         style->flags |= STYLE_BORDER;
-      } else if (css_color(tok, style, parent, &c, &alpha) && alpha == 255) {
-        style->border_color = c;
+      } else if (css_color(tok, style, parent, &c, &alpha)) {
+        style->border_color = style_background_color(c, alpha);
         style->flags |= STYLE_BORDER_COLOR;
       } else {
         goto bad;

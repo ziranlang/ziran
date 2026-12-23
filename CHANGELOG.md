@@ -4,6 +4,9 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Scripts of an HTML page run as JavaScript without type checks, share their `var` and function names through the window, and get the right `this` in event handlers.
+- An error that a page's script does not catch reaches the window's `error` event and is reported; it was lost.
+- `class B extends mix(A)` works in JavaScript, and `new F()` in TypeScript when `F` has the type `any`.
 - `value instanceof ctor` works in TypeScript when `ctor` has the type `any`: with `Map`, `Date`, `Object` and plain functions it ended in "value is not callable".
 - Reading a name of `globalThis` that nothing declares no longer crashes the compiler in JavaScript.
 - Classes in the scripts of an HTML page have a real prototype, and `super` works in their methods.

@@ -190,7 +190,7 @@ static void run_listeners(ZxRuntime *r, ZxValue target, ZxValue registry, ZxValu
         }
       }
     }
-    zx_call(r, record[0], &event, 1);
+    zx_call_this(r, record[0], target, &event, 1);
   }
   r->roots = roots.parent;
 }
@@ -247,7 +247,7 @@ static int dispatch_event(ZxRuntime *r, ZxValue target, ZxValue listeners,
     if (callback.type == ZX_FUNCTION) {
       put(r, event, "currentTarget", current);
       put(r, event, "eventPhase", zx_number(i ? 3 : 2));
-      ZxValue result = zx_call(r, callback, &event, 1);
+      ZxValue result = zx_call_this(r, callback, current, &event, 1);
       if (result.type == ZX_BOOLEAN && !zx_truth(result) &&
           zx_truth(field(r, event, "cancelable"))) {
         put(r, event, "defaultPrevented", zx_boolean(1));

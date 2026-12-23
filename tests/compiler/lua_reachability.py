@@ -39,6 +39,16 @@ CASES = {
     "print-boolean-merge": ('local n=false;if 1>0 then n=true else n=false end;print(n)', "true\n", False, False),
     "print-boolean-false": ('local n=true;if 1<0 then n=true else n=false end;print(n,"tail",n)', "false\ttail\tfalse\n", False, False),
     "print-boolean-loop": ('local n=true;for i=1,2 do print(n);if i==1 then n=false else n=true end end;print(n)', "true\nfalse\ntrue\n", False, False),
+    "print-comparisons": ('local n=3;print(n==0,n~=0,n<0,n<=0,n>0,n>=0)', "false\ttrue\tfalse\tfalse\ttrue\ttrue\n", False, False),
+    "print-comparison-local": ('local n=3;local b=n>0;print(b)', "true\n", False, False),
+    "print-nan-comparisons": ('local n=0/0;print(n==n,n~=n,n<0,n<=0,n>0,n>=0)', "false\ttrue\tfalse\tfalse\tfalse\tfalse\n", False, False),
+    "print-not": ('local n=0;print(not n,not "",not nil,not false,not true)', "false\tfalse\ttrue\ttrue\tfalse\n", False, False),
+    "print-not-local": ('local n=0;local b=not n;print(b)', "false\n", False, False),
+    "print-logical-booleans": ('local n=3;local b=n>0 and false or true;print(b)', "true\n", False, False),
+    "print-logical-numbers": ('local n=0;local v=(n or 1) and 2;print(v)', "2\n", False, False),
+    "print-logical-strings": ('local n="";print(n or "fallback")', "\n", False, False),
+    "print-logical-mixed": ('local n=0;print(n or "fallback")', "0\n", True, False),
+    "print-comparison-loop": ('local i=0;local b=false;while i<3 do b=i>0;print(b);i=i+1 end;print(b)', "false\ntrue\ntrue\ntrue\n", False, False),
     "print-block-shadow": ('local n=2;do local n=3;print(n) end;print(n)', "3\n2\n", False, False),
     "print-block-update": ('local n=2;do n=3 end;print(n)', "3\n", False, False),
     "print-conditions": ('local n=3;if not (n<2) and (n>1 or n==0) then print("yes") else print("no") end', "yes\n", False, False),
@@ -60,6 +70,8 @@ CASES = {
     "print-loop-backedge": ('local i=0;local n=1;repeat print(n);i=i+1;n=n+1 until i==3;print(n)', "1\n2\n3\n4\n", False, False),
     "print-loop-restored-type": ('local n=1;for i=1,2 do print(n);n="x";print(n);n=2 end;print(n)', "1\nx\n2\nx\n2\n", False, False),
     "loop": ("local s=0; for i=1,100 do s=s+i end; return s", "", False, False),
+    "numeric-truth": ('local n=0;if n then return 42 else return 7 end', "", False, False),
+    "numeric-nan-truth": ('local n=0/0;if n then return 42 else return 7 end', "", False, False),
     "nested-loop": ("local s=0; for i=1,3 do for j=1,2 do s=s+i*j end end; return s", "", False, False),
     "reverse-loop": ("local s=0; for i=3,1,-1 do s=s+i end; return s", "", False, False),
     "zero-loop": ("local s=5; for i=2,1 do s=s+i end; return s", "", False, False),
@@ -162,10 +174,16 @@ def check(name, source, expected, base=None, math=None):
     if name in ("loop", "nested-loop", "reverse-loop", "zero-loop", "assigned-loop", "scalar-while",
                 "scalar-branch", "branch-number-merge", "branch-nested-merge", "block-number", "block-shadow",
                 "print-branches", "print-same-merge", "print-block-shadow", "print-block-update", "print-conditions",
-                "print-boolean-merge", "print-boolean-false", "print-boolean-loop"):
+                "print-boolean-merge", "print-boolean-false", "print-boolean-loop",
+                "print-not", "print-logical-booleans", "print-logical-strings", "print-comparison-loop",
+                "numeric-truth", "numeric-nan-truth", "print-scalar-truth", "print-comparison-local", "print-not-local"):
         assert not any(module['identity'].startswith('package://ziran/lua/')
                        for module in graph['modules']), (name, names)
         assert image.stat().st_size < 1024, (name, image.stat().st_size)
+    if name in ("print-comparisons", "print-nan-comparisons"):
+        assert not any(module['identity'].startswith('package://ziran/lua/')
+                       for module in graph['modules']), (name, names)
+        assert image.stat().st_size < 2048, (name, image.stat().st_size)
     if name == "print-loop-constant":
         assert image.stat().st_size < 1024, (name, image.stat().st_size)
     if name in ("print-loop", "print-loop-body", "print-loop-reverse", "print-loop-zero",
@@ -174,7 +192,7 @@ def check(name, source, expected, base=None, math=None):
         assert not any(module['identity'].endswith('/lua/base.c')
                        for module in graph['modules']), (name, names)
         assert image.stat().st_size < 12000, (name, image.stat().st_size)
-    if name in ("print-number-merge", "print-nested-merge", "print-signed-zero", "print-no-else", "print-scalar-truth"):
+    if name in ("print-number-merge", "print-nested-merge", "print-signed-zero", "print-no-else", "print-logical-numbers"):
         assert not any(module['identity'].endswith('/lua/base.c')
                        for module in graph['modules']), (name, names)
         assert image.stat().st_size < 12000, (name, image.stat().st_size)
@@ -192,6 +210,7 @@ def check(name, source, expected, base=None, math=None):
     actual = run(RUNNER, image).decode()
     assert actual == expected, (name, repr(actual), repr(expected))
     returned = {"constant": ("number", "42"), "constant-string": ("string", "answer"), "loop": ("number", "5050"),
+                "numeric-truth": ("number", "42"), "numeric-nan-truth": ("number", "42"),
                 "nested-loop": ("number", "18"), "reverse-loop": ("number", "6"),
                 "zero-loop": ("number", "5"), "assigned-loop": ("number", "6"),
                 "loop-string": ("string", "x"),

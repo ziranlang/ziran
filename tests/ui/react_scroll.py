@@ -33,11 +33,20 @@ new key: 0 20 30 40
 other component: 0 0 30 40
 done
 """
+TALL = """1000: 1000 of 15000000 | 1000 of 120000 shown
+32700: 32700 of 15000000 | 32700 of 120000 shown
+32800: 32800 of 15000000 | 32800 of 120000 shown
+7500000: 7500000 of 15000000 | 119700 of 120000 shown
+99999999: 14999700 of 15000000 | 119700 of 120000 shown
+7500000: 7500000 of 15000000 | 119700 of 120000 shown
+0: 0 of 15000000 | 0 of 120000 shown
+done
+"""
 
 env = {key: value for key, value in os.environ.items()
        if key not in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS')}
 env.update(HARMONY_DESKTOP_RECOVERY='0', ZIRAN_ROOT=str(ROOT))
-for program, wanted in (('scrolling', WANTED), ('remount', MOUNTED)):
+for program, wanted in (('scrolling', WANTED), ('remount', MOUNTED), ('tall-list', TALL)):
     window = subprocess.Popen(
         [ROOT / 'tools/private-display', 'timeout', '120', 'stdbuf', '-oL',
          ROOT / 'build/ziran-compile', 'run', f'modules/react/tests/{program}.tsx'],
@@ -51,4 +60,4 @@ for program, wanted in (('scrolling', WANTED), ('remount', MOUNTED)):
     window.wait(20)
     assert found == wanted, found
 print('PASS scroll commands: both axes, twice in a row, past the end and from an effect; '
-      'a new start for a new scroll view')
+      'a new start for a new scroll view; 100,000 rows')

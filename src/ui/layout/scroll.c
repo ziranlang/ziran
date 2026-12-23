@@ -3,7 +3,7 @@
 #include <limits.h>
 
 static int counts_up(const Bundle *b, const ScrollBox *s) {
-  return b->style[b->node[s->index].style_id].yoga && s->begin_x;
+  return b->node[s->index].yoga && s->begin_x;
 }
 
 int ui_scroll_left(const Bundle *b, const ScrollBox *s) {

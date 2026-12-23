@@ -116,6 +116,8 @@ typedef struct {
   int sticky_pushed, stuck;
   const char *image_url;
   unsigned char image_failed, portal_body;
+  /* A view of React Native: positioned children ignore its padding. */
+  unsigned char yoga;
   struct LayoutCache *layout_cache;
 } Node;
 

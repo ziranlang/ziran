@@ -1,0 +1,472 @@
+/* A finger moves contents, lets go of them and they glide on, by the rules of React
+ * Native 0.88 on Android: ReactScrollView, and Android's scroller below it. */
+#include "internal.h"
+#include "../events.h"
+#include "../../ui/glide.h"
+#include "../../ui/layout/internal.h"
+#include <limits.h>
+#include <math.h>
+#include <stdlib.h>
+
+enum { UNDECIDED, ACROSS, DOWN, TAKEN };
+
+/* React Native looks every 20 ms whether the contents rest, three times. */
+enum { LOOK_EVERY = 20, LOOKS = 3, PAGE_TIME = 250 };
+
+static struct {
+  int held, axis, x, y, sum_x, sum_y;
+  /* What moves. Without a box it is the page, a dialog or a popover. */
+  ScrollBox *box;
+  int gliding, turning, last;
+  float density;
+  double now;
+  Glide curve;
+  int page_goal, page_cut;
+  /* The wait for the rest. */
+  int waiting, looks, moved, settled;
+  double look_at;
+} pan;
+
+static int box_lives(void) {
+  for (const ScrollBox *s = zx_ui.scrolling.first; pan.box && s; s = s->next) {
+    if (s == pan.box) {
+      return 1;
+    }
+  }
+  return !pan.box;
+}
+
+static Node *box_node(void) {
+  return pan.box ? &zx_ui.bundle->node[pan.box->index] : NULL;
+}
+
+static ZxValue rule(const char *name) {
+  const Node *node = box_node();
+  return node && node->scroll_rules != EVENT_ENTRY
+             ? zx_ui_evaluate(
+                   zx_ui_get(zx_ui.events.heap->items[node->scroll_rules], name))
+             : zx_void();
+}
+
+static double number(ZxValue value, double otherwise) {
+  return value.type == ZX_NUMBER ? value.number : otherwise;
+}
+
+static int rule_set(const char *name) {
+  return zx_truth(rule(name));
+}
+
+static int way(void) {
+  return pan.box && ui_scroll_mirrored(zx_ui.bundle, pan.box->index, pan.axis == DOWN)
+             ? -1
+             : 1;
+}
+
+static int offset(void) {
+  return !pan.box ? 0 : pan.axis == DOWN ? pan.box->y : pan.box->x;
+}
+
+/* Tells the program. SPEED_X and SPEED_Y are in pixels a millisecond and grow with the
+ * offset. Returns whether the page has to be built again. */
+static int tell(const char *phase, double speed_x, double speed_y) {
+  const Node *node = box_node();
+  if (!node || node->scroll_phase_event == EVENT_ENTRY) {
+    return 0;
+  }
+  ZxValue values[] = {zx_ui_scroll_payload(pan.box), zx_void()};
+  ZxRoots roots = {zx_ui.runtime->roots, values, 2};
+  zx_ui.runtime->roots = &roots;
+
+  const struct {
+    const char *name;
+    ZxValue value;
+  } fields[] = {{"phase", zx_utf8(zx_ui.runtime, phase)},
+                {"velocityX", zx_number(speed_x)},
+                {"velocityY", zx_number(speed_y)}};
+
+  for (size_t i = 0; i < sizeof fields / sizeof *fields; i++) {
+    values[1] = fields[i].value;
+    zx_set(zx_ui.runtime, values[0], zx_utf8(zx_ui.runtime, fields[i].name), values[1]);
+  }
+  ZxValue result = zx_event_call(
+      zx_ui.runtime, zx_ui.events.heap->items[node->scroll_phase_event], values[0]);
+  zx_ui.runtime->roots = roots.parent;
+  return result.type != ZX_BOOLEAN || zx_truth(result);
+}
+
+static void tell_now(const char *phase, double speed_x, double speed_y) {
+  if (tell(phase, speed_x, speed_y)) {
+    zx_ui_update();
+  }
+}
+
+int zx_ui_panning(void) {
+  return pan.gliding || pan.waiting;
+}
+
+/* The program or a wheel moves BOX, or anything if it is NULL. */
+void zx_ui_pan_stop(const ScrollBox *box) {
+  if (!box || box == pan.box) {
+    pan.gliding = 0;
+  }
+}
+
+void zx_ui_pan_reset(void) {
+  pan.held = pan.gliding = pan.waiting = 0;
+  pan.box = NULL;
+}
+
+static int page_moves(void) {
+  return zx_ui.scroll_max || zx_ui.dialogs.count || zx_ui.popovers.count;
+}
+
+int zx_ui_pan_takes(int index, int vertical) {
+  return ui_scroll_owner(zx_ui.bundle, index, vertical) || (vertical && page_moves());
+}
+
+static void hold(int axis, ScrollBox *box) {
+  pan.held = 1;
+  pan.axis = axis;
+  pan.box = box;
+  pan.gliding = 0;
+  pan.sum_x = pan.sum_y = 0;
+  tell_now("drag", 0, 0);
+}
+
+int zx_ui_pan_touch(int x, int y) {
+  if (!pan.gliding || !box_lives() ||
+      (pan.box && !ui_node_contains(zx_ui.bundle, pan.box->index,
+                                    ui_pointer_hit(zx_ui.bundle, x, y)))) {
+    return 0;
+  }
+  pan.waiting = 0;
+  pan.page_cut = pan.turning;
+  zx_ui.pointer.x = pan.x = x;
+  zx_ui.pointer.y = pan.y = y;
+  zx_ui.pointer.valid = 1;
+  hold(pan.axis, pan.box);
+  return 1;
+}
+
+/* The direction in which the finger went farther, if something moves that way. */
+static void choose(int dx, int dy) {
+  pan.sum_x += dx;
+  pan.sum_y += dy;
+  int hit = ui_pointer_hit(zx_ui.bundle, pan.x, pan.y);
+  int down = abs(pan.sum_y) >= abs(pan.sum_x);
+  for (int i = 0; i < 2; i++, down = !down) {
+    if (i && abs(down ? pan.sum_y : pan.sum_x) < 8) {
+      break;
+    }
+    ScrollBox *box = ui_scroll_owner(zx_ui.bundle, hit, down);
+    if (box || (down && page_moves())) {
+      if (box != pan.box) {
+        pan.page_cut = pan.waiting = 0;
+      }
+      hold(down ? DOWN : ACROSS, box);
+      return;
+    }
+  }
+}
+
+void zx_ui_pan(int dx, int dy) {
+  if (!zx_ui.bundle) {
+    return;
+  }
+  if (!pan.held) {
+    pan.held = 1;
+    pan.axis = UNDECIDED;
+    pan.gliding = 0;
+    pan.sum_x = pan.sum_y = 0;
+    pan.x = zx_ui.pointer.x;
+    pan.y = zx_ui.pointer.y;
+  }
+  if (pan.axis == UNDECIDED && !zx_ui.dropdown.open) {
+    choose(dx, dy);
+  }
+  if (!box_lives()) {
+    pan.box = NULL;
+    pan.axis = TAKEN;
+  }
+  pan.moved = 1;
+  if (zx_ui_pan_by(pan.axis == DOWN ? 0 : dx, pan.axis == ACROSS ? 0 : dy, pan.box)) {
+    /* A wheel handler of the program does the scrolling. */
+    pan.axis = TAKEN;
+  }
+}
+
+/* Where a page turn starts from: the page that the last one, cut short, went to. */
+static int page_start(int place, int speed) {
+  return pan.page_cut && (double)speed * (pan.page_goal - place) > 0 ? pan.page_goal
+                                                                     : place;
+}
+
+static int scaled(double pixels) {
+  return (int)lround(pixels * pan.density);
+}
+
+static void turn_page(int place, int speed, int goal, int page) {
+  int from = page_start(place, speed);
+  double at = (double)from / page, target = (double)goal / page;
+  int before = (int)floor(at), after = (int)ceil(at), current = (int)floor(at + 0.5);
+  int wanted = (int)floor(target + 0.5);
+  if (before == after) {
+    after += speed > 0;
+    before -= speed < 0;
+  }
+  if (speed > 0 && current < after && wanted > before) {
+    current = after;
+  } else if (speed < 0 && current > before && wanted < after) {
+    current = before;
+  }
+  if (current * page == from && from == place) {
+    return;
+  }
+  pan.page_goal = current * page;
+  pan.gliding = pan.turning = pan.moved = 1;
+  ui_glide_turn(&pan.curve, pan.now, place, pan.page_goal, PAGE_TIME);
+  double each = (double)(pan.page_goal - place) / PAGE_TIME / pan.density;
+  tell_now("glide", pan.axis == ACROSS ? each : 0, pan.axis == DOWN ? each : 0);
+}
+
+typedef struct {
+  int below, above, first, last;
+} Stops;
+
+static void stop_near(Stops *s, int stop, int goal) {
+  if (stop <= goal && stop > s->below) {
+    s->below = stop;
+  }
+  if (stop >= goal && stop < s->above) {
+    s->above = stop;
+  }
+}
+
+/* Where an item starts so that it stands at the start, in the middle or at the end. */
+static int aligned(int start, int size, int page, ZxValue align) {
+  return zx_ui_key_is(align, "center") ? start - (page - size) / 2
+         : zx_ui_key_is(align, "end")  ? start - (page - size)
+                                       : start;
+}
+
+static Stops stops(int goal, int most, int page) {
+  Stops s = {0, most, 0, most};
+  ZxValue offsets = rule("snapOffsets"), align = rule("snapAlign");
+  int interval = scaled(number(rule("snapInterval"), 0));
+  int aligns = align.type == ZX_STRING;
+  if (offsets.type == ZX_ARRAY && offsets.heap->length) {
+    for (size_t i = 0; i < offsets.heap->length; i++) {
+      int stop = scaled(number(offsets.heap->items[i], 0));
+      s.first = i ? s.first : stop;
+      s.last = stop;
+      stop_near(&s, stop, goal);
+    }
+  } else if (aligns && interval <= 0) {
+    const Node *contents = box_node();
+    contents = contents->nkids ? &zx_ui.bundle->node[contents->kids[0]] : contents;
+    int least = most, last = 0;
+    for (int i = 0; i < contents->nkids; i++) {
+      const Node *item = &zx_ui.bundle->node[contents->kids[i]];
+      int down = pan.axis == DOWN;
+      int stop = aligned(scaled(down ? item->y - contents->y : item->x - contents->x),
+                         scaled(down ? item->h : item->w), page, align);
+      stop_near(&s, stop, goal);
+      least = stop < least ? stop : least;
+      last = stop > last ? stop : last;
+    }
+    s.below = s.below < least ? least : s.below;
+    s.above = s.above > last ? last : s.above;
+  } else {
+    int size = interval > 0 ? interval : page;
+    int below = (int)(floor((double)goal / size) * size);
+    int above = (int)(ceil((double)goal / size) * size);
+    if (aligns) {
+      below = aligned(below, size, page, align);
+      above = aligned(above, size, page, align);
+      below = below < 0 ? 0 : below;
+    }
+    s.below = below;
+    s.above = above > most ? most : above;
+  }
+  return s;
+}
+
+static int page_size(void) {
+  const Node *node = box_node();
+  const Style *style = &zx_ui.bundle->style[node->style_id];
+  int border = (style->flags & STYLE_BORDER) ? style->border : 0;
+  return scaled((pan.axis == DOWN ? node->h : node->w) - 2 * border);
+}
+
+static float friction(void) {
+  double value = number(rule("glideFriction"), GLIDE_FRICTION);
+  return value > 0 ? (float)value : GLIDE_FRICTION;
+}
+
+static void snap(int speed) {
+  int place = scaled(offset()), page = page_size();
+  int most = scaled(pan.axis == DOWN ? pan.box->max_y : pan.box->max_x);
+  if (page <= 0) {
+    return;
+  }
+  int goal = ui_glide_end(pan.density, friction(), page_start(place, speed), speed, 0,
+                          most, page / 2);
+  if (rule("snapInterval").type == ZX_VOID && rule("snapOffsets").type == ZX_VOID &&
+      rule("snapAlign").type != ZX_STRING) {
+    turn_page(place, speed, goal, page);
+    return;
+  }
+  if (rule_set("snapOne")) {
+    goal = place;
+  }
+  Stops s = stops(goal, most, page);
+  ZxValue start = rule("snapStart"), end = rule("snapEnd");
+  int free_start = start.type != ZX_VOID && !zx_truth(start);
+  int free_end = end.type != ZX_VOID && !zx_truth(end);
+  if (free_end && goal >= s.last) {
+    goal = place >= s.last ? goal : s.last;
+  } else if (free_start && goal <= s.first) {
+    goal = place <= s.first ? goal : s.first;
+  } else if (speed > 0) {
+    speed += (s.above - goal) * 10;
+    goal = s.above;
+  } else if (speed < 0) {
+    speed -= (goal - s.below) * 10;
+    goal = s.below;
+  } else {
+    goal = abs(goal - s.below) < abs(s.above - goal) ? s.below : s.above;
+  }
+  goal = goal < 0 ? 0 : goal > most ? most : goal;
+  if (goal == place && !speed) {
+    return;
+  }
+  pan.gliding = pan.moved = 1;
+  ui_glide_start(&pan.curve, pan.now, pan.density, friction(), place,
+                 speed ? speed : goal - place, goal, goal,
+                 goal == 0 || goal == most ? page / 2 : 0);
+}
+
+static void await_rest(void) {
+  pan.waiting = 1;
+  pan.looks = pan.moved = pan.settled = 0;
+  pan.look_at = pan.now + LOOK_EVERY;
+}
+
+void zx_ui_pan_end(double speed_x, double speed_y, double slowest, double density) {
+  int axis = pan.axis;
+  if (!pan.held) {
+    return;
+  }
+  pan.held = 0;
+  if (!zx_ui.bundle || (axis != ACROSS && axis != DOWN) || !box_lives()) {
+    return;
+  }
+  pan.density = density > 0 ? (float)density : 1;
+  pan.turning = 0;
+  pan.now = zx_frame_clock();
+  double each = way() / pan.density / 1000;
+  tell_now("release", speed_x * each, speed_y * each);
+  if (!box_lives()) {
+    return;
+  }
+  int paging = rule_set("scrollPaging");
+  /* A wait that still runs goes on and tells nothing twice. */
+  if (!pan.waiting && pan.box &&
+      (paging || box_node()->scroll_phase_event != EVENT_ENTRY)) {
+    await_rest();
+    tell_now("glide", speed_x * each, speed_y * each);
+    if (!box_lives()) {
+      pan.waiting = 0;
+      return;
+    }
+  }
+  int speed = (int)(axis == DOWN ? speed_y : speed_x);
+  if (abs(speed) > slowest) {
+    if (paging) {
+      snap(way() * speed);
+    } else {
+      if (pan.box &&
+          !ui_scroll_room(zx_ui.bundle, pan.box, axis == DOWN, speed > 0 ? 1 : -1)) {
+        /* At its end the contents around it glide instead. */
+        ScrollBox *outer = ui_scroll_mover(zx_ui.bundle, pan.box->index, axis == DOWN,
+                                           speed > 0 ? 1 : -1);
+        if (!outer && !(axis == DOWN && page_moves())) {
+          return;
+        }
+        pan.waiting = pan.waiting && outer == pan.box;
+        pan.box = outer;
+      }
+      pan.gliding = 1;
+      ui_glide_start(&pan.curve, pan.now, pan.density, friction(), scaled(offset()),
+                     way() * speed, INT_MIN, INT_MAX, 0);
+    }
+  }
+  pan.last = offset();
+  pan.page_cut = 0;
+}
+
+/* Moves the contents to where the curve is. */
+static int glide(double time) {
+  int running = ui_glide_move(&pan.curve, time);
+  int place = (int)lround(pan.curve.place / (double)pan.density);
+  int pixels = way() * (place - pan.last), wanted = pixels;
+  pan.gliding = running;
+  pan.last = place;
+  if (pan.box) {
+    pixels = ui_scroll_room(zx_ui.bundle, pan.box, pan.axis == DOWN, pixels);
+  }
+  int result = ZX_UI_UNCHANGED;
+  if (pixels) {
+    pan.moved = 1;
+    result = zx_ui_scroll_target(pan.box ? pan.box->index : -1,
+                                 pan.axis == DOWN ? 0 : pixels,
+                                 pan.axis == DOWN ? pixels : 0, pan.x, pan.y, 0);
+  }
+  if (pixels != wanted || (pixels && result == ZX_UI_UNCHANGED)) {
+    pan.gliding = 0;
+  }
+  if (pan.turning && !pan.gliding) {
+    pan.turning = 0;
+    if (box_lives() && tell("rest", 0, 0)) {
+      zx_ui_update();
+      result = ZX_UI_CHANGED;
+    }
+  }
+  return result;
+}
+
+static int look(double time) {
+  pan.look_at = time + LOOK_EVERY;
+  if (pan.moved) {
+    pan.moved = pan.looks = 0;
+    return ZX_UI_UNCHANGED;
+  }
+  if (++pan.looks >= LOOKS) {
+    pan.waiting = 0;
+    if (tell("rest", 0, 0)) {
+      zx_ui_update();
+      return ZX_UI_CHANGED;
+    }
+  } else if (!pan.settled && !pan.held && rule_set("scrollPaging")) {
+    pan.settled = 1;
+    snap(0);
+    pan.last = offset();
+  }
+  return ZX_UI_UNCHANGED;
+}
+
+int zx_ui_pan_frame(double time) {
+  int result = ZX_UI_UNCHANGED;
+  pan.now = time;
+  if (!box_lives()) {
+    zx_ui_pan_reset();
+  }
+  if (pan.gliding) {
+    result = glide(time);
+  }
+  if (pan.waiting && time >= pan.look_at && box_lives()) {
+    int looked = look(time);
+    result = looked == ZX_UI_UNCHANGED ? result : looked;
+  }
+  return result;
+}

@@ -85,6 +85,7 @@ typedef struct {
   int pointer_event[6];
   int pointer_middle, pointer_yields, swipe_threshold;
   int pinch_event, wheel_event, scroll_event, scroll_layout_event, layout_event;
+  int scroll_phase_event, scroll_rules, scroll_locked, scroll_yields;
   int context_event;
   struct RangeModel *range;
   int indeterminate;

@@ -17,6 +17,21 @@ static int scroll_call(uint16_t handler, ZxValue payload) {
   return result.type != ZX_BOOLEAN || zx_truth(result);
 }
 
+static void box_size(const ScrollBox *box, int *width, int *height) {
+  const Node *node = &zx_ui.bundle->node[box->index];
+  const Style *style = &zx_ui.bundle->style[node->style_id];
+  int border = (style->flags & STYLE_BORDER) ? style->border : 0;
+  *width = node->w - 2 * border;
+  *height = node->h - 2 * border;
+}
+
+ZxValue zx_ui_scroll_payload(const ScrollBox *box) {
+  int width, height;
+  box_size(box, &width, &height);
+  return zx_scroll_event(zx_ui.runtime, box->x, box->y, width, height, box->max_x,
+                         box->max_y);
+}
+
 /* Report only committed changes. ScrollBox survives keyed scene rebuilds, so
  * rendering the new window cannot recursively report the same position. */
 static int publish_scroll(ScrollBox *box, int layout) {
@@ -31,17 +46,15 @@ static int publish_scroll(ScrollBox *box, int layout) {
       (!layout || node->scroll_layout_event == EVENT_ENTRY)) {
     return 0;
   }
-  const Style *style = &zx_ui.bundle->style[node->style_id];
-  int border = (style->flags & STYLE_BORDER) ? style->border : 0;
-  int width = node->w - 2 * border, height = node->h - 2 * border;
+  int width, height;
+  box_size(box, &width, &height);
   int resized =
       layout && node->scroll_layout_event != EVENT_ENTRY &&
       (!box->observing || box->reported_w != width || box->reported_h != height);
   if (!resized && (!moved || node->scroll_event == EVENT_ENTRY)) {
     return 0;
   }
-  ZxValue payload = zx_scroll_event(zx_ui.runtime, box->x, box->y, width, height,
-                                    box->max_x, box->max_y);
+  ZxValue payload = zx_ui_scroll_payload(box);
   /* Both handlers get the same event. */
   ZxRoots roots = {zx_ui.runtime->roots, &payload, 1};
   zx_ui.runtime->roots = &roots;
@@ -531,13 +544,6 @@ void zx_ui_update_pointer(void) {
   update_frame(zx_frame_clock(), RESTYLE);
 }
 
-/* What a finger let go of. BOX is NULL for the page itself, a dialog or a popover. */
-static struct {
-  int active, vertical, moved, x, y;
-  ScrollBox *box;
-  ScrollGlide curve;
-} glide;
-
 int zx_ui_scroll_by(ZxRuntime *r, int pixels) {
   if (r != zx_ui.runtime || !zx_ui.bundle) {
     return 0;
@@ -644,9 +650,7 @@ int zx_ui_scroll_element_to(ZxRuntime *r, const char *id, const int *x, const in
     }
     return 0;
   }
-  if (glide.box == scroll) {
-    glide.active = 0;
-  }
+  zx_ui_pan_stop(scroll);
   move_scroll(scroll, index, x ? *x : scroll->x, y ? *y : scroll->y);
   return 1;
 }
@@ -869,8 +873,7 @@ int zx_ui_present_scroll_frame(void) {
   return ZX_UI_CHANGED;
 }
 
-/* Returns ZX_UI_UNCHANGED, ZX_UI_PIXELS or ZX_UI_CHANGED. */
-static int scroll_target(int hit, int x, int y, int px, int py, int handled) {
+int zx_ui_scroll_target(int hit, int x, int y, int px, int py, int handled) {
   int previous = zx_ui.scroll_y, input_x = x, input_y = y;
   const DialogLayer *layer =
       zx_ui.dialogs.count ? &zx_ui.dialogs.layers[zx_ui.dialogs.count - 1] : NULL;
@@ -918,79 +921,6 @@ static int scroll_target(int hit, int x, int y, int px, int py, int handled) {
   return saved ? ZX_UI_PIXELS : ZX_UI_CHANGED;
 }
 
-int zx_ui_gliding(void) {
-  return glide.active;
-}
-
-void zx_ui_glide_stop(void) {
-  glide.active = 0;
-}
-
-void zx_ui_glide(double x, double y) {
-  glide.active = 0;
-  if (!zx_ui.bundle || !zx_ui.pointer.valid || zx_ui.dropdown.open ||
-      (x == 0 && y == 0)) {
-    return;
-  }
-  /* One direction, as on Android. */
-  int vertical = fabs(y) >= fabs(x);
-  double speed = vertical ? y : x;
-  glide.vertical = vertical;
-  glide.moved = 0;
-  glide.x = zx_ui.pointer.x;
-  glide.y = zx_ui.pointer.y;
-  glide.box =
-      ui_scroll_mover(zx_ui.bundle, ui_pointer_hit(zx_ui.bundle, glide.x, glide.y),
-                      vertical, speed < 0 ? -1 : 1);
-  glide.active = glide.box || vertical;
-  glide.curve = ui_glide(speed, SCROLL_FRICTION, zx_frame_clock());
-}
-
-int zx_ui_glide_touch(int x, int y) {
-  if (!glide.active) {
-    return 0;
-  }
-  glide.active = 0;
-  zx_ui.pointer.x = x;
-  zx_ui.pointer.y = y;
-  zx_ui.pointer.valid = 1;
-  return 1;
-}
-
-int zx_ui_glide_frame(double time) {
-  if (!glide.active) {
-    return ZX_UI_UNCHANGED;
-  }
-  int place = (int)lround(ui_glide_place(&glide.curve, time));
-  int pixels = place - glide.moved, index = -1;
-  glide.active = time < glide.curve.start + glide.curve.duration;
-  glide.moved = place;
-  if (!pixels) {
-    return ZX_UI_UNCHANGED;
-  }
-  if (glide.box) {
-    ScrollBox *box = zx_ui.scrolling.first;
-    while (box && box != glide.box) {
-      box = box->next;
-    }
-    int wanted = pixels;
-    pixels = box ? ui_scroll_room(zx_ui.bundle, box, glide.vertical, pixels) : 0;
-    if (pixels != wanted) {
-      glide.active = 0;
-    }
-    if (!pixels) {
-      return ZX_UI_UNCHANGED;
-    }
-    index = box->index;
-  }
-  int result = scroll_target(index, glide.vertical ? 0 : pixels,
-                             glide.vertical ? pixels : 0, glide.x, glide.y, 0);
-  if (result == ZX_UI_UNCHANGED) {
-    glide.active = 0;
-  }
-  return result;
-}
-
 /* The system editor owns this gesture, so the scene pointer may still be
  * over a different pane. Resolve the focused node after any deferred edit
  * has laid out and revealed its caret, before applying the user's drag. */
@@ -1000,12 +930,14 @@ void zx_ui_scroll_input(int pixels) {
   }
   Node *input = zx_ui_input_node();
   if (input) {
-    scroll_target((int)(input - zx_ui.bundle->node), 0, pixels, input->x, input->y, 0);
+    zx_ui_scroll_target((int)(input - zx_ui.bundle->node), 0, pixels, input->x,
+                        input->y, 0);
   }
 }
 
-static int scroll_delta(int x, int y, int wheel, int wheel_x, int scroll) {
-  glide.active = 0;
+static int scroll_delta(int x, int y, int wheel, int wheel_x, int scroll,
+                        const ScrollBox *box) {
+  zx_ui_pan_stop(NULL);
   if (scroll && select_scroll(&zx_ui.dropdown, y)) {
     zx_ui_update();
     return 1;
@@ -1028,24 +960,32 @@ static int scroll_delta(int x, int y, int wheel, int wheel_x, int scroll) {
   if (handled && zx_ui.pointer.valid) {
     hit = ui_pointer_hit(zx_ui.bundle, zx_ui.pointer.x, zx_ui.pointer.y);
   }
-  scroll_target(hit, x, y, zx_ui.pointer.x, zx_ui.pointer.y, handled);
+  if (box) {
+    hit = box->index;
+  }
+  zx_ui_scroll_target(hit, x, y, zx_ui.pointer.x, zx_ui.pointer.y, handled);
   return 0;
 }
 
 void zx_ui_scroll_delta(int x, int y) {
   /* Only a touch drag scrolls a page this way, and HTML has no wheel event for it. */
-  scroll_delta(x, y, !zx_ui.html_input, 0, 1);
+  scroll_delta(x, y, !zx_ui.html_input, 0, 1, NULL);
+}
+
+int zx_ui_pan_by(int x, int y, const ScrollBox *box) {
+  return scroll_delta(x, y, !zx_ui.html_input, 0, 1, box);
 }
 
 int zx_ui_wheel_delta(int x, int y, int scroll) {
-  return scroll_delta(x, y, 1, x, scroll);
+  return scroll_delta(x, y, 1, x, scroll, NULL);
 }
 
 static int page_scrollport(const Bundle *bundle, int index) {
   for (int i = index; i >= 0; i = bundle->node[i].parent) {
     const Node *node = &bundle->node[i];
     const Style *style = &bundle->style[node->style_id];
-    if (node->scroll && node->scroll->max_y > 0 && style->overflow_y >= OVERFLOW_AUTO) {
+    if (node->scroll && node->scroll->max_y > 0 && !node->scroll_locked &&
+        style->overflow_y >= OVERFLOW_AUTO) {
       return i;
     }
     if (node->dialog_open || node->popover_open) {
@@ -1074,7 +1014,7 @@ void zx_ui_scroll_page(int direction) {
     }
   }
   int height = port >= 0 ? bundle->node[port].h : bundle->scene.h;
-  scroll_target(hit, 0, direction * (height - height / 5), x, y, 0);
+  zx_ui_scroll_target(hit, 0, direction * (height - height / 5), x, y, 0);
 }
 
 void zx_ui_scroll(int pixels) {

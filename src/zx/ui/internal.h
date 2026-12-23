@@ -94,9 +94,18 @@ extern CssFontFace zx_ui_font_face;
 int zx_ui_is_site(void);
 int zx_ui_site_resource(const char *base, const char *url, CssResource *out);
 int zx_ui_page_frame(double time);
-int zx_ui_glide_frame(double time);
-int zx_ui_gliding(void);
-void zx_ui_glide_stop(void);
+int zx_ui_pan_frame(double time);
+int zx_ui_panning(void);
+void zx_ui_pan_stop(const ScrollBox *);
+void zx_ui_pan_reset(void);
+/* Whether a finger on an element moves something along one axis. */
+int zx_ui_pan_takes(int index, int vertical);
+/* Moves what a finger holds, BOX or whatever is under it. Returns whether a wheel
+ * handler took it. */
+int zx_ui_pan_by(int x, int y, const ScrollBox *);
+/* Returns ZX_UI_UNCHANGED, ZX_UI_PIXELS or ZX_UI_CHANGED. */
+int zx_ui_scroll_target(int hit, int x, int y, int px, int py, int handled);
+ZxValue zx_ui_scroll_payload(const ScrollBox *);
 int zx_ui_dispatch_click(int index, int x, int y, int detail);
 int zx_ui_dispatch_context_menu(int index, int x, int y);
 ZxValue zx_ui_pointer_packet(int x, int y, int button, const char *type);

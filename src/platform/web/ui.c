@@ -558,7 +558,7 @@ static ZxValue scroll(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t co
   (void)r;
   (void)self;
   (void)count;
-  zx_ui_scroll_delta((int)args[0].number, (int)args[1].number);
+  zx_ui_pan((int)args[0].number, (int)args[1].number);
   return zx_void();
 }
 
@@ -608,22 +608,34 @@ EMSCRIPTEN_KEEPALIVE int zx_web_ui_yield(int x, int y, int dx, int dy) {
   return status = ok ? yields != 0 : -1;
 }
 
-static ZxValue glide(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+static ZxValue pan_end(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
   (void)r;
   (void)self;
   (void)count;
-  zx_ui_glide(args[0].number, args[1].number);
+  zx_ui_pan_end(args[0].number, args[1].number, args[2].number, web.density);
   return zx_void();
 }
 
-EMSCRIPTEN_KEEPALIVE int zx_web_ui_glide(double x, double y) {
-  ZxValue args[] = {zx_number(x), zx_number(y)};
-  return web_ui_call(glide, args, 2, NULL);
+EMSCRIPTEN_KEEPALIVE int zx_web_ui_pan_end(double x, double y, double slowest) {
+  ZxValue args[] = {zx_number(x), zx_number(y), zx_number(slowest)};
+  return web_ui_call(pan_end, args, 3, NULL);
 }
 
-/* Whether the touch stopped gliding contents and so is no press. */
-EMSCRIPTEN_KEEPALIVE int zx_web_ui_glide_touch(int x, int y) {
-  return zx_ui_glide_touch(x, y);
+static ZxValue pan_touch(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                         size_t count) {
+  (void)r;
+  (void)self;
+  (void)count;
+  return zx_number(zx_ui_pan_touch((int)args[0].number, (int)args[1].number));
+}
+
+/* Returns -1 for an error, otherwise whether the touch holds gliding contents and so
+ * is no press. */
+EMSCRIPTEN_KEEPALIVE int zx_web_ui_pan_touch(int x, int y) {
+  ZxValue args[] = {zx_number(x), zx_number(y)};
+  double held = 0;
+  int ok = web_ui_call(pan_touch, args, 2, &held);
+  return status = ok ? held != 0 : -1;
 }
 
 static ZxValue resize(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {

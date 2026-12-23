@@ -211,12 +211,12 @@ $(BUILD_DIR)/ziran-run: $(CLI_RUNNER_INPUTS) $(wildcard $(RUNNER_GLOBS)) | $(BUI
 # builds and any invocation requesting targets beyond the two CLI binaries.
 CLI_BINARIES := $(BUILD_DIR)/ziran-compile $(BUILD_DIR)/ziran-run
 ifneq ($(filter-out $(CLI_BINARIES),$(or $(MAKECMDGOALS),all)),)
-ZX_UI_ADAPTER := src/zx/scene3d_values.c src/zx/ui/host.c src/zx/ui/properties.c src/zx/ui/tree.c src/zx/ui/input.c src/zx/ui/controls.c src/zx/ui/click.c src/zx/ui/pointer.c src/zx/ui/view.c src/zx/ui/motion.c src/zx/ui/ahead.c src/zx/ui/timers.c
+ZX_UI_ADAPTER := src/zx/scene3d_values.c src/zx/ui/host.c src/zx/ui/properties.c src/zx/ui/tree.c src/zx/ui/input.c src/zx/ui/controls.c src/zx/ui/click.c src/zx/ui/pointer.c src/zx/ui/view.c src/zx/ui/pan.c src/zx/ui/motion.c src/zx/ui/ahead.c src/zx/ui/timers.c
 
 # The Canvas and X11 hosts run the same VM, tree, layout and CSS sources.
 ZX_VIEW_CORE := $(ZX_UI_ADAPTER) src/zx/ui/hover.c src/zx/frames.c src/zx/events.c src/zx/styles.c
 ZX_VIEW_CORE += src/ui/text_input.c src/ui/text_layout.c src/ui/masks.c src/ui/select.c src/ui/choice.c src/ui/range.c src/ui/range_values.c src/ui/fields.c src/ui/labels.c
-ZX_VIEW_CORE += src/ui/bounds.c src/ui/scroll.c src/ui/popover.c src/ui/tree.c src/ui/dialog.c src/ui/pointer.c src/ui/gauge.c src/ui/damage.c
+ZX_VIEW_CORE += src/ui/bounds.c src/ui/scroll.c src/ui/glide.c src/ui/popover.c src/ui/tree.c src/ui/dialog.c src/ui/pointer.c src/ui/gauge.c src/ui/damage.c
 ZX_VIEW_CORE += $(LAYOUT_SRCS) src/ui/svg.c src/ui/svg_path.c $(SCENE3D_SRCS) src/accessibility.c
 ZX_VIEW_CORE += $(ZX_DOM_CSS) src/platform/posix/zx_data.c $(ZX_POSIX_HOST)
 

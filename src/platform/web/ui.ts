@@ -40,8 +40,8 @@ export interface SceneModule extends SemanticsModule {
   ): number;
   _zx_web_ui_scroll(dx: number, dy: number): number;
   _zx_web_ui_yield(x: number, y: number, dx: number, dy: number): number;
-  _zx_web_ui_glide(x: number, y: number): number;
-  _zx_web_ui_glide_touch(x: number, y: number): number;
+  _zx_web_ui_pan_end(x: number, y: number, slowest: number): number;
+  _zx_web_ui_pan_touch(x: number, y: number): number;
   _zx_web_ui_wheel(
     x: number,
     y: number,
@@ -558,11 +558,14 @@ export function mountScene(
         };
         const current = press;
         // A touch on gliding contents holds them and is no press.
-        if (type === 1 && wasm._zx_web_ui_glide_touch(x, y) === 1) {
-          current.dragging = true;
-          return;
-        }
         input(() => {
+          if (type === 1) {
+            wasm._zx_web_ui_pan_touch(x, y);
+            if (answer() === 1) {
+              current.dragging = true;
+              return;
+            }
+          }
           current.captured = pointerCall(0, x, y, type, event) === 1;
         });
       }
@@ -599,8 +602,11 @@ export function mountScene(
           input(() => pointerCall(1, x, y, current.type, event));
           return;
         }
-        if (far) {
+        if (far && !current.dragging) {
+          // As on Android, the way up to here moves nothing.
           current.dragging = true;
+          current.lastX = x;
+          current.lastY = y;
         }
         if (current.dragging) {
           const dx = current.lastX - x,
@@ -648,9 +654,8 @@ export function mountScene(
         input(() => {
           if (current.dragging && current.type === 1) {
             const [vx, vy] = speed(current.path, event.timeStamp);
-            if (Math.max(Math.abs(vx), Math.abs(vy)) > SLOWEST) {
-              check(wasm._zx_web_ui_glide(-vx, -vy));
-            }
+            const scale = window.devicePixelRatio;
+            check(wasm._zx_web_ui_pan_end(-vx * scale, -vy * scale, SLOWEST * scale));
           }
           return pointerCall(
             !current.captured && !moved ? 8 : 2,

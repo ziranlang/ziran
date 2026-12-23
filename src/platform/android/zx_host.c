@@ -1246,15 +1246,6 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeEditorScroll(JNIEnv 
   zx_ui_scroll_input(pixels);
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeScroll(JNIEnv *env,
-                                                                   jobject self, jint x,
-                                                                   jint y) {
-  assert_runtime_owner();
-  (void)self;
-  jni = env;
-  zx_ui_scroll_delta(x, y);
-}
-
 JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimePointerYield(
     JNIEnv *env, jobject self, jint x, jint y, jint dx, jint dy) {
   assert_runtime_owner();
@@ -1263,23 +1254,31 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimePointerYield(
   return zx_ui_pointer_yield(x, y, dx, dy) ? JNI_TRUE : JNI_FALSE;
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeGlide(JNIEnv *env,
-                                                                  jobject self,
-                                                                  jfloat x, jfloat y) {
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimePan(JNIEnv *env,
+                                                                jobject self, jint dx,
+                                                                jint dy) {
   assert_runtime_owner();
   (void)self;
   jni = env;
-  zx_ui_glide(x, y);
+  zx_ui_pan(dx, dy);
 }
 
-JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimeGlideTouch(JNIEnv *env,
-                                                                           jobject self,
-                                                                           jint x,
-                                                                           jint y) {
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimePanEnd(
+    JNIEnv *env, jobject self, jfloat x, jfloat y, jint slowest, jfloat density) {
   assert_runtime_owner();
   (void)self;
   jni = env;
-  return zx_ui_glide_touch(x, y) ? JNI_TRUE : JNI_FALSE;
+  zx_ui_pan_end(x, y, slowest, density);
+}
+
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimePanTouch(JNIEnv *env,
+                                                                         jobject self,
+                                                                         jint x,
+                                                                         jint y) {
+  assert_runtime_owner();
+  (void)self;
+  jni = env;
+  return zx_ui_pan_touch(x, y) ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeViewport(JNIEnv *env,

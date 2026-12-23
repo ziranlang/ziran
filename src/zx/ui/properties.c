@@ -643,6 +643,17 @@ static void page_preloads(ZxValue props) {
   }
 }
 
+static void bind_scroll_rules(Node *node, ZxValue rules) {
+  node->scroll_rules = EVENT_ENTRY;
+  node->scroll_locked = node->scroll_yields = 0;
+  if (rules.type == ZX_OBJECT) {
+    node->scroll_rules = (int)zx_ui.events.heap->length;
+    zx_set(zx_ui.runtime, zx_ui.events, zx_number(node->scroll_rules), rules);
+    node->scroll_locked = zx_truth(zx_ui_evaluate(zx_ui_get(rules, "scrollLocked")));
+    node->scroll_yields = zx_truth(zx_ui_evaluate(zx_ui_get(rules, "scrollYields")));
+  }
+}
+
 void zx_ui_bind_events(Node *node, ZxValue props, int id) {
   ZxValue threshold = zx_ui_evaluate(zx_ui_get(props, "swipeThreshold"));
   node->swipe_threshold = threshold.type == ZX_NUMBER ? (int)threshold.number : 0;
@@ -655,7 +666,13 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
     page_preloads(props);
   }
   node->pointer_middle = zx_truth(zx_ui_get(props, "pointerMiddle"));
-  node->pointer_yields = zx_truth(zx_ui_get(props, "pointerYields"));
+  ZxValue yields = zx_ui_evaluate(zx_ui_get(props, "pointerYields"));
+  node->pointer_yields = EVENT_ENTRY;
+  if (zx_truth(yields)) {
+    node->pointer_yields = (int)zx_ui.events.heap->length;
+    zx_set(zx_ui.runtime, zx_ui.events, zx_number(node->pointer_yields), yields);
+  }
+  bind_scroll_rules(node, zx_ui_evaluate(zx_ui_get(props, "scrollRules")));
   node->sticky_pushed = zx_ui_numeric(props, "stickyPushed", 0);
   node->dismiss_event = EVENT_ENTRY;
   // Each new node starts with EVENT_ENTRY in every slot. Probe only handler
@@ -672,6 +689,7 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
       {"onWheel", offsetof(Node, wheel_event)},
       {"onScroll", offsetof(Node, scroll_event)},
       {"onScrollLayout", offsetof(Node, scroll_layout_event)},
+      {"onScrollPhase", offsetof(Node, scroll_phase_event)},
       {"onLayout", offsetof(Node, layout_event)},
       {"onClick", offsetof(Node, event)},
       {"onSubmit", offsetof(Node, submit_event)},

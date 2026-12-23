@@ -81,6 +81,13 @@ static void draw(GpuRenderer *renderer, App *app, int green) {
   gpu_scene_destroy(scene);
 }
 
+static int refused;
+
+static void refuse(void *source, int resource, int decoded) {
+  (void)source;
+  refused |= resource == 3 && !decoded;
+}
+
 /* A photo of 20 million pixels is decoded smaller, and its start tells its size. */
 static void photo(GpuRenderer *renderer, App *app) {
   GdkPixbuf *pixels = gdk_pixbuf_new(GDK_COLORSPACE_RGB, 0, 8, 5000, 4000);
@@ -115,6 +122,25 @@ static void photo(GpuRenderer *renderer, App *app) {
   app->image[0].object_fit = OBJECT_COVER;
   app->image[0].object_x = app->image[0].object_y = 50;
   draw(renderer, app, 1);
+  /* A damaged size of 4 billion pixels has no picture and no size. */
+  unsigned char *frame = (unsigned char *)bytes;
+  while (frame[0] != 0xff || frame[1] != 0xc0) {
+    frame++;
+  }
+  frame[5] = frame[7] = 0xff;
+  image->resource = -3;
+  refused = 0;
+  assert(!measure_image(image, &w, &h));
+  image->result = refuse;
+  for (int round = 0; round < 5 && !refused; round++) {
+    images.begin(app);
+    gpu_scene_destroy(
+        gpu_scene_capture(app, &(GpuCapture){.image = capture}, error, sizeof error));
+    images.end(app);
+    assert(refused || poll(&ready, 1, 5000) == 1);
+    images.collect();
+  }
+  assert(refused);
   g_free(bytes);
 }
 

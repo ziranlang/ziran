@@ -1,5 +1,6 @@
 #include "pictures.h"
 #include "internal.h"
+#include "jpeg.h"
 #include "../../bundle_format.h"
 #ifdef __ARM_NEON
 #include <arm_neon.h>
@@ -9,6 +10,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 typedef struct Picture {
   int resource, mask;
@@ -34,6 +36,8 @@ typedef struct Job {
   int awaited;  /* a scene changes when it's there */
   int prepared; /* no scene has it yet */
   int listener; /* the program wants to hear of it, however far away */
+  int64_t most; /* pixels it may have */
+  int alone;    /* takes so much memory that no other such one is decoded meanwhile */
   unsigned mounted;
   unsigned pass;        /* the last scene that asked for it */
   float distance;       /* there */
@@ -59,6 +63,9 @@ enum {
   QUEUED_BYTES = 16 << 20
 };
 
+/* JPEGs in rounds that have more pixels than this wait for each other. */
+enum { ALONE = 1 << 24 };
+
 static struct {
   GpuPictureHost host;
   Picture *buckets[BUCKETS];
@@ -66,6 +73,7 @@ static struct {
   int ahead;            /* the scene is for later */
   unsigned pass, last;  /* this scene, and the last one that was shown */
   int scenes;           /* shown, up to 2 */
+  double spent;         /* milliseconds of this scene on small pictures */
   int refused;          /* too many waited */
   int untold;           /* the next scene has something to tell a listener */
   int capturing, wakes; /* workers start when the scene has asked for all it needs */
@@ -77,6 +85,7 @@ static struct {
   pthread_cond_t done;
   Job *jobs;
   int id;
+  int passed; /* workers that found only pictures that had to wait for another */
 } work = {.lock = PTHREAD_MUTEX_INITIALIZER, .done = PTHREAD_COND_INITIALIZER};
 
 static int rgba(const AppImage *source) {
@@ -205,6 +214,12 @@ static Job *job_add(const AppImage *source, int mask) {
   job->paged = source->paged && source->resource >= 0;
   job->mounted = store.pass;
   job->reduction = 1;
+  job->most = JPEG_PIXELS; /* decoders have a lower limit for what they can't reduce */
+  JpegHead head;
+  if (jpeg_head(source->bytes, source->length, &head) && head.rounds) {
+    job->most = JPEG_ROUND_PIXELS;
+    job->alone = (int64_t)head.w * head.h > ALONE;
+  }
   pthread_mutex_lock(&work.lock);
   job->id = work.id = work.id == INT32_MAX ? 1 : work.id + 1;
   job->next = work.jobs;
@@ -303,14 +318,23 @@ static int nearer(const Job *a, const Job *b) {
 
 int gpu_picture_next(unsigned char **bytes, size_t *length,
                      char mime[GPU_PICTURE_MIME]) {
-  int id = 0;
+  int id = 0, alone = 0, passed = 0;
   pthread_mutex_lock(&work.lock);
   Job *next = NULL;
   for (Job *job = work.jobs; job; job = job->next) {
-    if (job->state == Queued && job->bytes && (!next || nearer(job, next))) {
+    alone |= job->alone && job->state == Running;
+  }
+  for (Job *job = work.jobs; job; job = job->next) {
+    if (job->state != Queued || !job->bytes) {
+      continue;
+    }
+    if (alone && job->alone) {
+      passed = 1;
+    } else if (!next || nearer(job, next)) {
       next = job;
     }
   }
+  work.passed += passed && !next;
   if (next) {
     id = next->id;
     next->state = Running;
@@ -352,7 +376,7 @@ int gpu_picture_reduce(int id, int w, int h) {
   int result = 0;
   pthread_mutex_lock(&work.lock);
   Job *job = job_find(id);
-  if (job && w > 0 && h > 0) {
+  if (job && w > 0 && h > 0 && (int64_t)w * h <= job->most) {
     job->w = w;
     job->h = h;
     result = job->reduction = reduction(&job->source, w, h);
@@ -437,6 +461,13 @@ static void keep(Job *job) {
   job_remove(job);
 }
 
+/* Wakes a worker for each picture that was asked for, or tries again next time. */
+static void wake(void) {
+  while (store.wakes && store.host.wake()) {
+    store.wakes--;
+  }
+}
+
 int gpu_pictures_collect(void) {
   int ready = 0, waiting = 0;
   for (Job *job = work.jobs, *next; job; job = next) {
@@ -449,6 +480,13 @@ int gpu_pictures_collect(void) {
     } else {
       waiting |= !job->prepared;
     }
+  }
+  pthread_mutex_lock(&work.lock);
+  store.wakes += work.passed;
+  work.passed = 0;
+  pthread_mutex_unlock(&work.lock);
+  if (!store.capturing) {
+    wake();
   }
   /* One scene for all that finished far away, when the near ones are through. */
   ready |= store.untold && !waiting;
@@ -494,13 +532,6 @@ static int room(const AppImage *source, int limit) {
   }
   pthread_mutex_unlock(&work.lock);
   return !count || (count < limit && bytes <= QUEUED_BYTES);
-}
-
-/* Wakes a worker for each picture that was asked for, or tries again next time. */
-static void wake(void) {
-  while (store.wakes && store.host.wake()) {
-    store.wakes--;
-  }
 }
 
 static int wait_for_worker(Job *job, const AppImage *source) {
@@ -666,6 +697,45 @@ static Picture *raw(const AppImage *source, int mask) {
   return p;
 }
 
+static double milliseconds(void) {
+  struct timespec now;
+  clock_gettime(CLOCK_MONOTONIC, &now);
+  return now.tv_sec * 1e3 + now.tv_nsec / 1e6;
+}
+
+/* Whether SOURCE is decoded in a few milliseconds. */
+static int small(const AppImage *source) {
+  enum { BYTES = 1 << 17, PIXELS = 1 << 20 };
+
+  const unsigned char *b = source->bytes;
+  JpegHead head = {0};
+  if (source->length > BYTES) {
+    return 0;
+  }
+  if (jpeg_head(b, source->length, &head)) {
+    return (int64_t)head.w * head.h <= PIXELS;
+  }
+  return !source->mime || strcmp(source->mime, "image/png") || source->length < 24 ||
+         (!b[16] && !b[17] && !b[20] && !b[21] &&
+          (b[18] << 8 | b[19]) * (b[22] << 8 | b[23]) <= PIXELS);
+}
+
+/* Decodes a visible picture for this scene, or returns 0 if it takes too long. */
+static int at_once(const AppImage *source, int mask) {
+  if (store.spent >= store.host.spare || !small(source)) {
+    return 0;
+  }
+  double start = milliseconds();
+  Job *job = job_for(source->resource, mask);
+  if ((job && job_state(job) != Queued) || (!job && !(job = job_add(source, mask)))) {
+    return 0;
+  }
+  job->prepared = 0;
+  finish(job, source);
+  store.spent += milliseconds() - start;
+  return 1;
+}
+
 static AppImage on_display(const AppImage *source, float zoom) {
   AppImage image = *source;
   float scale = store.scale * (app_page_image(source) ? 1 : fmaxf(1, zoom));
@@ -706,6 +776,9 @@ static Picture *load(const AppImage *source, int mask, float distance) {
       job->prepared = 0;
       finish(job, source);
     }
+    return find(source->resource, mask);
+  }
+  if (now && !packaged && !resident(p) && at_once(source, mask)) {
     return find(source->resource, mask);
   }
   if (store.ahead && !packaged) {
@@ -839,6 +912,7 @@ void gpu_pictures_begin(const App *app, float scale, int shown) {
     return;
   }
   store.capturing = 1;
+  store.spent = 0;
   store.scenes += store.scenes < 2;
   gpu_pictures_collect();
   store.untold = 0;

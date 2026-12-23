@@ -17,6 +17,8 @@ typedef struct {
   size_t idle; /* bytes for packaged pictures that no scene shows any more */
   int waits;   /* DECODE only works later: no scene can have a picture at once */
   int late;    /* only the first scene waits for its packaged pictures */
+  int spare; /* milliseconds that a scene may spend on small pictures in sight, so that
+              * those a list jumps to are there with it */
 } GpuPictureHost;
 
 void gpu_pictures_open(const GpuPictureHost *);

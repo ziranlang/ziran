@@ -1,5 +1,6 @@
 #include "images.h"
 #include "gpu_view.h"
+#include "../gpu/jpeg.h"
 #include "../gpu/pictures.h"
 #include "../../runtime/threading.h"
 #include "../../ui/layout/images.h"
@@ -53,20 +54,22 @@ static void sized(GdkPixbufLoader *loader, int w, int h, void *data) {
   Whole *whole = loading->whole;
   /* A JPEG image can be decoded smaller for a fraction of the time and memory. */
   int smaller = whole && !strcmp(loading->source->mime, "image/jpeg");
-  if (!(smaller ? w > 0 && h > 0 : dimensions((unsigned)w, (unsigned)h))) {
-    gdk_pixbuf_loader_set_size(loader, 1, 1);
-    return;
-  }
-  loading->w = w;
-  loading->h = h;
-  if (whole) {
+  int fits = smaller || dimensions((unsigned)w, (unsigned)h);
+  if (fits && whole) {
     whole->w = w;
     whole->h = h;
     whole->reduction = gpu_picture_reduce(whole->job, w, h);
+    fits = whole->reduction > 0;
     if (smaller && whole->reduction > 1) {
       gdk_pixbuf_loader_set_size(loader, reduced(w, whole->reduction),
                                  reduced(h, whole->reduction));
     }
+  }
+  if (fits) {
+    loading->w = w;
+    loading->h = h;
+  } else {
+    gdk_pixbuf_loader_set_size(loader, 1, 1);
   }
 }
 
@@ -220,8 +223,7 @@ static unsigned metadata_next;
 
 static void metadata_sized(GdkPixbufLoader *loader, int w, int h, void *data) {
   ImageMetadata *entry = data;
-  /* A large JPEG image is decoded smaller. */
-  if (dimensions((unsigned)w, (unsigned)h) || !strcmp(entry->mime, "image/jpeg")) {
+  if (dimensions((unsigned)w, (unsigned)h)) {
     entry->w = w;
     entry->h = h;
   }
@@ -261,6 +263,12 @@ static int measure(const AppImage *source, int *w, int *h) {
           dimensions((unsigned)width, (unsigned)height)) {
         entry->w = width;
         entry->h = height;
+      }
+    } else if (!strcmp(source->mime, "image/jpeg")) {
+      JpegHead head;
+      if (jpeg_head(source->bytes, source->length, &head) && jpeg_fits(&head)) {
+        entry->w = head.w;
+        entry->h = head.h;
       }
     } else if (!strcmp(source->mime, "image/x-ziran-rgba")) {
       rgba_dimensions(source, &entry->w, &entry->h);
@@ -458,8 +466,11 @@ void x11_images_close(void) {
 }
 
 void x11_images_prepare(void) {
-  gpu_pictures_open(&(GpuPictureHost){
-      .decode = decode_now, .wake = wake_decoder, .idle = IDLE_BYTES, .late = 1});
+  gpu_pictures_open(&(GpuPictureHost){.decode = decode_now,
+                                      .wake = wake_decoder,
+                                      .idle = IDLE_BYTES,
+                                      .late = 1,
+                                      .spare = 6});
   layout_image_measure_host(measure);
   x11_image_host(&(X11ImageHost){.capture = x11_image_capture,
                                  .begin = begin,

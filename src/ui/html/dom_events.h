@@ -42,7 +42,7 @@ static ZxValue cancel_event(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 
 static int fire_event(ZxRuntime *r, Node *node, const char *handler, int bubbles,
                       int cancelable) {
-  ZxValue event = new_event(r, !strcmp(handler, "onclick") ? "MouseEvent" : "Event",
+  ZxValue event = new_event(r, !strcmp(handler, "onclick") ? "PointerEvent" : "Event",
                             zx_utf8(r, handler + 2), zx_void());
   put(r, event, "bubbles", zx_boolean(bubbles));
   put(r, event, "cancelable", zx_boolean(cancelable));

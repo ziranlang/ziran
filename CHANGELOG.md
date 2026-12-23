@@ -31,6 +31,7 @@ Short notes only. Older entries are in the git history.
 - `os.exit`, `sys.exit`, `process.exit` and C's `exit` end a program in web pages too, which show what it wrote to its error output.
 - `performance.timeOrigin` exists everywhere, and `performance.now()` starts at 0 in native programs, as in browsers and Node.
 - In `ziran run`, `Blob` and `Response` have `arrayBuffer`, `bytes`, `blob` and `slice`, and errors of the HTML document are real `Error` objects.
+- An event handler property such as `onclick` runs in the order in which it was set among the listeners, and `click()` gives a `PointerEvent`, as in browsers.
 - A web build cuts out of the engine what its program can never reach: a page that prints one line loads 151 KB instead of about 300 (gzip), a small program with loops 213 KB, one that waits for timers 309 KB. Only programs with a request that waits itself, such as `executeBinary` of `ziran/http` or Python's `requests`, still load the full engine.
 - Errors in the browser name the function and source line, on the page of a console program and in the browser's own tools.
 - React Native's `Image` shows pictures from the network and from files, and tells of their loading.

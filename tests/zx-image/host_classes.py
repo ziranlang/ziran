@@ -27,7 +27,7 @@ a=12
 x
 true false
 false
-true MouseEvent
+true PointerEvent
 true true true
 false
 true,7,true,true true

@@ -171,8 +171,52 @@ static ZxValue event_listen(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_void();
 }
 
-static void run_listeners(ZxRuntime *r, ZxValue target, ZxValue registry, ZxValue event,
-                          int phase, int capture) {
+/* Keeps the place of an element's handler property among the listeners of TYPE: it runs
+ * where it was first set. */
+static void place_handler(ZxRuntime *r, Node *node, ZxValue type, int set) {
+  if (node->listeners.type == ZX_VOID) {
+    node->listeners = zx_object(r, NULL, NULL, 0);
+  }
+  ZxValue list = zx_get(r, node->listeners, type);
+  if (list.type == ZX_VOID) {
+    list = zx_array(r, NULL, 0);
+    zx_set(r, node->listeners, type, list);
+  }
+  for (size_t i = 0; i < list.heap->length; i++) {
+    ZxValue *record = list.heap->items[i].heap->items;
+    if (record[0].type == ZX_VOID) {
+      if (!set) {
+        record[3] = zx_boolean(1);
+        remove_index(list, i);
+      }
+      return;
+    }
+  }
+  if (set) {
+    ZxValue record[] = {zx_void(), zx_boolean(0), zx_boolean(0), zx_boolean(0)};
+    push(r, list, zx_array(r, record, 4));
+  }
+}
+
+/* Runs the function in the property "on" + the type of EVENT, if HANDLERS has one. */
+static void run_handler(ZxRuntime *r, ZxValue target, ZxValue handlers, ZxValue event,
+                        int phase) {
+  ZxValue key = zx_join_strings(r, zx_utf8(r, "on"), field(r, event, "type"));
+  ZxValue callback = handlers.type == ZX_OBJECT ? zx_get(r, handlers, key) : zx_void();
+  if (callback.type != ZX_FUNCTION) {
+    return;
+  }
+  put(r, event, "currentTarget", target);
+  put(r, event, "eventPhase", zx_number(phase));
+  ZxValue result = zx_call_this(r, callback, target, &event, 1);
+  if (result.type == ZX_BOOLEAN && !zx_truth(result) &&
+      zx_truth(field(r, event, "cancelable"))) {
+    put(r, event, "defaultPrevented", zx_boolean(1));
+  }
+}
+
+static void run_listeners(ZxRuntime *r, ZxValue target, ZxValue registry,
+                          ZxValue handlers, ZxValue event, int phase, int capture) {
   if (registry.type != ZX_OBJECT) {
     return;
   }
@@ -188,6 +232,10 @@ static void run_listeners(ZxRuntime *r, ZxValue target, ZxValue registry, ZxValu
   for (size_t i = 0; i < snapshot.heap->length; i++) {
     ZxValue entry = snapshot.heap->items[i], *record = entry.heap->items;
     if (zx_truth(record[3]) || zx_truth(record[1]) != capture) {
+      continue;
+    }
+    if (record[0].type == ZX_VOID) {
+      run_handler(r, target, handlers, event, phase);
       continue;
     }
     if (zx_truth(record[2])) {
@@ -213,7 +261,6 @@ static int dispatch_event(ZxRuntime *r, ZxValue target, ZxValue listeners,
   if (!type.heap->length || field(r, event, "eventPhase").number != 0) {
     dom_exception(r, "InvalidStateError", "event not dispatchable");
   }
-  ZxValue key = zx_join_strings(r, zx_utf8(r, "on"), type);
   ZxValue path = zx_array(r, NULL, 0);
   Node *node = zx_userdata_data(target, &node_class);
   if (node) {
@@ -223,14 +270,14 @@ static int dispatch_event(ZxRuntime *r, ZxValue target, ZxValue listeners,
   } else {
     push(r, path, target);
   }
-  ZxValue live[] = {path, event, key, listeners};
-  ZxRoots roots = {r->roots, live, 4};
+  ZxValue live[] = {path, event, listeners};
+  ZxRoots roots = {r->roots, live, 3};
   r->roots = &roots;
   put(r, event, "target", target);
   for (size_t i = path.heap->length; i > 0; i--) {
     ZxValue current = path.heap->items[i - 1];
-    run_listeners(r, current, node ? unwrap(current)->listeners : listeners, event,
-                  i == 1 ? 2 : 1, 1);
+    run_listeners(r, current, node ? unwrap(current)->listeners : listeners, zx_void(),
+                  event, i == 1 ? 2 : 1, 1);
     if (zx_truth(field(r, event, "cancelBubble"))) {
       break;
     }
@@ -242,25 +289,15 @@ static int dispatch_event(ZxRuntime *r, ZxValue target, ZxValue listeners,
     }
     ZxValue current = path.heap->items[i];
     Node *owner = node ? unwrap(current) : NULL;
-    run_listeners(r, current, owner ? owner->listeners : listeners, event, i ? 3 : 2,
-                  0);
     ZxValue handlers = owner ? owner->handlers : current;
     if (handlers.type == ZX_USERDATA &&
         !strcmp(handlers.heap->userdata_class->name, "Window")) {
       handlers = handlers.heap->items[0].heap->items[1];
     }
-    if (handlers.type != ZX_OBJECT) {
-      continue;
-    }
-    ZxValue callback = zx_get(r, handlers, key);
-    if (callback.type == ZX_FUNCTION) {
-      put(r, event, "currentTarget", current);
-      put(r, event, "eventPhase", zx_number(i ? 3 : 2));
-      ZxValue result = zx_call_this(r, callback, current, &event, 1);
-      if (result.type == ZX_BOOLEAN && !zx_truth(result) &&
-          zx_truth(field(r, event, "cancelable"))) {
-        put(r, event, "defaultPrevented", zx_boolean(1));
-      }
+    run_listeners(r, current, owner ? owner->listeners : listeners, handlers, event,
+                  i ? 3 : 2, 0);
+    if (!owner) {
+      run_handler(r, current, handlers, event, 2);
     }
   }
   put(r, event, "currentTarget", zx_null());

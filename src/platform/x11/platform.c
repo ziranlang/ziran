@@ -1345,7 +1345,6 @@ void platform_redraw(const App *a) {
   if (x11_gpu_images_collect()) {
     x11_gpu_view_invalidate(app.gpu);
   }
-  x11_gpu_images_prune(a);
   pthread_mutex_lock(&pump.lock);
   int hidden = pump.hidden;
   pthread_mutex_unlock(&pump.lock);
@@ -1769,9 +1768,6 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
         *y = record.y;
       }
       return record.mask;
-    }
-    if (timeout_ms && x11_gpu_images_prepare()) {
-      return 0;
     }
     struct pollfd watch[] = {{.fd = pump.events_fd, .events = POLLIN},
                              {.fd = service_listener, .events = POLLIN},

@@ -1657,7 +1657,7 @@ JNIEXPORT jbyteArray JNICALL Java_com_ziran_app_ZxActivity_nativePictureNext(
   for (;;) {
     unsigned char *bytes;
     size_t length;
-    jint id = gpu_picture_next(&bytes, &length);
+    jint id = gpu_picture_next(&bytes, &length, NULL);
     if (!id) {
       return NULL;
     }

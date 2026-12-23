@@ -15,12 +15,7 @@ static struct {
   X11AppearanceDraw appearance;
   void *appearance_state;
   int (*svg)(cairo_t *, const AppImage *);
-  int (*image)(GpuBuilder *, const AppImage *);
-  void (*prune)(const App *);
-  int (*prepare)(void);
-  void (*close)(void);
-  int (*descriptor)(void);
-  int (*collect)(void);
+  X11ImageHost images;
   X11Three three;
   GpuCapture capture;
   GpuRenderHost render;
@@ -41,34 +36,28 @@ void x11_scene3d_host(const X11Three *three) {
   host.three = *three;
 }
 
-void x11_image_host(int (*capture)(GpuBuilder *, const AppImage *),
-                    void (*prune)(const App *), int (*prepare)(void),
-                    void (*close)(void), int (*descriptor)(void),
-                    int (*collect)(void)) {
-  host.image = capture;
-  host.prune = prune;
-  host.prepare = prepare;
-  host.close = close;
-  host.descriptor = descriptor;
-  host.collect = collect;
+void x11_image_host(const X11ImageHost *images) {
+  host.images = *images;
 }
 
 int x11_gpu_images_descriptor(void) {
-  return host.descriptor ? host.descriptor() : -1;
+  return host.images.descriptor ? host.images.descriptor() : -1;
 }
 
 int x11_gpu_images_collect(void) {
-  return host.collect && host.collect();
+  return host.images.collect && host.images.collect();
 }
 
-void x11_gpu_images_prune(const App *app) {
-  if (host.prune) {
-    host.prune(app);
+GpuScene *x11_gpu_capture_scene(const App *app, const GpuCapture *capture, char *error,
+                                size_t capacity) {
+  if (host.images.begin) {
+    host.images.begin(app);
   }
-}
-
-int x11_gpu_images_prepare(void) {
-  return host.prepare && host.prepare();
+  GpuScene *scene = gpu_scene_capture(app, capture, error, capacity);
+  if (host.images.end) {
+    host.images.end(app);
+  }
+  return scene;
 }
 
 int x11_gpu_capture_text(void *user, GpuBuilder *builder, const AppText *text) {
@@ -236,8 +225,8 @@ void x11_gpu_capture_close(void) {
     icon_drop(&icons.icon[i]);
   }
   x11_gpu_text_close();
-  if (host.close) {
-    host.close();
+  if (host.images.close) {
+    host.images.close();
   }
   if (host.three.dispose) {
     host.three.dispose();
@@ -410,7 +399,7 @@ static int capture_image(void *user, GpuBuilder *builder, const AppImage *image)
     return 1;
   }
   if (!image->svg) {
-    return host.image && host.image(builder, image);
+    return host.images.capture && host.images.capture(builder, image);
   }
   if (!host.svg) {
     return 0;

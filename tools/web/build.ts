@@ -74,6 +74,7 @@ export async function buildWeb(
         ),
         ...nativeServices.flatMap((s) => s.native!.features),
         // A runner receives its images later and needs the scheduler for any of them.
+        ...(cExecutor ? ["c-executor"] : []),
         ...(cExecutor && (runner || usesAsync(program, bindings)) ? ["async"] : []),
         ...(view ? ["webgl2", "view"] : [])
       ])

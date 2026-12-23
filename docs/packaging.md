@@ -331,24 +331,27 @@ Every web build needs WebAssembly, because the reader of `.zx` images is made of
 it. If the page's server sends a Content-Security-Policy, its `script-src` needs
 `'wasm-unsafe-eval'`. Without it the page shows a message that says so.
 
-## Web builds that translate while they run
+## Web builds translate while they run
 
-With `ZIRAN_WEB_LIVE=1`, a web build that uses the Wasm engine contains a small
-translator. The program starts in the interpreter, and its busy functions and
-loops become WebAssembly in the browser. This is an experiment and off by
-default. It needs `emcc` for the engine.
+An engine that runs a program in the browser contains a small translator. The
+program starts in the interpreter at once, and its busy functions and loops become
+WebAssembly while it runs. The same happens to a downloaded `.zx` image in the
+web runner. Pages with a real DOM and console programs without C modules still
+use the TypeScript runner, which is not translated.
 
 Functions are translated between pictures, for about 2 ms at a time, and the
 browser compiles them beside the page. A function that would take more than 4 ms
 waits until the page is idle. Only a computation that has held up the page for
-50 ms gets its translation at once. After 500 modules or 32 MB of code the rest
+50 ms gets its translation at once. Chrome before version 115 compiles too little
+at once for that, so programs stay interpreted there. After 500 modules or 32 MB of code the rest
 stays interpreted.
 
-A page can set `globalThis.zxLiveCode` before the program starts: `"off"` leaves
-everything interpreted, `"now"` translates each function as soon as it is busy,
-and `"all"` translates every function first. `npm run check:live-code` compares
-these ways to run in Node, and `tests/zx-image/live_browsers.py` in a page of
-Chromium, Firefox, WebKitGTK or Chrome on an attached phone.
+A page can set `globalThis.zxLiveCode` before the program starts, to look for a
+mistake: `"off"` leaves everything interpreted, `"now"` translates each function as
+soon as it is busy, and `"all"` translates every function first. `npm run
+check:live-code` compares these ways to run in Node, with random programs too, and
+`tests/zx-image/live_browsers.py` compares them in a page of Chromium, Firefox,
+WebKitGTK or Chrome on an attached phone.
 
 ## Installed application services on Linux
 

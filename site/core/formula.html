@@ -110,17 +110,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · facec075c</p>
+          <p class="eyebrow">C99 module · 4d0b365a0</p>
           <a
-            href="https://git.waozi.xyz/ziran/formula/src/commit/facec075cdc9dde9359cd8de2ffdd6831174d5ad/reference.c"
+            href="https://git.waozi.xyz/ziran/formula/src/commit/4d0b365a0b55c01ec93266f6e5f56886b91113db/reference.c"
             >reference.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/formula/src/commit/facec075cdc9dde9359cd8de2ffdd6831174d5ad/zx-package.json"
+            href="https://git.waozi.xyz/ziran/formula/src/commit/4d0b365a0b55c01ec93266f6e5f56886b91113db/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/formula/commit/facec075cdc9dde9359cd8de2ffdd6831174d5ad"
+            href="https://git.waozi.xyz/ziran/formula/commit/4d0b365a0b55c01ec93266f6e5f56886b91113db"
             >Pinned commit ↗</a
           >
         </div>
@@ -367,7 +367,7 @@ public class Main {
             <p class="eyebrow">Generated from pinned exports</p>
             <h2>API reference</h2>
           </div>
-          <span class="muted">3 entries · 8 exports · 0 types</span>
+          <span class="muted">3 entries · 8 exports · 2 types</span>
         </div>
         <div class="api-toolbar">
           <input
@@ -404,16 +404,35 @@ public class Main {
               <h3>Exports</h3>
               <pre
                 class="signatures"
-              ><code class="language-typescript">shiftReferences: (...args: any[]) =&gt; any
-rewriteSheet: (...args: any[]) =&gt; any
-columnName: (...args: any[]) =&gt; any
-sheetPrefix: (...args: any[]) =&gt; any
-relocate: (...args: any[]) =&gt; any
-findReference: (...args: any[]) =&gt; any</code></pre>
+              ><code class="language-typescript">shiftReferences: (arg0: string, arg1: string, arg2: AxisEdit) =&gt; string
+rewriteSheet: (arg0: string, arg1: string, arg2: string | null) =&gt; string
+columnName: (arg0: number) =&gt; string
+sheetPrefix: (arg0: string) =&gt; string
+relocate: (arg0: string, arg1: number, arg2: number) =&gt; string
+findReference: (arg0: string, arg1: number, arg2: string[]) =&gt; CellReference | null</code></pre>
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export interface AxisEdit {
+  local: boolean;
+  rows: boolean;
+  start: number;
+  count: number;
+}
+export interface CellReference {
+  start: number;
+  end: number;
+  sheet: number;
+  firstRow: number;
+  firstColumn: number;
+  lastRow: number;
+  lastColumn: number;
+}</code></pre>
             </div>
             <div class="api-sub">
               <h3>Errors &amp; failure results</h3>
               <ul class="error-list">
+                <li><code>findReference → returns null when absent</code></li>
                 <li>
                   <code
                     >throws: formula.findReference requires text, a start offset and
@@ -452,7 +471,7 @@ findReference: (...args: any[]) =&gt; any</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/facec075cdc9dde9359cd8de2ffdd6831174d5ad/reference.c"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/4d0b365a0b55c01ec93266f6e5f56886b91113db/reference.c"
                 >Source · reference.c ↗</a
               >
               <div class="tags">
@@ -520,7 +539,7 @@ findReference: (...args: any[]) =&gt; any</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/facec075cdc9dde9359cd8de2ffdd6831174d5ad/integer.ts"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/4d0b365a0b55c01ec93266f6e5f56886b91113db/integer.ts"
                 >Source · integer.ts ↗</a
               >
               <div class="tags">
@@ -578,7 +597,7 @@ findReference: (...args: any[]) =&gt; any</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/facec075cdc9dde9359cd8de2ffdd6831174d5ad/number.ts"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/4d0b365a0b55c01ec93266f6e5f56886b91113db/number.ts"
                 >Source · number.ts ↗</a
               >
               <div class="tags">
@@ -634,7 +653,7 @@ static inline bool formula_shift_interval(int *first, int *last, int start, int 
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/facec075cdc9dde9359cd8de2ffdd6831174d5ad/axis.h"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/4d0b365a0b55c01ec93266f6e5f56886b91113db/axis.h"
                 >Header · axis.h ↗</a
               >
             </div>
@@ -654,7 +673,7 @@ static inline bool formula_decimal_places(const char *pattern, int limit, int *m
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/facec075cdc9dde9359cd8de2ffdd6831174d5ad/decimal.h"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/4d0b365a0b55c01ec93266f6e5f56886b91113db/decimal.h"
                 >Header · decimal.h ↗</a
               >
             </div>
@@ -683,7 +702,7 @@ typedef struct {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/facec075cdc9dde9359cd8de2ffdd6831174d5ad/reference.h"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/4d0b365a0b55c01ec93266f6e5f56886b91113db/reference.h"
                 >Header · reference.h ↗</a
               >
             </div>

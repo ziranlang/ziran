@@ -111,17 +111,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 067dfdf93</p>
+          <p class="eyebrow">C99 module · 422fad8f9</p>
           <a
-            href="https://git.waozi.xyz/ziran/zip/src/commit/067dfdf93069eba086f73adc690ae8a122276d63/deflate.c"
+            href="https://git.waozi.xyz/ziran/zip/src/commit/422fad8f95f919284b3764520671c7ebd7ffd396/deflate.c"
             >deflate.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/zip/src/commit/067dfdf93069eba086f73adc690ae8a122276d63/zx-package.json"
+            href="https://git.waozi.xyz/ziran/zip/src/commit/422fad8f95f919284b3764520671c7ebd7ffd396/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/zip/commit/067dfdf93069eba086f73adc690ae8a122276d63"
+            href="https://git.waozi.xyz/ziran/zip/commit/422fad8f95f919284b3764520671c7ebd7ffd396"
             >Pinned commit ↗</a
           >
         </div>
@@ -369,7 +369,7 @@ public class Main {
             <p class="eyebrow">Generated from pinned exports</p>
             <h2>API reference</h2>
           </div>
-          <span class="muted">2 entries · 6 exports · 6 types</span>
+          <span class="muted">2 entries · 6 exports · 7 types</span>
         </div>
         <div class="api-toolbar">
           <input
@@ -382,14 +382,14 @@ public class Main {
         <details
           class="entry"
           id="api-zlib"
-          data-api-search="zip/zlib gunzip, gzip, gunzipsync, gzipsync compress and decompress gzip data synchronously or with callbacks. set maxoutputlength to bound the decompressed result."
+          data-api-search="zip/zlib gunzipsync, gzipsync, gunzip, gzip compress and decompress gzip data synchronously or with callbacks. set maxoutputlength to bound the decompressed result."
           open
         >
           <summary>
             <div class="entry-title">
               <code>zip/zlib</code><span class="entry-count">4 exports</span>
             </div>
-            <span class="entry-symbols">gunzip, gzip, gunzipSync, gzipSync</span>
+            <span class="entry-symbols">gunzipSync, gzipSync, gunzip, gzip</span>
           </summary>
           <div class="entry-body">
             <p class="entry-note">
@@ -400,24 +400,35 @@ public class Main {
               <h3>Exports</h3>
               <pre
                 class="signatures"
-              ><code class="language-typescript">gunzip: (arg0: ZlibInput, arg1: ZlibOptions, arg2: ZlibCallback) =&gt; void
-gzip: (arg0: ZlibInput, arg1: ZlibOptions, arg2: ZlibCallback) =&gt; void
-gunzipSync: (arg0: ZlibInput, arg1?: ZlibOptions) =&gt; Uint8Array
-gzipSync: (arg0: ZlibInput, arg1?: ZlibOptions) =&gt; Uint8Array</code></pre>
+              ><code class="language-typescript">gunzipSync: (arg0: ZlibInput, arg1?: ZlibOptions) =&gt; Uint8Array
+gzipSync: (arg0: ZlibInput, arg1?: ZlibOptions) =&gt; Uint8Array
+gunzip: ZlibOperation
+gzip: ZlibOperation</code></pre>
             </div>
             <div class="api-sub">
               <h3>Types</h3>
-              <pre><code class="language-typescript">export interface ZlibOptions {
+              <pre><code class="language-typescript">export type ZlibOperation = (((
+  arg0: ZlibInput,
+  arg1: ZlibOptions,
+  arg2: ZlibCallback
+) =&gt; void) &amp; {
+  __promisify__: (arg0: ZlibInput, arg1?: ZlibOptions) =&gt; Promise&lt;Uint8Array&gt;;
+}) &amp;
+  ((arg0: ZlibInput, arg1: ZlibCallback) =&gt; void);
+export type ZlibCallback = (
+  arg0: { name: string; message: string; stack?: string } | null,
+  arg1: Uint8Array
+) =&gt; void;
+export interface ZlibOptions {
   level?: number;
   maxOutputLength?: number;
 }
-export type ZlibInput = string | Uint8Array;
-export type ZlibCallback = (arg0: any, arg1: Uint8Array) =&gt; void;</code></pre>
+export type ZlibInput = string | Uint8Array;</code></pre>
             </div>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/067dfdf93069eba086f73adc690ae8a122276d63/zlib.c"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/422fad8f95f919284b3764520671c7ebd7ffd396/zlib.c"
                 >Source · zlib.c ↗</a
               >
               <div class="tags">
@@ -523,7 +534,7 @@ export interface ByteBuffer {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/067dfdf93069eba086f73adc690ae8a122276d63/zip.ts"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/422fad8f95f919284b3764520671c7ebd7ffd396/zip.ts"
                 >Source · zip.ts ↗</a
               >
               <div class="tags">
@@ -583,7 +594,7 @@ ZIRAN_ZIP_API uint8_t *zc_decompress(ZcFormat, const uint8_t *, size_t, size_t l
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/067dfdf93069eba086f73adc690ae8a122276d63/codecs.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/422fad8f95f919284b3764520671c7ebd7ffd396/codecs.h"
                 >Header · codecs.h ↗</a
               >
             </div>
@@ -605,7 +616,7 @@ ZIRAN_ZIP_API uint32_t ziran_zip_crc32(uint32_t crc, const unsigned char *bytes,
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/067dfdf93069eba086f73adc690ae8a122276d63/deflate.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/422fad8f95f919284b3764520671c7ebd7ffd396/deflate.h"
                 >Header · deflate.h ↗</a
               >
             </div>
@@ -648,7 +659,7 @@ int ziran_zip_stream(ZiranZipArchive *archive, size_t index, ZiranZipChunk chunk
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/067dfdf93069eba086f73adc690ae8a122276d63/archive.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/422fad8f95f919284b3764520671c7ebd7ffd396/archive.h"
                 >Header · archive.h ↗</a
               >
             </div>

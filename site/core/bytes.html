@@ -113,17 +113,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 088119b7c</p>
+          <p class="eyebrow">C99 module · 98f46ccbc</p>
           <a
-            href="https://git.waozi.xyz/ziran/bytes/src/commit/088119b7cfea01cd8d94c22e28276c6c62181f70/ieee754.h"
+            href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/ieee754.h"
             >ieee754.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/bytes/src/commit/088119b7cfea01cd8d94c22e28276c6c62181f70/zx-package.json"
+            href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/bytes/commit/088119b7cfea01cd8d94c22e28276c6c62181f70"
+            href="https://git.waozi.xyz/ziran/bytes/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e"
             >Pinned commit ↗</a
           >
         </div>
@@ -411,7 +411,7 @@ truncated</code></pre>
             <p class="eyebrow">Generated from pinned exports</p>
             <h2>API reference</h2>
           </div>
-          <span class="muted">5 entries · 11 exports · 3 types</span>
+          <span class="muted">5 entries · 11 exports · 6 types</span>
         </div>
         <div class="api-toolbar">
           <input
@@ -458,7 +458,7 @@ decodeHex: (text: string) =&gt; number[] | undefined</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/bytes/src/commit/088119b7cfea01cd8d94c22e28276c6c62181f70/hex.ts"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/hex.ts"
                 >Source · hex.ts ↗</a
               >
               <div class="tags">
@@ -517,7 +517,7 @@ decodeHex: (text: string) =&gt; number[] | undefined</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/bytes/src/commit/088119b7cfea01cd8d94c22e28276c6c62181f70/array.ts"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/array.ts"
                 >Source · array.ts ↗</a
               >
               <div class="tags">
@@ -593,7 +593,7 @@ decodeBase64Url: (text: string, maximum: number) =&gt; number[] | undefined</cod
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/bytes/src/commit/088119b7cfea01cd8d94c22e28276c6c62181f70/base64url.ts"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/base64url.ts"
                 >Source · base64url.ts ↗</a
               >
               <div class="tags">
@@ -655,11 +655,22 @@ decodeBase64Url: (text: string, maximum: number) =&gt; number[] | undefined</cod
 export interface Buffer extends Uint8Array {
   toString(encoding?: BufferEncoding, start?: number, end?: number): string;
   subarray(start?: number, end?: number): Buffer;
+  /** Shares the memory, as in Node. */
+  slice(start?: number, end?: number): Buffer;
+  map(
+    make: (value: number, index: number, bytes: Uint8Array) =&gt; number,
+    receiver?: unknown
+  ): Buffer;
+  filter(
+    keep: (value: number, index: number, bytes: Uint8Array) =&gt; unknown,
+    receiver?: unknown
+  ): Buffer;
   readUInt32BE(offset?: number): number;
 }
 export interface BufferConstructor {
   from: {
     (text: string, encoding?: BufferEncoding): Buffer;
+    (storage: ArrayBufferLike, byteOffset?: number, length?: number): Buffer;
     (bytes: ArrayLike&lt;number&gt;): Buffer;
   };
   alloc(size: number): Buffer;
@@ -671,7 +682,7 @@ export interface BufferConstructor {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/bytes/src/commit/088119b7cfea01cd8d94c22e28276c6c62181f70/buffer.ts"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/buffer.ts"
                 >Source · buffer.ts ↗</a
               >
               <div class="tags">
@@ -729,16 +740,43 @@ export interface BufferConstructor {
               <h3>Exports</h3>
               <pre
                 class="signatures"
-              ><code class="language-typescript">decodeUtf32: (...args: any[]) =&gt; any
-decodeUtf16: (...args: any[]) =&gt; any
-TextDecoder: (...args: any[]) =&gt; any
-TextEncoder: (...args: any[]) =&gt; any</code></pre>
+              ><code class="language-typescript">decodeUtf32: (arg0: Uint8Array | number[], arg1: boolean) =&gt; UnicodeDecoded
+decodeUtf16: (arg0: Uint8Array | number[], arg1: boolean) =&gt; UnicodeDecoded
+TextDecoder: new (arg0?: string, arg1?: { fatal?: boolean; ignoreBOM?: boolean; }) =&gt; TextDecoder
+TextEncoder: new () =&gt; TextEncoder</code></pre>
             </div>
-
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export interface UnicodeDecoded {
+  ok: boolean;
+  text: string;
+  code: string;
+  offset: number;
+  length: number;
+}
+export interface TextDecoder {
+  readonly encoding: string;
+  readonly fatal: boolean;
+  readonly ignoreBOM: boolean;
+  decode: (arg0?: Uint8Array | Uint8Array, arg1?: { stream?: boolean }) =&gt; string;
+}
+export interface TextEncoder {
+  readonly encoding: string;
+  encode: (arg0?: string) =&gt; Uint8Array;
+  encodeInto: (arg0: string, arg1: Uint8Array) =&gt; { read: number; written: number };
+}</code></pre>
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li><code>decodeUtf32 → UnicodeDecoded</code></li>
+                <li><code>decodeUtf16 → UnicodeDecoded</code></li>
+              </ul>
+            </div>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/bytes/src/commit/088119b7cfea01cd8d94c22e28276c6c62181f70/encoding.c"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/encoding.c"
                 >Source · encoding.c ↗</a
               >
               <div class="tags">
@@ -796,7 +834,7 @@ static inline double ziran_unpack_float_ordered(const uint8_t *src, int width, i
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/bytes/src/commit/088119b7cfea01cd8d94c22e28276c6c62181f70/ieee754.h"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/ieee754.h"
                 >Header · ieee754.h ↗</a
               >
             </div>
@@ -817,7 +855,7 @@ static inline char *zx_percent_decode(const char *s, size_t len, int plus, size_
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/bytes/src/commit/088119b7cfea01cd8d94c22e28276c6c62181f70/percent.h"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/percent.h"
                 >Header · percent.h ↗</a
               >
             </div>
@@ -844,7 +882,7 @@ static ZxWideDecoded zx_bytes_decode_wide(zx_value bytes, int width, int little)
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/bytes/src/commit/088119b7cfea01cd8d94c22e28276c6c62181f70/unicode.h"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/unicode.h"
                 >Header · unicode.h ↗</a
               >
             </div>
@@ -880,7 +918,7 @@ static zx_value read_utf8(zx_value bytes, double start, double end, zx_value *pe
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/bytes/src/commit/088119b7cfea01cd8d94c22e28276c6c62181f70/utf8.h"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/utf8.h"
                 >Header · utf8.h ↗</a
               >
             </div>
@@ -899,7 +937,7 @@ static zx_value read_utf8(zx_value bytes, double start, double end, zx_value *pe
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/bytes/src/commit/088119b7cfea01cd8d94c22e28276c6c62181f70/encoding.h"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/encoding.h"
                 >Header · encoding.h ↗</a
               >
             </div>
@@ -926,7 +964,7 @@ static inline int zx_base64url_decode_digit(uint16_t code, unsigned *accumulator
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/bytes/src/commit/088119b7cfea01cd8d94c22e28276c6c62181f70/ziran_bytes.h"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/ziran_bytes.h"
                 >Header · ziran_bytes.h ↗</a
               >
             </div>
@@ -961,7 +999,7 @@ static inline uint64_t zb_load(const uint8_t *p, unsigned size, unsigned big);</
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/bytes/src/commit/088119b7cfea01cd8d94c22e28276c6c62181f70/binary.h"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/binary.h"
                 >Header · binary.h ↗</a
               >
             </div>
@@ -1113,7 +1151,7 @@ b800c090010000000000be000000
         </div>
         <div>
           <h2>Direct dependencies</h2>
-          <div class="tags"><span class="muted">Standalone C99 core.</span></div>
+          <div class="tags"><a href="/core/text">text</a></div>
         </div>
       </section>
       <section class="notes">

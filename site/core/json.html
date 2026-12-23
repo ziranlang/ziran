@@ -103,21 +103,21 @@
           <p class="lead">Copy, merge and patch JSON objects.</p>
           <nav class="jump-nav" aria-label="On this page">
             <a href="#example">Examples (6)</a><a href="#api">API reference</a
-            ><a href="#headers">C99 headers (6)</a><a href="#consumers">Used by (32)</a>
+            ><a href="#headers">C99 headers (8)</a><a href="#consumers">Used by (32)</a>
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · e56febd41</p>
+          <p class="eyebrow">C99 module · 2b4991f17</p>
           <a
-            href="https://git.waozi.xyz/ziran/json/src/commit/e56febd41e5243fa43a86ed0062d282b5ea600f3/json.c"
+            href="https://git.waozi.xyz/ziran/json/src/commit/2b4991f1739751fbf2d93a4a13b1cd9eb5a3169f/json.c"
             >json.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/json/src/commit/e56febd41e5243fa43a86ed0062d282b5ea600f3/zx-package.json"
+            href="https://git.waozi.xyz/ziran/json/src/commit/2b4991f1739751fbf2d93a4a13b1cd9eb5a3169f/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/json/commit/e56febd41e5243fa43a86ed0062d282b5ea600f3"
+            href="https://git.waozi.xyz/ziran/json/commit/2b4991f1739751fbf2d93a4a13b1cd9eb5a3169f"
             >Pinned commit ↗</a
           >
         </div>
@@ -320,7 +320,7 @@ static void update(Value read_fn, Value is_object, Value merge_object,
                    const char *text) {
   Value check = zx_call(read_fn, text);
   if (!zxv_truth(zx_get(check, &quot;ok&quot;))) {
-    zxv_print(zx_join(zx_get(check, &quot;code&quot;), &quot; &quot;, zx_get(check, &quot;offset&quot;)));
+    zxv_print(zx_join(zx_get(check, &quot;code&quot;), &quot; &quot;, zx_text(zx_get(check, &quot;offset&quot;))));
     return;
   }
   Value patch = zx_get(check, &quot;value&quot;);
@@ -330,7 +330,7 @@ static void update(Value read_fn, Value is_object, Value merge_object,
   }
   Value saved = zx_props(&quot;theme&quot;, &quot;dark&quot;, &quot;size&quot;, 12);
   Value updated = zx_call(merge_object, saved, patch);
-  zxv_print(zx_join(zx_get(updated, &quot;theme&quot;), &quot; &quot;, zx_get(updated, &quot;size&quot;)));
+  zxv_print(zx_join(zx_get(updated, &quot;theme&quot;), &quot; &quot;, zx_text(zx_get(updated, &quot;size&quot;))));
 }
 
 int main(void) {
@@ -475,7 +475,7 @@ dark 16
             <p class="eyebrow">Generated from pinned exports</p>
             <h2>API reference</h2>
           </div>
-          <span class="muted">5 entries · 8 exports · 1 types</span>
+          <span class="muted">5 entries · 8 exports · 2 types</span>
         </div>
         <div class="api-toolbar">
           <input
@@ -514,13 +514,33 @@ dark 16
               <h3>Exports</h3>
               <pre
                 class="signatures"
-              ><code class="language-typescript">read: (...args: any[]) =&gt; any</code></pre>
+              ><code class="language-typescript">read: (arg0: string, arg1?: ReadOptions) =&gt; { ok: boolean; code: string; offset: number; value: any; }</code></pre>
             </div>
-
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export interface ReadOptions {
+  allowControls?: boolean;
+  onNumber?: (arg0: string, arg1: boolean) =&gt; any;
+  onObject?: (arg0: [string, any][]) =&gt; any;
+  literals?: string[];
+  onLiteral?: (arg0: string) =&gt; any;
+}</code></pre>
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li>
+                  <code
+                    >read → { ok: boolean; code: string; offset: number; value: any;
+                    }</code
+                  >
+                </li>
+              </ul>
+            </div>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/json/src/commit/e56febd41e5243fa43a86ed0062d282b5ea600f3/reader.c"
+                href="https://git.waozi.xyz/ziran/json/src/commit/2b4991f1739751fbf2d93a4a13b1cd9eb5a3169f/reader.c"
                 >Source · reader.c ↗</a
               >
               <div class="tags">
@@ -593,7 +613,7 @@ mergeObject: (before: Record&lt;string, unknown&gt;, patch: Record&lt;string, un
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/json/src/commit/e56febd41e5243fa43a86ed0062d282b5ea600f3/json.ts"
+                href="https://git.waozi.xyz/ziran/json/src/commit/2b4991f1739751fbf2d93a4a13b1cd9eb5a3169f/json.ts"
                 >Source · json.ts ↗</a
               >
               <div class="tags">
@@ -674,7 +694,7 @@ memberText: (members: JsonMember[], name: string) =&gt; string | undefined</code
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/json/src/commit/e56febd41e5243fa43a86ed0062d282b5ea600f3/members.ts"
+                href="https://git.waozi.xyz/ziran/json/src/commit/2b4991f1739751fbf2d93a4a13b1cd9eb5a3169f/members.ts"
                 >Source · members.ts ↗</a
               >
               <div class="tags">
@@ -733,7 +753,7 @@ memberText: (members: JsonMember[], name: string) =&gt; string | undefined</code
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/json/src/commit/e56febd41e5243fa43a86ed0062d282b5ea600f3/patch.ts"
+                href="https://git.waozi.xyz/ziran/json/src/commit/2b4991f1739751fbf2d93a4a13b1cd9eb5a3169f/patch.ts"
                 >Source · patch.ts ↗</a
               >
               <div class="tags">
@@ -790,13 +810,20 @@ memberText: (members: JsonMember[], name: string) =&gt; string | undefined</code
               <h3>Exports</h3>
               <pre
                 class="signatures"
-              ><code class="language-typescript">validate: (...args: any[]) =&gt; any</code></pre>
+              ><code class="language-typescript">validate: (arg0: string) =&gt; { ok: boolean; code: string; offset: number; }</code></pre>
             </div>
-
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li>
+                  <code>validate → { ok: boolean; code: string; offset: number; }</code>
+                </li>
+              </ul>
+            </div>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/json/src/commit/e56febd41e5243fa43a86ed0062d282b5ea600f3/diagnostics.c"
+                href="https://git.waozi.xyz/ziran/json/src/commit/2b4991f1739751fbf2d93a4a13b1cd9eb5a3169f/diagnostics.c"
                 >Source · diagnostics.c ↗</a
               >
               <div class="tags">
@@ -836,7 +863,7 @@ memberText: (members: JsonMember[], name: string) =&gt; string | undefined</code
             <p class="eyebrow">Native C99 interface</p>
             <h2>C99 headers</h2>
           </div>
-          <span class="muted">6 public headers</span>
+          <span class="muted">8 public headers</span>
         </div>
         <details class="entry header-entry" id="header-ziran-json-h">
           <summary>
@@ -857,7 +884,7 @@ int zx_json_string_bytes(ZxRuntime *, const ZxHeap *, size_t, unsigned char *, s
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/json/src/commit/e56febd41e5243fa43a86ed0062d282b5ea600f3/ziran_json.h"
+                href="https://git.waozi.xyz/ziran/json/src/commit/2b4991f1739751fbf2d93a4a13b1cd9eb5a3169f/ziran_json.h"
                 >Header · ziran_json.h ↗</a
               >
             </div>
@@ -887,7 +914,7 @@ static inline ZiranJsonNumber ziran_json_number(const uint16_t *text, size_t len
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/json/src/commit/e56febd41e5243fa43a86ed0062d282b5ea600f3/lex.h"
+                href="https://git.waozi.xyz/ziran/json/src/commit/2b4991f1739751fbf2d93a4a13b1cd9eb5a3169f/lex.h"
                 >Header · lex.h ↗</a
               >
             </div>
@@ -937,8 +964,41 @@ static const char *zx_json_scan_code(ZxJsonCode code);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/json/src/commit/e56febd41e5243fa43a86ed0062d282b5ea600f3/scan.h"
+                href="https://git.waozi.xyz/ziran/json/src/commit/2b4991f1739751fbf2d93a4a13b1cd9eb5a3169f/scan.h"
                 >Header · scan.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-bytes-h">
+          <summary>
+            <div class="entry-title">
+              <code>bytes.h</code><span class="entry-count">8 fns · 2 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;bytes.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  unsigned char *bytes; 
+  size_t length;
+  int form;
+} ZxJsonBytes;
+enum { ZX_JSON_LOOSE, ZX_JSON_EXACT, ZX_JSON_UNITS, ZX_JSON_DOUBTED };</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static void *zx_json_memory(void *old, size_t size);
+static inline size_t zx_json_run(const unsigned char *bytes, size_t at, size_t end);
+static size_t zx_json_copy_run(unsigned char *out, const unsigned char *bytes, size_t at, size_t end);
+static void zx_json_bytes_settle(ZxJsonBytes *source, zx_value text);
+static ZxJsonBytes zx_json_bytes(zx_value text);
+static double zx_json_units_before(const unsigned char *bytes, size_t at);
+static zx_value zx_json_units_text(const unsigned char *bytes, size_t length);
+static zx_value zx_json_range_text(const unsigned char *bytes, size_t length);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/json/src/commit/2b4991f1739751fbf2d93a4a13b1cd9eb5a3169f/bytes.h"
+                >Header · bytes.h ↗</a
               >
             </div>
           </div>
@@ -959,7 +1019,7 @@ static zx_value zx_json_decode_string(zx_value text, double start, double end);<
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/json/src/commit/e56febd41e5243fa43a86ed0062d282b5ea600f3/strings.h"
+                href="https://git.waozi.xyz/ziran/json/src/commit/2b4991f1739751fbf2d93a4a13b1cd9eb5a3169f/strings.h"
                 >Header · strings.h ↗</a
               >
             </div>
@@ -968,7 +1028,7 @@ static zx_value zx_json_decode_string(zx_value text, double start, double end);<
         <details class="entry header-entry" id="header-reader-h">
           <summary>
             <div class="entry-title">
-              <code>reader.h</code><span class="entry-count">6 fns · 3 types</span>
+              <code>reader.h</code><span class="entry-count">20 fns · 7 types</span>
             </div>
             <span class="entry-symbols">#include &quot;reader.h&quot;</span>
           </summary>
@@ -989,23 +1049,105 @@ typedef struct {
 } ZxJsonRead;
 typedef struct {
   int object;
+  int inherited;
   zx_value value;
   zx_value pairs;
   zx_value key;
   zx_value records;
-} ZxJsonReadFrame;</code></pre>
+} ZxJsonReadFrame;
+enum { ZX_JSON_NAMES = 64, ZX_JSON_NAME_ROOM = 40 };
+typedef struct {
+  size_t length; 
+  int next;      
+  int read;      
+  int inherited; 
+  unsigned char bytes[ZX_JSON_NAME_ROOM];
+} ZxJsonName;
+typedef struct {
+  const unsigned char *bytes;
+  size_t length;
+  ZxJsonReadOptions *options;
+  int form;
+  size_t at;
+  ZxJsonCode code; 
+  int unsettled;   
+} ZxJsonReader;
+typedef struct {
+  zx_value text;
+  ZxJsonBytes source;
+  ZxJsonReadOptions *options;
+  ZxJsonRead result;
+} ZxJsonReadCall;</code></pre>
             <h4>C functions</h4>
             <pre><code class="language-c">static ZxJsonReadOptions zx_json_read_defaults(void);
 static int zx_json_read_callback(zx_value value);
 static ZxJsonRead zx_json_read_result(ZxJsonDiagnostic diagnostic, zx_value value);
 static zx_value zx_json_read_object(ZxJsonReadOptions *options, zx_value pairs, zx_value value);
-static int zx_json_read_literal(zx_value text, double length, double *at, ZxJsonReadOptions *options, zx_value *value);
+static zx_value zx_json_read_number(ZxJsonReadOptions *options, const unsigned char *bytes, size_t length);
+static int zx_json_byte_digit(unsigned code);
+static size_t zx_json_byte_skip(const unsigned char *bytes, size_t at);
+static size_t zx_json_byte_number(const unsigned char *bytes, size_t at);
+static int zx_json_byte_word(const unsigned char *bytes, const char *word);
+static int zx_json_same_bytes(const unsigned char *a, const unsigned char *b, size_t length);
+static int zx_json_byte_unit(const unsigned char *bytes, size_t at);
+static zx_value zx_json_read_rich(ZxJsonReader *in, size_t start, size_t at);
+static zx_value zx_json_read_string(ZxJsonReader *in);
+static int zx_json_read_name(ZxJsonReader *in, zx_value *text);
+static void zx_json_define(zx_value object, zx_value key, zx_value value);
+static int zx_json_read_literal(ZxJsonReader *in, zx_value *value);
+static ZxJsonRead zx_json_read_bytes(zx_value text, ZxJsonBytes *source, ZxJsonReadOptions *options);
+invalid: return zx_json_read_result(zx_json_scan_error(code, zx_json_units_before(bytes, at)), zxv_undefined());
+static zx_value zx_json_read_protected(zx_value state, zx_value unused);
 static ZxJsonRead zx_json_read(zx_value text, ZxJsonReadOptions *options);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/json/src/commit/e56febd41e5243fa43a86ed0062d282b5ea600f3/reader.h"
+                href="https://git.waozi.xyz/ziran/json/src/commit/2b4991f1739751fbf2d93a4a13b1cd9eb5a3169f/reader.h"
                 >Header · reader.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-tree-h">
+          <summary>
+            <div class="entry-title">
+              <code>tree.h</code><span class="entry-count">8 fns · 2 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;tree.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">enum {
+  ZX_TREE_NOTHING,
+  ZX_TREE_INTEGER,
+  ZX_TREE_NUMBER,
+  ZX_TREE_DECIMAL,
+  ZX_TREE_TEXT,
+  ZX_TREE_LIST,
+  ZX_TREE_RECORD,
+  ZX_TREE_DEPTH = 512,
+  ZX_TREE_BLOCK = 4096
+};
+typedef struct {
+  const unsigned char *in; 
+  unsigned char *out;
+  uint32_t at, used, room;
+  int owned; 
+} ZxJsonTree;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static int zx_json_tree_room(ZxJsonTree *t, uint32_t size);
+static void zx_json_tree_put(unsigned char *out, uint32_t kind, uint32_t count);
+static int zx_json_tree_hex(const unsigned char *in);
+static int zx_json_tree_string(ZxJsonTree *t);
+static int zx_json_tree_number(ZxJsonTree *t);
+static uint32_t zx_json_tree_space(const unsigned char *in, uint32_t at);
+static int zx_json_tree_name(ZxJsonTree *t);
+static int zx_json_tree_scan(ZxJsonTree *t);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/json/src/commit/2b4991f1739751fbf2d93a4a13b1cd9eb5a3169f/tree.h"
+                >Header · tree.h ↗</a
               >
             </div>
           </div>
@@ -1032,7 +1174,7 @@ ZiranJsonHostResult ziran_json_host_write(ZxRuntime *, ZxValue data);</code></pr
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/json/src/commit/e56febd41e5243fa43a86ed0062d282b5ea600f3/host.h"
+                href="https://git.waozi.xyz/ziran/json/src/commit/2b4991f1739751fbf2d93a4a13b1cd9eb5a3169f/host.h"
                 >Header · host.h ↗</a
               >
             </div>

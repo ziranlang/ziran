@@ -113,17 +113,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · c9f28ef5f</p>
+          <p class="eyebrow">C99 module · afd4e4042</p>
           <a
-            href="https://git.waozi.xyz/ziran/records/src/commit/c9f28ef5fe50ebda06d7832f1b96cc21606f9640/keymap.c"
+            href="https://git.waozi.xyz/ziran/records/src/commit/afd4e40422c3056686630cf89432d94dae605144/keymap.c"
             >keymap.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/records/src/commit/c9f28ef5fe50ebda06d7832f1b96cc21606f9640/zx-package.json"
+            href="https://git.waozi.xyz/ziran/records/src/commit/afd4e40422c3056686630cf89432d94dae605144/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/records/commit/c9f28ef5fe50ebda06d7832f1b96cc21606f9640"
+            href="https://git.waozi.xyz/ziran/records/commit/afd4e40422c3056686630cf89432d94dae605144"
             >Pinned commit ↗</a
           >
         </div>
@@ -373,7 +373,7 @@ beta</code></pre>
             <p class="eyebrow">Generated from pinned exports</p>
             <h2>API reference</h2>
           </div>
-          <span class="muted">3 entries · 14 exports · 0 types</span>
+          <span class="muted">3 entries · 14 exports · 2 types</span>
         </div>
         <div class="api-toolbar">
           <input
@@ -410,7 +410,7 @@ beta</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/records/src/commit/c9f28ef5fe50ebda06d7832f1b96cc21606f9640/order.ts"
+                href="https://git.waozi.xyz/ziran/records/src/commit/afd4e40422c3056686630cf89432d94dae605144/order.ts"
                 >Source · order.ts ↗</a
               >
               <div class="tags">
@@ -482,7 +482,7 @@ metaSet: (meta: string, index: number, value: number) =&gt; string</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/records/src/commit/c9f28ef5fe50ebda06d7832f1b96cc21606f9640/records.ts"
+                href="https://git.waozi.xyz/ziran/records/src/commit/afd4e40422c3056686630cf89432d94dae605144/records.ts"
                 >Source · records.ts ↗</a
               >
               <div class="tags">
@@ -539,20 +539,30 @@ metaSet: (meta: string, index: number, value: number) =&gt; string</code></pre>
               <h3>Exports</h3>
               <pre
                 class="signatures"
-              ><code class="language-typescript">size: (...args: any[]) =&gt; any
-entries: (...args: any[]) =&gt; any
-copy: (...args: any[]) =&gt; any
-clear: (...args: any[]) =&gt; any
-erase: (...args: any[]) =&gt; any
-put: (...args: any[]) =&gt; any
-lookup: (...args: any[]) =&gt; any
-create: (...args: any[]) =&gt; any</code></pre>
+              ><code class="language-typescript">size: (arg0: KeyMap) =&gt; number
+entries: (arg0: KeyMap) =&gt; any[][]
+copy: (arg0: KeyMap) =&gt; KeyMap
+clear: (arg0: KeyMap) =&gt; void
+erase: (arg0: KeyMap, arg1: any) =&gt; Lookup
+put: (arg0: KeyMap, arg1: any, arg2: any) =&gt; Lookup
+lookup: (arg0: KeyMap, arg1: any) =&gt; Lookup
+create: (arg0: (arg0: any) =&gt; number | bigint, arg1: (arg0: any, arg1: any) =&gt; boolean) =&gt; KeyMap</code></pre>
             </div>
-
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export interface KeyMap {
+  readonly size: number;
+}
+export interface Lookup {
+  readonly found: boolean;
+  readonly key: any;
+  readonly value: any;
+}</code></pre>
+            </div>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/records/src/commit/c9f28ef5fe50ebda06d7832f1b96cc21606f9640/keymap.c"
+                href="https://git.waozi.xyz/ziran/records/src/commit/afd4e40422c3056686630cf89432d94dae605144/keymap.c"
                 >Source · keymap.c ↗</a
               >
               <div class="tags">
@@ -622,7 +632,7 @@ static Value km_copy(Value table);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/records/src/commit/c9f28ef5fe50ebda06d7832f1b96cc21606f9640/keymap.h"
+                href="https://git.waozi.xyz/ziran/records/src/commit/afd4e40422c3056686630cf89432d94dae605144/keymap.h"
                 >Header · keymap.h ↗</a
               >
             </div>

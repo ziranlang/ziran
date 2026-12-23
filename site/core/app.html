@@ -113,17 +113,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 4bf210a5b</p>
+          <p class="eyebrow">C99 module · eb5348fc7</p>
           <a
-            href="https://git.waozi.xyz/ziran/app/src/commit/4bf210a5bc7fc536ac2422e35155b778c773ae78/links-core.c"
+            href="https://git.waozi.xyz/ziran/app/src/commit/eb5348fc77197dc6d8b3dd3405ddeb9a12cb17f9/links-core.c"
             >links-core.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/app/src/commit/4bf210a5bc7fc536ac2422e35155b778c773ae78/zx-package.json"
+            href="https://git.waozi.xyz/ziran/app/src/commit/eb5348fc77197dc6d8b3dd3405ddeb9a12cb17f9/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/app/commit/4bf210a5bc7fc536ac2422e35155b778c773ae78"
+            href="https://git.waozi.xyz/ziran/app/commit/eb5348fc77197dc6d8b3dd3405ddeb9a12cb17f9"
             >Pinned commit ↗</a
           >
         </div>
@@ -447,9 +447,76 @@ linkCapability: string</code></pre>
             </div>
             <div class="api-sub">
               <h3>Types</h3>
-              <pre><code class="language-typescript">export type Status =
+              <pre><code class="language-typescript">export interface LinkStore {
+  read?: () =&gt; LinkRead;
+  edit?: (arg0: LinkEdit) =&gt; LinkReceipt;
+  open?: (arg0: LinkOpen) =&gt; Status | LinkOpenOperation;
+}
+export interface LinkOpenOperation {
+  poll: () =&gt; Status | undefined;
+}
+export type Status =
   &quot;failed&quot; | &quot;ok&quot; | &quot;missing&quot; | &quot;unavailable&quot; | &quot;conflict&quot; | &quot;invalid&quot;;
-export type LinkView = &quot;open&quot; | &quot;rounds&quot; | &quot;duration&quot; | &quot;repetitions&quot;;
+export interface LinkOpen {
+  [field: string]: unknown;
+  source: number;
+  app?: string;
+  id: string;
+  local_date: number;
+}
+export interface LinkReceipt {
+  status: Status;
+  revision: string;
+  poll?: () =&gt; LinkResult | undefined;
+}
+export interface LinkResult {
+  status: Status;
+  revision: string;
+}
+export interface LinkEdit {
+  [field: string]: unknown;
+  base: string;
+  id: string;
+  session_id: string;
+  source?: number;
+  app?: string;
+  rounds: number[];
+  deleted: boolean;
+}
+export interface LinkRead {
+  status: Status;
+  data?: Links;
+}
+export interface Links {
+  [field: string]: unknown;
+  revision: string;
+  targets: LinkTarget[];
+  days: LinkDay[];
+}
+export interface LinkDay {
+  [field: string]: unknown;
+  source: number;
+  app?: string;
+  id: string;
+  activity: number;
+  local_date: number;
+  started_at: number;
+  updated_at: number;
+  mood: number;
+  rounds: number[];
+  details: LinkDetails;
+}
+export interface LinkDetails {
+  [field: string]: unknown;
+  version: number;
+  duration_seconds: number;
+  repetitions: number;
+  start_seconds: number;
+  end_seconds: number;
+  cycles: number;
+  item: string;
+  title: string;
+}
 export interface LinkTarget {
   [field: string]: unknown;
   source: number;
@@ -465,78 +532,16 @@ export interface LinkTarget {
   editable?: boolean;
   openable?: boolean;
 }
-export interface LinkDetails {
-  [field: string]: unknown;
-  version: number;
-  duration_seconds: number;
-  repetitions: number;
-  start_seconds: number;
-  end_seconds: number;
-  cycles: number;
-  item: string;
-  title: string;
+export type LinkView = &quot;open&quot; | &quot;rounds&quot; | &quot;duration&quot; | &quot;repetitions&quot;;
+export interface InstalledLinks {
+  store: LinkStore;
+  frame: () =&gt; boolean;
+  refresh: () =&gt; boolean;
+  release: () =&gt; void;
 }
-export interface LinkDay {
-  [field: string]: unknown;
-  source: number;
-  app?: string;
-  id: string;
-  activity: number;
-  local_date: number;
-  started_at: number;
-  updated_at: number;
-  mood: number;
-  rounds: number[];
-  details: LinkDetails;
-}
-export interface Links {
-  [field: string]: unknown;
-  revision: string;
-  targets: LinkTarget[];
-  days: LinkDay[];
-}
-export interface LinkEdit {
-  [field: string]: unknown;
-  base: string;
-  id: string;
-  session_id: string;
-  source?: number;
-  app?: string;
-  rounds: number[];
-  deleted: boolean;
-}
-export interface LinkOpen {
-  [field: string]: unknown;
-  source: number;
-  app?: string;
-  id: string;
-  local_date: number;
-}
-export interface SyncState {
-  [field: string]: unknown;
-  pending: boolean;
-  revision: string;
-}
-export interface LinkRead {
-  status: Status;
-  data?: Links;
-}
-export interface LinkResult {
-  status: Status;
-  revision: string;
-}
-export interface LinkReceipt {
-  status: Status;
-  revision: string;
-  poll?: () =&gt; LinkResult | undefined;
-}
-export interface LinkOpenOperation {
-  poll: () =&gt; Status | undefined;
-}
-export interface LinkStore {
-  read?: () =&gt; LinkRead;
-  edit?: (arg0: LinkEdit) =&gt; LinkReceipt;
-  open?: (arg0: LinkOpen) =&gt; Status | LinkOpenOperation;
+export interface LinkRegistry {
+  register: (arg0: LinkProvider) =&gt; (() =&gt; void) | undefined;
+  store: LinkStore;
 }
 export interface LinkProvider {
   id: string;
@@ -550,15 +555,10 @@ export interface LinkServiceSession {
   scope: { owner: string; node: string };
   provider: LinkProvider;
 }
-export interface LinkRegistry {
-  register: (arg0: LinkProvider) =&gt; (() =&gt; void) | undefined;
-  store: LinkStore;
-}
-export interface InstalledLinks {
-  store: LinkStore;
-  frame: () =&gt; boolean;
-  refresh: () =&gt; boolean;
-  release: () =&gt; void;
+export interface SyncState {
+  [field: string]: unknown;
+  pending: boolean;
+  revision: string;
 }</code></pre>
             </div>
             <div class="api-sub">
@@ -586,7 +586,7 @@ export interface InstalledLinks {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/app/src/commit/4bf210a5bc7fc536ac2422e35155b778c773ae78/links.c"
+                href="https://git.waozi.xyz/ziran/app/src/commit/eb5348fc77197dc6d8b3dd3405ddeb9a12cb17f9/links.c"
                 >Source · links.c ↗</a
               >
               <div class="tags">
@@ -707,7 +707,7 @@ export interface InstalledInvocation {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/app/src/commit/4bf210a5bc7fc536ac2422e35155b778c773ae78/installed.ts"
+                href="https://git.waozi.xyz/ziran/app/src/commit/eb5348fc77197dc6d8b3dd3405ddeb9a12cb17f9/installed.ts"
                 >Source · installed.ts ↗</a
               >
               <div class="tags">
@@ -795,7 +795,7 @@ export interface Application {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/app/src/commit/4bf210a5bc7fc536ac2422e35155b778c773ae78/protocol.ts"
+                href="https://git.waozi.xyz/ziran/app/src/commit/eb5348fc77197dc6d8b3dd3405ddeb9a12cb17f9/protocol.ts"
                 >Source · protocol.ts ↗</a
               >
               <div class="tags">
@@ -858,77 +858,77 @@ nodePageLimit: number</code></pre>
             </div>
             <div class="api-sub">
               <h3>Types</h3>
-              <pre><code class="language-typescript">export type NodeErrorCode = &quot;unavailable&quot; | &quot;conflict&quot; | &quot;invalid&quot;;
-export type NodeOk = &quot;ok&quot;;
-export type NodePending = &quot;pending&quot;;
-export type NodeDone = &quot;done&quot;;
-export type NodeCancelled = &quot;cancelled&quot;;
-export type NodeFailed = &quot;error&quot;;
-export interface NodeError {
-  code: NodeErrorCode;
-  message: string;
-}
-export interface NodeFailure {
-  status: NodeFailed;
-  error: NodeError;
-}
-export interface NodeRevision {
-  status: NodeOk;
-  revision: string;
-}
-export type NodeRevisionResult = NodeRevision | NodeFailure;
-export interface NodePage {
-  status: NodeOk;
-  ids: string[];
-  revision: string;
-  nextCursor?: string;
-}
-export type NodePageResult = NodePage | NodeFailure;
-export interface NodeListOptions {
-  trashed: boolean;
-  cursor?: string;
-  limit?: number;
-}
-export interface NodePickPending {
-  state: NodePending;
-}
-export interface NodePickDone {
-  state: NodeDone;
-  ids: string[];
-  revision: string;
-}
-export interface NodePickCancelled {
-  state: NodeCancelled;
-}
-export interface NodePickError {
-  state: NodeFailed;
-  error: NodeError;
-}
-export type NodePickResult =
-  NodePickPending | NodePickDone | NodePickCancelled | NodePickError;
-export interface NodePick {
-  poll: () =&gt; NodePickResult;
-}
-export interface NodeClient {
+              <pre><code class="language-typescript">export interface NodeClient {
   revision: () =&gt; NodeRevisionResult;
   list: (arg0: NodeListOptions) =&gt; NodePageResult;
   trash: (arg0: string, arg1: string) =&gt; NodeRevisionResult;
   restore: (arg0: string, arg1: string) =&gt; NodeRevisionResult;
   pick: () =&gt; NodePick;
 }
-export interface NodeInstalledApi {
-  id: string;
-  api: number;
+export interface NodePick {
+  poll: () =&gt; NodePickResult;
+}
+export type NodePickResult =
+  NodePickPending | NodePickDone | NodePickCancelled | NodePickError;
+export interface NodePickError {
+  state: NodeFailed;
+  error: NodeError;
+}
+export interface NodeError {
+  code: NodeErrorCode;
+  message: string;
+}
+export type NodeErrorCode = &quot;unavailable&quot; | &quot;conflict&quot; | &quot;invalid&quot;;
+export type NodeFailed = &quot;error&quot;;
+export interface NodePickCancelled {
+  state: NodeCancelled;
+}
+export type NodeCancelled = &quot;cancelled&quot;;
+export interface NodePickDone {
+  state: NodeDone;
+  ids: string[];
+  revision: string;
+}
+export type NodeDone = &quot;done&quot;;
+export interface NodePickPending {
+  state: NodePending;
+}
+export type NodePending = &quot;pending&quot;;
+export type NodePageResult = NodePage | NodeFailure;
+export interface NodeFailure {
+  status: NodeFailed;
+  error: NodeError;
+}
+export interface NodePage {
+  status: NodeOk;
+  ids: string[];
+  revision: string;
+  nextCursor?: string;
+}
+export type NodeOk = &quot;ok&quot;;
+export interface NodeListOptions {
+  trashed: boolean;
+  cursor?: string;
+  limit?: number;
+}
+export type NodeRevisionResult = NodeRevision | NodeFailure;
+export interface NodeRevision {
+  status: NodeOk;
+  revision: string;
 }
 export interface NodeScope {
   owner: string;
   node: string;
+}
+export interface NodeInstalledApi {
+  id: string;
+  api: number;
 }</code></pre>
             </div>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/app/src/commit/4bf210a5bc7fc536ac2422e35155b778c773ae78/node.c"
+                href="https://git.waozi.xyz/ziran/app/src/commit/eb5348fc77197dc6d8b3dd3405ddeb9a12cb17f9/node.c"
                 >Source · node.c ↗</a
               >
               <div class="tags">

@@ -60,8 +60,10 @@ jobs:
         run: make -s build/ziran-ui
       - name: Install the app example's locked packages
         run: cd examples/core/app && ../../../ziran update
-      - name: Verify the core directory matches the SDK
+      # The pages name every module's commit, so each new pin changes them.
+      # scripts/site_deploy.py refuses outdated pages; here they only have to build.
+      - name: Build the core pages and run their examples
         run: |
           npm run site:core
           npm run site:core -- --check-examples --offline
-          git diff --exit-code -- site/core.html site/core/ site/sitemap.xml examples/core/app/ziran.lock
+          git diff --exit-code -- examples/core/app/ziran.lock

@@ -106,8 +106,8 @@
         <div class="hero-panel">
           <div class="hero-stats">
             <div><strong>21</strong><span>C99 modules</span></div>
-            <div><strong>90</strong><span>library entries</span></div>
-            <div><strong>263</strong><span>typed exports</span></div>
+            <div><strong>89</strong><span>library entries</span></div>
+            <div><strong>243</strong><span>typed exports</span></div>
           </div>
         </div>
       </header>
@@ -131,6 +131,7 @@
               <option>argon2id</option>
               <option>assets</option>
               <option>audio</option>
+              <option>bytes</option>
               <option>camera</option>
               <option>charts</option>
               <option>clipboard</option>
@@ -153,6 +154,7 @@
               <option>json</option>
               <option>love</option>
               <option>lua</option>
+              <option>marked</option>
               <option>math</option>
               <option>mesh</option>
               <option>migrate</option>
@@ -280,7 +282,7 @@
           href="/core/crypto"
           data-consumers="argon2id love mesh python python-random raylib"
           data-category="Encoding &amp; crypto"
-          data-search="crypto hashing, hmac, key derivation and chacha20-poly1305 encryption. encoding &amp; crypto hash a short message blake2b chacha20-poly1305 chacha20 hkdf hmac pbkdf2 node openssl poly1305 sha1 sha256 sha512 stream xchacha20-poly1305 blake2b seal open chacha20block chacha20 hchacha20 hkdfsha256 hmacsha1 hmacsha256 hmacsha512 start poll cancel randombytes randomuuid createhash openssldecrypt poly1305 digestsha1 digestsha256 sha256 digestsha512 createsha256 seal open derive_job.h digest32.h sha256.h sha3.h sha512.h ziran_crypto.h blake2.h argon2id love mesh python python-random raylib"
+          data-search="crypto hashing, hmac, key derivation and chacha20-poly1305 encryption. encoding &amp; crypto hash a short message blake2b chacha20-poly1305 chacha20 hkdf hmac pbkdf2 node openssl poly1305 sha1 sha256 sha512 stream xchacha20-poly1305 blake2b seal open chacha20block chacha20 hchacha20 hkdfsha256 hmacsha1 hmacsha256 hmacsha512 start poll cancel randombytes randomuuid createhash openssldecrypt poly1305 digestsha1 digestsha256 sha256 digestsha512 createsha256 seal open derive_job.h digest32.h sha256.h sha256_stream.h sha3.h sha512.h ziran_crypto.h blake2.h argon2id love mesh python python-random raylib"
           ><div class="module-top">
             <span class="module-cat">Encoding &amp; crypto</span
             ><span class="module-arrow" aria-hidden="true">→</span>
@@ -291,7 +293,7 @@
           </p>
           <div class="module-example">Hash a short message</div>
           <div class="module-meta">
-            <span>25 APIs</span><span>7 C headers</span
+            <span>25 APIs</span><span>8 C headers</span
             ><span class="bench-chip">Benchmarked</span>
           </div></a
         ><a
@@ -379,7 +381,7 @@
           href="/core/json"
           data-consumers="assets audio camera clipboard device-secret embedded-app files graphics host http image-folders javascript love mesh migrate namespace ocr paint pdf place print private-storage python qr raster react requests scroll server storage tasks websocket"
           data-category="Data formats"
-          data-search="json copy, merge and patch json objects. data formats read settings and preserve an exact numeric identifier json members patch diagnostics reader isobject copyobject mergeobject objectmembers membertext mergepatch validate read ziran_json.h lex.h scan.h strings.h reader.h host.h assets audio camera clipboard device-secret embedded-app files graphics host http image-folders javascript love mesh migrate namespace ocr paint pdf place print private-storage python qr raster react requests scroll server storage tasks websocket"
+          data-search="json copy, merge and patch json objects. data formats read settings and preserve an exact numeric identifier json members patch diagnostics reader isobject copyobject mergeobject objectmembers membertext mergepatch validate read ziran_json.h lex.h scan.h bytes.h strings.h reader.h tree.h host.h assets audio camera clipboard device-secret embedded-app files graphics host http image-folders javascript love mesh migrate namespace ocr paint pdf place print private-storage python qr raster react requests scroll server storage tasks websocket"
           ><div class="module-top">
             <span class="module-cat">Data formats</span
             ><span class="module-arrow" aria-hidden="true">→</span>
@@ -389,7 +391,7 @@
           <div class="module-example">
             Read settings and preserve an exact numeric identifier
           </div>
-          <div class="module-meta"><span>8 APIs</span><span>6 C headers</span></div></a
+          <div class="module-meta"><span>8 APIs</span><span>8 C headers</span></div></a
         ><a
           class="module"
           href="/core/math"
@@ -514,9 +516,9 @@
         ><a
           class="module"
           href="/core/text"
-          data-consumers="csv files http i18n json lua mesh mui numpy python python-argparse python-codecs python-collections python-io python-pathlib python-random python-re python-string python-urllib requests storage terminal time ui zip"
+          data-consumers="bytes csv files http i18n json lua marked mesh mui numpy python python-argparse python-codecs python-collections python-io python-pathlib python-random python-re python-string python-urllib requests storage terminal time ui zip"
           data-category="Text &amp; UI"
-          data-search="text text helpers for trimming, formatting, utf-8, regular expressions and markdown. text &amp; ui parse markdown into a reusable document ascii concat fit format marked markdown_format markdown utf8 html_format casing pattern integer equalignoringcase trim concat choosetextfit filled member createdocument walktokens options setoptions use getdefaults parser lexer parseinline marked hooks textrenderer renderer tokenizer parser lexer defaults parse marked renderhtml parseinline parsedocument markdownnext editablemarkdownlines markdownlines displaywidth cellwidth decodeutf8 encodeutf8 bytelength parsefragment uppercase lowercase matchat ziran_text.h value.h markdown_format.h markdown_document.h markdown_parser.h markdown_values.h markdown_policy.h markdown_blocks.h markdown_inline.h markdown_render.h regex.h uri.h rope.h diagnostic.h unicode.h cells.h encoding.h html/document.h html/internal.h html/reflected_strings.h html/foreign.h case.h unicode_lower.h pattern.h csv files http i18n json lua mesh mui numpy python python-argparse python-codecs python-collections python-io python-pathlib python-random python-re python-string python-urllib requests storage terminal time ui zip"
+          data-search="text text helpers for trimming, formatting, utf-8, regular expressions and markdown. text &amp; ui parse markdown into a reusable document ascii concat fit format markdown_format markdown utf8 html_format casing pattern integer equalignoringcase trim concat choosetextfit filled renderhtml parseinline parsedocument markdownnext editablemarkdownlines markdownlines displaywidth cellwidth decodeutf8 encodeutf8 bytelength parsefragment uppercase lowercase matchat ziran_text.h value.h markdown_format.h markdown_document.h markdown_parser.h markdown_values.h markdown_policy.h markdown_blocks.h markdown_inline.h markdown_render.h regex.h uri.h rope.h diagnostic.h unicode.h cells.h encoding.h html/document.h html/internal.h html/reflected_strings.h html/foreign.h case.h unicode_lower.h pattern.h bytes csv files http i18n json lua marked mesh mui numpy python python-argparse python-codecs python-collections python-io python-pathlib python-random python-re python-string python-urllib requests storage terminal time ui zip"
           ><div class="module-top">
             <span class="module-cat">Text &amp; UI</span
             ><span class="module-arrow" aria-hidden="true">→</span>
@@ -528,7 +530,7 @@
           </p>
           <div class="module-example">Parse Markdown into a reusable document</div>
           <div class="module-meta">
-            <span>41 APIs</span><span>24 C headers</span
+            <span>21 APIs</span><span>24 C headers</span
             ><span class="bench-chip">Benchmarked</span>
           </div></a
         ><a
@@ -569,7 +571,7 @@
           href="/core/zip"
           data-consumers="love python-compression raylib"
           data-category="Encoding &amp; crypto"
-          data-search="zip read zip archives and compress and decompress gzip data. encoding &amp; crypto round-trip a bounded binary payload zlib zip gunzip gzip gunzipsync gzipsync open beginbytes codecs.h deflate.h archive.h love python-compression raylib"
+          data-search="zip read zip archives and compress and decompress gzip data. encoding &amp; crypto round-trip a bounded binary payload zlib zip gunzipsync gzipsync gunzip gzip open beginbytes codecs.h deflate.h archive.h love python-compression raylib"
           ><div class="module-top">
             <span class="module-cat">Encoding &amp; crypto</span
             ><span class="module-arrow" aria-hidden="true">→</span>

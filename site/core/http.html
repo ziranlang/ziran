@@ -110,17 +110,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 919cc6689</p>
+          <p class="eyebrow">C99 module · 246976d38</p>
           <a
-            href="https://git.waozi.xyz/ziran/http/src/commit/919cc668904761361375413bd1c9bcecbe884676/validation.h"
+            href="https://git.waozi.xyz/ziran/http/src/commit/246976d380172568937cd5a3aed083b71a1dd57d/validation.h"
             >validation.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/http/src/commit/919cc668904761361375413bd1c9bcecbe884676/zx-package.json"
+            href="https://git.waozi.xyz/ziran/http/src/commit/246976d380172568937cd5a3aed083b71a1dd57d/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/http/commit/919cc668904761361375413bd1c9bcecbe884676"
+            href="https://git.waozi.xyz/ziran/http/commit/246976d380172568937cd5a3aed083b71a1dd57d"
             >Pinned commit ↗</a
           >
         </div>
@@ -439,7 +439,7 @@ public class Main {
             <p class="eyebrow">Generated from pinned exports</p>
             <h2>API reference</h2>
           </div>
-          <span class="muted">2 entries · 8 exports · 8 types</span>
+          <span class="muted">2 entries · 8 exports · 10 types</span>
         </div>
         <div class="api-toolbar">
           <input
@@ -491,25 +491,17 @@ start: (arg0: Request) =&gt; Result</code></pre>
             </div>
             <div class="api-sub">
               <h3>Types</h3>
-              <pre><code class="language-typescript">export interface Header {
+              <pre><code class="language-typescript">export type BinaryExecuteResult =
+  | { state: &quot;done&quot;; status: number; bytes: number[]; headers: Header[] }
+  | TransferResult;
+export type TransferResult =
+  | { state: &quot;started&quot;; id: number }
+  | { state: &quot;pending&quot; }
+  | { state: &quot;cancelled&quot; }
+  | { state: &quot;error&quot;; error: string };
+export interface Header {
   name: string;
   value: string;
-}
-export interface BinaryRequest {
-  url: string;
-  headers: Header[];
-  timeout: number;
-  maxBytes: number;
-  localOnly?: boolean;
-}
-export interface Request {
-  url: string;
-  headers: Header[];
-  timeout: number;
-  maxBytes: number;
-  localOnly?: boolean;
-  method: &quot;GET&quot; | &quot;POST&quot; | &quot;PUT&quot; | &quot;PATCH&quot; | &quot;DELETE&quot; | &quot;HEAD&quot; | &quot;OPTIONS&quot;;
-  body: string;
 }
 export interface ExecuteBinaryRequest {
   url: string;
@@ -520,21 +512,30 @@ export interface ExecuteBinaryRequest {
   method: &quot;GET&quot; | &quot;POST&quot; | &quot;PUT&quot; | &quot;PATCH&quot; | &quot;DELETE&quot; | &quot;HEAD&quot; | &quot;OPTIONS&quot;;
   body: number[];
 }
-export type TransferResult =
-  | { state: &quot;started&quot;; id: number }
-  | { state: &quot;pending&quot; }
-  | { state: &quot;cancelled&quot; }
-  | { state: &quot;error&quot;; error: string };
-export type Result =
-  | TransferResult
-  | { state: &quot;done&quot;; status: number; body: string; etag: string; headers: Header[] };
 export type BinaryResult =
   | TransferResult
   | { state: &quot;bytes&quot;; status: number; length: number }
   | { state: &quot;chunk&quot;; bytes: number[]; last: boolean };
-export type BinaryExecuteResult =
-  | { state: &quot;done&quot;; status: number; bytes: number[]; headers: Header[] }
-  | TransferResult;</code></pre>
+export interface BinaryRequest {
+  url: string;
+  headers: Header[];
+  timeout: number;
+  maxBytes: number;
+  localOnly?: boolean;
+}
+export type Result =
+  | TransferResult
+  | { state: &quot;done&quot;; status: number; body: string; etag: string; headers: Header[] };
+export interface Request {
+  url: string;
+  headers: Header[];
+  timeout: number;
+  maxBytes: number;
+  localOnly?: boolean;
+  method: &quot;GET&quot; | &quot;POST&quot; | &quot;PUT&quot; | &quot;PATCH&quot; | &quot;DELETE&quot; | &quot;HEAD&quot; | &quot;OPTIONS&quot;;
+  body: string;
+  bodyFile?: string;
+}</code></pre>
             </div>
             <div class="api-sub">
               <h3>Errors &amp; failure results</h3>
@@ -567,7 +568,7 @@ export type BinaryExecuteResult =
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/919cc668904761361375413bd1c9bcecbe884676/text.c"
+                href="https://git.waozi.xyz/ziran/http/src/commit/246976d380172568937cd5a3aed083b71a1dd57d/text.c"
                 >Source · text.c ↗</a
               >
               <div class="tags">
@@ -626,13 +627,27 @@ export type BinaryExecuteResult =
               <h3>Exports</h3>
               <pre
                 class="signatures"
-              ><code class="language-typescript">createMimeDatabase: (...args: any[]) =&gt; any</code></pre>
+              ><code class="language-typescript">createMimeDatabase: () =&gt; MimeDatabase</code></pre>
             </div>
-
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export interface MimeDatabase {
+  addType: (arg0: string, arg1: string) =&gt; void;
+  addEncoding: (arg0: string, arg1: string) =&gt; void;
+  addAlias: (arg0: string, arg1: string) =&gt; void;
+  read: (arg0: string) =&gt; void;
+  resolve: (arg0: string) =&gt; MimeResult;
+  extensions: (arg0: string) =&gt; string[];
+}
+export interface MimeResult {
+  type: string | null;
+  encoding: string | null;
+}</code></pre>
+            </div>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/919cc668904761361375413bd1c9bcecbe884676/mime.c"
+                href="https://git.waozi.xyz/ziran/http/src/commit/246976d380172568937cd5a3aed083b71a1dd57d/mime.c"
                 >Source · mime.c ↗</a
               >
               <div class="tags">
@@ -697,7 +712,7 @@ export type BinaryExecuteResult =
 };
 typedef struct {
   int op, id, local_only;
-  char *url, *method, *body;
+  char *url, *method, *body, *body_file;
   size_t body_length, max_bytes;
   long timeout;
   char *names[HTTP_HEADER_LIMIT], *values[HTTP_HEADER_LIMIT];
@@ -720,7 +735,7 @@ int zx_http_utf8(const unsigned char *, size_t);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/919cc668904761361375413bd1c9bcecbe884676/protocol.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/246976d380172568937cd5a3aed083b71a1dd57d/protocol.h"
                 >Header · protocol.h ↗</a
               >
             </div>
@@ -751,7 +766,7 @@ static inline void zx_multipart_end(ZxMultipart *out, const char *boundary);</co
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/919cc668904761361375413bd1c9bcecbe884676/multipart.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/246976d380172568937cd5a3aed083b71a1dd57d/multipart.h"
                 >Header · multipart.h ↗</a
               >
             </div>
@@ -775,7 +790,7 @@ static inline int http_start_fields_with_url(ZxRuntime *r, ZxValue v, ZxHttpRequ
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/919cc668904761361375413bd1c9bcecbe884676/request.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/246976d380172568937cd5a3aed083b71a1dd57d/request.h"
                 >Header · request.h ↗</a
               >
             </div>
@@ -797,6 +812,7 @@ static inline int http_start_fields_with_url(ZxRuntime *r, ZxValue v, ZxHttpRequ
   HTTP_HEADER_LIMIT = 32,
   HTTP_NAME_LIMIT = 128,
   HTTP_VALUE_LIMIT = 8192,
+  HTTP_FILE_LIMIT = 4096,
   HTTP_BODY_LIMIT = 8 * 1024 * 1024,
   HTTP_TIMEOUT_LIMIT = 120000,
   HTTP_TEXT_LIMIT = 5242880,
@@ -814,7 +830,7 @@ static inline int http_valid_header(const char *name, const char *value);</code>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/919cc668904761361375413bd1c9bcecbe884676/validation.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/246976d380172568937cd5a3aed083b71a1dd57d/validation.h"
                 >Header · validation.h ↗</a
               >
             </div>
@@ -858,7 +874,7 @@ static inline zx_value http_mime_extensions(zx_value inverse, zx_value key);</co
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/919cc668904761361375413bd1c9bcecbe884676/mime.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/246976d380172568937cd5a3aed083b71a1dd57d/mime.h"
                 >Header · mime.h ↗</a
               >
             </div>
@@ -879,9 +895,7 @@ static inline zx_value http_mime_extensions(zx_value inverse, zx_value key);</co
           <div class="tags">
             <a href="/core/bytes">bytes</a>
             <a href="https://git.waozi.xyz/ziran/host">host</a>
-            <a href="/core/json">json</a>
-            <a href="https://git.waozi.xyz/ziran/process">process</a>
-            <a href="/core/text">text</a>
+            <a href="/core/json">json</a> <a href="/core/text">text</a>
           </div>
         </div>
       </section>

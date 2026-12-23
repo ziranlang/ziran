@@ -124,7 +124,6 @@ NOTES = {
     'text/format': 'Fill one or two %d placeholders with numbers in argument order.',
     'text/html_format': 'Parse an HTML fragment into neutral element and text nodes with attributes and children. The HTML tokenizer decodes character references. Parsing is inert; the caller chooses which elements, attributes and URLs to render or execute.',
     'text/markdown_format': 'Parse a document or inline text into neutral nodes with kind, source text, attributes and children. renderHtml consumes the document. Select gfm explicitly for tables, task lists and strikethrough. See the data formats guide for the relationship to Marked compatibility.',
-    'marked/marked': 'Parse Markdown or inline text. Use the lexer and parser separately to inspect tokens, or configure an instance with extensions.',
     'text/markdown': 'Produce display or editable lines. For incremental processing, pass the cursor to the next step.',
     'text/utf8': 'byteLength counts the bytes written by encodeUtf8. For example, café takes five bytes and four display cells. Lua strings are read as UTF-8. decodeUtf8 returns undefined for malformed sequences or invalid byte values. Set ambiguousWide to count ambiguous characters as two cells.',
     'time/calendar': 'Convert between Gregorian YYYYMMDD integers and day ordinals. Use ordinals for arithmetic and lastDayOfMonth for calendar boundaries.',

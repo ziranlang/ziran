@@ -193,6 +193,16 @@ def descendants():
     return found
 
 
+def wait_for(display):
+    """Until the display has ended. A process whose parent has ended belongs to this one,
+    and would count against the user's limit until it is collected."""
+    while display.returncode is None:
+        pid, status = os.wait()
+        if pid == display.pid:
+            display.returncode = os.waitstatus_to_exitcode(status)
+    return display.returncode
+
+
 def end_all(display):
     """End the command first: the display removes its lock when it has gone."""
     if display.poll() is None:
@@ -287,7 +297,7 @@ def main():
             preexec_fn=prepare,
         )
         signal.pthread_sigmask(signal.SIG_UNBLOCK, ENDING)
-        return display.wait()
+        return wait_for(display)
     finally:
         if display:
             end_all(display)

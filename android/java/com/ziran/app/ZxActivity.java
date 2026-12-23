@@ -370,7 +370,12 @@ public class ZxActivity extends ResultActivity {
     }
     private native boolean runtimeRange(int id, double value, int direction);
     private boolean nativeRange(int id, double value, int direction) {
-        return CheckedRuntime.call(() -> runtimeRange(id, value, direction));
+        return CheckedRuntime.call(() -> {
+            boolean moved = runtimeRange(id, value, direction);
+            if (moved)
+                view.frames.wake();
+            return moved;
+        });
     }
     private native boolean runtimeAction(int id, int action);
     private boolean nativeAction(int id, int action) {
@@ -2837,6 +2842,7 @@ public class ZxActivity extends ResultActivity {
                         if (!child.isEmpty())
                             info.addChild(SceneView.this, Integer.parseInt(child));
                     String role = data[1];
+                    int flags = Integer.parseInt(data[5]);
                     info.setClassName(role.equals("button") || role.equals("link")
                                 || role.equals("menuitem")
                             ? "android.widget.Button"
@@ -2853,7 +2859,10 @@ public class ZxActivity extends ResultActivity {
                             : role.equals("option") ? "android.widget.CheckedTextView"
                             : role.equals("text") || role.equals("heading")
                             ? "android.widget.TextView"
-                            : "android.view.View");
+                            : (flags & (32768 | 65536)) == 0 ? "android.view.View"
+                            : (flags & 131072) != 0
+                            ? "android.widget.ScrollView"
+                            : "android.widget.HorizontalScrollView");
                     info.setText(role.equals("textbox") || role.equals("combobox")
                             ? data[2]
                             : data[0]);
@@ -2863,14 +2872,13 @@ public class ZxActivity extends ResultActivity {
                     String description = valueRole && !data[2].isEmpty()
                         ? (data[0].isEmpty() ? data[2] : data[0] + ", " + data[2])
                         : data[0];
-                    if ((Integer.parseInt(data[5]) & 16384) != 0)
+                    if ((flags & 16384) != 0)
                         description += description.isEmpty() ? "busy" : ", busy";
                     info.setContentDescription(description);
                     if (Build.VERSION.SDK_INT >= 28 && !data[13].isEmpty())
                         info.setTooltipText(data[13]);
                     if (!data[8].isEmpty())
                         info.setViewIdResourceName(getPackageName() + ":id/" + data[8]);
-                    int flags = Integer.parseInt(data[5]);
                     info.setEnabled((flags & 1) == 0);
                     if ((flags & 2048) != 0) {
                         float min = Float.parseFloat(data[9]),
@@ -2891,6 +2899,11 @@ public class ZxActivity extends ResultActivity {
                                         .ACTION_SET_PROGRESS);
                         }
                     }
+                    info.setScrollable((flags & (32768 | 65536)) != 0);
+                    if ((flags & 32768) != 0)
+                        info.addAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
+                    if ((flags & 65536) != 0)
+                        info.addAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
                     info.setCheckable(role.equals("checkbox") || role.equals("radio")
                         || role.equals("switch") || role.equals("menuitemcheckbox")
                         || role.equals("menuitemradio"));

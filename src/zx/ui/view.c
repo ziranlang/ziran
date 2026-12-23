@@ -679,6 +679,23 @@ int zx_ui_scroll_element_glide(ZxRuntime *r, const char *id, const int *x,
   return scroll_element(r, id, x, y, 1);
 }
 
+int zx_ui_scroll_view(int index, int direction) {
+  int down = ui_scroll_axis(zx_ui.bundle, index), width, height;
+  if (down < 0) {
+    return 0;
+  }
+  ScrollBox *box = zx_ui.bundle->node[index].scroll;
+  int at = down ? box->y : box->x;
+  box_size(box, &width, &height);
+  int goal = limit_scroll((double)at + direction * (down ? height : width),
+                          down ? box->max_y : box->max_x);
+  if (goal == at) {
+    return 0;
+  }
+  zx_ui_pan_move(box, down, goal);
+  return 1;
+}
+
 static int can_retain_scroll(void) {
   return !zx_ui.pointer.down && can_keep_scene() && !layout_sticky(zx_ui.bundle, -1);
 }

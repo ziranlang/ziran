@@ -45,6 +45,9 @@ int ui_scroll_mirrored(const Bundle *, int index, int vertical);
 ScrollBox *ui_scroll_owner(Bundle *, int index, int vertical);
 /* The nearest box from INDEX up that moves by PIXELS along one axis, or NULL. */
 ScrollBox *ui_scroll_mover(Bundle *, int index, int vertical, int pixels);
+/* The axis along which an element moves its contents: 1 is vertical, 0 horizontal and
+ * -1 neither. */
+int ui_scroll_axis(Bundle *, int index);
 /* Shortens PIXELS to the way left in the box. */
 int ui_scroll_room(Bundle *, const ScrollBox *, int vertical, int pixels);
 #endif

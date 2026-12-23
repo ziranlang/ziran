@@ -17,6 +17,9 @@ enum {
 static int supported_selector(const char *, unsigned, int);
 static int parse_selector(const char *s, Compound *c, int *count);
 static int next_part(const char **cursor, char part[CSS_MAX_SELECTOR]);
+static int match_at(const CssNode *node, const Compound *c, int i, const CssNode *scope,
+                    int *spec);
+static uint32_t name_hash(const char *text, size_t length, int fold);
 
 static int has_class(const char *classes, const char *want) {
   const char *s = classes;
@@ -307,29 +310,127 @@ static int selector_specificity(const char *selector) {
   return score;
 }
 
-/* :is() and :where() share list matching; :not() negates it. The node keeps
- * its pseudo-element request out of the argument match. */
-static int match_list_argument(const char *args, const CssNode *node,
-                               const CssNode *scope, int *max_spec) {
-  CssNode origin = *node;
-  origin.pseudo_element = NULL;
-  const char *cursor = args;
-  char part[CSS_MAX_SELECTOR];
-  int matched = 0;
-  while (*cursor && next_part(&cursor, part)) {
-    if (!supported_selector(part, 0, 2)) {
-      continue;
-    }
-    int spec = 0;
-    const CssNode *subject = node->pseudo_element ? &origin : node;
-    if (css_match_scoped(part, subject, scope == node ? subject : scope, &spec)) {
-      matched = 1;
-      if (spec > *max_spec) {
-        *max_spec = spec;
-      }
+/* The parsed list between the parentheses of :is(), :where() and :not(). A page tries
+ * the same few lists at almost every element, so each is parsed once. */
+typedef struct Choice {
+  struct Choice *next;
+  int count;
+  Compound compounds[];
+} Choice;
+
+typedef struct Choices {
+  struct Choices *next;
+  uint32_t hash;
+  int supported;   /* the list as a whole, which :not() needs */
+  int specificity; /* of its most specific selector, matched or not */
+  Choice *first;   /* the selectors that are supported by themselves */
+  char text[];
+} Choices;
+
+enum { CHOICE_BUCKETS = 128, CHOICES_KEPT = 1024 };
+
+static Choices *choice_lists[CHOICE_BUCKETS];
+static int choices_kept, choices_used;
+
+static void *choice_memory(size_t size) {
+  void *memory = calloc(1, size);
+  if (!memory) {
+    fputs("css: cannot allocate a selector list\n", stderr);
+    exit(1);
+  }
+  return memory;
+}
+
+static void choices_free(Choices *list) {
+  while (list->first) {
+    Choice *next = list->first->next;
+    free(list->first);
+    list->first = next;
+  }
+  free(list);
+}
+
+static const Choices *choices_of(const char *text) {
+  size_t length = strlen(text);
+  uint32_t hash = name_hash(text, length, 0);
+  Choices **bucket = &choice_lists[hash % CHOICE_BUCKETS];
+  for (Choices *list = *bucket; list; list = list->next) {
+    if (list->hash == hash && !strcmp(list->text, text)) {
+      return list;
     }
   }
-  return matched;
+  Choices *list = choice_memory(sizeof *list + length + 1);
+  memcpy(list->text, text, length + 1);
+  list->hash = hash;
+  list->supported = supported_selector(text, 0, 2);
+  Choice **last = &list->first;
+  const char *cursor = text;
+  char part[CSS_MAX_SELECTOR];
+  while (*cursor && next_part(&cursor, part)) {
+    Compound compounds[CSS_MAX_COMPOUND];
+    int count = 0;
+    if (!supported_selector(part, 0, 2) || !parse_selector(part, compounds, &count)) {
+      continue;
+    }
+    int value = selector_specificity(part);
+    if (value > list->specificity) {
+      list->specificity = value;
+    }
+    size_t bytes = (size_t)count * sizeof *compounds;
+    Choice *choice = choice_memory(sizeof *choice + bytes);
+    choice->count = count;
+    memcpy(choice->compounds, compounds, bytes);
+    *last = choice;
+    last = &choice->next;
+  }
+  list->next = *bucket;
+  *bucket = list;
+  choices_kept++;
+  return list;
+}
+
+/* Scripts can ask for any number of selectors. Lists go only when no match uses one. */
+static void choices_done(void) {
+  if (--choices_used || choices_kept <= CHOICES_KEPT) {
+    return;
+  }
+  for (int i = 0; i < CHOICE_BUCKETS; i++) {
+    while (choice_lists[i]) {
+      Choices *next = choice_lists[i]->next;
+      choices_free(choice_lists[i]);
+      choice_lists[i] = next;
+    }
+  }
+  choices_kept = 0;
+}
+
+/* :is() and :where() share list matching; :not() negates it. The node keeps
+ * its pseudo-element request out of the argument match. */
+static int match_choices(const Choices *list, const CssNode *node,
+                         const CssNode *scope) {
+  CssNode origin = *node;
+  origin.pseudo_element = NULL;
+  const CssNode *subject = node->pseudo_element ? &origin : node;
+  for (const Choice *choice = list->first; choice; choice = choice->next) {
+    if (match_at(subject, choice->compounds, choice->count - 1,
+                 scope == node ? subject : scope, NULL)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/* Tries the list at NODE and tells its specificity, or returns -1 when it is not valid
+ * as a whole. */
+static int match_list_argument(const char *args, const CssNode *node,
+                               const CssNode *scope, int *specificity) {
+  choices_used++;
+  const Choices *list = choices_of(args);
+  int matched = match_choices(list, node, scope);
+  *specificity = list->specificity;
+  int result = list->supported ? matched : matched ? 1 : -1;
+  choices_done();
+  return result;
 }
 
 /* Evaluate the relative selector with the subject as its :scope. Look beyond
@@ -490,7 +591,7 @@ static int match_compound(const CssNode *node, const Compound *c, const CssNode 
       }
       q = after;
       int ignored_spec = 0;
-      if (!match_list_argument(choices, node, scope, &ignored_spec)) {
+      if (match_list_argument(choices, node, scope, &ignored_spec) <= 0) {
         return 0;
       }
       continue; /* :where() always has zero specificity. */
@@ -539,10 +640,10 @@ static int match_compound(const CssNode *node, const Compound *c, const CssNode 
         }
         q = after;
         int arg_spec = 0;
-        if (!match_list_argument(args, node, scope, &arg_spec)) {
+        if (match_list_argument(args, node, scope, &arg_spec) <= 0) {
           return 0;
         }
-        score += list_specificity(args);
+        score += arg_spec;
         continue;
       } else if ((n == 3 && !strncmp(start, "not", 3)) && *q == '(') {
         char args[CSS_MAX_SELECTOR];
@@ -551,21 +652,9 @@ static int match_compound(const CssNode *node, const Compound *c, const CssNode 
           return 0;
         }
         q = after;
-        if (!supported_selector(args, 0, 2)) {
-          return 0;
-        }
         /* Specificity counts the most specific argument, matched or not. */
         int arg_spec = 0;
-        const char *cursor = args;
-        char part[CSS_MAX_SELECTOR];
-        while (*cursor && next_part(&cursor, part)) {
-          int part_spec = selector_specificity(part);
-          if (part_spec > arg_spec) {
-            arg_spec = part_spec;
-          }
-        }
-        int ignored_spec = 0;
-        if (match_list_argument(args, node, scope, &ignored_spec)) {
+        if (match_list_argument(args, node, scope, &arg_spec)) {
           return 0;
         }
         score += arg_spec;

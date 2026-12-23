@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Android shows as many images of a provider as the scene has, not at most seven.
 - SQLite on Android has the JSON and mathematical functions that it has on Linux and Windows.
 - A control without an `id` keeps its focus, text and choice when others appear or go above it.
 - Python programs contain only the support code they can use: `examples/hello-window/main.py` shrinks from 355 KB to 7 KB.

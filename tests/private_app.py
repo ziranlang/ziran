@@ -144,6 +144,15 @@ def main():
     for name in ('GNOME_KEYRING_CONTROL', 'SSH_AUTH_SOCK', 'WAYLAND_DISPLAY', 'ZX_NAMESPACE_HOME', 'SOME_API_TOKEN'):
         assert name not in seen, name
 
+    # A command that starts too much ends here, not at the limit of its session.
+    many = 'i=0; while [ $i -lt 1700 ]; do sleep 60 & i=$((i+1)); done; wait; echo STAYED'
+    done = run('sh', '-c', many)
+    assert done.returncode == 96 and 'STAYED' not in done.stdout, done
+    assert 'processes and threads' in done.stderr, done
+    # Processes whose parent has ended are collected.
+    left = 'i=0; while [ $i -lt 9 ]; do sh -c "sleep 0.1 &"; i=$((i+1)); done; sleep 1; ps -eo stat,comm'
+    assert not re.search(r'^Z.*sleep', run('sh', '-c', left).stdout, re.MULTILINE)
+
     assert '320x240 pixels' in run('-s', '-screen 0 320x240x24', 'xdpyinfo').stdout
 
     # The folders hold only the new keyring, and the network has loopback, which works, and nothing else.

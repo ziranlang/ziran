@@ -160,7 +160,8 @@ export const VALUE_BUILTIN = {
   METHOD_DEFINE: 287,
   LOCALE: 288,
   INSTANCE: 289,
-  METHODS: 290
+  METHODS: 290,
+  ERROR_TEXT: 291
 } as const;
 
 export const ZX01 = {

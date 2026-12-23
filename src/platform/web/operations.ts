@@ -52,6 +52,7 @@ export function browserBuiltin(id: number) {
     value.AWAITABLE_PARENT,
     value.JOB_ENQUEUE,
     value.TASK_FINISH,
+    value.ERROR_TEXT,
     value.STATE_SET,
     value.STATE_GET,
     value.TEXT_HASH,

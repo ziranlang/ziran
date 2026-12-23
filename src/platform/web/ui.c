@@ -381,7 +381,7 @@ int web_ui_call(ZxNative fn, const ZxValue *args, size_t count, double *out) {
     return status = 1;
   }
   status = 0;
-  char *text = zx_to_utf8(r, result);
+  char *text = zx_to_utf8(r, zx_error_words(r, result));
   snprintf(web.error, sizeof web.error, "%s", text ? text : "ZX UI call failed");
   free(text);
   return 0;

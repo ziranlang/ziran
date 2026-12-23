@@ -17,6 +17,7 @@
  * smoothing off for the session, and then back.
  */
 #define COBJMACROS
+#include "platform.h"
 #include "platform/windows/fonts.h"
 #include "platform/windows/gpu_capture.h"
 #include "text_stripes.h"
@@ -41,6 +42,16 @@ int platform_text_width(int font, float size, int weight, int italic, float spac
                         const char *text) {
   WindowsTextFont *f = windows_font(font, size, weight, italic);
   return f ? windows_text_width(f, text, strlen(text), spacing) : 0;
+}
+
+/* Only SVG text asks, and the fixtures draw none. */
+PlatformFontMetrics platform_font_metrics(int font, float size, int weight,
+                                          int italic) {
+  (void)font;
+  (void)size;
+  (void)weight;
+  (void)italic;
+  return (PlatformFontMetrics){0};
 }
 
 static void check(int ok, const char *what, const char *mode, float scale) {

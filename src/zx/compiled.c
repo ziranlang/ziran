@@ -377,6 +377,52 @@ int zx_ir_text_order(const ZxValue *left, const ZxValue *right) {
   return zx_string_order(*left, *right);
 }
 
+/* TEXT if a longer text can share its buffer, else NULL. */
+static ZxHeap *text_room(ZxHeap *text) {
+  const ZxTextRoom *room = text->room;
+  return room && room->owner && text->text + text->length == room->units + room->end
+             ? text
+             : NULL;
+}
+
+/* Extends a text in place, for a caller that knows that nothing else can see it. */
+static int text_extend(ZxHeap *text, const ZxHeap *more) {
+  ZxTextRoom *room = text->room;
+  size_t added = more->length;
+  if (!text_room(text) || added > room->capacity - room->end ||
+      text->builtin != more->builtin) {
+    return 0;
+  }
+  uint16_t *end = text->text + text->length;
+  if (added == 1) {
+    *end = *more->text;
+  } else {
+    memcpy(end, more->text, added * sizeof *end);
+  }
+  room->end += added;
+  text->length += added;
+  text->property_hash = 0;
+  return 1;
+}
+
+/* A step of a loop that builds a text: extends OWN in place, the text of LEFT that an
+ * earlier step made and nothing else can have seen, if RIGHT fits. */
+int zx_ir_text_append(ZxHeap *own, const ZxValue *left, const ZxValue *right,
+                      ZxValue *result) {
+  return own && own == left->heap && right->type == ZX_STRING &&
+         text_extend(own, right->heap) && (*result = *left, 1);
+}
+
+/* The text of RESULT if adding RIGHT to LEFT made it with room for more, else NULL. */
+ZxHeap *zx_ir_text_made(const ZxValue *left, const ZxValue *right,
+                        const ZxValue *result) {
+  return left->type == ZX_STRING && left->heap->length && result->type == ZX_STRING &&
+                 result->heap != left->heap &&
+                 (right->type != ZX_STRING || result->heap != right->heap)
+             ? text_room(result->heap)
+             : NULL;
+}
+
 /* Admission for a call that runs without a frame. No runtime state can be
  * observed inside it. HEIGHT counts it and the calls it makes the same way, so
  * the depth limit holds as if each had a frame. Depth errors, collection debt
@@ -630,6 +676,8 @@ ZxValue zx_guest_enter(ZxRuntime *r, ZxValue closure, const ZxValue *args,
 const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_leaf),
                                           SYMBOL(zx_ir_units),
                                           SYMBOL(zx_ir_text_order),
+                                          SYMBOL(zx_ir_text_append),
+                                          SYMBOL(zx_ir_text_made),
                                           SYMBOL(zx_ir_method),
                                           SYMBOL(zx_ir_record),
                                           SYMBOL(zx_ir_list),

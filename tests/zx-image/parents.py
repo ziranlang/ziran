@@ -28,6 +28,8 @@ PROGRAMS = {
                         (9, 'method_parent', 0, ('slice',))),
     'parents_added': tuple((kind, 'value_parent', 0, ('tag', *names)) for kind, names in (
         (2, ('join', 'slice')), (7, ()), (8, ()), (9, ('slice',)))),
+    'parents_calls': ((128, 'shapeParent', 0, ('count', 'label', 'rest', 'scale')),
+                      (129, 'squareParent', 128, ('label',))),
     'parents_few': ((7, 'truth_parent', 0, ('tag',)),),
     'parents_values': ((1, 'named_parent', 0, ('shared', 'tag')),
                        *((kind, 'named_parent', 1, ('tag',))
@@ -35,7 +37,7 @@ PROGRAMS = {
 # These look at values without a parent, and at when each parent is made. In the browser
 # runner plain values are the browser's own and keep its parents.
 NATIVE = {'parents_few', 'parents_values'}
-TYPESCRIPT = {'parents_added', 'parents_methods'}
+SUFFIXES = {'parents_added': 'ts', 'parents_calls': 'js', 'parents_methods': 'ts'}
 # The error that ends a program.
 ERRORS = {'parents_order': 'a parent has a key that its image does not name'}
 DRIVER = """
@@ -94,7 +96,7 @@ def main():
         input=DRIVER.replace('READER', repr(reader)))
     for program, table in PROGRAMS.items():
         image = ROOT / f'build/{program}.zx'
-        suffix = 'ts' if program in TYPESCRIPT else 'c'
+        suffix = SUFFIXES.get(program, 'c')
         run('build/ziran-compile', 'build', f'tests/zx-image/{program}.{suffix}',
             '-o', str(image))
         name_parents(image, table)

@@ -1,0 +1,12 @@
+2 3000 7500
+shape 2 / square 5
+25000
+own / square 5
+square 7
+14 26
+14 4
+26
+first 5 second second
+got 10
+300 18
+21 6

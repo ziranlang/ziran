@@ -41,6 +41,23 @@ CASES = {
     "print-boolean-loop": ('local n=true;for i=1,2 do print(n);if i==1 then n=false else n=true end end;print(n)', "true\nfalse\ntrue\n", False, False),
     "print-comparisons": ('local n=3;print(n==0,n~=0,n<0,n<=0,n>0,n>=0)', "false\ttrue\tfalse\tfalse\ttrue\ttrue\n", False, False),
     "print-comparison-local": ('local n=3;local b=n>0;print(b)', "true\n", False, False),
+    "print-equality-string": ('local s="a";print(s=="a",s~="b")', "true\ttrue\n", False, False),
+    "print-equality-boolean": ('local b=true;print(b==true,b~=false)', "true\ttrue\n", False, False),
+    "print-equality-nil": ('local n=nil;print(n==nil,n~=nil)', "true\tfalse\n", False, False),
+    "print-equality-mixed": ('local s="1";local n=1;print(s==n,s~=n)', "false\ttrue\n", False, False),
+    "print-equality-types": ('local n=nil;local b=false;print(n==b,n~=b,b==0,b~=0,n=="",n==0)', "false\ttrue\tfalse\ttrue\tfalse\tfalse\n", False, False),
+    "print-equality-concat": ('local s="a"..2;print(s=="a2",s~="a2",s=="a")', "true\tfalse\tfalse\n", False, False),
+    "print-equality-prefix": ('local s="ab";print(s=="a",s=="abc",s=="ab",s~="ab")', "false\tfalse\ttrue\tfalse\n", False, False),
+    "print-equality-branch": ('local s="a";if s=="a" then s="b" else s="c" end;print(s=="b")', "true\n", False, False),
+    "print-equality-loop": ('local b=false;local i=0;while b~=true do print(b==false);b=true;i=i+1 end;print(i==1)', "true\ntrue\n", False, False),
+    "print-equality-nil-loop": ('local n=nil;local i=0;repeat i=i+1;print(n==nil) until i==2 or n~=nil', "true\ntrue\n", False, False),
+    "print-equality-nan-types": ('local n=0/0;print(n==nil,n~=false,n=="nan")', "false\ttrue\tfalse\n", False, False),
+    "print-equality-captured": ('local b=true;local function change() b=false end;change();print(b==true)', "false\n", True, False),
+    "print-equality-bytes": ('local s="\\255";print(s=="\\255",s~="ÿ")', "true\ttrue\n", True, False),
+    "print-equality-unicode": ('local s="é";print(s=="é",s~="e")', "true\ttrue\n", True, False),
+    "print-equality-metatable": ('local mt={__eq=function() return true end};local a=setmetatable({},mt);local b=setmetatable({},mt);print(a==b,a~=b)', "true\tfalse\n", True, False),
+    "print-equality-calls": ('local n=0;local function value() n=n+1;return nil end;print(value()==value(),n)', "true\t2\n", True, False),
+    "print-order-string": ('local s="a";print(s<"b",s>="b")', "true\tfalse\n", True, False),
     "print-nan-comparisons": ('local n=0/0;print(n==n,n~=n,n<0,n<=0,n>0,n>=0)', "false\ttrue\tfalse\tfalse\tfalse\tfalse\n", False, False),
     "print-not": ('local n=0;print(not n,not "",not nil,not false,not true)', "false\tfalse\ttrue\ttrue\tfalse\n", False, False),
     "print-not-local": ('local n=0;local b=not n;print(b)', "false\n", False, False),
@@ -180,7 +197,11 @@ def check(name, source, expected, base=None, math=None):
         assert not any(module['identity'].startswith('package://ziran/lua/')
                        for module in graph['modules']), (name, names)
         assert image.stat().st_size < 1024, (name, image.stat().st_size)
-    if name in ("print-comparisons", "print-nan-comparisons"):
+    if name in ("print-comparisons", "print-nan-comparisons",
+                "print-equality-string", "print-equality-boolean", "print-equality-nil",
+                "print-equality-mixed", "print-equality-types", "print-equality-concat",
+                "print-equality-prefix", "print-equality-branch", "print-equality-loop",
+                "print-equality-nil-loop", "print-equality-nan-types"):
         assert not any(module['identity'].startswith('package://ziran/lua/')
                        for module in graph['modules']), (name, names)
         assert image.stat().st_size < 2048, (name, image.stat().st_size)

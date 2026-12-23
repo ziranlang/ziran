@@ -69,6 +69,16 @@ expect_type(function() return io.write(false) end, "string expected, got boolean
 local foreign = require("./foreign.c")
 expect_type(function() return table.torecord(foreign.list) end, "table expected, got a foreign list")
 expect_type(function() return table.torecord(foreign.record) end, "table expected, got a foreign record")
+local function tail_text(n)
+  if n == 0 then return "tail text" end
+  return tail_text(n - 1)
+end
+assert(tostring(setmetatable({}, {__tostring=function() return tail_text(50) end})) == "tail text")
+assert(tostring(setmetatable({}, {__tostring=function() return 12.5 end})) == "12.5")
+expect_type(function() return tostring(setmetatable({}, {__tostring=function() return {} end})) end,
+            "'__tostring' must return a string")
+assert(string.find(tostring(coroutine.create(function() end)), "thread: 0x", 1, true) == 1)
+assert(string.find(tostring(foreign.list), "table: 0x", 1, true) == 1)
 print("PASS library metadata, aliases, argument names and collection")
 '''
 

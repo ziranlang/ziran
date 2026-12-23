@@ -985,13 +985,15 @@ static void report_failures(void) {
   ZxValue errors = timer_state().heap->items[TIMERS_ERRORS];
   ZxValue rejections = timer_state().heap->items[TIMERS_REJECTIONS];
   for (size_t i = 0; i < errors.heap->length; i++) {
-    host_async_failed(add(&retained, errors.heap->items[i]), 0);
+    host_async_failed(add(&retained, zx_error_words(&runtime, errors.heap->items[i])),
+                      0);
   }
   errors.heap->length = 0;
   for (size_t i = 0; i < rejections.heap->length; i++) {
     ZxValue promise = rejections.heap->items[i];
     if (zx_promise_notify_unhandled(promise)) {
-      host_async_failed(add(&retained, zx_promise_value(promise)), 1);
+      host_async_failed(
+          add(&retained, zx_error_words(&runtime, zx_promise_value(promise))), 1);
     }
   }
   rejections.heap->length = 0;
@@ -1253,7 +1255,7 @@ static void root_settled(void *host, ZxValue value, int ok) {
   if (ok) {
     runtime.root = value;
   }
-  host_started(ok, ok ? 0 : add(&retained, value));
+  host_started(ok, ok ? 0 : add(&retained, zx_error_words(&runtime, value)));
 }
 #endif
 
@@ -1269,7 +1271,7 @@ EMSCRIPTEN_KEEPALIVE void zx_web_start(void) {
     return;
   }
 #endif
-  host_started(ok, ok ? 0 : add(&retained, result));
+  host_started(ok, ok ? 0 : add(&retained, zx_error_words(&runtime, result)));
 }
 
 #ifndef ZX_NO_ASYNC

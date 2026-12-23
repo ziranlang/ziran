@@ -1039,6 +1039,16 @@ export class Runtime extends PageHost<ZxProgram> {
           }
           this.setAwaitableParent(args[0]);
           return;
+        case VALUE_BUILTIN.ERROR_TEXT: {
+          const [describe] = args;
+          if (typeof describe !== "function") {
+            throw Error("ERROR_TEXT takes a function");
+          }
+          if (!this.describers.includes(describe)) {
+            this.describers.push(describe);
+          }
+          return;
+        }
         case VALUE_BUILTIN.JOB_ENQUEUE: {
           const [job, values] = args;
           if (typeof job !== "function" || !Array.isArray(values)) {
@@ -2401,6 +2411,29 @@ export class Runtime extends PageHost<ZxProgram> {
   }
 
   // The program's language gives awaitables their members, such as "then".
+  private describers: Function[] = [];
+
+  // An error that nothing catches, in the program's own words if it has any.
+  private described(error: unknown) {
+    const describers = this.describers;
+    this.describers = [];
+    try {
+      for (const describe of describers) {
+        try {
+          const text = describe(error);
+          if (typeof text === "string") {
+            return Error(text);
+          }
+        } catch {
+          // An error in the function means that it does not know the value.
+        }
+      }
+    } finally {
+      this.describers = describers;
+    }
+    return error;
+  }
+
   private awaitableParent?: object | null;
 
   private setAwaitableParent(parent: object | null) {
@@ -3041,8 +3074,16 @@ export class Runtime extends PageHost<ZxProgram> {
     return this.globals[i][e.slot];
   }
   start() {
-    const pending = this.initialize();
-    return pending ? pending.then(() => this.startEntry()) : this.startEntry();
+    const failed = (error: unknown) => {
+      throw this.described(error);
+    };
+    try {
+      const pending = this.initialize();
+      const done = pending ? pending.then(() => this.startEntry()) : this.startEntry();
+      return done instanceof Promise ? done.catch(failed) : done;
+    } catch (error) {
+      return failed(error);
+    }
   }
   private startEntry() {
     const root = this.globals[this.program.root];

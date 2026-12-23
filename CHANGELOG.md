@@ -26,6 +26,7 @@ Short notes only. Older entries are in the git history.
 - `ziran/mui/platform.css` is gone: apps remove its import. Each style file holds its own platform rules, and their order no longer matters.
 - Small Python apps are far smaller: a window with a counter is 52 KB instead of 370, close to TypeScript, one with a list 45 KB instead of 708 and a to-do list 95 KB. A program brings only the operators, methods and dictionary code that it uses.
 - Python functions made in a comprehension all see its last item, as in CPython.
+- An exception in a handler of a Python window shows its type, message and function, on Linux and in the browser, and `sys.exit()` in one ends the program. A program in any language can describe its own errors this way.
 - TypeScript classes keep their methods once on the prototype, which the image names by kind: making 300,000 objects in a method takes 70 ms instead of 135.
 - A stopped animation with `useNativeDriver` no longer jumps by a pixel now and then when the program draws again.
 - A native loop that counts in the number fields of a record runs four times as fast, and `a < (b >> (c))` is read as a comparison.

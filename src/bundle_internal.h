@@ -44,6 +44,8 @@ typedef struct {
   uint16_t *kids; /* set by bundle_link_children */
   int parent;
   const char *key;
+  /* The number of the mounted component that this is an outer element of, or 0. */
+  double mount;
   struct ScrollBox *scroll;
   int x, y, w, h;
   int clipped;
@@ -166,6 +168,8 @@ void bundle_fatal(const char *fmt, ...);
 Bundle *bundle_active(void);
 int bundle_tag_valid(int tag);
 void bundle_layout_all(Bundle *b);
+/* The same font names stand for other fonts now: measure every text again. */
+void bundle_layout_forget(Bundle *b);
 void bundle_layout_cache_free(struct LayoutCache *cache);
 int bundle_layout_cache_rebase(struct LayoutCache *, int, int, size_t, size_t, int,
                                int);

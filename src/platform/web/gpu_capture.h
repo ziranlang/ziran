@@ -10,6 +10,7 @@ typedef struct {
 } WebGpuCapture;
 
 void web_gpu_font(char *, size_t, const char *family, int size, int weight, int italic);
+void web_gpu_forget_text(void);
 int web_gpu_capture_text(void *, GpuBuilder *, const AppText *);
 unsigned long web_gpu_control_text(AppAppearance, unsigned long);
 int web_gpu_capture_box(void *, GpuBuilder *, const AppRect *);

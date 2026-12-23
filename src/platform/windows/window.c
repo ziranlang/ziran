@@ -707,12 +707,16 @@ static void follow_fonts(void) {
   }
 }
 
+void platform_use_fonts(const App *a) {
+  win.page = a;
+  follow_fonts();
+}
+
 int platform_apply(const App *a) {
   if (a->ntext > MAX_TEXT || a->nbutton > MAX_BUTTON || a->nrect > MAX_RECT) {
     return -1;
   }
-  win.page = a;
-  follow_fonts();
+  platform_use_fonts(a);
   if (win.new_fonts) {
     text_layout_clear_cache();
     win.new_fonts = 0;

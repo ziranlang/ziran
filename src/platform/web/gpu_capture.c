@@ -92,6 +92,10 @@ static int rasterize(TextRaster *t, const char *font, float spacing, float scale
   return 1;
 }
 
+void web_gpu_forget_text(void) {
+  evict(TEXT_BYTES);
+}
+
 static const TextRaster *raster(const char *font, float spacing, float scale,
                                 const char *value) {
   char numbers[64];

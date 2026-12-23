@@ -305,6 +305,11 @@ static jstring draw_text(const char *s, jstring *local) {
   return entry ? entry->string : *local;
 }
 
+/* All text has the one font that ZxActivity draws. */
+void platform_use_fonts(const App *scene) {
+  (void)scene;
+}
+
 int platform_text_width(int font, int size, int weight, int italic, float spacing,
                         const char *s) {
   (void)font;

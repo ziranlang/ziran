@@ -1624,6 +1624,14 @@ void layout_stick(Bundle *b, int container, int top, LayoutMark end) {
   }
 }
 
+void bundle_layout_forget(Bundle *b) {
+  text_layout_clear_cache();
+  for (int i = 0; i < b->nnode; i++) {
+    bundle_layout_cache_free(b->node[i].layout_cache);
+    b->node[i].layout_cache = NULL;
+  }
+}
+
 void bundle_layout_all(Bundle *b) {
   int y = 0;
   nsticky = 0;
@@ -1639,6 +1647,7 @@ void bundle_layout_all(Bundle *b) {
     memcpy(b->scene.fontstacks[i], b->fontstacks[i],
            (size_t)b->fontstack_len[i] * sizeof *b->fontstacks[i]);
   }
+  platform_use_fonts(&b->scene);
   b->nlines = 0;
   ui_selection_begin(b);
   a11y_layout_changed();

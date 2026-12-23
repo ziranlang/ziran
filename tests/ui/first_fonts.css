@@ -1,0 +1,78 @@
+main {
+  position: relative;
+  width: 640px;
+  height: 360px;
+  overflow: hidden;
+  background: #f0f0f0;
+  color: #000;
+}
+
+.half {
+  position: absolute;
+  top: 0;
+  box-sizing: border-box;
+  width: 320px;
+  height: 320px;
+  padding: 12px;
+}
+
+.plain .half {
+  font:
+    16px/1.4 "Liberation Serif",
+    serif;
+}
+
+.other .half {
+  font:
+    18px/1.3 "DejaVu Serif Condensed",
+    "DejaVu Serif",
+    serif;
+}
+
+.late .half {
+  font:
+    16px/1.4 "Late",
+    "Liberation Sans",
+    sans-serif;
+}
+
+h1 {
+  margin: 0 0 8px;
+  font-size: 26px;
+}
+
+p {
+  margin: 0 0 8px;
+}
+
+code {
+  font:
+    14px "DejaVu Sans Mono",
+    monospace;
+}
+
+.chip {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 2px 9px;
+  background: #cfe0f5;
+}
+
+button {
+  appearance: none;
+  padding: 4px 12px;
+  border: 1px solid #000;
+  background: #fff;
+  color: #000;
+  font:
+    700 15px "Liberation Sans Narrow",
+    "Liberation Sans",
+    sans-serif;
+}
+
+.step {
+  position: absolute;
+  bottom: 0;
+  width: 40px;
+  height: 40px;
+}

@@ -79,6 +79,9 @@ const char *platform_clipboard_text(void);
    the queue entries; the caller copies before the next platform poll. */
 int platform_dropped(const char *out[], int max);
 
+/* The font lists that FONT below counts in are those of SCENE. Every layout says so
+ * before it measures its first text. */
+void platform_use_fonts(const App *scene);
 int platform_text_width(int font, int size, int weight, int italic, float spacing,
                         const char *s);
 int platform_text_height(int font, int size, int weight, int italic);

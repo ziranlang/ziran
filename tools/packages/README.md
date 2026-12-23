@@ -114,7 +114,8 @@ know; `check` reports that too. `--app DIRECTORY` also
 pins and checks an app outside the SDK, and `--dry-run` only lists the modules.
 A lock with `"local": true` works only beside the linked checkouts: `raise --app`
 refuses to commit one and names the packages missing in `[sources]`, and
-`check --app DIRECTORY` checks the lock that an app has committed.
+`check --app DIRECTORY` checks the lock that an app has committed. It also refuses
+`"latest"` among the dependencies in the app's `ziran.toml` and `zx-package.json`.
 
 For the pinned cohort, run `python3 tools/packages/cohort.py build`, then
 `python3 tools/packages/cohort.py publish --dry-run` to preview publication.

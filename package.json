@@ -18,6 +18,7 @@
     "check:installed-packages": "make -s build/ziran-compile build/ziran-run && python3 tools/packages/tests/installed_round.py",
     "check:examples": "for config in examples/*/tsconfig.json; do if [ -f \"${config%/*}/ziran.toml\" ]; then python3 tools/check-installed-types.py \"$config\"; else tsc -p \"$config\"; fi || exit; done",
     "check:web-engines": "python3 tests/zx-image/web_engines.py",
+    "check:live-code": "python3 tests/zx-image/live_code.py --damage 20",
     "check:compiler": "make -s build/ziran-compile && ./ziran check examples/greetings/main.ts && ./ziran check examples/two-counters/main.tsx",
     "check:web-functions": "python3 tests/compiler/web_compiled_functions.py",
     "check:direct-calls": "python3 tests/zx-image/js_direct_calls.py",

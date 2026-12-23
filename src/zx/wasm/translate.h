@@ -1,0 +1,40 @@
+#ifndef ZIRAN_ZX_WASM_TRANSLATE_H
+#define ZIRAN_ZX_WASM_TRANSLATE_H
+#include "zx/runtime.h"
+
+/* One function to translate, entered at instruction ENTRY. Zero is the
+   ordinary call; the start of a loop takes over a running interpreted call,
+   whose registers already hold every value. */
+typedef struct {
+  uint32_t function, entry;
+  /* Continues a call that was suspended at ENTRY. */
+  int resumes;
+} ZxWasmRequest;
+
+typedef struct {
+  uint32_t function, at, op;
+  const char *reason;
+} ZxWasmRefusal;
+
+extern ZxWasmRefusal zx_wasm_refusal;
+
+/* Set when the engine is built with Asyncify. Bodies then return when a call
+   below them suspends, and continue in a second body made for that place. */
+extern int zx_wasm_suspends;
+
+typedef struct {
+  unsigned char *bytes;
+  size_t size;
+  /* The engine functions the module imports, as function table indices. The
+     host passes them in this order as "f"."0", "f"."1" and so on. */
+  uint32_t *imports, import_count;
+} ZxWasmModule;
+
+/* Translate verified functions into one WebAssembly module that fills table
+   slots FIRST, FIRST + 1, ... with their bodies. Zero when a function cannot
+   be translated; the interpreter then keeps running it. */
+int zx_wasm_translate(ZxRuntime *, const ZxWasmRequest *, uint32_t count,
+                      uint32_t first, ZxWasmModule *);
+void zx_wasm_module_free(ZxWasmModule *);
+
+#endif

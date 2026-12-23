@@ -647,3 +647,6 @@ zx_bind_hot_v1(ZxRuntime *r, const char *digest, const uint32_t *layout, size_t 
   return 1;
 }
 #endif
+#ifdef ZX_LIVE_CODE
+#include "wasm/live.h"
+#endif

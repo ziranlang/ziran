@@ -312,6 +312,8 @@ export function buildNatives(
       files.set(file.path, file.source);
     }
     const compiledObject = path.join(scratch, "compiled.o");
+    // The engine translates busy functions to Wasm while the program runs.
+    const live = process.env.ZIRAN_WEB_LIVE === "1";
     const register = path.join(scratch, "register.c");
     const declare = natives.initializers.map((name) => {
       if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
@@ -325,9 +327,11 @@ export function buildNatives(
         'const char zx_app_root[] = "/app";\n' +
         declare.join("") +
         (compiled.length ? "void zx_native_bind(ZxRuntime *);\n" : "") +
+        (live ? "void zx_live_bind(ZxRuntime *);\n" : "") +
         "void zx_web_register(ZxRuntime *r) {\n" +
         (compiled.length ? "  zx_native_bind(r);\n" : "") +
         natives.initializers.map((name) => `  ${name}(r, NULL);\n`).join("") +
+        (live ? "  zx_live_bind(r);\n" : "") +
         "}\n"
     );
     const core = [
@@ -345,7 +349,9 @@ export function buildNatives(
       "pattern",
       path.join(root, "src/pcre2.c"),
       path.join(root, "modules/json/host.c"),
-      ...(compiled.length ? ["compiled"] : [])
+      ...(compiled.length || live ? ["compiled"] : []),
+      ...(live ? ["wasm/translate"] : []),
+      ...(live && !compiled.length ? ["wasm/no_bodies"] : [])
     ]
       .map((name) => (name.endsWith(".c") ? name : path.join(root, `src/zx/${name}.c`)))
       .filter(
@@ -380,10 +386,18 @@ export function buildNatives(
             "-sASYNCIFY=1",
             "-sSUPPORT_LONGJMP=emscripten",
             // Browser image decoding can suspend inside a guest call.
-            "-sASYNCIFY_STACK_SIZE=65536"
+            "-sASYNCIFY_STACK_SIZE=65536",
+            // Translated functions suspend with the engine.
+            ...(live
+              ? [
+                  "-DZX_WASM_ASYNCIFY",
+                  "-sBINARYEN_EXTRA_PASSES=--pass-arg=asyncify-export-globals"
+                ]
+              : [])
           ]
         : ["-fwasm-exceptions", "-sSUPPORT_LONGJMP=wasm"]),
       ...(hostSuspension ? ["-DZIRAN_WEB_HOST_SUSPENSION"] : []),
+      ...(live ? ["-DZX_LIVE_CODE=512", "-sALLOW_TABLE_GROWTH=1"] : []),
       ...(asyncTasks ? [] : ["-DZX_NO_ASYNC"]),
       ...(natives.features?.includes("view") ? ["-sSTACK_SIZE=8388608"] : []),
       "-sMODULARIZE=1",

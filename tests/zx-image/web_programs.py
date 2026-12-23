@@ -134,13 +134,13 @@ def browser_operations(work):
         "operations.ts lists operations the browser runner lacks: " + ", ".join(missing))
 
 
-# Only Lua and the hosts built on it use these, and they always run in the Wasm C
-# executor. A page using any other operation the browser runner lacks would move
-# there too, and that executor has no DOM.
+# Only Lua, the hosts built on it and images that give plain values their parents use
+# these, and they always run in the Wasm C executor. A page using any other operation the
+# browser runner lacks would move there too, and that executor has no DOM.
 ENGINE_ONLY = {"BYTES_OF", "VALUE_ID", "USERDATA_STATE", "IS_ACCESSOR", "FRAME_AT",
                "FUNCTION_INFO", "FUNCTION_LINES", "CAPTURE", "SET_CAPTURE", "FRAME_LOCAL",
-               "SET_FRAME_LOCAL", "GC_COUNT", "GC_AUTOMATIC", "FIBER_NEW", "FIBER_RESUME",
-               "FIBER_YIELD", "FIBER_STATE", "FIBER_CURRENT"}
+               "SET_FRAME_LOCAL", "METHODS", "GC_COUNT", "GC_AUTOMATIC", "FIBER_NEW",
+               "FIBER_RESUME", "FIBER_YIELD", "FIBER_STATE", "FIBER_CURRENT"}
 
 
 def missing_operations():

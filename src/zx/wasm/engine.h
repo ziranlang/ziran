@@ -1,0 +1,40 @@
+#ifndef ZIRAN_ZX_WASM_ENGINE_H
+#define ZIRAN_ZX_WASM_ENGINE_H
+#include "zx/runtime.h"
+
+/* What generated code calls in the engine. CTX is the running invocation of
+   compiled.c, and every function follows the interpreter's rules. */
+
+/* How many calls can be active, as in the interpreter. */
+enum { ZX_WASM_CALL_DEPTH = 512 };
+
+/* Offsets in the invocation: the line being run and the running closure. */
+extern const uint32_t zx_wasm_line_offset, zx_wasm_closure_offset;
+/* The function that carries out instruction OP, as a table index. */
+uint32_t zx_wasm_operation(uint32_t op);
+void zx_wasm_call(void *ctx, const uint32_t *operands, uint32_t count);
+int zx_wasm_truth(void *ctx, uint32_t slot);
+/* Zero when the element needs the general way. */
+int zx_wasm_element_get(const ZxValue *object, double key, ZxValue *to);
+int zx_wasm_element_set(const ZxValue *object, double key, const ZxValue *from);
+void zx_wasm_memory_check(ZxMemory *, uint32_t address, uint32_t width, uint32_t line,
+                          uint32_t id);
+uint32_t zx_wasm_word(double);
+double zx_wasm_remainder(double, double);
+double zx_wasm_power(double, double);
+double zx_wasm_fmod(double, double);
+float zx_wasm_fmodf(float, float);
+
+/* DATA is Asyncify's {position, end}. Both run while the stack unwinds or is
+   built again, so they must not be prepared for suspension themselves. */
+void zx_wasm_suspended(uint32_t *data, uint32_t function, uint32_t place);
+uint32_t zx_wasm_resume_slot(uint32_t *data, uint32_t function);
+
+/* Shared with the bodies that LLVM compiles. */
+void zx_ir_typed_trap(ZxMemory *, uint32_t code, uint32_t line, uint32_t id);
+uint32_t zx_ir_typed_i32(const ZxValue *, uint32_t index);
+uint64_t zx_ir_typed_i64(const ZxValue *, uint32_t index);
+uint32_t zx_ir_memory(ZxMemory *, uint32_t op, uint32_t a, uint32_t b, uint32_t c);
+void zx_ir_missing_return(void);
+
+#endif

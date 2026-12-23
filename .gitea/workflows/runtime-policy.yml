@@ -30,7 +30,7 @@ concurrency:
 
 jobs:
   policy:
-    runs-on: build-native-ziran
+    runs-on: build-native
     env:
       ZIRAN_CLANG: clang-18
     steps:

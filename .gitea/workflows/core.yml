@@ -42,7 +42,7 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: build-native-ziran
+    runs-on: build-native
     steps:
       - uses: actions/checkout@v4
       - name: Load the pinned SDK modules

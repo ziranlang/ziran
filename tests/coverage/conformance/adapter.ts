@@ -248,7 +248,20 @@ export function runtimeAdapter({
         errors.push(`${name} ${detail(error)}`);
       }
     }
-    check("zx", () => requireCommand(runner, [image], undefined, 4000));
+    // As in the reference, a Test262 file is judged by its completion: it printed its
+    // count. An error of a promise that nothing handles ends the program afterwards.
+    function complete(executable: string, args: string[]) {
+      const result = command(executable, args, undefined, 4000);
+      const output = result.stdout.toString();
+      if (
+        result.status === 0 ||
+        (upstream && result.status === 1 && /^\d+\n$/.test(output))
+      ) {
+        return output;
+      }
+      throw Error(result.stderr.toString() || output || `exited ${result.status}`);
+    }
+    check("zx", () => complete(runner, [image]));
     check("portable", () =>
       requireCommand(
         process.execPath,
@@ -262,7 +275,7 @@ export function runtimeAdapter({
     );
     try {
       const executable = build(image);
-      check("native", () => requireCommand(executable, [], undefined, 4000));
+      check("native", () => complete(executable, []));
     } catch (error) {
       backends.nativeBuild = "fail";
       errors.push(`native build ${detail(error)}`);

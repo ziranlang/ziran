@@ -12,19 +12,19 @@ import tempfile
 
 from snackbar import BUILD, ROOT, RUNNER
 
-SIZE = 600, 400
+SIZE = 600, 600
 SOURCE = ROOT / 'tests/ui/box_shadows.tsx'
 AROUND = 30
 # Straight edges are exact and blurs almost: three box filters stand for a Gaussian one.
-# Pixels on round corners differ more, because the mask of an outer shadow has four samples
-# for each pixel, and it is cut out below the soft edge of its box.
-STRAIGHT, ROUND, MEAN = 12, 96, 2.5
+# Pixels on round corners differ more, because boxes that aren't of a single color have four
+# samples for each of them.
+STRAIGHT, ROUND, MEAN = 12, 80, 1
 
 
 @contextlib.contextmanager
 def private_display():
     """Give the name of a display that Xvfb picks itself."""
-    server = subprocess.Popen(['Xvfb', '-displayfd', '1', '-screen', '0', '1280x960x24',
+    server = subprocess.Popen(['Xvfb', '-displayfd', '1', '-screen', '0', '1280x1280x24',
                                '-noreset', '-nolisten', 'tcp'], text=True,
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     try:
@@ -56,7 +56,10 @@ def in_window(image, picture, env, title):
         assert any(line == 'ready\n' for line in window.stdout), 'the page did not start'
         found = subprocess.run(['xdotool', 'search', '--onlyvisible', '--name', title],
                                env=env, capture_output=True, text=True, check=True).stdout
-        subprocess.run(['import', '-window', found.split()[-1], picture], env=env, check=True)
+        # The page counts its frames, but on a busy computer none may be on the display yet.
+        subprocess.run(['timeout', '10', 'sh', '-c',
+                        'until import -window "$1" "$2" && [ "$(identify -format %k "$2")" -gt 1 ]; '
+                        'do sleep .1; done', 'sh', found.split()[-1], picture], env=env, check=True)
     finally:
         window.terminate()
         window.wait(10)

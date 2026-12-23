@@ -1835,6 +1835,43 @@ static void blur_test(void) {
   }
 }
 
+/* The shortcut for equal corners gives the same shadow as computing every pixel. */
+static void shadow_test(void) {
+  static const int sizes[][2] = {{1, 1}, {30, 12}, {31, 90}, {240, 200}};
+  static const float scales[] = {1, 1.75f, 2.625f};
+  for (int n = 0; n < 4 * 3 * 4; n++) {
+    float scale = scales[n / 4 % 3];
+    int sheet = n / 12 & 1, w = sizes[n % 4][0], h = sizes[n % 4][1], sw, sh, tw, th;
+    BoxShadow s = {.x = 3, .y = -5, .blur = 9, .spread = n / 24 ? -2 : 4};
+    UiMaskBox box = {.w = w, .h = h, .opaque = n & 1};
+    for (int i = 0; i < 8; i++) {
+      box.radius[i] = sheet && i > 3 ? 0 : fminf(10, fminf((float)w, (float)h) / 2);
+    }
+    unsigned char *quick = ui_mask_shadow(&box, &s, scale, &sw, &sh);
+    for (int i = 0; i < 4; i++) {
+      box.radius[2 * i] += (float)i * 1e-4f; /* no two corners are equal */
+      box.radius[2 * i + 1] += (float)i * 1e-4f;
+    }
+    unsigned char *whole = ui_mask_shadow(&box, &s, scale, &tw, &th);
+    assert(quick && whole && sw == tw && sh == th);
+    int middle = 0;
+    for (int i = 0; i < sw * sh; i++) {
+      assert(abs(quick[i] - whole[i]) <= 1);
+      middle += quick[i] != 0;
+    }
+    assert(middle || !box.opaque);
+    /* The last columns and rows mirror the first ones, but for the hole. */
+    for (int y = 0; box.opaque && y < sh; y++) {
+      for (int x = 0; x < sw / 2; x++) {
+        assert(quick[y * sw + x] == quick[y * sw + sw - 1 - x]);
+        assert(sheet || quick[y * sw + x] == quick[(sh - 1 - y) * sw + x]);
+      }
+    }
+    free(quick);
+    free(whole);
+  }
+}
+
 /* A box drawn at once has the pixels of the same box drawn in small tiles. */
 static void border_tile_test(void) {
   enum { W = 90, H = 60 };
@@ -1994,6 +2031,7 @@ int main(void) {
   background_test(renderer);
   cover_test();
   blur_test();
+  shadow_test();
   border_tile_test();
   figure_test(renderer);
   move_test(renderer);

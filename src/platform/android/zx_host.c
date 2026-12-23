@@ -1844,9 +1844,12 @@ JNIEXPORT jintArray JNICALL Java_com_ziran_app_Shadows_nativePixels(
                       .blur = (short)blur,
                       .spread = (short)spread,
                       .color = (unsigned)color};
+  UiMaskBox box = {.w = width, .h = height};
+  for (int i = 0; i < 8; i++) {
+    box.radius[i] = fminf((float)radius, fminf((float)width, (float)height) / 2);
+  }
   int mw, mh;
-  unsigned char *alpha =
-      ui_mask_shadow(width, height, radius, &shadow, UI_MASK_SAMPLES_16, &mw, &mh);
+  unsigned char *alpha = ui_mask_shadow(&box, &shadow, 1, &mw, &mh);
   if (!alpha) {
     return NULL;
   }
@@ -1869,7 +1872,7 @@ JNIEXPORT jintArray JNICALL Java_com_ziran_app_Shadows_nativePixels(
     out[i] = (jint)((coverage << 24) | rgb);
   }
   (*env)->ReleaseIntArrayElements(env, pixels, out, 0);
-  jint area[3] = {mw, mh, ui_mask_shadow_pad(blur, spread)};
+  jint area[3] = {mw, mh, (mw - width) / 2};
   (*env)->SetIntArrayRegion(env, bounds, 0, 3, area);
   free(alpha);
   return pixels;

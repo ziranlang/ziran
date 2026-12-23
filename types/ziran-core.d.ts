@@ -121,6 +121,19 @@ declare module "ziran" {
     ctrlKey: boolean;
     altKey: boolean;
   }
+  /** Where the element is scrolled to, and its sizes, in pixels. */
+  export interface ScrollTarget {
+    scrollLeft: number;
+    scrollTop: number;
+    clientWidth: number;
+    clientHeight: number;
+    scrollWidth: number;
+    scrollHeight: number;
+  }
+  export interface ScrollEvent {
+    currentTarget: ScrollTarget;
+    target: ScrollTarget;
+  }
   export interface KeyEvent {
     /** Set false before consuming a key that has no immediate visual effect. */
     refresh?: boolean;
@@ -248,6 +261,8 @@ declare namespace JSX {
     onWheel?: (
       event: import("ziran").WheelEvent
     ) => boolean | void | { handled: boolean; changed: boolean };
+    /** Called once per frame, with the last position. */
+    onScroll?: (event: import("ziran").ScrollEvent) => boolean | void;
     onKeyDown?: (event: import("ziran").KeyEvent) => boolean | void;
     onDocumentKeyDown?: (event: import("ziran").KeyEvent) => boolean | void;
     /** Return false for no change, or a live img's next handle to repaint only its pixels. */

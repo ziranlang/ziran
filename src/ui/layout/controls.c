@@ -77,6 +77,13 @@ static void field_text(Bundle *b, const Node *n, const Style *metrics,
   free(rich.items);
 }
 
+AppAppearance layout_appearance(const Style *style, unsigned kind, unsigned state) {
+  unsigned scheme = style->color_scheme == COLOR_SCHEME_DARK    ? APP_SCHEME_DARK
+                    : style->color_scheme == COLOR_SCHEME_LIGHT ? APP_SCHEME_LIGHT
+                                                                : 0;
+  return (AppAppearance){kind, state | scheme};
+}
+
 static int layout_gauge(Bundle *b, Node *n, const LayoutBox *box, GaugeKind kind) {
   const Style *style = &b->style[n->style_id];
   int dm, dp;
@@ -103,7 +110,7 @@ static int layout_gauge(Bundle *b, Node *n, const LayoutBox *box, GaugeKind kind
   b->scene.rect[rect].shadows = css_outer_shadows(style);
   if (native) {
     b->scene.rect[rect].appearance =
-        (AppAppearance){AppNativeProgressTrack, n->control_state};
+        layout_appearance(style, AppNativeProgressTrack, n->control_state);
   }
   const int fills = b->scene.nrect;
 
@@ -136,7 +143,7 @@ static int layout_gauge(Bundle *b, Node *n, const LayoutBox *box, GaugeKind kind
   }
   for (int i = fills; native && i < b->scene.nrect; i++) {
     b->scene.rect[i].appearance =
-        (AppAppearance){AppNativeProgressFill, n->control_state};
+        layout_appearance(style, AppNativeProgressFill, n->control_state);
   }
   if (n->event != 0xffff || n->context_event != 0xffff) {
     layout_add_button(b, n->x, n->y, n->w, n->h, 0, NULL, n->event, n->arg, 1, 0, 0, 0,
@@ -250,10 +257,11 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
                            : st->native_appearance;
     if (native) {
       b->scene.rect[rect].appearance =
-          (AppAppearance){native == STYLE_NATIVE_SWITCH ? AppNativeSwitch
-                          : choice == 2                 ? AppNativeRadio
-                                                        : AppNativeCheck,
-                          n->control_state};
+          layout_appearance(st,
+                            native == STYLE_NATIVE_SWITCH ? AppNativeSwitch
+                            : choice == 2                 ? AppNativeRadio
+                                                          : AppNativeCheck,
+                            n->control_state);
     } else if (checked && choice == 2) {
       int inset = (iw < ih ? iw : ih) / 4;
       layout_add_rect(b, bx + inset, by + inset, iw - 2 * inset, ih - 2 * inset, accent,
@@ -313,8 +321,8 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
   field->shadows = css_outer_shadows(st);
   int native = native_appearance(st);
   if (native) {
-    field->appearance = (AppAppearance){
-        n->select_prepared ? AppNativeSelect : AppNativeEntry, n->control_state};
+    field->appearance = layout_appearance(
+        st, n->select_prepared ? AppNativeSelect : AppNativeEntry, n->control_state);
     color = control_text(field->appearance, color);
   }
   int first_text = b->scene.ntext;
@@ -505,12 +513,14 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
   AppAppearance appearance = {0};
   int native = native_appearance(st);
   if (native) {
-    appearance = (AppAppearance){native == STYLE_NATIVE_PRIMARY ? AppNativePrimaryButton
-                                 : native == STYLE_NATIVE_FLAT  ? AppNativeFlatButton
-                                 : native == STYLE_NATIVE_DANGER ? AppNativeDangerButton
-                                 : native == STYLE_NATIVE_SWITCH ? AppNativeSwitch
-                                                                 : AppNativeButton,
-                                 n->control_state};
+    appearance =
+        layout_appearance(st,
+                          native == STYLE_NATIVE_PRIMARY  ? AppNativePrimaryButton
+                          : native == STYLE_NATIVE_FLAT   ? AppNativeFlatButton
+                          : native == STYLE_NATIVE_DANGER ? AppNativeDangerButton
+                          : native == STYLE_NATIVE_SWITCH ? AppNativeSwitch
+                                                          : AppNativeButton,
+                          n->control_state);
     if (native == STYLE_NATIVE_SWITCH && switched_on(n)) {
       appearance.state |= CSS_CHECKED;
     }

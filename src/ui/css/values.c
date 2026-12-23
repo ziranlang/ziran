@@ -3496,7 +3496,8 @@ static int color_scheme(const char *value, unsigned char *scheme) {
   }
   *scheme = dark && (!light || css_media_matches("(prefers-color-scheme: dark)", 0, 0))
                 ? COLOR_SCHEME_DARK
-                : COLOR_SCHEME_LIGHT;
+            : light ? COLOR_SCHEME_LIGHT
+                    : COLOR_SCHEME_NORMAL;
   return 1;
 }
 

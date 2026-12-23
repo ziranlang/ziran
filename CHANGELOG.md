@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- With `ziran/mui`, buttons and fields stay readable on Linux if the app is dark and the desktop light, or the reverse: GTK draws them in the look that the page's `color-scheme` names.
 - `box-shadow` takes `inset`: the shadow is drawn over the background, inside the border and its round corners.
 - A larger `box-shadow` around a square box keeps square corners, and one around an almost square box almost square ones, as in browsers.
 - Making small objects and short arrays in TypeScript takes about half the time in native programs.

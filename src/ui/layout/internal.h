@@ -38,6 +38,8 @@ unsigned long layout_page_background(const Style *style);
  * or with one that the platform's text color can't be read on, it suits the text. */
 unsigned long layout_field_background(const Style *style, unsigned long text);
 unsigned long layout_list_background(unsigned long text);
+/* The face that the platform draws for a control in STATE. */
+AppAppearance layout_appearance(const Style *style, unsigned kind, unsigned state);
 /* The platform draws the control and chooses its text color. */
 int layout_themed(const Style *style);
 

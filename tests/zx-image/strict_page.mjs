@@ -42,10 +42,28 @@ try {
   const address = `http://127.0.0.1:${server.address().port}/page.html`;
   const page = await browser.newPage();
 
+  const printed = [];
+  page.on("console", (message) => printed.push(message.text()));
+  const modules = () =>
+    page.evaluate(async () => {
+      // The smallest module there is, as the engine makes them for busy functions.
+      const bytes = Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0);
+      try {
+        await WebAssembly.instantiate(bytes);
+        return "allowed";
+      } catch (error) {
+        return error.name;
+      }
+    });
+
   policy = "script-src 'self'";
   await page.goto(address);
   const alert = await page.locator("[role=alert]").textContent({ timeout: 20000 });
   assert.match(alert, /Content-Security-Policy.*Add 'wasm-unsafe-eval' to script-src/);
+
+  // The policy stops the engine itself, not only what it translates.
+  assert(!printed.includes("started"));
+  assert.equal(await modules(), "CompileError");
 
   policy = "script-src 'self' 'wasm-unsafe-eval'";
   const started = page.waitForEvent("console", {
@@ -55,6 +73,7 @@ try {
   await page.goto(address);
   await started;
   assert.equal(await page.locator("[role=alert]").count(), 0);
+  assert.equal(await modules(), "allowed");
   console.log("PASS a page that forbids WebAssembly says so");
 } finally {
   await browser?.close();

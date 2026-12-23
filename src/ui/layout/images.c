@@ -206,7 +206,8 @@ int layout_image(Bundle *b, int idx, const LayoutBox *box) {
     return by + ih + mb;
   }
 
-  int iw, ih, dm, dp, ds;
+  int iw, ih, dm, dp;
+  float ds;
   layout_elem_defaults(n->tag, &dm, &dp, &ds);
   int edges_x = layout_box_edges_x(st, dp, 0);
   int edges_y = layout_box_edges_y(st, dp, 0);

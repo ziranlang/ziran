@@ -103,7 +103,7 @@ static char *copy_text(const char *source) {
   return text;
 }
 
-void layout_append_line(Bundle *b, int x, int y, int size, int font, int weight,
+void layout_append_line(Bundle *b, int x, int y, float size, int font, int weight,
                         int italic, unsigned long color, const char *line, int len) {
   char *buf;
 
@@ -123,7 +123,7 @@ void layout_append_line(Bundle *b, int x, int y, int size, int font, int weight,
   layout_add_text(b, x, y, size, font, weight, italic, color, buf);
 }
 
-int layout_line_height(const Style *s, int size, int font, int weight, int italic) {
+int layout_line_height(const Style *s, float size, int font, int weight, int italic) {
   if ((s->flags & STYLE_LINE_HEIGHT) && s->line_height >= 0) {
     return (int)lroundf(s->line_height * (s->line_height_relative ? size : 1));
   }
@@ -591,7 +591,8 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
                                  box->font, box->weight, box->italic);
       meta->to = layout_scene_mark(b);
       const Style *child_style = &b->style[child->style_id];
-      int dm, dp, ds;
+      int dm, dp;
+      float ds;
       layout_elem_defaults(child->tag, &dm, &dp, &ds);
       int margin = (child_style->flags & STYLE_MARGIN) ? child_style->margin[1] : dm;
       int advance = child->x + child->w + margin;

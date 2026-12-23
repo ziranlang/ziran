@@ -13,7 +13,7 @@ void layout_paint(Bundle *b, int kind, int index) {
   b->scene.paint[b->scene.npaint++] = (AppPaint){.kind = kind, .index = index};
 }
 
-void layout_add_text(Bundle *b, int x, int y, int size, int font, int weight,
+void layout_add_text(Bundle *b, int x, int y, float size, int font, int weight,
                      int italic, unsigned long color, const char *s) {
   AppText *t;
 
@@ -56,7 +56,7 @@ int layout_add_rect(Bundle *b, int x, int y, int w, int h, unsigned long color,
 
 void layout_add_button(Bundle *b, int x, int y, int w, int h, unsigned long color,
                        const char *label, int event, int arg, unsigned char kind,
-                       int size, int font, int weight, int italic, int radius,
+                       float size, int font, int weight, int italic, int radius,
                        int border, unsigned long border_color) {
   AppButton *btn;
 

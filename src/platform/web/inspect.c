@@ -254,7 +254,8 @@ static void shadows(const Style *st) {
 }
 
 static void style_fields(const Bundle *b, int tag, const Node *n, const Style *st) {
-  int dm, dp, ds;
+  int dm, dp;
+  float ds;
   layout_elem_defaults(tag, &dm, &dp, &ds);
   property("display", "%s", n ? display(b, n, st) : "block");
   property("box-sizing", "%s",

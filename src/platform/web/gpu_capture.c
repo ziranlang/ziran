@@ -164,9 +164,9 @@ static int emit(GpuBuilder *b, const TextRaster *t, const AppText *text, float s
          gpu_builder_glyph_image(b, t->mask, x, y, w, h, text->color, u0, v0, u1, v1);
 }
 
-void web_gpu_font(char *out, size_t capacity, const char *family, int size, int weight,
-                  int italic) {
-  snprintf(out, capacity, "%s%d %dpx %s", italic ? "italic " : "",
+void web_gpu_font(char *out, size_t capacity, const char *family, float size,
+                  int weight, int italic) {
+  snprintf(out, capacity, "%s%d %gpx %s", italic ? "italic " : "",
            weight == 1    ? 700
            : weight >= 10 ? weight * 10
                           : 400,

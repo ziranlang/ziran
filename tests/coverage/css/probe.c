@@ -302,7 +302,7 @@ int main(int argc, char **argv) {
   printf("\"flags\":%u,\"width\":%d,\"height\":%d,\"width_mode\":%u,"
          "\"height_mode\":%u,\"overflow_x\":%u,\"overflow_y\":%u,\"margin\":[%d,%d,%d,%"
          "d],\"padding\":[%d,%d,%d,%d],"
-         "\"bg\":%lu,\"color\":%lu,\"size\":%u,\"weight\":%u,\"italic\":%u,"
+         "\"bg\":%lu,\"color\":%lu,\"size\":%g,\"weight\":%u,\"italic\":%u,"
          "\"display\":%u,\"direction\":%u,\"justify\":%u,\"align\":%u,\"gap\":%d,"
          "\"grow\":%g,\"radius\":%u,\"border\":%u,\"border_color\":%lu,\"min_width\":%"
          "d,\"max_width\":%d,\"shrink\":%g,\"cursor\":%u,\"outline\":%d,\"outline_"

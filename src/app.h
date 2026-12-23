@@ -207,7 +207,8 @@ static inline AppClip app_transform_bounds(const float *m, AppClip box) {
 }
 
 typedef struct {
-  int visible, x, y, w, h, size, font, weight, italic, scroll;
+  int visible, x, y, w, h, font, weight, italic, scroll;
+  float size;
   int clipped, transformed;
   AppClip clip;
   float transform[6];
@@ -286,7 +287,8 @@ static inline void app_image_result(const AppImage *image, int decoded) {
 
 typedef struct AppText {
   char *text;
-  int x, y, size;
+  int x, y;
+  float size;
   int font;
   unsigned char weight, italic;
   float letter_spacing;
@@ -298,7 +300,7 @@ typedef struct AppText {
 
 typedef struct AppButton {
   int x, y, w, h;
-  int size;
+  float size;
   int font;
   unsigned char weight, italic;
   float letter_spacing;

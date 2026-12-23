@@ -18,7 +18,7 @@ int text_font_width(TextFont font, const char *text) {
   abort();
 }
 
-int platform_text_height(int font, int size, int weight, int italic) {
+int platform_text_height(int font, float size, int weight, int italic) {
   (void)font;
   (void)size;
   (void)weight;

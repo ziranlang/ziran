@@ -113,7 +113,7 @@ int layout_list_marker(Bundle *b, int index, const LayoutBox *box) {
   list_marker_text(text, sizeof text, s->list_type, layout_list_ordinal(b, index));
   int width =
       platform_text_width(box->font, box->size, box->weight, box->italic, 0, text);
-  int gap = box->size / 3;
+  int gap = (int)(box->size / 3);
   if (gap < 1) {
     gap = 1;
   }

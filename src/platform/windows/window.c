@@ -994,18 +994,18 @@ int platform_dropped(const char *out[], int max) {
 
 /* A layout measures text before it applies the scene, so lists that are new in it
  * count from here on. */
-static WindowsTextFont *page_font(int font, int size, int weight, int italic) {
+static WindowsTextFont *page_font(int font, float size, int weight, int italic) {
   follow_fonts();
   return windows_font(font, size, weight, italic);
 }
 
-int platform_text_width(int font, int size, int weight, int italic, float spacing,
+int platform_text_width(int font, float size, int weight, int italic, float spacing,
                         const char *s) {
   WindowsTextFont *f = page_font(font, size, weight, italic);
   return f ? windows_text_width(f, s, strlen(s), spacing) : 0;
 }
 
-int platform_text_height(int font, int size, int weight, int italic) {
+int platform_text_height(int font, float size, int weight, int italic) {
   WindowsTextFont *f = page_font(font, size, weight, italic);
   return f ? windows_text_height(f) : 0;
 }

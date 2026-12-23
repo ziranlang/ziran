@@ -11,13 +11,14 @@ typedef struct {
   int content_x, content_y;
   int first_line_advance;
   int padding[4], margin_bottom, height;
-  int size, font, weight, italic, radius, border;
+  float size;
+  int font, weight, italic, radius, border;
   unsigned long color, border_color;
 } LayoutBox;
 
 /* Box sizing and element defaults. */
 int layout_node_kind(const Bundle *b, const Node *node);
-void layout_elem_defaults(int tag, int *margin, int *padding, int *size);
+void layout_elem_defaults(int tag, int *margin, int *padding, float *size);
 int layout_box_edges_x(const Style *style, int default_padding, int include_border);
 int layout_box_edges_y(const Style *style, int default_padding, int include_border);
 int layout_limit_height(const Style *style, int height, int edges_y);
@@ -42,13 +43,13 @@ int layout_themed(const Style *style);
 
 /* Scene construction and placement. */
 void layout_paint(Bundle *b, int kind, int index);
-void layout_add_text(Bundle *b, int x, int y, int size, int font, int weight,
+void layout_add_text(Bundle *b, int x, int y, float size, int font, int weight,
                      int italic, unsigned long color, const char *s);
 int layout_add_rect(Bundle *b, int x, int y, int w, int h, unsigned long color,
                     int radius, int border, unsigned long border_color);
 void layout_add_button(Bundle *b, int x, int y, int w, int h, unsigned long color,
                        const char *label, int event, int arg, unsigned char kind,
-                       int size, int font, int weight, int italic, int radius,
+                       float size, int font, int weight, int italic, int radius,
                        int border, unsigned long border_color);
 void layout_register_gestures(Bundle *b, Node *n);
 LayoutMark layout_scene_mark(const Bundle *b);
@@ -83,7 +84,7 @@ void layout_compose_scene(Bundle *parent, Bundle *child, int x, int y);
 /* Text formatting and wrapping. */
 /* The node's text as it is drawn; the caller owns it. */
 char *layout_styled_text(const Node *, const Style *);
-void layout_append_line(Bundle *b, int x, int y, int size, int font, int weight,
+void layout_append_line(Bundle *b, int x, int y, float size, int font, int weight,
                         int italic, unsigned long color, const char *line, int length);
 int layout_text_width(const Node *, const Style *, TextFont);
 int layout_breaks_line(Bundle *, int);
@@ -95,6 +96,7 @@ char *layout_text_piece(const Bundle *, const Node *, int, size_t *);
 int layout_text_minimum(const Node *, const Style *, TextFont);
 /* Where the style lets lines end. */
 TextBreakMode layout_break_mode(const Style *);
+
 /* A stretch of the text between FROM and TO in the lines of element OWNER that begin
  * at byte PART of its own text. OBJECT is the element in place of it, or -1. WHOLE is
  * the element with user-select: all around it, or -1. */
@@ -103,9 +105,11 @@ typedef struct {
   size_t part, from, to;
   const char *text;
 } LayoutTextRun;
+
 void layout_text_runs(Bundle *b, int index, size_t start, size_t end,
                       void (*take)(void *, const LayoutTextRun *), void *context);
-int layout_line_height(const Style *style, int size, int font, int weight, int italic);
+int layout_line_height(const Style *style, float size, int font, int weight,
+                       int italic);
 int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box);
 int layout_list_marker(Bundle *b, int index, const LayoutBox *box);
 long long layout_list_ordinal(const Bundle *b, int index);
@@ -116,26 +120,26 @@ enum {
   SIZE_MINIMUM = 2    /* The narrowest width instead of the one without line breaks. */
 };
 
-int layout_preferred_width(Bundle *b, int index, int available, int size, int font,
+int layout_preferred_width(Bundle *b, int index, int available, float size, int font,
                            int weight, int italic, int sizing);
 /* The preferred width, cut to AVAILABLE as far as the contents allow. */
-int layout_fitted_width(Bundle *b, int index, int available, int size, int font,
+int layout_fitted_width(Bundle *b, int index, int available, float size, int font,
                         int weight, int italic);
 int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int width,
                            const LayoutBox *box);
 
 /* Recursive flow and leaf controls. */
 int layout_node(Bundle *b, int index, int x, int y, int available, unsigned long color,
-                int size, int font, int weight, int italic);
-int layout_content_width(Bundle *, const Node *, int, int, int, int, int, int);
+                float size, int font, int weight, int italic);
+int layout_content_width(Bundle *, const Node *, int, float, int, int, int, int);
 int layout_flex_row(Bundle *b, Node *n, Style *style, int x, int y, int width,
-                    int content_width, int content_y, unsigned long color, int size,
+                    int content_width, int content_y, unsigned long color, float size,
                     int font, int weight, int italic, int fixed_height);
 int layout_flex_column(Bundle *b, Node *n, Style *style, int x, int y, int width,
-                       int content_width, int content_y, unsigned long color, int size,
-                       int font, int weight, int italic, int fixed_height);
-int layout_grid(Bundle *, Node *, Style *, int, int, int, int, int, unsigned long, int,
-                int, int, int, int);
+                       int content_width, int content_y, unsigned long color,
+                       float size, int font, int weight, int italic, int fixed_height);
+int layout_grid(Bundle *, Node *, Style *, int, int, int, int, int, unsigned long,
+                float, int, int, int, int);
 void flex_order_items(Bundle *b, int *kids, int count);
 /* Adds REMAINING to the sizes by weight. An item that reaches its minimum or maximum
  * stays there and the others share the rest. */

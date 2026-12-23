@@ -87,7 +87,7 @@ static SvgImage svg = {&green, 1};
 
 double web_measure(const char *, double, const char *, int);
 
-int platform_text_width(int font, int size, int weight, int italic, float spacing,
+int platform_text_width(int font, float size, int weight, int italic, float spacing,
                         const char *s) {
   (void)font;
   char css[128];
@@ -95,7 +95,7 @@ int platform_text_width(int font, int size, int weight, int italic, float spacin
   return (int)ceil(web_measure(css, spacing, s, 0));
 }
 
-int platform_text_height(int font, int size, int weight, int italic) {
+int platform_text_height(int font, float size, int weight, int italic) {
   (void)font;
   char css[128];
   web_gpu_font(css, sizeof css, "sans-serif", size, weight, italic);

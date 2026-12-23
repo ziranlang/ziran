@@ -24,9 +24,9 @@
  * per UI, so the two statics below do not need locking. */
 static double em_base = 16;
 static double lh_base;
-static int root_font = 16;
+static double root_font = 16;
 
-void css_root_font_size(int px) {
+void css_root_font_size(double px) {
   if (px >= 1 && px <= 255) {
     root_font = px;
   }
@@ -3901,7 +3901,7 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     if (!ok || resolved < 1 || resolved > 255) {
       goto bad;
     }
-    style->size = (unsigned char)(resolved + 0.5);
+    style->size = (float)resolved;
     style->flags |= STYLE_SIZE;
   } else if (strcasecmp(p, "font-family") == 0) {
     if (!css_supports_font_family(v)) {

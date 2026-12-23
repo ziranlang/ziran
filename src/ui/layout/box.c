@@ -38,7 +38,7 @@ int layout_node_kind(const Bundle *b, const Node *node) {
   return kind;
 }
 
-void layout_elem_defaults(int tag, int *margin, int *padding, int *size) {
+void layout_elem_defaults(int tag, int *margin, int *padding, float *size) {
   const UiElement *defaults = element(tag);
   *margin = defaults->margin;
   *padding = defaults->padding;

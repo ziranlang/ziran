@@ -23,7 +23,7 @@ static int nsticky;
 static LayoutMark root_end;
 
 static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
-                                unsigned long color, int size, int font, int weight,
+                                unsigned long color, float size, int font, int weight,
                                 int italic);
 static int containing_height;
 
@@ -39,7 +39,8 @@ typedef struct {
   int fixed;
   int z, has_z;
   unsigned long color;
-  int size, font, weight, italic;
+  float size;
+  int font, weight, italic;
 } DeferredPosition;
 
 static DeferredPosition deferred[BUNDLE_MAX_NODE];
@@ -74,7 +75,8 @@ static void layout_deferred(Bundle *b, const DeferredPosition *d) {
   int right = layout_inset(st, 1, cbw);
   int top = layout_inset(st, 0, cbh);
   int bottom = layout_inset(st, 2, cbh);
-  int dm, dp, ds;
+  int dm, dp;
+  float ds;
   layout_elem_defaults(n->tag, &dm, &dp, &ds);
   int margin_r = (st->flags & STYLE_MARGIN) ? st->margin[1] : dm;
   int margin_b = (st->flags & STYLE_MARGIN) ? st->margin[2] : dm;
@@ -152,7 +154,7 @@ static void layout_deferred(Bundle *b, const DeferredPosition *d) {
  * positioned children are queued here, at the start of the content box, and
  * laid out by the flush that follows the container. */
 static void defer_positioned(Bundle *b, const Node *n, int x, int y, int avail,
-                             unsigned long color, int size, int font, int weight,
+                             unsigned long color, float size, int font, int weight,
                              int italic) {
   for (int i = 0; i < n->nkids; i++) {
     int child = n->kids[i];
@@ -342,13 +344,13 @@ static void flush_deferred(Bundle *b, int parent) {
 }
 
 static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
-                             unsigned long inh_color, int inh_size, int inh_font,
+                             unsigned long inh_color, float inh_size, int inh_font,
                              int inh_weight, int inh_italic, LayoutContents *content);
 
 /* aspect-ratio gives a box of automatic height the HEIGHT that suits its width.
  * Contents that need more still make it taller, unless its minimum says otherwise. */
 static int layout_ratio_box(Bundle *b, int idx, int x, int y, int avail,
-                            unsigned long color, int size, int font, int weight,
+                            unsigned long color, float size, int font, int weight,
                             int italic, LayoutContents *content, int height) {
   Node *n = &b->node[idx];
   Style *st = &b->style[n->style_id], saved = *st;
@@ -435,14 +437,16 @@ int layout_flow(Bundle *b, Node *n, size_t start, int width, LayoutBox *box) {
 }
 
 static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
-                             unsigned long inh_color, int inh_size, int inh_font,
+                             unsigned long inh_color, float inh_size, int inh_font,
                              int inh_weight, int inh_italic, LayoutContents *content) {
   Node *n = &b->node[idx];
   Style *st = &b->style[n->style_id];
-  int dm, dp, ds;
+  int dm, dp;
+  float ds;
   int mt, mr, mb, ml;
   int pt, pr, pb, pl;
-  int size, kind, fixed_h;
+  float size;
+  int kind, fixed_h;
   int font, weight, italic;
   int has_height = (st->flags & STYLE_HEIGHT) &&
                    (st->height_mode == STYLE_PX || st->height_mode == STYLE_BORDER_PX);
@@ -871,7 +875,7 @@ static void flex_text_items(Bundle *b, Node *parent, const Style *style,
 static int containing_height = -1;
 
 static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
-                                unsigned long color, int size, int font, int weight,
+                                unsigned long color, float size, int font, int weight,
                                 int italic) {
   Node *n = &b->node[idx];
   int kind = layout_node_kind(b, n);
@@ -888,7 +892,8 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
   }
   /* The layout routines use padding as the distance from the outer box
    * to its content. Include used borders while resolving this box. */
-  int dm, dp, ds;
+  int dm, dp;
+  float ds;
   layout_elem_defaults(n->tag, &dm, &dp, &ds);
   if (style->edge_width_set || style->border_css.style_set ||
       (style->flags & STYLE_BORDER)) {
@@ -1166,7 +1171,8 @@ typedef struct {
 } CachedGeometry;
 
 typedef struct {
-  int width, height, size, font, weight, italic;
+  int width, height, font, weight, italic;
+  float size;
   unsigned long color;
 } LayoutKey;
 
@@ -1449,11 +1455,11 @@ static void restore_layout(Bundle *b, int index, const struct LayoutCache *cache
 }
 
 static int layout_in_flow(Bundle *b, int index, int x, int y, int avail,
-                          unsigned long color, int size, int font, int weight,
+                          unsigned long color, float size, int font, int weight,
                           int italic);
 
 int layout_node(Bundle *b, int index, int x, int y, int avail, unsigned long color,
-                int size, int font, int weight, int italic) {
+                float size, int font, int weight, int italic) {
   Node *node = &b->node[index];
   const Style *style = &b->style[node->style_id];
   /* The overlay pass places its root explicitly. Positioned descendants still
@@ -1492,7 +1498,7 @@ int layout_node(Bundle *b, int index, int x, int y, int avail, unsigned long col
 }
 
 static int layout_in_flow(Bundle *b, int index, int x, int y, int avail,
-                          unsigned long color, int size, int font, int weight,
+                          unsigned long color, float size, int font, int weight,
                           int italic) {
   Node *node = &b->node[index];
   if (!node->retained_end || ui_selection_touches(b, index) || b->overlay_root ||
@@ -1500,7 +1506,7 @@ static int layout_in_flow(Bundle *b, int index, int x, int y, int avail,
     return layout_node_uncached(b, index, x, y, avail, color, size, font, weight,
                                 italic);
   }
-  const LayoutKey key = {avail, containing_height, size, font, weight, italic, color};
+  const LayoutKey key = {avail, containing_height, font, weight, italic, size, color};
   struct LayoutCache *cache = node->layout_cache;
   if (cache && cache->x == x && cache->y == y &&
       layout_matches(b, index, &key, cache)) {

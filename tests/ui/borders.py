@@ -28,7 +28,7 @@ def boxes(text):
     return {name: tuple(map(float, box)) for name, *box in found}
 
 
-for name in ('borders', 'wrapping', 'row_text', 'line_width', 'inherited_font'):
+for name in ('borders', 'wrapping', 'row_text', 'line_width', 'inherited_font', 'font_sizes'):
     source = ROOT / f'tests/ui/{name}.tsx'
     count = int(re.search(r'count = (\d+)', source.read_text())[1])
     with tempfile.TemporaryDirectory(prefix='borders-') as directory:

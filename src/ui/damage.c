@@ -95,11 +95,11 @@ static UiPaintState paint(const App *a, AppPaint p) {
     values[2] = b->radius;
     values[3] = b->border;
     values[4] = b->foreground;
-    values[5] = b->size;
-    values[6] = b->font;
-    values[7] = b->weight;
-    values[8] = b->italic;
-    count = 9;
+    values[5] = b->font;
+    values[6] = b->weight;
+    values[7] = b->italic;
+    count = 8;
+    result.content = hash(result.content, &b->size, sizeof b->size);
     result.content = hash(result.content, &b->appearance, sizeof b->appearance);
     result.content = text(result.content, b->label);
     if (!b->label || !*b->label) {
@@ -113,7 +113,7 @@ static UiPaintState paint(const App *a, AppPaint p) {
     if (t->clip_w > 0) {
       result.box = (AppClip){t->clip_x, t->clip_y, t->clip_w, t->clip_h};
     } else {
-      int pad = t->size / 2 + 2;
+      int pad = (int)(t->size / 2) + 2;
       int width = text_font_width(
           (TextFont){t->font, t->size, t->weight, t->italic, t->letter_spacing},
           t->text);
@@ -121,23 +121,23 @@ static UiPaintState paint(const App *a, AppPaint p) {
       result.box = (AppClip){t->x - pad, t->y - pad, width + pad * 2, height + pad * 2};
     }
     values[0] = t->color;
-    values[1] = t->size;
-    values[2] = t->font;
-    values[3] = t->weight;
-    values[4] = t->italic;
-    values[5] = t->password;
-    values[6] = t->clip_w;
-    values[7] = t->clip_h;
-    values[8] = t->decoration;
-    values[9] = t->decoration ? t->decoration_color : 0;
-    count = 10;
+    values[1] = t->font;
+    values[2] = t->weight;
+    values[3] = t->italic;
+    values[4] = t->password;
+    values[5] = t->clip_w;
+    values[6] = t->clip_h;
+    values[7] = t->decoration;
+    values[8] = t->decoration ? t->decoration_color : 0;
+    count = 9;
+    result.content = hash(result.content, &t->size, sizeof t->size);
     result.content = text(result.content, t->text);
     result.content = hash(result.content, &t->letter_spacing, sizeof t->letter_spacing);
     /* Text may move inside an unchanged clipping box. */
     if (t->clip_w > 0) {
-      values[10] = t->x - t->clip_x;
-      values[11] = t->y - t->clip_y;
-      count = 12;
+      values[9] = t->x - t->clip_x;
+      values[10] = t->y - t->clip_y;
+      count = 11;
     }
   } else if (p.kind == PaintImage) {
     const AppImage *i = &a->image[p.index];

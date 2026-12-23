@@ -107,7 +107,7 @@ int css_font_stack_register(
 }
 
 static int size_value(const char *text, const Style *parent,
-                      const CssNumericContext *ctx, int *out) {
+                      const CssNumericContext *ctx, float *out) {
   static const char *const names[] = {"xx-small", "x-small", "small",    "medium",
                                       "large",    "x-large", "xx-large", "xxx-large"};
   static const int sizes[] = {9, 10, 13, 16, 18, 24, 32, 48};
@@ -141,7 +141,7 @@ static int size_value(const char *text, const Style *parent,
   if (!isfinite(n) || n < 1 || n > 255) {
     return 0;
   }
-  *out = (int)lround(n);
+  *out = (float)n;
   return 1;
 }
 
@@ -170,7 +170,7 @@ int css_font_declaration(const char *p, const char *text, Style *s, const Style 
         STYLE_SIZE | STYLE_WEIGHT | STYLE_ITALIC | STYLE_FONT | STYLE_LINE_HEIGHT;
     return 1;
   }
-  int size;
+  float size;
   if (!whole) {
     if (!size_value(text, parent, ctx, &size)) {
       return -1;

@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
-int platform_text_width(int font, int size, int weight, int italic, float spacing,
+int platform_text_width(int font, float size, int weight, int italic, float spacing,
                         const char *text) {
   (void)font;
   (void)size;

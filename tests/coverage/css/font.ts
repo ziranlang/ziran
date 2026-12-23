@@ -62,7 +62,7 @@ cases.push([
   "font-size-relative",
   "types/relative-size",
   "font-size:larger",
-  { size: 19 }
+  { size: 19.2 }
 ]);
 for (const [keyword, n] of [
   ["xx-small", 9],

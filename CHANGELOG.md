@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Font sizes keep their fraction, as in browsers: 13.33 px or `0.9em` are no longer rounded to whole pixels. On Linux, letters take the desktop's smoothing and hinting, as GTK's do.
 - Loops up to the `length` of a typed array are about ten times faster in native programs, and twenty to thirty times in the browser.
 - Records of the same shape share their field names, so apps need less memory for their data: a record with two fields takes 104 bytes instead of 136.
 - Console programs on the web run in the C engine too, which translates them while they run: number and text work is several times faster, the page loads about 250 KB more. Only programs that use `document` stay in the browser runner.

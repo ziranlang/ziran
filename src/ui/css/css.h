@@ -29,7 +29,7 @@ typedef struct CssNode {
   const struct CssNode *previous_sibling, *next_sibling, *first_child;
   const char *text;
   /* The font size that this kind of element has without a style, or 0. */
-  int font_size;
+  float font_size;
 } CssNode;
 
 enum {

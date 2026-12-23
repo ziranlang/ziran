@@ -124,14 +124,14 @@ static const char *family(void *user, int font) {
              : "sans-serif";
 }
 
-int platform_text_width(int font, int size, int weight, int italic, float spacing,
+int platform_text_width(int font, float size, int weight, int italic, float spacing,
                         const char *s) {
   char css[FAMILY_LENGTH + 32];
   web_gpu_font(css, sizeof css, family(NULL, font), size, weight, italic);
   return (int)ceil(web_measure(css, spacing, s, 0));
 }
 
-int platform_text_height(int font, int size, int weight, int italic) {
+int platform_text_height(int font, float size, int weight, int italic) {
   char css[FAMILY_LENGTH + 32];
   web_gpu_font(css, sizeof css, family(NULL, font), size, weight, italic);
   size_t slot = 0;

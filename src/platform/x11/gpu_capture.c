@@ -11,7 +11,7 @@
 #include <string.h>
 
 static struct {
-  X11TextFont *(*font)(int, int, int, int);
+  X11TextFont *(*font)(int, float, int, int);
   X11AppearanceDraw appearance;
   void *appearance_state;
   int (*svg)(cairo_t *, const AppImage *);
@@ -462,7 +462,7 @@ static int draw_three(void *user, void *frame, unsigned framebuffer, int width,
   return host.three.draw && host.three.draw(frame, framebuffer, width, height);
 }
 
-const GpuCapture *x11_gpu_capture(X11TextFont *(*font)(int, int, int, int)) {
+const GpuCapture *x11_gpu_capture(X11TextFont *(*font)(int, float, int, int)) {
   host.font = font;
   host.capture.text = x11_gpu_capture_text;
   host.capture.image = capture_image;

@@ -147,7 +147,7 @@ int css_media_matches(const char *, int, int);
 int css_viewport_extent(int vertical);
 int css_cache_get(const CssNode *, Style *);
 void css_cache_put(const Style *);
-void css_root_font_size(int);
+void css_root_font_size(double);
 int css_parse_length(const char *, int *, int *, int, int);
 int css_parse_length_float(const char *, int *, double *, int, int);
 #endif

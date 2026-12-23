@@ -6,8 +6,8 @@
 
 /* Intrinsic text contributions use the same font host as painted text. Child
  * blocks contribute their widest line; row flex boxes contribute their sum. */
-static void intrinsic(Bundle *b, int index, int size, int font, int weight, int italic,
-                      unsigned depth, double *minimum, double *maximum) {
+static void intrinsic(Bundle *b, int index, float size, int font, int weight,
+                      int italic, unsigned depth, double *minimum, double *maximum) {
   Node *node = &b->node[index];
   Style *st = &b->style[node->style_id];
   *minimum = *maximum = 0;
@@ -15,7 +15,8 @@ static void intrinsic(Bundle *b, int index, int size, int font, int weight, int 
     return;
   }
   if ((st->flags & STYLE_WIDTH) && st->width_mode == STYLE_PX) {
-    int dm, dp, ds;
+    int dm, dp;
+    float ds;
     layout_elem_defaults(node->tag, &dm, &dp, &ds);
     int edges_x = layout_box_edges_x(st, dp, 1);
     *minimum = *maximum =
@@ -123,7 +124,7 @@ static void item_width(Style *st, unsigned alignment, int cell,
 }
 
 int layout_grid(Bundle *b, Node *node, Style *st, int x, int y, int width,
-                int content_width, int content_y, unsigned long color, int size,
+                int content_width, int content_y, unsigned long color, float size,
                 int font, int weight, int italic, int fixed_height) {
   int *kids = layout_items(node->nkids, sizeof *kids), count = 0;
   CssGridItem *items = layout_items(node->nkids, sizeof *items);
@@ -215,7 +216,8 @@ int layout_grid(Bundle *b, Node *node, Style *st, int x, int y, int width,
       cs->height_mode = STYLE_BORDER_PX;
       cs->height = dimension(cell_h > margins ? cell_h - margins : 0);
     } else if ((cs->flags & STYLE_HEIGHT) && cs->height_mode == STYLE_PERCENT) {
-      int dm, dp, ds;
+      int dm, dp;
+      float ds;
       layout_elem_defaults(child->tag, &dm, &dp, &ds);
       int edges_y = layout_box_edges_y(cs, dp, 1);
       cs->height = dimension(pixel(cell_h * cs->height / 100.0) + edges_y);
@@ -243,7 +245,8 @@ int layout_grid(Bundle *b, Node *node, Style *st, int x, int y, int width,
   node->x = x;
   node->y = y;
   node->w = width;
-  int dm, dp, ds;
+  int dm, dp;
+  float ds;
   layout_elem_defaults(node->tag, &dm, &dp, &ds);
   int padding_y = st->padding[0] + st->padding[2];
   int edges_y = layout_box_edges_y(st, dp, 0);

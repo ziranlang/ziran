@@ -11,7 +11,7 @@ static size_t measured, comparisons;
 static const char *step;
 static char text[65536];
 
-int platform_text_width(int font, int size, int weight, int italic, float spacing,
+int platform_text_width(int font, float size, int weight, int italic, float spacing,
                         const char *s) {
   measured++;
   int width = 0, points = 0;
@@ -25,7 +25,7 @@ int platform_text_width(int font, int size, int weight, int italic, float spacin
         s++;
       }
     }
-    width += advance + font + size / 10 + weight / 60 + italic;
+    width += advance + font + (int)size / 10 + weight / 60 + italic;
     /* A deterministic shaping interaction as well as variable scalar widths. */
     if (previous == 'f' && c == 'i') {
       width--;

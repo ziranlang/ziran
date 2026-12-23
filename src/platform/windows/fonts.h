@@ -16,7 +16,9 @@ struct WindowsTextFont {
   IDWriteFont *font;
   IDWriteFontFace2 *face;
   IDWriteTextFormat *format;
-  int stack, size, weight, italic;
+  int stack;
+  float size;
+  int weight, italic;
   float boost;
   int ascent, descent;
   uint64_t cache_id, used;
@@ -32,7 +34,7 @@ const char *windows_fonts_error(void);
  * it. windows_fonts_remove forgets all of them. */
 int windows_fonts_add(const char *family, const unsigned char *bytes, size_t length);
 void windows_fonts_remove(void);
-WindowsTextFont *windows_font(int stack, int size, int weight, int italic);
+WindowsTextFont *windows_font(int stack, float size, int weight, int italic);
 int windows_text_width(WindowsTextFont *, const char *, size_t, float spacing);
 int windows_text_height(WindowsTextFont *);
 /* Reads the user's text settings for one display: smooth edges and ClearType on

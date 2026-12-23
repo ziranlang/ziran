@@ -2172,15 +2172,15 @@ static const Keyframes *find_keyframes(const CssAnimation *animation) {
 }
 
 /* Children inherit the line height of a percentage, not the percentage. */
-static void settle_line_height(Style *style, int text_size) {
+static void settle_line_height(Style *style, float text_size) {
   if (style->line_height_relative == LINE_HEIGHT_PERCENT) {
     style->line_height *= text_size;
     style->line_height_relative = 0;
   }
 }
 
-static const CssAnimationFrames *resolve_keyframes(const CssMotionSpec *spec,
-                                                   const Style *parent, int text_size) {
+static const CssAnimationFrames *
+resolve_keyframes(const CssMotionSpec *spec, const Style *parent, float text_size) {
   const CssAnimationFrames *next = NULL;
   for (size_t i = css_motion_animations(spec); i > 0; i--) {
     CssAnimation animation = css_motion_animation(spec, i - 1);
@@ -2352,7 +2352,7 @@ void css_compute(const CssNode *node, Style *style) {
     style->writing_mode = parent->writing_mode;
     style->text_direction = parent->text_direction;
   }
-  const int own_size = node->pseudo_element ? 0 : node->font_size;
+  const float own_size = node->pseudo_element ? 0 : node->font_size;
   if (parent && !resolve_resource) {
     parent = &heir;
     style->text_size = own_size ? own_size : heir.size;

@@ -233,20 +233,20 @@ class Linker {
 
   readonly program: ZxProgram;
   readonly globals: any[][];
-  readonly ids: WeakMap<Function, number>;
+  readonly functionId: (value: unknown) => number | undefined;
   readonly proxies: WeakSet<object>;
   readonly linear?: LinearMemory;
   constructor(
     program: ZxProgram,
     globals: any[][],
-    ids: WeakMap<Function, number>,
+    functionId: (value: unknown) => number | undefined,
     proxies: WeakSet<object>,
     linear?: LinearMemory
   ) {
     this.linear = linear;
     this.program = program;
     this.globals = globals;
-    this.ids = ids;
+    this.functionId = functionId;
     this.proxies = proxies;
   }
 
@@ -830,7 +830,7 @@ class Frame {
   }
   instruction(ins: number[]) {
     const [opcode, a, b, c, d] = ins;
-    const { program, globals, ids } = this.linker;
+    const { program, globals, functionId } = this.linker;
     if (
       opcode === OP.CLEAR ||
       opcode === OP.CALL ||
@@ -1039,7 +1039,7 @@ class Frame {
         // A C module's initialized base address can be folded only while
         // the same binding is checked on entry to the entire graph.
         const value = globals[b]?.[c];
-        const id = ids.get(value);
+        const id = functionId(value);
         if (
           id !== undefined ||
           (typeof value === "number" && Object.is(value, value >>> 0))
@@ -1301,12 +1301,12 @@ class Frame {
 export function linkNumeric(
   program: ZxProgram,
   globals: any[][],
-  ids: WeakMap<Function, number>,
+  functionId: (value: unknown) => number | undefined,
   candidates: number[],
   proxies: WeakSet<object>,
   linear?: LinearMemory
 ) {
-  const linker = new Linker(program, globals, ids, proxies, linear);
+  const linker = new Linker(program, globals, functionId, proxies, linear);
   const roots = new Map<number, Kernel>();
   // The compiler already examined the opcodes. Don't unpack cold functions
   // merely to discover whether they have numeric instructions.

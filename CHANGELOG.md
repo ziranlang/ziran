@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Pages in the browser runner make functions up to 20 times faster and objects with methods 7 times: 300,000 closures took 9.5 s and take 0.45 s.
 - Borders and outlines can be half transparent, and text fields fill their column. React Native's fields draw no fill or frame of their own.
 - Deleting a field of an object with 16 or more no longer stops programs in the Wasm engine, as in windows on web pages, or finds the removed field.
 - Android keeps its start picture until an app or game shows its first real one, for up to four seconds.

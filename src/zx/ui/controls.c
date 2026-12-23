@@ -430,7 +430,7 @@ static int key_handlers(unsigned long key, const char *text) {
   return handled;
 }
 
-int zx_ui_key_event(unsigned long key, const char *text) {
+static int key_event(unsigned long key, const char *text) {
   // Escape and system Back dismiss one layer before focused controls or app navigation.
   // In HTML the page sees Escape before its dialog and may keep the dialog open.
   int escape = key == 0xff1b;
@@ -485,7 +485,7 @@ void zx_ui_key(unsigned long key, const char *text) {
       (key == 0xff0d || key == 0xff08 || key == 0xffff)) {
     return;
   }
-  if (key_event(key, text) || zx_ui_text_key(key)) {
+  if (key_event(key, text)) {
     return;
   }
   int current = ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle);

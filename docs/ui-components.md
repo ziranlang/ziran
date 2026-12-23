@@ -177,6 +177,9 @@ removal discards the mounted callback's promise. Replacing a callback through
 retained bindings also discards its previous promise. Keep animation and pending
 audio/transfer pumps at display cadence unless their own deadline is known.
 
+`{nextFrame, paint: true}` draws the window again as it stands, for a picture that has
+arrived.
+
 Next to `nextFrame`, a callback may name a page to build ahead of its first visit:
 `{nextFrame, prepare: () => { page.value = "two"; return () => { page.value = "one"; }; }}`.
 The host calls `prepare` at rest, builds the page without showing it, and goes back

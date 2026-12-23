@@ -753,6 +753,8 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
       ZxValue background = zx_ui_evaluate(zx_ui_get(props, "data-background-frames"));
       zx_frames_add_transition(&zx_ui.frames, id, event, types_slot,
                                zx_ui_key_is(background, "true"));
+      zx_ui.frames.items[zx_ui.frames.count - 1].tells =
+          zx_ui_key_is(zx_ui_evaluate(zx_ui_get(props, "data-frame-tells")), "true");
       zx_ui_ahead_read(id, props);
     } else {
       *(int *)((char *)node + field->key) = event;

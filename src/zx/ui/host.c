@@ -396,6 +396,30 @@ static void wait_for_view(ZxRuntime *r) {
 #endif
 }
 
+/* window.textSize(text, size, weight): the width and height of a line in the window's
+ * font, or void while there is no window yet. Layout events come after that. */
+static ZxValue text_size(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                         size_t count) {
+  (void)self;
+  if (count != 3 || args[0].type != ZX_STRING || args[1].type != ZX_NUMBER ||
+      args[2].type != ZX_NUMBER || !(args[1].number > 0)) {
+    zx_error("window.textSize requires a text, a font size and a weight");
+  }
+  if (!zx_ui.measures_text) {
+    return zx_void();
+  }
+  platform_use_fonts(&zx_ui.bundle->scene);
+  const float size = (float)args[1].number;
+  const int weight = (int)(args[2].number / 10);
+  const PlatformFontMetrics metrics = platform_font_metrics(0, size, weight, 0);
+  const char *text = zx_ui_text_value(args[0]);
+  return zx_array(
+      r,
+      (ZxValue[]){zx_number(platform_text_width(0, size, weight, 0, 0, text)),
+                  zx_number(metrics.ascent + metrics.descent)},
+      2);
+}
+
 void zx_ui_open(ZxRuntime *r) {
   wait_for_view(r);
   css_reset();
@@ -426,6 +450,7 @@ void zx_ui_open(ZxRuntime *r) {
   }
   zx_ui_prepare(r);
   r->window_bounds = ui_window_bounds;
+  zx_register_native(r, "window.textSize", text_size);
   r->bounds = ui_bounds;
   r->dropped = ui_dropped;
   r->focus = ui_focus;
@@ -443,6 +468,7 @@ void zx_ui_open(ZxRuntime *r) {
   if (!platform_open(&zx_ui.bundle->scene)) {
     zx_error("cannot open UI platform");
   }
+  zx_ui.measures_text = 1;
 #ifdef ZX_UI_STOPS_THREADS
   window_thread = pthread_self();
   zx_before_exit = stop_threads;
@@ -522,6 +548,33 @@ int zx_ui_frame_deadline_delay(void) {
   return frame_delay(0, 1);
 }
 
+/* Runs the tasks and timers that are due. Returns whether there were any. */
+static int run_work(ZxRuntime *r) {
+  int ran = 0;
+#ifndef ZX_NO_ASYNC
+  ran = zx_async_step(r, ZX_FRAME_TASK_LIMIT);
+#endif
+  return run_timers(r) || ran;
+}
+
+static uint64_t scroll_places(void) {
+  uint64_t places = 0;
+  for (const ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
+    places = (places * 31 + (unsigned)box->x) * 31 + (unsigned)box->y;
+  }
+  return places;
+}
+
+/* Runs the work for a page that tells of its changes. Returns whether the work asked
+ * for something else that takes a new layout. */
+static int run_told_work(void) {
+  const ZxValue *styles = &zx_ui.runtime->styles;
+  uint64_t places = scroll_places();
+  run_work(zx_ui.runtime);
+  return zx_ui.pending_focus || places != scroll_places() ||
+         (styles->type == ZX_ARRAY && zx_ui.stylesheet_count < styles->heap->length);
+}
+
 static int advance(double time) {
   if (zx_ui.page.active) {
     int result = zx_ui_page_frame(time);
@@ -532,16 +585,15 @@ static int advance(double time) {
   /* Frame callbacks publish the transition types they saw; the root keeps
    * the collected list alive across the rebuild that follows. */
   ZxFrameRequests asked;
+  /* A page that tells of its changes is asked after the work. Any other page may have
+   * been changed by it. */
+  int tells = zx_frames_tell(&zx_ui.frames, zx_ui.bundle);
+  int asks = tells && run_told_work();
   ZxRoots types_root = {zx_ui.runtime->roots, &asked.types, 2};
   zx_ui.runtime->roots = &types_root;
   int changed = zx_frames_call_with_types(&zx_ui.frames, zx_ui.bundle, zx_ui.runtime,
                                           zx_ui.events, time, &asked);
-#ifndef ZX_NO_ASYNC
-  if (zx_async_step(zx_ui.runtime, ZX_FRAME_TASK_LIMIT)) {
-    changed = ZX_FRAME_REBUILD;
-  }
-#endif
-  if (run_timers(zx_ui.runtime)) {
+  if (asks || (!tells && run_work(zx_ui.runtime))) {
     changed = ZX_FRAME_REBUILD;
   }
   if (zx_ui.refresh_pending) {

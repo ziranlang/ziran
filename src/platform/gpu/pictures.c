@@ -39,6 +39,7 @@ typedef struct Job {
   int listener; /* the program wants to hear of it, however far away */
   int64_t most; /* pixels it may have */
   int alone;    /* takes so much memory that no other such one is decoded meanwhile */
+  int tiny;     /* stands in for a larger one, so it goes first */
   unsigned mounted;
   unsigned pass;        /* the last scene that asked for it */
   float distance;       /* there */
@@ -63,7 +64,8 @@ enum {
   VISIBLE_JOBS = 16,
   NEAR_JOBS = 6,
   QUEUED_JOBS = 96,
-  QUEUED_BYTES = 16 << 20
+  QUEUED_BYTES = 16 << 20,
+  TINY_TIME = 6 /* milliseconds that a scene may spend on the tiny ones near it */
 };
 
 /* JPEGs in rounds that have more pixels than this wait for each other. */
@@ -77,6 +79,7 @@ static struct {
   unsigned pass, last; /* this scene, and the last one that was shown */
   int scenes;          /* shown, up to 2 */
   double spent;        /* milliseconds of this scene on small pictures */
+  double spent_tiny;   /* and on tiny ones */
   const AppAhead *glides;
   int refused;          /* too many waited */
   int untold;           /* the next scene has something to tell a listener */
@@ -411,6 +414,9 @@ static int nearer(const Job *a, const Job *b, double now) {
   if (a->prepared != b->prepared) {
     return !a->prepared;
   }
+  if (a->tiny != b->tiny) {
+    return a->tiny;
+  }
   float first = turn(a, now), second = turn(b, now);
   return first != second ? first < second : a->id < b->id;
 }
@@ -672,6 +678,36 @@ static void job_place(Job *job, const Place *at) {
   job->pass = store.pass;
 }
 
+/* Whether SOURCE has at most BYTES and PIXELS. OTHERS is the answer for a format that
+ * only tells its size to its decoder. */
+static int within(const AppImage *source, size_t bytes, int64_t pixels, int others) {
+  const unsigned char *b = source->bytes;
+  JpegHead head = {0};
+  int elsewhere = source->mime && !strcmp(source->mime, ZX_PICTURE_FILE);
+  size_t length = elsewhere ? ((const ZxPictureFile *)b)->length : source->length;
+  if (!length || length > bytes) {
+    return 0;
+  }
+  if (photo_head(source, &head)) {
+    return (int64_t)head.w * head.h <= pixels;
+  }
+  if (source->length < 24 || memcmp(b, "\x89PNG", 4) != 0) {
+    return others;
+  }
+  return !b[16] && !b[17] && !b[20] && !b[21] &&
+         (int64_t)(b[18] << 8 | b[19]) * (b[22] << 8 | b[23]) <= pixels;
+}
+
+/* Whether SOURCE is decoded in a few milliseconds. */
+static int small(const AppImage *source) {
+  return within(source, 1 << 17, 1 << 20, 1);
+}
+
+/* Whether SOURCE is a preview of a few hundred bytes, which nobody should wait for. */
+static int tiny(const AppImage *source) {
+  return within(source, 1 << 12, 32 * 32, 0);
+}
+
 static int later(const AppImage *source, int mask, int awaited, int prepared, int limit,
                  const Place *at) {
   Job *job = job_for(source->resource, mask);
@@ -694,6 +730,7 @@ static int later(const AppImage *source, int mask, int awaited, int prepared, in
   if (!job) {
     return 0;
   }
+  job->tiny = tiny(source);
   job->awaited = awaited;
   job->listener = source->result != NULL;
   job->prepared = prepared;
@@ -815,30 +852,8 @@ static Picture *raw(const AppImage *source, int mask) {
   return p;
 }
 
-/* Whether SOURCE is decoded in a few milliseconds. */
-static int small(const AppImage *source) {
-  enum { BYTES = 1 << 17, PIXELS = 1 << 20 };
-
-  const unsigned char *b = source->bytes;
-  JpegHead head = {0};
-  int elsewhere = source->mime && !strcmp(source->mime, ZX_PICTURE_FILE);
-  size_t length = elsewhere ? ((const ZxPictureFile *)b)->length : source->length;
-  if (!length || length > BYTES) {
-    return 0;
-  }
-  if (photo_head(source, &head)) {
-    return (int64_t)head.w * head.h <= PIXELS;
-  }
-  return !source->mime || strcmp(source->mime, "image/png") || source->length < 24 ||
-         (!b[16] && !b[17] && !b[20] && !b[21] &&
-          (b[18] << 8 | b[19]) * (b[22] << 8 | b[23]) <= PIXELS);
-}
-
-/* Decodes a visible picture for this scene, or returns 0 if it takes too long. */
-static int at_once(const AppImage *source, int mask) {
-  if (store.spent >= store.host.spare || !small(source)) {
-    return 0;
-  }
+/* Decodes a picture for this scene unless a worker has it. SPENT grows by the time. */
+static int at_once(const AppImage *source, int mask, double *spent) {
   double start = milliseconds();
   Job *job = job_for(source->resource, mask);
   if ((job && job_state(job) != Queued) || (!job && !(job = job_add(source, mask)))) {
@@ -846,7 +861,7 @@ static int at_once(const AppImage *source, int mask) {
   }
   job->prepared = 0;
   finish(job, source);
-  store.spent += milliseconds() - start;
+  *spent += milliseconds() - start;
   return 1;
 }
 
@@ -892,7 +907,12 @@ static Picture *load(const AppImage *source, int mask, const Place *at) {
     }
     return find(source->resource, mask);
   }
-  if (now && !packaged && !resident(p) && at_once(source, mask)) {
+  int preview = !packaged && !p && tiny(source);
+  if (!packaged && !resident(p) && !store.host.waits && !store.ahead &&
+      (preview
+           ? store.spent_tiny < TINY_TIME && at_once(source, mask, &store.spent_tiny)
+           : now && store.spent < store.host.spare && small(source) &&
+                 at_once(source, mask, &store.spent))) {
     return find(source->resource, mask);
   }
   if (store.ahead && !packaged) {
@@ -901,7 +921,7 @@ static Picture *load(const AppImage *source, int mask, const Place *at) {
   if (store.ahead) {
     later(source, mask, 0, 1, 0, &(Place){0});
   } else {
-    int limit = page              ? 0
+    int limit = page || preview   ? 0
                 : store.host.wake ? QUEUED_JOBS
                 : at->now <= 0    ? VISIBLE_JOBS
                                   : NEAR_JOBS;
@@ -1047,7 +1067,7 @@ void gpu_pictures_begin(const App *app, float scale, int shown) {
     return;
   }
   store.capturing = 1;
-  store.spent = 0;
+  store.spent = store.spent_tiny = 0;
   store.glides = app->ahead;
   double offset = app->ahead ? milliseconds() - app->ahead->time : 0;
   pthread_mutex_lock(&work.lock);

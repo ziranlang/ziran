@@ -86,6 +86,16 @@ def dependents(modules, start):
     return [name for name in order if name in found]
 
 
+def compiles(root, paths, by_dir, commits):
+    """Refuse pins with which the SDK's committed C and Java stop compiling."""
+    tool = os.path.join(root, "tools", "check_committed.py")
+    if not os.path.exists(tool):
+        return
+    pins = ["--pin=%s=%s" % (path, commits[by_dir[path.split("/", 1)[1]]]) for path in paths]
+    if subprocess.run([sys.executable, tool, *pins], check=False).returncode:
+        raise align.AlignError("the SDK does not compile with these modules; its pins stay")
+
+
 def raise_modules(root, names, dry):
     tip = inspect(root, "the SDK", [])
     if head(root) != tip:
@@ -144,6 +154,7 @@ def raise_modules(root, names, dry):
             name = by_dir[path.split("/", 1)[1]]
             if head(os.path.join(root, path)) != commits[name]:
                 raise align.AlignError("%s moved meanwhile; run the same command again" % path)
+        compiles(root, paths, by_dir, commits)
         what = ", ".join(names) if names else "modules"
         publish(root, "the SDK", "Raise %s and the modules that pin them" % what, paths)
     if align.check(align.load(root)):

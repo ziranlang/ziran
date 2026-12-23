@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""tools/check_committed.py on a miniature SDK: what the folder hides, Git shows."""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+TOOL = Path(__file__).resolve().parents[1] / 'tools/check_committed.py'
+GIT = ['git', '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'protocol.file.allow=always']
+
+
+def git(folder, *args):
+    return subprocess.check_output([*GIT, '-C', str(folder), *args], text=True,
+                                   stderr=subprocess.STDOUT).strip()
+
+
+def commit(folder, *paths):
+    git(folder, 'add', *paths)
+    git(folder, 'commit', '-qm', 'change', '--', *paths)
+    return git(folder, 'rev-parse', 'HEAD')
+
+
+def main():
+    with tempfile.TemporaryDirectory(prefix='zx-committed-test-') as temp:
+        runtime, sdk = Path(temp, 'runtime'), Path(temp, 'sdk')
+        for folder in (runtime, sdk):
+            folder.mkdir()
+            git(folder, 'init', '-q', '-b', 'master')
+        (runtime / 'run.h').write_text('int run(int);\n')
+        commit(runtime, 'run.h')
+        (sdk / 'src').mkdir()
+        (sdk / 'tools').mkdir()
+        shutil.copy(TOOL, sdk / 'tools')
+        (sdk / 'src/keys.h').write_text('int key(void);\n')
+        (sdk / 'src/keys.c').write_text('#include "keys.h"\nint key(void) { return 1; }\n')
+        (sdk / 'src/old.c').write_text('#include "keys.h"\nint old(void) { return missing; }\n')
+        git(sdk, 'submodule', 'add', '-q', str(runtime), 'zx-runtime')
+        (sdk / 'src/run.h').symlink_to('../zx-runtime/run.h')
+        (sdk / 'src/run.c').write_text('#include "run.h"\nint run(int a) { return a; }\n')
+        base = commit(sdk, 'src', 'tools', 'zx-runtime', '.gitmodules')
+
+        def check(expected, *words, args=()):
+            result = subprocess.run([sys.executable, '-B', 'tools/check_committed.py', base, 'HEAD',
+                                     *args], cwd=sdk, capture_output=True, text=True)
+            output = result.stdout + result.stderr
+            assert result.returncode == expected and all(word in output for word in words), output
+            return output
+
+        check(0, 'no committed C or Java changes')
+
+        # The unit is committed, the header it needs is still open in the folder.
+        (sdk / 'src/keys.h').write_text('int key(void);\nint pressed(void);\n')
+        (sdk / 'src/keys.c').write_text('#include "keys.h"\nint key(void) { return pressed(); }\n')
+        commit(sdk, 'src/keys.c')
+        check(1, 'src/keys.c:2:', 'pressed')
+        commit(sdk, 'src/keys.h')
+        # old.c includes the header and never compiled: said, but no reason to stop.
+        check(0, 'has too: src/old.c')
+
+        # A new runtime header without its link in src/.
+        (runtime / 'step.h').write_text('int step(void);\n')
+        (runtime / 'run.h').write_text('#include "step.h"\nint run(int);\n')
+        tip = commit(runtime, 'step.h', 'run.h')
+        git(sdk / 'zx-runtime', 'fetch', '-q')
+        git(sdk / 'zx-runtime', 'merge', '-q', '--ff-only', 'origin/master')
+        (sdk / 'src/run.h').unlink()
+        (sdk / 'src/run.h').write_text('#include "step.h"\n')
+        (sdk / 'src/step.h').symlink_to('../zx-runtime/step.h')
+        commit(sdk, 'src/run.h')
+        check(1, 'step.h', args=['--pin', f'zx-runtime={tip}'])
+        commit(sdk, 'src/step.h', 'zx-runtime')
+        check(0, 'has too: src/old.c')
+        assert not git(sdk, 'status', '--porcelain'), 'the check left something behind'
+    print('PASS committed sources: open header, missing link, moved pin, older errors')
+
+
+if __name__ == '__main__':
+    os.environ.pop('GIT_DIR', None)
+    main()

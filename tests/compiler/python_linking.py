@@ -7,8 +7,8 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-# Most of it is the package ziran/react and the calls into it.
-WINDOW = 95_000
+# Most of it is the package ziran/react.
+WINDOW = 12_000
 
 
 def run(*args):
@@ -25,7 +25,22 @@ with tempfile.TemporaryDirectory(prefix='python-linking-') as temp:
         assert run('build/ziran-compile', 'build', source, '-o', image)[0] == 0, source
         ours, expected = run('build/ziran-run', image), run(sys.executable, '-I', source)
         assert ours == expected, f'{source.name}\n{ours}\n{expected}'
-    assert run('build/ziran-compile', 'build', 'examples/hello-window/main.py', '-o', image)[0] == 0
-    size = image.stat().st_size
-    assert size < WINDOW, f'hello-window.py is {size} bytes'
-print(f'PASS Python links what a program reaches; hello-window.py is {size} bytes')
+    def size(source):
+        assert run('build/ziran-compile', 'build', source, '-o', image)[0] == 0, source
+        return image.stat().st_size
+
+    hello = size('examples/hello-window/main.py')
+    assert hello < WINDOW, f'hello-window.py is {hello} bytes'
+    # Packages can take the values of a plain view as they are. A Python function, a
+    # float or a look at a value needs the boundary and the support code.
+    view = (ROOT / 'tests/compiler/python_linking/window/card.py').read_text()
+    assert size('tests/compiler/python_linking/window/card.py') < WINDOW
+    program = Path(temp) / 'view.py'
+    for old, new in (('None, 7', 'props(onClick=lambda e: None), 7'), ('padding=20', 'padding=20.5'),
+                     ('None, "a"', 'None, f"a{1}"'), ('None, "a"', 'None, base.color'),
+                     ('props(padding=20)', 'props(**{"padding": 20})'),
+                     ('card("one", "x")', 'card("one")')):
+        assert old in view
+        program.write_text(view.replace(old, new))
+        assert size(program) > WINDOW, new
+print(f'PASS Python links what a program reaches; hello-window.py is {hello} bytes')

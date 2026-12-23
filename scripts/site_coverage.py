@@ -1689,6 +1689,35 @@ def regexp_limits():
             f'<ul>{rows}</ul></details>')
 
 
+# Seen next to Chromium's pictures of the same pages, 23 December 2026.
+CSS_LIMITS = (
+    ('margin', 'By default <p>, <ul> and <ol> have 8 pixels on all sides and <li> has 2. In a browser '
+               'it is 1em above and below, and nothing at the sides.'),
+    ('vertical-align', 'An inline box always stands on the bottom of its line.'),
+    ('line-height: normal', 'A line is 2 pixels higher than the letters of its font.'),
+    ('letter-spacing', 'The last letter of a line has no space after it.'),
+    ('text-decoration', 'Lines under and through a text are always 1 pixel thick.'),
+    ('line-clamp', 'Lines in blocks inside the element are not counted, and the lines after the last one '
+                   'are never painted.'),
+    ('font-family', 'On Linux, a list that starts with an emoji font takes another font for its letters.'),
+    ('border-width', 'In the layout, borders are not rounded to whole pixels of the display.'),
+    ('border-radius', 'Round corners with a border or a gradient have coarser edges.'),
+    ('color-scheme: dark', 'On the web, form controls stay light.'),
+    ('select', 'Dragging over a list does not choose its options, and Ctrl does not clear a list with one '
+               'choice. An <option> outside a list is not shown.'),
+    ('details', 'Without a <summary> of its own it has no title to open it with, and it sends no toggle '
+                'event.'),
+    ('svg', 'Many attributes and child elements are not drawn.'),
+)
+
+
+def css_limits():
+    rows = ''.join(f'<li><code>{escape(name)}</code> {escape(text)}</li>'
+                   for name, text in CSS_LIMITS)
+    return ('<details id="css-limits"><summary>Known differences from Chromium</summary>'
+            f'<ul>{rows}</ul></details>')
+
+
 def section(name, suite, measured):
     label, title, description = SUITES[name]
     s = suite["summary"]
@@ -1885,6 +1914,7 @@ def section(name, suite, measured):
           </nav>
           {evidence_ui.related_checks(name)}
           {regexp_limits() if name == 'javascript' else ''}
+          {css_limits() if name == 'css' else ''}
           <details><summary>Measurement details</summary>
             <p>{description}</p>
             <p>{s['passed']:,} / {s['cases']:,} cases passed, {s['failed']:,} failed{unresolved}.</p>

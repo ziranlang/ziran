@@ -223,6 +223,63 @@
                 </li>
               </ul>
             </details>
+            <details id="css-limits">
+              <summary>Known differences from Chromium</summary>
+              <ul>
+                <li>
+                  <code>margin</code> By default &lt;p&gt;, &lt;ul&gt; and &lt;ol&gt;
+                  have 8 pixels on all sides and &lt;li&gt; has 2. In a browser it is
+                  1em above and below, and nothing at the sides.
+                </li>
+                <li>
+                  <code>vertical-align</code> An inline box always stands on the bottom
+                  of its line.
+                </li>
+                <li>
+                  <code>line-height: normal</code> A line is 2 pixels higher than the
+                  letters of its font.
+                </li>
+                <li>
+                  <code>letter-spacing</code> The last letter of a line has no space
+                  after it.
+                </li>
+                <li>
+                  <code>text-decoration</code> Lines under and through a text are always
+                  1 pixel thick.
+                </li>
+                <li>
+                  <code>line-clamp</code> Lines in blocks inside the element are not
+                  counted, and the lines after the last one are never painted.
+                </li>
+                <li>
+                  <code>font-family</code> On Linux, a list that starts with an emoji
+                  font takes another font for its letters.
+                </li>
+                <li>
+                  <code>border-width</code> In the layout, borders are not rounded to
+                  whole pixels of the display.
+                </li>
+                <li>
+                  <code>border-radius</code> Round corners with a border or a gradient
+                  have coarser edges.
+                </li>
+                <li>
+                  <code>color-scheme: dark</code> On the web, form controls stay light.
+                </li>
+                <li>
+                  <code>select</code> Dragging over a list does not choose its options,
+                  and Ctrl does not clear a list with one choice. An &lt;option&gt;
+                  outside a list is not shown.
+                </li>
+                <li>
+                  <code>details</code> Without a &lt;summary&gt; of its own it has no
+                  title to open it with, and it sends no toggle event.
+                </li>
+                <li>
+                  <code>svg</code> Many attributes and child elements are not drawn.
+                </li>
+              </ul>
+            </details>
             <details>
               <summary>Measurement details</summary>
               <p>

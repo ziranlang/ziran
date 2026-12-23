@@ -30,6 +30,19 @@ CASES = {
     "replace-print": ('local write=print; print=function(s) write("new",s) end; print("text")',
                       "new\ttext\n", True, False),
     "print": ("print(42)", "42\n", False, False),
+    "print-branches": ('local n=3;if n>2 then print(n+1) else print(n+2) end', "4\n", False, False),
+    "print-number-merge": ('local n=3;if n>2 then n=4 else n=5 end;print(n)', "4\n", False, False),
+    "print-nested-merge": ('local n=1;if n<0 then n=2 elseif n>0 then n=3 else n=4 end;print(n)', "3\n", False, False),
+    "print-same-merge": ('local n=1;if n>0 then n=4 else n=4 end;print(n)', "4\n", False, False),
+    "print-signed-zero": ('local n=1;if n>0 then n=-0 else n=0 end;print(n)', "-0\n", False, False),
+    "print-mixed-merge": ('local n=1;if n==1 then n="7" else n=2 end;print(n+1)', "8\n", True, False),
+    "print-boolean-merge": ('local n=false;if 1>0 then n=true else n=false end;print(n)', "true\n", True, False),
+    "print-block-shadow": ('local n=2;do local n=3;print(n) end;print(n)', "3\n2\n", False, False),
+    "print-block-update": ('local n=2;do n=3 end;print(n)', "3\n", False, False),
+    "print-conditions": ('local n=3;if not (n<2) and (n>1 or n==0) then print("yes") else print("no") end', "yes\n", False, False),
+    "print-scalar-truth": ('local n=0;if n then print("zero") end;if "" then print("empty") end;if nil then print("bad") else print("nil") end', "zero\nempty\nnil\n", False, False),
+    "print-no-else": ('local n=2;if n<0 then n=4 end;print(n)', "2\n", False, False),
+    "print-branch-bytes": ('if true then print("a\\0b") else print("other") end', "a\0b\n", True, False),
     "loop": ("local s=0; for i=1,100 do s=s+i end; return s", "", False, False),
     "nested-loop": ("local s=0; for i=1,3 do for j=1,2 do s=s+i*j end end; return s", "", False, False),
     "reverse-loop": ("local s=0; for i=3,1,-1 do s=s+i end; return s", "", False, False),
@@ -131,10 +144,15 @@ def check(name, source, expected, base=None, math=None):
         assert any(module['identity'].endswith('/lua/io.c')
                    for module in graph['modules']), name
     if name in ("loop", "nested-loop", "reverse-loop", "zero-loop", "assigned-loop", "scalar-while",
-                "scalar-branch", "branch-number-merge", "branch-nested-merge", "block-number", "block-shadow"):
+                "scalar-branch", "branch-number-merge", "branch-nested-merge", "block-number", "block-shadow",
+                "print-branches", "print-same-merge", "print-block-shadow", "print-block-update", "print-conditions"):
         assert not any(module['identity'].startswith('package://ziran/lua/')
                        for module in graph['modules']), (name, names)
         assert image.stat().st_size < 1024, (name, image.stat().st_size)
+    if name in ("print-number-merge", "print-nested-merge", "print-signed-zero", "print-no-else", "print-scalar-truth"):
+        assert not any(module['identity'].endswith('/lua/base.c')
+                       for module in graph['modules']), (name, names)
+        assert image.stat().st_size < 12000, (name, image.stat().st_size)
     if name in ("loop-string", "scalar-branch", "scalar-while", "scalar-repeat", "scalar-do"):
         assert "foreign_table" not in names, (name, names)
     if name == "loop-table":

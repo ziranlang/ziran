@@ -86,8 +86,9 @@ user's home is refused with status 97, and so is a kernel without Landlock 10.
 
 `ziran run` works inside with the libraries the compiler has downloaded, but compiles everything
 anew. An app with locked packages first needs `XDG_CACHE_HOME=$PWD/build/test-cache ziran install`;
-then start it with `tools/private-app env XDG_CACHE_HOME=$PWD/build/test-cache`. Variables that begin with `ZX_` are dropped; pass one with
-`tools/private-app env ZX_NAME=value build/app`.
+then start it with `tools/private-app env XDG_CACHE_HOME=$PWD/build/test-cache`. Variables that
+begin with `ZX_` are dropped; pass one with `tools/private-app env ZX_NAME=value build/app`. Python
+packages in `~/.local` are found with `PYTHONUSERBASE=$HOME/.local` before `tools/private-app`.
 
 ## Install the CLI and prepare previews
 

@@ -17,13 +17,11 @@ datetime_floats: d.timedelta(hours=x)
 datetime_floats: d.timedelta(milliseconds=x)
 datetime_floats: d.timedelta(seconds=w)
 int_enum: add str
-int_enum: lt str
 iteration: in
 iteration: join
 iteration: star
 iteration: unpack
 itertools_floats: collections.Counter([w,2,x])
-itertools_floats: o.index(w)
 math_functions: acos (-0.8788752656004879,)
 math_functions: asinh (163821628.29500258,)
 math_functions: atan2 (-5838467.406650524, -33914.846459547116)
@@ -52,19 +50,8 @@ numpy_arrays: 29.14
 numpy_arrays: 8c
 numpy_arrays: 8d
 numpy_arrays: 9c
-numpy_floats: fft
 numpy_floats: it
 numpy_floats: s1
 numpy_floats: s2
 numpy_floats: s8
-random_floats: S(lambda: r.randint(1,w))
-random_floats: S(lambda: r.randrange(w))
-random_floats: S(lambda: r.uniform(w,w))
-statistics_floats: s.NormalDist(1.0,2.0).mean
-statistics_floats: s.linear_regression([1.0,2.0],[2.0,4.0])
-statistics_floats: s.median([1.0,3.0])
-statistics_floats: s.median([x,w,3.5])
-statistics_floats: s.median_low([1.0,3.0])
-struct_floats: struct.pack('<i',w)
-struct_floats: struct.pack('<i',x)
 text_methods: 180 lower

@@ -541,6 +541,29 @@ static void input_metrics(AppEditor *view, const AppButton *button, const Node *
     }
     *padding[side] += css_border_width(style, side);
   }
+  if (style->align_content) {
+    /* The text stands where it does without the focus; what is left counts as padding.
+     */
+    int spare = view->h - view->padding_top - view->padding_bottom;
+    if (view->multiline) {
+      TextLayout layout;
+      const char *text = zx_ui.editor.value ? zx_ui.editor.value : "";
+      text_layout_init_runs(&layout, text,
+                            view->w - view->padding_left - view->padding_right, 1,
+                            (TextFont){view->font, view->size, view->weight,
+                                       view->italic, view->letter_spacing},
+                            view->runs, view->run_count);
+      spare -= (layout.count ? (int)layout.count : 1) * view->line_height;
+      text_layout_dispose(&layout);
+    } else {
+      spare -= platform_text_height(view->font, view->size, view->weight, view->italic);
+    }
+    int above = layout_field_offset(style, view->multiline, spare);
+    view->padding_top += above;
+    if (!view->multiline && spare > 0) {
+      view->padding_bottom += spare - above;
+    }
+  }
 }
 
 void zx_ui_input_position(const AppButton *button, int x, int y, int extend,

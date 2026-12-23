@@ -1,6 +1,8 @@
 #include "internal.h"
 #include "../tree.h"
 #include "../choice.h"
+#include "../gauge.h"
+#include "../range.h"
 #include "../../platform/compat.h"
 #include <limits.h>
 #include <string.h>
@@ -58,8 +60,14 @@ int layout_preferred_width(Bundle *b, int idx, int available, float size, int fo
     return layout_limit_width(st, padding, available, edges_x) + margins;
   }
   if (kind == ELEM_INPUT) {
-    return layout_limit_width(st, choice_kind(n) ? 20 : 140, available, edges_x) +
-           margins;
+    int width = choice_kind(n) ? 20 : 140;
+    if (st->field_sizing && !n->select_prepared && width == 140 && !ui_gauge_kind(n) &&
+        !range_kind(n)) {
+      width = layout_field_text(
+                  b, n, (TextFont){font, size, weight, italic, st->letter_spacing}) +
+              padding;
+    }
+    return layout_limit_width(st, width, available, edges_x) + margins;
   }
   if (kind == ELEM_IMG) {
     if (n->child) {

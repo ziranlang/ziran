@@ -5,6 +5,7 @@
 #include "../rich_text.h"
 #include "../select.h"
 #include "../tree.h"
+#include <limits.h>
 #include <math.h>
 #include <string.h>
 #include <strings.h>
@@ -22,6 +23,37 @@ static const char *placeholder_text(const Node *n) {
   return text;
 }
 
+int layout_field_offset(const Style *style, int multiline, int spare) {
+  int align = style->align_content ? style->align_content - 1
+              : multiline          ? JUSTIFY_START
+                                   : JUSTIFY_CENTER;
+  return spare <= 0                ? 0
+         : align == JUSTIFY_CENTER ? spare / 2
+         : align == JUSTIFY_END    ? spare
+                                   : 0;
+}
+
+int layout_field_text(Bundle *b, const Node *n, TextFont font) {
+  const char *text = select_string(n, SEM_VALUE);
+  if (!*text) {
+    text = placeholder_text(n);
+  }
+  int widest = 0;
+  if (*text) {
+    RichTextRuns rich = rich_text_runs(b, n, text, font, 0);
+    TextLayout lines;
+    text_layout_init_runs(&lines, text, INT_MAX / 4, select_tag(n, "textarea"), font,
+                          rich.items, rich.count);
+    for (size_t i = 0; i < lines.count; i++) {
+      int width = text_layout_width(&lines, lines.lines[i].start, lines.lines[i].end);
+      widest = width > widest ? width : widest;
+    }
+    text_layout_dispose(&lines);
+    free(rich.items);
+  }
+  return widest + 1;
+}
+
 static void field_text(Bundle *b, const Node *n, const Style *metrics,
                        const char *value, int x, int y, int width, int height,
                        TextFont face, unsigned long color) {
@@ -29,24 +61,28 @@ static void field_text(Bundle *b, const Node *n, const Style *metrics,
     return;
   }
   RichTextRuns rich = rich_text_runs(b, n, value, face, color);
-  if (!select_tag(n, "textarea") && !rich.count) {
-    const Style *field = &b->style[n->style_id];
+  const Style *field = &b->style[n->style_id];
+  const int multiline = select_tag(n, "textarea");
+  if (!multiline && !rich.count) {
     int align = (field->flags & STYLE_TEXT_ALIGN) ? field->text_align : 0;
     int left = x + app_editor_align_offset(align, width, text_font_width(face, value));
     int text_height =
         platform_text_height(face.font, face.size, face.weight, face.italic);
-    layout_add_text(b, left, y + (height - text_height) / 2, face.size, face.font,
-                    face.weight, face.italic, color, value);
+    int spare = height - text_height;
+    layout_add_text(b, left,
+                    y + (spare < 0 ? spare / 2 : layout_field_offset(field, 0, spare)),
+                    face.size, face.font, face.weight, face.italic, color, value);
     return;
   }
   TextLayout text;
-  text_layout_init_runs(&text, value, width, select_tag(n, "textarea"), face,
-                        rich.items, rich.count);
+  text_layout_init_runs(&text, value, width, multiline, face, rich.items, rich.count);
   int line_height =
       (metrics->flags & STYLE_LINE_HEIGHT) && metrics->line_height >= 0
           ? (int)lroundf(metrics->line_height *
                          (metrics->line_height_relative ? face.size : 1))
           : platform_text_height(face.font, face.size, face.weight, face.italic);
+  const int top =
+      y + layout_field_offset(field, multiline, height - (int)text.count * line_height);
   for (size_t i = 0; i < text.count && (int)i * line_height < height; i++) {
     TextLine line = text.lines[i];
     int left = x;
@@ -55,19 +91,19 @@ static void field_text(Bundle *b, const Node *n, const Style *metrics,
       TextRun part =
           run < rich.count ? rich.items[run] : (TextRun){line.end, face, color, 0, 0};
       size_t end = part.end < line.end ? part.end : line.end;
-      layout_append_line(b, left, y + (int)i * line_height, part.font.size,
+      layout_append_line(b, left, top + (int)i * line_height, part.font.size,
                          part.font.font, part.font.weight, part.font.italic, part.color,
                          value + at, (int)(end - at));
       int span_width = text_layout_width(&text, at, end);
       int text_height = platform_text_height(part.font.font, part.font.size,
                                              part.font.weight, part.font.italic);
       if (part.decoration & 1) {
-        layout_add_rect(b, left, y + (int)i * line_height + text_height - 1, span_width,
-                        1, part.color, 0, 0, 0);
+        layout_add_rect(b, left, top + (int)i * line_height + text_height - 1,
+                        span_width, 1, part.color, 0, 0, 0);
       }
       if (part.decoration & 2) {
-        layout_add_rect(b, left, y + (int)i * line_height + text_height / 2, span_width,
-                        1, part.color, 0, 0, 0);
+        layout_add_rect(b, left, top + (int)i * line_height + text_height / 2,
+                        span_width, 1, part.color, 0, 0, 0);
       }
       left += span_width;
       at = end;
@@ -296,7 +332,17 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
     layout_register_gestures(b, n);
     return by + ih + mb;
   }
-  int iw = layout_limit_width(st, (st->flags & STYLE_WIDTH) ? bw : 140, avail, edges_x);
+  int wanted = 140;
+  if ((st->flags & STYLE_WIDTH) &&
+      !(st->field_sizing && st->width_mode == STYLE_AUTO)) {
+    wanted = bw;
+  } else if (st->field_sizing && !n->select_prepared) {
+    wanted = layout_field_text(
+                 b, n, (TextFont){font, size, weight, italic, st->letter_spacing}) +
+             pl + pr;
+    wanted = wanted > avail && avail > 0 ? avail : wanted;
+  }
+  int iw = layout_limit_width(st, wanted, avail, edges_x);
   int line = layout_line_height(st, size, font, weight, italic);
   int lines = n->text_rows ? n->text_rows : 1;
   if (st->field_sizing && !fixed_h && n->text_rows) {
@@ -309,7 +355,12 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
     text_layout_dispose(&text);
     free(rich.items);
   }
-  int ih = layout_limit_height(st, fixed_h ? fixed_h : line * lines + pt + pb, edges_y);
+  int text_h = line * lines;
+  if (st->field_sizing && !((st->flags & STYLE_LINE_HEIGHT) && st->line_height >= 0)) {
+    /* The lines stand as close as they are drawn. */
+    text_h = line + (lines - 1) * platform_text_height(font, size, weight, italic);
+  }
+  int ih = layout_limit_height(st, fixed_h ? fixed_h : text_h + pt + pb, edges_y);
   const SemAttr *val = NULL;
   for (int i = 0; i < n->nsem; i++) {
     if (n->sem[i].key == SEM_VALUE) {

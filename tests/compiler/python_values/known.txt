@@ -45,33 +45,18 @@ math_functions: edge cbrt (2,)
 math_functions: edge cbrt (5e-324,)
 math_functions: edge2 pow (1.7976931348623157e+308, 0.5)
 math_functions: tanh (0.7072993827046603,)
-numpy_floats: any
-numpy_floats: append
-numpy_floats: arange
-numpy_floats: asty
-numpy_floats: conc
-numpy_floats: cum
-numpy_floats: dtype ['a', 1.5]
-numpy_floats: eq
-numpy_floats: fdiv
+numpy_arrays: 18.2
+numpy_arrays: 2.8
+numpy_arrays: 2.9
+numpy_arrays: 29.14
+numpy_arrays: 8c
+numpy_arrays: 8d
+numpy_arrays: 9c
 numpy_floats: fft
-numpy_floats: gt
 numpy_floats: it
-numpy_floats: le
-numpy_floats: list
-numpy_floats: mod
-numpy_floats: mul
-numpy_floats: neg
-numpy_floats: outer
-numpy_floats: pow
-numpy_floats: rmul
 numpy_floats: s1
 numpy_floats: s2
 numpy_floats: s8
-numpy_floats: set
-numpy_floats: solve
-numpy_floats: stack
-numpy_floats: where
 random_floats: S(lambda: r.randint(1,w))
 random_floats: S(lambda: r.randrange(w))
 random_floats: S(lambda: r.uniform(w,w))

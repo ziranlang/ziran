@@ -19,6 +19,7 @@ static struct {
   /* What moves. Without a box it is the page, a dialog or a popover. */
   ScrollBox *box;
   int gliding, turning, last;
+  int stopped;       /* The last picture says how a glide goes on that has ended. */
   int fresh, untold; /* The first picture of a glide comes before the program's turn. */
   float density;
   double now;
@@ -141,7 +142,7 @@ static void tell_now(const char *phase, double speed_x, double speed_y) {
 }
 
 int zx_ui_panning(void) {
-  return pan.gliding || pan.waiting || edge.shown || moves;
+  return pan.gliding || pan.waiting || pan.stopped || edge.shown || moves;
 }
 
 void zx_ui_pan_density(float density) {
@@ -173,6 +174,7 @@ static void end_moves(ScrollBox *box, const Move *kept) {
     int told = move->started;
     *at = move->next;
     free(move);
+    pan.stopped |= told;
     if (told && tell_of(box, "rest", 0, 0)) {
       zx_ui_update();
     }
@@ -272,6 +274,7 @@ static int run_moves(double time) {
 /* The program or a wheel moves BOX, or anything if it is NULL. */
 void zx_ui_pan_stop(const ScrollBox *box) {
   if (!box || box == pan.box) {
+    pan.stopped |= pan.gliding;
     pan.gliding = 0;
   }
 }
@@ -529,6 +532,7 @@ static int glow(double time) {
 void zx_ui_pan_reset(void) {
   edge.box = NULL;
   edge.shown = 0;
+  pan.stopped |= pan.gliding;
   pan.held = pan.gliding = pan.waiting = pan.untold = 0;
   pan.box = NULL;
 }
@@ -555,7 +559,10 @@ static void hold(int axis, ScrollBox *box, int x, int y) {
   pan.held = 1;
   pan.axis = axis;
   pan.box = box;
-  pan.gliding = 0;
+  if (pan.gliding || pan.stopped) {
+    pan.gliding = pan.stopped = 0;
+    zx_ui_redraw();
+  }
   pan.sum_x = pan.sum_y = 0;
   zx_ui_respond(TOUCH_CANCEL, x, y);
   zx_ui_touch(TOUCH_CANCEL, x, y);
@@ -624,6 +631,7 @@ void zx_ui_pan(int dx, int dy) {
   if (!pan.held) {
     pan.held = 1;
     pan.axis = UNDECIDED;
+    pan.stopped |= pan.gliding;
     pan.gliding = 0;
     pan.sum_x = pan.sum_y = 0;
     pan.x = zx_ui.pointer.x;
@@ -1043,8 +1051,10 @@ int zx_ui_pan_frame(double time) {
     int looked = look(time);
     result = looked == ZX_UI_UNCHANGED ? result : looked;
   }
-  if ((lit || (bars.next >= 0 && time >= bars.next)) && result == ZX_UI_UNCHANGED &&
-      zx_ui.bundle) {
+  int stopped = pan.stopped;
+  pan.stopped = 0;
+  if ((lit || stopped || (bars.next >= 0 && time >= bars.next)) &&
+      result == ZX_UI_UNCHANGED && zx_ui.bundle) {
     zx_ui_redraw();
     return ZX_UI_PIXELS;
   }

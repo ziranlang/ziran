@@ -373,7 +373,6 @@ void zx_ui_middle_release(int x, int y) {
   }
 }
 
-/* The right button opens the context menu when pressed; its release reaches the
 int zx_ui_pointer_yield(int x, int y, int dx, int dy) {
   Node *held = pointer_capture();
   if (!held || !held->pointer_yields) {
@@ -391,6 +390,7 @@ int zx_ui_pointer_yield(int x, int y, int dx, int dy) {
   return 1;
 }
 
+/* The right button opens the context menu when pressed; its release reaches the
  * nearest onPointerUp. */
 void zx_ui_secondary_release(int x, int y) {
   int button = zx_ui.pointer_button, invoked = 0;

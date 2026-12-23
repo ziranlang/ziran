@@ -1,0 +1,9 @@
+3-1-2 bc
+list kind 2
+text kind 9
+number kind 8
+boolean kind 7
+same 1
+new list changed
+own own
+3+1+2 c

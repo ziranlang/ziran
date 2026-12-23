@@ -2,9 +2,13 @@
 // parents.h makes them: once per realm, when a search first needs one. Here a
 // value needs its parent in its own chain. Instances made before that get a
 // stand-in, which makes the parent when a search needs it.
+//
+// Arrays, texts, errors and the other values that are no instances are the browser's
+// own and keep its parents. An image that names a kind below 128 only adds the keys
+// that the browser's parent lacks. They come from the initializer before the program
+// starts, and a kind that the image does not name keeps its parent too.
 import type { ZxParent } from "../../zx/format.ts";
 
-const RECORDS = 1;
 const CLASSES = 128;
 
 interface Realm {
@@ -14,7 +18,72 @@ interface Realm {
   // A key that only this runner reads, to know its own prototypes.
   hidden: symbol;
   run(initializer: number, kind: number): unknown;
+  // The browser's own parent of a kind below 128, and whether it has a key.
+  own(kind: number): object | undefined;
+  has(parent: object, key: string): boolean;
 }
+
+// The names of the browser's own parents, by kind.
+const errors = [
+  "Error",
+  "EvalError",
+  "RangeError",
+  "ReferenceError",
+  "SyntaxError",
+  "TypeError",
+  "URIError",
+  "AggregateError",
+  "SuppressedError"
+];
+const views = [
+  "ArrayBuffer",
+  "Int8Array",
+  "Uint8Array",
+  "Uint8ClampedArray",
+  "Int16Array",
+  "Uint16Array",
+  "Int32Array",
+  "Uint32Array",
+  "Float32Array",
+  "Float64Array",
+  "Float16Array",
+  "DataView",
+  "BigInt64Array",
+  "BigUint64Array",
+  "SharedArrayBuffer"
+];
+export const parentNames = new Map<number, string>(
+  (
+    [
+      [
+        1,
+        [
+          "Object",
+          "Array",
+          "Function",
+          "AsyncFunction",
+          "GeneratorFunction",
+          "AsyncGeneratorFunction",
+          "Boolean",
+          "Number",
+          "String",
+          "BigInt",
+          "Symbol",
+          "Promise",
+          "Iterator",
+          "AsyncIterator",
+          "Generator",
+          "AsyncGenerator"
+        ]
+      ],
+      [32, ["Map", "Set", "WeakMap", "WeakSet", "WeakRef", "FinalizationRegistry"]],
+      [49, views],
+      [64, errors]
+    ] as [number, string[]][]
+  ).flatMap(([first, names]) =>
+    names.map((name, i): [number, string] => [first + i, name])
+  )
+);
 
 // Every function and array has these keys here without anyone giving them.
 function ownKeys(value: object) {
@@ -34,10 +103,37 @@ export class Parents {
   private readonly making = new Set<number>();
   private readonly standIns = new Map<number, object>();
   private readonly standsFor = new WeakMap<object, number>();
+  // Whether the image names the parents of values that are no instances.
+  private readonly values: boolean;
 
   constructor(parents: ZxParent[], realm: Realm) {
     this.kinds = new Map(parents.map((parent) => [parent.kind, parent]));
     this.realm = realm;
+    this.values = parents.some((parent) => parent.kind < CLASSES);
+  }
+
+  // Gives the browser's own parents the keys that only the image has.
+  complete() {
+    const lacking: [ZxParent, object, string[]][] = [];
+    for (const parent of this.kinds.values()) {
+      const own = parent.kind < CLASSES ? this.realm.own(parent.kind) : undefined;
+      if (own) {
+        this.made.set(parent.kind, own);
+        const names = parent.names.filter((name) => !this.realm.has(own, name));
+        if (names.length) {
+          lacking.push([parent, own, names]);
+        }
+      }
+    }
+    for (const [parent, own, names] of lacking) {
+      const made = this.realm.run(parent.initializer, parent.kind) as object;
+      for (const name of names) {
+        const value = Reflect.getOwnPropertyDescriptor(made, name);
+        if (value) {
+          Object.defineProperty(own, name, value);
+        }
+      }
+    }
   }
 
   // The parent of a kind, or null when the image names none.
@@ -115,7 +211,7 @@ export class Parents {
 
   // Where every chain of parents ends.
   private end() {
-    return this.kinds.has(RECORDS) ? null : this.realm.record;
+    return this.values ? null : this.realm.record;
   }
 
   // A search passes over parents that do not exist yet and do not name the key.

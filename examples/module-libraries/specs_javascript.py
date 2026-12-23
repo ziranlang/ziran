@@ -110,6 +110,7 @@ UNEXERCISED = {
         'object-statics': 'tests/zx-image/object_statics.py',
         'operands': 'tests/compiler/operands.py',
         'operators': 'tests/compiler/operators.py',
+        'arguments': 'tests/compiler/js_functions.py',
     }.items()
 }
 UNEXERCISED['python/asyncio'] = 'Python only; tested by tests/compiler/python_async.py.'

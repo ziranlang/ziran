@@ -20,3 +20,21 @@ assign/2 create/2 defineProperties/2 defineProperty/3 entries/1 freeze/1 getOwnP
 1 3
 [ 'a' ]
 [ 'patched' ] [ 2 ]
+{"oddfalse":[1],"even":[2,4],"oddtrue":[3]}
+{"a":["a","a"],"b":["b"]} null
+TypeError TypeError
+RangeError 1
+1,2,b,a,g 1 true
+0,1,length 0,2,length 0
+TypeError TypeError
+1,2,b,a,g 3 undefined function 5 {"0":{"value":"x","writable":false,"enumerable":true,"configurable":false},"length":{"value":1,"writable":false,"enumerable":false,"configurable":false}}
+1 2 y {"value":1,"writable":false,"enumerable":false,"configurable":false}
+TypeError 0
+TypeError TypeError TypeError
+TypeError TypeError
+5 TypeError TypeError true false false
+false false true true 3 true true
+true false true false
+k,length,name true 0
+prevent|keys|define a{"configurable":false}|ext|keys|own a|ext|keys|own a|keys|keys|own a
+true true true

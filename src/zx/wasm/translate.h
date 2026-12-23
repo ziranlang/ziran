@@ -20,8 +20,9 @@ typedef struct {
 
 extern ZxWasmRefusal zx_wasm_refusal;
 
-/* Set when the engine is built with Asyncify. Bodies then return when a call
-   below them suspends, and continue in a second body made for that place. */
+/* Set when the engine is built with Asyncify. Bodies then return when a call below
+   them suspends. They go on in the body of zx_wasm_continuation, or in a second one
+   made for that place. */
 extern int zx_wasm_suspends;
 
 typedef struct {
@@ -39,6 +40,9 @@ typedef struct {
    those that are refused. Zero without a module, also when all are refused. */
 int zx_wasm_translate(ZxRuntime *, ZxWasmRequest *, uint32_t count, uint32_t first,
                       ZxWasmModule *);
+/* A small module whose one body goes on with any suspended call: it repeats what the
+   call stopped in and gives the rest to the interpreter. */
+int zx_wasm_continuation(ZxRuntime *, uint32_t slot, ZxWasmModule *);
 /* Frees what only linking needs. */
 void zx_wasm_module_linked(ZxWasmModule *);
 /* Frees a module that was not linked. */

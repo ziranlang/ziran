@@ -101,7 +101,10 @@ static void change_instruction(const ZxRuntime *r, const ZxFunction *f,
     return;
   case ZX_OP_RETURN:
   case ZX_OP_THROW:
-    change_register(f, cells, a);
+    /* Callers rely on a declared type of the result, marked by any other number. */
+    if (i->op == ZX_OP_THROW || f->result == 255) {
+      change_register(f, cells, a);
+    }
     return;
   default:
     return;

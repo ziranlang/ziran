@@ -238,14 +238,18 @@ static void close_if(Work *w) {
    is built again. */
 enum { STATE, STATE_DATA };
 
-/* A call that may suspend. All values are in the frame, so only the position
-   has to be kept. */
+/* Leaves the function with the place on the stack if the call before it suspended.
+   All values are in the frame, so only the place has to be kept. */
+static void leave_suspended(Work *w) {
+  op1(w, 0x23, STATE);
+  op1(w, 0x0d, label(w, UNWIND, 0));
+  op(w, 0x1a);
+}
+
 static void suspendable(Work *w) {
   if (w->suspends) {
     constant(w, *w->now);
-    op1(w, 0x23, STATE);
-    op1(w, 0x0d, label(w, UNWIND, 0));
-    op(w, 0x1a);
+    leave_suspended(w);
   }
 }
 

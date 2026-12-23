@@ -342,8 +342,8 @@ use the TypeScript runner, which is not translated.
 Functions are translated between pictures, for about 2 ms at a time, and the
 browser compiles them beside the page. A function that would take more than 4 ms
 waits until the page is idle. Only a computation that has held up the page for
-50 ms gets its translation at once. Chrome before version 115 compiles too little
-at once for that, so programs stay interpreted there. After 500 modules or 32 MB of code the rest
+50 ms gets its translation at once, except in Chrome before version 115, which
+compiles too little at once for that. After 500 modules or 32 MB of code the rest
 stays interpreted.
 
 A page can set `globalThis.zxLiveCode` before the program starts, to look for a

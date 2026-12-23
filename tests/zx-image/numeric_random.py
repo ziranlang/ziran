@@ -110,9 +110,12 @@ def step(rng):
 def function(rng, index, typed):
     n = ': number' if typed else ''
     steps = '\n    '.join(step(rng) for _ in range(rng.randrange(2, 7)))
+    words = rng.choice(['Int32Array', 'Int32Array', 'Uint32Array', 'Int16Array', 'Uint16Array'])
+    floats = rng.choice(['Float64Array', 'Float64Array', 'Float32Array'])
+    small = rng.choice(['Uint8Array', 'Int8Array', 'Uint8ClampedArray'])
     return f'''function f{index}(a{n}, b{n}){': number[]' if typed else ''} {{
   let h = a | 0, u = a >>> 0, x = b, s = 0;
-  const arr = new Int32Array(16), fa = new Float64Array(8), b8 = new Uint8Array(8);
+  const arr = new {words}(16), fa = new {floats}(8), b8 = new {small}(8);
   {loop(rng)} {{
     {steps}
   }}

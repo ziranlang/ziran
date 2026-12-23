@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Native programs run number loops and typed arrays much faster, also in functions that use objects: a sieve over a `Uint8Array` takes 30 ms instead of 186.
 - On Linux with Clang, `ziran run` compiles the busiest functions of a program that computes for more than five seconds, and starts with them the next time. Shovey's hint test takes 29 s the first time and 11 s after that, instead of 160 s. `ZIRAN_HOT_CODE=0` turns it off.
 - Pages in the browser runner make functions up to 20 times faster and objects with methods 7 times: 300,000 closures took 9.5 s and take 0.45 s.
 - Borders and outlines can be half transparent, and text fields fill their column. React Native's fields draw no fill or frame of their own.

@@ -63,8 +63,10 @@ def run(command, cwd, what):
 
 
 def check_loop_backedges():
-    # The boxed argument keeps this in the general native emitter. Both
-    # nested loops must poll without handing typed work to the trace runner.
+    # The boxed argument keeps this in the general native emitter. A loop that
+    # counts keeps its numbers out of the frame, runs without the trace runner
+    # and lets the collector work where an operation takes its rare way. Only a
+    # loop without any number goes to the trace runner.
     mixed = '''#include <ziran_value.h>
 static unsigned sum(zx_value text) {
   unsigned total = 0;
@@ -87,9 +89,17 @@ int main(void) {
 }
 if (sum([4, 6]) !== 10) throw new Error("wrong sum");
 '''
+    walk = '''function walk(item) {
+  let last = null;
+  while (item) { last = item; item = item.next; }
+  return last;
+}
+if (walk({ next: { next: null, end: true } }).end !== true) throw new Error("wrong end");
+'''
     with tempfile.TemporaryDirectory(prefix="ziran-ir-loops-") as temporary:
         project = Path(temporary).resolve()
-        for name, source in (("mixed.c", mixed), ("dynamic.js", dynamic)):
+        for name, source, expected in (("mixed.c", mixed, 0), ("dynamic.js", dynamic, 0),
+                                       ("walk.js", walk, 1)):
             (project / name).write_text(source)
             image = name + ".zx"
             run([COMPILER, "encode", name, "-o", image], project, "encode " + name)
@@ -97,12 +107,12 @@ if (sum([4, 6]) !== 10) throw new Error("wrong sum");
                 project, "emit " + name)
             ir = (project / (name + ".ll")).read_text()
             batches = ir.count("call void @zx_ir_backedge(")
-            if name == "mixed.c":
-                polls = ir.count("call void @zx_ir_poll(ptr %ctx)\n  br label %L")
-                if batches or polls != 2:
-                    fail(f"typed loops emitted {batches} trace calls and {polls} backedge polls")
-            elif batches != 1:
-                fail(f"dynamic loop emitted {batches} trace calls, expected one")
+            if batches != expected:
+                fail(f"{name} emitted {batches} trace calls, expected {expected}")
+            if not expected:
+                rare = ir.count("call void @zx_ir_poll(ptr %ctx)\n  br label %join")
+                if "%homes = alloca" not in ir or not rare:
+                    fail(f"{name} keeps its numbers in the frame or never collects")
 
 
 def main():

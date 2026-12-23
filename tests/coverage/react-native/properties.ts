@@ -142,14 +142,13 @@ const unread: [string[], (property: string) => boolean][] = [
 const elsewhere: [string[], string[]][] = [
   // Only Android has it.
   [Object.keys(base), ["importantForAccessibility"]],
+  [["Pressable"], ["android_ripple"]],
   // The host loads the picture and tells of it: tests/ui/react_images.py.
   [
     ["Image", "ImageBackground"],
     [
       "defaultSource",
-      "fadeDuration",
       "loadingIndicatorSource",
-      "onError",
       "onLoad",
       "onLoadEnd",
       "source",

@@ -108,7 +108,9 @@ raises a module also raises the modules that pin it, in the same SDK push.
 `python3 tools/packages/align.py raise NAME` does that after the module's own
 push: it pins the module again in every module above it, commits and pushes
 them in order, and then the SDK. It stops before the first change when a
-repository has unpushed commits or an edited manifest. `--app DIRECTORY` also
+repository has unpushed commits or an edited manifest, when pins would form a
+cycle, or when a module calls a `zxv_` operation that the SDK's compiler does not
+know; `check` reports that too. `--app DIRECTORY` also
 pins and checks an app outside the SDK, and `--dry-run` only lists the modules.
 A lock with `"local": true` works only beside the linked checkouts: `raise --app`
 refuses to commit one and names the packages missing in `[sources]`, and

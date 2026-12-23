@@ -64,6 +64,12 @@ with tempfile.TemporaryDirectory(prefix="ziran-align-") as directory:
     sdk = Path(directory) / "sdk"
     sdk.mkdir()
     git(sdk, "init", "-q", "-b", "master")
+    compiler = sdk / "src/compiler"
+    (compiler / "frontends/c99/include").mkdir(parents=True)
+    (compiler / "frontends/c99/include/ziran_value.h").write_text("")
+    git(compiler, "init", "-q", "-b", "master")
+    git(sdk, "update-index", "--add", "--cacheinfo",
+        "160000,%s,src/compiler" % commit(compiler, "init compiler"))
     base, base0 = module(sdk, "base", {})
     (base / "note.txt").write_text("moved")
     base1 = commit(base, "base moves")

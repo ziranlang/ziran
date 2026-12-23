@@ -39,6 +39,7 @@ def repository(path, files):
     git(path, "init", "-q", "-b", "master")
     git(path, "remote", "add", "origin", str(origin))
     for name, text in files.items():
+        (path / name).parent.mkdir(parents=True, exist_ok=True)
         (path / name).write_text(text)
     first = commit(path, "init")
     git(path, "push", "-q", "origin", "HEAD:master")
@@ -77,12 +78,16 @@ with tempfile.TemporaryDirectory(prefix="ziran-raise-") as directory:
     mid = repository(modules / "mid", package("t/mid", {"t/base": base}))
     top = repository(modules / "top", package("t/top", {"t/mid": mid, "t/base": base}))
     side = repository(modules / "side", package("t/side", {}))
+    header = "#define zxv_known __zxv_known\n"
+    include = "frontends/c99/include"
+    compiler = repository(sdk / "src/compiler", {include + "/ziran_value.h": header})
     origin = work / "sdk.git"
     git(work, "init", "-q", "--bare", "-b", "master", str(origin))
     git(sdk, "init", "-q", "-b", "master")
     git(sdk, "remote", "add", "origin", str(origin))
     for name, sha in (("base", base), ("mid", mid), ("top", top), ("side", side)):
         git(sdk, "update-index", "--add", "--cacheinfo", "160000,%s,modules/%s" % (sha, name))
+    git(sdk, "update-index", "--add", "--cacheinfo", "160000,%s,src/compiler" % compiler)
     git(sdk, "commit", "-q", "-m", "sdk")
     git(sdk, "push", "-q", "origin", "HEAD:master")
     app = work / "app"
@@ -201,6 +206,21 @@ with tempfile.TemporaryDirectory(prefix="ziran-raise-") as directory:
     assert code == 1 and "ziran check failed: app.ts:1:1" in text, text
     assert git(modules / "side", "rev-parse", "HEAD") == side
 
+    # A module that calls what only a newer compiler knows waits for that compiler.
+    (modules / "side/code.c").write_text("#define zxv_own 1\nint a = zxv_known(zxv_own) + zxv_new(1);\n")
+    commit(modules / "side", "new operation")
+    git(modules / "side", "push", "-q", "origin", "HEAD:master")
+    tip = git(sdk, "rev-parse", "HEAD")
+    code, text = align(sdk, "raise", "side")
+    assert code == 1 and "does not know zxv_new in modules/side; pin" in text, text
+    assert git(sdk, "rev-parse", "HEAD") == tip
+    (sdk / "src/compiler" / include / "ziran_value.h").write_text(header + "#define zxv_new __zxv_new\n")
+    newer = commit(sdk / "src/compiler", "new operation")
+    git(sdk, "update-index", "--cacheinfo", "160000,%s,src/compiler" % newer)
+    git(sdk, "commit", "-q", "-m", "compiler")
+    git(sdk, "push", "-q", "origin", "HEAD:master")
+    assert align(sdk, "raise", "side")[0] == 0
+
     # A module that comes to need one above it stops the raise before any push.
     tip = git(sdk, "rev-parse", "HEAD")
     edits = git(modules / "mid", "status", "--porcelain")
@@ -218,4 +238,4 @@ with tempfile.TemporaryDirectory(prefix="ziran-raise-") as directory:
     assert align(sdk, "check", "--commit", before)[0] == 0
 
 print("PASS: raise pins modules and apps in order, keeps other edits, refuses unpushed commits "
-      "and continues after a refused push")
+      "or newer operations, and continues after a refused push")

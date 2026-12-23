@@ -35,7 +35,7 @@ def main():
         source = work / "counts.c"
         source.write_text(f'''#include <zx.h>
 #include <string.h>
-#include "{os.path.relpath(ROOT / 'modules/lua/integer_format.h', work)}"
+#include "ziran/lua/integer_format.h"
 static void zx_module_init(void) {{
   const uint32_t values[] = {{{numbers}}};
   const char *const expected[] = {{{texts}}};

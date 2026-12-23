@@ -413,6 +413,12 @@ int zx_ir_text_part(Invocation *ctx, ZxValue *out, const ZxValue *base,
   return 1;
 }
 
+/* A search in a text. It refuses where the method can be another one. */
+int zx_ir_text_search(Invocation *ctx, ZxValue *out, const ZxValue *text,
+                      const ZxValue *part, const ZxValue *at, uint32_t search) {
+  return zx_text_search(ctx->runtime, search, out, text, part, at);
+}
+
 /* An operation of a Map or Set. It refuses where the method can be another one. */
 int zx_ir_table(Invocation *ctx, ZxValue *out, const ZxValue *table, const ZxValue *key,
                 const ZxValue *value, uint32_t operation) {
@@ -488,11 +494,6 @@ static ZxHeap *text_room(ZxHeap *text) {
              : NULL;
 }
 
-/* Apart, so that adding a few units needs no stack. */
-static __attribute__((noinline)) void text_copy(uint16_t *to, const ZxHeap *from) {
-  memcpy(to, from->text, from->length * sizeof *to);
-}
-
 /* Extends a text in place, for a caller that knows that nothing else can see it. */
 static int text_extend(ZxHeap *text, const ZxHeap *more) {
   ZxTextRoom *room = text->room;
@@ -501,26 +502,37 @@ static int text_extend(ZxHeap *text, const ZxHeap *more) {
       text->builtin != more->builtin) {
     return 0;
   }
-  uint16_t *end = text->text + text->length;
-  if (added <= 4) {
-    for (size_t i = 0; i < added; i++) {
-      end[i] = more->text[i];
-    }
-  } else {
-    text_copy(end, more);
-  }
+  memcpy(text->text + text->length, more->text, added * sizeof *text->text);
   room->end += added;
   text->length += added;
   text->property_hash = 0;
   return 1;
 }
 
+/* Apart, so that adding one unit needs no stack. */
+static __attribute__((noinline)) int
+text_append(ZxHeap *own, const ZxValue *left, const ZxValue *right, ZxValue *result) {
+  return right->type == ZX_STRING && text_extend(own, right->heap) &&
+         (*result = zx_value_at(left), 1);
+}
+
 /* A step of a loop that builds a text: extends OWN in place, the text of LEFT that an
  * earlier step made and nothing else can have seen, if RIGHT fits. */
 int zx_ir_text_append(ZxHeap *own, const ZxValue *left, const ZxValue *right,
                       ZxValue *result) {
-  return own && own == left->heap && right->type == ZX_STRING &&
-         text_extend(own, right->heap) && (*result = zx_value_at(left), 1);
+  if (!own || own != left->heap) {
+    return 0;
+  }
+  ZxTextRoom *room = own->room;
+  if (right->type != ZX_STRING || right->heap->length != 1 || !text_room(own) ||
+      room->end == room->capacity || own->builtin != right->heap->builtin) {
+    return text_append(own, left, right, result);
+  }
+  room->units[room->end++] = right->heap->text[0];
+  own->length++;
+  own->property_hash = 0;
+  *result = zx_value_at(left);
+  return 1;
 }
 
 /* The text of RESULT if adding RIGHT to LEFT made it with room for more, else NULL. */
@@ -785,6 +797,7 @@ const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_leaf),
                                           SYMBOL(zx_ir_digits),
                                           SYMBOL(zx_ir_number_text),
                                           SYMBOL(zx_ir_text_part),
+                                          SYMBOL(zx_ir_text_search),
                                           SYMBOL(zx_ir_table),
                                           SYMBOL(zx_ir_text_concat),
                                           SYMBOL(zx_ir_table_method),

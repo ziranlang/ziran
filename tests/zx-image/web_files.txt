@@ -12,6 +12,5 @@ tests/coverage/python/programs/tk_themes.py	A page has no Tk.
 tests/coverage/python/programs/tk_variables.py	A page has no Tk.
 tests/coverage/python/programs/tk_widgets.py	A page has no Tk.
 tests/coverage/python/programs/tk_window.py	A page has no Tk.
-tests/zx-image/custom_elements.ts	Natively a custom element does not list its own fields, a customized button shows its name in the attribute "is", and a div belongs to HTMLElement itself. The browser words two errors differently.
 tests/zx-image/view-coroutine/main.lua	A page has a view to scroll, a native command has none.
 tests/zx-image/web_locale.js	The browser and the system have different releases of the locale data, which put other spaces into a range of dates.

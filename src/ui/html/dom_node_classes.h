@@ -1,0 +1,301 @@
+/* The classes of a page's nodes: each with its parent, the tags of its elements and the
+ * methods that its prototype adds. A window makes one when a script or a node first
+ * needs it. */
+static const struct {
+  const char *name, *parent, *tags, *methods;
+} node_classes[] = {
+    {"Node", "EventTarget", "",
+     "appendChild cloneNode contains insertBefore removeChild"},
+    {"Element", "Node", "",
+     "append attachShadow closest getAttribute getBoundingClientRect hasAttribute "
+     "insertAdjacentHTML matches moveBefore querySelector querySelectorAll remove "
+     "removeAttribute requestFullscreen setAttribute setHTML setHTMLUnsafe"},
+    {"HTMLElement", "Element",
+     "abbr acronym address article aside b basefont bdi bdo big center cite code dd "
+     "dfn dt em figcaption figure footer header hgroup i kbd main mark nav nobr "
+     "noembed "
+     "noframes noscript plaintext rb rp rt rtc ruby s samp search section small strike "
+     "strong sub summary sup tt u var wbr",
+     "attachInternals blur click focus hidePopover showPopover togglePopover"},
+    {"HTMLUnknownElement", "HTMLElement", "", ""},
+    {"HTMLAnchorElement", "HTMLElement", "a", "toString"},
+    {"HTMLAreaElement", "HTMLElement", "area", "toString"},
+    {"HTMLMediaElement", "HTMLElement", "", "addTextTrack canPlayType load"},
+    {"HTMLAudioElement", "HTMLMediaElement", "audio", ""},
+    {"HTMLVideoElement", "HTMLMediaElement", "video", ""},
+    {"HTMLBaseElement", "HTMLElement", "base", ""},
+    {"HTMLBodyElement", "HTMLElement", "body", ""},
+    {"HTMLBRElement", "HTMLElement", "br", ""},
+    {"HTMLButtonElement", "HTMLElement", "button", "checkValidity setCustomValidity"},
+    {"HTMLCanvasElement", "HTMLElement", "canvas", "getContext toDataURL"},
+    {"HTMLDataElement", "HTMLElement", "data", ""},
+    {"HTMLDataListElement", "HTMLElement", "datalist", ""},
+    {"HTMLDetailsElement", "HTMLElement", "details", ""},
+    {"HTMLDialogElement", "HTMLElement", "dialog", "close requestClose show showModal"},
+    {"HTMLDirectoryElement", "HTMLElement", "dir", ""},
+    {"HTMLDivElement", "HTMLElement", "div", ""},
+    {"HTMLDListElement", "HTMLElement", "dl", ""},
+    {"HTMLEmbedElement", "HTMLElement", "embed", ""},
+    {"HTMLFieldSetElement", "HTMLElement", "fieldset", "checkValidity"},
+    {"HTMLFontElement", "HTMLElement", "font", ""},
+    {"HTMLFormElement", "HTMLElement", "form", "checkValidity requestSubmit reset"},
+    {"HTMLFrameElement", "HTMLElement", "frame", ""},
+    {"HTMLFrameSetElement", "HTMLElement", "frameset", ""},
+    {"HTMLHeadElement", "HTMLElement", "head", ""},
+    {"HTMLHeadingElement", "HTMLElement", "h1 h2 h3 h4 h5 h6", ""},
+    {"HTMLHRElement", "HTMLElement", "hr", ""},
+    {"HTMLHtmlElement", "HTMLElement", "html", ""},
+    {"HTMLIFrameElement", "HTMLElement", "iframe", ""},
+    {"HTMLImageElement", "HTMLElement", "img", "decode"},
+    {"HTMLInputElement", "HTMLElement", "input",
+     "checkValidity select setCustomValidity setRangeText setSelectionRange stepDown "
+     "stepUp"},
+    {"HTMLLabelElement", "HTMLElement", "label", ""},
+    {"HTMLLegendElement", "HTMLElement", "legend", ""},
+    {"HTMLLIElement", "HTMLElement", "li", ""},
+    {"HTMLLinkElement", "HTMLElement", "link", ""},
+    {"HTMLMapElement", "HTMLElement", "map", ""},
+    {"HTMLMarqueeElement", "HTMLElement", "marquee", ""},
+    {"HTMLMenuElement", "HTMLElement", "menu", ""},
+    {"HTMLMetaElement", "HTMLElement", "meta", ""},
+    {"HTMLMeterElement", "HTMLElement", "meter", ""},
+    {"HTMLModElement", "HTMLElement", "del ins", ""},
+    {"HTMLObjectElement", "HTMLElement", "object", "checkValidity setCustomValidity"},
+    {"HTMLOListElement", "HTMLElement", "ol", ""},
+    {"HTMLOptGroupElement", "HTMLElement", "optgroup", ""},
+    {"HTMLOptionElement", "HTMLElement", "option", ""},
+    {"HTMLOutputElement", "HTMLElement", "output", "checkValidity setCustomValidity"},
+    {"HTMLParagraphElement", "HTMLElement", "p", ""},
+    {"HTMLParamElement", "HTMLElement", "param", ""},
+    {"HTMLPictureElement", "HTMLElement", "picture", ""},
+    {"HTMLPreElement", "HTMLElement", "listing pre xmp", ""},
+    {"HTMLProgressElement", "HTMLElement", "progress", ""},
+    {"HTMLQuoteElement", "HTMLElement", "blockquote q", ""},
+    {"HTMLScriptElement", "HTMLElement", "script", ""},
+    {"HTMLSelectElement", "HTMLElement", "select",
+     "add checkValidity item namedItem setCustomValidity"},
+    {"HTMLSlotElement", "HTMLElement", "slot", ""},
+    {"HTMLSourceElement", "HTMLElement", "source", ""},
+    {"HTMLSpanElement", "HTMLElement", "span", ""},
+    {"HTMLStyleElement", "HTMLElement", "style", ""},
+    {"HTMLTableCaptionElement", "HTMLElement", "caption", ""},
+    {"HTMLTableCellElement", "HTMLElement", "td th", ""},
+    {"HTMLTableColElement", "HTMLElement", "col colgroup", ""},
+    {"HTMLTableElement", "HTMLElement", "table", ""},
+    {"HTMLTableRowElement", "HTMLElement", "tr", ""},
+    {"HTMLTableSectionElement", "HTMLElement", "tbody tfoot thead", ""},
+    {"HTMLTemplateElement", "HTMLElement", "template", ""},
+    {"HTMLTextAreaElement", "HTMLElement", "textarea",
+     "checkValidity select setCustomValidity setRangeText setSelectionRange"},
+    {"HTMLTimeElement", "HTMLElement", "time", ""},
+    {"HTMLTitleElement", "HTMLElement", "title", ""},
+    {"HTMLTrackElement", "HTMLElement", "track", ""},
+    {"HTMLUListElement", "HTMLElement", "ul", ""},
+    {"SVGElement", "Element", "", "blur focus"},
+    {"MathMLElement", "Element", "", "blur focus"},
+    {"CharacterData", "Node", "", "remove"},
+    {"Text", "CharacterData", "", ""},
+    {"Comment", "CharacterData", "", ""},
+    {"ProcessingInstruction", "CharacterData", "", ""},
+    {"DocumentType", "Node", "", "remove"},
+    {"Document", "Node", "",
+     "append close createComment createDocumentFragment createElement createElementNS "
+     "createEvent createRange createTextNode elementFromPoint evaluate exitFullscreen "
+     "getElementById getElementsByTagName open querySelector querySelectorAll write "
+     "writeln"},
+    {"HTMLDocument", "Document", "", ""},
+    {"XMLDocument", "Document", "", ""},
+    {"DocumentFragment", "Node", "", "append querySelector querySelectorAll"},
+    {"ShadowRoot", "DocumentFragment", "", "setHTML setHTMLUnsafe"}};
+
+enum { NODE_CLASSES = sizeof node_classes / sizeof *node_classes };
+
+/* The number of the class NAME, or -1. */
+static int node_class_named(const char *name) {
+  for (int i = 0; i < NODE_CLASSES; i++) {
+    if (!strcmp(node_classes[i].name, name)) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+static int element_class(Node *node) {
+  const char *space = dom_namespace(node);
+  if (!space || strcmp(space, "http://www.w3.org/1999/xhtml")) {
+    return node_class_named(node->html.ns == HTML_NS_SVG    ? "SVGElement"
+                            : node->html.ns == HTML_NS_MATH ? "MathMLElement"
+                                                            : "Element");
+  }
+  for (int i = 0; i < NODE_CLASSES; i++) {
+    if (token_in(node_classes[i].tags, node->html.name)) {
+      return i;
+    }
+  }
+  return node_class_named(strchr(node->html.name, '-') ? "HTMLElement"
+                                                       : "HTMLUnknownElement");
+}
+
+/* The number of a node's class. Its kind and tag never change. */
+static int node_class_of(Node *node) {
+  if (!node->class_number) {
+    const char *name = node->xml ? "XMLDocument" : "HTMLDocument";
+    switch (node->html.type) {
+    case HTML_ELEMENT:
+      return (node->class_number = element_class(node) + 1) - 1;
+    case HTML_TEXT:
+      name = "Text";
+      break;
+    case HTML_COMMENT:
+      name = "Comment";
+      break;
+    case HTML_PROCESSING_INSTRUCTION:
+      name = "ProcessingInstruction";
+      break;
+    case HTML_DOCTYPE:
+      name = "DocumentType";
+      break;
+    case HTML_DOCUMENT_FRAGMENT:
+      name = node->shadow_host.type == ZX_USERDATA ? "ShadowRoot" : "DocumentFragment";
+      break;
+    default:
+      break;
+    }
+    node->class_number = node_class_named(name) + 1;
+  }
+  return node->class_number - 1;
+}
+
+/* `new Text(data)` and the other nodes that a script constructs. */
+static ZxValue new_node(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  char name[64];
+  member_name(fn.heap->items[0], name);
+  if (!strcmp(name, "DocumentFragment")) {
+    return allocate_node(r, HTML_DOCUMENT_FRAGMENT)->self;
+  }
+  if (!strcmp(name, "Document")) {
+    Node *document = allocate_node(r, HTML_DOCUMENT);
+    document->xml = 1;
+    return document->self;
+  }
+  ZxValue data =
+      count && args[0].type != ZX_VOID ? zx_text(r, args[0]) : zx_utf8(r, "");
+  return data_node(r, !strcmp(name, "Text") ? HTML_TEXT : HTML_COMMENT, data)->self;
+}
+
+static ZxValue option_constructor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+
+static void node_constants(ZxRuntime *r, ZxValue object) {
+  static const struct {
+    const char *name;
+    int value;
+  } constants[] = {{"ELEMENT_NODE", 1},
+                   {"ATTRIBUTE_NODE", 2},
+                   {"TEXT_NODE", 3},
+                   {"CDATA_SECTION_NODE", 4},
+                   {"ENTITY_REFERENCE_NODE", 5},
+                   {"ENTITY_NODE", 6},
+                   {"PROCESSING_INSTRUCTION_NODE", 7},
+                   {"COMMENT_NODE", 8},
+                   {"DOCUMENT_NODE", 9},
+                   {"DOCUMENT_TYPE_NODE", 10},
+                   {"DOCUMENT_FRAGMENT_NODE", 11},
+                   {"NOTATION_NODE", 12},
+                   {"DOCUMENT_POSITION_DISCONNECTED", 1},
+                   {"DOCUMENT_POSITION_PRECEDING", 2},
+                   {"DOCUMENT_POSITION_FOLLOWING", 4},
+                   {"DOCUMENT_POSITION_CONTAINS", 8},
+                   {"DOCUMENT_POSITION_CONTAINED_BY", 16},
+                   {"DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC", 32}};
+
+  for (size_t i = 0; i < sizeof constants / sizeof *constants; i++) {
+    define_hidden(r, object, constants[i].name, zx_number(constants[i].value), 0);
+  }
+}
+
+/* The class with this number in the window of DOCUMENT. */
+static void make_node_class(ZxRuntime *r, Node *document, int number) {
+  const char *name = node_classes[number].name, *parent = node_classes[number].parent;
+  ZxValue fields = document->window.heap->items[0].heap->items[1];
+  int above = node_class_named(parent);
+  ZxValue base = above < 0 ? class_prototype(r, fields, parent)
+                           : node_prototype(r, document, above);
+  ZxValue key = zx_utf8(r, name);
+  ZxValue type = token_in("Text Comment Document DocumentFragment", name)
+                     ? zx_native_closure(r, new_node, &key, 1)
+                     : zx_native_closure(r, element_constructor, NULL, 0);
+  give_prototype(r, type, key);
+  define_hidden(r, fields, name, type, 1);
+  ZxValue proto = field(r, type, "prototype");
+  document->node_classes.heap->items[number] = proto;
+  link_parent(r, proto, base);
+  ZxValue pair[] = {type, field(r, base, "constructor")};
+  zx_call(r, zx_builtin(r, ZX_BUILTIN_PARENT_SET), pair, 2);
+  ZxValue text = zx_utf8(r, "toStringTag"), desc = zx_object(r, NULL, NULL, 0);
+  ZxValue symbol = zx_call(r, zx_builtin(r, ZX_BUILTIN_WELL_KNOWN_SYMBOL), &text, 1),
+          tag[] = {proto, symbol, desc};
+  put(r, desc, "value", key);
+  put(r, desc, "configurable", zx_boolean(1));
+  zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_DEFINE), tag, 3);
+  share_methods(r, proto, node_classes[number].methods);
+  if (!strcmp(name, "Node")) {
+    node_constants(r, type);
+    node_constants(r, proto);
+  } else if (token_in("HTMLElement HTMLButtonElement", name)) {
+    ZxValue tag = !strcmp(name, "HTMLElement") ? zx_null() : zx_utf8(r, "button");
+    define_hidden(r, type, "extend", zx_native_closure(r, custom_extend, &tag, 1), 1);
+  } else if (!strcmp(name, "HTMLScriptElement")) {
+    define_hidden(r, type, "supports", zx_native_closure(r, script_supports, NULL, 0),
+                  1);
+  } else if (!strcmp(name, "Document")) {
+    define_hidden(r, type, "parseHTMLUnsafe",
+                  zx_native_closure(r, parse_html_unsafe, NULL, 0), 1);
+  }
+}
+
+/* The prototype of the class with this number. While its window is being made, and in a
+ * worker, there is none. */
+static ZxValue node_prototype(ZxRuntime *r, Node *document, int number) {
+  if (!document || document->node_classes.type != ZX_ARRAY) {
+    return zx_void();
+  }
+  if (document->node_classes.heap->items[number].type == ZX_VOID) {
+    make_node_class(r, document, number);
+  }
+  return document->node_classes.heap->items[number];
+}
+
+static void init_node_classes(ZxRuntime *r, Node *document) {
+  document->node_classes = zx_array(r, NULL, 0);
+  for (int i = 0; i < NODE_CLASSES; i++) {
+    push(r, document->node_classes, zx_void());
+  }
+}
+
+/* The page of the program, whose window has the classes of all its nodes. */
+static Node *active_document(ZxRuntime *r) {
+  return zx_userdata_data(host_state(r).heap->items[0], &node_class);
+}
+
+/* The class or constructor NAME of a window that has not needed it before. */
+static ZxValue window_class(ZxRuntime *r, Node *document, const char *name) {
+  if (name[0] < 'A' || name[0] > 'Z' || document->node_classes.type != ZX_ARRAY) {
+    return zx_void();
+  }
+  int image = !strcmp(name, "Image");
+  if (image || !strcmp(name, "Option")) {
+    /* What these make belongs to the class of its tag. */
+    ZxValue proto = node_prototype(
+        r, document,
+        node_class_named(image ? "HTMLImageElement" : "HTMLOptionElement"));
+    ZxValue type =
+        zx_native_closure(r, image ? image_constructor : option_constructor, NULL, 0);
+    define_hidden(r, type, "prototype", proto, 0);
+    define_hidden(r, type, "name", zx_utf8(r, name), 0);
+    define_hidden(r, document->window.heap->items[0].heap->items[1], name, type, 1);
+    return type;
+  }
+  int number = node_class_named(name);
+  ZxValue proto = number < 0 ? zx_void() : node_prototype(r, document, number);
+  return proto.type == ZX_OBJECT ? field(r, proto, "constructor") : zx_void();
+}

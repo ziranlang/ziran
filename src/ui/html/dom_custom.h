@@ -52,7 +52,7 @@ static void custom_callback(ZxRuntime *r, Node *node, const char *name,
     }
     return;
   }
-  ZxValue callback = field(r, node->custom_fields, name);
+  ZxValue callback = read_own(r, node->self.heap->items[2], zx_utf8(r, name));
   if (callback.type == ZX_FUNCTION) {
     zx_call(r, callback, args, count);
   }
@@ -91,12 +91,17 @@ static void custom_attribute(ZxRuntime *r, Node *node, const char *key, ZxValue 
   custom_form_state(r, node);
 }
 
+/* The name of an element such as `<button is="…">`. */
+static const char *customized_name(Node *node) {
+  return node->is ? node->is : attribute(node, "is");
+}
+
 static void custom_upgrade(ZxRuntime *r, Node *node, ZxValue registry) {
   if (registry.type != ZX_USERDATA || node->definition.type != ZX_VOID) {
     return;
   }
   int autonomous = strchr(node->html.name, '-') != NULL;
-  const char *name = autonomous ? node->html.name : attribute(node, "is");
+  const char *name = autonomous ? node->html.name : customized_name(node);
   if (!name) {
     return;
   }
@@ -111,12 +116,8 @@ static void custom_upgrade(ZxRuntime *r, Node *node, ZxValue registry) {
   }
   node->definition = ctor;
   node->registry = registry;
-  node->custom_fields = zx_object(r, NULL, NULL, 0);
   ZxValue type = custom_class(ctor);
   int plain = type.heap != ctor.heap;
-  if (plain) {
-    node->custom_fields = own_fields(r);
-  }
   node->form_associated = autonomous && zx_truth(field(r, type, "formAssociated"));
   /* Callbacks may replace the whole attribute arena. Snapshot before executing
    * user code, including the constructor. */
@@ -170,7 +171,7 @@ static void custom_candidates(ZxRuntime *r, Node *root, ZxValue nodes) {
     if (n->html.type != HTML_ELEMENT || n->html.ns != HTML_NS_HTML) {
       continue;
     }
-    if (strchr(n->html.name, '-') || attribute(n, "is") ||
+    if (strchr(n->html.name, '-') || customized_name(n) ||
         n->definition.type == ZX_FUNCTION) {
       push(r, nodes, n->self);
     }
@@ -240,7 +241,7 @@ static ZxValue custom_construct(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   Node *node =
       create_element(r, def[CE_BASE].type == ZX_NULL ? def[CE_NAME] : def[CE_BASE]);
   if (def[CE_BASE].type == ZX_STRING) {
-    write_attribute(r, node, "is", def[CE_NAME], 0);
+    node->is = zx_to_utf8(r, def[CE_NAME]);
   }
   node->registry = def[CE_REGISTRY];
   custom_tree(r, node, 0);
@@ -281,11 +282,10 @@ static int element_construct(ZxRuntime *r, ZxValue target, ZxValue type,
     Node *node = create_element(r, def[CE_BASE].type == ZX_NULL ? all.heap->keys[i]
                                                                 : def[CE_BASE]);
     if (def[CE_BASE].type == ZX_STRING) {
-      write_attribute(r, node, "is", all.heap->keys[i], 0);
+      node->is = zx_to_utf8(r, all.heap->keys[i]);
     }
     node->registry = def[CE_REGISTRY];
     node->definition = definition;
-    node->custom_fields = own_fields(r);
     node->form_associated =
         def[CE_BASE].type == ZX_NULL && zx_truth(field(r, type, "formAssociated"));
     *result = node->self;
@@ -423,16 +423,6 @@ static ZxValue registry_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (base.type != ZX_VOID) {
       data[CE_BASE] = zx_text(r, base);
     }
-    ZxValue proto = class_prototype(r, class_fields(r), "HTMLElement");
-    if (own_function(r, proto, zx_utf8(r, "remove")).type == ZX_VOID) {
-      share_methods(
-          r, proto,
-          "addEventListener removeEventListener dispatchEvent append "
-          "appendChild attachInternals attachShadow blur click cloneNode closest "
-          "contains focus getAttribute hasAttribute insertAdjacentHTML "
-          "insertBefore matches querySelector querySelectorAll remove "
-          "removeAttribute removeChild setAttribute");
-    }
     definition =
         zx_native_closure(r, custom_construct, data, sizeof data / sizeof *data);
   }
@@ -498,13 +488,6 @@ static void custom_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
   push(r, registry_data(doc->registry)[REG_ROOTS], doc->self);
   put(r, fields, "customElements", doc->registry);
   put(r, fields, "CustomElementRegistry", zx_native_closure(r, new_registry, NULL, 0));
-  const char *names[] = {"HTMLElement", "HTMLButtonElement"};
-  for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
-    ZxValue base = i ? zx_utf8(r, "button") : zx_null();
-    ZxValue type = zx_native_closure(r, element_constructor, NULL, 0);
-    define_hidden(r, type, "extend", zx_native_closure(r, custom_extend, &base, 1), 1);
-    put(r, fields, names[i], type);
-  }
 }
 
 static ZxValue state_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -642,7 +625,8 @@ static ZxValue custom_method(ZxRuntime *r, Node *node, const char *method,
     if (count > 1 && args[1].type == ZX_OBJECT) {
       ZxValue is = field(r, args[1], "is");
       if (is.type == ZX_STRING) {
-        write_attribute(r, child, "is", is, 0);
+        free(child->is);
+        child->is = zx_to_utf8(r, is);
       }
       ZxValue registry = field(r, args[1], "customElementRegistry");
       if (registry.type == ZX_USERDATA &&

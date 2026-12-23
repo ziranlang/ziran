@@ -68,6 +68,9 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return zx_number(viewport_size(r, doc, !strcmp(name, "innerWidth")));
   }
   ZxValue result = zx_get(r, fields, args[1]);
+  if (result.type == ZX_VOID && !zx_has(r, fields, args[1])) {
+    result = window_class(r, doc, name);
+  }
   if (result.type != ZX_VOID) {
     return result;
   }
@@ -155,7 +158,6 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   put(r, fields, "DataTransfer", zx_native_closure(r, data_transfer, NULL, 0));
   put(r, fields, "navigator", navigator_object(r));
   custom_globals(r, doc, fields);
-  put(r, fields, "Image", zx_native_closure(r, image_constructor, NULL, 0));
   put(r, fields, "find", zx_native_closure(r, find_in_page, &doc->self, 1));
   put(r, fields, "MessageChannel", zx_native_closure(r, message_channel, NULL, 0));
   resource_constructors(r, doc, fields);
@@ -183,14 +185,10 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   canvas_globals(r, fields);
   worker_globals(r, fields);
   audio_globals(r, fields);
-  put(r, fields, "Option", zx_native_closure(r, option_constructor, NULL, 0));
   ZxValue css = zx_object(r, NULL, NULL, 0);
   put(r, css, "supports", zx_native_closure(r, supports_css, NULL, 0));
   put(r, fields, "CSS", css);
   put(r, fields, "fetch", zx_native_closure(r, window_fetch, &doc->self, 1));
-  ZxValue scripts = zx_object(r, NULL, NULL, 0);
-  put(r, scripts, "supports", zx_native_closure(r, script_supports, NULL, 0));
-  put(r, fields, "HTMLScriptElement", scripts);
   put(r, fields, "opener", zx_null());
   xml_globals(r, fields);
   channel_globals(r, doc, fields);
@@ -204,6 +202,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   put(r, fields, "Function", document_function(r, doc));
   init_host_constructors(r, fields, doc->window);
   init_classes(r, fields);
+  init_node_classes(r, doc);
   init_storage(r, doc, fields, "localStorage");
   init_storage(r, doc, fields, "sessionStorage");
 }

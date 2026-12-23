@@ -705,6 +705,7 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
       {"onLayout", offsetof(Node, layout_event)},
       {"onClick", offsetof(Node, event)},
       {"onSubmit", offsetof(Node, submit_event)},
+      {"onToggle", offsetof(Node, toggle_event)},
       {"onContextMenu", offsetof(Node, context_event)},
       {"onKeyDown", offsetof(Node, key_event)},
       {"onDocumentKeyDown", offsetof(Node, document_key_event)},

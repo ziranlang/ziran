@@ -134,6 +134,13 @@ declare module "ziran" {
     currentTarget: ScrollTarget;
     target: ScrollTarget;
   }
+  /** After a details element opened or closed, as in browsers. */
+  export interface ToggleEvent {
+    oldState: "open" | "closed";
+    newState: "open" | "closed";
+    currentTarget: { open: boolean };
+    target: { open: boolean };
+  }
   export interface KeyEvent {
     /** Set false before consuming a key that has no immediate visual effect. */
     refresh?: boolean;
@@ -277,6 +284,8 @@ declare namespace JSX {
     onCancel?: () => void;
     /** Handle form submission without browser navigation. */
     onSubmit?: (event: import("ziran").FormEvent) => void;
+    /** A details element opened or closed. */
+    onToggle?: (event: import("ziran").ToggleEvent) => boolean | void;
     /** Close request from the controlled popover host (Escape or outside pointer). */
     onDismiss?: () => void;
     popover?: "manual";

@@ -371,6 +371,8 @@ enum {
 
 enum { DETAILS_CLOSED = 1, DETAILS_OPEN };
 
+enum { OPENER_OWN = 1, OPENER_GIVEN };
+
 enum { LIST_OUTSIDE = 0, LIST_INSIDE };
 
 enum {

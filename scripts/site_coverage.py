@@ -1713,8 +1713,6 @@ CSS_LIMITS = (
     ('color-scheme: dark', 'On the web, form controls stay light.'),
     ('select', 'Dragging over a list does not choose its options, and Ctrl does not clear a list with one '
                'choice. An <option> outside a list is not shown.'),
-    ('details', 'Without a <summary> of its own it has no title to open it with, and it sends no toggle '
-                'event.'),
     ('svg', 'Many attributes and child elements are not drawn.'),
 )
 

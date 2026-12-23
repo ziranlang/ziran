@@ -43,6 +43,7 @@ typedef struct {
   int document_key_event;
   int outside_event;
   int submit_event;
+  int toggle_event;
   int nkids;
   uint16_t *kids; /* set by bundle_link_children */
   int parent;
@@ -76,8 +77,9 @@ typedef struct {
    * are listed: they are boxes of their own. */
   int select_rows, select_listed, select_picked;
   int text_rows; /* the lines a text area has room for */
-  /* A details element, whether it has its summary, and that summary. */
-  unsigned char details, titled, opener;
+  /* A details element, which of its children come next, and its summary: its own one
+   * or OPENER_GIVEN, which it gets when it has none. */
+  unsigned char details, details_part, opener;
   size_t select_label_length;
   char **select_values;
   size_t select_value_count;

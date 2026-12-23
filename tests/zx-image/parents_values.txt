@@ -1,0 +1,20 @@
+array: none none kind 2 records 1 2
+another array: none none kind 2 records 1 0
+record: none none kind 1 records 1 0
+text: none none kind 9 records 1 1
+number: none none kind 8 records 1 1
+boolean: none none kind 7 records 1 1
+function: none none kind 3 records 1 1
+map: none none kind 32 records 1 0
+bytes: none none kind 51 records 1 1
+awaitable: none none kind 12 records 1 1
+key: none none kind 11 records 1 1
+error: none none kind 69 records 1 1
+set: none none none none 1 0
+same 1 1 1
+unnamed null null
+later found found found
+nearer nearer found
+own own kind 2 1
+write mine kind 1
+holes none from records

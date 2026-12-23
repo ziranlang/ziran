@@ -23,7 +23,13 @@ PROGRAMS = {
                       (133, 'user_parent', 0, ('name',)),
                       (134, 'shape_parent', 0, ('area', 'name')),
                       (135, 'shape_parent', 0, ('area', 'name')),
-                      (136, 'shape_parent', 0, ('area', 'name')))}
+                      (136, 'shape_parent', 0, ('area', 'name'))),
+    'parents_few': ((7, 'truth_parent', 0, ('tag',)),),
+    'parents_values': ((1, 'named_parent', 0, ('shared', 'tag')),
+                       *((kind, 'named_parent', 1, ('tag',))
+                         for kind in (2, 3, 4, 7, 8, 9, 10, 11, 12, 20, 32, 51, *range(64, 73))))}
+# The browser runner reads the parents of classes only.
+NATIVE = {'parents_few', 'parents_values'}
 # The error that ends a program.
 ERRORS = {'parents_order': 'a parent has a key that its image does not name'}
 DRIVER = """
@@ -86,14 +92,17 @@ def main():
         name_parents(image, table)
         expected = (ROOT / f'tests/zx-image/{program}.txt').read_text()
         error = ERRORS.get(program)
-        for name, command in (('native', ['build/ziran-run', str(image)]),
-                              ('browser', ['node', str(driver), str(image)]),
-                              ('browser, compiled', ['node', str(driver), str(image), 'c'])):
+        commands = {'native': ['build/ziran-run', str(image)],
+                    'browser': ['node', str(driver), str(image)],
+                    'browser compiled': ['node', str(driver), str(image), 'c']}
+        for name, command in commands.items():
+            if name != 'native' and program in NATIVE:
+                continue
             done = subprocess.run(command, cwd=ROOT, text=True, capture_output=True)
             if (done.stdout != expected or bool(done.returncode) != bool(error)
                     or error and error not in done.stderr):
                 raise AssertionError((name, program, done.stdout, done.stderr[:600]))
-        print(f'PASS {program}: native, browser and browser compiled')
+        print(f'PASS {program}: ' + ('native' if program in NATIVE else ', '.join(commands)))
 
 
 if __name__ == '__main__':

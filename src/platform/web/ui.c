@@ -676,9 +676,12 @@ EMSCRIPTEN_KEEPALIVE int zx_web_ui_resize(int width, int height, double density)
   return web_ui_call(resize, args, 2, NULL);
 }
 
-/* The tab is hidden: draw nothing until a frame says that it is shown. */
+/* The tab is hidden: draw nothing until a frame says that it is shown, and keep only
+ * the pictures that are needed at once then. */
 EMSCRIPTEN_KEEPALIVE void zx_web_ui_hide(void) {
   zx_ui.hidden = 1;
+  gpu_pictures_trim(1, 1);
+  web_gpu_sweep(web.gpu);
 }
 
 /* A preference or device property of the browser, for CSS media queries. */

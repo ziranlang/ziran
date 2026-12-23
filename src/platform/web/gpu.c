@@ -80,6 +80,12 @@ int web_gpu_current(WebGpu *gpu) {
   return gpu && current(gpu, NULL, 0);
 }
 
+void web_gpu_sweep(WebGpu *gpu) {
+  if (gpu && !gpu->lost && web_gpu_current(gpu)) {
+    gpu_renderer_sweep(gpu->renderer);
+  }
+}
+
 void web_gpu_close(WebGpu *gpu) {
   if (!gpu) {
     return;

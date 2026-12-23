@@ -8,7 +8,6 @@ import "ziran/mui/typography.css";
 import "ziran/mui/controls.css";
 import "ziran/mui/material.css";
 import "ziran/mui/navigation.css";
-import "ziran/mui/platform.css";
 import "./accent_ink.css";
 
 const appearance = systemTheme();

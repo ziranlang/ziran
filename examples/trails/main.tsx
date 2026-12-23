@@ -4,7 +4,6 @@ import { Button, Typography } from "ziran/mui/material";
 import { Carousel, carouselState } from "ziran/mui/carousel";
 import { Switch } from "ziran/mui/switch";
 import "ziran/mui/selection.css";
-import "ziran/mui/platform.css";
 import "./trails.css";
 
 const trails = [

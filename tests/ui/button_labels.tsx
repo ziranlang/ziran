@@ -1,7 +1,6 @@
 import { bounds, print, signal } from "ziran";
 import "ziran/mui/foundation.css";
 import "ziran/mui/controls.css";
-import "ziran/mui/platform.css";
 import { createTheme } from "ziran/mui/theme";
 
 /* The left half changes its labels with CSS, the right half has them written that way. */

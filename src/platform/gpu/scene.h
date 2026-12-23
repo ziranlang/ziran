@@ -99,6 +99,9 @@ int gpu_scene_usable(const GpuScene *);
 int gpu_picture_reduction(const AppImage *source, int w, int h);
 int gpu_image_width(const GpuImage *);
 int gpu_image_height(const GpuImage *);
+/* Images appear from the moment FROM to TO, by the clock of the scenes, while the scene
+ * of NOW is shown. Zeros end that. */
+void gpu_builder_fade(GpuBuilder *, double now, double from, double to);
 int gpu_builder_image(GpuBuilder *, GpuImage *, float x, float y, float w, float h,
                       float radius, uint32_t tint, float u0, float v0, float u1,
                       float v1);

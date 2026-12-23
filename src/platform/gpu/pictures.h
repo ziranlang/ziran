@@ -19,6 +19,7 @@ typedef struct {
   int late;    /* only the first scene waits for its packaged pictures */
   int spare; /* milliseconds that a scene may spend on small pictures in sight, so that
               * those a list jumps to are there with it */
+  int fades; /* the window draws a scene again while a picture in it appears */
 } GpuPictureHost;
 
 void gpu_pictures_open(const GpuPictureHost *);
@@ -30,6 +31,8 @@ void gpu_pictures_begin(const App *, float scale, int shown);
 void gpu_pictures_end(const App *);
 /* Draws a picture whose bytes are loaded. Returns 0 with an error. */
 int gpu_picture_capture(GpuBuilder *, const AppImage *);
+/* The program has no bytes for a picture of the scene, not yet or no longer. */
+int gpu_picture_missing(GpuBuilder *, const AppImage *);
 /* The program has released the picture that RESOURCE names. */
 void gpu_picture_gone(int resource);
 const char *gpu_pictures_error(void);

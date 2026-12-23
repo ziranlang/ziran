@@ -22,6 +22,8 @@ typedef struct Picture {
   int paged, failed;
   int finest;       /* a sharper one failed */
   int used;         /* a scene has had it */
+  int late;         /* its place was in sight before it */
+  double shown;     /* when a scene first had it after that, or 0 */
   unsigned mounted; /* the last scene with it, or 0 before the first */
   unsigned pass;    /* the last scene that asked for it */
   float distance;   /* there, from the visible part in windows */
@@ -40,6 +42,7 @@ typedef struct Job {
   int64_t most; /* pixels it may have */
   int alone;    /* takes so much memory that no other such one is decoded meanwhile */
   int tiny;     /* stands in for a larger one, so it goes first */
+  int late;     /* its place is in sight already */
   unsigned mounted;
   unsigned pass;        /* the last scene that asked for it */
   float distance;       /* there */
@@ -561,6 +564,8 @@ static void keep(Job *job) {
       p->h = job->h;
       p->reduction = job->reduction;
       p->paged = job->paged;
+      p->late |= job->late;
+      p->shown = 0;
       memcpy(p->part, job->part, sizeof p->part);
     }
   }
@@ -907,7 +912,7 @@ static Picture *load(const AppImage *source, int mask, const Place *at) {
     }
     return find(source->resource, mask);
   }
-  int preview = !packaged && !p && tiny(source);
+  int preview = !packaged && !resident(p) && tiny(source);
   if (!packaged && !resident(p) && !store.host.waits && !store.ahead &&
       (preview
            ? store.spent_tiny < TINY_TIME && at_once(source, mask, &store.spent_tiny)
@@ -928,6 +933,22 @@ static Picture *load(const AppImage *source, int mask, const Place *at) {
     later(source, mask, page || at->now <= 0, 0, limit, page ? &(Place){0} : at);
   }
   return p;
+}
+
+/* A picture that comes when its place is in sight already appears bit by bit. */
+static void appear(GpuBuilder *b, Picture *p, int fade) {
+  if (!fade || !p->late || !store.host.fades) {
+    return;
+  }
+  double now = app_ahead_moves(store.glides) ? store.glides->time : milliseconds();
+  if (!p->shown) {
+    p->shown = now;
+  }
+  if (now < p->shown + fade) {
+    gpu_builder_fade(b, now, p->shown, p->shown + fade);
+  } else {
+    p->late = 0;
+  }
 }
 
 static Place place_of(const GpuBuilder *b, const AppImage *image) {
@@ -962,6 +983,12 @@ int gpu_picture_capture(GpuBuilder *b, const AppImage *image) {
   const Place place = place_of(b, image);
   const float near = fminf(place.now, place.soon);
   Picture *p = load(&shown, mask, &place);
+  if (!resident(p) && near <= 0 && !store.ahead) {
+    Job *job = job_for(image->resource, mask);
+    if (job) {
+      job->late = 1;
+    }
+  }
   if (!p) {
     return 1;
   }
@@ -1018,7 +1045,8 @@ int gpu_picture_capture(GpuBuilder *b, const AppImage *image) {
   }
   double x = box[0], y = box[1], dx = box[2] / width, dy = box[3] / height;
   p->used = 1;
-  return gpu_builder_image(
+  appear(b, p, image->fade);
+  int ok = gpu_builder_image(
       b, p->pixels, (float)(x + (left - sx) * dx), (float)(y + (top - sy) * dy),
       (float)((right - left) * dx), (float)((bottom - top) * dy), at.radius,
       mask ? (uint32_t)(at.tint << 8) | style_background_alpha(at.tint) : 0xffffffff,
@@ -1026,6 +1054,8 @@ int gpu_picture_capture(GpuBuilder *b, const AppImage *image) {
       (float)((top - p->part[1]) / p->part[3]),
       (float)((right - p->part[0]) / p->part[2]),
       (float)((bottom - p->part[1]) / p->part[3]));
+  gpu_builder_fade(b, 0, 0, 0);
+  return ok;
 }
 
 void gpu_picture_gone(int resource) {
@@ -1039,6 +1069,20 @@ void gpu_picture_gone(int resource) {
       job_cancel(job);
     }
   }
+}
+
+int gpu_picture_missing(GpuBuilder *b, const AppImage *image) {
+  gpu_picture_gone(image->resource);
+  const Place at = place_of(b, image);
+  if (image->fade && !store.ahead && fminf(at.now, at.soon) <= 0) {
+    Picture *p = insert(image->resource, image->tinted != 0);
+    if (!p) {
+      return 0;
+    }
+    p->late = 1;
+    p->pass = store.pass;
+  }
+  return 1;
 }
 
 /* Whether a scene has PICTURE. */

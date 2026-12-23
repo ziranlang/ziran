@@ -241,8 +241,7 @@ int web_gpu_capture_image(void *user, GpuBuilder *b, const AppImage *image) {
   }
   AppImage loaded = *image;
   if (!app_load_image(&loaded)) {
-    gpu_picture_gone(image->resource); /* The program released this picture. */
-    return 1;
+    return gpu_picture_missing(b, image);
   }
   return gpu_picture_capture(b, &loaded);
 }

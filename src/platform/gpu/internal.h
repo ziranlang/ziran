@@ -59,6 +59,13 @@ typedef struct {
   AppPose now; /* the place its vertices have */
 } GpuMotion;
 
+/* Quads that appear from one moment to another. */
+typedef struct {
+  int first, count; /* vertices */
+  double from, to;
+  float color[4], opacity; /* the one its vertices have */
+} GpuFade;
+
 struct GpuScene {
   uint64_t id;
   double time;
@@ -75,6 +82,8 @@ struct GpuScene {
   size_t texture_count, texture_capacity;
   GpuMotion *motions;
   size_t motion_count, motion_capacity;
+  GpuFade *fades;
+  size_t fade_count, fade_capacity;
   AppFollow follow;
   AppPose *poses;
   size_t pose_count, pose_capacity;

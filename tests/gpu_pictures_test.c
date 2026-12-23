@@ -85,7 +85,7 @@ static void result(void *host, int id, int ok) {
 
 static int capture_image(void *user, GpuBuilder *b, const AppImage *image) {
   (void)user;
-  return gpu_picture_capture(b, image);
+  return image->bytes ? gpu_picture_capture(b, image) : gpu_picture_missing(b, image);
 }
 
 static GpuRenderer *renderer;
@@ -446,6 +446,71 @@ static void photographs(void) {
   assert(!next() && gpu_pictures_collect());
 }
 
+static int program_loads(void *host, int id, const unsigned char **bytes,
+                         size_t *length, const char **mime, int *edge) {
+  (void)host, (void)id, (void)bytes, (void)length, (void)mime, (void)edge;
+  return 0;
+}
+
+static void redraw(void) {
+  assert(gpu_renderer_draw(renderer, scene, 0, 0) >= 0);
+}
+
+/* A picture that comes late appears bit by bit, without a new scene. */
+static void appearing(void) {
+  enum { FADE = 400 };
+
+  restart(1 << 20);
+  gpu_pictures_open(&(GpuPictureHost){.decode = start, .idle = 1 << 20, .fades = 1});
+  add(-1, &red, 0, 0, 32)->fade = FADE;
+  AppImage *next = add(-2, &blue, 0, 160, 32); /* close to the visible part */
+  next->fade = FADE;
+  static const AppAhead still = {0};
+  app->ahead = &still;
+  show(1, 1);
+  assert(work_off());
+  show(1, 1);
+  double first = gpu_scene_time(scene);
+  assert(first > 0 && gpu_scene_moves_until(scene, NULL) == first + FADE);
+  pixel(16, 16, 0, 0, 0);
+  assert(gpu_scene_move(scene, first + FADE / 2., NULL));
+  redraw();
+  pixel(16, 16, 128, 0, 0);
+  /* The next scene goes on with it. The other one was there before its place was. */
+  next->y = 64;
+  usleep(20000);
+  show(1, 1);
+  assert(gpu_scene_time(scene) > first);
+  assert(gpu_scene_moves_until(scene, NULL) == first + FADE);
+  pixel(16, 80, 0, 0, 255);
+  assert(gpu_scene_move(scene, first + FADE, NULL));
+  redraw();
+  pixel(16, 16, 255, 0, 0);
+  assert(!gpu_scene_move(scene, first + FADE + 100, NULL));
+  usleep(FADE * 1000);
+  show(1, 1);
+  assert(!gpu_scene_moves_until(scene, NULL));
+  pixel(16, 16, 255, 0, 0);
+
+  /* So does one whose bytes the program still loads. Its decoder is quick. */
+  restart(1 << 20);
+  gpu_pictures_open(
+      &(GpuPictureHost){.decode = start, .idle = 1 << 20, .fades = 1, .spare = 1000});
+  for (int loaded = 0; loaded < 2; loaded++) {
+    clear();
+    for (int i = 0; i < 2; i++) {
+      AppImage *image = add(-3 - i, &red, 0, i ? 64 : 0, 32);
+      image->fade = FADE;
+      image->load = image->bytes ? program_loads : NULL;
+      image->bytes = loaded || i ? image->bytes : NULL;
+    }
+    show(1, 1);
+    pixel(16, 80, 255, 0, 0);
+    pixel(16, 16, 0, 0, 0);
+  }
+  assert(gpu_scene_moves_until(scene, NULL) == gpu_scene_time(scene) + FADE);
+}
+
 /* A preview of a few hundred bytes is there with its scene, before all photos. */
 static unsigned char previews[3][sizeof(File) + 24];
 
@@ -793,6 +858,7 @@ int main(void) {
   gliding();
   photographs();
   tiny_ones();
+  appearing();
   pages();
   icons();
   canvas();

@@ -114,6 +114,7 @@ struct GpuBuilder {
   int moving;     /* open transforms the renderer moves on by itself */
   int sliding;    /* the same for contents that it moves by whole pixels */
   const AppSlide *slide;
+  double fade[3]; /* now, when images start to appear and when they are there */
   int group_count;
   int groups[GPU_MAX_GROUPS];
   float alpha[GPU_MAX_GROUPS];
@@ -901,6 +902,48 @@ static void trim(float *at, float *size, float *u0, float *u1, int first, int la
   *size = to - from;
 }
 
+void gpu_builder_fade(GpuBuilder *b, double now, double from, double to) {
+  b->fade[0] = now;
+  b->fade[1] = from;
+  b->fade[2] = to;
+}
+
+static int fade_apply(GpuScene *s, GpuFade *f, double time) {
+  float opacity = (float)fmin(1, fmax(0, (time - f->from) / (f->to - f->from)));
+  if (opacity == f->opacity) {
+    return 0;
+  }
+  f->opacity = opacity;
+  for (int v = f->first; v < f->first + f->count; v++) {
+    for (int k = 0; k < 4; k++) {
+      s->vertices[v].color[k] = f->color[k] * opacity;
+    }
+  }
+  return 1;
+}
+
+/* The vertices from FIRST on appear as gpu_builder_fade said. */
+static int fades_in(GpuBuilder *b, size_t first) {
+  GpuScene *s = b->scene;
+  GpuFade f = {.first = (int)first,
+               .count = (int)(s->vertex_count - first),
+               .from = b->fade[1],
+               .to = b->fade[2],
+               .opacity = 1};
+  if (!f.count || !(f.to > f.from)) {
+    return 1;
+  }
+  if (!grow((void **)&s->fades, &s->fade_capacity, s->fade_count + 1,
+            sizeof *s->fades)) {
+    return fail(b, "fade allocation failed");
+  }
+  memcpy(f.color, s->vertices[first].color, sizeof f.color);
+  s->time = fmax(s->time, b->fade[0]); /* it has none while nothing else moves */
+  fade_apply(s, &f, s->time);
+  s->fades[s->fade_count++] = f;
+  return 1;
+}
+
 int gpu_builder_image(GpuBuilder *b, GpuImage *image, float x, float y, float w,
                       float h, float r, uint32_t tint, float u0, float v0, float u1,
                       float v1) {
@@ -949,7 +992,8 @@ int gpu_builder_image(GpuBuilder *b, GpuImage *image, float x, float y, float w,
   float c[4], uv[4] = {u0, v0, u1, v1};
   rgba(tint, c);
   b->source = image->id;
-  return quad(b, id, x, y, w, h, r, 0, image->mask + 1, c, uv);
+  size_t first = s->vertex_count;
+  return quad(b, id, x, y, w, h, r, 0, image->mask + 1, c, uv) && fades_in(b, first);
 }
 
 int gpu_builder_align(const GpuBuilder *b, float *x, float *y) {
@@ -1957,6 +2001,7 @@ static void scene_free(GpuScene *s) {
   free(s->placed);
   free(s->glyph_keys);
   free(s->motions);
+  free(s->fades);
   free(s->poses);
   free(s);
 }
@@ -1979,6 +2024,7 @@ void gpu_scene_destroy(GpuScene *s) {
   s->batch_count = 0;
   s->texture_count = 0;
   s->motion_count = 0;
+  s->fade_count = 0;
   s->stretched = 0;
   s->pose_count = 0;
   memset(&s->capture, 0, sizeof s->capture);
@@ -2238,6 +2284,9 @@ double gpu_scene_moves_until(const GpuScene *s, const GpuHold *hold) {
         fmax(until, m->follows ? follow_until(&s->follow, hold)
                                : held(m, s->poses[m->pose + m->count - 1].time, hold));
   }
+  for (size_t i = 0; i < s->fade_count; i++) {
+    until = fmax(until, s->fades[i].to);
+  }
   return until;
 }
 
@@ -2426,10 +2475,16 @@ int gpu_scene_move(GpuScene *s, double time, const GpuHold *hold) {
       moved |= motion_apply(s, m, &to);
     }
   }
-  if (!moved) {
+  int faded = 0;
+  for (size_t i = 0; i < s->fade_count; i++) {
+    faded |= fade_apply(s, &s->fades[i], time);
+  }
+  if (!moved && !faded) {
     return 0;
   }
-  regroup(s);
+  if (moved) {
+    regroup(s);
+  }
   finish(s);
   s->id = __atomic_add_fetch(&scene_ids, 1, __ATOMIC_RELAXED);
   return 1;
@@ -2600,6 +2655,7 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
   b.sweep = 0;
   b.source = 0;
   b.split = b.moving = b.sliding = 0;
+  b.fade[0] = b.fade[1] = b.fade[2] = 0;
   b.slide = NULL;
   b.group_count = 0;
   State stack[GPU_MAX_GROUPS];

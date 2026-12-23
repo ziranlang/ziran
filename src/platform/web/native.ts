@@ -538,28 +538,22 @@ export async function prepareNatives(
     return wasm._zx_web_reply();
   }
 
+  // The engine says everything in texts, as few pages exchange objects with it.
   function retainedError(error: number) {
-    const [value, text, trace] = scope((current) => [
-      current.read(wasm._zx_web_retained(error)),
-      current.read(wasm._zx_web_error_text(error)) as string | undefined,
-      current.read(wasm._zx_web_error_trace()) as string | undefined
-    ]);
-    if (!value || typeof value !== "object" || !("message" in value)) {
-      const words = String(value);
-      const failure = Error(words);
-      if (trace) {
-        failure.stack = `${words}\n${trace}`;
-      }
-      return failure;
-    }
-    const message = String((value as Error).message);
-    const failure = Error(message);
+    const [trace, text, message] = scope((current) =>
+      [
+        wasm._zx_web_error_trace(),
+        wasm._zx_web_error_text(error),
+        wasm._zx_web_error_message(error)
+      ].map((id) => current.read(id) as string | undefined)
+    );
+    const failure = Error(message ?? text);
     const end = message && `: ${message}`;
-    if (text?.endsWith(end)) {
-      failure.name = text.slice(0, text.length - end.length);
+    if (message !== undefined && text!.endsWith(end!)) {
+      failure.name = text!.slice(0, text!.length - end!.length);
     }
     if (trace) {
-      failure.stack = `${failure}\n${trace}`;
+      failure.stack = `${message === undefined ? text : failure}\n${trace}`;
     }
     return failure;
   }

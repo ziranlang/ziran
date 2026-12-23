@@ -24,6 +24,7 @@ import {
   webViewLibraries,
   webViewSources
 } from "./natives.ts";
+import { engineUses, fitEngine } from "./parts.ts";
 import { webServices } from "./services.ts";
 import { publishSite } from "./site.ts";
 
@@ -129,6 +130,11 @@ export async function buildWeb(
   const units = cExecutor && !runner && !preview ? compiledUnits(listed) : [];
   if (hasNatives) {
     buildNatives(root, output, natives, inputs, units);
+    if (cExecutor && !preview) {
+      const fixed = !runner && !opens;
+      const how = { hosted: !engineOnly, live: !units.length };
+      fitEngine(output, fixed ? engineUses(program, bindings, how) : undefined);
+    }
   }
   fs.rmSync(listed, { recursive: true, force: true });
   if (hasNatives) {

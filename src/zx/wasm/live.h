@@ -304,6 +304,7 @@ static void live_schedule(void) {
 }
 
 EMSCRIPTEN_KEEPALIVE void zx_live_turn(void) {
+  ZX_ONLY_WITH(ZX_PART_LIVE);
   live.since = 0;
   if (!live.runtime) {
     return;
@@ -319,6 +320,7 @@ EMSCRIPTEN_KEEPALIVE void zx_live_turn(void) {
 
 /* Translates what fits: IDLE is how many milliseconds the page needs nothing. */
 EMSCRIPTEN_KEEPALIVE void zx_live_slice(double idle) {
+  ZX_ONLY_WITH(ZX_PART_LIVE);
   ZxRuntime *r = live.runtime;
   if (!r) {
     return;
@@ -361,6 +363,7 @@ EMSCRIPTEN_KEEPALIVE void zx_live_slice(double idle) {
 
 /* Takes the bodies into use, or notes that there are none. */
 void zx_live_ready(LiveModule *batch, int good) {
+  ZX_ONLY_WITH(ZX_PART_LIVE);
   for (uint32_t i = 0; live.runtime && i < batch->count; i++) {
     batch->requests[i].refused |= !good;
     live_install(live.runtime, batch->requests + i, batch->first + i);

@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { transformSync } from "esbuild";
 import { finishedEngine } from "./engines.ts";
 import { hostCache } from "./host-cache.ts";
+import { TABLE_BASE } from "./parts.ts";
 
 export interface PreparedNative {
   identity: string;
@@ -330,6 +331,11 @@ export function buildNatives(
       }
       return `void ${name}(ZxRuntime *, void *);\n`;
     });
+    // Such an engine is cut to what its program needs. A preview's engine has to run
+    // every version of the program.
+    const mode = process.env.ZIRAN_WEB_PREVIEW;
+    const preview = mode === "1" || mode === "prepare";
+    const parts = live && !preview && !asyncify;
     fs.writeFileSync(
       register,
       '#include "zx/runtime.h"\n' +
@@ -340,7 +346,7 @@ export function buildNatives(
         "void zx_web_register(ZxRuntime *r) {\n" +
         (compiled.length ? "  zx_native_bind(r);\n" : "") +
         natives.initializers.map((name) => `  ${name}(r, NULL);\n`).join("") +
-        (live ? "  zx_live_bind(r);\n" : "") +
+        (live ? "  if (ZX_EXISTS(ZX_PART_LIVE)) {\n    zx_live_bind(r);\n  }\n" : "") +
         "}\n"
     );
     const core = [
@@ -382,8 +388,6 @@ export function buildNatives(
       natives.features?.includes("command-files");
     // Keep on-demand Play builds fast. SDK preparation can spend more time
     // optimizing the host because every matching project shares the result.
-    const mode = process.env.ZIRAN_WEB_PREVIEW;
-    const preview = mode === "1" || mode === "prepare";
     const arguments_ = [
       "-std=gnu11",
       // Ask the actual SDK compile which headers it used. Keep depfiles out
@@ -415,6 +419,7 @@ export function buildNatives(
         : ["-fwasm-exceptions", "-sSUPPORT_LONGJMP=wasm"]),
       ...(hostSuspension ? ["-DZIRAN_WEB_HOST_SUSPENSION"] : []),
       ...(live ? ["-DZX_LIVE_CODE=512", "-sALLOW_TABLE_GROWTH=1"] : []),
+      ...(parts ? ["-DZX_PARTS", `-Wl,--table-base=${TABLE_BASE}`] : []),
       ...(asyncTasks ? [] : ["-DZX_NO_ASYNC"]),
       ...(natives.features?.includes("view") ? ["-sSTACK_SIZE=8388608"] : []),
       "-sMODULARIZE=1",

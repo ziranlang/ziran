@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- A web build cuts out of the engine what its program can never reach: a page that prints one line loads 151 KB instead of about 300 (gzip), a small program with loops 213 KB. Programs that wait for something still load the full engine.
 - Errors in the browser name the function and source line, on the page of a console program and in the browser's own tools.
 - React Native's `Image` shows pictures from the network and from files, and tells of their loading.
 - An image that an older Ziran checked is checked again after an update, and refused with a message instead of a crash.

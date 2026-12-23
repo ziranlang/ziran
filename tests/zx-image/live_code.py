@@ -5,8 +5,8 @@ usage: live_code.py [--damage ROUNDS] [SOURCE...]
 
 Each program runs natively, then in the engine: interpreted, with functions translated
 after two calls or loop turns, with these translated between the program's turns as in
-a page, and with every function translated before it starts. All must print the same and
-end the same way. --damage also changes random bytes of the images and compares the
+a page, and with every function translated before it starts. Programs that never wait also
+run in an engine cut to what they need. All must print the same and end the same way. --damage also changes random bytes of the images and compares the
 interpreted with the translated run."""
 import argparse
 import collections
@@ -28,6 +28,7 @@ ENVIRONMENT = dict(os.environ, ZIRAN_ROOT=str(ROOT))
 SOURCES = ["value", "native", "protect", "frontend", "number", "load", "resources", "execute",
            "apps", "async", "fiber", "context", "pattern", "compiled", "wasm/translate",
            "wasm/no_bodies"]
+WAITING = ("async", "fiber", "context")
 MODES = ("off", "now", "live", "all")
 # Uses io, which only a host with files has.
 ELSEWHERE = {"output"}
@@ -38,16 +39,25 @@ def run(command, limit=120, **more):
                           env=ENVIRONMENT, stdin=subprocess.DEVNULL, **more)
 
 
-def engine(work, page=False, turns=2):
+def engine(work, page=False, turns=2, parts=False):
     """The script that starts the engine in Node, or with PAGE the one a page loads. It
-    looks for busy functions every TURNS calls and loop turns."""
+    looks for busy functions every TURNS calls and loop turns. PARTS: the engine to cut
+    for each program, as tools/web/natives.ts compiles it."""
+    work.mkdir(exist_ok=True)
     emcc = os.environ.get("EMCC") or shutil.which("emcc")
     if not emcc:
         raise SystemExit("live_code.py needs emcc in PATH or EMCC")
     flags = ["-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-Wno-error=deprecated",
-             f"-DZX_LIVE_CODE={turns}", "-DZX_WASM_ASYNCIFY", "-sSUPPORT_LONGJMP=emscripten",
-             "-I", ROOT / "src"]
-    sources = [ROOT / f"src/zx/{name}.c" for name in SOURCES]
+             f"-DZX_LIVE_CODE={turns}", "-I", ROOT / "src"]
+    if parts:
+        flags += ["-DZX_PARTS", "-DZX_NO_ASYNC", "-fwasm-exceptions", "-sSUPPORT_LONGJMP=wasm"]
+        waits = ["-Wl,--table-base=1281301"]
+    else:
+        flags += ["-DZX_WASM_ASYNCIFY", "-sSUPPORT_LONGJMP=emscripten"]
+        waits = ["-sASYNCIFY=1", "-sASYNCIFY_STACK_SIZE=65536",
+                 "-sBINARYEN_EXTRA_PASSES=--pass-arg=asyncify-export-globals"]
+    sources = [ROOT / f"src/zx/{name}.c" for name in SOURCES
+               if not (parts and name in WAITING)]
     sources += [ROOT / "src/pcre2.c", ROOT / "modules/json/host.c",
                 ROOT / "tests/zx-image/live_host.c"]
     own = {"compiled", "translate", "no_bodies", "live_host"}
@@ -67,9 +77,7 @@ def engine(work, page=False, turns=2):
               "-sFORCE_FILESYSTEM=1", "-sINCOMING_MODULE_JS_API=arguments,preRun,stdout,"
               "printErr,onExit,onAbort,instantiateWasm", "-sEXPORTED_RUNTIME_METHODS=FS"]
              if page else ["-sENVIRONMENT=node", "-sNODERAWFS=1"])
-    linked = run([emcc, *flags, "-sASYNCIFY=1", "-sASYNCIFY_STACK_SIZE=65536",
-                  "-sBINARYEN_EXTRA_PASSES=--pass-arg=asyncify-export-globals",
-                  "-sALLOW_MEMORY_GROWTH=1", "-sALLOW_TABLE_GROWTH=1", "-sSTACK_SIZE=2097152",
+    linked = run([emcc, *flags, *waits, "-sALLOW_MEMORY_GROWTH=1", "-sALLOW_TABLE_GROWTH=1", "-sSTACK_SIZE=2097152",
                   "-sEXIT_RUNTIME=1", *place, *objects, "-o", output], 600)
     if linked.returncode:
         raise SystemExit(linked.stderr.decode()[-3000:])
@@ -77,13 +85,27 @@ def engine(work, page=False, turns=2):
         return output
     # The mode stands before the engine's own arguments, with a number for changes.
     start = work / "run.cjs"
-    start.write_text("[globalThis.zxLiveCode, globalThis.zxLiveChanges] =\n"
-                     "  process.argv.splice(2, 1)[0].split('+');\n"
+    start.write_text("const [mode, engine] = process.argv.splice(2, 1)[0].split('@');\n"
+                     "[globalThis.zxLiveCode, globalThis.zxLiveChanges] = mode.split('+');\n"
+                     "const files = require('fs'), read = files.readFileSync;\n"
+                     "files.readFileSync = (name, ...more) =>\n"
+                     "  read(engine && /engine\\.wasm$/.test(name) ? engine : name, ...more);\n"
                      "globalThis.zxLiveStatistics = { functions: 0, modules: 0, bytes: 0 };\n"
                      "process.on('exit', () => process.stderr.write('\\ntranslated ' +\n"
                      "  globalThis.zxLiveStatistics.functions));\n"
                      "require('./engine.cjs');\n")
     return start
+
+
+def cut(work, image):
+    """The engine for only this image, or None if the program can wait."""
+    output = image.with_suffix(".wasm")
+    output.unlink(missing_ok=True)
+    done = run(["node", ROOT / "tests/zx-image/cut_engine.ts", work / "parts/engine.wasm",
+                output, image])
+    if done.returncode:
+        raise SystemExit(done.stderr.decode()[-3000:])
+    return output if output.exists() else None
 
 
 def outcome(command, limit=60):
@@ -112,8 +134,9 @@ def programs(work, chosen):
     for name, (kind, text) in OTHERS.items():
         found[name] = work / f"{name}.{kind}"
         found[name].write_text(text)
-    for path in sorted((ROOT / "tests/zx-image/live_code").iterdir()):
-        found[path.name] = path
+    for folder in ("tests/zx-image/live_code", "tests/compiler/source_lines"):
+        for path in sorted((ROOT / folder).iterdir()):
+            found[path.name] = path
     return found
 
 
@@ -125,6 +148,11 @@ def compare(start, work, name, source):
         return name, None, "not built: " + built.stderr.decode()[-300:], 0
     native = outcome([ROOT / "build/ziran-run", image])
     results = {mode: outcome(["node", start, mode, image]) for mode in MODES}
+    own = cut(work, image)
+    if own:
+        for mode in ("off", "now"):
+            results[f"cut, {mode}"] = outcome(["node", work / "parts/run.cjs", f"{mode}@{own}",
+                                               image])
     wrong = [f"{mode}: {got[:3]}" for mode, got in results.items() if got[:2] != native[:2]]
     if results["off"][2] != results["all"][2]:
         wrong.append(f"other error: {results['off'][2]} | {results['all'][2]}")
@@ -157,6 +185,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="live-code-") as folder:
         work = Path(folder).resolve()
         start = engine(work)
+        engine(work / "parts", parts=True)
         with ThreadPoolExecutor(4) as pool:
             done = list(pool.map(lambda item: compare(start, work, *item),
                                  programs(work, options.source).items()))

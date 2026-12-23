@@ -50,10 +50,8 @@ import android.text.style.ForegroundColorSpan;
 import android.text.style.StrikethroughSpan;
 import android.text.style.StyleSpan;
 import android.text.style.UnderlineSpan;
-import android.util.LruCache;
 import android.util.Rational;
 import android.util.SparseArray;
-import android.util.SparseBooleanArray;
 import android.view.Choreographer;
 import android.view.InputDevice;
 import android.view.KeyEvent;
@@ -80,12 +78,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.FutureTask;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 /** Android drawing and native text editing for checked ZX applications. */
@@ -120,7 +115,8 @@ public class ZxActivity extends ResultActivity {
         CheckedRuntime.post(() -> runtimePlaybackVisibility(visible, time));
     }
     private native void runtimePrepareIcons();
-    private native void runtimeTrimPagePreloads();
+    private native void runtimeTrimPictures(boolean scarce, boolean hidden);
+    private native boolean runtimePictures();
     private native void runtimeGuestMemoryPressure();
     private native void nativeGpuTrim();
     private native void nativeGpuSurface(android.view.Surface surface);
@@ -393,71 +389,10 @@ public class ZxActivity extends ResultActivity {
 
     private final SvgRenderer vectors = new SvgRenderer();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private static native boolean nativePageBounds(Bitmap image, int[] bounds);
-
-    // Paged artwork and live frames may omit transparent margins. Keep the
-    // logical coordinates with the stored pixels.
-    private static final AtomicInteger rasterGenerations = new AtomicInteger();
-
-    private static final class Raster {
-        final Bitmap pixels;
-        final int width, height, left, top;
-        final int generation = rasterGenerations.incrementAndGet();
-
-        Raster(Bitmap image, int width, int height, int left, int top) {
-            pixels = image;
-            this.width = width;
-            this.height = height;
-            this.left = left;
-            this.top = top;
-        }
-
-        Raster(Bitmap image, boolean paged) {
-            width = image.getWidth();
-            height = image.getHeight();
-            int x = 0, y = 0;
-            if (paged && image.hasAlpha() && width * height >= 512 * 512) {
-                int[] bounds = new int[4];
-                if (nativePageBounds(image, bounds)) {
-                    x = bounds[0];
-                    y = bounds[1];
-                    Bitmap crop =
-                        Bitmap.createBitmap(image, x, y, bounds[2], bounds[3]);
-                    image.recycle();
-                    image = crop;
-                }
-            }
-            left = x;
-            top = y;
-            pixels = image;
-        }
-    }
-
-    private final SparseArray<Raster> images = new SparseArray<>();
-    // Mounted images already have an owner. Spend the cache on pages that
-    // actually left the strip, with priority over speculative neighbours.
-    private final SparseBooleanArray displayedPages = new SparseBooleanArray();
-    private final int lastPageBudget = pageBudget(16, 16);
-    private final LruCache<Integer, Raster> previews = pageCache(pageBudget(28, 8));
-    private final LruCache<Integer, Raster> recentPages =
-        pageCache(lastPageBudget + previews.maxSize());
-
-    private static int pageBudget(int mib, int divisor) {
-        return (int) Math.min(
-            (long) mib << 20, Runtime.getRuntime().maxMemory() / divisor);
-    }
-
-    private static LruCache<Integer, Raster> pageCache(int budget) {
-        return new LruCache<Integer, Raster>(budget) {
-            @Override
-            protected int sizeOf(Integer id, Raster image) {
-                return image.pixels.getAllocationByteCount();
-            }
-        };
-    }
-    private final SparseArray<FutureTask<Raster>> preparing = new SparseArray<>();
-    private final SparseArray<FutureTask<Raster>> preloads = new SparseArray<>();
-    private final SparseArray<FutureTask<Raster>> icons = new SparseArray<>();
+    // The runtime keeps the pictures. These answer the worker that decodes one.
+    private static native boolean nativePictureWanted(int job);
+    private static native int nativePictureReduce(int job, int width, int height);
+    private static native void nativePictureDone(int job, Bitmap image);
     private boolean iconsScheduled;
     private final Runnable prepareIcons = () -> {
         if (this.started && !this.stopped)
@@ -1014,19 +949,9 @@ public class ZxActivity extends ResultActivity {
         });
     }
 
-    private void discardTasks(SparseArray<FutureTask<Raster>> tasks) {
-        for (int i = 0; i < tasks.size(); i++) {
-            FutureTask<Raster> task = tasks.valueAt(i);
-            imageWorker.remove(task);
-            task.cancel(false);
-        }
-        tasks.clear();
-    }
-
     private void discardIcons() {
         if (view != null)
             view.removeCallbacks(prepareIcons);
-        discardTasks(icons);
         iconsScheduled = false;
     }
 
@@ -1042,22 +967,11 @@ public class ZxActivity extends ResultActivity {
     private void trimMemory(int level, boolean hidden) {
         if (level >= TRIM_MEMORY_RUNNING_LOW && level != TRIM_MEMORY_UI_HIDDEN)
             runtimeGuestMemoryPressure();
-        nativeGpuTrim();
-        // Neighbours can be decoded off-thread. Evicting the last visible
-        // page also forces a synchronous decode on the next tab switch.
-        if (preloads.size() != 0 || previews.size() != 0 || recentPages.size() != 0)
-            runtimeTrimPagePreloads();
-        discardTasks(preloads);
-        // Keep the visible UI's bounded icon set (at most 3.75 MiB) separate
-        // from large speculative pages. Release unused icons when hidden.
-        if (hidden || level >= TRIM_MEMORY_UI_HIDDEN)
+        boolean away = hidden || level >= TRIM_MEMORY_UI_HIDDEN;
+        if (away)
             discardIcons();
-        previews.evictAll();
-        if (level >= TRIM_MEMORY_RUNNING_LOW) {
-            recentPages.evictAll();
-        } else {
-            recentPages.trimToSize(lastPageBudget);
-        }
+        runtimeTrimPictures(level >= TRIM_MEMORY_RUNNING_LOW, away);
+        nativeGpuTrim();
     }
 
     @Override
@@ -1075,16 +989,10 @@ public class ZxActivity extends ResultActivity {
 
     private void releaseImages() {
         shadows.close();
-        discardTasks(preloads);
         discardIcons();
-        for (int i = 0; i < images.size(); i++)
-            images.valueAt(i).pixels.recycle();
-        images.clear();
-        displayedPages.clear();
-        recentPages.evictAll();
-        previews.evictAll();
         if (imageWorker != null) {
-            imageWorker.shutdownNow();
+            for (Runnable left : imageWorker.shutdownNow())
+                ((Decoding) left).clear();
             boolean interrupted = false;
             for (;;) {
                 try {
@@ -1096,8 +1004,8 @@ public class ZxActivity extends ResultActivity {
             }
             if (interrupted)
                 Thread.currentThread().interrupt();
+            imageWorker = null;
         }
-        preparing.clear();
     }
 
     void detachRuntime() {
@@ -1531,195 +1439,77 @@ public class ZxActivity extends ResultActivity {
             canvas.restoreToCount(saved);
     }
 
-    // Query before JNI allocates or copies any compressed bytes.
-    public boolean restoreImage(int id, boolean paged) {
-        SparseArray<FutureTask<Raster>> pending =
-            icons.get(id) != null ? icons : preloads;
-        FutureTask<Raster> task = pending.get(id);
-        if (task != null) {
-            pending.remove(id);
-            preparing.put(id, task);
-            return true;
+    private final class Decoding implements Runnable {
+        private final int job;
+        private final byte[] bytes;
+
+        Decoding(int job, byte[] bytes) {
+            this.job = job;
+            this.bytes = bytes;
         }
-        if (!paged)
-            return false;
-        Raster image = recentPages.remove(id);
-        if (image != null)
-            displayedPages.put(id, true);
-        else
-            image = previews.remove(id);
-        if (image == null)
-            return false;
-        images.put(id, image);
+
+        @Override
+        public void run() {
+            if (!decodePicture(job, bytes))
+                return;
+            SceneView.RuntimeFrames frames = view.frames;
+            CheckedRuntime.post(() -> {
+                if (runtimePictures())
+                    frames.request(false);
+            });
+        }
+
+        void clear() {
+            Arrays.fill(bytes, (byte) 0);
+        }
+    }
+
+    public void queuePicture(int job, byte[] bytes) {
+        if (imageWorker == null) {
+            imageWorker = new ThreadPoolExecutor(
+                2, 2, 3, TimeUnit.SECONDS, new LinkedBlockingQueue<>());
+            imageWorker.allowCoreThreadTimeOut(true);
+        }
+        imageWorker.execute(new Decoding(job, bytes));
+    }
+
+    // Runs on a worker, or on the runtime thread for a picture that cannot wait.
+    // Clears the encoded bytes, which may be private.
+    public static boolean decodePicture(int job, byte[] bytes) {
+        Bitmap image = null;
+        try {
+            if (!nativePictureWanted(job))
+                return false;
+            try {
+                BitmapFactory.Options options = new BitmapFactory.Options();
+                options.inJustDecodeBounds = true;
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
+                int reduce =
+                    nativePictureReduce(job, options.outWidth, options.outHeight);
+                if (reduce > 0) {
+                    options = new BitmapFactory.Options();
+                    options.inScaled = false;
+                    options.inPreferredConfig = Bitmap.Config.ARGB_8888;
+                    options.inSampleSize = reduce;
+                    image =
+                        BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
+                }
+            } catch (OutOfMemoryError | RuntimeException error) {
+                image = null;
+            } finally {
+                nativePictureDone(job, image);
+            }
+        } finally {
+            Arrays.fill(bytes, (byte) 0);
+            if (image != null)
+                image.recycle();
+        }
         return true;
     }
 
-    public boolean registerImage(int id, byte[] bytes, int edge, boolean paged) {
-        try {
-            if (images.get(id) == null) {
-                Bitmap image = decodeImage(id, bytes, edge);
-                if (image == null)
-                    return false;
-                images.put(id, new Raster(image, paged));
-            }
-            return true;
-        } catch (OutOfMemoryError error) {
-            if (id < 0)
-                return false;
-            throw error;
-        } finally {
-            if (id < 0)
-                Arrays.fill(bytes, (byte) 0);
-        }
-    }
-
-    // Each new frame owns a fresh bitmap. Hardware display lists may still
-    // reference earlier frames after they leave the image map.
-    public Bitmap createRgba(int id, int width, int height, int left, int top,
-        int pixelWidth, int pixelHeight) {
-        try {
-            Bitmap image =
-                Bitmap.createBitmap(pixelWidth, pixelHeight, Bitmap.Config.ARGB_8888);
-            images.put(id, new Raster(image, width, height, left, top));
-            return image;
-        } catch (OutOfMemoryError error) {
-            if (id < 0)
-                return null;
-            throw error;
-        }
-    }
-
-    // Only packaged resources enter this queue. A live image's requested
-    // thumbnail size belongs to its provider and is handled by registerImage.
-    private static final int IMAGE_ICON = 1, IMAGE_PREVIEW = 2;
-
-    public void prepareImage(int id, byte[] bytes, int kind) {
-        boolean icon = kind == IMAGE_ICON, preview = kind == IMAGE_PREVIEW;
-        if (preview
-            && (preloads.get(id) != null || previews.get(id) != null
-                || recentPages.get(id) != null))
-            return;
-        if (imageWorker == null) {
-            imageWorker = new ThreadPoolExecutor(
-                2, 2, 3, TimeUnit.SECONDS, new LinkedBlockingQueue<>(64));
-            imageWorker.allowCoreThreadTimeOut(true);
-        }
-        SceneView.RuntimeFrames frames = view.frames;
-        FutureTask<Raster> task =
-            new FutureTask<Raster>(() -> new Raster(decodeImage(id, bytes, 0), !icon)) {
-                @Override
-                protected void done() {
-                    if (isCancelled())
-                        return;
-                    if (preview)
-                        CheckedRuntime.post(() -> finishPreview(id, this));
-                    else
-                        CheckedRuntime.post(() -> frames.request(false));
-                }
-            };
-        (icon ? icons : preview ? preloads : preparing).put(id, task);
-        imageWorker.execute(task);
-    }
-
-    private static Bitmap decodeImage(int id, byte[] bytes, int edge) {
-        BitmapFactory.Options bounds = new BitmapFactory.Options();
-        bounds.inJustDecodeBounds = true;
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0 || bounds.outWidth > 16384
-            || bounds.outHeight > 16384
-            || (long) bounds.outWidth * bounds.outHeight > 16777216) {
-            if (id < 0)
-                return null;
-            throw new IllegalArgumentException(
-                "invalid image or decoded size exceeds 64 MiB");
-        }
-        BitmapFactory.Options options = new BitmapFactory.Options();
-        options.inScaled = false;
-        options.inPreferredConfig = Bitmap.Config.ARGB_8888;
-        options.inSampleSize = 1;
-        if (edge > 0) {
-            int longest = Math.max(bounds.outWidth, bounds.outHeight);
-            while (longest / (options.inSampleSize * 2) >= edge) {
-                options.inSampleSize *= 2;
-            }
-        }
-        Bitmap image = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
-        if (image == null) {
-            if (id < 0)
-                return null;
-            throw new IllegalArgumentException("cannot decode image resource");
-        }
-        int longest = Math.max(image.getWidth(), image.getHeight());
-        if (edge > 0 && longest > edge) {
-            int width =
-                Math.max(1, Math.round((float) image.getWidth() * edge / longest));
-            int height =
-                Math.max(1, Math.round((float) image.getHeight() * edge / longest));
-            Bitmap thumb = Bitmap.createScaledBitmap(image, width, height, true);
-            if (thumb != image) {
-                image.recycle();
-                image = thumb;
-            }
-        }
-        return image;
-    }
-    private void finishPreview(int id, FutureTask<Raster> task) {
-        // A page mounted before completion already claimed this task.
-        if (preloads.get(id) != task)
-            return;
-        preloads.remove(id);
-        try {
-            cachePreview(id, task.get());
-        } catch (InterruptedException error) {
-            Thread.currentThread().interrupt();
-        } catch (ExecutionException error) {
-            // No image to cache. A requested page reports its own decode error.
-        }
-    }
-
-    private void cachePreview(int id, Raster image) {
-        int bytes = image.pixels.getAllocationByteCount();
-        int remaining =
-            Math.min(previews.maxSize(), recentPages.maxSize() - recentPages.size());
-        if (bytes <= remaining) {
-            previews.trimToSize(remaining - bytes);
-            previews.put(id, image);
-        }
-    }
-
-    public void dropImage(int id, boolean paged) {
-        Raster image = images.get(id);
-        images.remove(id);
-        boolean displayed = displayedPages.get(id);
-        displayedPages.delete(id);
-        FutureTask<Raster> task = preparing.get(id);
-        if (task != null) {
-            preparing.remove(id);
-            // Never wait for speculative work when leaving a screen.
-            if (!paged || !task.isDone()) {
-                imageWorker.remove(task);
-                task.cancel(false);
-                return;
-            }
-            try {
-                image = task.get();
-            } catch (InterruptedException error) {
-                Thread.currentThread().interrupt();
-                return;
-            } catch (ExecutionException error) {
-                // A failed speculative decode has no bitmap to retain.
-                return;
-            }
-        }
-        if (!paged || image == null)
-            return;
-        int bytes = image.pixels.getAllocationByteCount();
-        if (displayed && bytes <= recentPages.maxSize()) {
-            recentPages.put(id, image);
-            previews.trimToSize(recentPages.maxSize() - recentPages.size());
-        } else if (!displayed) {
-            cachePreview(id, image);
-        }
+    // The render thread lost its graphics context and the pictures in it.
+    public void sceneLost() {
+        view.requestCapture();
     }
 
     private RadialGauge gauge;
@@ -1731,43 +1521,6 @@ public class ZxActivity extends ResultActivity {
             gauge = new RadialGauge();
         gauge.draw(canvas, x, y, w, h, radius, progress, ticks, face, ink, value,
             textSize, textColor, counterOnly);
-    }
-
-    public Bitmap gpuImage(int id, boolean paged, int[] info) {
-        Raster raster = images.get(id);
-        if (raster == null && id >= 0) {
-            FutureTask<Raster> task = preparing.get(id);
-            if (task != null) {
-                // An immediate swipe can reach a page before its queued turn.
-                // Claim that task once instead of waiting behind other pages.
-                if (!task.isDone() && imageWorker.remove(task))
-                    task.run();
-                try {
-                    raster = task.get();
-                } catch (InterruptedException error) {
-                    Thread.currentThread().interrupt();
-                    throw new IllegalStateException(error);
-                } catch (ExecutionException error) {
-                    throw new IllegalStateException(error.getCause());
-                }
-                preparing.remove(id);
-                images.put(id, raster);
-            }
-        }
-        if (raster == null) {
-            if (id < 0)
-                return null;
-            throw new IllegalArgumentException(
-                "image resource " + id + " is not registered");
-        }
-        if (paged && id >= 0 && !displayedPages.get(id))
-            displayedPages.put(id, true);
-        info[0] = raster.width;
-        info[1] = raster.height;
-        info[2] = raster.left;
-        info[3] = raster.top;
-        info[4] = raster.generation;
-        return raster.pixels;
     }
 
     public void drawSvg(Canvas canvas, float[] geometry, int[] styles, int x, int y,
@@ -2861,6 +2614,7 @@ public class ZxActivity extends ResultActivity {
             gpuHeight = bottom - top;
             gpuSurface.layout(0, 0, gpuWidth, gpuHeight);
             launchCover.layout(0, 0, gpuWidth, gpuHeight);
+            selection.layout();
         }
 
         @Override

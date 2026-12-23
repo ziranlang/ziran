@@ -376,23 +376,11 @@ static int raster_edge(const AppImage *source, int w, int h) {
     int edge = ((horizontal > vertical ? horizontal : vertical) + 127) & ~127;
     return edge < longest ? edge : 0;
   }
-  /* A mask is drawn with the pixels of its source, and a canvas changes too often. */
-  if ((source->tinted && !source->html) ||
-      !strcmp(source->mime, "image/x-ziran-rgba")) {
-    return 0;
-  }
-  /* The others lose half their size as long as what is shown keeps all of its pixels.
-   * Whole powers of two also prefilter bilinear sampling. */
-  int whole = source->object_fit == OBJECT_CONTAIN ||
-              (source->resource < 0 && source->object_fit != OBJECT_COVER);
-  int scale = 1;
-  for (;;) {
-    int wide = w / (scale * 2) >= source->w, high = h / (scale * 2) >= source->h;
-    if (whole ? !wide && !high : !wide || !high) {
-      return scale > 1 ? (longest + scale / 2) / scale : 0;
-    }
-    scale *= 2;
-  }
+  /* A canvas changes too often. */
+  int scale = strcmp(source->mime, "image/x-ziran-rgba")
+                  ? gpu_picture_reduction(source, w, h)
+                  : 1;
+  return scale > 1 ? (longest + scale / 2) / scale : 0;
 }
 
 static int wanted_edge(const Image *image, const AppImage *source) {

@@ -285,7 +285,7 @@ if [ "$RUNNER" != 1 ] && ! grep -q '^#define ZIRAN_APP_PATTERNS 1$' "$BUILD/serv
     RUNTIME_SOURCES=$(printf '%s\n' "$RUNTIME_SOURCES" |
         sed 's@src/zx/pattern\.c src/pcre2\.c@src/zx/pattern_missing.c@')
 fi
-SOURCES="src/platform/android/zx_host.c src/platform/android/svg.c src/platform/android/gpu.c src/platform/gpu/scene.c src/platform/gpu/pace.c src/platform/gpu/renderer.c src/platform/gpu/three_snapshot.c src/runtime/threading.c $RUNTIME_SOURCES"
+SOURCES="src/platform/android/zx_host.c src/platform/android/svg.c src/platform/android/gpu.c src/platform/gpu/scene.c src/platform/gpu/pace.c src/platform/gpu/renderer.c src/platform/gpu/pictures.c src/platform/gpu/three_snapshot.c src/runtime/threading.c $RUNTIME_SOURCES"
 LDFLAGS="${LDFLAGS:-} -lEGL -lGLESv3"
 ACTIVITY=com.ziran.app.ZxActivity
 if [ "$RUNNER" = 1 ]; then

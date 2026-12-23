@@ -1,0 +1,554 @@
+/* The pictures of an app, with a decoder made up here and a real renderer. */
+#include "platform/gpu/internal.h"
+#include "platform/gpu/pictures.h"
+#include "platform/gpu/renderer.h"
+#include <EGL/egl.h>
+#include <GLES3/gl3.h>
+#include <assert.h>
+#include <pthread.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+typedef struct {
+  int w, h, broken;
+  unsigned char color[4];
+  int left, right; /* columns that are empty */
+} File;
+
+static struct {
+  int job;
+  File file;
+} queue[128];
+
+static int queued, decoded, reduced, no_memory, results[16];
+
+static void decode(int job, const File *file) {
+  if (!gpu_picture_wanted(job)) {
+    return;
+  }
+  reduced = gpu_picture_reduce(job, file->w, file->h);
+  if (file->broken || !reduced) {
+    gpu_picture_done(job, NULL);
+    return;
+  }
+  decoded++;
+  int w = file->w / reduced, h = file->h / reduced;
+  unsigned char *pixels = calloc((size_t)w * h, 4);
+  assert(pixels);
+  for (int y = 0; y < h; y++) {
+    for (int x = file->left / reduced; x < w - file->right / reduced; x++) {
+      memcpy(pixels + ((size_t)y * w + x) * 4, file->color, 4);
+    }
+  }
+  gpu_picture_done(job, &(GpuPixels){pixels, w, h, (size_t)w * 4, 0});
+  free(pixels);
+}
+
+static int start(int job, const AppImage *source, int now) {
+  File file;
+  assert(source->length == sizeof file);
+  memcpy(&file, source->bytes, sizeof file);
+  if (no_memory) {
+    return 0;
+  }
+  if (now) {
+    decode(job, &file);
+  } else {
+    queue[queued].job = job;
+    queue[queued++].file = file;
+  }
+  return 1;
+}
+
+/* What the workers do while nobody looks. Returns whether a new scene is wanted. */
+static int work_off(void) {
+  for (int i = 0; i < queued; i++) {
+    decode(queue[i].job, &queue[i].file);
+  }
+  queued = 0;
+  return gpu_pictures_collect();
+}
+
+static void result(void *host, int id, int ok) {
+  (void)host;
+  results[id] = ok ? 1 : -1;
+}
+
+static int capture_image(void *user, GpuBuilder *b, const AppImage *image) {
+  (void)user;
+  return gpu_picture_capture(b, image);
+}
+
+static GpuRenderer *renderer;
+static GpuScene *scene;
+static App *app;
+
+static void clear(void) {
+  memset(app, 0, sizeof *app);
+  app->w = app->h = 128;
+}
+
+static AppImage *add(int id, const File *file, int x, int y, int size) {
+  AppImage *image = &app->image[app->nimage];
+  *image = (AppImage){.bytes = (const unsigned char *)file,
+                      .length = sizeof *file,
+                      .mime = "image/test",
+                      .resource = id,
+                      .result = id < 0 ? result : NULL,
+                      .x = x,
+                      .y = y,
+                      .w = size,
+                      .h = size};
+  app->paint[app->npaint++] = (AppPaint){.kind = PaintImage, .index = app->nimage++};
+  return image;
+}
+
+/* A scene of the app at SCALE, on the display if SHOWN. */
+static void show(float scale, int shown) {
+  char error[128];
+  gpu_pictures_begin(app, scale, shown);
+  GpuCapture capture = {.image = capture_image, .scale = scale};
+  GpuScene *next = gpu_scene_capture(app, &capture, error, sizeof error);
+  assert(next);
+  gpu_pictures_end(app);
+  if (!shown) {
+    gpu_scene_destroy(next);
+    return;
+  }
+  if (gpu_renderer_draw(renderer, next, 0, 0) < 0) {
+    fprintf(stderr, "%s\n", gpu_renderer_error(renderer));
+    abort();
+  }
+  gpu_scene_destroy(scene);
+  scene = next;
+  gpu_renderer_sweep(renderer);
+}
+
+/* The color at X, Y of the scene, which fills the 256 pixels of the surface. */
+static void pixel(int x, int y, int r, int g, int b) {
+  unsigned char p[4];
+  glReadPixels(x * 2, 255 - y * 2, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, p);
+  if (abs(p[0] - r) > 2 || abs(p[1] - g) > 2 || abs(p[2] - b) > 2) {
+    fprintf(stderr, "%d,%d is %d %d %d, not %d %d %d\n", x, y, p[0], p[1], p[2], r, g,
+            b);
+    abort();
+  }
+}
+
+static int textures;
+void __real_glTexImage2D(GLenum, GLint, GLint, GLsizei, GLsizei, GLint, GLenum, GLenum,
+                         const void *);
+
+void __wrap_glTexImage2D(GLenum t, GLint l, GLint i, GLsizei w, GLsizei h, GLint b,
+                         GLenum f, GLenum y, const void *p) {
+  textures++;
+  __real_glTexImage2D(t, l, i, w, h, b, f, y, p);
+}
+
+static void restart(size_t idle) {
+  gpu_pictures_close();
+  gpu_pictures_open(&(GpuPictureHost){.decode = start, .idle = idle});
+  queued = decoded = no_memory = 0;
+  memset(results, 0, sizeof results);
+  clear();
+}
+
+static const File red = {.w = 400, .h = 400, .color = {255, 0, 0, 255}};
+static const File green = {.w = 400, .h = 400, .color = {0, 255, 0, 255}};
+static const File blue = {.w = 400, .h = 400, .color = {0, 0, 255, 255}};
+static const File broken = {.w = 10, .h = 10, .broken = 1};
+
+/* Pictures of the program are there at once, others when a worker has them, and a
+ * sharper one replaces what shows without a gap. */
+static void sizes(void) {
+  restart(1 << 20);
+  add(1, &red, 0, 0, 50);
+  add(-2, &green, 60, 0, 50);
+  show(2, 1);
+  assert(decoded == 1 && reduced == 4 && queued == 1);
+  pixel(25, 25, 255, 0, 0);
+  pixel(85, 25, 0, 0, 0);
+  assert(work_off() && decoded == 2 && reduced == 4 && !results[2]);
+  int before = textures;
+  show(2, 1);
+  assert(results[2] == 1 && textures == before + 1 && !queued);
+  pixel(85, 25, 0, 255, 0);
+  /* The same picture twice, and one size larger. */
+  add(-2, &green, 0, 60, 20);
+  show(2, 1);
+  assert(!queued && textures == before + 1);
+  pixel(10, 70, 0, 255, 0);
+  app->image[1].w = app->image[1].h = 68;
+  show(2, 1);
+  pixel(85, 25, 0, 255, 0);
+  assert(queued == 1 && work_off() && reduced == 2);
+  show(2, 1);
+  app->image[1].w = app->image[1].h = 110;
+  app->image[1].x = 10;
+  show(2, 1);
+  assert(queued == 1);
+  pixel(85, 25, 0, 255, 0);
+  assert(work_off() && reduced == 1);
+  show(2, 1);
+  pixel(85, 25, 0, 255, 0);
+  assert(!queued && textures == before + 3);
+  /* Smaller again: what is there serves. */
+  app->image[1].w = app->image[1].h = 20;
+  show(2, 1);
+  show(1, 1);
+  assert(!queued && textures == before + 3);
+}
+
+/* A picture that can't be read, and no memory for one. */
+static void failures(void) {
+  restart(1 << 20);
+  add(-3, &broken, 0, 0, 20);
+  show(1, 1);
+  assert(work_off());
+  show(1, 1);
+  assert(results[3] == -1 && !queued);
+  show(1, 1);
+  assert(!queued);
+  no_memory = 1;
+  add(-4, &green, 30, 0, 20);
+  show(1, 1);
+  no_memory = 0;
+  show(1, 1);
+  assert(queued == 1 && work_off());
+  show(1, 1);
+  pixel(40, 10, 0, 255, 0);
+  clear();
+  add(5, &broken, 0, 0, 20);
+  char error[128];
+  gpu_pictures_begin(app, 1, 1);
+  assert(!gpu_scene_capture(app, &(GpuCapture){.image = capture_image}, error,
+                            sizeof error));
+  assert(!strcmp(gpu_pictures_error(), "cannot decode image resource 5"));
+}
+
+/* Far away nothing is decoded, near by it is before it shows, and pictures that
+ * scrolled away go. */
+static void far(void) {
+  enum { Rows = 60, Count = Rows * 3 };
+
+  static File files[Count];
+  restart(1 << 20);
+  for (int i = 0; i < Count; i++) {
+    files[i] = green;
+    add(-1 - i, &files[i], i % 3 * 40, i / 3 * 64, 38)->result = NULL;
+  }
+  show(1, 1);
+  /* Those close by wait until fewer are on their way. */
+  int visible = queued;
+  assert(visible >= 6 && visible <= 9);
+  assert(work_off());
+  show(1, 1);
+  assert(queued == 6);
+  while (work_off()) {
+    show(1, 1);
+  }
+  show(1, 1);
+  assert(!queued && decoded == 15);
+  pixel(20, 20, 0, 255, 0);
+  pixel(100, 80, 0, 255, 0);
+  int most = 0;
+  for (int top = 0; top < 50 * 64; top += 40) {
+    for (int i = 0; i < Count; i++) {
+      app->image[i].y = i / 3 * 64 - top;
+    }
+    show(1, 1);
+    while (work_off()) {
+      show(1, 1);
+    }
+    pixel(20, 60, 0, 255 * ((60 + top) % 64 < 38), 0);
+    most = (int)scene->texture_count > most ? (int)scene->texture_count : most;
+  }
+  assert(most <= 12 && decoded > 150 && decoded <= Count);
+  int before = decoded;
+  for (int i = 0; i < Count; i++) {
+    app->image[i].y = i / 3 * 64;
+  }
+  show(1, 1);
+  assert(queued && work_off());
+  assert(decoded > before);
+}
+
+/* Pages of a program: prepared, shown, left and back; the margin isn't kept. */
+static AppImage *page(int id, const File *file) {
+  AppImage *image = add(id, file, 0, 0, 128);
+  image->mime = "image/webp";
+  image->paged = 1;
+  return image;
+}
+
+static void pages(void) {
+  static const File art = {
+      .w = 1024, .h = 1024, .color = {0, 0, 255, 255}, .left = 512, .right = 256};
+  /* Two of the shown size with their margins cut off. */
+  restart(2 * 4 * 66 * 256 + 100);
+  AppImage hint = *page(1, &art);
+  clear();
+  assert(!gpu_picture_known(1) && gpu_picture_prepare(&hint) && queued == 1);
+  assert(gpu_picture_known(1) && !work_off() && decoded == 1 && reduced == 1);
+  gpu_pictures_trim(0, 0);
+  assert(!gpu_picture_known(1));
+  assert(gpu_picture_prepare(&hint));
+  /* A visible page doesn't wait for its turn. */
+  page(1, &art);
+  show(2, 1);
+  assert(decoded == 2 && reduced == 4);
+  pixel(30, 50, 0, 0, 0);
+  pixel(80, 50, 0, 0, 255);
+  pixel(110, 50, 0, 0, 0);
+  assert(!work_off() && decoded == 2);
+  int before = textures;
+  for (int round = 0; round < 2; round++) {
+    clear();
+    page(2, &art);
+    show(2, 1);
+    clear();
+    page(1, &art);
+    show(2, 1);
+  }
+  assert(decoded <= 3 && textures <= before + 1);
+  for (int id = 3; id < 6; id++) {
+    clear();
+    page(id, &art);
+    show(2, 1);
+  }
+  assert(!gpu_picture_known(1) && gpu_picture_known(3) && gpu_picture_known(4));
+  assert(gpu_pictures_trim(1, 0));
+  assert(!gpu_picture_known(3) && !gpu_picture_known(4) && gpu_picture_known(5));
+  /* The next page is prepared as a whole and takes nothing from this one. */
+  App *now = app;
+  app = calloc(1, sizeof *app);
+  assert(app);
+  clear();
+  page(7, &art);
+  add(-6, &red, 0, 0, 10);
+  show(2, 0);
+  assert(queued == 1 && !work_off());
+  free(app);
+  app = now;
+  before = decoded;
+  show(2, 1);
+  assert(gpu_picture_known(7) && gpu_picture_known(5) && decoded == before);
+  clear();
+  page(7, &art);
+  show(2, 1);
+  pixel(80, 50, 0, 0, 255);
+  assert(decoded == before);
+}
+
+/* Small pictures that were prepared, used with and without a tint. */
+static void icons(void) {
+  static const File icon = {
+      .w = 32, .h = 32, .color = {255, 255, 255, 255}, .right = 16};
+  restart(1 << 20);
+  AppImage hint = *add(1, &icon, 0, 0, 32);
+  clear();
+  assert(gpu_picture_prepare(&hint) && !work_off());
+  AppImage *shown = add(1, &icon, 0, 0, 32);
+  shown->tinted = 1;
+  shown->tint = 0xff8000;
+  show(2, 1);
+  assert(decoded == 1);
+  pixel(5, 5, 255, 128, 0);
+  pixel(25, 5, 0, 0, 0);
+  /* Once more, while a worker has yet to start. */
+  hint = *add(2, &icon, 40, 0, 32);
+  app->nimage = app->npaint = 1;
+  assert(gpu_picture_prepare(&hint));
+  shown = add(2, &icon, 40, 0, 32);
+  shown->tinted = 1;
+  shown->tint = 0x00ff00;
+  add(2, &icon, 80, 0, 32);
+  show(2, 1);
+  pixel(45, 5, 0, 255, 0);
+  pixel(85, 5, 255, 255, 255);
+  assert(decoded == 3 && !work_off());
+  gpu_pictures_trim(1, 1);
+  int before = textures;
+  show(2, 1);
+  assert(decoded == 3 && textures == before);
+}
+
+/* A canvas brings its pixels, and a new picture for each of its frames. */
+static void canvas(void) {
+  restart(1 << 20);
+  unsigned char frame[8 + 8 * 8 * 4] = {8, 0, 0, 0, 8, 0, 0, 0};
+  int before = textures;
+  for (int id = 1; id < 6; id++) {
+    for (int i = 0; i < 64; i++) {
+      memcpy(frame + 8 + i * 4,
+             (unsigned char[]){(unsigned char)(id * 40), 0, 200, 128}, 4);
+    }
+    clear();
+    AppImage *image = add(-id, &red, 0, 0, 40);
+    image->bytes = frame;
+    image->length = sizeof frame;
+    image->mime = "image/x-ziran-rgba";
+    show(1, 1);
+    assert(results[id] == 1);
+    pixel(20, 20, id * 20, 0, 100);
+    assert(scene->textures[0].image && !scene->textures[0].image->pixels);
+  }
+  assert(!decoded && !queued && textures == before + 5);
+  assert(!gpu_picture_known(-4) && gpu_picture_known(-5));
+}
+
+/* What the window doesn't show goes when memory is short, and only that. */
+static void scarce(void) {
+  restart(1 << 20);
+  add(-1, &red, 0, 0, 60);
+  add(-2, &green, 0, 140, 60);
+  add(3, &blue, 64, 0, 60);
+  show(1, 1);
+  assert(work_off());
+  show(1, 1);
+  int before = textures, work = decoded;
+  assert(before && work == 3);
+  gpu_pictures_trim(1, 0);
+  show(1, 1);
+  assert(textures == before && queued == 1); /* the one below the window */
+  work_off();
+  pixel(30, 30, 255, 0, 0);
+  pixel(90, 30, 0, 0, 255);
+  /* The program lets go of one that is still in the scene. */
+  gpu_picture_gone(-1);
+  assert(!gpu_picture_known(-1));
+}
+
+static EGLDisplay display;
+static EGLConfig config;
+static EGLSurface surface;
+static EGLContext context;
+
+static void open_context(void) {
+  EGLint attributes[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
+  context = eglCreateContext(display, config, EGL_NO_CONTEXT, attributes);
+  assert(eglMakeCurrent(display, surface, surface, context));
+  char error[128];
+  renderer = gpu_renderer_create(NULL, error, sizeof error);
+  assert(renderer);
+  gpu_renderer_viewport(renderer, 256, 256);
+}
+
+static void close_context(void) {
+  gpu_renderer_destroy(renderer);
+  eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+  eglDestroyContext(display, context);
+}
+
+/* The graphics context goes with the textures. The next scene has all it showed. */
+static void lost(void) {
+  restart(1 << 20);
+  add(-1, &red, 0, 0, 60);
+  add(2, &blue, 64, 0, 60);
+  add(-3, &green, 0, 64, 60);
+  show(1, 1);
+  assert(work_off());
+  show(1, 1);
+  int before = decoded;
+  close_context();
+  open_context();
+  assert(!gpu_scene_usable(scene));
+  show(1, 1);
+  assert(decoded == before + 3 && !queued && gpu_scene_usable(scene));
+  pixel(30, 30, 255, 0, 0);
+  pixel(90, 30, 0, 0, 255);
+  pixel(30, 90, 0, 255, 0);
+}
+
+static int rounds;
+
+static void *worker(void *unused) {
+  (void)unused;
+  for (;;) {
+    int job = __atomic_exchange_n(&rounds, 0, __ATOMIC_ACQ_REL);
+    if (job < 0) {
+      return NULL;
+    }
+    if (job) {
+      decode(job, &blue);
+    }
+  }
+}
+
+static int start_elsewhere(int job, const AppImage *source, int now) {
+  (void)source;
+  if (now) {
+    decode(job, &blue);
+  } else {
+    while (__atomic_load_n(&rounds, __ATOMIC_ACQUIRE)) {
+    }
+    __atomic_store_n(&rounds, job, __ATOMIC_RELEASE);
+  }
+  return 1;
+}
+
+/* A page becomes visible while a worker may or may not have started on it. */
+static void threads(void) {
+  pthread_t thread;
+  restart(0);
+  gpu_pictures_open(&(GpuPictureHost){.decode = start_elsewhere, .idle = 0});
+  assert(!pthread_create(&thread, NULL, worker, NULL));
+  for (int i = 1; i < 300; i++) {
+    clear();
+    AppImage hint = *page(i, &blue);
+    clear();
+    assert(gpu_picture_prepare(&hint));
+    if (i % 3 == 0) {
+      usleep((unsigned)(i % 7) * 100);
+    }
+    page(i, &blue);
+    show(2, 1);
+    pixel(100, 100, 0, 0, 255);
+  }
+  while (__atomic_load_n(&rounds, __ATOMIC_ACQUIRE)) {
+  }
+  __atomic_store_n(&rounds, -1, __ATOMIC_RELEASE);
+  assert(!pthread_join(thread, NULL));
+}
+
+int main(void) {
+  display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+  assert(eglInitialize(display, NULL, NULL) && eglBindAPI(EGL_OPENGL_ES_API));
+  EGLint wanted[] = {EGL_SURFACE_TYPE,
+                     EGL_PBUFFER_BIT,
+                     EGL_RENDERABLE_TYPE,
+                     EGL_OPENGL_ES3_BIT,
+                     EGL_RED_SIZE,
+                     8,
+                     EGL_GREEN_SIZE,
+                     8,
+                     EGL_BLUE_SIZE,
+                     8,
+                     EGL_ALPHA_SIZE,
+                     8,
+                     EGL_NONE};
+  EGLint size[] = {EGL_WIDTH, 256, EGL_HEIGHT, 256, EGL_NONE}, count;
+  assert(eglChooseConfig(display, wanted, &config, 1, &count) && count);
+  surface = eglCreatePbufferSurface(display, config, size);
+  open_context();
+  app = calloc(1, sizeof *app);
+  assert(app);
+  sizes();
+  failures();
+  far();
+  pages();
+  icons();
+  canvas();
+  scarce();
+  lost();
+  threads();
+  gpu_scene_destroy(scene);
+  gpu_pictures_close();
+  close_context();
+  free(app);
+  puts("gpu_pictures_test: passed sizes, failures, far pictures, pages, icons, canvas "
+       "frames, low memory, a lost context and a worker that is late");
+  return 0;
+}

@@ -4,9 +4,6 @@
 #include <android/bitmap.h>
 #include <android/configuration.h>
 #include <android/looper.h>
-#ifdef __ARM_NEON
-#include <arm_neon.h>
-#endif
 #include <jni.h>
 #include <pthread.h>
 #include <assert.h>
@@ -33,6 +30,7 @@
 #include "../../ui/css/border.h"
 #include "svg.h"
 #include "gpu.h"
+#include "../gpu/pictures.h"
 #include "../../ui/svg.h"
 #ifdef ZIRAN_ANDROID_RUNNER
 #include "zx/launch.h"
@@ -124,8 +122,7 @@ static const App *scene;
 // Bounds are paint indices, never pointers into a live image provider.
 static unsigned scene_generation;
 static jmethodID measure, height, invalidate, box, label, clipped_label;
-static jmethodID register_image, create_rgba, prepare_image, restore_image, drop_image,
-    draw_svg, draw_gauge;
+static jmethodID queue_picture, decode_picture, draw_svg, draw_gauge;
 static jmethodID backdrop, gradient_tile, gradient_strip;
 static jmethodID begin_frame;
 static jmethodID paint_clip;
@@ -138,35 +135,7 @@ static ZxValue playback_callback;
 static ZxRoots picture_callback_root, picture_action_root;
 static ZxRoots playback_callback_root;
 static int picture_enabled;
-static unsigned char *loaded_images;
-static uint32_t loaded_capacity;
 
-/* Packaged assets append resources while the program runs, so the loaded
- * flags grow with the program's resource table instead of its startup size.
- * Appends, captures and page preparation all run on the runtime thread. A
- * detached view frees the flags; attaching again starts every image unloaded. */
-static unsigned char *loaded_image(uint32_t id) {
-  assert_runtime_owner();
-  if (id >= machine.program.resource_count) {
-    zx_error("invalid image resource");
-  }
-  if (id >= loaded_capacity) {
-    uint32_t count = machine.program.resource_count;
-    unsigned char *grown = realloc(loaded_images, count);
-    if (!grown) {
-      zx_error("out of memory for Android image flags");
-    }
-    memset(grown + loaded_capacity, 0, count - loaded_capacity);
-    loaded_images = grown;
-    loaded_capacity = count;
-  }
-  return &loaded_images[id];
-}
-
-/* Images of providers that have a bitmap, or 0 for a free place. Memory limits them. */
-static int *dynamic_images;
-static size_t dynamic_capacity;
-static int page_images[MAX_IMAGE], page_image_count;
 static ZxPagePreloads page_preloads;
 static int refresh_page_preloads;
 static unsigned input_modifiers;
@@ -826,6 +795,7 @@ static int input_waiting(void) {
 }
 
 static void capture_prepared(const App *page);
+static void open_pictures(JNIEnv *env);
 
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStart(JNIEnv *env,
                                                                   jobject self) {
@@ -863,13 +833,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStart(JNIEnv *env,
   clipped_label = (*env)->GetMethodID(
       env, activity_class, "drawClippedLabel",
       "(Landroid/graphics/Canvas;Ljava/lang/String;IIIIIIIIIIFII)V");
-  register_image =
-      (*env)->GetMethodID(env, activity_class, "registerImage", "(I[BIZ)Z");
-  create_rgba = (*env)->GetMethodID(env, activity_class, "createRgba",
-                                    "(IIIIIII)Landroid/graphics/Bitmap;");
-  restore_image = (*env)->GetMethodID(env, activity_class, "restoreImage", "(IZ)Z");
-  prepare_image = (*env)->GetMethodID(env, activity_class, "prepareImage", "(I[BI)V");
-  drop_image = (*env)->GetMethodID(env, activity_class, "dropImage", "(IZ)V");
+  queue_picture = (*env)->GetMethodID(env, activity_class, "queuePicture", "(I[B)V");
+  decode_picture =
+      (*env)->GetStaticMethodID(env, activity_class, "decodePicture", "(I[B)Z");
   draw_gauge = (*env)->GetMethodID(env, activity_class, "drawGauge",
                                    "(Landroid/graphics/Canvas;IIIIFFIIIIFIZ)V");
   draw_svg = (*env)->GetMethodID(env, activity_class, "drawSvg",
@@ -889,12 +855,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStart(JNIEnv *env,
     return;
   }
   input_modifiers = 0;
-  loaded_images =
-      calloc(machine.program.resource_count ? machine.program.resource_count : 1, 1);
-  if (!loaded_images) {
-    zx_error("out of memory");
-  }
-  loaded_capacity = machine.program.resource_count;
+  open_pictures(env);
   if (!started_view) {
 #ifdef ZIRAN_ANDROID_RUNNER
     ZxValue result, start = zx_void();
@@ -938,14 +899,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStop(JNIEnv *env,
   android_svg_close(env);
   memset(labels, 0, sizeof labels);
   memset(heights, 0, sizeof heights);
-  free(loaded_images);
-  loaded_images = NULL;
-  loaded_capacity = 0;
-  page_image_count = 0;
+  gpu_pictures_close();
   refresh_page_preloads = 0;
-  free(dynamic_images);
-  dynamic_images = NULL;
-  dynamic_capacity = 0;
   (*env)->DeleteGlobalRef(env, activity);
   (*env)->DeleteGlobalRef(env, activity_class);
   activity = activity_class = NULL;
@@ -1893,190 +1848,99 @@ JNIEXPORT jintArray JNICALL Java_com_ziran_app_Shadows_nativePixels(
   return pixels;
 }
 
-// Convert eight interleaved pixels at a time on ARM. The high byte of
-// (product + 128) plus its own high byte gives exact rounding by 255.
-static void premultiply_row(unsigned char *out, const unsigned char *src, unsigned w) {
-#ifdef __ARM_NEON
-  while (w >= 8) {
-    uint8x8x4_t pixel = vld4_u8(src);
-    for (int i = 0; i < 3; i++) {
-      uint16x8_t product = vmull_u8(pixel.val[i], pixel.val[3]);
-      uint16x8_t biased = vaddq_u16(product, vdupq_n_u16(128));
-      pixel.val[i] = vaddhn_u16(biased, vshrq_n_u16(biased, 8));
+/* Java decodes the pictures, on its workers or right now on this thread. */
+static int picture_decode(int job, const AppImage *source, int now) {
+  jbyteArray bytes = source->length <= INT_MAX
+                         ? (*jni)->NewByteArray(jni, (jsize)source->length)
+                         : NULL;
+  if (bytes) {
+    (*jni)->SetByteArrayRegion(jni, bytes, 0, (jsize)source->length,
+                               (const jbyte *)source->bytes);
+    if (now) {
+      (*jni)->CallStaticBooleanMethod(jni, activity_class, decode_picture, (jint)job,
+                                      bytes);
+    } else {
+      (*jni)->CallVoidMethod(jni, activity, queue_picture, (jint)job, bytes);
     }
-    vst4_u8(out, pixel);
-    src += 32;
-    out += 32;
-    w -= 8;
+    (*jni)->DeleteLocalRef(jni, bytes);
   }
-#endif
-  for (unsigned x = 0; x < w; x++, src += 4, out += 4) {
-    unsigned alpha = src[3];
-    out[0] = (src[0] * alpha + 127) / 255;
-    out[1] = (src[1] * alpha + 127) / 255;
-    out[2] = (src[2] * alpha + 127) / 255;
-    out[3] = alpha;
-  }
+  int failed = (*jni)->ExceptionCheck(jni);
+  (*jni)->ExceptionClear(jni);
+  return bytes && !failed;
 }
 
-// Preserve logical coordinates while trimming empty pixels before upload.
-static int rgba_bounds(const unsigned char *pixels, int w, int h, size_t stride,
-                       jint rect[4]) {
-  // Full-bleed textures should cost only two alpha reads.
-  if (pixels[3] && pixels[(h - 1) * stride + 4 * (w - 1) + 3]) {
-    return 0;
-  }
-  int left = w, right = 0, top = h, bottom = 0;
-  for (int y = 0; y < h; y++) {
-    const unsigned char *row = pixels + y * stride;
-    int x = 0;
-    while (x < w && !row[4 * x + 3]) {
-      x++;
-    }
-    if (x == w) {
-      continue;
-    }
-    if (top == h) {
-      top = y;
-    }
-    bottom = y + 1;
-    if (x < left) {
-      left = x;
-    }
-    x = w;
-    while (x > right && !row[4 * (x - 1) + 3]) {
-      x--;
-    }
-    right = x;
-  }
-  if (!bottom) {
-    return 0;
-  }
-  // Leave one transparent texel around the artwork for bilinear filtering.
-  left -= left > 0;
-  top -= top > 0;
-  right += right < w;
-  bottom += bottom < h;
-  // Avoid cropping for small savings.
-  if ((right - left) * (bottom - top) > (int64_t)w * h * 7 / 8) {
-    return 0;
-  }
-  rect[0] = left;
-  rect[1] = top;
-  rect[2] = right - left;
-  rect[3] = bottom - top;
-  return 1;
+JNIEXPORT jboolean JNICALL
+Java_com_ziran_app_ZxActivity_nativePictureWanted(JNIEnv *env, jclass cls, jint job) {
+  (void)env;
+  (void)cls;
+  return gpu_picture_wanted(job) ? JNI_TRUE : JNI_FALSE;
 }
 
-// Read the decoder's RGBA buffer directly. This runs on the image worker as
-// well as on first paint, so it must not touch the UI or the ZX machine.
-JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativePageBounds(
-    JNIEnv *env, jclass cls, jobject bitmap, jintArray bounds) {
+JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativePictureReduce(
+    JNIEnv *env, jclass cls, jint job, jint w, jint h) {
+  (void)env;
+  (void)cls;
+  return gpu_picture_reduce(job, w, h);
+}
+
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePictureDone(JNIEnv *env,
+                                                                       jclass cls,
+                                                                       jint job,
+                                                                       jobject bitmap) {
+  (void)cls;
   AndroidBitmapInfo info;
   void *pixels;
-  if (AndroidBitmap_getInfo(env, bitmap, &info) != ANDROID_BITMAP_RESULT_SUCCESS ||
-      info.format != ANDROID_BITMAP_FORMAT_RGBA_8888 ||
-      AndroidBitmap_lockPixels(env, bitmap, &pixels) != ANDROID_BITMAP_RESULT_SUCCESS) {
-    return JNI_FALSE;
+  if (bitmap &&
+      AndroidBitmap_getInfo(env, bitmap, &info) == ANDROID_BITMAP_RESULT_SUCCESS &&
+      info.format == ANDROID_BITMAP_FORMAT_RGBA_8888 &&
+      AndroidBitmap_lockPixels(env, bitmap, &pixels) == ANDROID_BITMAP_RESULT_SUCCESS) {
+    gpu_picture_done(
+        job, &(GpuPixels){pixels, (int)info.width, (int)info.height, info.stride, 0});
+    AndroidBitmap_unlockPixels(env, bitmap);
+  } else {
+    gpu_picture_done(job, NULL);
   }
-  jint rect[4];
-  int trimmed = rgba_bounds(pixels, info.width, info.height, info.stride, rect);
-  if (AndroidBitmap_unlockPixels(env, bitmap) != ANDROID_BITMAP_RESULT_SUCCESS ||
-      !trimmed) {
-    return JNI_FALSE;
-  }
-  (*env)->SetIntArrayRegion(env, bounds, 0, 4, rect);
-  return JNI_TRUE;
 }
 
-// Providers own straight RGBA until the next render. Fill the Android bitmap
-// synchronously, avoiding a Java byte array and a second ARGB staging array.
-static int register_rgba(JNIEnv *env, const AppImage *image) {
-  if (image->length < 8) {
-    return 0;
-  }
-  const unsigned char *src = image->bytes;
-  unsigned w = src[0] | src[1] << 8 | src[2] << 16 | (unsigned)src[3] << 24;
-  unsigned h = src[4] | src[5] << 8 | src[6] << 16 | (unsigned)src[7] << 24;
-  if (!w || !h || w > 16384 || h > 16384 || w * h > 16777216 ||
-      image->length - 8 != (size_t)w * h * 4) {
-    return 0;
-  }
-  src += 8;
-  jint rect[4] = {0, 0, (jint)w, (jint)h};
-  // Limit synchronous scanning to small live frames. Do this before creating
-  // the bitmap so empty margins never reach the allocator or the GPU.
-  if (image->resource < 0 && w * h >= 4096 && w * h <= 512 * 512) {
-    rgba_bounds(src, w, h, w * 4, rect);
-  }
-  unsigned width = rect[2], height = rect[3];
-  jobject bmp =
-      (*env)->CallObjectMethod(env, activity, create_rgba, image->resource, (jint)w,
-                               (jint)h, rect[0], rect[1], rect[2], rect[3]);
-  if (!bmp) {
-    return 0;
-  }
-  AndroidBitmapInfo info;
-  void *pixels;
-  int ok = AndroidBitmap_getInfo(env, bmp, &info) == ANDROID_BITMAP_RESULT_SUCCESS &&
-           info.format == ANDROID_BITMAP_FORMAT_RGBA_8888 && info.width == width &&
-           info.height == height && info.stride >= width * 4 &&
-           AndroidBitmap_lockPixels(env, bmp, &pixels) == ANDROID_BITMAP_RESULT_SUCCESS;
-  if (ok) {
-    src += ((size_t)rect[1] * w + rect[0]) * 4;
-    for (unsigned y = 0; y < height; y++) {
-      unsigned char *row = (unsigned char *)pixels + y * (size_t)info.stride;
-      premultiply_row(row, src + (size_t)y * w * 4, width);
-    }
-    ok = AndroidBitmap_unlockPixels(env, bmp) == ANDROID_BITMAP_RESULT_SUCCESS;
-  }
-  (*env)->DeleteLocalRef(env, bmp);
-  if (!ok && !(*env)->ExceptionCheck(env)) {
-    (*env)->CallVoidMethod(env, activity, drop_image, image->resource, JNI_FALSE);
-  }
-  return ok;
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimePictures(JNIEnv *env,
+                                                                         jobject self) {
+  assert_runtime_owner();
+  (void)env;
+  (void)self;
+  return gpu_pictures_collect() ? JNI_TRUE : JNI_FALSE;
 }
 
-static int *image_slot(int resource) {
-  int *free_slot = NULL;
-  for (size_t i = 0; i < dynamic_capacity; i++) {
-    if (dynamic_images[i] == resource) {
-      return &dynamic_images[i];
-    }
-    if (!dynamic_images[i]) {
-      free_slot = &dynamic_images[i];
-    }
+static JavaVM *java;
+static jmethodID scene_lost;
+
+/* The render thread has no pictures left for the scene it shows. */
+static void ask_scene(void) {
+  JNIEnv *env;
+  if (java && (*java)->AttachCurrentThread(java, &env, NULL) == JNI_OK) {
+    (*env)->CallVoidMethod(env, activity, scene_lost);
+    (*env)->ExceptionClear(env);
+    (*java)->DetachCurrentThread(java);
   }
-  if (!free_slot) {
-    size_t capacity = dynamic_capacity ? dynamic_capacity * 2 : 16;
-    int *grown = realloc(dynamic_images, capacity * sizeof *grown);
-    if (!grown) {
-      return NULL;
-    }
-    memset(grown + dynamic_capacity, 0, (capacity - dynamic_capacity) * sizeof *grown);
-    free_slot = &grown[dynamic_capacity];
-    dynamic_images = grown;
-    dynamic_capacity = capacity;
-  }
-  return free_slot;
 }
 
-// Keep in sync with ZxActivity.prepareImage.
-enum { ImagePage, ImageIcon, ImagePreview };
+static void open_pictures(JNIEnv *env) {
+  scene_lost = (*env)->GetMethodID(env, activity_class, "sceneLost", "()V");
+  (*env)->GetJavaVM(env, &java);
+  android_gpu_ask = ask_scene;
+  size_t memory = (size_t)sysconf(_SC_PHYS_PAGES) / 64 * (size_t)sysconf(_SC_PAGESIZE);
+  size_t most = 44 << 20;
+  gpu_pictures_open(&(GpuPictureHost){.decode = picture_decode,
+                                      .idle = memory < most ? memory : most});
+}
 
-// The worker only sees a copy of immutable package data. Providers and the
-// lifetime of the ZX image stay on the UI thread.
-static int queue_image(JNIEnv *env, int id, jint kind) {
+static int prepare_picture(int id, int paged) {
   const ZxResource *resource = &machine.program.resources[id];
-  jbyteArray bytes = (*env)->NewByteArray(env, (jsize)resource->length);
-  if (!bytes) {
-    return 0;
-  }
-  (*env)->SetByteArrayRegion(env, bytes, 0, (jsize)resource->length,
-                             (const jbyte *)resource->bytes);
-  (*env)->CallVoidMethod(env, activity, prepare_image, id, bytes, kind);
-  (*env)->DeleteLocalRef(env, bytes);
-  return !(*env)->ExceptionCheck(env);
+  AppImage source = {.bytes = resource->bytes,
+                     .length = resource->length,
+                     .mime = resource->mime,
+                     .resource = id,
+                     .paged = (unsigned short)paged};
+  return gpu_picture_prepare(&source);
 }
 
 /* Packaged WebP files can supply icons or full page artwork. Check
@@ -2122,6 +1986,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimePrepareIcons(JNIEnv 
                                                                          jobject self) {
   assert_runtime_owner();
   (void)self;
+  jni = env;
 
   struct IconBudget {
     unsigned count, pixels;
@@ -2130,7 +1995,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimePrepareIcons(JNIEnv 
   for (uint32_t id = 0;
        id < machine.program.resource_count && id < 512 && (small.count || sheets.count);
        id++) {
-    if (*loaded_image(id)) {
+    if (gpu_picture_known((int)id)) {
       continue;
     }
     const ZxResource *resource = &machine.program.resources[id];
@@ -2146,7 +2011,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimePrepareIcons(JNIEnv 
     if (!pixels || !budget->count || pixels > budget->pixels) {
       continue;
     }
-    if (!queue_image(env, (int)id, ImageIcon)) {
+    if (!prepare_picture((int)id, 0)) {
       return;
     }
     budget->count--;
@@ -2167,14 +2032,25 @@ Java_com_ziran_app_ZxActivity_runtimeGuestMemoryPressure(JNIEnv *env, jobject se
 #endif
 }
 
-// Reclaim previews immediately under pressure. Request fresh hints only on
-// the next mount, never on an animation frame of the current carousel.
-JNIEXPORT void JNICALL
-Java_com_ziran_app_ZxActivity_runtimeTrimPagePreloads(JNIEnv *env, jobject self) {
+static int scene_has_pages(void) {
+  int i = scene ? scene->nimage : 0;
+  while (i && !app_page_image(&scene->image[i - 1])) {
+    i--;
+  }
+  return i > 0;
+}
+
+/* Reclaims prepared pages immediately under pressure. Requests fresh hints only on the
+ * next mount, never on an animation frame of the current carousel. */
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeTrimPictures(
+    JNIEnv *env, jobject self, jboolean scarce, jboolean hidden) {
   assert_runtime_owner();
   (void)env;
   (void)self;
-  if (page_image_count) {
+  if (!gpu_pictures_trim(scarce, hidden)) {
+    return;
+  }
+  if (scene_has_pages()) {
     refresh_page_preloads = 1;
   } else {
     zx_ui_request_page_preloads(&page_preloads);
@@ -2183,13 +2059,13 @@ Java_com_ziran_app_ZxActivity_runtimeTrimPagePreloads(JNIEnv *env, jobject self)
 
 // Hints are consumed once, after mounted neighbours have first claim on
 // the worker. Do not register a page or keep its resources alive here.
-static void prepare_page_preloads(JNIEnv *env) {
+static void prepare_page_preloads(void) {
   unsigned remaining = 10 * 1024 * 1024, bytes = 2 * 1024 * 1024;
   int count = page_preloads.count;
   page_preloads.count = 0;
   for (int i = 0; i < count; i++) {
     int id = page_preloads.ids[i];
-    if ((uint32_t)id >= machine.program.resource_count || *loaded_image(id)) {
+    if ((uint32_t)id >= machine.program.resource_count || gpu_picture_known(id)) {
       continue;
     }
     const ZxResource *resource = &machine.program.resources[id];
@@ -2203,109 +2079,12 @@ static void prepare_page_preloads(JNIEnv *env) {
     if (pixels <= 512 * 512 || pixels > remaining) {
       continue;
     }
-    if (!queue_image(env, id, ImagePreview)) {
+    if (!prepare_picture(id, 1)) {
       return;
     }
     remaining -= pixels;
     bytes -= resource->length;
   }
-}
-
-// Register only mounted pages. Android may retain their decoded artwork in
-// its bounded cache. Dynamic frame providers stay on the UI thread.
-static void prepare_pages(JNIEnv *env, int restore_only) {
-  for (int i = 0; i < scene->nimage; i++) {
-    const AppImage *image = &scene->image[i];
-    int id = image->resource;
-    if (!app_page_image(image) || (uint32_t)id >= machine.program.resource_count ||
-        *loaded_image(id)) {
-      continue;
-    }
-    jboolean restored =
-        (*env)->CallBooleanMethod(env, activity, restore_image, id, JNI_TRUE);
-    if ((*env)->ExceptionCheck(env)) {
-      return;
-    }
-    if (!restored) {
-      if (restore_only) {
-        continue;
-      }
-      if (!queue_image(env, id, ImagePage)) {
-        return;
-      }
-    }
-    *loaded_image(id) = 1;
-    page_images[page_image_count++] = id;
-  }
-}
-
-static int prune_images(JNIEnv *env) {
-  // Unmount off-strip pages on every move. Only packaged page images can
-  // enter the Android cache, whether switching tabs or leaving the pager.
-  static int departing[MAX_IMAGE];
-  int count = 0;
-  for (int slot = 0; slot < page_image_count;) {
-    int id = page_images[slot];
-    int i = 0;
-    while (i < scene->nimage &&
-           (scene->image[i].resource != id || !scene->image[i].bytes)) {
-      i++;
-    }
-    if (i < scene->nimage) {
-      slot++;
-      continue;
-    }
-    departing[count++] = id;
-    *loaded_image(id) = 0;
-    page_images[slot] = page_images[--page_image_count];
-  }
-  if (count) {
-    // Claim the incoming strip before retiring the old one. Otherwise the
-    // outgoing layers can evict the very next page from a full cache.
-    // Leave actual decoding of unseen neighbours until after this draw.
-    prepare_pages(env, 1);
-    if ((*env)->ExceptionCheck(env)) {
-      return 0;
-    }
-    if (refresh_page_preloads && !page_image_count) {
-      int i = 0;
-      while (i < scene->nimage && !app_page_image(&scene->image[i])) {
-        i++;
-      }
-      if (i == scene->nimage) {
-        refresh_page_preloads = 0;
-        zx_ui_request_page_preloads(&page_preloads);
-      }
-    }
-    for (int i = 0; i < count; i++) {
-      (*env)->CallVoidMethod(env, activity, drop_image, departing[i], JNI_TRUE);
-      if ((*env)->ExceptionCheck(env)) {
-        return 0;
-      }
-    }
-  }
-  for (size_t slot = 0; slot < dynamic_capacity; slot++) {
-    int id = dynamic_images[slot];
-    if (!id) {
-      continue;
-    }
-    int keep = 0;
-    for (int i = 0; i < scene->nimage; i++) {
-      AppImage image = scene->image[i];
-      if (image.resource == id && app_load_image(&image)) {
-        keep = 1;
-        break;
-      }
-    }
-    if (!keep) {
-      (*env)->CallVoidMethod(env, activity, drop_image, id, JNI_FALSE);
-      dynamic_images[slot] = 0;
-      if ((*env)->ExceptionCheck(env)) {
-        return 0;
-      }
-    }
-  }
-  return 1;
 }
 
 /* Android records a complete hardware display list on each invalidation. Cull
@@ -2373,7 +2152,7 @@ static void paint_scene(JNIEnv *env, jobject canvas, int part, int padding) {
   assert_runtime_owner();
   jni = env;
   int first = part == FullFrame;
-  if (!scene || (part == FullFrame && !prune_images(env))) {
+  if (!scene) {
     return;
   }
   (*env)->CallVoidMethod(env, activity, begin_frame, canvas, (jint)scene->bg,
@@ -2588,10 +2367,6 @@ static void paint_scene(JNIEnv *env, jobject canvas, int part, int padding) {
     }
   }
   if (part == FullFrame) {
-    prepare_pages(env, 0);
-    if (page_preloads.count && !(*env)->ExceptionCheck(env)) {
-      prepare_page_preloads(env);
-    }
     zx_safepoint(&machine);
   }
 }
@@ -2626,7 +2401,7 @@ typedef struct {
   unsigned stamp;
 } PixelEntry;
 
-enum { PixelsImage, PixelsSvg, PixelsCounter };
+enum { PixelsSvg, PixelsCounter };
 
 enum {
   CaptureBuckets = 1024,
@@ -2641,8 +2416,7 @@ static struct {
   int *slots;
   unsigned char *moved;
   size_t slot_capacity;
-  jmethodID target, canvas, image;
-  jintArray info;
+  jmethodID target, canvas;
   TextMask *texts;
   int text_count, text_capacity, text_buckets[CaptureBuckets];
   size_t text_bytes;
@@ -2875,9 +2649,6 @@ static void text_masks_clear(void) {
   }
   for (int i = 0; i < capture.pixel_count; i++) {
     pixel_drop(&capture.pixels[i]);
-  }
-  if (capture.info) {
-    (*jni)->DeleteGlobalRef(jni, capture.info);
   }
   free(capture.texts);
   free(capture.pixels);
@@ -3165,202 +2936,6 @@ static GpuImage *locked_image(const unsigned char *pixels, int width, int height
   return image;
 }
 
-static GpuImage *bitmap_image(jobject bitmap, int mask, int *width, int *height) {
-  AndroidBitmapInfo info;
-  void *pixels = NULL;
-  if (AndroidBitmap_getInfo(jni, bitmap, &info) != ANDROID_BITMAP_RESULT_SUCCESS) {
-    return NULL;
-  }
-  if (info.format != ANDROID_BITMAP_FORMAT_RGBA_8888) {
-    zx_error("Android image bitmaps must be RGBA_8888 for GPU capture");
-  }
-  if (AndroidBitmap_lockPixels(jni, bitmap, &pixels) != ANDROID_BITMAP_RESULT_SUCCESS) {
-    return NULL;
-  }
-  GpuImage *image =
-      locked_image(pixels, (int)info.width, (int)info.height, info.stride, mask);
-  AndroidBitmap_unlockPixels(jni, bitmap);
-  *width = (int)info.width;
-  *height = (int)info.height;
-  return image;
-}
-
-static int image_ready(JNIEnv *env, AppImage *image) {
-  int dynamic = image->resource < 0;
-  if ((!dynamic && (uint32_t)image->resource >= machine.program.resource_count) ||
-      image->length > INT_MAX) {
-    zx_error("invalid image resource");
-  }
-  int *slot = dynamic ? image_slot(image->resource) : NULL;
-  if (dynamic && !slot) {
-    app_image_result(image, 0);
-    return 0;
-  }
-  if (dynamic ? *slot == image->resource : *loaded_image(image->resource)) {
-    return 1;
-  }
-  jboolean decoded;
-  if (!dynamic && (*env)->CallBooleanMethod(env, activity, restore_image,
-                                            image->resource, (jboolean)image->paged)) {
-    decoded = JNI_TRUE;
-  } else if ((*env)->ExceptionCheck(env)) {
-    return -1;
-  } else if (!strcmp(image->mime, "image/x-ziran-rgba")) {
-    decoded = register_rgba(env, image);
-  } else {
-    jbyteArray bytes = (*env)->NewByteArray(env, (jsize)image->length);
-    if (!bytes) {
-      if (dynamic) {
-        (*env)->ExceptionClear(env);
-        app_image_result(image, 0);
-        return 0;
-      }
-      return -1;
-    }
-    (*env)->SetByteArrayRegion(env, bytes, 0, (jsize)image->length,
-                               (const jbyte *)image->bytes);
-    decoded = (*env)->CallBooleanMethod(
-        env, activity, register_image, (jint)image->resource, bytes,
-        (jint)image->decode_edge, (jboolean)(!dynamic && image->paged));
-    (*env)->DeleteLocalRef(env, bytes);
-  }
-  if ((*env)->ExceptionCheck(env)) {
-    return -1;
-  }
-  if (dynamic) {
-    app_image_result(image, decoded);
-    *slot = decoded ? image->resource : 0;
-    return decoded ? 1 : 0;
-  }
-  *loaded_image(image->resource) = 1;
-  if (image->paged) {
-    page_images[page_image_count++] = image->resource;
-  }
-  return 1;
-}
-
-static PixelEntry *raster_entry(const AppImage *image, int tinted) {
-  if (!capture.image) {
-    capture.image = (*jni)->GetMethodID(jni, activity_class, "gpuImage",
-                                        "(IZ[I)Landroid/graphics/Bitmap;");
-    jintArray info = capture.image ? (*jni)->NewIntArray(jni, 5) : NULL;
-    capture.info = info ? (*jni)->NewGlobalRef(jni, info) : NULL;
-    if (info) {
-      (*jni)->DeleteLocalRef(jni, info);
-    }
-    if (!capture.info) {
-      return NULL;
-    }
-  }
-  jobject bitmap =
-      (*jni)->CallObjectMethod(jni, activity, capture.image, (jint)image->resource,
-                               (jboolean)image->paged, capture.info);
-  if (!bitmap) {
-    return NULL;
-  }
-  jint info[5];
-  (*jni)->GetIntArrayRegion(jni, capture.info, 0, 5, info);
-  uint64_t key = (uint64_t)(uint32_t)image->resource * 1099511628211ull;
-  PixelEntry *e = pixel_find(key, image->resource, info[4], PixelsImage);
-  if (!e) {
-    e = pixel_insert(key, image->resource, info[4], PixelsImage);
-    if (e) {
-      e->width = info[0];
-      e->height = info[1];
-      e->left = info[2];
-      e->top = info[3];
-    }
-  }
-  if (e && !(tinted ? e->mask : e->pixels)) {
-    int w = 0, h = 0;
-    GpuImage *made = bitmap_image(bitmap, tinted, &w, &h);
-    if (made) {
-      *(tinted ? &e->mask : &e->pixels) = made;
-      e->bitmap_w = w;
-      e->bitmap_h = h;
-      size_t bytes = (size_t)w * h * (tinted ? 1 : 4);
-      e->bytes += bytes;
-      capture.pixel_bytes += bytes;
-    } else {
-      e = NULL;
-    }
-  }
-  (*jni)->DeleteLocalRef(jni, bitmap);
-  return e;
-}
-
-static int capture_raster_image(GpuBuilder *b, const AppImage *source) {
-  AppImage resolved = *source;
-  int ready = image_ready(jni, &resolved);
-  if (ready <= 0) {
-    return !ready;
-  }
-  PixelEntry *e = raster_entry(&resolved, resolved.tinted != 0);
-  if (!e) {
-    return !(*jni)->ExceptionCheck(jni) && resolved.resource < 0;
-  }
-  int sw = resolved.sw ? resolved.sw : e->width;
-  int sh = resolved.sh ? resolved.sh : e->height;
-  if (resolved.sx < 0 || resolved.sy < 0 || sw <= 0 || sh <= 0 ||
-      sw > e->width - resolved.sx || sh > e->height - resolved.sy) {
-    zx_error("source rectangle exceeds image");
-  }
-  if (resolved.w <= 0 || resolved.h <= 0) {
-    return 1;
-  }
-  double sx = resolved.sx, sy = resolved.sy, width = sw, height = sh;
-  if (resolved.object_fit == OBJECT_COVER) {
-    if ((int64_t)resolved.w * sh > (int64_t)resolved.h * sw) {
-      height = (double)resolved.h * sw / resolved.w;
-      sy += (sh - height) * resolved.object_y / 100;
-    } else {
-      width = (double)resolved.w * sh / resolved.h;
-      sx += (sw - width) * resolved.object_x / 100;
-    }
-  } else if (resolved.object_fit == OBJECT_CONTAIN || resolved.resource < 0) {
-    int ax = resolved.object_fit == OBJECT_CONTAIN ? resolved.object_x : 50;
-    int ay = resolved.object_fit == OBJECT_CONTAIN ? resolved.object_y : 50;
-    if ((int64_t)resolved.w * sh > (int64_t)resolved.h * sw) {
-      int fitted = (int)((int64_t)resolved.h * sw / sh);
-      resolved.x += (int)((int64_t)(resolved.w - fitted) * ax / 100);
-      resolved.w = fitted > 0 ? fitted : 1;
-    } else {
-      int fitted = (int)((int64_t)resolved.w * sh / sw);
-      resolved.y += (int)((int64_t)(resolved.h - fitted) * ay / 100);
-      resolved.h = fitted > 0 ? fitted : 1;
-    }
-  }
-  double x = resolved.x + (resolved.frame_x - roundf(resolved.frame_x));
-  double y = resolved.y + (resolved.frame_y - roundf(resolved.frame_y));
-  double w = resolved.w, h = resolved.h;
-  double left = sx > e->left ? sx : e->left;
-  double top = sy > e->top ? sy : e->top;
-  double right =
-      sx + width < e->left + e->bitmap_w ? sx + width : e->left + e->bitmap_w;
-  double bottom =
-      sy + height < e->top + e->bitmap_h ? sy + height : e->top + e->bitmap_h;
-  if (right <= left || bottom <= top) {
-    return 1;
-  }
-  double dx = w / width, dy = h / height;
-  x += (left - sx) * dx;
-  y += (top - sy) * dy;
-  w = (right - left) * dx;
-  h = (bottom - top) * dy;
-  float u0 = (float)((left - e->left) / e->bitmap_w);
-  float v0 = (float)((top - e->top) / e->bitmap_h);
-  float u1 = (float)((right - e->left) / e->bitmap_w);
-  float v1 = (float)((bottom - e->top) / e->bitmap_h);
-  if (resolved.tinted) {
-    return gpu_builder_image(
-        b, e->mask, (float)x, (float)y, (float)w, (float)h, resolved.radius,
-        (uint32_t)(resolved.tint << 8) | style_background_alpha(resolved.tint), u0, v0,
-        u1, v1);
-  }
-  return gpu_builder_image(b, e->pixels, (float)x, (float)y, (float)w, (float)h,
-                           resolved.radius, 0xffffffff, u0, v0, u1, v1);
-}
-
 static int capture_svg(GpuBuilder *b, const AppImage *image) {
   const SvgImage *svg = image->svg;
   uint64_t key = fnv(14695981039346656037ull, &svg->count, sizeof svg->count);
@@ -3512,17 +3087,16 @@ static int capture_image(void *user, GpuBuilder *b, const AppImage *image) {
   }
   AppImage resolved = *image;
   if (!app_load_image(&resolved)) {
+    gpu_picture_gone(image->resource);
     return 1;
   }
   if (resolved.resource < 0 && !strcmp(resolved.mime, RADIAL_GAUGE_MIME)) {
     return capture_gauge(b, image, &resolved);
   }
-  if (!capture_visible(
-          PaintImage, (int)(image - scene->image),
-          (AppClip){image->x - 1, image->y - 1, image->w + 2, image->h + 2})) {
-    return 1;
+  if (!gpu_picture_capture(b, &resolved)) {
+    zx_error("%s", gpu_pictures_error());
   }
-  return capture_raster_image(b, &resolved);
+  return 1;
 }
 
 static int capture_editor(void *user, GpuBuilder *b, const AppEditor *r) {
@@ -3572,6 +3146,7 @@ static void capture_prepared(const App *page) {
   }
   scene = page;
   if (index_paints()) {
+    gpu_pictures_begin(page, capture.sx, 0);
     capture.stamp++;
     GpuCapture provider = {.text = capture_text,
                            .image = capture_image,
@@ -3601,11 +3176,16 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeGpuCapture(JNIEnv *en
   assert_runtime_owner();
   (void)self;
   jni = env;
-  if (!scene || width <= 0 || height <= 0 || !prune_images(env) || !index_paints()) {
+  if (!scene || width <= 0 || height <= 0 || !index_paints()) {
     return -1;
   }
   capture.sx = (float)width / scene->w;
   capture.sy = (float)height / scene->h;
+  gpu_pictures_begin(scene, capture.sx, 1);
+  if (refresh_page_preloads && !scene_has_pages()) {
+    refresh_page_preloads = 0;
+    zx_ui_request_page_preloads(&page_preloads);
+  }
   static int level;
   if (!level) {
     level = android_get_device_api_level();
@@ -3641,10 +3221,8 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeGpuCapture(JNIEnv *en
 #else
   android_gpu_submit(frame);
 #endif
-  prepare_pages(env, 0);
-  if (page_preloads.count && !(*env)->ExceptionCheck(env)) {
-    prepare_page_preloads(env);
-  }
+  gpu_pictures_end(scene);
+  prepare_page_preloads();
   return (jint)scene->bg;
 }
 

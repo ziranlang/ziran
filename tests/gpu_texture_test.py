@@ -16,14 +16,19 @@ def main():
         env.pop(name, None)
     env["HARMONY_DESKTOP_RECOVERY"] = "0"
     with tempfile.TemporaryDirectory(prefix="ziran-gpu-textures-") as work:
-        for suite in ("texture", "scene"):
+        for suite in ("texture", "scene", "pictures"):
             binary = str(Path(work) / suite)
             sources = [f"tests/gpu_{suite}_test.c", "src/platform/gpu/renderer.c"]
-            wraps = ["glTexImage2D", "glDeleteTextures", "glBufferData"]
+            wraps = ["glTexImage2D"]
+            if suite != "pictures":
+                wraps.extend(["glDeleteTextures", "glBufferData"])
             if suite == "texture":
                 wraps.append("glGetIntegerv")
             else:
-                wraps.extend(["glDrawArrays", "glScissor"])
+                if suite == "scene":
+                    wraps.extend(["glDrawArrays", "glScissor"])
+                else:
+                    sources.append("src/platform/gpu/pictures.c")
                 sources.extend([
                     "src/platform/gpu/scene.c", "src/platform/gpu/pace.c",
                     "src/platform/gpu/three_snapshot.c",

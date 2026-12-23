@@ -14,6 +14,7 @@ Short notes only. Older entries are in the git history.
 - Native TypeScript calls methods, constructors and passed functions in loops without the runtime, and functions on numbers count in integers: a million method calls take 2 ms instead of 37, a hash over 20 million numbers as long as in C.
 - Web pages of programs that use no patterns load an engine without PCRE2, about 80 KB less to download.
 - Programs with many pictures need far less memory on Linux. A picture is kept once, on the graphics chip, near the size it is shown at, and only close to the visible part. Photos takes 150 MiB after scrolling through 5,000 pictures instead of 277.
+- Android does the same, and decodes pictures beside the program: a 12-megapixel photo opens without stopping it, stays visible while a sharper one is decoded for zooming, and comes back after a lost graphics context.
 - Native TypeScript reads letters (`s[i]`, `charCodeAt`, `charAt`, `at`) 5 to 8 times as fast and template texts 6 times, and programs that make many short values spend far less time collecting memory.
 - A web page whose Content-Security-Policy forbids WebAssembly says so in the page, with the rule to add, instead of staying empty.
 - Scrolling a page with a sticky header keeps every button, slider and label as it was. Before, boxes lost their color or turned black.

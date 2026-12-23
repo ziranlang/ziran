@@ -1078,14 +1078,18 @@ export class Engine {
       out.copy(content);
     }
     // Should one of these be called after all, the trace of the error says which. See
-    // src/platform/web/explained.ts.
-    const lost = [...new Set(this.elements)]
-      .filter((index) => index >= this.imported && !kept.has(index))
+    // src/platform/web/explained.ts. A profile needs the names of all.
+    const lost = this.elements.filter((index) => !kept.has(index));
+    const all = process.env.ZIRAN_WEB_NAMES ? [...kept.keys(), ...lost] : lost;
+    const named = [...new Set(all)]
+      .filter((index) => index >= this.imported)
       .sort((a, b) => a - b);
-    const names = new Writer(32 * lost.length);
-    names.unsigned(lost.length);
-    for (const index of lost) {
-      const name = new TextEncoder().encode("without " + this.name(index));
+    const names = new Writer(32 * named.length);
+    names.unsigned(named.length);
+    for (const index of named) {
+      const name = new TextEncoder().encode(
+        (kept.has(index) ? "" : "without ") + this.name(index)
+      );
       names.unsigned(index);
       names.unsigned(name.length);
       names.copy(name);

@@ -160,6 +160,7 @@ static Node *allocate_node(ZxRuntime *r, HtmlNodeType type) {
 }
 
 static void options_changed(Node *, Node *);
+static int element_in(Node *, const char *);
 static void detach_overlays(Node *, Node *);
 static void remove_overlay(Node *, Node *);
 static void mutation_attribute(ZxRuntime *, Node *, const char *);
@@ -344,6 +345,14 @@ static void custom_tree(ZxRuntime *, Node *, int);
 
 static Node *xml_fragment(ZxRuntime *, Node *, ZxValue);
 
+/* Scripts that come from innerHTML and its like never run. */
+static Node *idle_scripts(Node *root) {
+  for (Node *n = root; n; n = following(root, n)) {
+    n->script_started |= element_in(n, "script");
+  }
+  return root;
+}
+
 static void replace_content(ZxRuntime *r, Node *node, ZxValue value, int markup) {
   if (value.type == ZX_NULL) {
     value = zx_utf8(r, "");
@@ -361,7 +370,7 @@ static void replace_content(ZxRuntime *r, Node *node, ZxValue value, int markup)
     char *bytes = zx_to_utf8_bytes(r, value, &length);
     HtmlDocument *parsed = html_parse_markup(&context->html, bytes, length, 1);
     free(bytes);
-    child = import_tree(r, parsed);
+    child = idle_scripts(import_tree(r, parsed));
     if (node->html.template_content) {
       node = unwrap(node->content);
     }
@@ -575,6 +584,7 @@ static Node *clone_tree(ZxRuntime *r, Node *source, int deep) {
   copy->xml = source->xml;
   copy->uri = source->uri ? strdup(source->uri) : NULL;
   copy->html.is = copy->is = source->is ? strdup(source->is) : NULL;
+  copy->script_started = source->script_started;
   /* The texts of a parsed node belong to its storage, which the copy keeps too. */
   copy->html.name = source->html.name;
   copy->html.ns = source->html.ns;
@@ -687,90 +697,14 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (reload) {
       frame_load(r, node, 1);
     }
-  } else if (!strcmp(method, "append")) {
-    for (size_t i = 0; i < count; i++) {
-      Node *child =
-          args[i].type == ZX_USERDATA ? unwrap(args[i]) : text_node(r, args[i]);
-      custom_append(r, node, child);
-      update_images(r, element_in(node, "picture") ? node : child);
-      script_connected(r, child);
-      if (element_in(child, "iframe")) {
-        frame_load(r, child, 1);
-      }
-    }
-  } else if (!strcmp(method, "remove") && count && element_in(node, "select")) {
-    remove_option(r, node, args[0]);
-  } else if (!strcmp(method, "remove")) {
-    detach(r, node);
-    custom_tree(r, node, 0);
-    frame_removed(r, node);
   } else if (!strcmp(method, "cloneNode")) {
     Node *copy = clone_tree(r, node, count && zx_truth(args[0]));
     /* The parts of a template become custom elements where they are inserted. */
     copy->registry = custom_registry(node);
     custom_tree(r, copy, 0);
     return copy->self;
-  } else if (!strcmp(method, "insertBefore")) {
-    if (count != 2) {
-      dom_exception(r, "TypeError", "insertBefore needs a node and reference");
-    }
-    Node *child = unwrap(args[0]);
-    Node *before = args[1].type == ZX_NULL ? NULL : unwrap(args[1]);
-    if (before && parent(before) != node) {
-      dom_exception(r, "NotFoundError", "invalid insertion reference");
-    }
-    if (child->shadow_host.type == ZX_USERDATA) {
-      dom_exception(r, "HierarchyRequestError", "cannot insert a shadow root");
-    }
-    for (Node *p = node; p; p = parent_or_host(p)) {
-      if (p == child) {
-        dom_exception(r, "HierarchyRequestError", "cyclic node insertion");
-      }
-    }
-    if (child != before) {
-      int moving = parent(child) && custom_is_connected(child);
-      if (before) {
-        Node *fragment = allocate_node(r, HTML_DOCUMENT_FRAGMENT);
-        append(r, fragment, child);
-        insert_fragment(r, node, before, fragment);
-      } else {
-        append(r, node, child);
-      }
-      custom_tree(r, child->html.type == HTML_DOCUMENT_FRAGMENT ? node : child,
-                  moving ? CE_MOVE_RECONNECT : 0);
-      update_images(r, element_in(node, "picture") ? node : child);
-      script_connected(r, child);
-      if (element_in(child, "iframe")) {
-        frame_load(r, child, 1);
-      }
-    }
-    return args[0];
   } else if (count != 1) {
     zx_error("DOM method requires one argument");
-  } else if (!strcmp(method, "appendChild")) {
-    Node *child = unwrap(args[0]);
-    custom_append(r, node, child);
-    update_images(r, element_in(node, "picture") ? node : child);
-    script_connected(r, child);
-    if (element_in(child, "iframe")) {
-      frame_load(r, child, 1);
-    }
-    result = args[0];
-  } else if (!strcmp(method, "removeChild")) {
-    Node *child = unwrap(args[0]);
-    if (parent(child) != node) {
-      zx_error("node is not a child of this parent");
-    }
-    detach(r, child);
-    custom_tree(r, child, 0);
-    frame_removed(r, child);
-    result = args[0];
-  } else if (!strcmp(method, "contains")) {
-    Node *other = zx_userdata_data(args[0], &node_class);
-    while (other && other != node) {
-      other = parent(other);
-    }
-    result = zx_boolean(other == node);
   } else if (!strcmp(method, "createEvent")) {
     return create_event(r, args[0]);
   } else if (!strcmp(method, "createTextNode")) {
@@ -789,9 +723,7 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     } else if (!strcmp(method, "closest")) {
       result = handle(closest(r, node, text, 1));
     } else {
-      result = !strcmp(method, "getElementById")
-                   ? find_element(node, text, 1)
-                   : query(r, node, text, !strcmp(method, "querySelectorAll"));
+      result = query(r, node, text, !strcmp(method, "querySelectorAll"));
     }
     free(text);
   }
@@ -837,14 +769,10 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     }
     return listener_method(r, node->self, node->listeners, name);
   }
-  static const char *const methods[] = {
-      "insertBefore",     "append",       "appendChild", "remove",  "removeChild",
-      "cloneNode",        "contains",     "matches",     "closest", "querySelector",
-      "querySelectorAll", "getAttribute", "hasAttribute"};
-  for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
-    if (!strcmp(name, methods[i])) {
-      return method(r, node, key);
-    }
+  if (token_in("cloneNode closest getAttribute hasAttribute matches querySelector "
+               "querySelectorAll",
+               name)) {
+    return method(r, node, key);
   }
   HtmlNode *html = &node->html;
   if (!strcmp(name, "baseURI")) {
@@ -941,13 +869,16 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
         !strcmp(name, "inputEncoding")) {
       return zx_utf8(r, node->windows_1252 ? "windows-1252" : "UTF-8");
     }
-    if (!strcmp(name, "compatMode")) {
+    if (token_in("compatMode doctype", name)) {
       Node *doctype = first(node);
-      while (doctype && doctype->html.type == HTML_COMMENT) {
-        doctype = next(doctype);
+      while (doctype && doctype->html.type != HTML_DOCTYPE) {
+        doctype = doctype->html.type == HTML_ELEMENT ? NULL : next(doctype);
       }
-      int standard = doctype && doctype->html.type == HTML_DOCTYPE &&
-                     doctype->html.name && !strcasecmp(doctype->html.name, "html");
+      if (!strcmp(name, "doctype")) {
+        return handle(doctype);
+      }
+      int standard =
+          doctype && doctype->html.name && !strcasecmp(doctype->html.name, "html");
       return zx_utf8(r, standard ? "CSS1Compat" : "BackCompat");
     }
     if (!strcmp(name, "contentType")) {
@@ -956,12 +887,18 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
                                            : "text/html");
     }
     if (!strcmp(name, "createElementNS") || !strcmp(name, "createElement") ||
-        token_in("createTextNode createComment getElementById", name)) {
+        token_in("createTextNode createComment", name)) {
       return method(r, node, key);
     }
     if (!strcmp(name, "body") || !strcmp(name, "head")) {
       return find_element(node, name, 0);
     }
+  }
+  if (html->type == HTML_DOCTYPE && token_in("name publicId systemId", name)) {
+    const char *text = !strcmp(name, "name")       ? html->name
+                       : !strcmp(name, "publicId") ? html->public_id
+                                                   : html->system_id;
+    return zx_utf8(r, text ? text : "");
   }
   if (!strcmp(name, "isConnected")) {
     return zx_boolean(custom_is_connected(node));

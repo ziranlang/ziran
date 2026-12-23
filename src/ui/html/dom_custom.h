@@ -221,20 +221,6 @@ static void custom_tree(ZxRuntime *r, Node *root, int move) {
   r->roots = roots.parent;
 }
 
-static void custom_append(ZxRuntime *r, Node *owner, Node *child) {
-  if (child->shadow_host.type == ZX_USERDATA) {
-    dom_exception(r, "HierarchyRequestError", "cannot append a shadow root");
-  }
-  if (child->html.type == HTML_DOCUMENT_FRAGMENT) {
-    append(r, owner, child);
-    custom_tree(r, owner, 0);
-  } else {
-    int moving = parent(child) && custom_is_connected(child);
-    append(r, owner, child);
-    custom_tree(r, child, moving ? CE_MOVE_RECONNECT : 0);
-  }
-}
-
 static ZxValue custom_construct(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                 size_t count) {
   (void)args;

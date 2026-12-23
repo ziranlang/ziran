@@ -5,12 +5,15 @@ static const struct {
   const char *name, *parent, *tags, *methods;
 } node_classes[] = {
     {"Node", "EventTarget", "",
-     "appendChild cloneNode contains insertBefore removeChild"},
+     "appendChild cloneNode compareDocumentPosition contains getRootNode hasChildNodes "
+     "insertBefore isDefaultNamespace isEqualNode isSameNode lookupNamespaceURI "
+     "lookupPrefix normalize removeChild replaceChild"},
     {"Element", "Node", "",
-     "append attachShadow closest getAttribute getBoundingClientRect "
+     "after append attachShadow before closest getAttribute getBoundingClientRect "
      "getElementsByClassName getElementsByTagName getElementsByTagNameNS hasAttribute "
-     "insertAdjacentHTML matches moveBefore querySelector querySelectorAll remove "
-     "removeAttribute requestFullscreen setAttribute setHTML setHTMLUnsafe"},
+     "insertAdjacentElement insertAdjacentHTML insertAdjacentText matches moveBefore "
+     "prepend querySelector querySelectorAll remove removeAttribute replaceChildren "
+     "replaceWith requestFullscreen setAttribute setHTML setHTMLUnsafe"},
     {"HTMLElement", "Element",
      "abbr acronym address article aside b basefont bdi bdo big center cite code dd "
      "dfn dt em figcaption figure footer header hgroup i kbd main mark nav nobr "
@@ -94,19 +97,22 @@ static const struct {
     {"HTMLUListElement", "HTMLElement", "ul", ""},
     {"SVGElement", "Element", "", "blur focus"},
     {"MathMLElement", "Element", "", "blur focus"},
-    {"CharacterData", "Node", "", "remove"},
+    {"CharacterData", "Node", "", "after before remove replaceWith"},
     {"Text", "CharacterData", "", ""},
     {"Comment", "CharacterData", "", ""},
     {"ProcessingInstruction", "CharacterData", "", ""},
-    {"DocumentType", "Node", "", "remove"},
+    {"DocumentType", "Node", "", "after before remove replaceWith"},
     {"Document", "Node", "",
      "append close createComment createDocumentFragment createElement createElementNS "
      "createEvent createRange createTextNode elementFromPoint evaluate exitFullscreen "
      "getElementById getElementsByClassName getElementsByName getElementsByTagName "
-     "getElementsByTagNameNS open querySelector querySelectorAll write writeln"},
+     "getElementsByTagNameNS moveBefore open prepend querySelector querySelectorAll "
+     "replaceChildren write writeln"},
     {"HTMLDocument", "Document", "", ""},
     {"XMLDocument", "Document", "", ""},
-    {"DocumentFragment", "Node", "", "append querySelector querySelectorAll"},
+    {"DocumentFragment", "Node", "",
+     "append getElementById moveBefore prepend querySelector querySelectorAll "
+     "replaceChildren"},
     {"ShadowRoot", "DocumentFragment", "", "setHTML setHTMLUnsafe"},
     /* The lists follow in the order of list_classes. */
     {"HTMLCollection", "", "", "item namedItem"},

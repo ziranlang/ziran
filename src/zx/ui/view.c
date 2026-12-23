@@ -59,6 +59,31 @@ static int publish_scroll(ScrollBox *box, int layout) {
   return used;
 }
 
+/* Tell the elements around the focused one that the focus is there now. A handler
+ * returns true when the page must be built again. */
+static int publish_focus(void) {
+  static char *reported;
+  const char *focus = zx_ui.dialogs.focus ? zx_ui.dialogs.focus : "";
+  if (!strcmp(reported ? reported : "", focus)) {
+    return 0;
+  }
+  free(reported);
+  reported = strdup(focus);
+  if (!reported) {
+    zx_error("out of memory");
+  }
+  int used = 0;
+  for (int at = ui_node_find(zx_ui.bundle, focus); at >= 0;
+       at = zx_ui.bundle->node[at].parent) {
+    int event = zx_ui.bundle->node[at].focus_within_event;
+    if (event != EVENT_ENTRY) {
+      used |= zx_truth(zx_event_call(zx_ui.runtime, zx_ui.events.heap->items[event],
+                                     zx_utf8(zx_ui.runtime, focus)));
+    }
+  }
+  return used;
+}
+
 /* Tell the elements that ask where layout placed them, from the edge of their
  * parent. A handler returns true when it used a new place; then the page is built
  * again. A handler hears of every layout and compares places itself. */
@@ -69,7 +94,7 @@ static int publish_layout(void) {
     if (node->layout_event == EVENT_ENTRY) {
       continue;
     }
-    int x = node->x, y = node->y;
+    int x = node->x, y = node->y - node->stuck;
     if (node->parent >= 0) {
       const Node *parent = &zx_ui.bundle->node[node->parent];
       x -= parent->x - (parent->scroll ? parent->scroll->x : 0);
@@ -387,6 +412,7 @@ static void update_frame(double time, enum Refresh refresh) {
     ui_scroll_commit(&zx_ui.scrolling);
     int bounds_changed =
         ui_bounds_commit(&zx_ui.measurements, zx_ui.bundle, zx_ui.scroll_y);
+    bounds_changed |= publish_focus();
     for (ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
       bounds_changed |= publish_scroll(box, 1);
     }
@@ -822,7 +848,7 @@ void zx_ui_scroll_asked(int layout) {
 }
 
 int zx_ui_present_scroll_frame(void) {
-  int changed = 0;
+  int changed = publish_focus();
   for (ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
     changed |= publish_scroll(box, 0);
   }
@@ -845,6 +871,7 @@ static void scroll_target(int hit, int x, int y, int px, int py, int handled) {
   }
   int scrollport_moved = x != input_x || y != input_y;
   if (scrollport_moved) {
+    handled |= publish_focus();
     for (ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
       handled |= publish_scroll(box, 0);
     }

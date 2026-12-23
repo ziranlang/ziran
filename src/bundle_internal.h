@@ -93,6 +93,10 @@ typedef struct {
   /* What an in-flow positioned element last added to the scene. */
   int painted[2], pressed[2];
   int focus_event, blur_event, error_event;
+  /* Tells when this element or one inside it gets the focus. */
+  int focus_within_event;
+  /* The next sticky sibling pushes this one away, and how far this one is moved. */
+  int sticky_pushed, stuck;
   const char *image_url;
   unsigned char image_failed, portal_body;
   struct LayoutCache *layout_cache;

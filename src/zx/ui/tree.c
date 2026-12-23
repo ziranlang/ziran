@@ -50,8 +50,18 @@ static void compute_document_styles(int link_children) {
 }
 
 /* Producers and vnodes live in one traced array, separate from event indices. */
+/* Where the walk stands: the slots and keys on the way to an element, and the same
+ * without the last slot, which a key replaces. Empty children keep their slots, so a
+ * sibling that comes or goes does not rename the others. */
+typedef struct BuildPlace {
+  uint64_t slot, group;
+} BuildPlace;
+
+static BuildPlace build_place;
+
 typedef struct {
   size_t first, end;
+  BuildPlace place;
   int end_node;
 } UiBinding;
 
@@ -128,6 +138,27 @@ static ZxValue prior_events, prior_roots, region_tokens;
 static int styles_settled;
 
 static void build(ZxValue value, Node *parent, int depth, const CssNode *css_parent);
+
+static uint64_t place_part(uint64_t place, const void *data, size_t size) {
+  for (const unsigned char *p = data; size--; p++) {
+    place = (place ^ *p) * 1099511628211u;
+  }
+  return place;
+}
+
+/* A control without an id gets one that it keeps between two builds. React names its
+ * own, by the component that a control belongs to. */
+static void name_control(Node *node, ZxValue element) {
+  ZxValue place = zx_ui_get(element, "place");
+  if (place.type == ZX_STRING) {
+    zx_ui_sem(node, SEM_ID, place);
+    return;
+  }
+  char generated[48];
+  snprintf(generated, sizeof generated, "ziran-control-%016llx",
+           (unsigned long long)build_place.slot);
+  zx_ui_sem(node, SEM_ID, zx_utf8(zx_ui.runtime, generated));
+}
 
 /* Capture the non-scene inputs by value. A scene-only frame must not silently
  * leave CSS, accessibility, keys or conditional visibility stale. */
@@ -238,6 +269,7 @@ static const ZxUiField binding_events[] = {
     {"onInput", offsetof(Node, input_event)},
     {"onSelectionChange", offsetof(Node, selection_event)},
     {"onFocus", offsetof(Node, focus_event)},
+    {"onFocusCapture", offsetof(Node, focus_within_event)},
     {"onBlur", offsetof(Node, blur_event)},
     {"onChange", offsetof(Node, change_event)},
 };
@@ -651,6 +683,7 @@ static void rebase_node(Node *node, int offset, int styles, int events) {
                      &node->change_event,
                      &node->selection_event,
                      &node->focus_event,
+                     &node->focus_within_event,
                      &node->blur_event,
                      &node->key_event,
                      &node->document_key_event,
@@ -1002,9 +1035,13 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     return;
   }
   if (value.type == ZX_ARRAY) {
+    BuildPlace place = build_place;
+    build_place.group = place.slot;
     for (size_t i = 0; i < value.heap->length; i++) {
+      build_place.slot = place_part(place.slot, &i, sizeof i);
       build(value.heap->items[i], parent, depth + 1, css_parent);
     }
+    build_place = place;
     return;
   }
   if (value.type != ZX_OBJECT) {
@@ -1133,12 +1170,14 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   node->parent = parent->arg;
   node->pinch_event = node->wheel_event = node->context_event = node->focus_event =
       node->blur_event = node->dismiss_event = node->error_event = 0xffff;
-  node->scroll_event = node->scroll_layout_event = node->layout_event = EVENT_ENTRY;
+  node->scroll_event = node->scroll_layout_event = node->layout_event =
+      node->focus_within_event = EVENT_ENTRY;
   for (int i = 0; i < 6; i++) {
     node->pointer_event[i] = 0xffff;
   }
   node->tag = zx_ui_tag(tag);
   bindings[id].first = zx_ui.events.heap->length;
+  BuildPlace place = bindings[id].place = build_place;
   zx_set(zx_ui.runtime, binding_values, zx_number(id - binding_base), producer);
   const UiElement *element = &ui_elements[node->tag];
   const char *tag_name = element->name;
@@ -1160,6 +1199,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   ZxValue key = zx_ui_evaluate(zx_ui_get(props, "key"));
   if (key.type != ZX_VOID && key.type != ZX_NULL) {
     node->key = zx_css_text(zx_ui.runtime, zx_ui_evaluate(key));
+    build_place.slot = place_part(~place.group, node->key, strlen(node->key));
   } else if (*css_id) {
     node->key = css_id;
   }
@@ -1169,11 +1209,10 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
                             : zx_css_text(zx_ui.runtime, zx_ui_evaluate(class_prop));
   unsigned control_state = zx_ui.pointer.state[id];
   zx_ui_semantics(node, props);
-  if ((ui_form_control(node) || node->tag == UI_TAG_dialog || ui_node_web_link(node)) &&
+  if ((ui_form_control(node) || node->tag == UI_TAG_dialog || ui_node_web_link(node) ||
+       ui_node_attribute(node, SEM_TABINDEX)) &&
       id_prop.type == ZX_VOID) {
-    char generated[48];
-    snprintf(generated, sizeof generated, "ziran-control-%d", id);
-    zx_ui_sem(node, SEM_ID, zx_utf8(zx_ui.runtime, generated));
+    name_control(node, value);
   }
   if (range_kind(node)) {
     ZxValue initial = zx_ui_evaluate(zx_ui_get(props, "defaultValue"));
@@ -1340,7 +1379,9 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   }
   node->parent_text_offset = parent->text_length;
   parent->nkids++;
+  build_place.slot = build_place.group = place_part(build_place.slot, "/", 1);
   build_children(value, node, depth, css_node);
+  build_place = place;
   if (!node->text) {
     node->text = empty_text;
   }
@@ -2329,6 +2370,7 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
   building_bindings = 1;
   zx_ui_evaluations_open();
   css_cache_tree(1);
+  build_place = mount.place;
   build(roots[2].heap->items[index], &parent, 0, css_parent);
   css_cache_tree(0);
   zx_ui_evaluations_close();
@@ -2499,6 +2541,7 @@ void zx_ui_tree_refresh(void) {
   binding_roots(0);
   css_cache_tree(1);
   building_tree = 1;
+  build_place = (BuildPlace){0};
   build(zx_ui.runtime->root, NULL, 0, NULL);
   building_tree = 0;
   bundle_link_children(zx_ui.bundle);

@@ -15,9 +15,12 @@ APPS = {'tests/compiler/app_sizes/counter.tsx': (11_500, False),
         'tests/compiler/app_sizes/counter.py': (15_000, True),
         'tests/compiler/app_sizes/fields.ts': (2_400, False),
         'tests/compiler/app_sizes/lists.ts': (35_000, True),
+        # It asks JavaScript for nothing else.
+        'tests/compiler/app_sizes/json.ts': (108_000, True),
         'examples/react/main.tsx': (165_000, False)}
 OUTPUT = {'tests/compiler/app_sizes/fields.ts': '1 x\n2 5 true\n',
-          'tests/compiler/app_sizes/lists.ts': '2,4\n'}
+          'tests/compiler/app_sizes/lists.ts': '2,4\n',
+          'tests/compiler/app_sizes/json.ts': '{"a":[1,"b"]} 2\n'}
 
 
 def run(*args):

@@ -202,6 +202,15 @@ static ZxValue illegal_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args
   dom_exception(r, "TypeError", "Illegal constructor");
 }
 
+/* Whether a value is a window or a location of any document; FN holds one. */
+static ZxValue host_instance(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  (void)r;
+  return zx_boolean(count && args[0].type == ZX_USERDATA &&
+                    !strcmp(args[0].heap->userdata_class->name,
+                            fn.heap->items[0].heap->userdata_class->name));
+}
+
 static void init_host_constructors(ZxRuntime *r, ZxValue fields, ZxValue window) {
   ZxValue targets[] = {window, field(r, fields, "location")};
   for (size_t i = 0; i < 2; i++) {
@@ -209,8 +218,12 @@ static void init_host_constructors(ZxRuntime *r, ZxValue fields, ZxValue window)
     ZxValue ctor = zx_native_closure(r, illegal_constructor, &props, 1);
     ctor.heap->function_properties = ctor.heap->items;
     ZxValue proto = targets[i].heap->items[0].heap->items[3];
+    put(r, props, "name", zx_utf8(r, targets[i].heap->userdata_class->name));
     put(r, props, "prototype", proto);
+    put(r, props, "@@hasInstance", zx_native_closure(r, host_instance, &targets[i], 1));
     put(r, proto, "constructor", ctor);
+    ZxValue parent[] = {targets[i].heap->items[0].heap->items[1], proto};
+    zx_call(r, zx_builtin(r, ZX_BUILTIN_OBJECT_SET_PROTOTYPE), parent, 2);
     put(r, fields, targets[i].heap->userdata_class->name, ctor);
   }
 }

@@ -21,7 +21,8 @@ has to be one with loopback alone, as `unshare -rn` makes it. To start both toge
 anew. An app with locked packages needs them in a cache of its own, filled before:
 `XDG_CACHE_HOME=$PWD/build/test-cache ziran install`, then
 `tools/private-app env XDG_CACHE_HOME=$PWD/build/test-cache ziran run ...`.
-A folder inside the user's home is refused with status 97.
+A folder inside the user's home is refused with status 97. A command that comes near 2000
+processes and threads is ended with status 96; the kernel refuses more than that ("Cannot fork").
 """
 
 import ctypes
@@ -38,6 +39,8 @@ import tempfile
 import time
 from pathlib import Path
 
+# Processes and threads together. Several browsers at once need some hundred.
+LIMIT = 2000
 DISPLAY = Path(__file__).resolve().with_name('private-display')
 PR_SET_PDEATHSIG = 1
 PR_SET_CHILD_SUBREAPER = 36
@@ -193,6 +196,19 @@ def descendants():
     return found
 
 
+def count_tasks(_number, _frame):
+    """End a command that comes near the limit, where its own message would not say why."""
+    tasks = 0
+    for pid in descendants():
+        try:
+            tasks += len(os.listdir(f'/proc/{pid}/task'))
+        except OSError:
+            pass
+    if tasks > LIMIT * 3 // 4:
+        print(f'private-app: ended the command, which had {tasks} processes and threads', file=sys.stderr)
+        sys.exit(96)
+
+
 def wait_for(display):
     """Until the display has ended. A process whose parent has ended belongs to this one,
     and would count against the user's limit until it is collected."""
@@ -279,7 +295,8 @@ def main():
         command = ['dbus-run-session', '--', *command]
         if not same_network:
             # The rights are for the network alone: a test expects those of a user.
-            up = 'ip link set lo up && exec setpriv --inh-caps=-all --ambient-caps=-all "$@"'
+            limits = f'prlimit --nproc={LIMIT} setpriv --inh-caps=-all --ambient-caps=-all'
+            up = f'ip link set lo up && exec {limits} "$@"'
             user = ['unshare', '--map-current-user', '--keep-caps', '--net']
             command = [*user, 'sh', '-c', up, 'private-app', *command]
         downloads(homes[0], base / 'cache')
@@ -297,8 +314,11 @@ def main():
             preexec_fn=prepare,
         )
         signal.pthread_sigmask(signal.SIG_UNBLOCK, ENDING)
+        signal.signal(signal.SIGALRM, count_tasks)
+        signal.setitimer(signal.ITIMER_REAL, 5, 5)
         return wait_for(display)
     finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
         if display:
             end_all(display)
         if not folder:

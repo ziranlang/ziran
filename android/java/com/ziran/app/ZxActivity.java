@@ -396,7 +396,7 @@ public class ZxActivity extends ResultActivity {
     private final SvgRenderer vectors = new SvgRenderer();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     // The runtime keeps the pictures. These answer the worker that decodes one.
-    private static native boolean nativePictureWanted(int job);
+    private static native byte[] nativePictureNext(int[] job);
     private static native int nativePictureReduce(int job, int width, int height);
     private static native void nativePictureDone(int job, Bitmap image);
     private boolean iconsScheduled;
@@ -1018,8 +1018,7 @@ public class ZxActivity extends ResultActivity {
     private void releaseImages() {
         discardIcons();
         if (imageWorker != null) {
-            for (Runnable left : imageWorker.shutdownNow())
-                ((Decoding) left).clear();
+            imageWorker.shutdownNow();
             boolean interrupted = false;
             for (;;) {
                 try {
@@ -1351,72 +1350,53 @@ public class ZxActivity extends ResultActivity {
             canvas.restoreToCount(saved);
     }
 
-    private final class Decoding implements Runnable {
-        private final int job;
-        private final byte[] bytes;
-
-        Decoding(int job, byte[] bytes) {
-            this.job = job;
-            this.bytes = bytes;
-        }
-
-        @Override
-        public void run() {
-            if (!decodePicture(job, bytes))
-                return;
-            SceneView.RuntimeFrames frames = view.frames;
-            CheckedRuntime.post(() -> {
-                if (runtimePictures())
-                    frames.request(false);
-            });
-        }
-
-        void clear() {
-            Arrays.fill(bytes, (byte) 0);
-        }
+    // A worker takes the picture that is nearest by the time it is free.
+    private void decodeNext() {
+        int[] job = new int[1];
+        byte[] bytes = nativePictureNext(job);
+        if (bytes == null)
+            return;
+        decodePicture(job[0], bytes);
+        SceneView.RuntimeFrames frames = view.frames;
+        CheckedRuntime.post(() -> {
+            if (runtimePictures())
+                frames.request(false);
+        });
     }
 
-    public void queuePicture(int job, byte[] bytes) {
+    public void wakeDecoder() {
         if (imageWorker == null) {
             imageWorker = new ThreadPoolExecutor(
                 2, 2, 3, TimeUnit.SECONDS, new LinkedBlockingQueue<>());
             imageWorker.allowCoreThreadTimeOut(true);
         }
-        imageWorker.execute(new Decoding(job, bytes));
+        imageWorker.execute(this::decodeNext);
     }
 
     // Runs on a worker, or on the runtime thread for a picture that cannot wait.
     // Clears the encoded bytes, which may be private.
-    public static boolean decodePicture(int job, byte[] bytes) {
+    public static void decodePicture(int job, byte[] bytes) {
         Bitmap image = null;
         try {
-            if (!nativePictureWanted(job))
-                return false;
-            try {
-                BitmapFactory.Options options = new BitmapFactory.Options();
-                options.inJustDecodeBounds = true;
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
-                int reduce =
-                    nativePictureReduce(job, options.outWidth, options.outHeight);
-                if (reduce > 0) {
-                    options = new BitmapFactory.Options();
-                    options.inScaled = false;
-                    options.inPreferredConfig = Bitmap.Config.ARGB_8888;
-                    options.inSampleSize = reduce;
-                    image =
-                        BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
-                }
-            } catch (OutOfMemoryError | RuntimeException error) {
-                image = null;
-            } finally {
-                nativePictureDone(job, image);
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
+            int reduce = nativePictureReduce(job, options.outWidth, options.outHeight);
+            if (reduce > 0) {
+                options = new BitmapFactory.Options();
+                options.inScaled = false;
+                options.inPreferredConfig = Bitmap.Config.ARGB_8888;
+                options.inSampleSize = reduce;
+                image = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
             }
+        } catch (OutOfMemoryError | RuntimeException error) {
+            image = null;
         } finally {
+            nativePictureDone(job, image);
             Arrays.fill(bytes, (byte) 0);
             if (image != null)
                 image.recycle();
         }
-        return true;
     }
 
     // The render thread lost its graphics context and the pictures in it.

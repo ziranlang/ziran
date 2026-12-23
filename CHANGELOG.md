@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Photos in a list on Android fill in sooner while it glides: the nearest picture is decoded first, and what has gone past isn't decoded any more.
 - Native loops that count to 2147483647 or down to -2147483648 end, although LLVM makes them endless.
 - Apps in a browser can choose files again, such as a key, a photo or a backup: since December 18 the page cancelled the click that opens the file chooser.
 - A list with absolutely placed parts in its rows scrolls without a new layout of the page, and a pending timer no longer holds up scrolling with the wheel.

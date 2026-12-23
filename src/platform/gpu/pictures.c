@@ -33,7 +33,12 @@ typedef struct Job {
   int mask, paged;
   int awaited;  /* a scene changes when it's there */
   int prepared; /* no scene has it yet */
+  int listener; /* the program wants to hear of it, however far away */
   unsigned mounted;
+  unsigned pass;        /* the last scene that asked for it */
+  float distance;       /* there */
+  unsigned char *bytes; /* while it waits for a worker that takes the next one */
+  size_t length;
   GpuImage *pixels;
   int w, h, reduction;
   float part[4];
@@ -43,16 +48,25 @@ typedef struct Job {
 /* In windows: decode pictures this near ahead of time, and drop them beyond. */
 static const float AHEAD = 1, BEYOND = 1.5f;
 
-/* How many may wait or be decoded: of the visible ones, and with those close by. */
-enum { BUCKETS = 256, VISIBLE_JOBS = 16, NEAR_JOBS = 6 };
+/* How many may wait or be decoded: of the visible ones, and with those close by. Where
+ * workers take the nearest first, one limit keeps them busy until the next scene. */
+enum {
+  BUCKETS = 256,
+  VISIBLE_JOBS = 16,
+  NEAR_JOBS = 6,
+  QUEUED_JOBS = 96,
+  QUEUED_BYTES = 16 << 20
+};
 
 static struct {
   GpuPictureHost host;
   Picture *buckets[BUCKETS];
   float scale;
-  int ahead;           /* the scene is for later */
-  unsigned pass, last; /* this scene, and the last one that was shown */
-  int refused;         /* too many waited */
+  int ahead;            /* the scene is for later */
+  unsigned pass, last;  /* this scene, and the last one that was shown */
+  int refused;          /* too many waited */
+  int untold;           /* the next scene has something to tell a listener */
+  int capturing, wakes; /* workers start when the scene has asked for all it needs */
   char error[96];
 } store;
 
@@ -149,6 +163,7 @@ static void job_remove(Job *job) {
   *slot = job->next;
   pthread_mutex_unlock(&work.lock);
   gpu_image_release(job->pixels);
+  gpu_picture_bytes_free(job->bytes, job->length);
   free(job);
 }
 
@@ -268,6 +283,42 @@ static int filled(const unsigned char *pixels, int w, int h, size_t stride,
   return 1;
 }
 
+void gpu_picture_bytes_free(unsigned char *bytes, size_t length) {
+  if (bytes) {
+    memset(bytes, 0, length);
+    __asm__ volatile("" : : "r"(bytes) : "memory"); /* they may be private */
+    free(bytes);
+  }
+}
+
+/* Whether a worker takes A before B. */
+static int nearer(const Job *a, const Job *b) {
+  if (a->prepared != b->prepared) {
+    return !a->prepared;
+  }
+  return a->distance != b->distance ? a->distance < b->distance : a->id < b->id;
+}
+
+int gpu_picture_next(unsigned char **bytes, size_t *length) {
+  int id = 0;
+  pthread_mutex_lock(&work.lock);
+  Job *next = NULL;
+  for (Job *job = work.jobs; job; job = job->next) {
+    if (job->state == Queued && job->bytes && (!next || nearer(job, next))) {
+      next = job;
+    }
+  }
+  if (next) {
+    id = next->id;
+    next->state = Running;
+    *bytes = next->bytes;
+    *length = next->length;
+    next->bytes = NULL;
+  }
+  pthread_mutex_unlock(&work.lock);
+  return id;
+}
+
 int gpu_picture_wanted(int id) {
   pthread_mutex_lock(&work.lock);
   Job *job = job_find(id);
@@ -381,15 +432,21 @@ static void keep(Job *job) {
 }
 
 int gpu_pictures_collect(void) {
-  int ready = 0;
+  int ready = 0, waiting = 0;
   for (Job *job = work.jobs, *next; job; job = next) {
     next = job->next;
     if (job_state(job) == Done) {
       ready |= job->awaited || store.refused;
       store.refused = 0;
+      store.untold |= job->listener;
       keep(job);
+    } else {
+      waiting |= !job->prepared;
     }
   }
+  /* One scene for all that finished far away, when the near ones are through. */
+  ready |= store.untold && !waiting;
+  store.untold &= !ready;
   return ready;
 }
 
@@ -418,25 +475,61 @@ static void finish(Job *job, const AppImage *source) {
   keep(job);
 }
 
-static int in_flight(void) {
+/* Whether one more picture may wait. */
+static int room(const AppImage *source, int limit) {
+  size_t bytes = source->length;
   int count = 0;
+  pthread_mutex_lock(&work.lock);
   for (Job *job = work.jobs; job; job = job->next) {
-    count += !job->prepared && !job->paged;
+    if (!job->prepared && !job->paged && job->state != Done) {
+      count++;
+      bytes += job->length;
+    }
   }
-  return count;
+  pthread_mutex_unlock(&work.lock);
+  return !count || (count < limit && bytes <= QUEUED_BYTES);
 }
 
-static int later(const AppImage *source, int mask, int awaited, int prepared,
-                 int limit) {
+/* Wakes a worker for each picture that was asked for, or tries again next time. */
+static void wake(void) {
+  while (store.wakes && store.host.wake()) {
+    store.wakes--;
+  }
+}
+
+static int wait_for_worker(Job *job, const AppImage *source) {
+  unsigned char *bytes = malloc(source->length);
+  if (!bytes) {
+    return 0;
+  }
+  memcpy(bytes, source->bytes, source->length);
+  pthread_mutex_lock(&work.lock);
+  job->bytes = bytes;
+  job->length = source->length;
+  pthread_mutex_unlock(&work.lock);
+  store.wakes++;
+  if (!store.capturing) {
+    wake();
+  }
+  return 1;
+}
+
+static int later(const AppImage *source, int mask, int awaited, int prepared, int limit,
+                 float distance) {
   Job *job = job_for(source->resource, mask);
   if (job) {
     resize(job, source);
+    pthread_mutex_lock(&work.lock);
     job->awaited |= awaited;
+    job->listener |= source->result != NULL;
     job->prepared &= prepared;
     job->mounted = store.pass;
+    job->distance = job->pass == store.pass ? fminf(job->distance, distance) : distance;
+    job->pass = store.pass;
+    pthread_mutex_unlock(&work.lock);
     return 1;
   }
-  if (limit && in_flight() >= limit) {
+  if (limit && !room(source, limit)) {
     store.refused = 1;
     return 0;
   }
@@ -445,8 +538,12 @@ static int later(const AppImage *source, int mask, int awaited, int prepared,
     return 0;
   }
   job->awaited = awaited;
+  job->listener = source->result != NULL;
   job->prepared = prepared;
-  if (!store.host.decode(job->id, source, 0)) {
+  job->distance = distance;
+  job->pass = store.pass;
+  if (!(store.host.wake ? wait_for_worker(job, source)
+                        : store.host.decode(job->id, source, 0))) {
     job_cancel(job);
     return 0;
   }
@@ -461,7 +558,7 @@ int gpu_picture_known(int resource) {
 int gpu_picture_prepare(const AppImage *source) {
   AppImage image = *source;
   image.w = image.h = 0; /* nobody knows how large it will be shown */
-  return gpu_picture_known(image.resource) || later(&image, 0, 0, 1, 0);
+  return gpu_picture_known(image.resource) || later(&image, 0, 0, 1, 0, 0);
 }
 
 /* Nobody knew of the tint when a small packaged picture was prepared. */
@@ -607,10 +704,13 @@ static Picture *load(const AppImage *source, int mask, float distance) {
     return p; /* it would go before the page is shown */
   }
   if (store.ahead) {
-    later(source, mask, 0, 1, 0);
+    later(source, mask, 0, 1, 0, 0);
   } else {
-    int limit = page ? 0 : distance <= 0 ? VISIBLE_JOBS : NEAR_JOBS;
-    later(source, mask, page || distance <= 0 || source->result, 0, limit);
+    int limit = page              ? 0
+                : store.host.wake ? QUEUED_JOBS
+                : distance <= 0   ? VISIBLE_JOBS
+                                  : NEAR_JOBS;
+    later(source, mask, page || distance <= 0, 0, limit, page ? 0 : distance);
   }
   return p;
 }
@@ -726,7 +826,9 @@ void gpu_pictures_begin(const App *app, float scale, int shown) {
   if (!shown) {
     return;
   }
+  store.capturing = 1;
   gpu_pictures_collect();
+  store.untold = 0;
   each(drop_far);
   for (int i = 0; i < app->nimage; i++) {
     const AppImage *image = &app->image[i];
@@ -784,15 +886,30 @@ static void limit_idle(size_t limit) {
   }
 }
 
+/* Takes pictures out of the queue that this scene has too far away. */
+static void drop_passed(void) {
+  for (Job *job = work.jobs, *next; job; job = next) {
+    next = job->next;
+    if (!job->prepared && job->pass != store.pass && job_state(job) == Queued) {
+      job_cancel(job);
+    }
+  }
+}
+
 void gpu_pictures_end(const App *app) {
   for (int i = 0; !store.ahead && i < app->nimage; i++) {
     const AppImage *image = &app->image[i];
     int mask = image->tinted != 0;
     if (app_page_image(image) && !find(image->resource, mask)) {
       AppImage source = on_display(image, 1);
-      later(&source, mask, 1, 0, 0);
+      later(&source, mask, 1, 0, 0, 0);
     }
   }
+  if (!store.ahead) {
+    drop_passed();
+  }
+  store.capturing = 0;
+  wake();
   limit_idle(store.host.idle);
 }
 

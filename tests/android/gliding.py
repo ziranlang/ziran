@@ -36,6 +36,16 @@ def main(serial, apk):
         time.sleep(3)
         return seen()[1]
 
+    def tap(x, y):
+        adb('shell', 'input', 'tap', str(round(x * density)),
+            str(top + round(y * density)))
+
+    def keyboard():
+        return 'mInputShown=true' in adb('shell', 'dumpsys', 'input_method')
+
+    def lines():
+        return seen()[1]
+
     def told(log):
         return [re.sub(r'[+-]?\d+$', '', part) for part in log if part != 'scroll']
 
@@ -90,9 +100,35 @@ def main(serial, apk):
         check('inverted', log, place(log) > 400)
         onward('locked')
         assert swipe(420, 180, 100) == []
+        # What a tap on a button does while a field has the keyboard.
+        for name, pressed, shown in (('never', False, False), ('handled', True, True),
+                                     ('always', True, True)):
+            onward(name)
+            tap(180, 110)
+            time.sleep(1.5)
+            assert keyboard(), name
+            tap(180, 170)
+            time.sleep(1)
+            log = lines()
+            print(name, log, 'keyboard' if keyboard() else 'no keyboard', flush=True)
+            assert ('press' in log) == pressed and keyboard() == shown, name
+            tap(180, 260)
+            time.sleep(1)
+            assert keyboard() == (name == 'always'), name
+            if name == 'never':
+                # The next tap reaches the button.
+                tap(180, 170)
+                time.sleep(1)
+                assert 'press' in lines(), name
+        onward('dismiss')
+        tap(180, 110)
+        time.sleep(1.5)
+        assert keyboard()
+        swipe(300, 200, 200)
+        assert not keyboard(), 'a drag leaves the keyboard'
     finally:
         adb('uninstall', APP)
-    print('PASS gliding: order of events, pages, snapping, mirrored and locked lists')
+    print('PASS gliding: order of events, pages, snapping, mirrored and locked lists, taps and drags with the keyboard')
 
 
 if __name__ == '__main__':

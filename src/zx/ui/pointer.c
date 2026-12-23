@@ -115,6 +115,41 @@ static int press_focus(int x, int y, int bound) {
   return bound;
 }
 
+/* What a tap does while a text field has the focus, by the persistTaps of the rules
+ * around it. "never": it only takes the focus away. "handled": it does so when nothing
+ * reacts to it. "always": the field keeps the focus. */
+typedef enum { TAPS_FREE, TAPS_NEVER, TAPS_HANDLED, TAPS_ALWAYS } TapRule;
+
+static int tap_dismisses;
+
+static TapRule tap_rule(int hit) {
+  if (!zx_ui.focused_input || !zx_ui.pointer_type ||
+      strcmp(zx_ui.pointer_type, "touch")) {
+    return TAPS_FREE;
+  }
+  TapRule found = TAPS_FREE;
+  for (int at = hit; at >= 0; at = zx_ui.bundle->node[at].parent) {
+    const Node *node = &zx_ui.bundle->node[at];
+    if (select_tag(node, "input") || select_tag(node, "textarea")) {
+      return TAPS_FREE;
+    }
+    if (node->scroll_rules == EVENT_ENTRY) {
+      continue;
+    }
+    ZxValue rule = zx_ui_evaluate(
+        zx_ui_get(zx_ui.events.heap->items[node->scroll_rules], "persistTaps"));
+    if (zx_ui_key_is(rule, "never")) {
+      return TAPS_NEVER;
+    }
+    if (zx_ui_key_is(rule, "handled")) {
+      found = TAPS_HANDLED;
+    } else if (zx_ui_key_is(rule, "always") && found == TAPS_FREE) {
+      found = TAPS_ALWAYS;
+    }
+  }
+  return found;
+}
+
 static void click_outside(int x, int y) {
   int hit = ui_pointer_hit(zx_ui.bundle, x, y), called = 0;
   for (int i = 0; i < zx_ui.bundle->nnode; i++) {
@@ -153,6 +188,12 @@ static void click_list(int list, int option) {
 }
 
 void zx_ui_click(int x, int y) {
+  if (tap_dismisses) {
+    tap_dismisses = 0;
+    zx_ui_input_focus(-1);
+    zx_ui_update();
+    return;
+  }
   if (x < 0 || y < 0 || x >= zx_ui.bundle->scene.w || y >= zx_ui.bundle->scene.h) {
     return;
   }
@@ -176,8 +217,11 @@ void zx_ui_click(int x, int y) {
       return;
     }
     zx_ui.pointer.consumed = 1;
-    ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle,
-                    press_focus(x, y, list >= 0 ? list : b->arg), 0);
+    int keeps = tap_rule(b->arg) != TAPS_FREE;
+    if (!keeps) {
+      ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle,
+                      press_focus(x, y, list >= 0 ? list : b->arg), 0);
+    }
     /* A list box keeps its place for a range from click to click. */
     if (list < 0 || select_focused(&zx_ui.dropdown, zx_ui.bundle) != list) {
       free(zx_ui.dropdown.id);
@@ -190,7 +234,7 @@ void zx_ui_click(int x, int y) {
       zx_ui_input_position(b, lx, ly, (platform_modifiers() & PlatformShift) != 0,
                            clicks);
       zx_ui.selecting = zx_ui.focused_input != NULL;
-    } else {
+    } else if (!keeps) {
       zx_ui_input_focus(-1);
     }
     int consumed = zx_ui_dispatch_click(b->arg, x, y, clicks);
@@ -233,6 +277,10 @@ void zx_ui_click(int x, int y) {
     return;
   }
   zx_ui.pointer.click_count = 0;
+  if (tap_rule(ui_pointer_hit(zx_ui.bundle, x, y)) == TAPS_ALWAYS) {
+    zx_ui_update();
+    return;
+  }
   int focus = press_focus(x, y, -1);
   if (focus >= 0 || zx_ui.html_input) {
     ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, focus, 0);
@@ -246,8 +294,8 @@ void zx_ui_click(int x, int y) {
 
 void zx_ui_context_menu(int x, int y) {
   zx_ui.pointer.click_count = 0;
-  if (zx_ui.pointer.down || x < 0 || y < 0 || x >= zx_ui.bundle->scene.w ||
-      y >= zx_ui.bundle->scene.h) {
+  if (zx_ui.pointer.down || tap_dismisses || x < 0 || y < 0 ||
+      x >= zx_ui.bundle->scene.w || y >= zx_ui.bundle->scene.h) {
     return;
   }
   int option = -1;
@@ -497,6 +545,7 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
   zx_ui.pointer.y = y;
   zx_ui.pointer.valid = zx_ui.pointer.down = 1;
   zx_ui.backdrop = BACKDROP_IDLE;
+  tap_dismisses = 0;
   if (zx_ui.dropdown.open) {
     // An open select menu owns the press. Its click commits an option or
     // closes the menu, so no element beneath may capture the pointer.
@@ -520,6 +569,12 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
     zx_ui_text_press(hit, x, y);
   }
   free(zx_ui.pointer.pressed);
+  if (tap_rule(hit) == TAPS_NEVER) {
+    zx_ui.pointer.pressed = NULL;
+    zx_ui.pointer.click_count = 0;
+    tap_dismisses = 1;
+    return 0;
+  }
   zx_ui.pointer.pressed = hit >= 0 ? ui_capture_name(zx_ui.bundle, hit) : NULL;
   int invoked;
   zx_ui_pointer_hover(ui_pointer_target(&zx_ui.pointer, zx_ui.bundle), 0, &invoked);
@@ -918,6 +973,9 @@ static void release_pointer(int x, int y, int cancelled, int published) {
 
 void zx_ui_pointer_up(int x, int y, int cancelled) {
   zx_ui.pointer_at = zx_frame_clock();
+  if (cancelled) {
+    tap_dismisses = 0;
+  }
   release_pointer(x, y, cancelled, 0);
 }
 
@@ -926,6 +984,11 @@ void zx_ui_pointer_up(int x, int y, int cancelled) {
  * cannot style a different control and force another layout. Keep the usual
  * event order when a pointer-leave handler needs the hovered path. */
 void zx_ui_pointer_tap(int x, int y) {
+  if (tap_dismisses) {
+    zx_ui_click(x, y);
+    release_pointer(x, y, 0, 0);
+    return;
+  }
   UiPointer *pointer = &zx_ui.pointer;
   int lifted = 0;
   if (!pointer->capture && zx_ui.pointer_type && !strcmp(zx_ui.pointer_type, "touch")) {

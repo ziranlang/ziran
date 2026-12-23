@@ -190,6 +190,15 @@ static int view_set(const ZxValue *object, double key, double value) {
   }
 }
 
+int zx_wasm_view_length(const ZxRuntime *r, const ZxValue *view, ZxValue *to) {
+  if (view->type != ZX_USERDATA || !zx_view_length_fixed(r, view->heap)) {
+    return 0;
+  }
+  to->type = ZX_NUMBER;
+  to->number = view->heap->fixed_words;
+  return 1;
+}
+
 int zx_wasm_element_get(const ZxValue *object, double key, ZxValue *to) {
   if (object->type == ZX_ARRAY) {
     ZxValue *slot = zx_plain_slot(*object, (ZxValue){ZX_NUMBER, .number = key});

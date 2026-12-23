@@ -19,6 +19,7 @@ void zx_wasm_unbox(void *ctx, uint32_t pc);
 ZxValue *zx_wasm_field(const ZxValue *object, const ZxValue *key, uint32_t *place);
 /* Zero when the element needs the general way. */
 int zx_wasm_element_get(const ZxValue *object, double key, ZxValue *to);
+int zx_wasm_view_length(const ZxRuntime *r, const ZxValue *view, ZxValue *to);
 int zx_wasm_element_set(const ZxValue *object, double key, const ZxValue *from);
 void zx_wasm_memory_check(ZxMemory *, uint32_t address, uint32_t width, uint32_t line,
                           uint32_t id);

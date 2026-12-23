@@ -8,7 +8,7 @@ base+c,true,true
 9
 T8,4,f
 1,true,f-f
-g,true,,g
+g,true,,g,<button is="g-g"></button>,<button is="g-g"></button>,<button is="g-g"></button>,g,<p is="z-&quot;z"></p>,<button is="q"></button>
 true,true,true,true,false,,false
 TypeError,true
 TypeError,true

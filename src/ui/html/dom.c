@@ -736,7 +736,7 @@ static Node *clone_tree(ZxRuntime *r, Node *source, int deep) {
   copy->storage = source->storage;
   copy->xml = source->xml;
   copy->uri = source->uri ? strdup(source->uri) : NULL;
-  copy->is = source->is ? strdup(source->is) : NULL;
+  copy->html.is = copy->is = source->is ? strdup(source->is) : NULL;
   /* The texts of a parsed node belong to its storage, which the copy keeps too. */
   copy->html.name = source->html.name;
   copy->html.ns = source->html.ns;
@@ -880,7 +880,11 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     custom_tree(r, node, 0);
     frame_removed(r, node);
   } else if (!strcmp(method, "cloneNode")) {
-    return clone_tree(r, node, count && zx_truth(args[0]))->self;
+    Node *copy = clone_tree(r, node, count && zx_truth(args[0]));
+    /* The parts of a template become custom elements where they are inserted. */
+    copy->registry = custom_registry(node);
+    custom_tree(r, copy, 0);
+    return copy->self;
   } else if (!strcmp(method, "insertBefore")) {
     if (count != 2) {
       dom_exception(r, "TypeError", "insertBefore needs a node and reference");

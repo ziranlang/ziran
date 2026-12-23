@@ -193,6 +193,22 @@ static jstring java_text(const char *s) {
   return (*jni)->NewString(jni, text.heap->text, (jsize)text.heap->length);
 }
 
+static jmethodID find_word;
+
+static int dictionary_word(const char *value, size_t cursor, size_t *start,
+                           size_t *end) {
+  jstring text = java_text(value);
+  jintArray found = (*jni)->CallObjectMethod(jni, activity, find_word, text,
+                                             (jint)text_input_utf16(value, cursor));
+  jint ends[2];
+  (*jni)->GetIntArrayRegion(jni, found, 0, 2, ends);
+  (*jni)->DeleteLocalRef(jni, found);
+  (*jni)->DeleteLocalRef(jni, text);
+  *start = text_input_byte(value, (size_t)ends[0]);
+  *end = text_input_byte(value, (size_t)ends[1]);
+  return 1;
+}
+
 static ZxValue from_java(jstring s) {
   const jchar *text = (*jni)->GetStringChars(jni, s, NULL);
   ZxValue value = zx_string(&machine, text, (size_t)(*jni)->GetStringLength(jni, s));
@@ -806,6 +822,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStart(JNIEnv *env,
   measure =
       (*env)->GetMethodID(env, activity_class, "measure", "(Ljava/lang/String;III)I");
   height = (*env)->GetMethodID(env, activity_class, "textHeight", "(III)I");
+  find_word =
+      (*env)->GetMethodID(env, activity_class, "word", "(Ljava/lang/String;I)[I");
+  text_input_dictionary = dictionary_word;
   sample_tilt = (*env)->GetMethodID(env, activity_class, "sampleTilt", "()I");
   invalidate = (*env)->GetMethodID(env, activity_class, "requestFrame", "()V");
   schedule_wake =

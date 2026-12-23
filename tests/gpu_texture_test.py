@@ -25,7 +25,8 @@ def main():
             else:
                 wraps.extend(["glDrawArrays", "glScissor"])
                 sources.extend([
-                    "src/platform/gpu/scene.c", "src/platform/gpu/three_snapshot.c",
+                    "src/platform/gpu/scene.c", "src/platform/gpu/pace.c",
+                    "src/platform/gpu/three_snapshot.c",
                     "src/ui/masks.c", "src/ui/css/border.c", "src/ui/css/gradient.c",
                     "src/ui/css/background.c", "src/ui/css/numeric.c",
                     "src/ui/css/syntax.c", "src/ui/css/color.c", "src/ui/scene3d.c",

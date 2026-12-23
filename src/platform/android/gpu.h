@@ -14,5 +14,7 @@ void android_gpu_interval(double);
 /* Views that OWNER drives stop until the next scene. Returns the moment they show. */
 double android_gpu_hold(int owner);
 int android_gpu_presented(int width, int height);
+/* Frees the images that no picture shows. */
+void android_gpu_trim(void);
 void android_gpu_stop(void);
 #endif

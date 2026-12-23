@@ -230,12 +230,32 @@ static void run_case(int w, int h, int mask, int clipped, int limit, int crop_ax
   draw(tiled, &s, repaired, 0);
   assert(allocated == before);
   compare(repaired, expected);
-  /* Replacing the source identity retires every old tile. */
+  /* An image that left the scene stays while two windows of pixels hold it, so the way
+   * back to it uploads nothing. A larger one retires every old tile. */
   int live = allocated - deleted;
+  int kept = (size_t)w * h * (mask ? 1 : 4) <= 2 * BYTES;
   texture.id++;
   s.id = ++scene_id;
   draw(tiled, &s, repaired, 1);
-  assert(allocated > before && allocated - deleted == live);
+  assert(allocated == before + live && allocated - deleted == (kept ? 2 * live : live));
+  compare(repaired, expected);
+  before = allocated;
+  texture.id--;
+  s.id = ++scene_id;
+  draw(tiled, &s, repaired, 1);
+  assert(allocated == (kept ? before : before + live));
+  compare(repaired, expected);
+  for (int i = 0; i < 80; i++) {
+    texture.id += 2;
+    s.id = ++scene_id;
+    draw(tiled, &s, repaired, 1);
+  }
+  assert(allocated - deleted <= 65 * live);
+  assert((size_t)((allocated - deleted) / live - 1) * w * h * (mask ? 1 : 4) <=
+         2 * BYTES);
+  gpu_renderer_trim(tiled);
+  assert(allocated - deleted == live);
+  draw(tiled, &s, repaired, 1);
   compare(repaired, expected);
   gpu_renderer_destroy(tiled);
   assert(allocated == deleted);

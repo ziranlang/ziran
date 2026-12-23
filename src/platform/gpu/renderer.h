@@ -17,6 +17,8 @@ GpuRenderer *gpu_renderer_create(const GpuRenderHost *, char *, size_t);
 int gpu_renderer_draw(GpuRenderer *, const GpuScene *, unsigned target, int force);
 void gpu_renderer_viewport(GpuRenderer *, int width, int height);
 void gpu_renderer_forget(GpuRenderer *);
+/* Frees the images of earlier scenes. Needs the context. */
+void gpu_renderer_trim(GpuRenderer *);
 const char *gpu_renderer_error(const GpuRenderer *);
 int gpu_renderer_damage(const GpuRenderer *, int rect[4]);
 void gpu_renderer_destroy(GpuRenderer *);

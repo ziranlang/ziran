@@ -16,6 +16,7 @@ Short notes only. Older entries are in the git history.
 - Borders and outlines can be half transparent, and text fields fill their column. React Native's fields draw no fill or frame of their own.
 - Android's start picture stays until an app or game shows its first real one (tested on Android 9, 12 and 15).
 - Android answers a touch without waiting for the next display period, and pages with large pictures come back sooner: the pictures stay on the graphics chip, up to the size of two windows.
+- Soft shadows are drawn up to 3.6 times faster and borders 1.5 times on phones without a division instruction, with the same pixels.
 - Pages with 3D scenes open at once on Android: large textures are decoded beside the program, and those out of view go when memory is low.
 - A focus ring appears after a key, not when a page moves the focus after a click or a touch.
 - Building a text piece by piece, as in `text += part`, takes time in proportion to its length: 100,000 pieces take 6 ms instead of 181 ms.

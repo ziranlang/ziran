@@ -769,30 +769,6 @@
     "unexercised": "Linked by the compiler for the language feature; tested by tests/zx-image/object_statics.py."
   },
   {
-    "module": "javascript/primitive",
-    "source": "javascript/primitive.c",
-    "package": "ziran/javascript",
-    "entry": "primitive",
-    "example": false,
-    "unexercised": "Linked by the compiler for the language feature; tested by tests/zx-image/primitive_methods.py."
-  },
-  {
-    "module": "javascript/function",
-    "source": "javascript/function.c",
-    "package": "ziran/javascript",
-    "entry": "function",
-    "example": false,
-    "unexercised": "Linked by the compiler for the language feature; tested by tests/zx-image/function_methods.py."
-  },
-  {
-    "module": "javascript/object-prototype",
-    "source": "javascript/object-prototype.c",
-    "package": "ziran/javascript",
-    "entry": "object-prototype",
-    "example": false,
-    "unexercised": "Linked by the compiler for the language feature; tested by tests/zx-image/object_methods.py."
-  },
-  {
     "module": "javascript/array-async",
     "source": "javascript/array-async.c",
     "package": "ziran/javascript",

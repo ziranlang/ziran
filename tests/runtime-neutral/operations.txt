@@ -1,0 +1,62 @@
+# What each operation of the runner is, judged from its description in the specification.
+#
+# neutral  storage, arithmetic, control or the host: no language's rule
+# shared   a library operation that several languages have with the same answers
+# edges    several languages have it, but its edge cases follow one language's rules
+# one      only one language has it, or it converts and calls program code by its rules
+#
+# "[group]" names the source of the names below it. A line gives the verdict, the reason and the
+# names. check.py wants every operation exactly once, so a new one needs a verdict here.
+
+[builtin]
+neutral | whole and floating-point arithmetic of exact operands | FLOOR CEIL TRUNC ABS SQRT SIN COS TAN ASIN ACOS ATAN ATAN2 POW EXP LOG LOG2 LOG10 SIGN CBRT HYPOT ACOSH ASINH ATANH CLZ32 COSH EXPM1 FROUND F16ROUND LOG1P SINH TANH IMUL RANDOM IS_FINITE IS_INTEGER IS_NAN
+neutral | the host: time, data, streams and the process | PRINT TODAY READ_DATA WRITE_DATA NOW LOCAL_TIME RANDOM_ID HOST_LOCALE C_STREAM C_CLOCK C_TERMINATE C_ENVIRONMENT C_SYSTEM LOCALE
+neutral | the interface and web pages, for every language | SIGNAL ELEMENT STYLESHEET VIEWPORT BOUNDS FOCUS DROPPED MONITOR_BOUNDS WINDOW_BOUNDS REQUEST_CLOSE CLOSE UI_CAPABILITIES QUERY_SELECTOR ELEMENT_BY_ID DOCUMENT DOM_PARSER PARSE_HTML_UNSAFE JSX_BINDING
+neutral | text and list storage with exact operands | LENGTH_OF UNIT_AT UNITS JOIN UNIT_STRING ITEMS_APPEND ITEMS_SPLICE ITEMS_RANGE ITEMS_FIND UNITS_FIND TEXT_HASH TABLE_CHANGES IS_ARRAY
+neutral | identity, kinds and hidden state of values | SAME_VALUE BYTES_OF INVOKE_VALUES VALUE_ID IS_CLOSURE CALL_WITH_RECEIVER PARAMETER_TYPE VALUE_TYPE IS_BYTES USERDATA_STATE IS_ACCESSOR USERDATA_CLASS RESULT_TYPE CALL_THIS STATE_SET STATE_GET STATE_NAME INSTANCE EXOTIC_STATE
+neutral | records: own keys as stored and the parent link | PROPERTY_KEYS PARENT_SET
+neutral | unique keys and whole numbers of any size | SYMBOL KEY_DESCRIPTION BIGINT_AS_INT_N BIGINT_AS_UINT_N DIGITS
+neutral | errors, fibers, awaitables and queue items | PROTECT HANDLE_CALL ERROR_TEXT FIBER_NEW FIBER_RESUME FIBER_YIELD FIBER_STATE FIBER_CURRENT AWAITABLE_INFO TASK_AWAITABLE AWAITABLE_NEW AWAITABLE_SETTLE AWAITABLE_REACT AWAITABLE_PARENT JOB_ENQUEUE TASK_FINISH DELAY ASYNC_GET ASYNC_RUN
+neutral | the running program and the collector | FRAME_AT FUNCTION_INFO FUNCTION_LINES CAPTURE SET_CAPTURE FRAME_LOCAL SET_FRAME_LOCAL GC_COLLECT GC_COUNT GC_AUTOMATIC
+neutral | patterns in PCRE2's syntax, and names an image registers | PATTERN_COMPILE PATTERN_MATCH METHOD_DEFINE METHODS
+shared | one key per text for all programs | SYMBOL_FOR
+shared | reading along parents, and objects that delegate | PROPERTY_GET PROPERTY_HAS EXTENSIONS_PREVENT EXOTIC_NEW BIND RECEIVER_FUNCTION
+edges | the result without operands, and a half towards +infinity | MINIMUM MAXIMUM ROUND
+edges | which texts and numbers are whole numbers, and the errors for others | BIGINT
+edges | keys that look like positions come first | OWN_KEYS
+edges | a promise of a namespace object | DYNAMIC_IMPORT
+one | flags per key, and storing and constructing for another receiver | PROPERTY_SET PROPERTY_DEFINE PROPERTY_DELETE CONSTRUCT IS_CONSTRUCTOR EXOTIC_REVOKE
+one | conversion to text, number or truth | STRING NUMBER BOOLEAN FROM_CHAR_CODE FROM_CODE_POINT PARSE_FLOAT PARSE_INT GLOBAL_NAN GLOBAL_FINITE STRING_RAW TEMPLATE_OBJECT TYPE_NAME IS_SAFE_INTEGER BOXED_IS BOXED_VALUE
+one | escaping of addresses | ENCODE_URI ENCODE_COMPONENT DECODE_URI DECODE_COMPONENT
+one | the functions of its Object | GET_PROTOTYPE_OF PROTOTYPE OBJECT_KEYS OBJECT_SYMBOLS OBJECT_VALUES OBJECT_NAMES OBJECT_ENTRIES OBJECT_GROUP_BY OBJECT_ASSIGN OBJECT OBJECT_DESCRIPTOR OBJECT_DESCRIPTORS OBJECT_CREATE OBJECT_DEFINE OBJECT_DEFINE_MANY OBJECT_FREEZE OBJECT_SEAL OBJECT_PREVENT OBJECT_EXTENSIBLE OBJECT_FROZEN OBJECT_SEALED OBJECT_SET_PROTOTYPE DELETE FOR_IN_KEYS
+one | the constructors of its lists, tables and buffers | ARRAY ARRAY_FROM ARRAY_OF NUMERIC_ARRAY MAP SET WEAK_MAP WEAK_SET WEAK_REF FINALIZATION_REGISTRY ATOMICS ITERATOR_OPEN
+one | its error classes | ERROR EVAL_ERROR RANGE_ERROR REFERENCE_ERROR SYNTAX_ERROR TYPE_ERROR URI_ERROR AGGREGATE_ERROR SUPPRESSED_ERROR IS_ERROR
+one | its functions, private fields, symbols and realms | PRIVATE_RECEIVER WELL_KNOWN_SYMBOL FUNCTION_WRAP CREATE_REALM
+
+[method]
+neutral | no operation of the runner | TEXT_NONE ARRAY VIEW TEXT_MATCH TEXT_MATCH_ALL TEXT_SEARCH
+shared | the value itself, and a number in another radix or with decimals | NUMBER_SELF NUMBER_RADIX NUMBER_FIXED NUMBER_EXPONENT NUMBER_PRECISION TEXT_SELF
+shared | searching, cutting and changing text | TEXT_SLICE TEXT_INDEX TEXT_INCLUDES TEXT_STARTS TEXT_ENDS TEXT_REPEAT TEXT_TRIM TEXT_TRIM_START TEXT_TRIM_END TEXT_LOWER TEXT_UPPER TEXT_LANGUAGE_LOWER TEXT_LANGUAGE_UPPER
+shared | walking, searching and changing lists | ARRAY_KEYS ARRAY_VALUES ARRAY_ENTRIES ARRAY_SLICE ARRAY_TO_REVERSED ARRAY_PUSH ARRAY_UNSHIFT ARRAY_REVERSE
+shared | parts and encodings of numeric lists | VIEW_SUBARRAY VIEW_BASE64 VIEW_HEX
+shared | keyed tables | TABLE_GET TABLE_SET TABLE_ADD TABLE_HAS TABLE_DELETE TABLE_CLEAR TABLE_SIZE TABLE_KEYS TABLE_VALUES TABLE_ENTRIES TABLE_DEREF TABLE_REGISTER TABLE_UNREGISTER
+edges | NaN, undefined or an empty text outside, instead of an error | TEXT_UNIT TEXT_POINT TEXT_CHAR TEXT_AT ARRAY_AT ARRAY_POP ARRAY_SHIFT
+edges | NaN as a position, a filler of several units, no separator, a limit, $ in the new text | TEXT_LAST_INDEX TEXT_PAD_START TEXT_PAD_END TEXT_SPLIT TEXT_REPLACE TEXT_REPLACE_ALL
+edges | holes are skipped or read as undefined | ARRAY_INCLUDES ARRAY_INDEX ARRAY_LAST_INDEX ARRAY_JOIN
+edges | the function gets the element, position and list, and holes are skipped | ARRAY_FIND ARRAY_FIND_LAST ARRAY_FIND_INDEX ARRAY_FIND_LAST_INDEX ARRAY_EVERY ARRAY_SOME ARRAY_FILTER ARRAY_EACH ARRAY_MAP ARRAY_FLAT_MAP ARRAY_REDUCE ARRAY_REDUCE_RIGHT TABLE_EACH
+edges | elements ordered as texts, with undefined and holes last | ARRAY_SORT ARRAY_TO_SORTED
+edges | positions and counts that are left out, too large or negative | ARRAY_FLAT ARRAY_WITH ARRAY_TO_SPLICED ARRAY_SPLICE ARRAY_FILL ARRAY_COPY_WITHIN VIEW_SET
+one | positions in either order, a start with a count, values joined as texts | TEXT_SPAN TEXT_COUNT TEXT_CONCAT
+one | surrogates without their pair | TEXT_IS_WELL_FORMED TEXT_WELL_FORMED
+one | arguments that are lists are taken apart, and a list's own join | ARRAY_CONCAT ARRAY_TEXT
+one | a result that counts what was read and written | VIEW_FROM_BASE64 VIEW_FROM_HEX
+one | filling a table from a language's iterators and replaced methods | TABLE_FILL
+
+[instruction]
+neutral | constants, variables, calls and control | UNDEFINED NUMBER BOOLEAN STRING NULL MOVE LOCAL_GET LOCAL_SET GLOBAL_GET GLOBAL_SET CAPTURE_GET CAPTURE_SET JUMP CALL RETURN CLOSURE ARRAY BUILTIN CELL_LOCAL CELL_CAPTURE LOCAL_NEW RESOURCE SERVICE NATIVE ARGUMENT VARARGS LINE CLEAR VALUE_SERVICE THROW TRY AWAIT DIRECT
+neutral | arithmetic of values with a known type, and linear memory | I32 I32_ARGUMENT TYPED TYPED_COMPARE TYPED_CONVERT TYPED_CONST TYPED_SELECT TYPED_UNBOX TYPED_ARGUMENT TYPED_LOAD TYPED_STORE TYPED_MEMORY
+neutral | numbers, texts and identity; the image names a function for the rest | ARITH
+shared | a new record, and a call of what is read from its receiver | OBJECT METHOD
+one | the truth of a value that is no Boolean | BRANCH UNARY
+one | reading and storing by the language's strict rules | GET SET
+one | taking values apart with the language's iterators | SPREAD_ARRAY SPREAD_OBJECT CALL_SPREAD METHOD_SPREAD GUARDED

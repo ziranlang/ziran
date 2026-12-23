@@ -13,7 +13,8 @@ static HtmlAttribute *copy_attribute(HtmlParser *parser, const char *key,
   return item;
 }
 
-static int update_attribute(Node *node, const char *name, const char *value) {
+/* FOLD says that NAME can be in any case. Names that are there already stay. */
+static int update_attribute(Node *node, const char *name, const char *value, int fold) {
   HtmlDocument *store = calloc(1, sizeof *store);
   if (!store) {
     return 0;
@@ -24,15 +25,14 @@ static int update_attribute(Node *node, const char *name, const char *value) {
     return 0;
   }
   HtmlAttribute *head = NULL, *last = NULL;
-  int found = 0, fold = !node->xml && node->html.ns == HTML_NS_HTML;
+  int found = 0;
   for (const HtmlAttribute *a = node->html.attributes; a; a = a->next) {
     int match = fold ? html_ascii_equal(name, a->name) : !strcmp(name, a->name);
     found |= match;
     if (match && !value) {
       continue;
     }
-    HtmlAttribute *item =
-        copy_attribute(&parser, a->name, match ? value : a->value, fold);
+    HtmlAttribute *item = copy_attribute(&parser, a->name, match ? value : a->value, 0);
     if (last) {
       last->next = item;
     } else {
@@ -48,7 +48,7 @@ static int update_attribute(Node *node, const char *name, const char *value) {
       head = item;
     }
   }
-  if (fold) {
+  if (folds_names(node)) {
     html_prepare_attributes(&parser, node->html.name, head);
   }
   html_document_free(node->attr_store);
@@ -57,7 +57,15 @@ static int update_attribute(Node *node, const char *name, const char *value) {
   return 1;
 }
 
+/* The name as the attributes of NODE have it. */
+static ZxValue attribute_key(ZxRuntime *r, Node *node, const char *name) {
+  ZxValue key = zx_utf8(r, name);
+  return folds_names(node) ? zx_text_case(r, key, 0) : key;
+}
+
 static void write_attribute(ZxRuntime *, Node *, const char *, ZxValue, int);
+static void attr_removed(ZxRuntime *, Node *, const char *, ZxValue);
+static int attributes_operation(ZxRuntime *, int, const ZxValue *, size_t, ZxValue *);
 static int toggle_event(ZxRuntime *, Node *, Node *, int, int);
 
 /* The next open details element from OTHER on that has the name of NODE. */
@@ -100,10 +108,10 @@ static void write_attribute(ZxRuntime *r, Node *node, const char *key, ZxValue i
                             int remove) {
   int toggled = element_in(node, "details") && !strcasecmp(key, "open") &&
                 (attribute(node, key) != NULL) == remove;
-  const char *old = node->definition.type == ZX_FUNCTION ? attribute(node, key) : NULL;
+  const char *old = attribute(node, key);
   ZxValue previous = old ? zx_utf8(r, old) : zx_null();
   char *text = remove ? NULL : zx_to_utf8(r, input);
-  int ok = update_attribute(node, key, text);
+  int ok = update_attribute(node, key, text, folds_names(node));
   free(text);
   if (ok && ((remove && !strcasecmp(key, "open") && node->modal) ||
              (!strcasecmp(key, "popover") && node->popover_open))) {
@@ -119,7 +127,12 @@ static void write_attribute(ZxRuntime *r, Node *node, const char *key, ZxValue i
   if (ok) {
     select_attribute_changed(node, key);
     image_attribute_changed(r, node, key);
-    mutation_attribute(r, node, key);
+    if (remove && previous.type != ZX_NULL) {
+      attr_removed(r, node, key, previous);
+    }
+    if (!remove || previous.type != ZX_NULL) {
+      mutation_attribute(r, node, key, previous);
+    }
   }
   if (ok && toggled) {
     details_toggled(r, node, !remove);

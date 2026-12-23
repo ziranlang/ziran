@@ -23,6 +23,8 @@ enum {
   TOKEN_LIST,
   STRING_LIST,
   STRING_MAP,
+  NAMED_NODE_MAP,
+  ATTRIBUTE,
   LIST_CLASSES
 };
 
@@ -35,7 +37,9 @@ static const ZxClass list_classes[LIST_CLASSES] = {
     {"HTMLAllCollection", NULL, NULL},
     {"DOMTokenList", NULL, NULL},
     {"DOMStringList", NULL, NULL},
-    {"DOMStringMap", NULL, NULL}};
+    {"DOMStringMap", NULL, NULL},
+    {"NamedNodeMap", NULL, NULL},
+    {"Attr", NULL, NULL}};
 
 /* The number of an object's class among list_classes, or -1. */
 static int list_class(ZxValue value) {

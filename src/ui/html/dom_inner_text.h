@@ -131,9 +131,5 @@ static void set_inner_text(ZxRuntime *r, Node *node, ZxValue value) {
     }
     start = i + 1;
   }
-  ZxRoots roots = {r->roots, &fragment->self, 1};
-  r->roots = &roots;
-  replace_content(r, node, zx_utf8(r, ""), 0);
-  append(r, node, fragment);
-  r->roots = roots.parent;
+  replace_children(r, node, fragment);
 }

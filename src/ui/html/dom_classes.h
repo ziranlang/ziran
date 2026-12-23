@@ -1,6 +1,9 @@
 static ZxValue read_node(ZxRuntime *, Node *, const char *, ZxValue);
 static int call_node(ZxRuntime *, Node *, const char *, const ZxValue *, size_t,
                      ZxValue *);
+static ZxValue attr_method(ZxRuntime *, ZxValue, const char *, const ZxValue *, size_t);
+static ZxValue attributes_method(ZxRuntime *, ZxValue, const char *, const ZxValue *,
+                                 size_t);
 static ZxValue listener_method(ZxRuntime *, ZxValue, ZxValue, const char *);
 static ZxValue stop_propagation(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 
@@ -49,11 +52,22 @@ static const char *class_parent(const char *name) {
              : NULL;
 }
 
+static ZxValue well_known(ZxRuntime *r, const char *name) {
+  ZxValue text = zx_utf8(r, name);
+  return zx_call(r, zx_builtin(r, ZX_BUILTIN_WELL_KNOWN_SYMBOL), &text, 1);
+}
+
 static void give_prototype(ZxRuntime *r, ZxValue constructor, ZxValue name) {
   ZxValue proto = zx_object(r, NULL, NULL, 0);
   define_hidden(r, proto, "constructor", constructor, 1);
   define_hidden(r, constructor, "prototype", proto, 0);
   define_hidden(r, constructor, "name", name, 0);
+  /* `String(object)` then says "[object Event]". */
+  ZxValue desc = zx_object(r, NULL, NULL, 0);
+  ZxValue tag[] = {proto, well_known(r, "toStringTag"), desc};
+  put(r, desc, "value", name);
+  put(r, desc, "configurable", zx_boolean(1));
+  zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_DEFINE), tag, 3);
 }
 
 static ZxValue own_function(ZxRuntime *r, ZxValue object, ZxValue key) {
@@ -78,6 +92,10 @@ static ZxValue shared_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   int list = list_class(object);
   if (list >= 0 && list < STRING_MAP) {
     return (list == TOKEN_LIST ? token_method : list_method)(
+        r, object, name, args[1].heap->items + 1, args[1].heap->length - 1);
+  }
+  if (list == NAMED_NODE_MAP || list == ATTRIBUTE) {
+    return (list == ATTRIBUTE ? attr_method : attributes_method)(
         r, object, name, args[1].heap->items + 1, args[1].heap->length - 1);
   }
   if (node) {

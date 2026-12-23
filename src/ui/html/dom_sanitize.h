@@ -158,8 +158,5 @@ static void set_html(ZxRuntime *r, Node *node, const ZxValue *args, size_t count
   if (node->html.template_content) {
     node = unwrap(node->content);
   }
-  while (first(node)) {
-    detach(r, first(node));
-  }
-  append(r, node, fragment);
+  replace_children(r, node, fragment);
 }

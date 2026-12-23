@@ -28,6 +28,11 @@ assert(upper == string.upper and join == table.concat and upper ~= join)
 collectgarbage()
 expect_error(function() return upper(false) end, "upper")
 expect_error(function() return join(false) end, "join")
+assert(string.upper(123.5) == "123.5")
+assert(string.sub("a\\0b\\255", 2, 4) == "\\0b\\255")
+assert(string.upper("a\\0b\\255") == "A\\0B\\255")
+assert(string.len("é") == 2)
+assert(os.date(123.5, 0) == "123.5")
 assert(upper("native") == "NATIVE" and join({"a", "b"}) == "ab")
 local function expect_type(f, expected)
   local ok, message = pcall(f)
@@ -50,6 +55,17 @@ expect_type(function() return string.upper(coroutine.create(function() end)) end
 expect_type(function() return os.date(false) end, "string expected, got boolean")
 expect_type(function() return io.open(false) end, "string expected, got boolean")
 expect_type(function() return coroutine.create(false) end, "function expected, got boolean")
+expect_type(function() return coroutine.wrap(false) end, "function expected, got boolean")
+expect_type(function() return table.insert({}, false, 1) end, "number expected, got boolean")
+expect_type(function() return unpack({}, false) end, "number expected, got boolean")
+expect_type(function() return os.difftime(false, 0) end, "number expected, got boolean")
+expect_type(function() return bit.band(false) end, "number expected, got boolean")
+expect_type(function() return os.time(false) end, "table expected, got boolean")
+expect_type(function() return package.seeall(false) end, "table expected, got boolean")
+expect_type(function() return debug.setfenv(function() end, false) end, "table expected, got boolean")
+expect_type(function() return debug.getupvalue(false, 1) end, "function expected, got boolean")
+expect_type(function() return io.close(false) end, "FILE* expected, got boolean")
+expect_type(function() return io.write(false) end, "string expected, got boolean")
 local foreign = require("./foreign.c")
 expect_type(function() return table.torecord(foreign.list) end, "table expected, got a foreign list")
 expect_type(function() return table.torecord(foreign.record) end, "table expected, got a foreign record")
@@ -86,7 +102,8 @@ def main():
         graph = json.loads(run(ROOT / "build/ziran-compile", "inspect", image, "--graph"))["graph"]
         names = [function["name"] for function in graph["functions"]]
         for name in ("library_shared_names", "level_library_function", "level_counts",
-                     "lua_location", "lua_argument_error"):
+                     "lua_location", "lua_argument_error", "library_check_number",
+                     "library_check_string"):
             assert names.count(name) == 1, (name, names.count(name))
         print(f"PASS shared metadata: {image.stat().st_size} bytes")
 

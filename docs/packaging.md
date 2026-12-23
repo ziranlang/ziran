@@ -325,13 +325,18 @@ unchanged initial values. Changing a game dependency or configuration starts
 a new game instance. Changes to host bindings require a new web build. Leave
 the variable unset for distribution builds.
 
+## Pages with a Content-Security-Policy
+
+Every web build needs WebAssembly, because the reader of `.zx` images is made of
+it. If the page's server sends a Content-Security-Policy, its `script-src` needs
+`'wasm-unsafe-eval'`. Without it the page shows a message that says so.
+
 ## Web builds that translate while they run
 
 With `ZIRAN_WEB_LIVE=1`, a web build that uses the Wasm engine contains a small
 translator. The program starts in the interpreter, and its busy functions and
 loops become WebAssembly in the browser. This is an experiment and off by
-default. It needs `emcc` for the engine, and a page with a
-Content-Security-Policy needs `'wasm-unsafe-eval'` in `script-src`.
+default. It needs `emcc` for the engine.
 
 Functions are translated between pictures, for about 2 ms at a time, and the
 browser compiles them beside the page. A function that would take more than 4 ms

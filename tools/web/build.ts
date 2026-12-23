@@ -279,7 +279,11 @@ export async function buildWeb(
       __ZIRAN_INCLUDE_NUMERIC__: String(!fixedView || compiled.usesNumeric)
     },
     absWorkingDir: root,
-    stdin: { contents: readerSetup() + entry, resolveDir: root, sourcefile: "main.js" },
+    stdin: {
+      contents: readerSetup(runner ? "" : "pageErrors().show(error);") + entry,
+      resolveDir: root,
+      sourcefile: "main.js"
+    },
     nodePaths: [path.join(root, "node_modules")],
     bundle: true,
     metafile: !!inputs,

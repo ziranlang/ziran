@@ -151,13 +151,15 @@ interaction.script(
 const interactive = api("interactive-elements");
 interactive.script(
   "interactive-elements the-details-element the-summary-element",
-  `document.body.innerHTML = '<details id=a name=n><summary>A</summary></details><details id=b name=n></details>';
+  `document.body.innerHTML = '<details id=a name=n open><summary>A</summary></details><details id=b name=n open></details>';
   const [a, b] = document.querySelectorAll("details");
   let told = "";
   for (const d of [a, b]) d.ontoggle = (e) => told += d.id + e.oldState + e.newState + d.open + " ";
-  a.querySelector("summary").click();
-  setTimeout(() => { b.open = true; setTimeout(() => print(told.trim()), 0); }, 0);`,
-  "aclosedopentrue bclosedopentrue aopenclosedfalse"
+  setTimeout(() => {
+    b.open = true;
+    setTimeout(() => { a.querySelector("summary").click(); setTimeout(() => print(told.trim()), 0); }, 0);
+  }, 0);`,
+  "aclosedopentrue bclosedclosedfalse bclosedopentrue aopenclosedfalse aclosedopentrue bopenclosedfalse"
 );
 interactive.element(
   "the-dialog-element",

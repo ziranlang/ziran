@@ -58,18 +58,39 @@ static int update_attribute(Node *node, const char *name, const char *value) {
 }
 
 static void write_attribute(ZxRuntime *, Node *, const char *, ZxValue, int);
+static int toggle_event(ZxRuntime *, Node *, Node *, int, int);
+
+/* The next open details element from OTHER on that has the name of NODE. */
+static Node *details_rival(Node *root, Node *node, Node *other) {
+  const char *name = attribute(node, "name");
+  for (; name && *name && other; other = following(root, other)) {
+    if (other != node && element_in(other, "details") && attribute(other, "open") &&
+        attribute(other, "name") && !strcmp(attribute(other, "name"), name)) {
+      return other;
+    }
+  }
+  return NULL;
+}
 
 /* A details element opened or closed. Of those with one name, only one is open. */
 static void details_toggled(ZxRuntime *r, Node *node, int open) {
   toggle_event(r, node, NULL, open, 0);
-  const char *name = attribute(node, "name");
-  if (!open || !name || !*name) {
-    return;
+  Node *root = tree_root(node), *other = root;
+  while (open && (other = details_rival(root, node, other))) {
+    write_attribute(r, other, "open", zx_void(), 1);
   }
-  Node *root = tree_root(node);
-  for (Node *other = root; other; other = following(root, other)) {
-    if (other != node && element_in(other, "details") && attribute(other, "open") &&
-        attribute(other, "name") && !strcmp(attribute(other, "name"), name)) {
+}
+
+/* Markup can have open details elements too. The first of a name stays open. */
+static void details_parsed(ZxRuntime *r, Node *root) {
+  for (Node *node = root; node; node = following(root, node)) {
+    if (!element_in(node, "details") || !attribute(node, "open")) {
+      continue;
+    }
+    toggle_event(r, node, NULL, 1, 0);
+    Node *other = node;
+    while ((other = details_rival(root, node, other))) {
+      toggle_event(r, other, NULL, 1, 0);
       write_attribute(r, other, "open", zx_void(), 1);
     }
   }

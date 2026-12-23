@@ -198,7 +198,7 @@ static GpuBatch *batch_with_clips(GpuBuilder *b, int kind, int texture,
   p->count = 0;
   p->clip_count = clip_count;
   p->simple = 0;
-  p->end = 0;
+  p->end = p->stretched = 0;
   p->bounds[0] = p->bounds[1] = p->bounds[2] = p->bounds[3] = 0;
   p->extent[0] = p->extent[1] = p->extent[2] = p->extent[3] = 0;
   p->three = NULL;
@@ -1712,6 +1712,67 @@ static int group_end(GpuBuilder *b) {
   return 1;
 }
 
+/* Android looks up every pixel. Over a strip this thin the difference is below a
+ * hundredth of one. */
+enum { STRETCH_STRIPS = 48 };
+
+static int stretch_begin(GpuBuilder *b, const AppStretch *s) {
+  if (!gpu_builder_push(b, NULL, &s->clip)) {
+    return 0;
+  }
+  int ok = group_begin(b, 65535);
+  gpu_builder_pop(b);
+  return ok;
+}
+
+static int stretch_end(GpuBuilder *b, const AppStretch *stretch) {
+  static const float white[4] = {1, 1, 1, 1};
+  if (!b->group_count) {
+    return fail(b, "unbalanced stretch end");
+  }
+  GpuScene *s = b->scene;
+  int open = b->groups[--b->group_count];
+  const AppClip *box = &stretch->box;
+  float bounds[4] = {box->x, box->y, box->x + box->w, box->y + box->h};
+  group_area(s, bounds, s->batches[open].bounds);
+  GpuClip clips[GPU_MAX_CLIPS];
+  int clip_count = s->batches[open].clip_count;
+  memcpy(clips, s->batches[open].clips, (size_t)clip_count * sizeof *clips);
+  if (!batch_with_clips(b, GPU_GROUP_END, -1, clips, clip_count)) {
+    return 0;
+  }
+  int end = (int)(s->batch_count - 1);
+  s->batches[open].end = end;
+  s->batches[end].stretched = 1;
+  s->stretched = 1;
+  float span[2], scale = s->capture.scale;
+  gpu_scene_span(s, span);
+  int down = stretch->down;
+  float start = down ? box->y : box->x, size = down ? box->h : box->w, at = 0;
+  for (int i = 1; i <= STRETCH_STRIPS; i++) {
+    /* Whole pixels, so that no edge between two strips is smoothed. */
+    float to =
+        i == STRETCH_STRIPS
+            ? size
+            : roundf((start + size * i / STRETCH_STRIPS) * scale) / scale - start;
+    if (to <= at) {
+      continue;
+    }
+    float a = start + app_stretch_source(stretch->amount, at, size);
+    float z = start + app_stretch_source(stretch->amount, to, size);
+    float uv[4] = {
+        (down ? bounds[0] : a) / span[0], 1 - (down ? a : bounds[1]) / span[1],
+        (down ? bounds[2] : z) / span[0], 1 - (down ? z : bounds[3]) / span[1]};
+    if (!emit(b, identity, down ? box->x : start + at, down ? start + at : box->y,
+              down ? box->w : to - at, down ? to - at : box->h, 0, 0, 1, white, uv)) {
+      return 0;
+    }
+    s->batches[end].count += 6;
+    at = to;
+  }
+  return 1;
+}
+
 static int three(GpuBuilder *b, const AppImage *im) {
   static const float white[4] = {1, 1, 1, 1}, uv[4] = {0, 1, 1, 0};
   GpuScene *s = b->scene;
@@ -1846,6 +1907,7 @@ void gpu_scene_destroy(GpuScene *s) {
   s->batch_count = 0;
   s->texture_count = 0;
   s->motion_count = 0;
+  s->stretched = 0;
   s->pose_count = 0;
   memset(&s->capture, 0, sizeof s->capture);
   if (s->vertex_capacity > SCENE_POOL_VERTICES) {
@@ -2122,9 +2184,11 @@ static void regroup(GpuScene *s) {
       continue;
     }
     if (g->kind == GPU_GROUP_END) {
-      float *area = s->batches[open[depth]].bounds;
-      group_area(s, bounds[depth--], area);
-      for (int v = 0; v < g->count; v++) {
+      float *area = s->batches[open[depth--]].bounds;
+      if (!g->stretched) {
+        group_area(s, bounds[depth + 1], area);
+      }
+      for (int v = 0; v < g->count && !g->stretched; v++) {
         /* The corners in the order of emit. */
         GpuVertex *x = &s->vertices[g->first + v];
         static const int corners[6] = {0, 1, 2, 2, 1, 3};
@@ -2137,7 +2201,7 @@ static void regroup(GpuScene *s) {
         x->box[2] = area[2] - area[0];
         x->box[3] = area[3] - area[1];
       }
-      if (g->count) {
+      if (g->count && !g->stretched) {
         quad_bounds(s, g->first);
       }
     }
@@ -2345,7 +2409,11 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
       fail(&b, "editor provider failed or unavailable");
       break;
     }
-    if (!bars(&b, a, i) || !glows(&b, a, i)) {
+    int stretches = a->stretch.amount && a->stretch.from < a->stretch.to;
+    if (!bars(&b, a, i) ||
+        (stretches && i == a->stretch.to && !stretch_end(&b, &a->stretch)) ||
+        !glows(&b, a, i) ||
+        (stretches && i == a->stretch.from && !stretch_begin(&b, &a->stretch))) {
       break;
     }
     if (i == a->npaint) {

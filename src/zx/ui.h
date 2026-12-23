@@ -65,6 +65,8 @@ int zx_ui_pointer_yield(int x, int y, int dx, int dy);
 /* Contents show light at their ends, as on Android before 12. SCALE is the number of
  * display pixels in a pixel; zero shows none. */
 void zx_ui_edge_glow(float scale);
+/* The contents stretch there instead, as on Android since 12. */
+void zx_ui_edge_stretch(int on);
 /* Lists show a bar while they move, as on Android. DARK is the theme of the system. */
 void zx_ui_scrollbars(int shown, int dark);
 /* The number of display pixels in one pixel of the layout, 1 unless a host says so. */

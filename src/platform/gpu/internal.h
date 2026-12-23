@@ -22,6 +22,7 @@ typedef struct {
   int simple; /* upright quads without corners or borders, whatever clips them */
   GpuClip clips[GPU_MAX_CLIPS];
   float bounds[4], extent[4];
+  int stretched; /* a group's end that shows it in strips at fixed places */
   void *three;
   int width, height;
 } GpuBatch;
@@ -61,6 +62,7 @@ struct GpuScene {
   uint64_t id;
   double time;
   int width, height;
+  int stretched; /* a group shows its contents elsewhere than they are drawn */
   float background[4];
   GpuVertex *vertices;
   size_t vertex_count, vertex_capacity;

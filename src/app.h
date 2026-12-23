@@ -348,6 +348,25 @@ typedef struct {
 /* More lists at once show none. */
 enum { APP_SCROLLBARS = 8 };
 
+/* The paints from FROM up to TO fill BOX and are drawn longer along one axis, by
+ * AMOUNT of their length: more than zero moves them away from the start, less from the
+ * end. The far side leaves the box. */
+typedef struct {
+  int from, to, down;
+  float amount;
+  AppClip box, clip;
+} AppStretch;
+
+/* What a stretched box shows at the place AT, from 0 to SIZE: the shader of Android's
+ * StretchEffect. */
+static inline float app_stretch_source(float amount, float at, float size) {
+  float strength = amount < 0 ? -amount : amount;
+  float rest = amount < 0 ? at : size - at;
+  float here = strength * (0.3f + 0.7f * (rest / size));
+  float place = size / (1 + strength) - rest / (1 + here);
+  return amount < 0 ? size - place : place;
+}
+
 /* A view that keeps moving after its scene was made. */
 typedef struct {
   double time; /* milliseconds of the frame clock */
@@ -415,6 +434,7 @@ typedef struct App {
   AppGlow glow[2];
   AppScrollbar bar[APP_SCROLLBARS];
   int nbar;
+  AppStretch stretch;
   /* Borrowed only during redraw of a captured pan. */
   const struct ScrollBox *pan;
   /* Borrowed until the next change of the scene. */

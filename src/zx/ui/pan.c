@@ -30,12 +30,16 @@ static struct {
   int at_x, at_y;
 } pan;
 
-/* The light at the start and the end of what was pulled last. */
+/* What the start and the end of the contents pulled last show: light, or since Android
+ * 12 that they stretch. */
 static struct {
   float scale;
+  int stretches;
   ScrollBox *box;
   int down, shown;
   Glow end[2];
+  Stretch stretch[2];
+  float amount; /* The stretch of the picture. */
 } edge;
 
 /* Motions that the program asked for, one for a box at most. They run in display pixels
@@ -275,6 +279,10 @@ void zx_ui_edge_glow(float scale) {
   edge.scale = scale;
 }
 
+void zx_ui_edge_stretch(int on) {
+  edge.stretches = on;
+}
+
 /* Android's bars: 4 points wide, there for a while after the last movement, or longer
  * for a new list, and then fading. */
 enum { BAR_SIZE = 4, BAR_STAYS = 400, BAR_NEW = 1600, BAR_FADES = 250 };
@@ -359,6 +367,7 @@ static float glow_depth(const AppClip *box, float *radius) {
 
 void zx_ui_place_glow(App *scene) {
   memset(scene->glow, 0, sizeof scene->glow);
+  memset(&scene->stretch, 0, sizeof scene->stretch);
   if (!edge.shown || !edge.box || !lives(edge.box)) {
     return;
   }
@@ -366,6 +375,16 @@ void zx_ui_place_glow(App *scene) {
   AppClip box = layout_content_clip(zx_ui.bundle, edge.box->index);
   float width = edge.down ? box.w : box.h, height = edge.down ? box.h : box.w;
   if (width <= 0 || height <= 0) {
+    return;
+  }
+  if (edge.stretches) {
+    scene->stretch =
+        (AppStretch){.from = edge.box->content.from.paint,
+                     .to = edge.box->content.to.paint,
+                     .down = edge.down,
+                     .amount = edge.amount,
+                     .box = box,
+                     .clip = node->clipped ? app_clip_intersect(box, node->clip) : box};
     return;
   }
   for (int i = 0; i < 2; i++) {
@@ -386,39 +405,97 @@ void zx_ui_place_glow(App *scene) {
   }
 }
 
-/* The light at the end that contents move to with PIXELS, or NULL if they show none. */
-static Glow *glow_at(ScrollBox *box, int down, int pixels) {
-  if (edge.scale <= 0 || !box) {
-    return NULL;
+/* The end that contents move to with PIXELS: 0 or 1, or -1 if it shows nothing. A phone
+ * without animations stretches nothing either. */
+static int end_at(ScrollBox *box, int down, int pixels) {
+  if (edge.scale <= 0 || !box || (edge.stretches && motion_scale <= 0)) {
+    return -1;
   }
   ZxValue mode = rule("overScroll");
   int most = down ? box->max_y : box->max_x;
   if (zx_ui_key_is(mode, "never") || (most <= 0 && !zx_ui_key_is(mode, "always"))) {
-    return NULL;
+    return -1;
   }
   if (edge.box != box || edge.down != down) {
     memset(edge.end, 0, sizeof edge.end);
+    memset(edge.stretch, 0, sizeof edge.stretch);
+    edge.amount = 0;
     edge.end[0].along = edge.end[1].along = 0.5f;
     edge.box = box;
     edge.down = down;
   }
   edge.shown = 1;
-  return &edge.end[pixels > 0];
+  return pixels > 0;
+}
+
+static float edge_length(void) {
+  const Node *node = &zx_ui.bundle->node[edge.box->index];
+  return edge.down ? node->h : node->w;
+}
+
+static int stretched(const ScrollBox *box, int down) {
+  return edge.shown && edge.stretches && edge.box && edge.box == box &&
+         edge.down == down && lives(edge.box);
+}
+
+static void release_ends(double time) {
+  for (int i = 0; i < 2; i++) {
+    ui_glow_release(&edge.end[i], time);
+    ui_stretch_release(&edge.stretch[i], time);
+  }
+}
+
+/* Contents that come back from an end first lose their stretch, FACTOR times as fast as
+ * they would move. Returns the pixels of the way that this took. */
+static int relax(int pixels, float factor) {
+  Stretch *s = &edge.stretch[pixels < 0];
+  if (!pixels || !stretched(pan.box, pan.axis == DOWN) || s->distance == 0) {
+    return 0;
+  }
+  float length = edge_length(), part = (float)abs(pixels) * factor / length;
+  int taken = (int)lroundf(-ui_stretch_pull(s, -part) * length / factor);
+  return pixels < 0 ? -taken : taken;
+}
+
+/* A finger that holds contents at their end lets go with SPEED. They spring back from
+ * there, unless they were flung away from it far enough. */
+static int absorb(int speed) {
+  int down = pan.axis == DOWN;
+  if (!stretched(pan.box, down) ||
+      ui_scroll_room(zx_ui.bundle, pan.box, down, speed > 0 ? 1 : -1)) {
+    return 0;
+  }
+  int i = edge.stretch[0].distance == 0;
+  Stretch *s = &edge.stretch[i];
+  int outward = i ? speed : -speed;
+  if (s->distance == 0 ||
+      (outward < 0 &&
+       abs(ui_glide_end(pan.density, GLIDE_FRICTION, 0, abs(speed), INT_MIN, INT_MAX,
+                        0)) >= s->distance * edge_length() * pan.density)) {
+    return 0;
+  }
+  ui_stretch_absorb(s, zx_frame_clock(), (float)outward);
+  return 1;
 }
 
 /* A finger moves contents by PIXELS that have come to their end. */
 static void pull(int pixels) {
   int down = pan.axis == DOWN;
-  Glow *g = glow_at(pan.box, down, pixels);
-  if (!g) {
+  int end = end_at(pan.box, down, pixels);
+  if (end < 0) {
     return;
   }
   const Node *node = box_node();
   double now = zx_frame_clock();
+  if (edge.stretches) {
+    ui_stretch_pull(&edge.stretch[end], (float)abs(pixels) / edge_length());
+    ui_stretch_release(&edge.stretch[!end], now);
+    return;
+  }
   float along = down ? (float)(pan.at_x - node->x) / node->w
                      : (float)(pan.at_y - node->y) / node->h;
-  ui_glow_pull(g, now, (float)abs(pixels) / (down ? node->h : node->w), along);
-  ui_glow_release(&edge.end[pixels <= 0], now);
+  ui_glow_pull(&edge.end[end], now, (float)abs(pixels) / edge_length(), along);
+  ui_glow_release(&edge.end[!end], now);
 }
 
 /* Returns whether the light changes the picture. */
@@ -430,6 +507,14 @@ static int glow(double time) {
     edge.shown = 0;
     edge.box = NULL;
     return 0;
+  }
+  if (edge.stretches) {
+    float length = edge_length() * edge.scale, before = edge.amount;
+    int start = ui_stretch_move(&edge.stretch[0], time, length);
+    edge.shown = ui_stretch_move(&edge.stretch[1], time, length) || start;
+    edge.amount =
+        ui_stretch_amount(&edge.stretch[0]) - ui_stretch_amount(&edge.stretch[1]);
+    return edge.amount != before;
   }
   int first = ui_glow_move(&edge.end[0], time);
   edge.shown = ui_glow_move(&edge.end[1], time) || first;
@@ -473,13 +558,23 @@ static void hold(int axis, ScrollBox *box) {
 }
 
 int zx_ui_pan_touch(int x, int y) {
-  if (!pan.gliding || !box_lives() ||
-      (pan.box && !ui_node_contains(zx_ui.bundle, pan.box->index,
-                                    ui_pointer_hit(zx_ui.bundle, x, y)))) {
+  int stretching = !pan.gliding && zx_ui.bundle && stretched(edge.box, edge.down);
+  ScrollBox *box = stretching ? edge.box : pan.box;
+  if ((!pan.gliding && !stretching) || !lives(box) ||
+      (box && !ui_node_contains(zx_ui.bundle, box->index,
+                                ui_pointer_hit(zx_ui.bundle, x, y)))) {
     return 0;
   }
+  if (stretching) {
+    pan.box = box;
+    pan.axis = edge.down ? DOWN : ACROSS;
+  }
+  if (stretched(box, edge.down)) {
+    ui_stretch_pull(&edge.stretch[0], 0);
+    ui_stretch_pull(&edge.stretch[1], 0);
+  }
   pan.waiting = 0;
-  pan.page_cut = pan.turning;
+  pan.page_cut = pan.gliding && pan.turning;
   zx_ui.pointer.x = pan.x = x;
   zx_ui.pointer.y = pan.y = y;
   pan.at_x = x;
@@ -534,7 +629,13 @@ void zx_ui_pan(int dx, int dy) {
   pan.moved = 1;
   pan.at_x -= dx;
   pan.at_y -= dy;
-  int down = pan.axis == DOWN, pixels = down ? dy : dx, before = offset();
+  int down = pan.axis == DOWN;
+  if (down || pan.axis == ACROSS) {
+    int taken = relax(down ? dy : dx, 1);
+    dy -= down ? taken : 0;
+    dx -= down ? 0 : taken;
+  }
+  int pixels = down ? dy : dx, before = offset();
   if (zx_ui_pan_by(down ? 0 : dx, pan.axis == ACROSS ? 0 : dy, pan.box)) {
     /* A wheel handler of the program does the scrolling. */
     pan.axis = TAKEN;
@@ -714,8 +815,7 @@ void zx_ui_pan_end(double speed_x, double speed_y, double slowest, double densit
     return;
   }
   pan.held = 0;
-  ui_glow_release(&edge.end[0], zx_frame_clock());
-  ui_glow_release(&edge.end[1], zx_frame_clock());
+  release_ends(zx_frame_clock());
   if (!zx_ui.bundle || (axis != ACROSS && axis != DOWN) || !box_lives()) {
     return;
   }
@@ -739,7 +839,7 @@ void zx_ui_pan_end(double speed_x, double speed_y, double slowest, double densit
     }
   }
   int speed = (int)(axis == DOWN ? speed_y : speed_x);
-  if (abs(speed) > slowest) {
+  if (abs(speed) > slowest && !absorb(speed)) {
     if (paging) {
       snap(way() * speed);
     } else {
@@ -767,9 +867,19 @@ void zx_ui_pan_end(double speed_x, double speed_y, double slowest, double densit
 static int glide(double time) {
   int running = ui_glide_move(&pan.curve, time);
   int place = (int)lround(pan.curve.place / (double)pan.density);
-  int pixels = way() * (place - pan.last), wanted = pixels;
+  int pixels = way() * (place - pan.last), taken = pan.turning ? 0 : relax(pixels, 4);
+  if (taken) {
+    /* The way that the stretch took comes again until none of it is left. */
+    Stretch *s = &edge.stretch[pixels < 0];
+    ui_stretch_release(s, time);
+    if (taken != pixels) {
+      memset(s, 0, sizeof *s);
+    }
+    pixels -= taken;
+  }
+  int wanted = pixels;
   pan.gliding = running;
-  pan.last = place;
+  pan.last = place - way() * taken;
   if (pan.box) {
     pixels = ui_scroll_room(zx_ui.bundle, pan.box, pan.axis == DOWN, pixels);
   }
@@ -781,9 +891,11 @@ static int glide(double time) {
                                  pan.axis == DOWN ? pixels : 0, pan.x, pan.y, 0);
   }
   if (pixels != wanted && box_lives() && !pan.turning) {
-    Glow *g = glow_at(pan.box, pan.axis == DOWN, wanted);
-    if (g) {
-      ui_glow_absorb(g, time, pan.curve.speed);
+    int end = end_at(pan.box, pan.axis == DOWN, wanted);
+    if (end >= 0 && edge.stretches) {
+      ui_stretch_absorb(&edge.stretch[end], time, fabsf(pan.curve.speed));
+    } else if (end >= 0) {
+      ui_glow_absorb(&edge.end[end], time, pan.curve.speed);
     }
   }
   if (pixels != wanted || (pixels && result == ZX_UI_UNCHANGED)) {

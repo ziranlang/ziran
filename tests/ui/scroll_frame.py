@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory(prefix='ziran-scroll-frame-') as directory:
     curves = Path(directory) / 'curves'
     subprocess.run(['cc', '-Isrc', 'tests/ui/glide/curves.c', 'src/ui/glide.c', '-lm', '-o',
                     str(curves)], cwd=root, check=True)
-    subprocess.run([str(curves), 'tests/ui/glide/curves.txt'], cwd=root, check=True)
+    subprocess.run([str(curves), 'tests/ui/glide/curves.txt', 'tests/ui/glide/stretch.txt'], cwd=root, check=True)
     for name, content, error in cases:
         path = Path(directory) / (name + '.tsx')
         path.write_text(content)

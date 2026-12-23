@@ -244,6 +244,110 @@ static void glow_checks(void) {
   zx_ui_pointer_up(n->x + 10, n->y + 40, 0);
 }
 
+static double settle(double time) {
+  double end = time + 5000;
+  while (zx_ui_panning() && time < end) {
+    zx_ui_frame(time += 16);
+  }
+  assert(!zx_ui_panning() && !zx_ui.bundle->scene.stretch.amount);
+  return time;
+}
+
+/* As on Android since 12: contents stretch at their end instead, a finger that comes
+ * back takes that away first, and a touch holds it. */
+static void stretch_checks(void) {
+  const AppStretch *stretch = &zx_ui.bundle->scene.stretch;
+  const Node *n = node("list");
+  ScrollBox *list = n->scroll;
+  list->y = 0;
+  zx_ui_update();
+  let_go("list", 0);
+  int x = n->x + n->w / 4, y = n->y + 40;
+  zx_ui_edge_glow(2);
+  zx_ui_edge_stretch(1);
+  zx_ui_pointer_down(x, y, "touch");
+  double time = zx_frame_clock();
+  for (int i = 0; i < 4; i++) {
+    zx_ui_pan(0, -10);
+    assert(zx_ui_frame(time += 16) == ZX_UI_PIXELS);
+  }
+  float most = stretch->amount;
+  assert(most > 0.005f && most < 0.032f && stretch->down &&
+         stretch->from < stretch->to);
+  assert(stretch->box.x == n->x && stretch->box.h == n->h && list->y == 0);
+  assert(!zx_ui.bundle->scene.glow[0].color);
+  /* Held still, it stays and nothing is drawn. */
+  assert(zx_ui_frame(time += 500) == ZX_UI_UNCHANGED && stretch->amount == most);
+  zx_ui_pan(0, 15);
+  zx_ui_frame(time += 16);
+  assert(list->y == 0 && stretch->amount > 0 && stretch->amount < most);
+  zx_ui_pan(0, 40);
+  zx_ui_frame(time += 16);
+  assert(list->y == 15 && !stretch->amount);
+  zx_ui_pan(0, -45);
+  zx_ui_pan(0, -20);
+  zx_ui_pan_end(0, 0, 50, 2);
+  zx_ui_pointer_up(x, y, 0);
+  /* Letting go looks at the real clock, which TIME ran ahead of. */
+  time = zx_frame_clock();
+  zx_ui_frame(time += 16);
+  zx_ui_frame(time += 16);
+  float before = stretch->amount;
+  assert(before > 0 && list->y == 0);
+  assert(zx_ui_pan_touch(x, y));
+  zx_ui_frame(time += 100);
+  assert(stretch->amount == before);
+  zx_ui_pan_end(0, 0, 50, 2);
+  time = settle(zx_frame_clock());
+
+  /* Thrown on at the end it stretches farther first; thrown back it moves on. */
+  zx_ui_pointer_down(x, y, "touch");
+  zx_ui_pan(0, -20);
+  zx_ui_frame(time += 16);
+  before = stretch->amount;
+  zx_ui_pan_end(0, -2000, 50, 2);
+  zx_ui_pointer_up(x, y, 0);
+  time = zx_frame_clock();
+  zx_ui_frame(time += 16);
+  assert(stretch->amount > before && list->y == 0);
+  time = settle(time);
+  zx_ui_pointer_down(x, y, "touch");
+  zx_ui_pan(0, -10);
+  zx_ui_pan_end(0, 1500, 50, 2);
+  zx_ui_pointer_up(x, y, 0);
+  time = zx_frame_clock();
+  time = settle(time);
+  assert(list->y > 50);
+
+  /* A glide into the end. */
+  list->y = list->max_y - 20;
+  zx_ui_update();
+  zx_ui_pointer_down(x, y, "touch");
+  zx_ui_pan(0, 1);
+  zx_ui_pan_end(0, 5000, 50, 1);
+  zx_ui_pointer_up(x, y, 0);
+  float least = 0;
+  for (time = zx_frame_clock(); zx_ui_panning(); time += 16) {
+    zx_ui_frame(time);
+    least = fminf(least, stretch->amount);
+    assert(stretch->amount <= 0);
+  }
+  assert(least < -0.02f && !stretch->amount && list->y == list->max_y);
+
+  /* A phone without animations shows none. */
+  zx_ui_motion_scale(0);
+  zx_ui_pointer_down(x, y, "touch");
+  zx_ui_pan(0, 10);
+  zx_ui_frame(time += 16);
+  assert(!stretch->amount);
+  zx_ui_pan_end(0, 0, 50, 1);
+  zx_ui_pointer_up(x, y, 0);
+  zx_ui_motion_scale(1);
+  settle(time);
+  zx_ui_edge_stretch(0);
+  zx_ui_edge_glow(0);
+}
+
 static unsigned scrollable(const char *id) {
   assert(a11y_build(zx_ui.bundle) >= 0);
   int source = ui_node_find(zx_ui.bundle, id);
@@ -388,6 +492,7 @@ static void glide_checks(void) {
   zx_ui_pointer_up(n->x + 10, n->y + 40, 0);
 
   glow_checks();
+  stretch_checks();
   /* Pages turn by one in a quarter of a second; a slow lift goes back to the nearest.
    */
   ScrollBox *pages = node("pages")->scroll, *snaps = node("snaps")->scroll;

@@ -44,4 +44,22 @@ void ui_glow_release(Glow *, double time);
 void ui_glow_absorb(Glow *, double time, float speed);
 /* Moves on to TIME. Returns whether it still shows. */
 int ui_glow_move(Glow *, double time);
+
+/* How far contents are stretched at an end, as EdgeEffect does it since Android 12: by
+ * part of the length of their box, from 0 to 1. A spring takes it back. */
+typedef struct {
+  int state;
+  float distance, pulled, speed;
+  double since;
+} Stretch;
+
+/* Pulls on by DISTANCE, or lets go again if it is negative. Returns what it took. */
+float ui_stretch_pull(Stretch *, float distance);
+void ui_stretch_release(Stretch *, double time);
+/* A glide runs into the end with SPEED display pixels a second. */
+void ui_stretch_absorb(Stretch *, double time, float speed);
+/* Moves on to TIME, for a box of SIZE display pixels. Returns whether it goes on. */
+int ui_stretch_move(Stretch *, double time, float size);
+/* How much longer the contents get, from 0 to 1. */
+float ui_stretch_amount(const Stretch *);
 #endif

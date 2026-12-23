@@ -307,3 +307,94 @@ int ui_glow_move(Glow *g, double time) {
   }
   return g->state != DARK;
 }
+
+enum { SLACK, HELD, RECEDING };
+
+/* The spring: its frequency and damping, and from where on it moves evenly. */
+#define SPRING 24.657
+#define DAMPING 0.98
+#define EVEN_SPEED 200.0f
+#define EVEN_DISTANCE 8.0
+
+static int side(float value) {
+  return (value > 0) - (value < 0);
+}
+
+float ui_stretch_pull(Stretch *s, float distance) {
+  float wanted = fmaxf(0, distance + s->distance), taken = wanted - s->distance;
+  if (taken == 0 && s->distance == 0) {
+    return 0;
+  }
+  if (s->state != HELD) {
+    s->pulled = s->distance;
+  }
+  s->pulled = fminf(1, s->pulled + taken);
+  s->distance = fmaxf(0, s->pulled);
+  s->speed = 0;
+  s->state = s->distance == 0 ? SLACK : HELD;
+  return taken;
+}
+
+void ui_stretch_release(Stretch *s, double time) {
+  s->pulled = 0;
+  if (s->state == HELD) {
+    s->state = RECEDING;
+    s->speed = 0;
+    s->since = floor(time);
+  }
+}
+
+void ui_stretch_absorb(Stretch *s, double time, float speed) {
+  s->state = RECEDING;
+  s->speed = speed * 13;
+  s->since = floor(time);
+}
+
+static void spring(Stretch *s, double time, float size) {
+  float passed = (float)(floor(time) - s->since) / 1000;
+  if (passed < 0.001f) {
+    return;
+  }
+  s->since = floor(time);
+  double from = s->distance * size;
+  if (fabsf(s->speed) <= EVEN_SPEED && fabs(from) < EVEN_DISTANCE &&
+      side(s->speed) == -side(s->distance)) {
+    s->speed = side(s->speed) * EVEN_SPEED;
+    float to = s->distance + s->speed * passed / size;
+    int arrived = side(to) != side(s->distance);
+    s->distance = arrived ? 0 : to;
+    s->speed = arrived ? 0 : s->speed;
+    return;
+  }
+  double wave = SPRING * sqrt(1 - DAMPING * DAMPING), at = wave * passed;
+  double swing = (1 / wave) * (DAMPING * SPRING * from + s->speed);
+  double left = pow(exp(1), -DAMPING * SPRING * passed);
+  double to = left * (from * cos(at) + swing * sin(at));
+  double speed =
+      to * -SPRING * DAMPING + left * (-wave * from * sin(at) + wave * swing * cos(at));
+  s->distance = (float)to / size;
+  s->speed = (float)speed;
+  if (s->distance > 1) {
+    s->distance = 1;
+    s->speed = 0;
+  }
+  double rest = s->distance * size;
+  if (rest < 0 || (fabsf(s->speed) < 0.01 && rest < 0.001)) {
+    s->distance = s->speed = 0;
+  }
+}
+
+int ui_stretch_move(Stretch *s, double time, float size) {
+  if (s->state == RECEDING) {
+    spring(s, time, size);
+    if (s->distance == 0 && s->speed == 0) {
+      s->state = SLACK;
+    }
+  }
+  return s->state != SLACK;
+}
+
+float ui_stretch_amount(const Stretch *s) {
+  float part = fminf(s->distance, 1);
+  return (float)(0.016f * part + 0.016f * (1 - exp(-part * (exp(1) / 0.33f))));
+}

@@ -1,4 +1,22 @@
 #include "internal.h"
+#include <limits.h>
+
+/* Where a dialog of SIZE stands along one axis, or -1 to centre it. START is the side
+ * it is placed from: 0 for the top, 3 for the left. Browsers place dialogs between
+ * insets of 0, with automatic margins that share the room that is left. */
+static int dialog_place(const Style *style, int start, int extent, int size) {
+  int end = start == 3 ? 1 : 2, from = layout_inset(style, start, extent),
+      to = layout_inset(style, end, extent);
+  if (from == INT_MIN && to == INT_MIN) {
+    return -1;
+  }
+  from = from == INT_MIN ? 0 : from;
+  if ((style->flags & STYLE_MARGIN) && !(style->margin_auto & (1 << start))) {
+    return from + style->margin[start];
+  }
+  int room = extent - from - (to == INT_MIN ? 0 : to) - size;
+  return from + (room > 0 ? room / 2 : 0);
+}
 
 int bundle_layout_overlay(Bundle *b, int index, int *scroll, int document_scroll,
                           int focus) {
@@ -38,15 +56,22 @@ int bundle_layout_overlay(Bundle *b, int index, int *scroll, int document_scroll
     layout_clear_clips(b, index);
     layout_node(b, index, 0, 0, available, layout_page_text(style), 14, 0, 0, 0);
   }
+  /* The dialog is placed first and transformed from there. */
+  int moved_x, moved_y;
+  ui_layout_moved(b, index, &moved_x, &moved_y);
   int maximum = n->h > vertical ? n->h - vertical : 0;
-  int top = maximum ? edge : (b->scene.h - n->h) / 2;
+  int left = dialog_place(style, 3, b->scene.w, n->w),
+      top = maximum ? -1 : dialog_place(style, 0, b->scene.h, n->h);
+  left = left < 0 ? (b->scene.w - n->w) / 2 : left;
+  top = maximum ? edge : top < 0 ? (b->scene.h - n->h) / 2 : top;
   if (focus >= 0 && maximum) {
-    Node *control = &b->node[focus];
-    if (control->y + top - *scroll < edge) {
-      *scroll = control->y + top - edge;
+    const Node *control = &b->node[focus];
+    int y = control->y - moved_y + top;
+    if (y - *scroll < edge) {
+      *scroll = y - edge;
     }
-    if (control->y + control->h + top - *scroll > b->scene.h - edge) {
-      *scroll = control->y + control->h + top - b->scene.h + edge;
+    if (y + control->h - *scroll > b->scene.h - edge) {
+      *scroll = y + control->h - b->scene.h + edge;
     }
   }
   if (*scroll < 0) {
@@ -55,8 +80,8 @@ int bundle_layout_overlay(Bundle *b, int index, int *scroll, int document_scroll
   if (*scroll > maximum) {
     *scroll = maximum;
   }
-  int dx = (b->scene.w - n->w) / 2 - n->x;
-  int dy = top - n->y - *scroll + document_scroll;
+  int dx = left - n->x + moved_x;
+  int dy = top - n->y - *scroll + document_scroll + moved_y;
   layout_scene_shift(b, mark, layout_scene_mark(b), dx, dy);
   layout_shift_nodes(b, index, dx, dy);
   *style = saved;
@@ -94,6 +119,8 @@ int bundle_layout_popover(Bundle *b, int index, int anchor, int *scroll,
     layout_clear_clips(b, index);
     layout_node(b, index, 0, 0, available, layout_page_text(style), 14, 0, 0, 0);
   }
+  int moved_x, moved_y;
+  ui_layout_moved(b, index, &moved_x, &moved_y);
   int above = a ? a->y - document_scroll - 4 : 0,
       below = a ? b->scene.h - (a->y - document_scroll + a->h + 4) : 0;
   int up = n->popover_above;
@@ -113,12 +140,13 @@ int bundle_layout_popover(Bundle *b, int index, int anchor, int *scroll,
     }
   }
   if (focus >= 0 && maximum) {
-    Node *control = &b->node[focus];
-    if (control->y - *scroll < 0) {
-      *scroll = control->y;
+    const Node *control = &b->node[focus];
+    int y = control->y - moved_y;
+    if (y - *scroll < 0) {
+      *scroll = y;
     }
-    if (control->y + control->h - *scroll > b->scene.h) {
-      *scroll = control->y + control->h - b->scene.h;
+    if (y + control->h - *scroll > b->scene.h) {
+      *scroll = y + control->h - b->scene.h;
     }
   }
   if (*scroll < 0) {
@@ -138,7 +166,8 @@ int bundle_layout_popover(Bundle *b, int index, int anchor, int *scroll,
       left = margin;
     }
   }
-  int dx = left - n->x, dy = top - n->y - *scroll + document_scroll;
+  int dx = left - n->x + moved_x;
+  int dy = top - n->y - *scroll + document_scroll + moved_y;
   layout_scene_shift(b, mark, layout_scene_mark(b), dx, dy);
   layout_shift_nodes(b, index, dx, dy);
   *style = saved;

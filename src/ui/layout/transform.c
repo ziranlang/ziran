@@ -190,6 +190,18 @@ int ui_layout_repaint_group(Bundle *b, int index, int was_faded) {
   return 1;
 }
 
+/* How far its transform moved an element that was shifted in place. */
+void ui_layout_moved(const Bundle *b, int index, int *dx, int *dy) {
+  const Node *n = &b->node[index];
+  *dx = *dy = 0;
+  if (!n->transformed && b->style[n->style_id].transform_set) {
+    float m[6];
+    scene_matrix(b, index, m);
+    *dx = (int)nearbyint(m[4]);
+    *dy = (int)nearbyint(m[5]);
+  }
+}
+
 void ui_layout_transform(Bundle *b, int index, int reserved, LayoutMark from) {
   Node *n = &b->node[index];
   const Style *style = &b->style[n->style_id];

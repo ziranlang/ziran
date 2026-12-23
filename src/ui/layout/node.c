@@ -45,7 +45,7 @@ static DeferredPosition deferred[BUNDLE_MAX_NODE];
 static int ndef;
 static int cb_x, cb_y, cb_w, cb_h, cb_owner = -1;
 
-static int inset_offset(const Style *st, int side, int extent) {
+int layout_inset(const Style *st, int side, int extent) {
   if (st->inset_mode[side] == STYLE_AUTO) {
     return INT_MIN;
   }
@@ -69,10 +69,10 @@ static void layout_deferred(Bundle *b, const DeferredPosition *d) {
     Style *os = &b->style[o->style_id];
     cbh = o->h - css_border_width(os, 0) - css_border_width(os, 2);
   }
-  int left = inset_offset(st, 3, cbw);
-  int right = inset_offset(st, 1, cbw);
-  int top = inset_offset(st, 0, cbh);
-  int bottom = inset_offset(st, 2, cbh);
+  int left = layout_inset(st, 3, cbw);
+  int right = layout_inset(st, 1, cbw);
+  int top = layout_inset(st, 0, cbh);
+  int bottom = layout_inset(st, 2, cbh);
   int dm, dp, ds;
   layout_elem_defaults(n->tag, &dm, &dp, &ds);
   int margin_r = (st->flags & STYLE_MARGIN) ? st->margin[1] : dm;
@@ -1001,10 +1001,10 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
   /* position:relative shifts the painted box without moving the flow. */
   if (style->position == POSITION_RELATIVE && layout_node_visible(b, idx)) {
     int dx = 0, dy = 0;
-    int left = inset_offset(style, 3, saved_cb_w);
-    int right = inset_offset(style, 1, saved_cb_w);
-    int top = inset_offset(style, 0, saved_cb_h >= 0 ? saved_cb_h : 0);
-    int rel_bottom = inset_offset(style, 2, saved_cb_h >= 0 ? saved_cb_h : 0);
+    int left = layout_inset(style, 3, saved_cb_w);
+    int right = layout_inset(style, 1, saved_cb_w);
+    int top = layout_inset(style, 0, saved_cb_h >= 0 ? saved_cb_h : 0);
+    int rel_bottom = layout_inset(style, 2, saved_cb_h >= 0 ? saved_cb_h : 0);
     if (left != INT_MIN) {
       dx = left;
     } else if (right != INT_MIN) {

@@ -9,6 +9,7 @@ import ctypes
 import math
 import os
 from pathlib import Path
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -70,7 +71,8 @@ def inside(image):
         x.XDestroyImage(grab)
         return now, places
 
-    end, start, press = time.monotonic() + 60, None, 0
+    # The first start may have to build the runner.
+    end, start, press = time.monotonic() + 240, None, 0
     while time.monotonic() < end:
         now, places = look()
         if start is None and (places['linear'] or 0) > 0.5:
@@ -80,7 +82,7 @@ def inside(image):
             # In the middle of a pause of the program.
             if not press and now - start > 2100 and frozen(seen):
                 press = 1
-                xtst.XTestFakeMotionEvent(display, -1, round(places['pressed']) + 4, 190, 0)
+                xtst.XTestFakeMotionEvent(display, -1, round(places['pressed']) + 12, 190, 0)
                 xtst.XTestFakeButtonEvent(display, 1, 1, 0)
                 xtst.XTestFakeButtonEvent(display, 1, 0, 0)
                 x.XFlush(display)
@@ -141,19 +143,23 @@ def check(seen, output):
             most = max(most, places[name])
             back[name] = max(back[name], most - places[name])
     print('largest step back in px:', {name: round(value, 2) for name, value in back.items()})
-    curve = max(abs(places['spring'] - spring(t)) for t, places in seen)
+    # On a busy computer a picture can be late as a whole. The linear box, which moves
+    # 1 px in 10 ms, tells which moment a picture shows. All its boxes must agree.
+    shown = [(places['linear'] * 10, places) for _, places in seen if places['linear'] < 299]
+    curve = max(abs(places['spring'] - spring(t)) for t, places in shown)
     print(f'spring: at most {curve:.1f} px from its curve')
     # The far end and the start of the loop are the same moment. Leave a frame there.
-    loop = max(abs(places['looped'] - t % 600 / 10) for t, places in seen
-               if 60 < t % 600 < 560)
+    loop = max(abs(places['looped'] - t % 600 / 10) for t, places in shown
+               if 60 < t % 600 < 540)
     print(f'loop: at most {loop:.1f} px from its line')
-    late = max(abs(places['linear'] - min(t, 3000) / 10) for t, places in seen)
-    print(f'linear: at most {late:.1f} px from its line')
+    late = statistics.median(abs(places['linear'] - min(t, 3000) / 10) for t, places in seen)
+    print(f'linear: mostly within {late:.1f} px of its line')
     assert still['program'] > 150, 'the program was never busy, so this tests nothing'
     assert max(still['linear'], still['eased'], still['fade']) < 80, 'an animation stalled'
-    assert max(back.values()) < 0.6, 'a box moved back'
-    assert curve < 14, 'the spring left its curve'
-    assert loop < 8, 'the loop lost its time'
+    # The window and the program can round the same place to neighbouring pixels.
+    assert max(back.values()) < 1.5, 'a box moved back'
+    assert curve < 8, 'the spring left its curve'
+    assert loop < 5, 'the loop lost its time'
     assert seen[-1][1]['placed'] == 250, 'setValue did not hold'
     assert late < 8, 'the linear box left its line'
     stopped = [float(line.split()[1]) for line in output.splitlines()

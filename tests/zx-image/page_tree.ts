@@ -1,6 +1,7 @@
 // How nodes of a page go in and out of its tree, and where they are. Each line is one
 // expression with its value.
 import { print } from "ziran";
+
 const TESTS = [
   "(b.append('x', document.createElement('i'), 5, null), b.innerHTML)",
   "(b.prepend('y', q), b.innerHTML)",
@@ -91,6 +92,7 @@ const TESTS = [
   "document.prepend('x')",
   "document.replaceChildren.name"
 ];
+
 export function main() {
   document.body.innerHTML =
     "<div id=b class='u v u' data-x=1><p id=p>1</p>t<p id=q>2</p></div>";

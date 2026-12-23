@@ -9,6 +9,7 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 final class ZxRuntimeThread {
     private static final Handler ui = new Handler(Looper.getMainLooper());
@@ -81,6 +82,12 @@ final class ZxRuntimeThread {
     }
 
     private static <T> T await(FutureTask<T> result) {
+        return await(result, Long.MAX_VALUE);
+    }
+
+    /** Null when RESULT takes longer than NANOS. */
+    private static <T> T await(FutureTask<T> result, long nanos) {
+        long start = System.nanoTime();
         boolean interrupted = false;
         boolean onUi = Looper.myLooper() == Looper.getMainLooper();
         try {
@@ -92,8 +99,10 @@ final class ZxRuntimeThread {
                             runUi(command);
                         return result.get(1, TimeUnit.MILLISECONDS);
                     }
-                    return result.get();
+                    return result.get(nanos, TimeUnit.NANOSECONDS);
                 } catch (TimeoutException waiting) {
+                    if (System.nanoTime() - start >= nanos)
+                        return null;
                 } catch (InterruptedException error) {
                     interrupted = true;
                 } catch (ExecutionException error) {
@@ -148,6 +157,19 @@ final class ZxRuntimeThread {
             slots.release();
             throw new IllegalStateException("ZX runtime command queue is closed");
         }
+    }
+
+    void callWithin(Runnable command, long millis) {
+        FutureTask<Void> result = new FutureTask<>(command, null);
+        AtomicBoolean left = new AtomicBoolean();
+        post(() -> {
+            result.run();
+            // Nobody waits any more, so its error ends this thread instead.
+            if (left.get())
+                await(result);
+        });
+        await(result, TimeUnit.MILLISECONDS.toNanos(millis));
+        left.set(!result.isDone());
     }
 
     <T> T call(Callable<T> command) {

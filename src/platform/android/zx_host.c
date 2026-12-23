@@ -18,6 +18,7 @@
 #include <sys/epoll.h>
 #include <unistd.h>
 #include "../../zx/html_missing.h"
+#include "../../zx/frames.h"
 #include "../../zx/ui.h"
 #include "../../zx/image.h"
 #include "../../zx/picture_file.h"
@@ -969,13 +970,51 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_CheckedRuntime_runtimeServiceFrame
   return pending ? JNI_TRUE : JNI_FALSE;
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimePause(JNIEnv *env,
-                                                                  jobject activity) {
+static char window_state[16];
+/* No frame runs what waits in the background, so the pause gives it this long. */
+enum { PAUSE_TASKS_MS = 500 };
+
+static ZxValue tell_window_state(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                                 size_t n) {
+  (void)self;
+  (void)args;
+  (void)n;
+  r->window_state(r, window_state);
+  double end = zx_frame_clock() + PAUSE_TASKS_MS;
+  while (zx_async_ready(r) && zx_frame_clock() < end) {
+    zx_async_step(r, ZX_FRAME_TASK_LIMIT);
+  }
+  return zx_void();
+}
+
+/* The program hears of the pause before the services finish their writes, so it can
+ * still save. Its error waits until they have finished. */
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeWindowState(JNIEnv *env,
+                                                                        jobject self,
+                                                                        jstring state) {
   assert_runtime_owner();
-  (void)env;
-  (void)activity;
+  (void)self;
+  jni = env;
+  ZxValue result = zx_void();
+  ZxRoots root = {machine.roots, &result, 1};
+  machine.roots = &root;
+  int told = 1;
+  if (machine.window_state) {
+    memset(window_state, 0, sizeof window_state);
+    (*env)->GetStringUTFRegion(env, state, 0, (*env)->GetStringLength(env, state),
+                               window_state);
+    ZxValue tell = zx_native_closure(&machine, tell_window_state, NULL, 0);
+    told = zx_protected_call(&machine, tell, NULL, 0, &result);
+  }
   if (machine.flush_services) {
     machine.flush_services(&machine);
+  }
+  machine.roots = root.parent;
+  if (!told) {
+    zx_throw(&machine, result);
+  }
+  if (scene) {
+    zx_ui_update();
   }
 }
 

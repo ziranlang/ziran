@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- An Android app hears that it goes to the background while that happens, and what it saves then is written before Android may end it. Android never waits longer than three seconds for that.
 - `direction: rtl` and `dir="rtl"` lay rows, columns, blocks, grids, tables, lists, text and scroll boxes out from the right, as in browsers.
 - A positioned box without a place of its own stands where `justify-content` and `align-items` put it, so it is in the middle of a centered box. Margins count for the items at the end and in the middle of a column.
 - `list = undefined`, `list = null` and the end of a block free a big list at once in JavaScript and TypeScript, interpreted and native.

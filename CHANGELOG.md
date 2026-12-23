@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Windows on web pages have `requestAnimationFrame` and `cancelAnimationFrame`, and `performance.now()` works there without a timer beside it.
 - Pages drawn with WebGL no longer wait for the graphics process after each picture and upload, which took 6 to 8 % of a React page's time.
 - Native programs run number loops and typed arrays much faster, also in functions that use objects: a sieve over a `Uint8Array` takes 30 ms instead of 186.
 - On Linux with Clang, `ziran run` compiles the busiest functions of a program that computes for more than five seconds, and starts with them the next time. Shovey's hint test takes 29 s the first time and 11 s after that, instead of 160 s. `ZIRAN_HOT_CODE=0` turns it off.

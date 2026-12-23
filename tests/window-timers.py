@@ -13,6 +13,7 @@ PROGRAMS = {
     # Nothing else in these brings the timers or an HTML document.
     'timer.tsx': ['timer'],
     'clock.tsx': ['clock runs'],
+    'frames.tsx': ['first true', 'job', 'second', 'third', 'next', 'TypeError'],
 }
 ZIRAN = ['sh', str(ROOT / 'tools/native-env'), str(ROOT / 'build/ziran-compile')]
 

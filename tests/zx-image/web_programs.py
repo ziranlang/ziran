@@ -264,6 +264,26 @@ export default <window title="Keys">{{render()}}</window>;
     return browser.stderr[-1200:] if browser.returncode else ""
 
 
+def window_timers(work):
+    """Timers and animation frames of a window in a page, as tests/window-timers.py
+    checks them natively."""
+    expected = {"main": "microtask\ninterval\nframe\ntimeout last\n",
+                "clock": "clock runs\n",
+                "frames": "first true\njob\nsecond\nthird\nnext\nTypeError\n"}
+    for name, text in expected.items():
+        page = work / ("timers" + name)
+        page.mkdir()
+        built = run([tool("ziran-compile"), "build", ROOT / f"tests/window-timers/{name}.tsx",
+                     "--target", "web", "-o", page / "client"])
+        if built.returncode:
+            return f"{name}: web build failed:\n{built.stderr[-600:]}"
+        (work / f"timers{name}.txt").write_text(text)
+        browser = run(["node", DRIVER, work, "timers" + name])
+        if browser.returncode:
+            return f"{name}: {browser.stderr[-1200:]}"
+    return ""
+
+
 def awaitables(work):
     """Results that arrive later and queued jobs of C modules, beside the page."""
     source = work / "awaitables.ts"
@@ -454,6 +474,7 @@ def main():
                                    ("byte strings", byte_string_sources()),
                                    ("React DOM", react_dom(work)),
                                    ("React window", react_window(work)),
+                                   ("window timers", window_timers(work)),
                                    ("awaitables", awaitables(work)),
                                    ("page without DOM", no_dom(work)),
                                    ("pages by construct", construct_pages(work))):

@@ -39,6 +39,7 @@ EM_JS(void, host_async_failed, (int error, int rejection),
       { Module.zxHostAsyncFailed(error, rejection); });
 EM_JS(void, host_async_stepped, (int progress, double delay),
       { Module.zxHostAsyncStepped(progress, delay); });
+EM_JS(void, host_request_frame, (), { Module.zxHostRequestFrame(); });
 #endif
 EM_JS(void, host_write, (const char *bytes, size_t length),
       { Module.zxHostWrite(bytes, length); });
@@ -914,6 +915,19 @@ static ZxValue host_document(ZxRuntime *r, ZxValue window) {
   return zx_object(r, keys, values, 6);
 }
 
+static ZxValue page_now(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)r;
+  (void)fn;
+  (void)args;
+  (void)count;
+  return zx_number(emscripten_get_now());
+}
+
+static ZxValue performance_object(ZxRuntime *r) {
+  ZxValue name = zx_utf8(r, "now"), now = zx_native_closure(r, page_now, NULL, 0);
+  return zx_object(r, &name, &now, 1);
+}
+
 #ifndef ZX_NO_ASYNC
 /* Without a DOM host, document.defaultView carries the timer globals. They
    run on the ZX scheduler after every job queued before them, as in the
@@ -926,10 +940,13 @@ enum {
   TIMERS_COUNTER,
   TIMERS_ERRORS,
   TIMERS_REJECTIONS,
-  TIMERS_DOCUMENT
+  TIMERS_DOCUMENT,
+  TIMERS_FRAMES
 };
 
 static int timers;
+/* Whether the page has been asked for its next picture. */
+static int frame_requested;
 
 static ZxValue timer_state(void) {
   return value_at(&retained, timers);
@@ -939,8 +956,8 @@ static void append(ZxValue list, ZxValue value) {
   zx_set(&runtime, list, zx_number(list.heap->length), value);
 }
 
-static ZxValue take_timer(double id, int keep) {
-  ZxValue active = timer_state().heap->items[TIMERS_ACTIVE];
+static ZxValue take_record(int list, double id, int keep) {
+  ZxValue active = timer_state().heap->items[list];
   for (size_t i = 0; i < active.heap->length; i++) {
     ZxValue record = active.heap->items[i];
     if (record.heap->items[TIMER_ID].number == id) {
@@ -953,6 +970,10 @@ static ZxValue take_timer(double id, int keep) {
     }
   }
   return zx_void();
+}
+
+static ZxValue take_timer(double id, int keep) {
+  return take_record(TIMERS_ACTIVE, id, keep);
 }
 
 static void timer_fire(void *host, ZxValue value, int ok);
@@ -1037,6 +1058,58 @@ static ZxValue clear_timer(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_void();
 }
 
+static ZxValue request_frame(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  (void)fn;
+  if (!count || args[0].type != ZX_FUNCTION) {
+    zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR, "frame callback required");
+  }
+  ZxValue state = timer_state();
+  double id = ++state.heap->items[TIMERS_COUNTER].number;
+  ZxValue record[] = {args[0], zx_void(), zx_number(id), zx_number(0),
+                      zx_async_context(r)};
+  append(state.heap->items[TIMERS_FRAMES], zx_array(r, record, 5));
+  if (!frame_requested) {
+    frame_requested = 1;
+    host_request_frame();
+  }
+  return zx_number(id);
+}
+
+static ZxValue cancel_frame(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                            size_t count) {
+  (void)r;
+  (void)fn;
+  if (count && args[0].type == ZX_NUMBER) {
+    take_record(TIMERS_FRAMES, args[0].number, 0);
+  }
+  return zx_void();
+}
+
+/* Calls what waited for this picture. A callback's jobs run before the next
+   callback, and a frame requested meanwhile waits for the next picture. */
+static ZxValue run_frames(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue state = timer_state(), frames = state.heap->items[TIMERS_FRAMES];
+  double last = state.heap->items[TIMERS_COUNTER].number;
+  while (frames.heap->length &&
+         frames.heap->items[0].heap->items[TIMER_ID].number <= last) {
+    ZxValue record = take_record(TIMERS_FRAMES,
+                                 frames.heap->items[0].heap->items[TIMER_ID].number, 0);
+    ZxRoots roots = {r->roots, &record, 1};
+    r->roots = &roots;
+    ZxValue error;
+    if (!zx_context_call(r, record.heap->items[TIMER_CONTEXT],
+                         record.heap->items[TIMER_CALLBACK], args, 1, &error)) {
+      append(state.heap->items[TIMERS_ERRORS], error);
+    }
+    zx_async_step(r, SIZE_MAX);
+    r->roots = roots.parent;
+  }
+  return zx_boolean(1);
+}
+
 static ZxValue queue_microtask(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                size_t count) {
   (void)fn;
@@ -1063,32 +1136,29 @@ static ZxValue timer_document(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return timer_state().heap->items[TIMERS_DOCUMENT];
 }
 
-static ZxValue timer_now(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
-  (void)r;
-  (void)fn;
-  (void)args;
-  (void)count;
-  return zx_number(emscripten_get_now());
-}
-
 static void install_timers(ZxRuntime *r) {
   ZxValue repeat[] = {zx_boolean(0), zx_boolean(1)};
-  ZxValue names[] = {zx_utf8(r, "setTimeout"),     zx_utf8(r, "setInterval"),
-                     zx_utf8(r, "clearTimeout"),   zx_utf8(r, "clearInterval"),
-                     zx_utf8(r, "queueMicrotask"), zx_utf8(r, "performance")};
-  ZxValue now_name = zx_utf8(r, "now");
-  ZxValue now = zx_native_closure(r, timer_now, NULL, 0);
+  ZxValue names[] = {zx_utf8(r, "setTimeout"),
+                     zx_utf8(r, "setInterval"),
+                     zx_utf8(r, "clearTimeout"),
+                     zx_utf8(r, "clearInterval"),
+                     zx_utf8(r, "requestAnimationFrame"),
+                     zx_utf8(r, "cancelAnimationFrame"),
+                     zx_utf8(r, "queueMicrotask"),
+                     zx_utf8(r, "performance")};
   ZxValue functions[] = {zx_native_closure(r, set_timer, &repeat[0], 1),
                          zx_native_closure(r, set_timer, &repeat[1], 1),
                          zx_native_closure(r, clear_timer, NULL, 0),
                          zx_native_closure(r, clear_timer, NULL, 0),
+                         zx_native_closure(r, request_frame, NULL, 0),
+                         zx_native_closure(r, cancel_frame, NULL, 0),
                          zx_native_closure(r, queue_microtask, NULL, 0),
-                         zx_object(r, &now_name, &now, 1)};
-  ZxValue window = zx_object(r, names, functions, 6);
+                         performance_object(r)};
+  ZxValue window = zx_object(r, names, functions, sizeof names / sizeof *names);
   ZxValue document = host_document(r, window);
   ZxValue state[] = {zx_array(r, NULL, 0), zx_number(0), zx_array(r, NULL, 0),
-                     zx_array(r, NULL, 0), document};
-  timers = add(&retained, zx_array(r, state, 5));
+                     zx_array(r, NULL, 0), document,     zx_array(r, NULL, 0)};
+  timers = add(&retained, zx_array(r, state, sizeof state / sizeof *state));
   r->builtins[ZX_BUILTIN_DOCUMENT] = zx_native_closure(r, timer_document, NULL, 0);
   /* The compiler lowers document.querySelector(...) and document.getElementById(...)
    * to these builtins directly, so both forms need host implementations. */
@@ -1108,9 +1178,10 @@ static ZxValue sync_document(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 }
 
 /* Gallery pages read the host document before any timers exist, so a sync
-   build still carries the document host. */
+   build still carries the document host, and its clock. */
 static void install_document(ZxRuntime *r) {
-  ZxValue document = host_document(r, zx_null());
+  ZxValue name = zx_utf8(r, "performance"), clock = performance_object(r);
+  ZxValue document = host_document(r, zx_object(r, &name, &clock, 1));
   r->builtins[ZX_BUILTIN_DOCUMENT] = zx_native_closure(r, sync_document, &document, 1);
   r->builtins[ZX_BUILTIN_QUERY_SELECTOR] =
       zx_native_closure(r, doc_query_selector, NULL, 0);
@@ -1218,12 +1289,12 @@ EMSCRIPTEN_KEEPALIVE double zx_web_async_delay(void) {
   return zx_async_delay_ms(&runtime, -1);
 }
 
-/* Runs every runnable job and due timer. Like zx_web_start, it reports from
-   the C stack that finished, after the failures it collected. */
-EMSCRIPTEN_KEEPALIVE void zx_web_async_step(void) {
+/* Like zx_web_start, it reports from the C stack that finished, after the
+   failures it collected. */
+static void step(ZxNative work, const ZxValue *args, size_t count) {
   ZxValue result;
-  int ok = zx_protected_call(&runtime, zx_native_closure(&runtime, step_tasks, NULL, 0),
-                             NULL, 0, &result);
+  int ok = zx_protected_call(&runtime, zx_native_closure(&runtime, work, NULL, 0), args,
+                             count, &result);
   if (!ok) {
     host_async_failed(add(&retained, result), 0);
   }
@@ -1231,6 +1302,18 @@ EMSCRIPTEN_KEEPALIVE void zx_web_async_step(void) {
     report_failures();
   }
   host_async_stepped(ok && zx_truth(result), zx_web_async_delay());
+}
+
+/* Runs every runnable job and due timer. */
+EMSCRIPTEN_KEEPALIVE void zx_web_async_step(void) {
+  step(step_tasks, NULL, 0);
+}
+
+/* The page shows its next picture at TIME. */
+EMSCRIPTEN_KEEPALIVE void zx_web_async_frame(double time) {
+  ZxValue now = zx_number(time);
+  frame_requested = 0;
+  step(run_frames, &now, 1);
 }
 #endif
 

@@ -1,0 +1,13 @@
+const i = "*", n = 1, s = 0;
+console.log(n ? (i) : (s) ? `\\` : i, s ? (i) : (n) ? `\\${i}` : i, s ? (i) : /\\[`"]/.source, s ? (i) : `a) => ${i}`);
+const text = (a: number): `x${string}` | string => `x${a}`; console.log(text(2));
+const quoted = n ? (a: string): string => a + `\\` : (b: string): string => b; console.log(quoted("q"));
+const h = <A,>(a: A): A extends string ? "s" : "o" => (typeof a === "string" ? "s" : "o") as any; console.log(h("x"));
+let o: number = 1; const z = () => 9;
+const first = o ? (z) : (f: number) => { return f; };
+const b = o ? () => (4) : (f: number) => f;
+const c = o ? (f: number) => ({ a: f }) : (f: number) => { let { ...d } = { a: f }; return d; };
+const d = o ? (x: number): number => x : (y: number) => -y;
+const e = o ? (o) : (y: number) => -y;
+const g = !o ? ([o]) : (y: number): number => -y;
+console.log(first(3), b(1), c(2).a, d(5), e, typeof g);

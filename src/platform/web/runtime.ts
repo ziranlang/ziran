@@ -1382,7 +1382,12 @@ export class Runtime extends PageHost<ZxProgram> {
           // constructed class before the body does.
           let constructed: unknown;
           const invoke = function (this: unknown, ...values: unknown[]) {
-            let self = receiver === 2 ? new.target : this;
+            let self =
+              receiver === 4
+                ? Object.setPrototypeOf([this, new.target], arrayPrototype)
+                : receiver === 2
+                  ? new.target
+                  : this;
             if (receiver === 3) {
               self = constructed;
               constructed = undefined;

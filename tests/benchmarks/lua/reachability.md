@@ -11,7 +11,38 @@ The owner reported 325,188 bytes for `return 42`, 325,280 for `print(42)`,
 with 361 functions. These are historical measurements, not a controlled
 comparison with the evolving module tree below.
 
-## Export-demand milestone
+## Private scalar roots and byte lengths
+
+Measured locally on 2026-12-22 with compiler `68f4daa`. Proven scalar roots run
+directly as zero-capture module initializers, preserving local debug scopes.
+The frontend tracks Lua byte lengths separately from neutral text units through
+local assignments, string concatenation and branch results with equal lengths.
+Startup chunks and host environment hooks keep their observable environment.
+
+| Program | Before this step | ZX01 bytes | Gzip bytes | Functions |
+| --- | ---: | ---: | ---: | ---: |
+| Unicode local print | 400 | 312 | 187 | 1 |
+| Unicode byte length and equality | 97,740 | 444 | 280 | 1 |
+| NUL and Unicode byte length | — | 348 | 204 | 1 |
+| Concatenated Unicode byte length | — | 416 | 261 | 1 |
+| Equal-byte-length branch result | — | 436 | 274 | 1 |
+| Unchanged string length in a loop | — | 456 | 283 | 1 |
+
+Fourteen byte-length cases passed saved and native execution and the independent
+ZX01 reader. Their output also matched a fresh LuaJIT 2.1.1737090214 run. Cases
+with changing loop lengths, unequal branch lengths, captured bindings, invalid
+UTF-8 and unproven numeric concatenation retain the Lua adapter. Two startup
+cases replacing `print` passed saved and native execution. Fresh Hello World
+builds in C, Java, JavaScript, Lua, Python, TypeScript and TSX remained identical
+at 172 bytes after removing the wrapper.
+
+The larger UI gap remains: a fresh Hello Window Lua image is 82,916 bytes and
+168 functions. Its unknown returned value keeps the foreign-table adapters;
+removing them requires a return/escape proof that also preserves returned Lua
+tables and callbacks. These scalar results do not establish full size parity.
+CI, installation and release were not checked or performed for these steps.
+
+## Historical export-demand milestone
 
 The compiler traces pure C99 export construction only when its slot is
 demanded. Unknown calls and reads remain in their original initializer order.

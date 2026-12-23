@@ -2,74 +2,155 @@
 #define ZIRAN_ZX_WASM_LIVE_H
 /* When to translate a function, and the calls of the translated ones. Every
    program starts in the interpreter, which reports its busy functions and loops
-   (zx_live_busy, zx_live_loop). Part of compiled.c, like calls.h. */
+   (zx_live_busy, zx_live_loop). They wait until the page has time, are
+   translated in short slices, several into one module, and the browser compiles
+   the module beside the page. Only a turn that has already taken long, which no
+   module could reach before its end, gets its body at once. Part of compiled.c,
+   like calls.h. */
 #include "calls.h"
 #include "translate.h"
 #include <emscripten.h>
 
+/* Milliseconds: a turn that is long, the time a slice may take, and the longest
+   time for one function while the page is not idle. */
+enum { LIVE_LONG_TURN = 50, LIVE_SLICE = 2, LIVE_PAUSE = 4 };
+
+/* A program that never settles does not fill the browser's memory. */
+enum { LIVE_MODULES = 500, LIVE_BYTES = 32 << 20 };
+
 typedef struct {
   Body body;
   /* A function that writes a parameter's local keeps its arguments apart. */
-  unsigned char refused, own_arguments;
+  unsigned char wanted, refused, own_arguments;
 } LiveSite;
 
 typedef struct LiveLoop LiveLoop;
 
 /* A second body of a function that begins at ENTRY: a loop taken over from the
-   interpreter, or the place where a suspended call goes on. */
+   interpreter, or the place where a suspended call goes on. BODY is NULL until
+   it is ready. */
 struct LiveLoop {
   LiveLoop *next;
-  int resumes;
   uint32_t function, entry;
+  unsigned char resumes, wanted, refused;
   Body body;
 };
+
+/* A module that the browser compiles. */
+typedef struct {
+  uint32_t first, count;
+  ZxWasmRequest requests[];
+} LiveModule;
 
 static struct {
   ZxRuntime *runtime;
   LiveSite *sites;
   LiveLoop *loops;
-} live;
+  ZxWasmRequest *waiting;
+  uint32_t waiting_count, waiting_size;
+  uint32_t modules;
+  size_t bytes;
+  /* When the turn reported something first, or 0, and whether a slice is due. */
+  double since;
+  int due;
+  /* Every body at once, as tests need it. */
+  int at_once;
+  /* Milliseconds spent on so many instructions, beginning with a slow phone. */
+  double took, instructions;
+  /* Places of suspended calls, noted while the stack unwinds. */
+  ZxWasmRequest suspended[32];
+  uint32_t suspended_count;
+} live = {.took = 4, .instructions = 1000};
 
 EM_JS_DEPS(zx_live, "$wasmTable,$wasmMemory");
 EM_JS(int, live_slots, (int count), { return wasmTable.grow(count); });
-/* "off", "all" for every function before the program starts, or live. */
+/* "off", "all" for every function before the program starts, "now" for each at
+   its first report, or live. */
 EM_JS(int, live_mode, (void),
-      { return [ "off", "all" ].indexOf(globalThis.zxLiveCode); });
-EM_JS(int, live_link,
+      { return [ "off", "all", "now" ].indexOf(globalThis.zxLiveCode); });
+/* The module now, or a promise of it for BATCH. */
+EM_JS(void, live_link,
       (const unsigned char *bytes, int size, const unsigned *imports, int count,
-       int functions),
+       int functions, LiveModule *batch, double took),
       {
         const engine = {};
         for (let i = 0; i < count; i++) {
           engine[i] = wasmTable.get(HEAPU32[(imports >> 2) + i]);
         }
-        const module = new WebAssembly.Module(HEAPU8.slice(bytes, bytes + size));
         const state = {
           s : wasmExports['__asyncify_state'],
           d : wasmExports['__asyncify_data']
         };
         const shared = {m : wasmMemory, t : wasmTable};
-        new WebAssembly.Instance(module, {e : shared, f : engine, a : state});
+        const all = {e : shared, f : engine, a : state};
+        const code = HEAPU8.slice(bytes, bytes + size);
         const done = globalThis.zxLiveStatistics;
         if (done) {
           done.functions += functions;
           done.modules++;
           done.bytes += size;
+          done.longest = Math.max(done.longest || 0, took);
         }
-        return 1;
+        if (!batch) {
+          new WebAssembly.Instance(new WebAssembly.Module(code), all);
+          return;
+        }
+        const ready = function(module) {
+          return WebAssembly.instantiate(module, all);
+        };
+        WebAssembly.compile(code).then(ready).then(
+            function() { _zx_live_ready(batch, 1); },
+            function() { _zx_live_ready(batch, 0); });
       });
+/* Calls zx_live_turn once the page's current task is over. */
+EM_JS(void, live_turn, (void),
+      { Promise.resolve().then(function() { _zx_live_turn(); }); });
+/* Calls zx_live_slice with the idle time, after at least DELAY milliseconds. */
+EM_JS(void, live_later, (double delay), {
+  const slice = function(deadline) {
+    const idle = deadline && !deadline.didTimeout;
+    _zx_live_slice(idle ? deadline.timeRemaining() : 0);
+  };
+  const start = function() {
+    if (globalThis.requestIdleCallback) {
+      requestIdleCallback(slice, {timeout : 200});
+    } else {
+      slice();
+    }
+  };
+  setTimeout(start, delay);
+});
 
-/* The table index of the first body, or 0. */
-static uint32_t live_add(ZxRuntime *r, const ZxWasmRequest *requests, uint32_t count) {
+/* Translates the requests into one module: with BATCH beside the page, otherwise
+   now. Returns the table index of the first body, or 0. */
+static uint32_t live_add(ZxRuntime *r, ZxWasmRequest *requests, uint32_t count,
+                         LiveModule *batch) {
   ZxWasmModule module;
-  uint32_t first = (uint32_t)live_slots((int)count);
+  uint32_t first = (uint32_t)live_slots((int)count), length = 0, accepted = 0;
+  double began = emscripten_get_now();
   if (!zx_wasm_translate(r, requests, count, first, &module)) {
     return 0;
   }
+  double took = emscripten_get_now() - began;
+  for (uint32_t i = 0; i < count; i++) {
+    length += r->program.functions[requests[i].function].length;
+    accepted += !requests[i].refused;
+  }
+  live.took += took;
+  live.instructions += length;
+  live.modules++;
+  live.bytes += module.size;
+  if (batch) {
+    batch->first = first;
+  }
   live_link(module.bytes, (int)module.size, module.imports, (int)module.import_count,
-            (int)count);
+            (int)accepted, batch, batch ? took : 0);
   zx_wasm_module_linked(&module);
   return first;
+}
+
+static int live_full(void) {
+  return live.modules >= LIVE_MODULES || live.bytes >= LIVE_BYTES;
 }
 
 static ZxValue live_enter(ZxRuntime *r, ZxValue closure, const ZxValue *arguments,
@@ -78,10 +159,44 @@ static ZxValue live_enter(ZxRuntime *r, ZxValue closure, const ZxValue *argument
                 0);
 }
 
-static void live_install(ZxRuntime *r, uint32_t id, uint32_t body) {
+static LiveLoop *live_find(uint32_t id, uint32_t entry, int resumes) {
+  LiveLoop *loop = live.loops;
+  while (loop &&
+         (loop->function != id || loop->entry != entry || loop->resumes != resumes)) {
+    loop = loop->next;
+  }
+  return loop;
+}
+
+/* The entry for a second body, made without one if it is new. */
+static LiveLoop *live_place(uint32_t id, uint32_t entry, int resumes) {
+  LiveLoop *loop = live_find(id, entry, resumes);
+  if (!loop && (loop = malloc(sizeof *loop))) {
+    *loop = (LiveLoop){live.loops, id, entry, (unsigned char)resumes, 0, 0, NULL};
+    live.loops = loop;
+  }
+  return loop;
+}
+
+/* Takes the body in table slot SLOT into use. */
+static void live_install(ZxRuntime *r, const ZxWasmRequest *request, uint32_t slot) {
+  uint32_t id = request->function;
   const ZxFunction *f = &r->program.functions[id];
   LiveSite *site = live.sites + id;
-  site->body = (Body)(uintptr_t)body;
+  if (request->entry || request->resumes) {
+    LiveLoop *loop = live_place(id, request->entry, request->resumes);
+    if (loop && request->refused) {
+      loop->refused = 1;
+    } else if (loop) {
+      loop->body = (Body)(uintptr_t)slot;
+    }
+    return;
+  }
+  if (request->refused || site->body) {
+    site->refused |= request->refused;
+    return;
+  }
+  site->body = (Body)(uintptr_t)slot;
   for (uint32_t pc = 0; pc < f->length; pc++) {
     const ZxInstruction *i = f->code + pc;
     if (i->op == ZX_OP_LOCAL_SET || i->op == ZX_OP_LOCAL_NEW) {
@@ -94,52 +209,171 @@ static void live_install(ZxRuntime *r, uint32_t id, uint32_t body) {
   r->program.functions[id].numeric = NULL;
 }
 
-void zx_live_busy(ZxRuntime *r, uint32_t id) {
-  LiveSite *site = r == live.runtime ? live.sites + id : NULL;
-  if (!site || site->body || site->refused) {
+/* One body at once. */
+static void live_now(ZxRuntime *r, uint32_t id, uint32_t entry, int resumes) {
+  ZxWasmRequest request = {id, entry, (unsigned char)resumes, 0};
+  uint32_t slot = live_add(r, &request, 1, NULL);
+  if (!slot) {
+    request.refused = 1;
+  }
+  live_install(r, &request, slot);
+}
+
+/* Whether the running turn is long. Begins to measure it at its first report. */
+static int live_long_turn(void) {
+  if (live.at_once) {
+    return 1;
+  }
+  double now = emscripten_get_now();
+  if (!live.since) {
+    live.since = now;
+    live_turn();
+  }
+  return now - live.since > LIVE_LONG_TURN;
+}
+
+static unsigned char *live_wanted(uint32_t id, uint32_t entry, int resumes) {
+  LiveLoop *loop = entry || resumes ? live_place(id, entry, resumes) : NULL;
+  return loop ? &loop->wanted : entry || resumes ? NULL : &live.sites[id].wanted;
+}
+
+static void live_want(uint32_t id, uint32_t entry, int resumes) {
+  unsigned char *wanted = live_wanted(id, entry, resumes);
+  if (!wanted || *wanted) {
     return;
   }
-  ZxWasmRequest request = {id, 0, 0};
-  uint32_t body = live_add(r, &request, 1);
-  if (body) {
-    live_install(r, id, body);
+  if (live.waiting_count == live.waiting_size) {
+    uint32_t size = live.waiting_size ? live.waiting_size * 2 : 64;
+    ZxWasmRequest *waiting = realloc(live.waiting, size * sizeof *waiting);
+    if (!waiting) {
+      return;
+    }
+    live.waiting = waiting;
+    live.waiting_size = size;
+  }
+  live.waiting[live.waiting_count++] =
+      (ZxWasmRequest){id, entry, (unsigned char)resumes, 0};
+  *wanted = 1;
+}
+
+static void live_schedule(void) {
+  if (live.waiting_count && !live.due) {
+    live.due = 1;
+    /* The more modules there are, the more functions share the next one. */
+    live_later(live.modules * 10.0);
+  }
+}
+
+EMSCRIPTEN_KEEPALIVE void zx_live_turn(void) {
+  live.since = 0;
+  for (uint32_t i = 0; i < live.suspended_count; i++) {
+    live_want(live.suspended[i].function, live.suspended[i].entry, 1);
+  }
+  live.suspended_count = 0;
+  live_schedule();
+}
+
+/* Whether a long turn has made the body meanwhile. */
+static int live_made(const ZxWasmRequest *request) {
+  if (request->entry || request->resumes) {
+    const LiveLoop *loop =
+        live_find(request->function, request->entry, request->resumes);
+    return loop && loop->body;
+  }
+  return live.sites[request->function].body != NULL;
+}
+
+/* Translates what fits: IDLE is how many milliseconds the page needs nothing. */
+EMSCRIPTEN_KEEPALIVE void zx_live_slice(double idle) {
+  ZxRuntime *r = live.runtime;
+  double slice = idle / 2 > LIVE_SLICE ? idle / 2 : LIVE_SLICE;
+  double pause = idle > LIVE_PAUSE ? idle : LIVE_PAUSE;
+  uint32_t left = 0;
+  LiveModule *batch =
+      malloc(sizeof *batch + live.waiting_count * sizeof *batch->requests);
+  live.due = 0;
+  if (!batch || live_full()) {
+    free(batch);
+    return;
+  }
+  batch->count = 0;
+  for (uint32_t i = 0; i < live.waiting_count; i++) {
+    ZxWasmRequest request = live.waiting[i];
+    if (live_made(&request)) {
+      continue;
+    }
+    double took =
+        r->program.functions[request.function].length * live.took / live.instructions;
+    if (batch->count ? took <= slice : took <= pause) {
+      slice -= took;
+      batch->requests[batch->count++] = request;
+    } else if (took <= LIVE_PAUSE) {
+      live.waiting[left++] = request;
+    } else {
+      /* Too long for now. Its next report asks again. */
+      *live_wanted(request.function, request.entry, request.resumes) = 0;
+    }
+  }
+  live.waiting_count = left;
+  if (!batch->count) {
+    free(batch);
+    return;
+  }
+  if (!live_add(r, batch->requests, batch->count, batch)) {
+    for (uint32_t i = 0; i < batch->count; i++) {
+      batch->requests[i].refused = 1;
+      live_install(r, batch->requests + i, 0);
+    }
+    free(batch);
+  }
+  live_schedule();
+}
+
+EMSCRIPTEN_KEEPALIVE void zx_live_ready(LiveModule *batch, int good) {
+  for (uint32_t i = 0; i < batch->count; i++) {
+    batch->requests[i].refused |= !good;
+    live_install(live.runtime, batch->requests + i, batch->first + i);
+  }
+  free(batch);
+}
+
+void zx_live_busy(ZxRuntime *r, uint32_t id) {
+  LiveSite *site = r == live.runtime ? live.sites + id : NULL;
+  if (!site || site->body || site->refused || live_full()) {
+    return;
+  }
+  if (live_long_turn()) {
+    live_now(r, id, 0, 0);
   } else {
-    site->refused = 1;
+    live_want(id, 0, 0);
   }
-}
-
-static LiveLoop *live_find(uint32_t id, uint32_t entry, int resumes) {
-  LiveLoop *loop = live.loops;
-  while (loop &&
-         (loop->function != id || loop->entry != entry || loop->resumes != resumes)) {
-    loop = loop->next;
-  }
-  return loop;
-}
-
-static LiveLoop *live_begin(ZxRuntime *r, uint32_t id, uint32_t entry, int resumes) {
-  ZxWasmRequest request = {id, entry, resumes};
-  uint32_t body = live_add(r, &request, 1);
-  LiveLoop *loop = body ? malloc(sizeof *loop) : NULL;
-  if (loop) {
-    *loop = (LiveLoop){live.loops, resumes, id, entry, (Body)(uintptr_t)body};
-    live.loops = loop;
-  }
-  return loop;
 }
 
 int zx_live_loop(ZxRuntime *r, ZxFrame *running, uint32_t id, uint32_t entry,
                  const ZxValue *arguments, size_t count) {
-  if (r != live.runtime || live.sites[id].refused) {
+  LiveLoop *loop = r == live.runtime ? live_find(id, entry, 0) : NULL;
+  if (r != live.runtime || live.sites[id].refused || (loop && loop->refused)) {
     return -1;
   }
-  LiveLoop *loop = live_find(id, entry, 0);
-  if (loop) {
+  if (loop && loop->body) {
     /* It runs once more, so later calls are worth a body from the start. */
     zx_live_busy(r, id);
-  } else if (!(loop = live_begin(r, id, entry, 0))) {
-    live.sites[id].refused = 1;
-    return -1;
+  } else {
+    if (live_full()) {
+      return -1;
+    }
+    if (live_long_turn()) {
+      live_now(r, id, entry, 0);
+      loop = live_find(id, entry, 0);
+    } else if (!live.sites[id].body) {
+      zx_live_busy(r, id);
+    } else {
+      /* Later calls are translated, but this one goes on over several turns. */
+      live_want(id, entry, 0);
+    }
+    if (!loop || !loop->body) {
+      return -1;
+    }
   }
   Invocation ctx;
   invocation_start(&ctx, r, arguments, count);
@@ -161,48 +395,53 @@ EM_JS(void, live_prepare, (uint32_t *data, uint32_t id, uint32_t place), {
 });
 
 EMSCRIPTEN_KEEPALIVE void zx_live_prepare(uint32_t id, uint32_t place) {
-  if (!live_begin(live.runtime, id, place, 1)) {
+  live_now(live.runtime, id, place, 1);
+  const LiveLoop *loop = live_find(id, place, 1);
+  if (!loop || !loop->body) {
     zx_error("cannot continue a suspended function");
   }
 }
 #endif
 
 void zx_wasm_suspended(uint32_t *data, uint32_t id, uint32_t place) {
-  (void)id;
   *(uint32_t *)(uintptr_t)data[0] = place;
   data[0] += sizeof place;
+  /* The call goes on in a later turn, most of the time. */
+  const LiveLoop *loop = live_find(id, place, 1);
+  if (!live.at_once && !(loop && (loop->body || loop->wanted)) &&
+      live.suspended_count < sizeof live.suspended / sizeof *live.suspended) {
+    live.suspended[live.suspended_count++] = (ZxWasmRequest){id, place, 1, 0};
+    (void)live_long_turn();
+  }
 }
 
 uint32_t zx_wasm_resume_slot(uint32_t *data, uint32_t id) {
   data[0] -= sizeof(uint32_t);
   uint32_t place = *(uint32_t *)(uintptr_t)data[0];
+  const LiveLoop *loop = live_find(id, place, 1);
 #ifdef ZX_WASM_ASYNCIFY
-  if (!live_find(id, place, 1)) {
+  if (!loop || !loop->body) {
     live_prepare(data, id, place);
+    loop = live_find(id, place, 1);
   }
 #endif
-  const LiveLoop *loop = live_find(id, place, 1);
   return loop ? (uint32_t)(uintptr_t)loop->body : 0;
 }
 
 /* One module with every function, as tests compare it with the interpreter. */
 static void live_everything(ZxRuntime *r) {
   uint32_t count = r->program.function_count, used = 0;
-  ZxWasmRequest *requests = malloc(((size_t)count + 1) * sizeof *requests);
+  ZxWasmRequest *requests = calloc((size_t)count + 1, sizeof *requests);
   for (uint32_t i = 0; requests && i < count; i++) {
-    ZxWasmModule probe;
-    ZxWasmRequest one = {i, 0, 0};
     ZxValue (*native)(ZxRuntime *, ZxValue, const ZxValue *, size_t) =
         r->program.functions[i].native;
-    if ((!native || native == zx_interpret) &&
-        zx_wasm_translate(r, &one, 1, 0, &probe)) {
-      requests[used++] = one;
-      zx_wasm_module_free(&probe);
+    if (!native || native == zx_interpret) {
+      requests[used++].function = i;
     }
   }
-  uint32_t first = used ? live_add(r, requests, used) : 0;
+  uint32_t first = used ? live_add(r, requests, used, NULL) : 0;
   for (uint32_t i = 0; first && i < used; i++) {
-    live_install(r, requests[i].function, first + i);
+    live_install(r, requests + i, first + i);
   }
   free(requests);
 }
@@ -220,7 +459,8 @@ void zx_live_bind(ZxRuntime *r) {
     zx_error("out of memory");
   }
   live.runtime = r;
-  if (mode > 0) {
+  live.at_once = mode > 0;
+  if (mode == 1) {
     live_everything(r);
   }
 }

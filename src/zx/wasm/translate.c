@@ -349,10 +349,16 @@ static int places(Module *m, const ZxWasmRequest *requests, uint32_t count) {
   return m->places != NULL;
 }
 
-int zx_wasm_translate(ZxRuntime *r, const ZxWasmRequest *requests, uint32_t count,
+static void body_free(Body *body) {
+  free(body->code.data);
+  free(body->fixups);
+  *body = (Body){0};
+}
+
+int zx_wasm_translate(ZxRuntime *r, ZxWasmRequest *requests, uint32_t count,
                       uint32_t first, ZxWasmModule *out) {
   Module m = {.r = r};
-  uint32_t size = count, used = 0;
+  uint32_t size = count, used = 0, accepted = 0;
   Body *bodies = calloc((size_t)count + 1, sizeof *bodies);
   int good = bodies && places(&m, requests, count);
   memset(out, 0, sizeof *out);
@@ -360,10 +366,23 @@ int zx_wasm_translate(ZxRuntime *r, const ZxWasmRequest *requests, uint32_t coun
     uint32_t id = requests[i].function;
     uint32_t target =
         requests[i].entry || requests[i].resumes ? UINT32_MAX : typed_function(&m, id);
-    good = target != UINT32_MAX ? adapter(&m, id, target, bodies + i)
-                                : function(&m, id, requests[i].entry, 0,
-                                           requests[i].resumes, bodies + i);
+    int done = target != UINT32_MAX ? adapter(&m, id, target, bodies + i)
+                                    : function(&m, id, requests[i].entry, 0,
+                                               requests[i].resumes, bodies + i);
+    requests[i].refused = !done;
+    accepted += done;
+    if (!done) {
+      /* The slot in the table needs some body. */
+      Signature s = spelled("iiiii:i");
+      body_free(bodies + i);
+      bodies[i].signature = signature(&m, &s);
+      u32(&bodies[i].code, 0);
+      byte(&bodies[i].code, 0x00);
+      byte(&bodies[i].code, 0x0b);
+      good = !bodies[i].code.failed;
+    }
   }
+  good = good && accepted;
   used = count;
   /* Bodies that call typed functions add them to the list as they go. */
   for (uint32_t i = 0; good && i < m.typed_count; i++) {
@@ -392,8 +411,7 @@ int zx_wasm_translate(ZxRuntime *r, const ZxWasmRequest *requests, uint32_t coun
     }
   }
   for (uint32_t i = 0; i < used; i++) {
-    free(bodies[i].code.data);
-    free(bodies[i].fixups);
+    body_free(bodies + i);
   }
   free(bodies);
   free(m.signatures);

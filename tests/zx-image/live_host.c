@@ -2,10 +2,14 @@
    page. globalThis.zxLiveCode chooses how, see src/zx/wasm/live.h. */
 #include "zx/image.h"
 #include "zx/runtime.h"
+#include <emscripten.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 void zx_live_bind(ZxRuntime *);
+
+EM_JS(int, beside_the_page, (void),
+      { return Object.is(globalThis.zxLiveCode, "live"); });
 
 /* The same bytes in every run, so that all runs can be compared. */
 static int random_bytes(void *host, unsigned char *bytes, size_t length) {
@@ -39,6 +43,10 @@ int main(int argc, char **argv) {
 #ifndef ZX_NO_ASYNC
   while (zx_async_pending(&r)) {
     zx_async_pump(&r);
+    /* Bodies that are made beside the page need the event loop. */
+    if (beside_the_page()) {
+      emscripten_sleep(0);
+    }
   }
 #endif
   return 0;

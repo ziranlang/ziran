@@ -8,7 +8,9 @@
 typedef struct {
   uint32_t function, entry;
   /* Continues a call that was suspended at ENTRY. */
-  int resumes;
+  unsigned char resumes;
+  /* Set for a function that cannot be translated. Its body must not run. */
+  unsigned char refused;
 } ZxWasmRequest;
 
 typedef struct {
@@ -33,10 +35,10 @@ typedef struct {
 } ZxWasmModule;
 
 /* Translate verified functions into one WebAssembly module that fills table
-   slots FIRST, FIRST + 1, ... with their bodies. Zero when a function cannot
-   be translated; the interpreter then keeps running it. */
-int zx_wasm_translate(ZxRuntime *, const ZxWasmRequest *, uint32_t count,
-                      uint32_t first, ZxWasmModule *);
+   slots FIRST, FIRST + 1, ... with their bodies. The interpreter keeps running
+   those that are refused. Zero without a module, also when all are refused. */
+int zx_wasm_translate(ZxRuntime *, ZxWasmRequest *, uint32_t count, uint32_t first,
+                      ZxWasmModule *);
 /* Frees what only linking needs. */
 void zx_wasm_module_linked(ZxWasmModule *);
 /* Frees a module that was not linked. */

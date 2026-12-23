@@ -3,10 +3,11 @@
 
 usage: live_code.py [--damage ROUNDS] [SOURCE...]
 
-Each program runs natively, then in the engine: interpreted, with busy functions
-translated after two calls or loop turns, and with every function translated before
-it starts. All must print the same and end the same way. --damage also changes random
-bytes of the images and compares the interpreted with the translated run."""
+Each program runs natively, then in the engine: interpreted, with functions translated
+after two calls or loop turns, with these translated between the program's turns as in
+a page, and with every function translated before it starts. All must print the same and
+end the same way. --damage also changes random bytes of the images and compares the
+interpreted with the translated run."""
 import argparse
 import collections
 from concurrent.futures import ThreadPoolExecutor
@@ -27,7 +28,7 @@ ENVIRONMENT = dict(os.environ, ZIRAN_ROOT=str(ROOT))
 SOURCES = ["value", "native", "protect", "frontend", "number", "load", "resources", "execute",
            "apps", "async", "fiber", "context", "pattern", "compiled", "wasm/translate",
            "wasm/no_bodies"]
-MODES = ("off", "live", "all")
+MODES = ("off", "now", "live", "all")
 # Uses io, which only a host with files has.
 ELSEWHERE = {"output"}
 
@@ -122,7 +123,7 @@ def compare(start, work, name, source):
     if not results["all"][3]:
         wrong.append("nothing was translated")
     text = f"expected {native[:3]}\n  " + "\n  ".join(wrong) if wrong else ""
-    return name, image, text, results["live"][3]
+    return name, image, text, results["now"][3]
 
 
 def damage(start, work, job):

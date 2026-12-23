@@ -178,7 +178,7 @@ public class ZxActivity extends ResultActivity {
     private void nativeContextMenu(int x, int y, int modifiers) {
         CheckedRuntime.post(() -> runtimeContextMenu(x, y, modifiers));
     }
-    private native boolean runtimePointer(
+    private native int runtimePointer(
         int kind, int x, int y, int modifiers, int tool);
     private native void runtimeContacts(
         int action, int changed, int count, float[] contacts, int modifiers);
@@ -2843,7 +2843,7 @@ public class ZxActivity extends ResultActivity {
             }
         }
         private final class Gesture {
-            private boolean captured, multiple, dragging, selecting;
+            private boolean captured, watched, multiple, dragging, selecting;
             private float startX, lastX, startY, lastY;
             // Sub-pixel scroll motion carries across deliveries instead of
             // being rounded away in each one.
@@ -2920,13 +2920,15 @@ public class ZxActivity extends ResultActivity {
                     leftX = leftY = 0;
                     // A touch on gliding contents holds them and is no press.
                     dragging = runtimePanTouch(x, y);
-                    captured = !dragging && runtimePointer(0, x, y, modifiers, tool);
+                    int taken = dragging ? 0 : runtimePointer(0, x, y, modifiers, tool);
+                    captured = taken == 1;
+                    watched = taken == 2;
                     if (captured)
                         frames.wake();
                 } else if (action == MotionEvent.ACTION_MOVE) {
                     drag(x, y, touchX, touchY, density, from);
-                    if (captured)
-                        runtimePointer(1, x, y, modifiers, tool);
+                    if (captured || watched)
+                        runtimePointer(captured ? 1 : 5, x, y, modifiers, tool);
                 } else if (action == MotionEvent.ACTION_UP) {
                     // The last move can be missing; after a drag it is no tap.
                     drag(x, y, touchX, touchY, density, from);

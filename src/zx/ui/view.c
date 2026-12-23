@@ -37,6 +37,9 @@ ZxValue zx_ui_scroll_payload(const ScrollBox *box) {
 static int publish_scroll(ScrollBox *box, int layout) {
   Node *node = &zx_ui.bundle->node[box->index];
   int moved = box->reported_x != box->x || box->reported_y != box->y;
+  if (moved && zx_ui_scroll_silent(box, zx_frame_clock())) {
+    moved = 0;
+  }
   box->reported_x = box->x;
   box->reported_y = box->y;
   if (node->scroll_layout_event == EVENT_ENTRY) {
@@ -72,27 +75,42 @@ static int publish_scroll(ScrollBox *box, int layout) {
   return used;
 }
 
-/* Tell the elements around the focused one that the focus is there now. A handler
- * returns true when the page must be built again. */
+/* Tells the elements around the one named ID, by the event slot at OFFSET. */
+static int tell_around(const char *id, size_t offset) {
+  int used = 0;
+  for (int at = ui_node_find(zx_ui.bundle, id); at >= 0;
+       at = zx_ui.bundle->node[at].parent) {
+    int event = *(const int *)((const char *)&zx_ui.bundle->node[at] + offset);
+    if (event != EVENT_ENTRY) {
+      used |= zx_truth(zx_event_call(zx_ui.runtime, zx_ui.events.heap->items[event],
+                                     zx_utf8(zx_ui.runtime, id)));
+    }
+  }
+  return used;
+}
+
+/* Tell the elements around the focused one that the focus came or went. A handler
+ * returns true when the page must be built again. A finger only focuses fields. */
 static int publish_focus(void) {
   static char *reported;
   const char *focus = zx_ui.dialogs.focus ? zx_ui.dialogs.focus : "";
+  if (!zx_ui.html_input && !zx_ui.dialogs.keyboard && !zx_ui.focused_input &&
+      zx_ui.pointer_type && !strcmp(zx_ui.pointer_type, "touch")) {
+    focus = "";
+  }
   if (!strcmp(reported ? reported : "", focus)) {
     return 0;
   }
-  free(reported);
+  char *before = reported;
   reported = strdup(focus);
   if (!reported) {
     zx_error("out of memory");
   }
-  int used = 0;
-  for (int at = ui_node_find(zx_ui.bundle, focus); at >= 0;
-       at = zx_ui.bundle->node[at].parent) {
-    int event = zx_ui.bundle->node[at].focus_within_event;
-    if (event != EVENT_ENTRY) {
-      used |= zx_truth(zx_event_call(zx_ui.runtime, zx_ui.events.heap->items[event],
-                                     zx_utf8(zx_ui.runtime, focus)));
-    }
+  int used =
+      before && *before ? tell_around(before, offsetof(Node, blur_within_event)) : 0;
+  free(before);
+  if (*focus) {
+    used |= tell_around(focus, offsetof(Node, focus_within_event));
   }
   return used;
 }
@@ -238,6 +256,7 @@ static void update_frame(double time, enum Refresh refresh) {
   }
   if (refresh != LAYOUT) {
     update_count++;
+    zx_ui_scroll_note();
     ui_pointer_sync(&zx_ui.pointer, zx_ui.bundle,
                     ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle),
                     zx_ui.dialogs.keyboard);
@@ -429,6 +448,7 @@ static void update_frame(double time, enum Refresh refresh) {
         ui_bounds_commit(&zx_ui.measurements, zx_ui.bundle, zx_ui.scroll_y);
     bounds_changed |= publish_focus();
     for (ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
+      bounds_changed |= zx_ui_scroll_hold(box);
       bounds_changed |= publish_scroll(box, 1);
     }
     bounds_changed |= publish_layout();

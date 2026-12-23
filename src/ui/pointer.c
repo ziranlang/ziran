@@ -9,6 +9,13 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* Whether a press at a point in the coordinates of NODE belongs to it. */
+static int pressed(const Node *n, double x, double y) {
+  const short *slop = n->press_slop;
+  return x >= (double)n->x - slop[3] && y >= (double)n->y - slop[0] &&
+         x < (double)n->x + n->w + slop[1] && y < (double)n->y + n->h + slop[2];
+}
+
 int ui_pointer_hit(const Bundle *b, int x, int y) {
   int popup = -1, order = 0;
   for (int i = 0; i < b->nnode; i++) {
@@ -26,8 +33,7 @@ int ui_pointer_hit(const Bundle *b, int x, int y) {
       continue;
     }
     if (!b->style[n->style_id].pointer_events && ui_dialog_pointer_allows(b, i) &&
-        (popup < 0 || ui_node_contains(b, popup, i)) && px >= n->x && py >= n->y &&
-        px < (double)n->x + n->w && py < (double)n->y + n->h &&
+        (popup < 0 || ui_node_contains(b, popup, i)) && pressed(n, px, py) &&
         (!n->scene3d || scene3d_hit(b, i, (int)floor(px), (int)floor(py)))) {
       return i;
     }

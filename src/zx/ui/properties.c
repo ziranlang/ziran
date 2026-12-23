@@ -677,6 +677,11 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
   }
   bind_scroll_rules(node, zx_ui_evaluate(zx_ui_get(props, "scrollRules")));
   node->sticky_pushed = zx_ui_numeric(props, "stickyPushed", 0);
+  ZxValue slop = zx_ui_evaluate(zx_ui_get(props, "pressSlop"));
+  for (size_t i = 0; slop.type == ZX_ARRAY && i < 4 && i < slop.heap->length; i++) {
+    ZxValue side = slop.heap->items[i];
+    node->press_slop[i] = side.type == ZX_NUMBER ? (short)side.number : 0;
+  }
   node->dismiss_event = EVENT_ENTRY;
   // Each new node starts with EVENT_ENTRY in every slot. Probe only handler
   // names present in this record, preserving event registration order and
@@ -708,6 +713,8 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
       {"onFocus", offsetof(Node, focus_event)},
       {"onFocusCapture", offsetof(Node, focus_within_event)},
       {"onBlur", offsetof(Node, blur_event)},
+      {"onBlurCapture", offsetof(Node, blur_within_event)},
+      {"onTouch", offsetof(Node, touch_event)},
       {"onChange", offsetof(Node, change_event)},
       {"onError", offsetof(Node, error_event)},
   };

@@ -67,7 +67,6 @@ typedef struct {
 
 static UiBinding bindings[BUNDLE_MAX_NODE];
 static ZxValue binding_values;
-static int binding_base;
 static int building_bindings;
 static int building_tree;
 
@@ -283,6 +282,8 @@ static const ZxUiField binding_events[] = {
     {"onFocus", offsetof(Node, focus_event)},
     {"onFocusCapture", offsetof(Node, focus_within_event)},
     {"onBlur", offsetof(Node, blur_event)},
+    {"onBlurCapture", offsetof(Node, blur_within_event)},
+    {"onTouch", offsetof(Node, touch_event)},
     {"onChange", offsetof(Node, change_event)},
 };
 
@@ -697,6 +698,8 @@ static void rebase_node(Node *node, int offset, int styles, int events) {
                      &node->focus_event,
                      &node->focus_within_event,
                      &node->blur_event,
+                     &node->blur_within_event,
+                     &node->touch_event,
                      &node->key_event,
                      &node->document_key_event,
                      &node->outside_event,
@@ -1266,7 +1269,8 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
       node->blur_event = node->dismiss_event = node->error_event = 0xffff;
   node->scroll_phase_event = node->scroll_rules = node->pointer_yields = EVENT_ENTRY;
   node->scroll_event = node->scroll_layout_event = node->layout_event =
-      node->focus_within_event = EVENT_ENTRY;
+      node->focus_within_event = node->blur_within_event = node->touch_event =
+          EVENT_ENTRY;
   for (int i = 0; i < 6; i++) {
     node->pointer_event[i] = 0xffff;
   }
@@ -2474,7 +2478,6 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
   roots[1] = zx_array(zx_ui.runtime, NULL, 0);
   roots[3] = zx_array(zx_ui.runtime, NULL, 0);
   binding_values = roots[3];
-  binding_base = index;
   ZxUiFrames frames = zx_ui.frames;
   zx_ui.frames = (ZxUiFrames){0};
   zx_ui.events = roots[1];
@@ -2525,7 +2528,6 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
   zx_ui.frames = frames;
   zx_ui.events = events;
   binding_values = roots[2];
-  binding_base = 0;
   b->nnode = nodes;
   b->nstyle = styles;
   if (same) {
@@ -2566,6 +2568,7 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
       b->style[b->node[i].style_id] = retained[i].base;
     }
     ui_scroll_sync(&zx_ui.scrolling, b);
+    zx_ui_scroll_start();
     zx_ui_scroll_pending(1);
     prepare_selects();
   } else {
@@ -2708,6 +2711,7 @@ void zx_ui_tree_refresh(void) {
   zx_ui.runtime->roots = gesture_root.parent;
   styles_settled = styles_before == zx_ui.stylesheet_count;
   ui_scroll_sync(&zx_ui.scrolling, zx_ui.bundle);
+  zx_ui_scroll_start();
   zx_ui_scroll_pending(1);
   choice_end(&zx_ui.choices);
   range_end(&zx_ui.ranges);

@@ -85,7 +85,7 @@ def inside():
                            cwd=ROOT, check=True, capture_output=True, text=True).stdout
     assert drawn.startswith('right 3000 times'), drawn
     # The most objects and calls of one update, somewhat above what was measured.
-    limits = {'row': (230, 1900), 'page': (160, 1100)}
+    limits = {'row': (235, 1900), 'page': (160, 1100)}
     with tempfile.TemporaryDirectory(prefix='react-cost-') as directory:
         for mode, (most_objects, most_calls) in limits.items():
             objects, start = measure(directory, mode, 0)

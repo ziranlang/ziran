@@ -49,8 +49,12 @@ void zx_ui_popover_outside(int x, int y) {
 static int button_hit(const AppButton *b, int x, int y, int *lx, int *ly) {
   double px, py;
   if (b->arg < 0 || b->arg >= zx_ui.bundle->nnode ||
-      !ui_node_hit_point(zx_ui.bundle, b->arg, x, y, &px, &py) || px < b->x ||
-      py < b->y || px >= (double)b->x + b->w || py >= (double)b->y + b->h) {
+      !ui_node_hit_point(zx_ui.bundle, b->arg, x, y, &px, &py)) {
+    return 0;
+  }
+  const short *slop = zx_ui.bundle->node[b->arg].press_slop;
+  if (px < (double)b->x - slop[3] || py < (double)b->y - slop[0] ||
+      px >= (double)b->x + b->w + slop[1] || py >= (double)b->y + b->h + slop[2]) {
     return 0;
   }
   *lx = (int)floor(px);
@@ -676,11 +680,17 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
 }
 
 int zx_ui_pointer_down(int x, int y, const char *type) {
-  return pointer_press(x, y, type, 1);
+  zx_ui_touch_begin(x, y);
+  int captured = pointer_press(x, y, type, 1);
+  zx_ui_touch(TOUCH_START, x, y);
+  return captured;
 }
 
 void zx_ui_press(int x, int y, const char *type) {
-  if (pointer_press(x, y, type, 0)) {
+  zx_ui_touch_begin(x, y);
+  int captured = pointer_press(x, y, type, 0);
+  zx_ui_touch(TOUCH_START, x, y);
+  if (captured) {
     return;
   }
   unsigned long updates = zx_ui_update_count();
@@ -732,6 +742,8 @@ void zx_ui_pinch_reconcile(ZxValue handler, int closing) {
     zx_ui.runtime->roots = root.parent;
   }
 }
+
+static void move_pointer(int x, int y);
 
 void zx_ui_pointer_contacts(const float *points, int count, int changed, int phase) {
   if (!zx_ui.pointer.down || count < 1 || count > 32 || changed < 0 ||
@@ -787,12 +799,13 @@ void zx_ui_pointer_contacts(const float *points, int count, int changed, int pha
   if (phase == 3 || (phase == 2 && count == 1)) {
     zx_ui_pointer_up(x, y, phase == 3);
   } else {
-    zx_ui_pointer_move(x, y);
+    move_pointer(x, y);
+    zx_ui_touch(phase == 0 ? TOUCH_START : phase == 1 ? TOUCH_MOVE : TOUCH_END, x, y);
   }
   contacts.count = 0;
 }
 
-void zx_ui_pointer_move(int x, int y) {
+static void move_pointer(int x, int y) {
   if (zx_ui.backdrop != BACKDROP_IDLE) {
     return;
   }
@@ -898,6 +911,14 @@ void zx_ui_pointer_move(int x, int y) {
   }
 }
 
+void zx_ui_pointer_move(int x, int y) {
+  int moved = x != zx_ui.pointer.x || y != zx_ui.pointer.y;
+  move_pointer(x, y);
+  if (moved && zx_ui.pointer.down) {
+    zx_ui_touch(TOUCH_MOVE, x, y);
+  }
+}
+
 static void release_pointer(int x, int y, int cancelled, int published) {
   zx_ui_text_release();
   pinch = (UiPinch){0};
@@ -978,6 +999,7 @@ void zx_ui_pointer_up(int x, int y, int cancelled) {
     tap_dismisses = 0;
   }
   release_pointer(x, y, cancelled, 0);
+  zx_ui_touch(cancelled ? TOUCH_CANCEL : TOUCH_END, x, y);
 }
 
 /* Android delivers the click and release together. Build the destination
@@ -988,6 +1010,7 @@ void zx_ui_pointer_tap(int x, int y) {
   if (tap_dismisses) {
     zx_ui_click(x, y);
     release_pointer(x, y, 0, 0);
+    zx_ui_touch(TOUCH_END, x, y);
     return;
   }
   UiPointer *pointer = &zx_ui.pointer;
@@ -1011,6 +1034,7 @@ void zx_ui_pointer_tap(int x, int y) {
   /* An uncaptured tap already published the released pointer state. Keep
    * release bookkeeping and handlers, but avoid laying out that frame twice. */
   release_pointer(x, y, 0, lifted && before != zx_ui_update_count());
+  zx_ui_touch(TOUCH_END, x, y);
 }
 
 void zx_ui_pointer_leave(void) {

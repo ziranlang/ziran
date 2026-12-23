@@ -115,11 +115,17 @@ static ZxValue window_array(ZxRuntime *r, Node *doc) {
   return ctor;
 }
 
-/* The constructor of functions in the program's own realm. */
-static ZxValue realm_function_constructor(ZxRuntime *r) {
-  ZxValue name = zx_utf8(r, "Function");
-  ZxValue parent = zx_call(r, zx_builtin(r, ZX_BUILTIN_PROTOTYPE), &name, 1);
-  return zx_get(r, parent, zx_utf8(r, "constructor"));
+/* The constructor of functions of a document. The program's own realm shares the
+ * constructor of its functions, if the image names their parent at all. */
+static ZxValue document_function(ZxRuntime *r, Node *doc) {
+  if (doc->self.heap == host_state(r).heap->items[0].heap) {
+    ZxValue name = zx_utf8(r, "Function");
+    ZxValue parent = zx_call(r, zx_builtin(r, ZX_BUILTIN_PROTOTYPE), &name, 1);
+    if (parent.type == ZX_OBJECT || parent.type == ZX_FUNCTION) {
+      return zx_get(r, parent, zx_utf8(r, "constructor"));
+    }
+  }
+  return zx_native_closure(r, function_constructor, &doc->self, 1);
 }
 
 static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
@@ -195,10 +201,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   put(r, fields, "originAgentCluster", zx_boolean(doc->opaque_origin || doc->isolated));
   put(r, fields, "Error", zx_native_closure(r, worker_error_object, NULL, 0));
   put(r, fields, "eval", zx_native_closure(r, window_eval, &doc->self, 1));
-  put(r, fields, "Function",
-      doc->self.heap == host_state(r).heap->items[0].heap
-          ? realm_function_constructor(r)
-          : zx_native_closure(r, function_constructor, &doc->self, 1));
+  put(r, fields, "Function", document_function(r, doc));
   init_host_constructors(r, fields, doc->window);
   init_storage(r, doc, fields, "localStorage");
   init_storage(r, doc, fields, "sessionStorage");

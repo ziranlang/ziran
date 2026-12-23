@@ -65,6 +65,10 @@ def main():
         after = resource.getrusage(resource.RUSAGE_CHILDREN)
         assert after.ru_nvcsw - before.ru_nvcsw < 50, 'the program woke up while it waited for a timer'
 
+        # Only the runner has a document, also for a program that names nothing else.
+        page = run(COMPILER, 'run', PROGRAMS / 'document.ts')
+        assert page == ('A B\ntrue function\n', '', 0), page
+
         _, error, status = run(programs['fetch.ts'])
         assert status == 1 and 'ziran/http/text' in error, error
     print('PASS program end, native as interpreted')

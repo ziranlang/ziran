@@ -114,6 +114,11 @@ int zx_ui_scroll_hold(ScrollBox *);
 void zx_ui_focus_leaves(void);
 /* A contact begins, before the press that it may be. */
 void zx_ui_touch_begin(int x, int y);
+/* Asks the elements around a contact which one answers to it, before it presses. */
+void zx_ui_respond(int phase, int x, int y);
+/* Whether the element that answers to the contact keeps it from a list. */
+int zx_ui_responder_holds(void);
+int zx_ui_gives_way(const Node *node);
 /* Sets the place of a box along one axis, tells of it and draws it. */
 int zx_ui_scroll_box(ScrollBox *, int down, int place);
 /* Puts the light at the ends of contents into the scene. */

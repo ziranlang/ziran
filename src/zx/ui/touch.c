@@ -12,12 +12,17 @@ int zx_ui_touched(void) {
   return touched != NULL;
 }
 
+static int listens(const Node *node, int responder) {
+  return (responder ? node->responder_event : node->touch_event) != EVENT_ENTRY;
+}
+
 void zx_ui_touch_begin(int x, int y) {
   free(touched);
   touched = NULL;
   int hit = ui_pointer_hit(zx_ui.bundle, x, y);
   for (int at = hit; at >= 0; at = zx_ui.bundle->node[at].parent) {
-    if (zx_ui.bundle->node[at].touch_event != EVENT_ENTRY) {
+    const Node *node = &zx_ui.bundle->node[at];
+    if (listens(node, 0) || listens(node, 1)) {
       touched = ui_capture_name(zx_ui.bundle, hit);
       return;
     }
@@ -25,22 +30,23 @@ void zx_ui_touch_begin(int x, int y) {
 }
 
 /* Tells of a contact on the way in, from the outermost element, and on the way out.
- * Returns whether a handler changed the page. */
+ * Rank 0 is the outermost. Returns whether a handler changed the page. */
 static int tell(ZxValue packet, ZxValue handlers) {
   ZxRuntime *r = zx_ui.runtime;
   size_t count = handlers.heap->length;
   int used = 0;
   for (size_t i = 0; i < 2 * count; i++) {
     int inwards = i < count;
+    size_t at = inwards ? count - 1 - i : i - count;
     zx_set(r, packet, zx_utf8(r, "capture"), zx_boolean(inwards));
-    ZxValue result = zx_event_call(
-        r, handlers.heap->items[inwards ? count - 1 - i : i - count], packet);
+    zx_set(r, packet, zx_utf8(r, "rank"), zx_number((double)(count - 1 - at)));
+    ZxValue result = zx_event_call(r, handlers.heap->items[at], packet);
     used |= result.type != ZX_BOOLEAN || zx_truth(result);
   }
   return used;
 }
 
-void zx_ui_touch(int phase, int x, int y) {
+static void contact(const char *phase, int x, int y, int responder) {
   if (!touched) {
     return;
   }
@@ -50,20 +56,48 @@ void zx_ui_touch(int phase, int x, int y) {
   r->roots = &roots;
   for (int at = ui_capture_find(zx_ui.bundle, touched); at >= 0;
        at = zx_ui.bundle->node[at].parent) {
-    int event = zx_ui.bundle->node[at].touch_event;
-    if (event != EVENT_ENTRY) {
+    const Node *node = &zx_ui.bundle->node[at];
+    if (listens(node, responder)) {
+      int event = responder ? node->responder_event : node->touch_event;
       zx_array_push(r, values[0], zx_ui.events.heap->items[event]);
     }
   }
-  values[1] = zx_ui_pointer_packet(x, y, 0, zx_ui.pointer_type);
-  static const char *const names[] = {"start", "move", "end", "cancel"};
-  zx_set(r, values[1], zx_utf8(r, "phase"), zx_utf8(r, names[phase]));
-  if (phase >= TOUCH_END) {
+  if (values[0].heap->length) {
+    values[1] = zx_ui_pointer_packet(x, y, 0, zx_ui.pointer_type);
+    zx_set(r, values[1], zx_utf8(r, "phase"), zx_utf8(r, phase));
+    if (tell(values[1], values[0])) {
+      zx_ui_update();
+    }
+  }
+  r->roots = roots.parent;
+}
+
+static const char *const phases[] = {"start", "move", "end", "cancel"};
+
+void zx_ui_respond(int phase, int x, int y) {
+  contact(phases[phase], x, y, 1);
+}
+
+int zx_ui_responder_holds(void) {
+  int holds = 0;
+  for (int at = touched ? ui_capture_find(zx_ui.bundle, touched) : -1;
+       at >= 0 && !holds; at = zx_ui.bundle->node[at].parent) {
+    const Node *node = &zx_ui.bundle->node[at];
+    holds = listens(node, 1) && node->pointer_yields != EVENT_ENTRY &&
+            !zx_ui_gives_way(node);
+  }
+  return holds;
+}
+
+void zx_ui_touch(int phase, int x, int y) {
+  if (phase == TOUCH_MOVE) {
+    zx_ui_respond(phase, x, y);
+  }
+  contact(phases[phase], x, y, 0);
+  /* A lifted finger can still leave others down. */
+  if (phase == TOUCH_CANCEL || (phase == TOUCH_END && !zx_ui.pointer.down)) {
+    contact("over", x, y, 1);
     free(touched);
     touched = NULL;
   }
-  if (tell(values[1], values[0])) {
-    zx_ui_update();
-  }
-  r->roots = roots.parent;
 }

@@ -428,7 +428,7 @@ void zx_ui_middle_release(int x, int y) {
 }
 
 /* PointerYields is true, or a function that answers now. */
-static int gives_way(const Node *node) {
+int zx_ui_gives_way(const Node *node) {
   if (node->pointer_yields == EVENT_ENTRY) {
     return 0;
   }
@@ -443,7 +443,7 @@ int zx_ui_pointer_yield(int x, int y, int dx, int dy) {
     return 0;
   }
   if (!zx_ui_pan_takes((int)(held - zx_ui.bundle->node), abs(dy) >= abs(dx)) ||
-      !gives_way(held)) {
+      !zx_ui_gives_way(held) || zx_ui_responder_holds()) {
     return 0;
   }
   zx_ui_pointer_up(x, y, 1);
@@ -681,20 +681,38 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
 
 int zx_ui_pointer_down(int x, int y, const char *type) {
   zx_ui_touch_begin(x, y);
+  zx_ui_respond(TOUCH_START, x, y);
   int captured = pointer_press(x, y, type, 1);
   zx_ui_touch(TOUCH_START, x, y);
   return captured;
 }
 
+/* The element whose click waits for the release of the mouse, because another one can
+ * still take the contact. */
+static char *click_waits;
+
+static char *waiting_click(int x, int y) {
+  int lx, ly;
+  const AppButton *b = click_target(x, y, &lx, &ly);
+  int waits = b && b->kind != 3 && !click_disabled(b) &&
+              zx_ui.bundle->node[b->arg].responder_event != EVENT_ENTRY;
+  return waits ? ui_capture_name(zx_ui.bundle, b->arg) : NULL;
+}
+
 void zx_ui_press(int x, int y, const char *type) {
   zx_ui_touch_begin(x, y);
+  zx_ui_respond(TOUCH_START, x, y);
   int captured = pointer_press(x, y, type, 0);
   zx_ui_touch(TOUCH_START, x, y);
   if (captured) {
     return;
   }
+  free(click_waits);
+  click_waits = waiting_click(x, y);
   unsigned long updates = zx_ui_update_count();
-  zx_ui_click(x, y);
+  if (!click_waits) {
+    zx_ui_click(x, y);
+  }
   if (zx_ui_update_count() == updates) {
     zx_ui_update();
   }
@@ -799,6 +817,9 @@ void zx_ui_pointer_contacts(const float *points, int count, int changed, int pha
   if (phase == 3 || (phase == 2 && count == 1)) {
     zx_ui_pointer_up(x, y, phase == 3);
   } else {
+    if (phase != 1) {
+      zx_ui_respond(phase == 0 ? TOUCH_START : TOUCH_END, x, y);
+    }
     move_pointer(x, y);
     zx_ui_touch(phase == 0 ? TOUCH_START : phase == 1 ? TOUCH_MOVE : TOUCH_END, x, y);
   }
@@ -998,6 +1019,14 @@ void zx_ui_pointer_up(int x, int y, int cancelled) {
   if (cancelled) {
     tap_dismisses = 0;
   }
+  zx_ui_respond(cancelled ? TOUCH_CANCEL : TOUCH_END, x, y);
+  char *from = click_waits, *to = from && !cancelled ? waiting_click(x, y) : NULL;
+  click_waits = NULL;
+  if (to && !strcmp(from, to)) {
+    zx_ui_click(x, y);
+  }
+  free(from);
+  free(to);
   release_pointer(x, y, cancelled, 0);
   zx_ui_touch(cancelled ? TOUCH_CANCEL : TOUCH_END, x, y);
 }
@@ -1007,6 +1036,7 @@ void zx_ui_pointer_up(int x, int y, int cancelled) {
  * cannot style a different control and force another layout. Keep the usual
  * event order when a pointer-leave handler needs the hovered path. */
 void zx_ui_pointer_tap(int x, int y) {
+  zx_ui_respond(TOUCH_END, x, y);
   if (tap_dismisses) {
     zx_ui_click(x, y);
     release_pointer(x, y, 0, 0);

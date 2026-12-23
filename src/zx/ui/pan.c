@@ -556,6 +556,7 @@ static void hold(int axis, ScrollBox *box, int x, int y) {
   pan.box = box;
   pan.gliding = 0;
   pan.sum_x = pan.sum_y = 0;
+  zx_ui_respond(TOUCH_CANCEL, x, y);
   zx_ui_touch(TOUCH_CANCEL, x, y);
   tell_now("drag", 0, 0);
   if (box && lives(box)) {
@@ -592,6 +593,10 @@ int zx_ui_pan_touch(int x, int y) {
 
 /* The direction in which the finger went farther, if something moves that way. */
 static void choose(int dx, int dy) {
+  if (zx_ui_responder_holds()) {
+    pan.axis = TAKEN;
+    return;
+  }
   pan.sum_x += dx;
   pan.sum_y += dy;
   int hit = ui_pointer_hit(zx_ui.bundle, pan.x, pan.y);

@@ -110,9 +110,25 @@ const order = [
   "onCancel"
 ];
 const wait = (time: number) => new Promise<void>((done) => setTimeout(done, time));
+/* One contact that is let go and one that is taken away, as the host tells of them. */
+async function contacts(handler: any) {
+  for (const phases of [
+    ["start", "move", "end", "over"],
+    ["start", "cancel", "over"]
+  ])
+    for (const phase of phases)
+      for (const capture of [true, false])
+        try {
+          handler({ ...event, phase, capture, rank: 0 });
+        } catch {}
+}
 async function fire(handlers: any[]) {
   handlers.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
   for (const [name, handler] of handlers) {
+    if (name === "onResponder") {
+      await contacts(handler);
+      continue;
+    }
     if (name === "onPointerUp" && !calls) await wait(560);
     const inputs =
       name === "onInput"

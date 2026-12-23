@@ -104,7 +104,39 @@ const quiet = new Set([
  * enableKeyEvents) or on other platforms. */
 const off = /^on(Pointer|Key(Up|Down)|Mouse|(Got|Lost)Pointer)/;
 
+const views: Record<string, unknown> = JSON.parse(
+  fs.readFileSync(path.join(here, "properties.json"), "utf8")
+).View;
 const lists = ["FlatList", "SectionList", "VirtualizedList"];
+const own = ["onStartShouldSetResponder", "onResponderTerminationRequest"];
+const press = [
+  ...own,
+  "onResponderGrant",
+  "onResponderMove",
+  "onResponderRelease",
+  "onResponderTerminate"
+];
+/* What React Native's own component does not pass on, or replaces by its own. */
+const unread: [string[], (property: string) => boolean][] = [
+  [["Pressable", "TextInput"], (property) => press.includes(property)],
+  [
+    ["ScrollView", ...lists],
+    (property) =>
+      [...own, "onStartShouldSetResponderCapture", "onResponderReject"].includes(
+        property
+      )
+  ],
+  [
+    ["Switch"],
+    (property) =>
+      [...own, "onTintColor", "thumbTintColor", "tintColor"].includes(property)
+  ],
+  /* Modal.js hands on the properties it names, and none of a View but the style. */
+  [
+    ["Modal"],
+    (property) => property in views && !["style", "testID"].includes(property)
+  ]
+];
 /* What works although a trial without a window, a keyboard or a second finger doesn't show
  * it: [components, properties]. */
 const elsewhere: [string[], string[]][] = [
@@ -172,8 +204,7 @@ const elsewhere: [string[], string[]][] = [
   ],
   [["StatusBar"], ["animated", "barStyle", "hidden"]],
   [["Switch"], ["aria-checked"]],
-  [["TextInput"], ["blurOnSubmit", "onSubmitEditing", "submitBehavior"]],
-  [["View", "KeyboardAvoidingView", "Text"], ["onResponderTerminate"]],
+  [["TextInput"], ["blurOnSubmit", "submitBehavior"]],
   [
     [
       "Pressable",
@@ -258,6 +289,7 @@ export async function measure(compiler: string): Promise<Record<string, string>>
 /** The properties to name to programs, by component. */
 function without(found: Record<string, string>): Record<string, string[]> {
   const result: Record<string, string[]> = {};
+  const shown: string[] = [];
   for (const [name, effect] of Object.entries(found)) {
     const at = name.indexOf(".");
     const component = name.slice(0, at);
@@ -266,15 +298,24 @@ function without(found: Record<string, string>): Record<string, string[]> {
       ([components, properties]) =>
         components.includes(component) && properties.includes(property)
     );
-    if (effect === "nothing" && known) {
+    if (
+      effect === "nothing" &&
+      (known ||
+        unread.some(
+          ([components, reads]) => components.includes(component) && reads(property)
+        ))
+    ) {
       continue;
     }
     if (known) {
-      throw Error(`${name} shows its effect now: take it out of "elsewhere"`);
+      shown.push(name);
     }
     if (effect === "nothing" && !quiet.has(property) && !off.test(property)) {
       (result[component] ??= []).push(property);
     }
+  }
+  if (shown.length) {
+    throw Error(`Take these out of "elsewhere", they show their effect: ${shown.join()}`);
   }
   return result;
 }

@@ -108,7 +108,7 @@ typedef struct {
   int focus_within_event;
   int blur_within_event;
   /* Hears of every contact in this element, whoever takes it. */
-  int touch_event;
+  int touch_event, responder_event;
   /* How far around the box a press still counts: top, right, bottom, left. */
   short press_slop[4];
   /* 1: the next sticky sibling pushes this one away. 2: as React Native's header in a

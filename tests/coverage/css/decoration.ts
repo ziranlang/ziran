@@ -186,6 +186,65 @@ cases.push([
   { shadow_layers: [[2, 2, 0, 0, red]] },
   "sheet"
 ]);
+// The sixth number stands for a shadow inside its box.
+for (const [name, property, css, expected] of [
+  [
+    "inset-first",
+    "box-shadow",
+    "box-shadow:inset 0 -2px blue",
+    [[0, -2, 0, 0, 0xff0000ff, 1]]
+  ],
+  [
+    "inset-last",
+    "box-shadow",
+    "box-shadow:red 1px 2px 3px 4px inset",
+    [[1, 2, 3, 4, red, 1]]
+  ],
+  [
+    "inset-mixed",
+    "box-shadow",
+    "box-shadow:0 1px red,inset 0 2px red",
+    [
+      [0, 1, 0, 0, red],
+      [0, 2, 0, 0, red, 1]
+    ]
+  ],
+  [
+    "inset-twice",
+    "box-shadow",
+    base + "box-shadow:inset 0 1px inset",
+    [[2, 3, 4, 1, red]]
+  ],
+  ["split-lengths", "box-shadow", base + "box-shadow:1px red 2px", [[2, 3, 4, 1, red]]],
+  [
+    "position-inset",
+    "box-shadow-position",
+    base + "box-shadow-position:inset",
+    [[2, 3, 4, 1, red, 1]]
+  ],
+  [
+    "position-outset",
+    "box-shadow-position",
+    "box-shadow:inset 1px 2px red;box-shadow-position:outset",
+    [[1, 2, 0, 0, red]]
+  ],
+  [
+    "position-list",
+    "box-shadow-position",
+    "box-shadow-offset:1px 2px,3px 4px;box-shadow-color:red;box-shadow-position:outset,inset",
+    [
+      [1, 2, 0, 0, red],
+      [3, 4, 0, 0, red, 1]
+    ]
+  ]
+] as [string, string, string, number[][]][]) {
+  cases.push([
+    "shadow-" + name,
+    "properties/" + property,
+    css,
+    { shadow_layers: expected }
+  ]);
+}
 for (const [line, want] of [
   ["underline", 1],
   ["line-through", 2],

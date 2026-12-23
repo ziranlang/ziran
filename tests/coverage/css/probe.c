@@ -279,8 +279,8 @@ int main(int argc, char **argv) {
   printf("],\"shadow_layers\":[");
   for (int i = 0; i < style.shadows.count; i++) {
     const BoxShadow *v = &style.shadows.layers[i];
-    printf("%s[%d,%d,%d,%d,%u]", i ? "," : "", v->x, v->y, v->blur, v->spread,
-           v->color);
+    printf("%s[%d,%d,%d,%d,%u%s]", i ? "," : "", v->x, v->y, v->blur, v->spread,
+           v->color, v->inset ? ",1" : "");
   }
   printf("],\"keyframes\":[");
   const CssAnimationFrames *frames = style.animation_frames;

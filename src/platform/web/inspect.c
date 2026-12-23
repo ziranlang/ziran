@@ -246,9 +246,10 @@ static void shadows(const Style *st) {
     char fraction[16];
     alpha(fraction, sizeof fraction, a);
     used += (size_t)snprintf(
-        text + used, sizeof text - used, "%srgba(%u, %u, %u, %s) %dpx %dpx %dpx %dpx",
+        text + used, sizeof text - used, "%srgba(%u, %u, %u, %s) %dpx %dpx %dpx %dpx%s",
         i ? ", " : "", (s->color >> 16) & 255, (s->color >> 8) & 255, s->color & 255,
-        a == 255 ? "1" : fraction, s->x, s->y, s->blur, s->spread);
+        a == 255 ? "1" : fraction, s->x, s->y, s->blur, s->spread,
+        s->inset ? " inset" : "");
   }
   property("box-shadow", "%s", text);
 }

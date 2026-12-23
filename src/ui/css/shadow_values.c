@@ -59,7 +59,7 @@ static void seed(Style *s) {
   }
   v->set = 1;
   int n = s->shadows.count;
-  for (int j = 0; j < 4; j++) {
+  for (int j = 0; j < 5; j++) {
     v->count[j] = n ? n : 1;
   }
   if (!n) {
@@ -74,6 +74,7 @@ static void seed(Style *s) {
     v->blur[i] = x->blur;
     v->spread[i] = x->spread;
     v->color[i] = x->color;
+    v->inset |= x->inset ? 1u << i : 0;
   }
 }
 
@@ -91,6 +92,7 @@ static void resolve(Style *s) {
     p->blur = v->blur[i % v->count[2]];
     p->spread = v->spread[i % v->count[3]];
     p->color = (v->current & (1u << c)) ? style_argb(s->color) : v->color[c];
+    p->inset = v->inset >> (i % v->count[4]) & 1;
   }
 }
 
@@ -160,10 +162,10 @@ int css_shadow_declaration(const char *p, const char *text, Style *s,
       memcpy(v->blur, f->blur, sizeof v->blur);
     } else if (kind == 3) {
       memcpy(v->spread, f->spread, sizeof v->spread);
+    } else {
+      v->inset = f->inset;
     }
-    if (kind < 4) {
-      v->count[kind] = f->count[kind];
-    }
+    v->count[kind] = f->count[kind];
   } else {
     char items[3][512];
     int n = list(text, items);
@@ -175,6 +177,9 @@ int css_shadow_declaration(const char *p, const char *text, Style *s,
     }
     if (kind == 1) {
       v->none = 0;
+    }
+    if (kind == 4) {
+      v->inset = 0;
     }
     for (int i = 0; i < n; i++) {
       if (kind == 0) {
@@ -207,13 +212,13 @@ int css_shadow_declaration(const char *p, const char *text, Style *s,
                     kind == 2)) {
           return -1;
         }
+      } else if (equal(items[i], "inset")) {
+        v->inset |= 1u << i;
       } else if (!equal(items[i], "outset")) {
         return -1;
       }
     }
-    if (kind < 4) {
-      v->count[kind] = n;
-    }
+    v->count[kind] = n;
   }
   resolve(&next);
   next.flags |= STYLE_SHADOW;

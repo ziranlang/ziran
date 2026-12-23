@@ -93,13 +93,14 @@ def split_parents(data):
     raise AssertionError('no table of parents')
 
 
-def name_parents(image, table):
-    """Gives the image these parents instead of those that the compiler named."""
+def name_parents(image, table, keep):
+    """Adds these parents. Of those that the compiler named, plain values keep theirs
+    only on request."""
     details = json.loads(run('build/ziran-compile', 'inspect', str(image), '--details'))
     functions = {f['name']: i for i, f in enumerate(details['functionTable'])}
     data, known = split_parents(image.read_bytes())
     numbers = texts(data)
-    entries = {entry[0]: entry for entry in known if entry[0] >= 128}
+    entries = {entry[0]: entry for entry in known if keep or entry[0] >= 128}
     for kind, maker, base, names in table:
         entries[kind] = kind, functions[maker], base, sorted(numbers[name] for name in names)
     added = words(len(entries))
@@ -126,7 +127,8 @@ def main():
         suffix = SUFFIXES.get(program, 'c')
         run('build/ziran-compile', 'build', f'tests/zx-image/{program}.{suffix}',
             '-o', str(image))
-        name_parents(image, table)
+        # The start code of JavaScript and TypeScript needs the parents of its values.
+        name_parents(image, table, suffix != 'c')
         expected = (ROOT / f'tests/zx-image/{program}.txt').read_text()
         error = ERRORS.get(program)
         commands = {'native': ['build/ziran-run', str(image)],

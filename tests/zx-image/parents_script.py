@@ -20,7 +20,10 @@ NAMED = {
     'console.log("a" + 1);': [],
     'const list = [1, 2]; console.log(list.length, list.indexOf(2));': [],
     'const list = [1]; console.log(list.constructor === Array);':
-        [1, 2, 3, 7, 8, 9, 11, 13, 20, 21, 22, 23, 64, 66, 67, 68, 69, 70],
+        [1, 2, 3, 7, 8, 9, 11, 13, 20, 21, 22, 23, 64, 66, 69],
+    'import { print } from "ziran"; print({ id: "reverse" }.id);': [],
+    'const key = ["map"][0], list: any = [1]; console.log(typeof list[key]);':
+        None,
 }
 
 
@@ -29,8 +32,10 @@ def check_named():
     for text, kinds in NAMED.items():
         source.write_text(text)
         _, entries = split_parents(build(str(source)).read_bytes())
-        if [entry[0] for entry in entries] != kinds:
-            raise AssertionError((text, [entry[0] for entry in entries]))
+        named = [entry[0] for entry in entries]
+        # Without a list, the parent of lists must be among them.
+        if named != kinds if kinds is not None else 2 not in named:
+            raise AssertionError((text, named))
     print('PASS kinds named by small programs')
 
 

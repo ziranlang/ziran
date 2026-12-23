@@ -210,8 +210,7 @@
       "path": "src/zx/properties.h",
       "statements": {
         "77e7ac839bc49a0522b35e21fc5bf0bf1e7c5c4101811ed7ccab9f80c4ebb475": 1,
-        "7fa0a602cef5907ddd8df3f79829659352b3da712e289cde55eca054d6a6393d": 1,
-        "a86ac1b0bcda7f851f597ce637b1d24ab93b7c37e7c024bd99e1518384d8064f": 2
+        "7fa0a602cef5907ddd8df3f79829659352b3da712e289cde55eca054d6a6393d": 1
       }
     },
     {
@@ -219,8 +218,7 @@
       "path": "src/zx/realm.h",
       "statements": {
         "82653939f06594f07936d624db3d223628e4632b47396229ae8d9062b611ba96": 1,
-        "d638bc877db651f2473804935ddf592a40fc090655b8bee860a345b523bf7ec3": 1,
-        "f456623d8c042d57ccf97de35d5ca2d20509e1aaf07f5c9e0bcb4d945ccc8d14": 1
+        "d638bc877db651f2473804935ddf592a40fc090655b8bee860a345b523bf7ec3": 1
       }
     },
     {
@@ -228,25 +226,13 @@
       "path": "src/zx/reflection.h",
       "statements": {
         "0909b3d1f1607257dec6e97e2a1681c2ccb19f56c82f229d705586cda8e3f7fd": 1,
-        "0ff2dd5e6241bf2c2bf576caf764d176b8ab7d4906ee71e956b987dd37da31b2": 1,
         "26381a361522bc6997e748eb85c9f725ab9be6327de91adfc93b1d855928a8b2": 1,
-        "2693c0ab2284b82b7b9e03933510fb5f00d0daae48d7f2e70c39bbe36365acbc": 2,
         "2bbbb11d25fa20841dccb2bf73383deee66cc6050441b660575c8b71dda3703e": 1,
-        "2e8b05d4a2cc4ff1096fc55c3effbf68ef7299bcbb1962cd91921f1c186e7745": 1,
-        "3f71fdf809035b751bec7f8a68d5a2c637508a5cfc919cbfee9e8fb5f772f33a": 1,
         "48e0389ee861d4613b95179e7720953f17adaa8cabcda246bc702ccb184fa168": 1,
-        "4b85f389a8db6705a8e22662205ecc5b9d72ba84363968b5af338154a121c535": 1,
-        "4b9be563b8939e34482f20dbecf102014703a4cf71133a5268d79a5ad6e94d3d": 1,
         "52d92e28b2fc116bd87fcb436915df070648365a499a28f07911146c42bdc153": 1,
         "61301ce8dc636baef3a4dcf626cd8bb24f5cfe1c9320309e6c965a72902a4d0b": 1,
-        "6231c91bebf791c31e4da790ada5f1e80dae53c1379383aa157c76898222553b": 1,
-        "82653939f06594f07936d624db3d223628e4632b47396229ae8d9062b611ba96": 5,
-        "86d9cb92034e418d8e1293cc50303ee7774d93e810f32f216a858ef69b89f8af": 1,
-        "896a481d534b8f39a3f7e91cd44e5725f64cee543b5d5397a9abb99a92b5062f": 1,
-        "b4cb35c3e584c80432545972801aae36319a26ec2845b36af5ef2fa5179377e5": 1,
         "d5a9ca22409dc2bc75848766005ffbdf492093a563f6c244cc7a4e00e546a421": 1,
-        "d977e65265bc17598419a9c19252d904f4110e220ca6917e0868e7eb3dc933a1": 1,
-        "dd73f3b5ba60405fcd3ebbc2e984681029fa509a833ae6a0cf96c836cecfa838": 2
+        "d977e65265bc17598419a9c19252d904f4110e220ca6917e0868e7eb3dc933a1": 1
       }
     },
     {
@@ -259,17 +245,9 @@
     },
     {
       "rule": "language-spelling",
-      "path": "src/zx/typed_array.h",
-      "statements": {
-        "267b82d815bc67e2be83e78100dd252e493e91fd40382eab560d6bd36746ea11": 1
-      }
-    },
-    {
-      "rule": "language-spelling",
       "path": "src/zx/value.c",
       "statements": {
         "440386e386d1b0994f06dc450df49707c722e7ecd4cfe2d366179e5c2c256c37": 1,
-        "47e41d246079c1c70e68cca6a273f562e84964b924cda7e0e2e114fd157e8ce0": 1,
         "4a3e3b2fc87d7815e57713597cd4bb4d88eb0f6a0615c080be9ca3cc328abab6": 1,
         "efa3917d75a6489d5762cced534c1e72b4981135c192d233d0a501a96c7503ee": 1,
         "f7c248196ec3e7afe0931becbf047fd114ea65fe755873bc9cb9d08b1f6b807f": 1
@@ -282,15 +260,13 @@
         "4de52b4e36343398f4951b0e797d72bf7d25c4f7e4422c603c7ad02d14f5d497": 1,
         "58a89da4370a9f59eb4e5147c0ac29cd5b11efd07f3d27b4f9763293ac47b53c": 1,
         "5dc76bdd216f4e0c4ca9228385ce9624339d635814b5b7325c10338f54533226": 1,
-        "a2a3f27a707c7ebd20160ba6a9543ee0a0dbdc03e411d5b17666cc8cfe8f4446": 1,
-        "e064d33217718ff32aff065ec584cfa54946339aad17b1224bcfa7709ec5c640": 1
+        "a2a3f27a707c7ebd20160ba6a9543ee0a0dbdc03e411d5b17666cc8cfe8f4446": 1
       }
     },
     {
       "rule": "object-policy",
       "path": "src/zx/properties.h",
       "statements": {
-        "5d3027bfc7cb856b59279087acd2d664498692f1c79c20dfaa8293d023e0b635": 1,
         "b53cd90182143c75058dc4eb7f4c137a0b54d1e7c1c257bd866a49c3af3a9308": 1
       }
     },
@@ -299,15 +275,13 @@
       "path": "src/zx/reflection.h",
       "statements": {
         "37b36d713a2571c4b05fa424358bc967970dfa2385bdc1f6f48daed8bf616413": 1,
-        "44ad548fbfa21fc1fd63a67a7dea2391e357a8a3db8c6c1f5e93bf4ac1c6580d": 1,
         "5fb401b1372dd706ec7ffbc26f2d3eef3c2ed8535f88a145225042ff44a86e97": 1,
         "7eae8b00d7b270a7105c1154df8085d6b7c7067401fac69358bb08d8f6be6447": 1,
         "9ee3424133e83639e02a2f0cd059a401c5110b1771d9be2ac766f701944cf40a": 1,
         "a157f37b79798e4fb35de35a0fc57fedee84bcaa9e3021ed98707bf1b71fc7be": 1,
         "e57881525a6eaebaa83163f3145cf792a5938c52fa552b9888c89339eff19a2a": 1,
         "e6c9bd58c33bd3efedf335b5c7464a4413ee3808ceb9bf626ab3361acf6a0b38": 1,
-        "f0500b094ea129c660d29b63cd86f8dafdd564d7d194ab2a469b3a114a074a4c": 1,
-        "fa1992fc7b6e3bc11ef6e8d6296f30c0c66d715e2b7dddabcbd77a2de0caf7da": 1
+        "f0500b094ea129c660d29b63cd86f8dafdd564d7d194ab2a469b3a114a074a4c": 1
       }
     },
     {
@@ -347,13 +321,11 @@
         "114efb90ad9d103c318776df10d8317a035224f27f230bae4504c9b1b2fa383a": 1,
         "25482ffd9949181459e126de91800706c6119c3dd05499fe5bfae9a5f5669418": 1,
         "2af85149ef7444d601e50eb00eaa94a4514f8b1c8932142d3de9cf773f356cb4": 1,
-        "30a5810cf6677ccc84ec1d31be608698197d31b0f0d2d4fca95443ae7b5a19a4": 1,
         "3aad4b3113463243500452941fae857596873de5adf97a1e9567544b1bfb0470": 1,
         "6eb9557ea95757e00ad6cef1ef60fd08447d2b115db2284ff474c88090377fd0": 1,
         "889ccc8b123a6189db4f5bfcd442ed7ea57a2320e1c8c2b8a55fdd6deb99452e": 1,
         "9ee3424133e83639e02a2f0cd059a401c5110b1771d9be2ac766f701944cf40a": 1,
         "cf664dc1fe1973c18ae8c5baa78dad7b942dd178df3509e2f471b072aa8edeb6": 1,
-        "d3ec9b12c12dd0df6eb1d04f1f2bb40f28fc607fad43bba6d49d58eda1a6dad6": 1,
         "dc9ca5759223d2f2e661aae3a025464ce352615824e372db7cdfb54a46f0f612": 1
       }
     },
@@ -417,6 +389,13 @@
     },
     {
       "rule": "prototype-policy",
+      "path": "src/platform/web/page-host.ts",
+      "statements": {
+        "3c34390fafc7fb8ebeb4af81ca1398ee5f8f31960af9d1c24d06a97b06d91019": 1
+      }
+    },
+    {
+      "rule": "prototype-policy",
       "path": "src/platform/web/parents.ts",
       "statements": {
         "18f03c9432ba94472cf8d8022b5e594422442669fbe08733992f9e907f021615": 1,
@@ -462,13 +441,6 @@
         "81865a862328fd45af968944742519743ccce14bf3cd54c90f72d1c204582ca1": 1,
         "98917800b4ad6a50cb26a9f46bbf0b1e94b7f70470c103e734d0f36270491748": 1,
         "a8e3357c9a92e161c11c86f683a1127ea2c5db00a192cb9f44e0253513f22585": 1
-      }
-    },
-    {
-      "rule": "prototype-policy",
-      "path": "src/platform/web/page-host.ts",
-      "statements": {
-        "3c34390fafc7fb8ebeb4af81ca1398ee5f8f31960af9d1c24d06a97b06d91019": 1
       }
     },
     {
@@ -608,13 +580,6 @@
         "73c371fb044f145c6f29b38175405733de65a7f867e54eb2fd0e4108eb12191e": 1,
         "ea499d3d33b32802b061d6eaddf2d6fa9ee027766cf66a55c24a71cbbf6903bb": 1,
         "fcfe0f628a4c428111ee4df29631a51f818ebbced35f1716612f0af9fdadfbe9": 1
-      }
-    },
-    {
-      "rule": "prototype-policy",
-      "path": "src/zx/reflection.h",
-      "statements": {
-        "428632e76b9764b85b21220ab65f46abdf0f2f43ef34f2b54d006fbbc24e4aed": 1
       }
     },
     {

@@ -24,6 +24,7 @@ Fixes for these are finished and follow in 0.12.1, except where a line says othe
 
 - Types in a published package's declarations lose detail: `T | undefined` reads back as `T | void`; conditional and mapped types, index signatures such as `Record<string, X>` and generics with defaults appear as `any`; optional and rest tuple members are lost.
 - `a!` after an assignment of `X | undefined` is refused with TS2532.
+- The sign of a NaN can differ from Node and between devices. Only a program that reads the bytes of a `Float64Array` can see it. No fix is planned.
 - `(x as any).f?.()` and `(x as any)?.f()` stop with "property access requires an object".
 - Building a long text piece by piece gets slower as the text grows: 100,000 letters take about 0.2 seconds.
 - Python's standard library, numpy and JSON always come from the installed Ziran version, even if ziran.lock names another.

@@ -32,6 +32,8 @@ python3 tests/coverage/conformance/test262.py test/built-ins/Promise
 
 [test262-failures.txt](test262-failures.txt) lists the files that fail, so a run only tells what changed and ends with an error when a file is new there. `--record` writes the changes into the list. `-n 8 --part 0` to `--part 7` are the whole suite in eight parts of about six minutes.
 
+On 23 December 2026, 44,715 of the 47,850 files that ran passed (93.4 %). These 6,443 of the 54,293 files didn't run and are in neither number: the folders intl402 (3,421), staging (1,487) and annexB (1,086), helper files of other tests (294), the folder harness (117), raw scripts (29), and files that need a host Ziran isn't (9). Of the 3,135 failures, 579 need sloppy mode, 465 direct `eval` and 311 `with`, none of which Ziran has.
+
 `-n 8` takes every eighth file, chosen by the hash of its name. Each test runs once in the interpreter, as the body of a function, so a test about global variables of a script can fail for that reason alone. The assertions are Test262's own and no reference engine runs. A test that must be rejected passes when the compiler rejects it; which error it gives is not compared. The summary counts every file left out: `intl402`, `annexB`, `staging`, raw scripts, and tests that need a host with features such as `IsHTMLDDA`.
 
 ## Upstream data

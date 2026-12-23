@@ -139,6 +139,11 @@ $(BUILD_DIR)/ziran-compile: $(CLI_COMPILER_INPUTS) $(wildcard $(COMPILER_GLOBS))
 	chmod u+x "$$output"; \
 	mv -f "$$output" "$@"
 
+# Its programs overwrite a record or an array where they would otherwise use its memory
+# again, for tests/zx-image/record_shapes.py --spoil.
+$(BUILD_DIR)/ziran-compile-spoil: $(BUILD_DIR)/ziran-compile
+	@python3 tools/compiler-cache.py "$(PROJECT_CACHE)/compiler" "$@" $(CC) $(COMPILER_FLAGS) -DZIRAN_SPOIL $(CLI_CHECK_FLAGS) -- $(CLI_COMPILER_SRCS) $(ZX_CORE) --link $(FRONTEND_ARCHIVES) -lm
+
 # Make timestamps do not record permission changes. Repair a current compiler
 # before launchers hand it to native-env, preserving the owner umask.
 .PHONY: ziran-compiler-mode

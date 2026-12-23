@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Web pages of programs that use no patterns load an engine without PCRE2, about 80 KB less to download.
 - Programs with many pictures need far less memory on Linux. A picture is kept once, on the graphics chip, near the size it is shown at, and only close to the visible part. Photos takes 150 MiB after scrolling through 5,000 pictures instead of 277.
 - Native TypeScript reads letters (`s[i]`, `charCodeAt`, `charAt`, `at`) 5 to 8 times as fast and template texts 6 times, and programs that make many short values spend far less time collecting memory.
 - A web page whose Content-Security-Policy forbids WebAssembly says so in the page, with the rule to add, instead of staying empty.

@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""A native program carries PCRE2 only when something in it needs patterns."""
+"""A program carries PCRE2 only when something in it needs patterns.
+
+With --web it checks the engines of two web pages, which needs Emscripten, and
+otherwise native programs."""
 import os
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -29,7 +33,22 @@ def run(*command, **options):
     return result
 
 
+def web():
+    with tempfile.TemporaryDirectory(prefix='ziran-patterns-') as work:
+        for name, text, patterns in (('plain', '"a1b"', False),
+                                     ('pattern', '"a1b".replace(/[0-9]/, "-")', True)):
+            source, page = Path(work) / f'{name}.tsx', Path(work) / f'{name}-page'
+            source.write_text(f'export default <window w={{100}} h={{100}}><p>{{{text}}}</p></window>;\n')
+            built = run(ROOT / 'build/ziran-compile', 'build', source, '--target', 'web', '-o', page)
+            assert built.returncode == 0, (name, built.stderr[-2000:])
+            engine = page.with_suffix('.wasm').read_bytes()
+            assert (MESSAGE.encode() not in engine) == patterns, name
+            print(f'PASS {name} in a web page: {len(engine)} bytes')
+
+
 def main():
+    if sys.argv[1:] == ['--web']:
+        return web()
     compiler = ROOT / 'build/ziran-compile'
     with tempfile.TemporaryDirectory(prefix='ziran-patterns-') as work:
         work = Path(work)

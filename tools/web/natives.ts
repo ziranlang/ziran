@@ -349,9 +349,10 @@ export function buildNatives(
       "execute",
       "apps",
       ...(asyncTasks ? ["async", "fiber", "context"] : []),
-      // Native code can open any image, so it always links patterns.
-      "pattern",
-      path.join(root, "src/pcre2.c"),
+      // The compiler has seen whether anything in the program uses patterns.
+      ...(natives.features?.includes("no-patterns")
+        ? ["pattern_missing"]
+        : ["pattern", path.join(root, "src/pcre2.c")]),
       path.join(root, "modules/json/host.c"),
       ...(compiled.length || live ? ["compiled"] : []),
       ...(live ? ["wasm/translate"] : []),

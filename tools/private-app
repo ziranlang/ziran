@@ -261,6 +261,10 @@ def main():
         for name, part in FOLDERS.items():
             (base / part).mkdir(mode=0o700, exist_ok=True)
             environment[name] = str(outside(base / part))
+        # The keyring is open, as after the login to a desktop, and has a place for new secrets.
+        keyring = 'printf test | gnome-keyring-daemon --unlock --components=secrets >/dev/null 2>&1; exec "$@"'
+        if shutil.which('gnome-keyring-daemon'):
+            command = ['sh', '-c', keyring, 'private-app', *command]
         command = ['dbus-run-session', '--', *command]
         if not same_network:
             # The rights are for the network alone: a test expects those of a user.

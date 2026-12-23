@@ -1,4 +1,5 @@
-"""A sticky heading stays, and is measured, at the top while the window scrolls.
+"""A sticky heading stays, and is measured, at the top while the window scrolls,
+and every button keeps its own look.
 
 First: make build/ziran-ui
 Then: tools/private-display python3 tests/ui/sticky_window.py
@@ -39,13 +40,18 @@ with tempfile.TemporaryDirectory(prefix='ziran-sticky-') as folder:
         subprocess.run(['xdotool', 'mousemove', '--window', window, '180', '200', 'click',
                         '--repeat', '30', '--delay', '20', '5'], env=env, check=True)
         print(wait(lambda line: line == ['heading', '0', 'last', '240']))
+        # The heading and its button, then a label and a button below them.
+        expected = {'300+20': 'ff0000', '30+15': '0000ff', '50+270': 'ffffff',
+                    '150+270': 'ffff00'}
         deadline = time.monotonic() + 10
-        pixel = b''
-        while pixel != b'\xff\0\0' and time.monotonic() < deadline:
-            subprocess.run(['import', '-window', window, folder + '/window.png'], env=env, check=True)
-            pixel = subprocess.check_output(['convert', folder + '/window.png', '-crop', '1x1+300+20',
-                                             '-depth', '8', 'rgb:-'])
-        assert pixel == b'\xff\0\0', pixel
+        pixels = {}
+        while pixels != expected and time.monotonic() < deadline:
+            subprocess.run(['import', '-window', window, folder + '/window.png'], env=env,
+                           check=True)
+            pixels = {at: subprocess.check_output(
+                ['convert', folder + '/window.png', '-crop', '1x1+' + at, '-depth', '8',
+                 'rgb:-']).hex() for at in expected}
+        assert pixels == expected, pixels
     finally:
         app.kill()
         app.wait()

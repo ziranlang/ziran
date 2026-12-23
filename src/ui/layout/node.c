@@ -203,11 +203,10 @@ static void moved_range(int *from, int *to, const int range[2], int end) {
   *to += by;
 }
 
-/* Paint and hit-test elements that are already placed above everything the scene
- * holds. Their text, boxes and images stay where they are stored. */
-static void raise_range(Bundle *b, const int painted[2], const int pressed[2],
-                        PositionedChild *children, int count) {
-  int paint = b->scene.npaint, button = b->scene.nbutton;
+/* Paint and hit-test what was already placed after everything up to the ends PAINT and
+ * BUTTON. Its text, boxes and images stay where they are stored. */
+static void raise_commands(Bundle *b, const int painted[2], const int pressed[2],
+                           int paint, int button) {
   for (int i = painted[0]; i < paint; i++) {
     AppPaint *command = &b->scene.paint[i];
     if (command->kind == PaintButton) {
@@ -230,6 +229,13 @@ static void raise_range(Bundle *b, const int painted[2], const int pressed[2],
     moved_range(&sticky[i].from.paint, &sticky[i].to.paint, painted, paint);
     moved_range(&sticky[i].from.button, &sticky[i].to.button, pressed, button);
   }
+}
+
+/* The same for positioned elements, above everything the scene holds. */
+static void raise_range(Bundle *b, const int painted[2], const int pressed[2],
+                        PositionedChild *children, int count) {
+  int paint = b->scene.npaint, button = b->scene.nbutton;
+  raise_commands(b, painted, pressed, paint, button);
   for (int i = 0; i < count; i++) {
     Node *n = &b->node[children[i].index];
     if (!children[i].pending) {
@@ -1542,22 +1548,6 @@ int layout_sticky(const Bundle *b, int container) {
   return 0;
 }
 
-static void rotate(void *items, size_t size, int from, int to, int end) {
-  if (to >= end || from >= to) {
-    return;
-  }
-  char *base = items;
-  size_t moved = (size_t)(to - from) * size, rest = (size_t)(end - to) * size;
-  char *copy = malloc(moved);
-  if (!copy) {
-    bundle_fatal("cannot reorder sticky paint");
-  }
-  memcpy(copy, base + (size_t)from * size, moved);
-  memmove(base + (size_t)from * size, base + (size_t)to * size, rest);
-  memcpy(base + (size_t)from * size + rest, copy, moved);
-  free(copy);
-}
-
 static const Node *next_sticky(const Bundle *b, int at) {
   int parent = b->node[sticky[at].index].parent;
   while (++at < nsticky) {
@@ -1617,10 +1607,12 @@ void layout_stick(Bundle *b, int container, int top, LayoutMark end) {
     n->stuck = dy;
     layout_scene_shift(b, range.from, range.to, 0, dy);
     layout_shift_nodes(b, range.index, 0, dy);
-    rotate(b->scene.paint, sizeof *b->scene.paint, range.from.paint, range.to.paint,
-           end.paint);
-    rotate(b->scene.button, sizeof *b->scene.button, range.from.button, range.to.button,
-           end.button);
+    if (range.to.paint > end.paint || range.to.button > end.button) {
+      continue;
+    }
+    int painted[] = {range.from.paint, range.to.paint};
+    int pressed[] = {range.from.button, range.to.button};
+    raise_commands(b, painted, pressed, end.paint, end.button);
   }
 }
 

@@ -18,6 +18,7 @@ Short notes only. Older entries are in the git history.
 - A stopped animation with `useNativeDriver` no longer jumps by a pixel now and then when the program draws again.
 - A native loop that counts in the number fields of a record runs four times as fast, and `a < (b >> (c))` is read as a comparison.
 - Window pages load about 110 KB less JavaScript: the TypeScript runner and the image reader stay out of pages the WebAssembly engine runs.
+- React Native apps draw only the component that changed: one row in a list of 75 takes a quarter of the work, and a screen opens in half.
 - Android selects text with `user-select`: a long press takes the word, handles change the ends, and the menu copies, shares or selects all.
 - Screen readers on Android skip rows a list hides.
 - Turning the wheel fast calls `onScroll` and draws once per frame on Linux and Windows, no longer once per step.

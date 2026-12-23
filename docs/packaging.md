@@ -336,8 +336,8 @@ it. If the page's server sends a Content-Security-Policy, its `script-src` needs
 An engine that runs a program in the browser contains a small translator. The
 program starts in the interpreter at once, and its busy functions and loops become
 WebAssembly while it runs. The same happens to a downloaded `.zx` image in the
-web runner. Pages with a real DOM and console programs without C modules still
-use the TypeScript runner, which is not translated.
+web runner. Only programs that use the page itself, through `document`, still run
+in the TypeScript runner, which is not translated.
 
 Functions are translated between pictures, for about 2 ms at a time, and the
 browser compiles them beside the page. A function that would take more than 4 ms

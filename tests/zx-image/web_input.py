@@ -58,10 +58,11 @@ print(io.read())
 io.write("Again? ")
 print(io.read("*l"))
 '''
-# Python itself runs in the JavaScript engine. Byte views exist only in the Wasm
-# engine, so a C module with one takes the same program there.
-ENGINE = '#include <ziran_value.h>\nvoid view(void) { zxv_bytes_of(zxv_array_from(0, 0)); }\n'
-ENGINE_USE = 'import engine\nengine.view()\n'
+# Programs run in the Wasm engine. One that creates elements of the page runs in the
+# browser runner: the engine has none, and its build would stop.
+PAGE = 'export function use() {\n  document.createElement("p");\n}\n'
+PAGE_MODULE = '#include <ziran_value.h>\nvoid use(void) { zxv_call0(zxv_import("./page.ts", "use")); }\n'
+PAGE_USE = 'import page\npage.use()\n'
 UNCAUGHT = 'print("start")\ninput("Name? ")\nprint("never")\n'
 
 PYTHON_OUTPUT = """start
@@ -80,20 +81,20 @@ Number? 42\t tail
 More? nil
 Again? z"""
 
-# Source, needs the Wasm C executor, answers (None cancels), questions, console
+# Source, runs in the Wasm engine, answers (None cancels), questions, console
 # output and page text.
 PYTHON_ANSWERS = ["Ána 😀", "", "x", None, None, "z"]
 PYTHON_QUESTIONS = ["Имя? ", "", "lines? ", "Again? ", "Again? ", "Last? "]
 END = "EOFError: EOF when reading a line"
 PROGRAMS = {
-    "python": ("py", PYTHON, False, PYTHON_ANSWERS, PYTHON_QUESTIONS, PYTHON_OUTPUT, ""),
-    "pythonengine": ("py", ENGINE_USE + PYTHON, True, PYTHON_ANSWERS, PYTHON_QUESTIONS,
-                     PYTHON_OUTPUT, ""),
-    "c": ("c", C, False, ["long answer", "21", None], ["Name? ", "Number? ", "More? "], C_OUTPUT, ""),
+    "python": ("py", PYTHON, True, PYTHON_ANSWERS, PYTHON_QUESTIONS, PYTHON_OUTPUT, ""),
+    "pythonpage": ("py", PAGE_USE + PYTHON, False, PYTHON_ANSWERS, PYTHON_QUESTIONS,
+                   PYTHON_OUTPUT, ""),
+    "c": ("c", C, True, ["long answer", "21", None], ["Name? ", "Number? ", "More? "], C_OUTPUT, ""),
     "lua": ("lua", LUA, True, ["Ána", "21 tail", None, "z"],
             ["Name? ", "Number? ", "More? ", "Again? "], LUA_OUTPUT, ""),
-    "uncaught": ("py", UNCAUGHT, False, [None], ["Name? "], "start", END),
-    "uncaughtengine": ("py", ENGINE_USE + UNCAUGHT, True, [None], ["Name? "], "start", END),
+    "uncaught": ("py", UNCAUGHT, True, [None], ["Name? "], "start", END),
+    "uncaughtpage": ("py", PAGE_USE + UNCAUGHT, False, [None], ["Name? "], "start", END),
 }
 
 
@@ -107,15 +108,16 @@ def check(work, name, kind, text, engine, answers, questions, output, shown):
     page.mkdir()
     program = work / f"{name}-source"
     program.mkdir()
-    (program / "engine.c").write_text(ENGINE)
-    (program / "ziran.toml").write_text(f'[entries]\nmain = "main.{kind}"\n\n[imports]\nengine = "./engine.c"\n')
+    (program / "page.ts").write_text(PAGE)
+    (program / "page.c").write_text(PAGE_MODULE)
+    (program / "ziran.toml").write_text(f'[entries]\nmain = "main.{kind}"\n\n[imports]\npage = "./page.c"\n')
     source = program / f"main.{kind}"
     source.write_text(text)
     built = run([BUILD / "ziran-compile", "build", source, "--target", "web", "-o", page / "index"])
     if built.returncode:
         return f"web build failed: {built.stderr[-600:]}"
-    if (page / "index.wasm").is_file() != engine:
-        return "the build selected the other page engine"
+    if engine and not (page / "index.wasm").is_file():
+        return "the build selected the browser runner"
     ran = run(["node", DRIVER, page, json.dumps(answers)])
     if ran.returncode:
         return ran.stderr[-900:]

@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Console programs on the web run in the C engine too, which translates them while they run: number and text work is several times faster, the page loads about 250 KB more. Only programs that use `document` stay in the browser runner.
 - In native programs `map`, `filter`, `sort`, `forEach` and the like are up to six times as fast with small functions: sorting texts takes 0.2 µs per item instead of 0.8.
 - Sorting or comparing by a `string | null` field no longer ends in a TypeError.
 - Chrome before version 115 translates running programs too, as long as nothing holds up the page.

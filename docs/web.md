@@ -23,10 +23,11 @@ bytes for a binary download or a generator for server-sent events. Each yield
 sends one JSON event. Yield `None` for a keepalive comment. Editing the API
 or a local Python helper reloads the handler without reloading the page.
 
-Pages and programs that the browser runner can run need no C compiler. Programs
-that need the full ZX engine, such as Lua programs, or that use C modules with
-native code also need [Emscripten](https://emscripten.org/) for the web target;
-the build says so if it is missing.
+Programs run in the ZX engine as WebAssembly. Only programs that use the page itself,
+through `document`, run in the browser runner. A release brings finished engines, so
+most builds need no C compiler. Programs that use C modules with native code also need
+[Emscripten](https://emscripten.org/) for the web target; the build says so if it is
+missing.
 
 ## Round-trip a website through ZX
 

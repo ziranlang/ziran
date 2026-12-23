@@ -19,6 +19,8 @@ const asyncBuiltins = new Set([
   58, 59, 60, 61, 62, 63, 98, 99, 100, 101, 102, 113, 192, 194, 195, 196
 ]);
 const documentBuiltin = 56;
+// document.querySelector and document.getElementById.
+const lookupBuiltins = [54, 55];
 const timers = ["setTimeout", "setInterval", "requestAnimationFrame", "queueMicrotask"];
 
 interface WebBindings extends ZxBindings {
@@ -69,8 +71,20 @@ function usesAwaitables(bindings: WebBindings) {
   );
 }
 
-// ENGINE names the natives whose modules keep their values and callbacks in the C
-// engine, as their native.json declares. An image that uses one runs there as a whole.
+// Whether a program works with the elements of the page itself. Timers and the clock,
+// which come from document too, have an operation of their own.
+function usesPage(bindings: WebBindings) {
+  return (
+    bindings.natives.has("html.document") ||
+    lookupBuiltins.some((id) => bindings.builtins.has(id))
+  );
+}
+
+// Programs run in the C engine, which translates their busy functions to Wasm. It has
+// no DOM, so a program that uses the page runs in the browser runner, unless it needs
+// an operation that only the engine has. ENGINE names the natives whose modules keep
+// their values and callbacks in the engine, as their native.json declares. The preview
+// cache in src/compiler/driver/build.c makes the same choice.
 export function useCExecutor(
   bindings: WebBindings,
   linked = false,
@@ -78,6 +92,7 @@ export function useCExecutor(
 ) {
   return (
     linked ||
+    !usesPage(bindings) ||
     [...bindings.builtins].some((id) => !browserBuiltin(id)) ||
     bindings.memory.has(Memory.Bytes) ||
     engine.some((name) => bindings.natives.has(name))

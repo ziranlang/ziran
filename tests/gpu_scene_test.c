@@ -836,6 +836,23 @@ static void large_css_test(GpuRenderer *renderer) {
   free(a);
 }
 
+/* The pixels of a view at this scale, from the bottom row up. */
+static unsigned char *draw_scaled(GpuRenderer *renderer, App *a, float scale,
+                                  int size) {
+  GpuCapture capture = {.scale = scale};
+  char error[128];
+  GpuScene *s = gpu_scene_capture(a, &capture, error, sizeof error);
+  assert(s);
+  gpu_renderer_viewport(renderer, size, size);
+  assert(gpu_renderer_draw(renderer, s, 0, 1) == 1);
+  unsigned char *p = malloc((size_t)size * size * 4);
+  assert(p);
+  glReadPixels(0, 0, size, size, GL_RGBA, GL_UNSIGNED_BYTE, p);
+  gpu_renderer_forget(renderer);
+  gpu_scene_destroy(s);
+  return p;
+}
+
 /* At a fractional scale a 1px border is one whole row of display pixels, wherever
  * the box starts, and boxes that touch leave neither a gap nor an overlap. */
 static void border_scale_test(GpuRenderer *renderer) {
@@ -860,15 +877,7 @@ static void border_scale_test(GpuRenderer *renderer) {
       }
       float scale = scales[n];
       int size = (int)(64 * scale), line = scale < 2 ? 1 : 2;
-      GpuCapture capture = {.scale = scale};
-      char error[128];
-      GpuScene *s = gpu_scene_capture(a, &capture, error, sizeof error);
-      assert(s);
-      gpu_renderer_viewport(renderer, size, size);
-      assert(gpu_renderer_draw(renderer, s, 0, 1) == 1);
-      unsigned char *p = malloc((size_t)size * size * 4);
-      assert(p);
-      glReadPixels(0, 0, size, size, GL_RGBA, GL_UNSIGNED_BYTE, p);
+      unsigned char *p = draw_scaled(renderer, a, scale, size);
       int top = (int)roundf(3 * scale), middle = (int)roundf(24 * scale),
           bottom = (int)roundf(45 * scale), x = (int)(20 * scale);
       for (int y = 0; y < size; y++) {
@@ -884,9 +893,58 @@ static void border_scale_test(GpuRenderer *renderer) {
         }
       }
       free(p);
-      gpu_renderer_forget(renderer);
-      gpu_scene_destroy(s);
     }
+  }
+  gpu_renderer_viewport(renderer, 0, 0);
+  free(a);
+}
+
+/* An outline keeps whole pixels around the box where that is drawn. The lines and
+ * distances are those of Chromium. */
+static void outline_scale_test(GpuRenderer *renderer) {
+  static const struct {
+    float scale;
+    int width, offset, line, gap;
+  } cases[] = {{1, 2, 3, 2, 3},       {1.25f, 2, 3, 2, 3},  {1.25f, 1, 0, 1, 0},
+               {1.25f, 2, -3, 2, -3}, {1.25f, 2, 5, 2, 6},  {1.5f, 1, 1, 1, 1},
+               {1.5f, 2, 3, 3, 4},    {1.5f, 2, -5, 3, -7}, {1.75f, 2, 3, 3, 5},
+               {1.75f, 2, -1, 3, -1}, {2.25f, 2, 3, 4, 6},  {2.25f, 1, -4, 2, -9}};
+
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 64;
+  for (size_t n = 0; n < 2 * sizeof cases / sizeof *cases; n++) {
+    int css = n & 1, width = cases[n / 2].width, offset = cases[n / 2].offset;
+    int pad = width + offset, size = (int)(64 * cases[n / 2].scale);
+    a->nrect = a->npaint = 0;
+    rect(a, 17 - pad, 19 - pad, 31 + 2 * pad, 31 + 2 * pad, 0, STYLE_TRANSPARENT);
+    AppRect *r = &a->rect[0];
+    r->outline = (unsigned char)width;
+    r->outline_offset = (short)offset;
+    r->border = (unsigned char)(css ? 0 : width);
+    r->border_color = 0xff0000;
+    r->css_box = (CssBorderPaint){.active = css};
+    for (int e = 0; css && e < 4; e++) {
+      r->css_box.width[e] = (float)width;
+      r->css_box.shape[e] = 1;
+      r->css_box.color[e] = 0xffff0000;
+      r->css_box.style[e] = CSS_BORDER_SOLID;
+    }
+    float scale = cases[n / 2].scale;
+    unsigned char *p = draw_scaled(renderer, a, scale, size);
+    int top = (int)roundf(19 * scale) - cases[n / 2].gap,
+        bottom = (int)roundf(50 * scale) + cases[n / 2].gap, line = cases[n / 2].line;
+    for (int y = 0; y < size; y++) {
+      const unsigned char *c =
+          p + ((size_t)(size - 1 - y) * size + (int)(32 * scale)) * 4;
+      int edge = (y >= top - line && y < top) || (y >= bottom && y < bottom + line);
+      if (abs(c[0] - (edge ? 255 : 0)) > 3 || c[1] > 3 || c[2] > 3) {
+        fprintf(stderr, "outline %d/%d at scale %g, css %d, row %d: %u %u %u\n", width,
+                offset, scale, css, y, c[0], c[1], c[2]);
+        abort();
+      }
+    }
+    free(p);
   }
   gpu_renderer_viewport(renderer, 0, 0);
   free(a);
@@ -1562,6 +1620,7 @@ int main(void) {
   css_test(renderer);
   large_css_test(renderer);
   border_scale_test(renderer);
+  outline_scale_test(renderer);
   round_fill_test(renderer);
   gauge_test(renderer);
   button_test(renderer);

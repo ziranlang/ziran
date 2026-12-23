@@ -102,7 +102,13 @@ int css_outline_prepare(const Style *s, int w, int h, unsigned long current,
     border.border_css.radius[i] =
         original.radius[i] > 0 ? fmaxf(0, original.radius[i] + pad) : 0;
   }
-  *out = (AppRect){.x = -pad, .y = -pad, .w = ow, .h = oh, .color = STYLE_TRANSPARENT};
+  *out = (AppRect){.x = -pad,
+                   .y = -pad,
+                   .w = ow,
+                   .h = oh,
+                   .color = STYLE_TRANSPARENT,
+                   .outline = (unsigned char)s->outline,
+                   .outline_offset = s->outline_offset};
   css_border_prepare(&border, ow, oh, current, &out->css_box);
   return 1;
 }

@@ -1363,6 +1363,27 @@ static void snap_box(const GpuBuilder *b, float x, float y, float w, float h,
   *ph = (int)(y1 - y0);
 }
 
+/* An outline goes around the box where that landed on the display. Its line and its
+ * distance are whole pixels, as in browsers: 3px at 125 % are 3 pixels, not 3.75. */
+static void snap_outline(const GpuBuilder *b, const AppRect *r, float at[4], int *pw,
+                         int *ph) {
+  int pad = r->outline + r->outline_offset;
+  float s = b->scene->capture.scale;
+  snap_box(b, r->x + pad, r->y + pad, r->w - 2 * pad, r->h - 2 * pad, at, pw, ph);
+  int line = (int)(r->outline * s + .001f);
+  int grow = (line < 1 ? 1 : line) + (int)(r->outline_offset * s);
+  if (*pw + 2 * grow <= 0 || *ph + 2 * grow <= 0 || !*pw) {
+    snap_box(b, r->x, r->y, r->w, r->h, at, pw, ph);
+    return;
+  }
+  *pw += 2 * grow;
+  *ph += 2 * grow;
+  at[0] -= grow / s;
+  at[1] -= grow / s;
+  at[2] = *pw / s;
+  at[3] = *ph / s;
+}
+
 /* A line of the shader's ring in whole display pixels, at least one. */
 static float snap_line(const GpuBuilder *b, float line) {
   float s = b->scene->capture.scale;
@@ -1438,7 +1459,11 @@ static int plain_round_box(const AppRect *r, float *radius) {
 static int box(GpuBuilder *b, const AppRect *r) {
   float at[4];
   int pw, ph;
-  snap_box(b, r->x, r->y, r->w, r->h, at, &pw, &ph);
+  if (r->outline) {
+    snap_outline(b, r, at, &pw, &ph);
+  } else {
+    snap_box(b, r->x, r->y, r->w, r->h, at, &pw, &ph);
+  }
   for (int i = r->shadows.count - 1; i >= 0; i--) {
     const BoxShadow *s = &r->shadows.layers[i];
     uint32_t c = (uint32_t)(s->color << 8) | (s->color >> 24);

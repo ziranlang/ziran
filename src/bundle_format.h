@@ -233,6 +233,10 @@ typedef struct {
   int radius;
 } AppShape;
 
+/* A list keeps one spacer for all rows that are not built, so a box can be far
+ * taller or wider than any screen. */
+#define STYLE_SIZE_MAX 20000000
+
 typedef struct {
   const struct CssWidth *width_expression;
   float aspect_ratio;
@@ -241,8 +245,7 @@ typedef struct {
   signed char object_x, object_y; /* Percentage offset from center. */
   short margin[4];
   short padding[4];
-  short width;
-  short height;
+  int width, height; /* Up to STYLE_SIZE_MAX. */
   short gap;
   unsigned long bg;
   unsigned long color;

@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- A list or element taller or wider than 32,767 units keeps its size: a list of 100,000 rows scrolls to its end.
 - React Native's own `index.js` starts an app without a line for Ziran.
 - `<details>` tells `onToggle` when it opens or closes, gets the title "Details" without a `<summary>`, and only one of those with the same `name` is open, as in Chromium.
 - `align-content` places the text of a field that is higher than it, and `field-sizing: content` also takes the width of a field from its text, as in Chromium.

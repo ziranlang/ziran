@@ -91,10 +91,6 @@ static int extent(const double *offset, unsigned start, unsigned count, int gap)
   return pixel(offset[start + count] - offset[start] - gap);
 }
 
-static short dimension(int value) {
-  return value > 32767 ? 32767 : value;
-}
-
 static void contribution(double *lo, double *hi, unsigned start, unsigned count,
                          double minimum, double maximum, int gap) {
   minimum = fmax(0, minimum - gap * (count - 1)) / count;
@@ -115,9 +111,8 @@ static void item_width(Style *st, unsigned alignment, int cell,
                        double intrinsic_width) {
   if (!(st->flags & STYLE_WIDTH) || st->width_mode == STYLE_AUTO) {
     int margins = st->flags & STYLE_MARGIN ? st->margin[1] + st->margin[3] : 0;
-    st->width = dimension(alignment == 4
-                              ? (cell > margins ? cell - margins : 0)
-                              : pixel(fmin(fmax(0, cell - margins), intrinsic_width)));
+    st->width = alignment == 4 ? (cell > margins ? cell - margins : 0)
+                               : pixel(fmin(fmax(0, cell - margins), intrinsic_width));
     st->width_mode = STYLE_BORDER_PX;
     st->flags |= STYLE_WIDTH;
   }
@@ -214,13 +209,13 @@ int layout_grid(Bundle *b, Node *node, Style *st, int x, int y, int width,
         vertical == ALIGN_STRETCH) {
       cs->flags |= STYLE_HEIGHT;
       cs->height_mode = STYLE_BORDER_PX;
-      cs->height = dimension(cell_h > margins ? cell_h - margins : 0);
+      cs->height = cell_h > margins ? cell_h - margins : 0;
     } else if ((cs->flags & STYLE_HEIGHT) && cs->height_mode == STYLE_PERCENT) {
       int dm, dp;
       float ds;
       layout_elem_defaults(child->tag, &dm, &dp, &ds);
       int edges_y = layout_box_edges_y(cs, dp, 1);
-      cs->height = dimension(pixel(cell_h * cs->height / 100.0) + edges_y);
+      cs->height = pixel(cell_h * cs->height / 100.0) + edges_y;
       cs->height_mode = STYLE_BORDER_PX;
     }
     LayoutMark before = layout_scene_mark(b);

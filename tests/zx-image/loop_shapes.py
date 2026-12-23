@@ -34,7 +34,7 @@ const show = (v: any): string => {
   try { return text(v); } finally { deep--; }
 };
 const text = (v: any): string => Object.is(v, -0) ? "-0" : typeof v === "string" ? JSON.stringify(v)
-  : v === null || typeof v !== "object" ? String(v) : Array.isArray(v) ? "[" + rows(v) + "]"
+  : typeof v === "function" ? "function" : v === null || typeof v !== "object" ? String(v) : Array.isArray(v) ? "[" + rows(v) + "]"
   : v.BYTES_PER_ELEMENT ? "<" + rows(v) + ">"
   : "{" + Object.keys(v).map((k) => k + ":" + show(v[k])).join(",") + "}";
 const rows = (v: any): string => {
@@ -67,6 +67,7 @@ function find(a: any, v: any): any { for (let i = 0; i < a.length; i++) if (a[i]
 function flags(n: number): any { const f: any = new Uint8Array(n); let c = 0; for (let i = 2; i < n; i++) { if (f[i]) continue; c++; for (let j = i * i; j < n; j += i) f[j] = 1; } return c; }
 function swap(a: any): any { for (let i = 0, j = a.length - 1; i < j; i++, j--) { const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function mixed(a: any): any { let s: any = 0; for (let i = 0; i < a.length; i++) { const v = a[i]; if (v === null) s += 1; else if (v === undefined) s += 2; else if (v === true) s += 3; else if (v === "a") s += 4; else s += 100; } return s; }
+function behind(a: any, log: any): any { let s: any = 0; for (let i = 0; i < a.length; i++) { const v = a[i], w = a[i + 1]; if (v < 0) { log.push(String(v)); if (v === -2) { const other: any = w !== v, stop: any = other; if (stop) { s = [s, i]; break; } } } s += v; } return [s, log]; }
 let shared: any = [1, 2, 3], limit = 3;
 function outer(n: any): any { let s: any = 0; for (let i = 0; i < n; i++) { s += shared[i % limit]; if (i === 4) { shared = [10, 20, 30]; limit = 2; } } return s; }
 class Sized extends Array<any> { get first(): any { return 7; } }
@@ -93,7 +94,7 @@ const cases: any[] = [
   () => find([1, 2, 3], 3), () => find([1, "a", null, undefined], undefined), () => find([NaN], NaN), () => find([0], -0), () => find(["ab", "a" + "b"], "ab"), () => find(new Float32Array([0.1]), 0.1), () => find([holes, big], big), () => find("abc", "c"),
   () => flags(100), () => flags(2), () => flags(-1), () => flags(65536), () => swap([1, 2, 3, "a"]), () => swap(new Int16Array([1, 2, 3])), () => swap(holes), () => swap("ab"), () => swap([]),
   () => mixed([null, undefined, true, "a", 1, holes]), () => mixed(holes), () => mixed(new Uint8Array(2)),
-  () => outer(9), () => outer(3),
+  () => outer(9), () => outer(3), () => behind([1, -1, -2, -2, 5], []), () => behind([1, -2, -2, -2, 0.5, 2, -2], []), () => behind([3, 4], []), () => behind([-2, "a"], []),
 ];
 for (let i = 0; i < cases.length; i++) { const run = cases[i]; console.log(i, attempt(run), attempt(run), show(holes), show(watched.n)); }
 '''
@@ -306,8 +307,11 @@ class Loops:
 
 def untyped(text):
     """The same program without types."""
-    text = text.replace(" as any)", ")").replace(" as any", "").replace("(this: any)", "()")
-    text = re.sub(r'x: any; v: any; n: any = 0;', 'n = 0;', text).replace('Array<any>', 'Array')
+    text = text.replace(" as any)", ")").replace(" as any", "").replace("(this: any)", "()").replace("(this: any, ", "(")
+    # A field that is only declared does not exist before the constructor gives it a value.
+    text = re.sub(r'(?<=[{;] )[a-z]: any;', '', text.replace('Array<any>', 'Array'))
+    text = re.sub(r'^  [a-z]: any;', '', text, flags=re.M)
+    text = re.sub(r'(?<=[{;] )([a-z]+): any(?= = )', r'\1', text)
     return re.sub(r'(?<=[\w)]): (\(\) => any|string\[\]|any\[\]|number\[\]|any|string|number)(?=[,)=;]| =| \{)', '', text)
 
 

@@ -40,7 +40,8 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return zx_void();
   }
   if (count == 3) {
-    write_expando(r, fn, args[1], args[2]);
+    write_expando(r, fn, args[1],
+                  token_in("name status", name) ? zx_text(r, args[2]) : args[2]);
     return zx_void();
   }
   if (token_in("window self globalThis frames", name)) {
@@ -70,6 +71,9 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue result = zx_get(r, fields, args[1]);
   if (result.type == ZX_VOID && !zx_has(r, fields, args[1])) {
     result = window_class(r, doc, name);
+    if (result.type == ZX_VOID && !cross_origin_window(r, doc)) {
+      result = make_member(r, doc, fn, args[1], name);
+    }
   }
   if (result.type != ZX_VOID) {
     return result;

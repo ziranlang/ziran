@@ -176,6 +176,30 @@ static ZxValue blob_registry(ZxRuntime *r) {
   return host_state(r).heap->items[4];
 }
 
+static void random_bytes(unsigned char *bytes, size_t length) {
+  for (size_t at = 0; at < length; at += 256) {
+    if (getentropy(bytes + at, length - at < 256 ? length - at : 256)) {
+      zx_error("this system gives no random numbers");
+    }
+  }
+}
+
+/* A new random UUID. */
+static void random_id(char id[37]) {
+  unsigned char random[16];
+  random_bytes(random, sizeof random);
+  random[6] = (random[6] & 15) | 64;
+  random[8] = (random[8] & 63) | 128;
+  size_t at = 0;
+  for (size_t i = 0; i < 16; i++) {
+    if (i == 4 || i == 6 || i == 8 || i == 10) {
+      id[at++] = '-';
+    }
+    snprintf(id + at, 3, "%02x", random[i]);
+    at += 2;
+  }
+}
+
 static ZxValue blob_url(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   if (!count) {
     dom_exception(r, "TypeError", "object URL requires an argument");
@@ -193,21 +217,8 @@ static ZxValue blob_url(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t co
   if (!zx_userdata_data(args[0], &blob_class)) {
     dom_exception(r, "TypeError", "expected Blob");
   }
-  unsigned char random[16];
-  if (getentropy(random, sizeof random) != 0) {
-    zx_error("could not generate object URL");
-  }
-  random[6] = (random[6] & 15) | 64;
-  random[8] = (random[8] & 63) | 128;
   char id[37];
-  size_t at = 0;
-  for (size_t i = 0; i < 16; i++) {
-    if (i == 4 || i == 6 || i == 8 || i == 10) {
-      id[at++] = '-';
-    }
-    snprintf(id + at, 3, "%02x", random[i]);
-    at += 2;
-  }
+  random_id(id);
   ZxValue url = zx_join_strings(r, zx_utf8(r, "blob:"), fn.heap->items[1]);
   url = zx_join_strings(r, zx_join_strings(r, url, zx_utf8(r, "/")), zx_utf8(r, id));
   ZxValue pair[] = {url, args[0]};

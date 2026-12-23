@@ -18,7 +18,7 @@ struct Node {
   HtmlNode html;
   ZxValue policy, fullscreen, window_listeners;
   ZxValue mutations;
-  int printing, print_pending, mutation_pending;
+  int printing, print_pending, mutation_pending, scroll_pending;
   ZxValue cookies;
   double scroll_y;
   ZxValue canvas;
@@ -630,6 +630,7 @@ static void hyperlink_audit(ZxRuntime *, Node *);
 #include "dom_attribute_nodes.h"
 #include "dom_walker.h"
 #include "dom_document.h"
+#include "dom_window_members.h"
 #include "dom_window.h"
 
 /* A clone copies the content attribute state, not live control state. Text
@@ -1370,6 +1371,7 @@ static ZxValue document_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     /* The first script of a worker: before it, the program has not started. */
     *scope = field(r, document, "defaultView");
     init_classes(r, *scope);
+    language_members(r, *scope);
   }
   if (document.type == ZX_VOID) {
     document = new_html_document(r)->self;

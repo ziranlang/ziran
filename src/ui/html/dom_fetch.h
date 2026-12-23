@@ -788,8 +788,13 @@ static void script_error(ZxRuntime *r, Node *doc, ZxValue error) {
   r->roots = &roots;
   ZxValue event = new_event(r, "ErrorEvent", zx_utf8(r, "error"), zx_void());
   put(r, event, "error", error);
-  put(r, event, "message",
-      error.type == ZX_OBJECT ? field(r, error, "message") : error);
+  ZxValue text = zx_utf8(r, "Uncaught "), said = error;
+  if (error.type == ZX_OBJECT && zx_has(r, error, zx_utf8(r, "message"))) {
+    text = zx_join_strings(r, text, zx_text(r, field(r, error, "name")));
+    text = zx_join_strings(r, text, zx_utf8(r, ": "));
+    said = field(r, error, "message");
+  }
+  put(r, event, "message", zx_join_strings(r, text, zx_text(r, said)));
   put(r, event, "cancelable", zx_boolean(1));
   put(r, event, "isTrusted", zx_boolean(1));
   if (dispatch_event(r, doc->window, doc->window_listeners, event)) {
@@ -838,7 +843,8 @@ static void script_connected(ZxRuntime *r, Node *script) {
     return;
   }
   const char *src = attribute(script, "src");
-  ZxValue source = src ? script_source(r, zx_utf8(r, src)) : text_content(r, script);
+  ZxValue source =
+      src ? script_source(r, zx_utf8(r, src), module) : text_content(r, script);
   if (!src && (source.type != ZX_STRING || !source.heap->length)) {
     return;
   }

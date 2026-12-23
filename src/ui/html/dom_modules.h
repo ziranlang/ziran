@@ -83,7 +83,7 @@ static ZxValue module_load(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     result = zx_object(r, NULL, NULL, 0);
     put(r, result, "default", parsed.value);
   } else {
-    ZxValue source = script_source(r, address);
+    ZxValue source = script_source(r, address, 1);
     if (source.type != ZX_STRING) {
       dom_exception(r, "TypeError", "cannot load JavaScript module");
     }

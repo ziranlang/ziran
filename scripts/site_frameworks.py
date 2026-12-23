@@ -25,7 +25,7 @@ NOTICES = {
     'three': (ROOT / 'modules/three/THREE-LICENSE',),
     'love': (ROOT / 'modules/love/LICENSE', ROOT / 'modules/love/assets/fonts/LICENSE-Vera.txt',
              ASSETS / 'framework-runtime/love-ts-gallery-native-theora-licenses.txt'),
-    'marked': (ROOT / 'modules/text/MARKED-LICENSE.txt',),
+    'marked': (ROOT / 'modules/marked/MARKED-LICENSE.txt',),
     'xterm': (ROOT / 'modules/terminal/xterm/LICENSE', ROOT / 'modules/terminal/vendor/libvterm/LICENSE',
               ROOT / 'modules/text/UNICODE-LICENSE.txt'),
 }

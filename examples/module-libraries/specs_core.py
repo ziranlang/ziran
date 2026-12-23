@@ -139,7 +139,7 @@ CASES = {
     'text/fit': [('fit = m.chooseTextFit([24, 18, 12], [60, 40, 20], 45)', None), ('fit.size', 18), ('fit.height', 40)],
     'text/format': [('m.filled("%d of %d", 3, 7)', '3 of 7')],
     'text/markdown': [('lines = m.markdownLines("# Title\\nplain **bold**")', None), ('lines[0].kind', 'heading'), ('lines[0].level', 1), ('lines[1].spans[1].style', 'strong')],
-    'text/marked': [('m.parseInline("**ZX**")', '<strong>ZX</strong>')],
+    'marked/marked': [('m.parseInline("**ZX**")', '<strong>ZX</strong>')],
     'time/calendar': [('m.lastDayOfMonth(2024, 2)', 29), ('m.calendarDate(m.dayOrdinal(20240229))', 20240229)],
     'time/clock': [('before = m.monotonicMilliseconds()', None), ('before >= 0', True), ('m.monotonicMilliseconds() >= before', True)],
     'time/duration': [('m.durationText(3661)', '1h 01m')],

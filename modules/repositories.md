@@ -101,6 +101,7 @@ registry namespace. The SDK pins each one under `modules/`.
 | `modules/python-urllib` | [ziran/python-urllib](https://git.waozi.xyz/ziran/python-urllib) |
 | `modules/pyyaml` | [ziran/pyyaml](https://git.waozi.xyz/ziran/pyyaml) |
 | `modules/javascript` | [ziran/javascript](https://git.waozi.xyz/ziran/javascript) |
+| `modules/marked` | [ziran/marked](https://git.waozi.xyz/ziran/marked) |
 | `modules/requests` | [ziran/requests](https://git.waozi.xyz/ziran/requests) |
 | `modules/tkinter` | [ziran/tkinter](https://git.waozi.xyz/ziran/tkinter) |
 | `modules/raylib` | [ziran/raylib](https://git.waozi.xyz/ziran/raylib) (raylib and raygui) |

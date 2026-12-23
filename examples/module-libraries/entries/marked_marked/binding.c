@@ -10,7 +10,7 @@ static void zx_module_init(void) {
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
   zxv_export("_record",
              zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
-  Value v_parseInline = zx_import("ziran/text/marked", "parseInline");
+  Value v_parseInline = zx_import("ziran/marked/marked", "parseInline");
   zx_set(api, "parseInline", v_parseInline);
   zxv_export("parseInline", v_parseInline);
   zxv_export("Library", api);

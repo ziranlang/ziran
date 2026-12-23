@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-278 example entries / 302 manifest library entries outside the Python compatibility inventory.
+278 example entries / 303 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -58,6 +58,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/embedded-app:embedded` | [embedded-app/embedded.ts](../../modules/embedded-app/embedded.ts) | P | P | P | P | P | P |
 | `ziran/files:text` | [files/text.ts](../../modules/files/text.ts) | P | P | P | P | P | P |
 | `ziran/files:transfer` | [files/transfer.ts](../../modules/files/transfer.ts) | P | P | P | P | P | P |
+| `ziran/files:photos` | [files/photos.ts](../../modules/files/photos.ts) | U | U | U | U | U | U |
 | `ziran/files:workspace` | [files/workspace.ts](../../modules/files/workspace.ts) | P | P | P | P | P | P |
 | `ziran/formula:integer` | [formula/integer.ts](../../modules/formula/integer.ts) | P | P | P | P | P | P |
 | `ziran/formula:number` | [formula/number.ts](../../modules/formula/number.ts) | P | P | P | P | P | P |
@@ -140,6 +141,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/lua:package` | [lua/package.c](../../modules/lua/package.c) | P | P | P | P | P | P |
 | `ziran/lua:debug` | [lua/debug.c](../../modules/lua/debug.c) | P | P | P | P | P | P |
 | `ziran/lua:coroutine` | [lua/coroutine.c](../../modules/lua/coroutine.c) | P | P | P | P | P | P |
+| `ziran/marked:marked` | [marked/marked.c](../../modules/marked/marked.c) | P | P | P | P | P | P |
 | `ziran/math:math` | [math/math.ts](../../modules/math/math.ts) | P | P | P | P | P | P |
 | `ziran/math:range` | [math/range.c](../../modules/math/range.c) | P | P | P | P | P | P |
 | `ziran/mesh:account` | [mesh/account.ts](../../modules/mesh/account.ts) | P | P | P | P | P | P |
@@ -268,7 +270,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/text:concat` | [text/concat.c](../../modules/text/concat.c) | P | P | P | P | P | P |
 | `ziran/text:fit` | [text/fit.c](../../modules/text/fit.c) | P | P | P | P | P | P |
 | `ziran/text:format` | [text/format.c](../../modules/text/format.c) | P | P | P | P | P | P |
-| `ziran/text:marked` | [text/marked.c](../../modules/text/marked.c) | P | P | P | P | P | P |
 | `ziran/text:markdown_format` | [text/markdown_format.c](../../modules/text/markdown_format.c) | P | P | P | P | P | P |
 | `ziran/text:markdown` | [text/markdown.c](../../modules/text/markdown.c) | P | P | P | P | P | P |
 | `ziran/text:utf8` | [text/utf8.c](../../modules/text/utf8.c) | P | P | P | P | P | P |

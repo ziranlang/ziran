@@ -306,6 +306,13 @@ void zx_ir_call(Invocation *ctx, ZxValue *result, const ZxValue *callee,
   *result = zx_call_values(r, *callee, arguments, count);
 }
 
+void zx_ir_call_this(Invocation *ctx, ZxValue *result, const ZxValue *callee,
+                     const ZxValue *receiver, const ZxValue *arguments,
+                     uint32_t count) {
+  zx_heap_safepoint(ctx->runtime);
+  *result = zx_call_this(ctx->runtime, *callee, *receiver, arguments, count);
+}
+
 void zx_ir_missing_return(void) {
   zx_error("function has no return");
 }
@@ -638,6 +645,7 @@ const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_leaf),
                                           SYMBOL(zx_ir_missing_return),
                                           SYMBOL(zx_ir_result_type),
                                           SYMBOL(zx_ir_call),
+                                          SYMBOL(zx_ir_call_this),
                                           SYMBOL(zx_ir_direct_enter_id),
                                           SYMBOL(zx_ir_direct_enter_value),
                                           SYMBOL(zx_ir_direct_leave),

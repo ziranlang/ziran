@@ -1,0 +1,14 @@
+a,3 b,2 c,1 abc a,6 b,4 c,2 abc
+a,6 b,4 c,2 a!,7 b!,5 c!,3 abc
+a,9 b,6 c,3 a!,7 b!,5 c!,3 abc
+1 replaced 1
+own other 9
+6 own other
+9
+a,3 b,2 c,1 0
+41 42
+42 undefined
+undefined
+true
+true
+38 16 10

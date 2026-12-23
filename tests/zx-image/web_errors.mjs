@@ -1,5 +1,6 @@
 // A page shows the kind of an error that nothing catches, and timers go on after one.
 // A program that ends itself is no error: its page shows what it wrote about the reason.
+// Endless recursion ends in an error that the program catches, also in a worker.
 //
 // usage: web_errors.mjs [COMPILER]
 //
@@ -57,6 +58,7 @@ const endings = {
     ["end"]
   ]
 };
+const recursion = "tests/zx-image/page_parts/deep/kinds.js";
 const types = {
   ".html": "text/html",
   ".js": "text/javascript",
@@ -72,7 +74,7 @@ const server = createServer((request, response) => {
 });
 let browser;
 
-async function run(name) {
+async function run(name, worker) {
   const lines = [];
   const errors = [];
   const traces = [];
@@ -91,7 +93,15 @@ async function run(name) {
       }
     })
   );
-  await page.goto(`http://127.0.0.1:${server.address().port}/${name}.html`);
+  await page.goto(
+    `http://127.0.0.1:${server.address().port}/${worker ? "none" : `${name}.html`}`
+  );
+  if (worker) {
+    await page.evaluate(
+      (url) => void new Worker(url, { type: "module" }),
+      `/${name}.js`
+    );
+  }
   await ended;
   return { lines, errors, traces, page };
 }
@@ -118,6 +128,7 @@ function build() {
   for (const name of Object.keys(languages)) {
     page(path.join(root, "tests/compiler/source_lines", name), name);
   }
+  page(path.join(root, recursion), "recursion");
 }
 
 async function check() {
@@ -163,6 +174,13 @@ async function check() {
     assert.equal(reason ? await alert.textContent() : "", reason);
     assert.deepEqual(lines, printed);
     assert.deepEqual(errors, []);
+  }
+  for (const worker of [false, true]) {
+    const { lines } = await run("recursion", worker);
+    const kinds = readFileSync(path.join(root, recursion), "utf8").match(
+      /(?<=^  )\w+(?=: \(\) => )/gm
+    );
+    assert.deepEqual(lines, [...kinds.map((kind) => `${kind} true`), "end"]);
   }
   console.log("PASS uncaught errors and endings in a page");
 }

@@ -116,6 +116,8 @@ export async function prepareNatives(
   >();
   // By the tag and the rules of the last comparison.
   let compareTexts: ReturnType<typeof collation> | undefined;
+  // The stack of a worker holds about half the calls of a page, which are 512.
+  const usedCalls = "WorkerGlobalScope" in globalThis ? 256 : 0;
   let nextCallback = 0;
   const utf16 = new TextDecoder("utf-16le", { ignoreBOM: true });
   const serviceIndexes = new Map<string, number>();
@@ -1377,7 +1379,9 @@ export async function prepareNatives(
     programResources.set(owner.program, indexes);
   }
   scope((current) =>
-    current.result(replied(wasm._zx_web_init(Number(host().program.view >= 0))))
+    current.result(
+      replied(wasm._zx_web_init(Number(host().program.view >= 0), usedCalls))
+    )
   );
   return {
     commandFiles() {

@@ -1470,7 +1470,8 @@ EMSCRIPTEN_KEEPALIVE void zx_web_async_frame(double time) {
 }
 #endif
 
-EMSCRIPTEN_KEEPALIVE int zx_web_init(int has_view) {
+/* USED calls of ZX_CALL_DEPTH do not fit the browser's stack here. */
+EMSCRIPTEN_KEEPALIVE int zx_web_init(int has_view, unsigned used) {
   /* A page asks for one line at a time. A buffered stream would ask until its
      buffer is full. */
   setvbuf(stdin, NULL, _IONBF, 0);
@@ -1487,6 +1488,7 @@ EMSCRIPTEN_KEEPALIVE int zx_web_init(int has_view) {
   runtime.read_data = read_data;
   runtime.write_data = write_data;
   runtime.explicit_services = 1;
+  runtime.depth = used;
   ZxValue view = zx_boolean(has_view);
   return call(zx_native_closure(&runtime, register_modules, NULL, 0), &view, 1);
 }

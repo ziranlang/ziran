@@ -446,9 +446,9 @@ export function buildNatives(
     const linking = [
       ...(preview ? ["-sASSERTIONS=0"] : []),
       "--no-entry",
-      // Both execution modes run the same interpreter and C callbacks. The
-      // default 64 KiB Wasm stack cannot hold large guest call/array operands.
-      "-sSTACK_SIZE=2097152",
+      // 512 calls of a program fit, also those that take a few KB each. The engine
+      // checks it, so a call that takes more ends in an error.
+      "-sSTACK_SIZE=4194304",
       ...(asyncify
         ? [
             "-sASYNCIFY=1",

@@ -1,0 +1,35 @@
+61c3a9e6bca2f09f9880efbfbd7a00 0 utf-8 [object TextEncoder] encoding,encode,encodeInto TextEncoder true 53
+{"read":2,"written":4} 61e6bca200 TypeError ERR_INVALID_ARG_TYPE TypeError undefined
+undefined "utf-8" "�Aé�"
+UTF-8 "utf-8" "�Aé�"
+ utf8  "utf-8" "�Aé�"
+latin1 "windows-1252" "ï»¿€AÃ©Ÿ"
+ascii "windows-1252" "ï»¿€AÃ©Ÿ"
+utf-16 "utf-16le" "믯肿썁龩"
+utf-16be "utf-16be" "뾀䇃ꦟ"
+ucs-2 "utf-16le" "믯肿썁龩"
+nope RangeError ERR_ENCODING_NOT_SUPPORTED RangeError ERR_ENCODING_NOT_SUPPORTED
+ RangeError ERR_ENCODING_NOT_SUPPORTED RangeError ERR_ENCODING_NOT_SUPPORTED
+"�" TypeError ERR_ENCODING_INVALID_ENCODED_DATA
+"�" TypeError ERR_ENCODING_INVALID_ENCODED_DATA
+"�" TypeError ERR_ENCODING_INVALID_ENCODED_DATA
+"😀" "😀"
+"���" TypeError ERR_ENCODING_INVALID_ENCODED_DATA
+"����" TypeError ERR_ENCODING_INVALID_ENCODED_DATA
+"��" TypeError ERR_ENCODING_INVALID_ENCODED_DATA
+"�(�" TypeError ERR_ENCODING_INVALID_ENCODED_DATA
+"a\u0000b" "a\u0000b"
+"A" "A" "䄀"
+"�" TypeError ERR_ENCODING_INVALID_ENCODED_DATA "�"
+"😀" "😀" "㷘Þ"
+"�" TypeError ERR_ENCODING_INVALID_ENCODED_DATA "㷘"
+"�A" TypeError ERR_ENCODING_INVALID_ENCODED_DATA "Þ䄀"
+"�A" TypeError ERR_ENCODING_INVALID_ENCODED_DATA "㷘䄀"
+"A" "A" "￾䄀"
+"�" TypeError ERR_ENCODING_INVALID_ENCODED_DATA "㷘�"
+"�😀" TypeError ERR_ENCODING_INVALID_ENCODED_DATA "㷘㷘Þ"
+"|||||||😀|||€||�A|" "A\u0000"
+"||||||😀||A||||�B|" "A"
+xhéllo hé hé AA  TypeError ERR_INVALID_ARG_TYPE TypeError ERR_INVALID_ARG_TYPE TypeError ERR_INVALID_ARG_TYPE
+true true utf-8 2 decode,encoding,fatal,ignoreBOM [object TextDecoder] TypeError ERR_INVALID_THIS 0 0 0 2
+A! true

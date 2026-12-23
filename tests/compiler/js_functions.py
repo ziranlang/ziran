@@ -19,17 +19,18 @@ def run(*command):
     return result.stdout
 
 
-def main():
+def check(names, native=True):
     with tempfile.TemporaryDirectory(prefix='zx-functions-') as folder:
         work = Path(folder).resolve()
-        for name in NAMES:
+        for name in names:
             source = ROOT / 'tests/compiler' / name
             expected = source.with_suffix('.txt')
             compile = [ROOT / 'build/ziran-compile', 'build', source, '-o']
             run(*compile, work / 'a.zx')
             assert run(ROOT / 'build/ziran-run', work / 'a.zx') == expected.read_text(), name
-            run(*compile, work / 'a', '--target', 'native')
-            assert run(work / 'a') == expected.read_text(), name
+            if native:
+                run(*compile, work / 'a', '--target', 'native')
+                assert run(work / 'a') == expected.read_text(), name
             page = work / source.stem.replace('_', '')
             page.mkdir()
             run(*compile, page / 'client', '--target', 'web')
@@ -37,6 +38,10 @@ def main():
             shutil.copy(page / 'index.html', page / 'client.html')
             shutil.copy(expected, page.with_suffix('.txt'))
             run('node', ROOT / 'tests/zx-image/web_browser.mjs', work, page.name)
+
+
+def main():
+    check(NAMES)
     print('JavaScript functions PASS')
 
 

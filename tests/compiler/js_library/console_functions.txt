@@ -1,0 +1,3 @@
+[Function: Map] [class A] [ [Function: Date], [Function: parseInt] ] [Function: Object] [Function: max] [class (anonymous) extends Map] { f: [Function: f], g: [class g] }
+function Map() { [native code] }
+[Function: Uint8Array] [Function: TypeError] [class MyError extends Error] [class MyArray extends Array] [Function: Symbol] [Function: RangeError]

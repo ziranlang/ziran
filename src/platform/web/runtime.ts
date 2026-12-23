@@ -824,6 +824,12 @@ export class Runtime {
   // the same prototype identities as values created directly by guest code.
   private prototypeOf(value: unknown) {
     const parent = Object.getPrototypeOf(value);
+    if (
+      this.awaitableParent !== undefined &&
+      parent === this.promises.ZxPromise.prototype
+    ) {
+      return this.awaitableParent;
+    }
     return (
       this.prototypes.get(parent) ?? this.parents?.resolve(value, parent) ?? parent
     );

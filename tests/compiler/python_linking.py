@@ -50,16 +50,24 @@ with tempfile.TemporaryDirectory(prefix='python-linking-') as temp:
         assert old in view
         program.write_text(view.replace(old, new))
         assert (size(program) < WINDOW) == plain, new
-    # State, handlers and whole numbers stay plain while every type is known.
-    view = (ROOT / 'tests/compiler/python_linking/window/counter.py').read_text()
-    for old, new in (('set_count(count + 1)', 'set_count("a" if count + 1 == 3 else 1)'), ('set_count(count + 1)', 'set_count(event)'),
-                     ('lambda event: set_count(count + 1)', 'set_count'), ('count + 1', 'count / 1'),
-                     ('{count}', '{count:3}'), ('useState(0)', 'useState(0.5)')):
-        assert old in view
-        program.write_text(view.replace(old, new))
-        assert size(program) > 100_000, new
+    # State, handlers, lists and texts stay plain while every type is known.
+    press = 'lambda event: set_count(count + 1)'
+    change = 'lambda event: set_text(event.target.value)'
+    for name, changes in {
+            'counter': (('set_count(count + 1)', 'set_count("a" if count + 1 == 3 else 1)'),
+                        ('set_count(count + 1)', 'set_count(event)'), (press, 'set_count'), ('count + 1', 'count / 1'),
+                        ('{count}', '{count:3}'), ('useState(0)', 'useState(0.5)')),
+            'list': (('"three"', '3.5'), ('"three"', 'None'), ('index / 2', 'index / -2'), ('rows.append', 'rows.insert')),
+            'field': ((change, 'lambda event: set_text(event.target)'), (change, 'lambda event: set_text(event.key)'),
+                      ('"input", props(', '"input", props(type="checkbox", '), ('"input"', '"select"'),
+                      ('len(text)', 'len([text][0])'))}.items():
+        view = (ROOT / f'tests/compiler/python_linking/window/{name}.py').read_text()
+        for old, new in changes:
+            assert old in view, old
+            program.write_text(view.replace(old, new))
+            assert size(program) > 100_000, new
     # Real windows, as bytes. A smaller number belongs here as soon as it is reached.
-    for name, limit in (('counter', 60_000), ('field', 290_000), ('list', 232_000)):
+    for name, limit in (('counter', 60_000), ('field', 60_000), ('list', 50_000)):
         actual = size(f'tests/compiler/python_linking/window/{name}.py')
         assert actual < limit, f'{name}.py is {actual} bytes'
 print(f'PASS Python links what a program reaches; hello-window.py is {hello} bytes')

@@ -29,9 +29,24 @@ double zx_wasm_fmod(double, double);
 float zx_wasm_fmodf(float, float);
 
 /* DATA is Asyncify's {position, end}. Both run while the stack unwinds or is
-   built again, so they must not be prepared for suspension themselves. */
+   built again, so they must not be prepared for suspension themselves. PLACE is the
+   instruction where the call stopped. */
 void zx_wasm_suspended(uint32_t *data, uint32_t function, uint32_t place);
 uint32_t zx_wasm_resume_slot(uint32_t *data, uint32_t function);
+
+/* Added to a place where the interpreter was running the rest of the call. */
+#define ZX_WASM_REST (UINT32_C(1) << 31)
+
+/* The call that zx_wasm_resume_slot found: OPERATION is the engine function that
+   suspended it, with its operands, or 0 in the rest. */
+typedef struct {
+  uint32_t function, place, operation, operands, count;
+} ZxWasmGoing;
+
+extern ZxWasmGoing zx_wasm_going;
+/* Interprets the call from PLACE to its end. Returns the register of the result. */
+uint32_t zx_wasm_rest(void *ctx, const ZxValue *arguments, uint32_t count,
+                      uint32_t place);
 
 /* Shared with the bodies that LLVM compiles. */
 void zx_ir_typed_trap(ZxMemory *, uint32_t code, uint32_t line, uint32_t id);

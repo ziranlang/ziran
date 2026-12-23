@@ -501,18 +501,6 @@ static void instruction(Work *w, uint32_t pc, Result result) {
   case ZX_OP_SET:
     access(w, i, 1, 0);
     return;
-  case ZX_OP_CALL:
-  case ZX_OP_METHOD:
-    flush_line(w);
-    get(w, CTX);
-    constant(w, (uint32_t)(uintptr_t)a);
-    constant(w, i->count);
-    call(w, i->op == ZX_OP_CALL ? FUNCTION(zx_wasm_call) : FUNCTION(zx_wasm_method),
-         "iii");
-    suspendable(w);
-    w->memory_valid = 0;
-    w->state[a[0]] = ANY;
-    return;
   case ZX_OP_THROW:
     engine(w, i);
     op(w, 0x00);

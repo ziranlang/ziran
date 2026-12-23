@@ -5,15 +5,15 @@
    (zx_live_busy, zx_live_loop). They wait until the page has time, are
    translated in short slices, several into one module, and the browser compiles
    the module beside the page. Only a turn that has already taken long, which no
-   module could reach before its end, gets its body at once. Part of compiled.c,
-   like calls.h. */
+   module could reach before its end, gets its body at once, where the browser
+   allows that. Part of compiled.c, like calls.h. */
 #include "calls.h"
 #include "translate.h"
 #include <emscripten.h>
 
 /* Milliseconds: a turn that is long, the time a slice may take, and the longest
    time for one function while the page is not idle. */
-enum { LIVE_LONG_TURN = 50, LIVE_SLICE = 2, LIVE_PAUSE = 4 };
+enum { LIVE_LONG_TURN = 50, LIVE_SLICE = 2, LIVE_PAUSE = 3 };
 
 /* A program that never settles does not fill the browser's memory. */
 enum { LIVE_MODULES = 500, LIVE_BYTES = 32 << 20 };
@@ -57,8 +57,11 @@ static struct {
   /* When the turn reported something first, or 0, and whether a slice is due. */
   double since;
   int due;
-  /* Every body at once, as tests need it. */
-  int at_once;
+  /* Whether the browser compiles more than the smallest module at once, and whether
+     every body has to be made so, as tests need it. */
+  int large, at_once;
+  /* The body that goes on with any suspended call. */
+  uint32_t continuation;
   /* Milliseconds spent on so many instructions. Begins as if the engine were as
      slow as a browser that has only just loaded it. */
   double took, instructions;
@@ -70,18 +73,19 @@ static struct {
 EM_JS_DEPS(zx_live, "$wasmTable,$wasmMemory");
 EM_JS(int, live_slots, (int count), { return wasmTable.grow(count); });
 /* "off", "all" for every function before the program starts, "now" for each at
-   its first report, or live. Chrome before version 115 compiles only 4 KB at once in
-   a page, too little for a call that goes on after a pause, so it is always off
-   there: 8 KB of a section without a meaning show it. */
-EM_JS(int, live_mode, (void), {
+   its first report, or live. */
+EM_JS(int, live_mode, (void),
+      { return [ "off", "all", "now" ].indexOf(globalThis.zxLiveCode); });
+/* Chrome before version 115 compiles only 4 KB at once in a page. An empty module
+   with an 8 KB section that means nothing shows it. */
+EM_JS(int, live_large, (void), {
   const module = new Uint8Array(8203);
   module.set([ 0, 97, 115, 109, 1, 0, 0, 0, 0, 128, 64 ]);
   try {
-    new WebAssembly.Module(module);
+    return new WebAssembly.Module(module) ? 1 : 0;
   } catch (error) {
     return 0;
   }
-  return [ "off", "all", "now" ].indexOf(globalThis.zxLiveCode);
 });
 /* The module now, or a promise of it for BATCH. */
 EM_JS(void, live_link,
@@ -234,17 +238,14 @@ static void live_now(ZxRuntime *r, uint32_t id, uint32_t entry, int resumes) {
   live_install(r, &request, slot);
 }
 
-/* Whether the running turn is long. Begins to measure it at its first report. */
+/* Whether to translate at once. Measures the turn from its first report. */
 static int live_long_turn(void) {
-  if (live.at_once) {
-    return 1;
-  }
   double now = emscripten_get_now();
   if (!live.since) {
     live.since = now;
     live_turn();
   }
-  return now - live.since > LIVE_LONG_TURN;
+  return live.at_once || (live.large && now - live.since > LIVE_LONG_TURN);
 }
 
 static unsigned char *live_wanted(uint32_t id, uint32_t entry, int resumes) {
@@ -284,10 +285,16 @@ EMSCRIPTEN_KEEPALIVE void zx_live_turn(void) {
   if (!live.runtime) {
     return;
   }
-  for (uint32_t i = 0; i < live.suspended_count; i++) {
-    live_want(live.suspended[i].function, live.suspended[i].entry, 1);
-  }
+  uint32_t count = live.suspended_count;
   live.suspended_count = 0;
+  for (uint32_t i = 0; i < count; i++) {
+    const ZxWasmRequest *at = live.suspended + i;
+    if (live.at_once) {
+      live_now(live.runtime, at->function, at->entry, 1);
+    } else {
+      live_want(at->function, at->entry, 1);
+    }
+  }
   live_schedule();
 }
 
@@ -406,30 +413,16 @@ int zx_live_loop(ZxRuntime *r, ZxFrame *running, uint32_t id, uint32_t entry,
   return (int)result;
 }
 
-/* Calls that were suspended. While the stack is built again nothing of the
-   engine may run, so a missing body is made between two halves of that. */
-#ifdef ZX_WASM_ASYNCIFY
-EM_JS(void, live_prepare, (uint32_t *data, uint32_t id, uint32_t place), {
-  _asyncify_stop_rewind();
-  _zx_live_prepare(id, place);
-  _asyncify_start_rewind(data);
-});
-
-EMSCRIPTEN_KEEPALIVE void zx_live_prepare(uint32_t id, uint32_t place) {
-  live_now(live.runtime, id, place, 1);
-  const LiveLoop *loop = live_find(id, place, 1);
-  if (!loop || !loop->body) {
-    zx_error("cannot continue a suspended function");
-  }
-}
-#endif
+/* Calls that were suspended. While the stack is built again nothing of the engine may
+   run, so one body is ready for every place that has none of its own yet. */
+ZxWasmGoing zx_wasm_going;
 
 void zx_wasm_suspended(uint32_t *data, uint32_t id, uint32_t place) {
   *(uint32_t *)(uintptr_t)data[0] = place;
   data[0] += sizeof place;
   /* The call goes on in a later turn, most of the time. */
   const LiveLoop *loop = live_find(id, place, 1);
-  if (!live.at_once && !(loop && (loop->body || loop->wanted)) &&
+  if (!(place & ZX_WASM_REST) && !(loop && (loop->body || loop->wanted)) &&
       live.suspended_count < sizeof live.suspended / sizeof *live.suspended) {
     live.suspended[live.suspended_count++] = (ZxWasmRequest){id, place, 1, 0};
     (void)live_long_turn();
@@ -440,13 +433,39 @@ uint32_t zx_wasm_resume_slot(uint32_t *data, uint32_t id) {
   data[0] -= sizeof(uint32_t);
   uint32_t place = *(uint32_t *)(uintptr_t)data[0];
   const LiveLoop *loop = live_find(id, place, 1);
-#ifdef ZX_WASM_ASYNCIFY
-  if (!loop || !loop->body) {
-    live_prepare(data, id, place);
-    loop = live_find(id, place, 1);
+  if (loop && loop->body) {
+    return (uint32_t)(uintptr_t)loop->body;
   }
-#endif
-  return loop ? (uint32_t)(uintptr_t)loop->body : 0;
+  zx_wasm_going = (ZxWasmGoing){id, place, 0, 0, 0};
+  if (!(place & ZX_WASM_REST)) {
+    const ZxInstruction *i = live.runtime->program.functions[id].code + place;
+    zx_wasm_going.operation = operation_slot(i->op);
+    zx_wasm_going.operands = (uint32_t)(uintptr_t)i->args;
+    zx_wasm_going.count = i->count;
+  }
+  return live.continuation;
+}
+
+uint32_t zx_wasm_rest(void *context, const ZxValue *arguments, uint32_t count,
+                      uint32_t place) {
+  Invocation *ctx = context;
+  ZxFrame *frame = &ctx->native.frame;
+  frame->registers[0] =
+      zx_interpret_rest(ctx->runtime, frame, place & ~ZX_WASM_REST, arguments, count);
+  return 0;
+}
+
+/* Links the body for suspended calls. Returns its table slot. */
+static uint32_t live_continuation(ZxRuntime *r) {
+  ZxWasmModule module;
+  uint32_t slot = (uint32_t)live_slots(1);
+  if (!zx_wasm_continuation(r, slot, &module)) {
+    zx_error("out of memory");
+  }
+  live_link(module.bytes, (int)module.size, module.imports, (int)module.import_count, 0,
+            NULL, 0);
+  zx_wasm_module_linked(&module);
+  return slot;
 }
 
 /* One module with every function, as tests compare it with the interpreter. */
@@ -472,9 +491,6 @@ void zx_live_bind(ZxRuntime *r) {
   if (!mode) {
     return;
   }
-#ifdef ZX_WASM_ASYNCIFY
-  zx_wasm_suspends = 1;
-#endif
   live.sites = calloc((size_t)r->program.function_count + 1, sizeof *live.sites);
   if (!live.sites) {
     zx_error("out of memory");
@@ -483,8 +499,13 @@ void zx_live_bind(ZxRuntime *r) {
     live.sites[i].refused = r->program.functions[i].length > LIVE_LENGTH;
   }
   live.runtime = r;
-  live.at_once = mode > 0;
-  if (mode == 1) {
+  live.large = live_large();
+  live.at_once = live.large && mode > 0;
+#ifdef ZX_WASM_ASYNCIFY
+  zx_wasm_suspends = 1;
+  live.continuation = live_continuation(r);
+#endif
+  if (live.at_once && mode == 1) {
     live_everything(r);
   }
 }

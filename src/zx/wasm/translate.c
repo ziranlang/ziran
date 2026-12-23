@@ -177,6 +177,70 @@ static int function(Module *m, uint32_t id, uint32_t entry, int typed, int resum
   return good;
 }
 
+/* Pushes a field of the call that is being built again. */
+static void going(Work *w, size_t field) {
+  constant(w, (uint32_t)(uintptr_t)&zx_wasm_going + (uint32_t)field);
+  memory(w, 0x28, 2, 0);
+}
+
+static int continuation(Module *m, Body *out) {
+  enum { ID = BODY_PARAMETERS, PLACE, OPERATION, OWN = OPERATION + 1 - ID };
+
+  Work w = {.m = m, .out = out, .parameters = BODY_PARAMETERS, .suspends = 1};
+  Signature body = spelled("iiiii:i"), operation = spelled("iii");
+  out->signature = signature(m, &body);
+  u32(&out->code, 1);
+  u32(&out->code, OWN);
+  byte(&out->code, I32);
+  /* Calls below this one use the same fields. */
+  going(&w, offsetof(ZxWasmGoing, function));
+  set(&w, ID);
+  going(&w, offsetof(ZxWasmGoing, place));
+  set(&w, PLACE);
+  going(&w, offsetof(ZxWasmGoing, operation));
+  set(&w, OPERATION);
+  op(&w, 0x02);
+  op(&w, I32);
+  enter(&w, UNWIND, 0);
+  get(&w, OPERATION);
+  open_if(&w);
+  get(&w, CTX);
+  going(&w, offsetof(ZxWasmGoing, operands));
+  going(&w, offsetof(ZxWasmGoing, count));
+  get(&w, OPERATION);
+  op1(&w, 0x11, signature(m, &operation));
+  byte(&out->code, 0);
+  get(&w, PLACE);
+  leave_suspended(&w);
+  get(&w, PLACE);
+  constant(&w, 1);
+  op(&w, 0x6a);
+  constant(&w, ZX_WASM_REST);
+  op(&w, 0x72);
+  set(&w, PLACE);
+  close_if(&w);
+  get(&w, CTX);
+  get(&w, ARGS);
+  get(&w, COUNT);
+  get(&w, PLACE);
+  call(&w, FUNCTION(zx_wasm_rest), "iiii:i");
+  get(&w, PLACE);
+  leave_suspended(&w);
+  op(&w, 0x0f);
+  op(&w, 0x0b);
+  w.depth--;
+  set(&w, PLACE);
+  op1(&w, 0x23, STATE_DATA);
+  get(&w, ID);
+  get(&w, PLACE);
+  call(&w, FUNCTION(zx_wasm_suspended), "iii");
+  constant(&w, 0);
+  op(&w, 0x0b);
+  int good = !w.failed && !out->code.failed;
+  free(w.context);
+  return good;
+}
+
 /* The ordinary body around a typed function. */
 static int adapter(Module *m, uint32_t id, uint32_t target, Body *out) {
   const ZxFunction *f = m->r->program.functions + id;
@@ -355,6 +419,36 @@ static void body_free(Body *body) {
   *body = (Body){0};
 }
 
+/* The module of the bodies, and the engine functions it imports. */
+static int finish_module(Module *m, Body *bodies, uint32_t body_count,
+                         uint32_t requests, uint32_t first, ZxWasmModule *out) {
+  Bytes bytes = {0};
+  assemble(m, bodies, body_count, requests, first, &bytes);
+  out->bytes = bytes.data;
+  out->size = bytes.used;
+  out->import_count = m->import_count;
+  out->imports = malloc(((size_t)m->import_count + 1) * sizeof *out->imports);
+  for (uint32_t i = 0; out->imports && i < m->import_count; i++) {
+    out->imports[i] = m->imports[i].pointer;
+  }
+  return !bytes.failed && out->imports;
+}
+
+int zx_wasm_continuation(ZxRuntime *r, uint32_t slot, ZxWasmModule *out) {
+  Module m = {.r = r};
+  Body body = {0};
+  memset(out, 0, sizeof *out);
+  int good =
+      continuation(&m, &body) && !m.failed && finish_module(&m, &body, 1, 1, slot, out);
+  body_free(&body);
+  free(m.signatures);
+  free(m.imports);
+  if (!good) {
+    zx_wasm_module_free(out);
+  }
+  return good;
+}
+
 int zx_wasm_translate(ZxRuntime *r, ZxWasmRequest *requests, uint32_t count,
                       uint32_t first, ZxWasmModule *out) {
   Module m = {.r = r};
@@ -399,16 +493,7 @@ int zx_wasm_translate(ZxRuntime *r, ZxWasmRequest *requests, uint32_t count,
     good = function(&m, m.typed[i], 0, 1, 0, bodies + used++);
   }
   if (good && !m.failed) {
-    Bytes bytes = {0};
-    assemble(&m, bodies, used, count, first, &bytes);
-    out->bytes = bytes.data;
-    out->size = bytes.used;
-    out->import_count = m.import_count;
-    out->imports = malloc(((size_t)m.import_count + 1) * sizeof *out->imports);
-    good = !bytes.failed && out->imports;
-    for (uint32_t i = 0; good && i < m.import_count; i++) {
-      out->imports[i] = m.imports[i].pointer;
-    }
+    good = finish_module(&m, bodies, used, count, first, out);
   }
   for (uint32_t i = 0; i < used; i++) {
     body_free(bodies + i);

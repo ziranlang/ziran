@@ -13,18 +13,27 @@ const uint32_t zx_wasm_closure_offset = offsetof(Invocation, native) +
                                         offsetof(ZxNativeContext, frame) +
                                         offsetof(ZxFrame, closure);
 
-uint32_t zx_wasm_operation(uint32_t op) {
+/* A table, as a call that is being built again may not call functions that can fail. */
+static const void *const operations[256] = {
 #define ZX_COMPILED_OPS
-  switch (op) {
-#define ZX_INSTRUCTION(name, id, count, ...)                                           \
-  case id:                                                                             \
-    return (uint32_t)(uintptr_t)zx_op_##name;
+#define ZX_INSTRUCTION(name, id, count, ...) [id] = (const void *)zx_op_##name,
 #include "zx/instructions.def"
 #undef ZX_INSTRUCTION
 #undef ZX_COMPILED_OPS
-  default:
+};
+
+static uint32_t operation_slot(uint32_t op) {
+  /* These two enter translated functions directly. */
+  return (uint32_t)(uintptr_t)(op == ZX_OP_CALL     ? (const void *)zx_wasm_call
+                               : op == ZX_OP_METHOD ? (const void *)zx_wasm_method
+                                                    : operations[op]);
+}
+
+uint32_t zx_wasm_operation(uint32_t op) {
+  if (op >= sizeof operations / sizeof *operations || !operations[op]) {
     zx_error("no compiled form of instruction %u", op);
   }
+  return operation_slot(op);
 }
 
 int zx_wasm_truth(void *ctx, uint32_t slot) {

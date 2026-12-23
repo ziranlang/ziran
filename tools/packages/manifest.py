@@ -238,6 +238,9 @@ def validate_web_options(value, label, service_path):
     features = value.get("features", [])
     if not isinstance(features, list) or any(name != "host-suspension" for name in features):
         raise PackageError("invalid %s.features in %s" % (label, service_path))
+    waits = value.get("waits", [])
+    if not isinstance(waits, list) or any(not isinstance(name, str) or not name for name in waits):
+        raise PackageError("invalid %s.waits in %s" % (label, service_path))
 
 
 def service_referenced_files(root, service_path, link_service, module_name):
@@ -371,7 +374,8 @@ def service_referenced_files(root, service_path, link_service, module_name):
                 add(item, "webExecutor.sources")
         elif key == "web" and isinstance(value, dict):
             if (
-                set(value) - {"sources", "adapter", "register", "packages", "features", "files"}
+                set(value)
+                - {"sources", "adapter", "register", "packages", "features", "files", "waits"}
                 or not {"sources", "adapter", "register"} <= set(value)
                 or not isinstance(value["sources"], list)
                 or not value["sources"]

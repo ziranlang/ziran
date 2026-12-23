@@ -41,7 +41,7 @@ enum {
 };
 
 struct SvgNode {
-  int kind, viewbox, paint_flags, rx_mode, ry_mode, anchor, placed, line, moved;
+  int kind, viewbox, paint_flags, rx_mode, ry_mode, anchor, placed, line, moved, crisp;
   SvgMatrix matrix;
   int text_x, text_y, turned;
   float text_turn[6];
@@ -315,6 +315,10 @@ void svg_attribute(SvgNode *s, const char *name, const char *value) {
     s->line = text_line(value);
     return;
   }
+  if (!strcmp(name, "shape-rendering") || !strcmp(name, "shapeRendering")) {
+    s->crisp = !strcmp(value, "crispEdges");
+    return;
+  }
   if (!strcmp(name, "transform")) {
     if (s->kind == SvgRoot) {
       bundle_fatal("SVG transforms belong to the elements in svg");
@@ -571,6 +575,12 @@ static void text_layout_place(Bundle *b, Node *node, SvgNode *shape, int x, int 
   shape->placed = 1;
 }
 
+/* Where a line of that width goes so that both its edges are between pixels. */
+static float whole_line(float at, float width) {
+  const float whole = fmaxf(1, roundf(width));
+  return floorf(at - whole / 2 + 0.5f) + whole / 2;
+}
+
 static void shape_layout(Bundle *b, int id, SvgImage *image, const SvgNode *parent,
                          int x, int y, int width, int height, SvgMatrix m,
                          unsigned long inherited) {
@@ -710,12 +720,21 @@ static void shape_layout(Bundle *b, int id, SvgImage *image, const SvgNode *pare
     return;
   }
   SvgPoint *points = allocate(path.count, sizeof *points);
+  const int crisp = shape->crisp && shape->kind == SvgLine && path.stroke_width > 0;
   double left = width, top = height, right = 0, bottom = 0;
   for (size_t p = 0; p < path.count; p++) {
     points[p] =
         path.ellipse && p == 1
             ? path.points[p]
             : moved_point(m, path.points[p].x, path.points[p].y, path.points[p].move);
+    if (crisp && p) {
+      /* An upright or level line fills whole pixels. */
+      if (points[0].x == points[1].x) {
+        points[0].x = points[1].x = whole_line(points[0].x, path.stroke_width);
+      } else if (points[0].y == points[1].y) {
+        points[0].y = points[1].y = whole_line(points[0].y, path.stroke_width);
+      }
+    }
     if (path.ellipse) {
       continue;
     }

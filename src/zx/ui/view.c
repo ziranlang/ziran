@@ -573,11 +573,11 @@ static ScrollBox *element_scroll(ZxRuntime *r, const char *id, int *index) {
  * effect that follows new contents runs before those are elements. */
 struct PendingScroll {
   struct PendingScroll *next;
-  int has_x, has_y, x, y;
+  int has_x, has_y, x, y, gliding;
   char id[];
 };
 
-static void keep_scroll(const char *id, const int *x, const int *y) {
+static void keep_scroll(const char *id, const int *x, const int *y, int gliding) {
   struct PendingScroll *item = malloc(sizeof *item + strlen(id) + 1);
   if (!item) {
     zx_error("cannot retain scroll command");
@@ -585,6 +585,7 @@ static void keep_scroll(const char *id, const int *x, const int *y) {
   item->next = NULL;
   item->has_x = x != NULL;
   item->has_y = y != NULL;
+  item->gliding = gliding;
   item->x = x ? *x : 0;
   item->y = y ? *y : 0;
   strcpy(item->id, id);
@@ -595,13 +596,16 @@ static void keep_scroll(const char *id, const int *x, const int *y) {
   *end = item;
 }
 
+static int scroll_element(ZxRuntime *, const char *id, const int *x, const int *y,
+                          int gliding);
+
 void zx_ui_scroll_pending(int apply) {
   while (zx_ui.pending_scrolls) {
     struct PendingScroll *item = zx_ui.pending_scrolls;
     zx_ui.pending_scrolls = item->next;
     if (apply) {
-      zx_ui_scroll_element_to(zx_ui.runtime, item->id, item->has_x ? &item->x : NULL,
-                              item->has_y ? &item->y : NULL);
+      scroll_element(zx_ui.runtime, item->id, item->has_x ? &item->x : NULL,
+                     item->has_y ? &item->y : NULL, item->gliding);
     }
     free(item);
   }
@@ -641,19 +645,38 @@ int zx_ui_scroll_element_by(ZxRuntime *r, const char *id, int pixels) {
   return 1;
 }
 
-int zx_ui_scroll_element_to(ZxRuntime *r, const char *id, const int *x, const int *y) {
+static int scroll_element(ZxRuntime *r, const char *id, const int *x, const int *y,
+                          int gliding) {
   int index;
   ScrollBox *scroll = element_scroll(r, id, &index);
   if (!scroll) {
     if (r == zx_ui.runtime && id && *id && zx_ui_tree_building()) {
-      keep_scroll(id, x, y);
+      keep_scroll(id, x, y, gliding);
       return 1;
     }
     return 0;
   }
+  if (gliding) {
+    if (x) {
+      zx_ui_pan_move(scroll, 0, *x);
+    }
+    if (y) {
+      zx_ui_pan_move(scroll, 1, *y);
+    }
+    return 1;
+  }
   zx_ui_pan_stop(scroll);
   move_scroll(scroll, index, x ? *x : scroll->x, y ? *y : scroll->y);
   return 1;
+}
+
+int zx_ui_scroll_element_to(ZxRuntime *r, const char *id, const int *x, const int *y) {
+  return scroll_element(r, id, x, y, 0);
+}
+
+int zx_ui_scroll_element_glide(ZxRuntime *r, const char *id, const int *x,
+                               const int *y) {
+  return scroll_element(r, id, x, y, 1);
 }
 
 static int can_retain_scroll(void) {
@@ -874,6 +897,39 @@ int zx_ui_present_scroll_frame(void) {
   return ZX_UI_CHANGED;
 }
 
+/* Tells of boxes that moved and draws them, with the old picture if RETAIN allows. */
+static int show_scrolled(int handled, int retain) {
+  handled |= publish_focus();
+  for (ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
+    handled |= publish_scroll(box, 0);
+  }
+  if (!handled && retain && retain_scrollport()) {
+    return ZX_UI_PIXELS;
+  }
+  if (!handled) {
+    /* Render with the new positions of measured scrollport descendants.
+     * Layout still validates the prediction if the tree changes. */
+    for (const ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
+      if (box->layout_x != box->x || box->layout_y != box->y) {
+        ui_bounds_move_contents(&zx_ui.measurements, zx_ui.bundle, box->index,
+                                box->layout_x - box->x, box->layout_y - box->y);
+      }
+    }
+  }
+  zx_ui_update();
+  return ZX_UI_CHANGED;
+}
+
+int zx_ui_scroll_box(ScrollBox *box, int down, int place) {
+  int *at = down ? &box->y : &box->x;
+  place = limit_scroll(place, down ? box->max_y : box->max_x);
+  if (*at == place) {
+    return ZX_UI_UNCHANGED;
+  }
+  *at = place;
+  return show_scrolled(0, 1);
+}
+
 int zx_ui_scroll_target(int hit, int x, int y, int px, int py, int handled) {
   int previous = zx_ui.scroll_y, input_x = x, input_y = y;
   const DialogLayer *layer =
@@ -884,20 +940,15 @@ int zx_ui_scroll_target(int hit, int x, int y, int px, int py, int handled) {
       !ui_dialog_scroll(&zx_ui.dialogs, y)) {
     zx_ui_scroll_by(zx_ui.runtime, y);
   }
-  int scrollport_moved = x != input_x || y != input_y;
-  if (scrollport_moved) {
-    handled |= publish_focus();
-    for (ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
-      handled |= publish_scroll(box, 0);
-    }
+  if (x != input_x || y != input_y) {
+    return show_scrolled(handled, zx_ui.scroll_y == previous &&
+                                      (!layer || before == layer->scroll));
   }
   int saved = 0;
   if (!handled && (!layer || before == layer->scroll)) {
-    if (scrollport_moved && zx_ui.scroll_y == previous) {
-      saved = retain_scrollport();
-    } else if (!scrollport_moved && zx_ui.scroll_y != previous) {
+    if (zx_ui.scroll_y != previous) {
       saved = retain_document_scroll(previous);
-    } else if (!scrollport_moved && (can_keep_scene() || (layer && stable_surface()))) {
+    } else if (can_keep_scene() || (layer && stable_surface())) {
       return ZX_UI_UNCHANGED;
     }
   } else if (!handled && layer && before != layer->scroll) {
@@ -907,16 +958,6 @@ int zx_ui_scroll_target(int hit, int x, int y, int px, int py, int handled) {
         retain_dialog_scroll(&zx_ui.dialogs.layers[zx_ui.dialogs.count - 1], before);
   }
   if (!saved) {
-    if (!handled && scrollport_moved) {
-      /* Render with the new positions of measured scrollport descendants.
-       * Layout still validates the prediction if the tree changes. */
-      for (const ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
-        if (box->layout_x != box->x || box->layout_y != box->y) {
-          ui_bounds_move_contents(&zx_ui.measurements, zx_ui.bundle, box->index,
-                                  box->layout_x - box->x, box->layout_y - box->y);
-        }
-      }
-    }
     zx_ui_update();
   }
   return saved ? ZX_UI_PIXELS : ZX_UI_CHANGED;

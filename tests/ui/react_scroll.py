@@ -9,25 +9,21 @@ from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-# After each step: the tall view, then the wide one.
-WANTED = """start: 0 0 | 0 0
-tall at 130
-to: 0 130 | 0 0
-tall at 90
-twice: 0 90 | 0 0
-tall at 380
-end: 0 380 | 0 0
-past: 0 380 | 0 0
-tall at 0
-top: 0 0 | 0 0
-tall at 439
-grown: 0 439 | 0 0
-wide to: 0 439 | 70 0
-wide end: 0 439 | 200 0
-list at 1200
-list: 0 439 | 200 0
-list at 2700
-list end: 0 439 | 200 0
+# After each step: the tall view, the wide one and the list, then how the tall one came
+# there and what it told. Speeds are whole display pixels a millisecond, as on Android.
+WANTED = """start: 0 0 | 0 0 | 0 still
+to: 0 130 | 0 0 | 0 at once
+twice: 0 90 | 0 0 | 0 gradual glide 0 rest glide 0 rest
+end: 0 380 | 0 0 | 0 gradual glide 1 rest
+turned: 0 180 | 0 0 | 0 gradual glide -1 rest glide 0 rest
+same place: 0 180 | 0 0 | 0 still
+past: 0 380 | 0 0 | 0 at once glide 399 rest
+top: 0 0 | 0 0 | 0 gradual glide -1 rest
+grown: 0 439 | 0 0 | 0 gradual glide 2 rest
+wide to: 0 439 | 70 0 | 0 still
+wide end: 0 439 | 200 0 | 0 still
+list: 0 439 | 200 0 | 1200 still
+list end: 0 439 | 200 0 | 2700 still
 done
 """
 MOUNTED = """moved: 10 20 30 40

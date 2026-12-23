@@ -9,7 +9,8 @@ enum { SCROLL_STATIC, SCROLL_SIMPLE, SCROLL_PAN };
 /* Optional UI state. Element keys and structural ancestry survive tree refreshes;
  * removed elements release their offsets, as they do in the browser host. */
 typedef struct ScrollBox {
-  char *identity;
+  uint64_t identity;
+  struct ScrollBox *same; /* The next box in its bucket while the tree is read. */
   int index, seen, x, y, max_x, max_y;
   int measured;       /* The limits are those of the last layout. */
   int asked, asked_y; /* A frame callback asked for this place, within any limit. */

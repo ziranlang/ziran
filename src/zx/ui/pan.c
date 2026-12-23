@@ -549,13 +549,14 @@ int zx_ui_pan_takes(int index, int vertical) {
   return ui_scroll_owner(zx_ui.bundle, index, vertical) || (vertical && page_moves());
 }
 
-static void hold(int axis, ScrollBox *box) {
+/* The finger at X and Y moves something from here on. */
+static void hold(int axis, ScrollBox *box, int x, int y) {
   pan.held = 1;
   pan.axis = axis;
   pan.box = box;
   pan.gliding = 0;
   pan.sum_x = pan.sum_y = 0;
-  zx_ui_touch(TOUCH_CANCEL, zx_ui.pointer.x, zx_ui.pointer.y);
+  zx_ui_touch(TOUCH_CANCEL, x, y);
   tell_now("drag", 0, 0);
   if (box && lives(box)) {
     end_moves(box, NULL);
@@ -585,7 +586,7 @@ int zx_ui_pan_touch(int x, int y) {
   pan.at_x = x;
   pan.at_y = y;
   zx_ui.pointer.valid = 1;
-  hold(pan.axis, pan.box);
+  hold(pan.axis, pan.box, x, y);
   return 1;
 }
 
@@ -604,7 +605,7 @@ static void choose(int dx, int dy) {
       if (box != pan.box) {
         pan.page_cut = pan.waiting = 0;
       }
-      hold(down ? DOWN : ACROSS, box);
+      hold(down ? DOWN : ACROSS, box, pan.at_x - dx, pan.at_y - dy);
       return;
     }
   }

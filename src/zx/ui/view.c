@@ -89,29 +89,40 @@ static int tell_around(const char *id, size_t offset) {
   return used;
 }
 
+/* The element whose surroundings heard last that it has the focus, and whether they
+ * changed something when it left. */
+static char *reported;
+static int focus_used;
+
+void zx_ui_focus_leaves(void) {
+  char *before = reported;
+  reported = NULL;
+  if (before && zx_ui.bundle) {
+    focus_used |= tell_around(before, offsetof(Node, blur_within_event));
+  }
+  free(before);
+}
+
 /* Tell the elements around the focused one that the focus came or went. A handler
  * returns true when the page must be built again. A finger only focuses fields. */
 static int publish_focus(void) {
-  static char *reported;
   const char *focus = zx_ui.dialogs.focus ? zx_ui.dialogs.focus : "";
   if (!zx_ui.html_input && !zx_ui.dialogs.keyboard && !zx_ui.focused_input &&
       zx_ui.pointer_type && !strcmp(zx_ui.pointer_type, "touch")) {
     focus = "";
   }
-  if (!strcmp(reported ? reported : "", focus)) {
-    return 0;
+  if (strcmp(reported ? reported : "", focus)) {
+    zx_ui_focus_leaves();
+    if (*focus) {
+      reported = strdup(focus);
+      if (!reported) {
+        zx_error("out of memory");
+      }
+      focus_used |= tell_around(focus, offsetof(Node, focus_within_event));
+    }
   }
-  char *before = reported;
-  reported = strdup(focus);
-  if (!reported) {
-    zx_error("out of memory");
-  }
-  int used =
-      before && *before ? tell_around(before, offsetof(Node, blur_within_event)) : 0;
-  free(before);
-  if (*focus) {
-    used |= tell_around(focus, offsetof(Node, focus_within_event));
-  }
+  int used = focus_used;
+  focus_used = 0;
   return used;
 }
 

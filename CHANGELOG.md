@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- React Native views tell of touches, focus and hovering, and scroll views of their size and drags, in the order of Android: a parent hears `onBlur` before the next field gets the focus, and a cancelled touch names the place of the finger.
 - `<br>` ends its line inside a text, as in browsers: the lines keep their alignment, `line-clamp`, selection and copying, and one at the end leaves no empty line. `white-space: pre-line` keeps empty lines.
 - Searching a text, templates, short parts of a text and appended letters are faster in native programs.
 - Native loops use the memory of records and short arrays again that nothing can reach any more.

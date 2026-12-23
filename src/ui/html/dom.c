@@ -1453,13 +1453,18 @@ static ZxValue rejection_event(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   put(r, event, "reason", zx_promise_value(args[0]));
   put(r, event, "cancelable", zx_boolean(!handled));
   put(r, event, "isTrusted", zx_boolean(1));
-  dispatch_event(r, doc->window, doc->window_listeners, event);
+  if (dispatch_event(r, doc->window, doc->window_listeners, event) && !handled) {
+    zx_report_lost(r, zx_promise_value(args[0]), NULL, r->program.view < 0);
+  }
   return zx_void();
 }
 
 static void queue_rejection(ZxRuntime *r, ZxValue promise, int handled) {
   ZxValue document = host_state(r).heap->items[0];
   if (document.type == ZX_VOID) {
+    if (!handled) {
+      zx_promise_rejection_default(r, promise);
+    }
     return;
   }
   ZxValue pair[] = {promise, zx_boolean(handled)};

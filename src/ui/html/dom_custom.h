@@ -91,7 +91,12 @@ static void custom_attribute(ZxRuntime *r, Node *node, const char *key, ZxValue 
   custom_form_state(r, node);
 }
 
-/* The name of an element such as `<button is="…">`. */
+/* Makes NODE an element such as `<button is="…">` without that attribute. */
+static void customize(Node *node, char *name) {
+  free(node->is);
+  node->html.is = node->is = name;
+}
+
 static const char *customized_name(Node *node) {
   return node->is ? node->is : attribute(node, "is");
 }
@@ -241,7 +246,7 @@ static ZxValue custom_construct(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   Node *node =
       create_element(r, def[CE_BASE].type == ZX_NULL ? def[CE_NAME] : def[CE_BASE]);
   if (def[CE_BASE].type == ZX_STRING) {
-    node->is = zx_to_utf8(r, def[CE_NAME]);
+    customize(node, zx_to_utf8(r, def[CE_NAME]));
   }
   node->registry = def[CE_REGISTRY];
   custom_tree(r, node, 0);
@@ -282,7 +287,7 @@ static int element_construct(ZxRuntime *r, ZxValue target, ZxValue type,
     Node *node = create_element(r, def[CE_BASE].type == ZX_NULL ? all.heap->keys[i]
                                                                 : def[CE_BASE]);
     if (def[CE_BASE].type == ZX_STRING) {
-      node->is = zx_to_utf8(r, all.heap->keys[i]);
+      customize(node, zx_to_utf8(r, all.heap->keys[i]));
     }
     node->registry = def[CE_REGISTRY];
     node->definition = definition;
@@ -625,8 +630,7 @@ static ZxValue custom_method(ZxRuntime *r, Node *node, const char *method,
     if (count > 1 && args[1].type == ZX_OBJECT) {
       ZxValue is = field(r, args[1], "is");
       if (is.type == ZX_STRING) {
-        free(child->is);
-        child->is = zx_to_utf8(r, is);
+        customize(child, zx_to_utf8(r, is));
       }
       ZxValue registry = field(r, args[1], "customElementRegistry");
       if (registry.type == ZX_USERDATA &&

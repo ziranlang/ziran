@@ -30,6 +30,8 @@ def collect(paths, excluded):
         if path.is_file():
             files.add(path)
             continue
+        if not path.is_dir():
+            raise ValueError(f"{source}: not found in the Ziran checkout")
         for directory, children, names in os.walk(path):
             children[:] = sorted(
                 child for child in children
@@ -62,9 +64,16 @@ def main():
     # of exports is not C.
     excluded = [ROOT / "modules/cui/upstream", ROOT / "tools/windows/angle.def"]
     excluded.extend((ROOT / item).resolve() for item in args.exclude)
-    files = collect(args.paths or SOURCE_DIRS, excluded)
+    try:
+        files = collect(args.paths or SOURCE_DIRS, excluded)
+    except ValueError as error:
+        print(f"Nothing was checked. {error}", file=sys.stderr)
+        return 1
     native = [path for path in files if path.suffix in C_EXTENSIONS]
     web = [path for path in files if path.suffix in WEB_EXTENSIONS]
+    if not native and not web:
+        print("Nothing was checked: no C, Java, TS, TSX, JS or CSS file found", file=sys.stderr)
+        return 1
 
     if native:
         configured = os.environ.get("CLANG_FORMAT")

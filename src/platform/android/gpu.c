@@ -7,6 +7,7 @@
 #include <GLES3/gl3.h>
 #include <android/log.h>
 #include <android/native_window_jni.h>
+#include <malloc.h>
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
@@ -40,6 +41,7 @@ static void picture_drop(void *picture) {
 void (*android_gpu_ask)(void);
 int android_scene3d_gpu(void *, void *, unsigned, int, int) __attribute__((weak));
 void android_scene3d_gpu_close(void) __attribute__((weak));
+void android_scene3d_gpu_trim(void) __attribute__((weak));
 
 static struct {
   pthread_mutex_t life, lock;
@@ -395,11 +397,27 @@ static void open_window(void *window) {
   }
 }
 
-static void trim(void *scenes) {
-  gpu_renderer_trim(gpu.renderer);
-  if (scenes && gpu.context != EGL_NO_CONTEXT) {
-    android_scene3d_gpu_close();
+/* Android has it from 8.0, and this from 9 on. */
+int mallopt(int, int) __attribute__((weak));
+
+/* Gives freed memory back at once. An idle program would keep it. */
+static void purge(void) {
+  if (mallopt) {
+    mallopt(M_PURGE, 0);
   }
+}
+
+static void settle(void *unused) {
+  (void)unused;
+  if (android_scene3d_gpu_trim && gpu.context != EGL_NO_CONTEXT) {
+    android_scene3d_gpu_trim();
+  }
+  purge();
+}
+
+static void trim(void *unused) {
+  gpu_renderer_trim(gpu.renderer);
+  settle(unused);
 }
 
 static void close_all(void *unused) {
@@ -469,9 +487,17 @@ void android_gpu_submit(GpuScene *scene
   android_input_drop(old_input, dropped);
 }
 
-void android_gpu_trim(int scenes) {
+void android_gpu_trim(void) {
   pthread_mutex_lock(&gpu.life);
-  if (gpu.executor && zx_executor_call(gpu.executor, trim, scenes ? &gpu : NULL)) {
+  if (gpu.executor && zx_executor_call(gpu.executor, trim, NULL)) {
+    fail("render executor rejected a trim");
+  }
+  pthread_mutex_unlock(&gpu.life);
+}
+
+void android_gpu_settle(void) {
+  pthread_mutex_lock(&gpu.life);
+  if (gpu.executor && zx_executor_submit(gpu.executor, (ZxTask){.run = settle})) {
     fail("render executor rejected a trim");
   }
   pthread_mutex_unlock(&gpu.life);

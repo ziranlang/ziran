@@ -726,8 +726,16 @@ export const cases = [
   [
     "line-height-percent",
     "properties/line-height",
-    "line-height:150%",
-    { line_height: 1.5, line_height_relative: 1 }
+    ".card{line-height:150%}",
+    { line_height: 24, line_height_relative: 0 },
+    "sheet"
+  ],
+  [
+    "inherited-line-height-percent",
+    "properties/line-height",
+    ".container{font-size:20px;line-height:150%}.card{font-size:10px}",
+    { line_height: 30, line_height_relative: 0, size: 10 },
+    "sheet"
   ],
   [
     "line-height-em",
@@ -894,7 +902,7 @@ export const cases = [
     "align-content-between",
     "properties/align-content",
     "align-content:space-between",
-    { align_content: 3 }
+    { align_content: 4 }
   ],
   [
     "first-child-matches-only-child",

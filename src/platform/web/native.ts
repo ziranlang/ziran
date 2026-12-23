@@ -1,4 +1,5 @@
 import { rgbaCanvas } from "./images.ts";
+import { collation, localeData } from "./locale.ts";
 import type { PageHost } from "./page-host.ts";
 import type { Runtime } from "./runtime.ts";
 import { mountScene, sceneSize, type SceneModule, type SceneView } from "./ui.ts";
@@ -47,6 +48,15 @@ const scenes =
   typeof __ZIRAN_WINDOW__ === "undefined" || __ZIRAN_WINDOW__
     ? { mountScene, sceneSize }
     : undefined;
+
+// The same for a program that never asks for locale data.
+declare const __ZIRAN_LOCALE__: boolean;
+const locale =
+  typeof __ZIRAN_LOCALE__ === "undefined" || __ZIRAN_LOCALE__
+    ? { localeData, collation }
+    : undefined;
+// The operation of LOCALE that compares two texts.
+const COMPARE = 20;
 
 type NativeModule = Record<`_zx_web_${string}`, (...args: number[]) => number> & {
   HEAPU8: Uint8Array<ArrayBuffer>;
@@ -103,6 +113,8 @@ export async function prepareNatives(
       reject: (error: unknown) => void;
     }
   >();
+  // By the tag and the rules of the last comparison.
+  let compareTexts: ReturnType<typeof collation> | undefined;
   let nextCallback = 0;
   const utf16 = new TextDecoder("utf-16le", { ignoreBOM: true });
   const serviceIndexes = new Map<string, number>();
@@ -370,6 +382,18 @@ export async function prepareNatives(
             throw Error("viewport host is unavailable");
           }
           result = callback();
+        } else if (kind === 4) {
+          if (!locale) {
+            throw Error("this page was built without locale data");
+          }
+          result = locale.localeData(id, args);
+          if (id === COMPARE && result !== undefined) {
+            const [tag, , , ...rules] = args as [string, ...any];
+            compareTexts = locale.collation(tag, ...rules);
+          }
+        } else if (kind === 5) {
+          // Only the text of a date has the name in every browser.
+          result = /\((.*)\)/.exec(String(new Date(args[0] as number)))?.[1] ?? "";
         } else if (kind === 6) {
           result = activeHost().readData(
             args[0] as string,
@@ -390,6 +414,11 @@ export async function prepareNatives(
       } catch (error) {
         return -current.string(error instanceof Error ? error.message : String(error));
       }
+    },
+    zxHostCompare(a: number, aLength: number, b: number, bLength: number) {
+      const text = (start: number, length: number) =>
+        unitsText(start / 2, start / 2 + length);
+      return compareTexts!(text(a, aLength), text(b, bLength));
     },
     async zxHostService(argv: number, count: number) {
       hostSuspensions++;
@@ -510,12 +539,20 @@ export async function prepareNatives(
   }
 
   function retainedError(error: number) {
-    const value = scope((current) => current.read(wasm._zx_web_retained(error)));
-    return Error(
-      value && typeof value === "object" && "message" in value
-        ? String((value as { message: unknown }).message)
-        : String(value)
-    );
+    const [value, text] = scope((current) => [
+      current.read(wasm._zx_web_retained(error)),
+      current.read(wasm._zx_web_error_text(error)) as string | undefined
+    ]);
+    if (!value || typeof value !== "object" || !("message" in value)) {
+      return Error(String(value));
+    }
+    const message = String((value as Error).message);
+    const failure = Error(message);
+    const end = message && `: ${message}`;
+    if (text?.endsWith(end)) {
+      failure.name = text.slice(0, text.length - end.length);
+    }
+    return failure;
   }
 
   // Async builds export the ZX scheduler. Promise jobs run right after the

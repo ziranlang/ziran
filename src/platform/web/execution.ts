@@ -76,9 +76,7 @@ function usesAwaitables(bindings: WebBindings) {
 function usesPage(bindings: WebBindings) {
   return (
     bindings.natives.has("html.document") ||
-    lookupBuiltins.some((id) => bindings.builtins.has(id)) ||
-    // The engine cannot ask the browser for locale data yet.
-    bindings.builtins.has(VALUE_BUILTIN.LOCALE)
+    lookupBuiltins.some((id) => bindings.builtins.has(id))
   );
 }
 

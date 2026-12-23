@@ -153,6 +153,13 @@ EMSCRIPTEN_KEEPALIVE int zx_web_retained(int id) {
   return put(value_at(&retained, id));
 }
 
+/* "TypeError: message" for an error of the language, else undefined. */
+EMSCRIPTEN_KEEPALIVE int zx_web_error_text(int id) {
+  ZxValue error = value_at(&retained, id);
+  bool text = error.type == ZX_OBJECT && ZX_ERROR_CONSTRUCTOR(error.heap->builtin);
+  return put(text ? zx_text(&runtime, error) : zx_void());
+}
+
 EMSCRIPTEN_KEEPALIVE void zx_web_release(int id) {
   retained.roots.values[id - 1] = (ZxValue){.type = ZX_VOID, .number = released};
   released = id;
@@ -631,6 +638,61 @@ EMSCRIPTEN_KEEPALIVE void zx_web_service_dispose(int index) {
 static ZxValue viewport(ZxRuntime *r) {
   (void)r;
   return call_host(3, 0, NULL, 0);
+}
+
+static ZxValue zone_name(ZxRuntime *r, double time) {
+  (void)r;
+  ZxValue instant = zx_number(time);
+  return call_host(5, 0, &instant, 1);
+}
+
+/* The number of the operation COMPARE of LOCALE. */
+enum { LOCALE_COMPARE = 20 };
+
+/* Compares two texts by the tag and the rules of the last COMPARE. */
+EM_JS(int, host_compare, (const uint16_t *a, size_t m, const uint16_t *b, size_t n),
+      { return Module.zxHostCompare(a, m, b, n); });
+
+/* COMPARE tag, text, text and four rules. Sorting repeats it with the same tag and
+ * rules, so only the texts cross then. */
+static ZxValue compare_text(const ZxValue *operands) {
+  static struct {
+    uint16_t tag[64];
+    size_t length;
+    double rules[4];
+  } last;
+
+  const ZxHeap *tag = operands[0].heap, *a = operands[1].heap, *b = operands[2].heap;
+  bool same = tag->length == last.length &&
+              !memcmp(tag->text, last.tag, last.length * sizeof *last.tag);
+  for (int i = 0; i < 4; i++) {
+    same = same && operands[3 + i].number == last.rules[i];
+  }
+  if (same) {
+    return zx_number(host_compare(a->text, a->length, b->text, b->length));
+  }
+  ZxValue result = call_host(4, LOCALE_COMPARE, operands, 7);
+  last.length = 0;
+  if (result.type == ZX_NUMBER && tag->length <= sizeof last.tag / sizeof *last.tag) {
+    last.length = tag->length;
+    memcpy(last.tag, tag->text, tag->length * sizeof *last.tag);
+    for (int i = 0; i < 4; i++) {
+      last.rules[i] = operands[3 + i].number;
+    }
+  }
+  return result;
+}
+
+/* The browser's Intl answers the operations that ICU does on Linux. */
+static ZxValue locale_data(ZxRuntime *r, int operation, const ZxValue *operands,
+                           size_t count) {
+  (void)r;
+  bool comparable = operation == LOCALE_COMPARE && count == 7;
+  for (size_t i = 0; comparable && i < count; i++) {
+    comparable = operands[i].type == (i < 3 ? ZX_STRING : ZX_NUMBER);
+  }
+  return comparable ? compare_text(operands)
+                    : call_host(4, (unsigned)operation, operands, count);
 }
 
 /* Native providers use the same scoped browser storage as the TS runtime. */
@@ -1334,6 +1396,8 @@ EMSCRIPTEN_KEEPALIVE int zx_web_init(int has_view) {
   runtime.call_service = call_service;
   runtime.call_value_service = call_value_service;
   runtime.viewport = has_view ? viewport : NULL;
+  runtime.zone_name = zone_name;
+  runtime.locale_data = locale_data;
   runtime.read_data = read_data;
   runtime.write_data = write_data;
   runtime.explicit_services = 1;

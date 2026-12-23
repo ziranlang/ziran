@@ -146,14 +146,15 @@ static void copy_slot(Work *w, uint32_t to, uint32_t from) {
   copy(w, frame_of(w, to), place_of(w, to), frame_of(w, from), place_of(w, from));
 }
 
-/* Put a constant text into the frame. Program texts never move. */
-static void store_text(Work *w, uint32_t reg, uint32_t text) {
-  get(w, REGS);
+/* Store a constant text at address local BASE plus OFFSET. Program texts never
+   move. */
+static void store_text(Work *w, uint32_t text, uint32_t base, uint32_t offset) {
+  get(w, base);
   constant(w, ZX_STRING);
-  memory(w, 0x36, 2, TYPE_AT(reg));
-  get(w, REGS);
+  memory(w, 0x36, 2, offset + (uint32_t)offsetof(ZxValue, type));
+  get(w, base);
   constant64(w, w->m->r->program.strings[text].word);
-  memory(w, 0x37, 3, WORD_AT(reg));
+  memory(w, 0x37, 3, offset + (uint32_t)offsetof(ZxValue, word));
 }
 
 /* Before the general way of an instruction: the frame gets a register that
@@ -161,7 +162,7 @@ static void store_text(Work *w, uint32_t reg, uint32_t text) {
 static void settle(Work *w, uint32_t reg) {
   unsigned form = known(w, reg);
   if (w->names[reg]) {
-    store_text(w, reg, w->names[reg] - 1);
+    store_text(w, w->names[reg] - 1, REGS, reg * (uint32_t)sizeof(ZxValue));
   } else if (form != ANY) {
     box(w, reg, form, REGS, reg * (uint32_t)sizeof(ZxValue));
   }

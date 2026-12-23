@@ -14,8 +14,8 @@ export function isCurrentZxImage(bytes: Uint8Array): boolean {
     (revision === 1 || revision === 2) &&
     header.getUint32(8, true) === bytes.length &&
     // ZX01_FEATURES requires compact instructions, block prefixes and text.
-    // An image can also have parents, bit 4.
-    (header.getUint32(12, true) & ~16) === 7
+    // An image can also have parents, bit 4, and a table of source lines, bit 5.
+    (header.getUint32(12, true) & ~48) === 7
   );
 }
 

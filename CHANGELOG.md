@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Apps on 32-bit Android phones show dates before 1901 and after 2038; until now they ended in an error.
 - Blocks inside links, spans and other inline elements are drawn, and `display: inline` works on blocks.
 - Dates are written in every language and with every option, as in Node, and JavaScript libraries find the page in browsers and windows only.
 - Large photos in files no longer lie in memory: the window reads them while it decodes them. A page of twenty 50-megapixel photos takes about 70 MB on Linux.

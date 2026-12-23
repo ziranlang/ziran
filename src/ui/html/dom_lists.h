@@ -22,12 +22,40 @@ enum {
   ALL_COLLECTION,
   TOKEN_LIST,
   STRING_LIST,
+  RULE_LIST,
+  SHEET_LIST,
   STRING_MAP,
   NAMED_NODE_MAP,
   ATTRIBUTE,
   TREE_WALKER,
   NODE_ITERATOR,
   STYLE_DECLARATION,
+  MEDIA_LIST,
+  STYLE_SHEET,
+  CSS_SHEET,
+  CSS_RULE,
+  GROUPING_RULE,
+  CONDITION_RULE,
+  STYLE_RULE,
+  NESTED_RULE,
+  FRAME_RULE,
+  MEDIA_RULE,
+  SUPPORTS_RULE,
+  CONTAINER_RULE,
+  LAYER_RULE,
+  SCOPE_RULE,
+  STARTING_RULE,
+  LAYER_NAMES,
+  IMPORT_RULE,
+  NAMESPACE_RULE,
+  FONT_FACE_RULE,
+  PAGE_RULE,
+  KEYFRAMES_RULE,
+  PROPERTY_RULE,
+  COUNTER_RULE,
+  PALETTE_RULE,
+  TRANSITION_RULE,
+  POSITION_RULE,
   LIST_CLASSES
 };
 
@@ -42,12 +70,40 @@ static const ZxClass list_classes[LIST_CLASSES] = {
     {"HTMLAllCollection", NULL, NULL},
     {"DOMTokenList", NULL, NULL},
     {"DOMStringList", NULL, NULL},
+    {"CSSRuleList", NULL, NULL},
+    {"StyleSheetList", NULL, NULL},
     {"DOMStringMap", NULL, NULL},
     {"NamedNodeMap", NULL, NULL},
     {"Attr", NULL, NULL},
     {"TreeWalker", NULL, NULL},
     {"NodeIterator", free_iterator, NULL},
-    {"CSSStyleDeclaration", NULL, NULL}};
+    {"CSSStyleDeclaration", NULL, NULL},
+    {"MediaList", NULL, NULL},
+    {"StyleSheet", NULL, NULL},
+    {"CSSStyleSheet", NULL, NULL},
+    {"CSSRule", NULL, NULL},
+    {"CSSGroupingRule", NULL, NULL},
+    {"CSSConditionRule", NULL, NULL},
+    {"CSSStyleRule", NULL, NULL},
+    {"CSSNestedDeclarations", NULL, NULL},
+    {"CSSKeyframeRule", NULL, NULL},
+    {"CSSMediaRule", NULL, NULL},
+    {"CSSSupportsRule", NULL, NULL},
+    {"CSSContainerRule", NULL, NULL},
+    {"CSSLayerBlockRule", NULL, NULL},
+    {"CSSScopeRule", NULL, NULL},
+    {"CSSStartingStyleRule", NULL, NULL},
+    {"CSSLayerStatementRule", NULL, NULL},
+    {"CSSImportRule", NULL, NULL},
+    {"CSSNamespaceRule", NULL, NULL},
+    {"CSSFontFaceRule", NULL, NULL},
+    {"CSSPageRule", NULL, NULL},
+    {"CSSKeyframesRule", NULL, NULL},
+    {"CSSPropertyRule", NULL, NULL},
+    {"CSSCounterStyleRule", NULL, NULL},
+    {"CSSFontPaletteValuesRule", NULL, NULL},
+    {"CSSViewTransitionRule", NULL, NULL},
+    {"CSSPositionTryRule", NULL, NULL}};
 
 /* The number of an object's class among list_classes, or -1. */
 static int list_class(ZxValue value) {
@@ -148,6 +204,8 @@ static ZxValue list_search(ZxRuntime *r, const ZxValue *state) {
   return items;
 }
 
+static ZxValue tree_sheets(ZxRuntime *, Node *);
+
 /* The items of a list as they are now, in an array that belongs to the list. */
 static ZxValue list_items(ZxRuntime *r, ZxValue list) {
   ZxValue *state = list_state(list);
@@ -156,6 +214,9 @@ static ZxValue list_items(ZxRuntime *r, ZxValue list) {
     return state[LIST_ITEMS];
   }
   Node *owner = unwrap(state[LIST_OWNER]);
+  if (list_class(list) == SHEET_LIST) {
+    return tree_sheets(r, owner);
+  }
   if (kind == NAMED_CONTROLS || kind == NAMED_IN_ALL) {
     char *name = zx_to_utf8(r, state[LIST_NAME]);
     ZxValue items = collect(r, owner,
@@ -365,8 +426,9 @@ static ZxValue list_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     Node *owner = unwrap(list_state(list)[LIST_OWNER]);
     return zx_number(option_index(owner, first_selected(owner)));
   }
-  if (type == NODE_LIST || type == RADIO_NODE_LIST || type == STRING_LIST ||
-      key.type != ZX_STRING || list_member(r, list, key)) {
+  if (type == NODE_LIST || type == RADIO_NODE_LIST ||
+      (type >= STRING_LIST && type <= SHEET_LIST) || key.type != ZX_STRING ||
+      list_member(r, list, key)) {
     return zx_void();
   }
   return list_named(r, list, key);

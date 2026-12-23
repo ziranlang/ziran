@@ -44,7 +44,7 @@ struct Node {
   int writing_script;
   int script_started, separate_group, opaque_origin;
   int sheet_disabled, require_corp;
-  ZxValue linked_css, sheet;
+  ZxValue linked_css, sheet, adopted;
   HtmlDocument *attr_store;
   int clicking, resetting, submitting, design_mode;
   size_t selection_start, selection_end;
@@ -90,6 +90,7 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
   mark(node->navigation);
   mark(node->entries);
   mark(node->linked_css);
+  mark(node->adopted);
   mark(node->sheet);
   mark(node->media);
   mark(node->registry);
@@ -609,6 +610,8 @@ static void hyperlink_audit(ZxRuntime *, Node *);
 #include "dom_style_objects.h"
 #include "dom_geometry.h"
 #include "dom_inner_text.h"
+#include "dom_css_text.h"
+#include "dom_style_sheets.h"
 #include "dom_canvas.h"
 #include "dom_cookies.h"
 #include "dom_history.h"
@@ -772,6 +775,14 @@ static ZxValue text_or_null(ZxRuntime *, const char *);
 static ZxValue whole_text(ZxRuntime *, Node *);
 
 static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key) {
+  if (node->html.type == HTML_DOCUMENT || node->shadow_host.type == ZX_USERDATA) {
+    if (!strcmp(name, "styleSheets")) {
+      return list_of(r, node, SHEET_LIST, CHILD_NODES, zx_utf8(r, name), zx_void());
+    }
+    if (!strcmp(name, "adoptedStyleSheets")) {
+      return adopted_sheets(r, node);
+    }
+  }
   if (!strcmp(name, "customElementRegistry")) {
     return custom_registry(node);
   }
@@ -1094,7 +1105,7 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     }
     if (!strcmp(name, "style")) {
       if (node->style.type == ZX_VOID) {
-        node->style = style_object(r, node, 0, zx_void());
+        node->style = style_object(r, node->self, 0, zx_void());
       }
       return node->style;
     }
@@ -1113,20 +1124,7 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       return zx_boolean(node->sheet_disabled);
     }
     if (!strcmp(name, "sheet") && element_in(node, "style link")) {
-      const char *type = attribute(node, "type");
-      if ((type && *type && strcasecmp(type, "text/css")) ||
-          tree_root(node)->html.type != HTML_DOCUMENT ||
-          (element_in(node, "link") && node->linked_css.type != ZX_STRING)) {
-        return zx_null();
-      }
-      if (node->sheet.type == ZX_VOID) {
-        node->sheet = zx_object(r, NULL, NULL, 0);
-        put(r, node->sheet, "ownerNode", node->self);
-        put(r, node->sheet, "type", zx_utf8(r, "text/css"));
-        put(r, node->sheet, "href",
-            element_in(node, "link") ? link_part(r, node, "href") : zx_null());
-      }
-      return node->sheet;
+      return sheet_of(r, node);
     }
     ZxValue place = read_place(r, node, name);
     if (place.type != ZX_VOID) {
@@ -1271,6 +1269,9 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       node->design_mode = !strcasecmp(mode, "on");
     }
     free(mode);
+  } else if (!strcmp(name, "adoptedStyleSheets") &&
+             (node->html.type == HTML_DOCUMENT || node->shadow_host.type != ZX_VOID)) {
+    adopt_sheets(r, node, args[2]);
   } else if (!strcmp(name, "disabled") && element_in(node, "style")) {
     node->sheet_disabled = zx_truth(args[2]);
   } else if (element_in(node, "iframe") && token_in("sandbox srcdoc", name)) {
@@ -1461,6 +1462,7 @@ static int html_constructor(ZxNative entry) {
                                           worker_constructor,
                                           event_constructor,
                                           event_target,
+                                          new_sheet,
                                           close_watcher,
                                           custom_construct,
                                           new_registry,

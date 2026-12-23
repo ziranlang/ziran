@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Scripts of native pages can read and change style sheets: `document.styleSheets`, `insertRule`, `new CSSStyleSheet()`, `adoptedStyleSheets`, every kind of rule, and `matchMedia` with its listeners.
 - Native pages place and style elements as browsers do: margins, padding, borders, floats, flex, grid, tables, `position`, `@media`, `var()`, scrolling, and `element.style` and `getComputedStyle` with all their methods.
 - `onFrame` can answer `{ paint: true }`: the window draws itself again as it stands, without a new page or layout.
 - Android apps format dates, numbers, lists and relative times in every language the device knows.

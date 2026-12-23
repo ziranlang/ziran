@@ -192,6 +192,7 @@ static ZxValue window_operation(ZxRuntime *r, int operation, const ZxValue *args
 
 static int element_construct(ZxRuntime *, ZxValue, ZxValue, ZxValue *);
 static int style_operation(ZxRuntime *, int, const ZxValue *, size_t, ZxValue *);
+static int sheets_operation(ZxRuntime *, int, const ZxValue *, size_t, ZxValue *);
 static Node *active_document(ZxRuntime *);
 static int node_class_of(Node *);
 static const char *class_name_of(Node *);
@@ -236,6 +237,9 @@ static int host_object_method(ZxRuntime *r, int operation, const ZxValue *args,
     int list = list_class(args[0]);
     if (list == STYLE_DECLARATION) {
       return style_operation(r, operation, args, count, result);
+    }
+    if (list > STYLE_DECLARATION) {
+      return sheets_operation(r, operation, args, count, result);
     }
     return list < 0 || list >= ATTRIBUTE
                ? 0

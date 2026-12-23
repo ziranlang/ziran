@@ -128,6 +128,7 @@ static const struct {
      "append getElementById moveBefore prepend querySelector querySelectorAll "
      "replaceChildren"},
     {"ShadowRoot", "DocumentFragment", "", "setHTML setHTMLUnsafe"},
+    {"MediaQueryList", "EventTarget", "", "addListener removeListener"},
     /* The lists follow in the order of list_classes. */
     {"HTMLCollection", "", "", "item namedItem"},
     {"NodeList", "", "", "entries forEach item keys values"},
@@ -139,6 +140,8 @@ static const struct {
      "add contains entries forEach item keys remove replace supports toString toggle "
      "values"},
     {"DOMStringList", "", "", "contains item"},
+    {"CSSRuleList", "", "", "item"},
+    {"StyleSheetList", "", "", "item"},
     {"DOMStringMap", "", "", ""},
     {"NamedNodeMap", "", "",
      "getNamedItem getNamedItemNS item removeNamedItem removeNamedItemNS setNamedItem "
@@ -149,7 +152,34 @@ static const struct {
      "previousSibling"},
     {"NodeIterator", "", "", "detach nextNode previousNode"},
     {"CSSStyleDeclaration", "", "",
-     "getPropertyPriority getPropertyValue item removeProperty setProperty"}};
+     "getPropertyPriority getPropertyValue item removeProperty setProperty"},
+    {"MediaList", "", "", "appendMedium deleteMedium item toString"},
+    {"StyleSheet", "", "", ""},
+    {"CSSStyleSheet", "StyleSheet", "",
+     "addRule deleteRule insertRule removeRule replace replaceSync"},
+    {"CSSRule", "", "", ""},
+    {"CSSGroupingRule", "CSSRule", "", "deleteRule insertRule"},
+    {"CSSConditionRule", "CSSGroupingRule", "", ""},
+    {"CSSStyleRule", "CSSRule", "", "deleteRule insertRule"},
+    {"CSSNestedDeclarations", "CSSRule", "", ""},
+    {"CSSKeyframeRule", "CSSRule", "", ""},
+    {"CSSMediaRule", "CSSConditionRule", "", ""},
+    {"CSSSupportsRule", "CSSConditionRule", "", ""},
+    {"CSSContainerRule", "CSSConditionRule", "", ""},
+    {"CSSLayerBlockRule", "CSSGroupingRule", "", ""},
+    {"CSSScopeRule", "CSSGroupingRule", "", ""},
+    {"CSSStartingStyleRule", "CSSGroupingRule", "", ""},
+    {"CSSLayerStatementRule", "CSSRule", "", ""},
+    {"CSSImportRule", "CSSRule", "", ""},
+    {"CSSNamespaceRule", "CSSRule", "", ""},
+    {"CSSFontFaceRule", "CSSRule", "", ""},
+    {"CSSPageRule", "CSSGroupingRule", "", ""},
+    {"CSSKeyframesRule", "CSSRule", "", "appendRule deleteRule findRule"},
+    {"CSSPropertyRule", "CSSRule", "", ""},
+    {"CSSCounterStyleRule", "CSSRule", "", ""},
+    {"CSSFontPaletteValuesRule", "CSSRule", "", ""},
+    {"CSSViewTransitionRule", "CSSRule", "", ""},
+    {"CSSPositionTryRule", "CSSRule", "", ""}};
 
 enum { NODE_CLASSES = sizeof node_classes / sizeof *node_classes };
 
@@ -272,6 +302,8 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
   ZxValue key = zx_utf8(r, name);
   ZxValue type = token_in("Text Comment Document DocumentFragment", name)
                      ? zx_native_closure(r, new_node, &key, 1)
+                 : !strcmp(name, "CSSStyleSheet")
+                     ? zx_native_closure(r, new_sheet, NULL, 0)
                      : zx_native_closure(r, element_constructor, NULL, 0);
   give_prototype(r, type, key);
   define_hidden(r, fields, name, type, 1);
@@ -283,7 +315,8 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
     zx_call(r, zx_builtin(r, ZX_BUILTIN_PARENT_SET), pair, 2);
   }
   share_methods(r, proto, node_classes[number].methods);
-  if (!*parent && !token_in("DOMStringMap NodeIterator TreeWalker", name)) {
+  if ((!*parent || !strcmp(name, "CSSKeyframesRule")) &&
+      !token_in("CSSRule DOMStringMap NodeIterator StyleSheet TreeWalker", name)) {
     /* All lists can be walked, those without a method `values` as well. */
     ZxValue values = own_function(r, proto, zx_utf8(r, "values"));
     ZxValue walk[] = {
@@ -296,6 +329,9 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
   if (!strcmp(name, "Node")) {
     node_constants(r, type);
     node_constants(r, proto);
+  } else if (!strcmp(name, "CSSRule")) {
+    rule_constants(r, type);
+    rule_constants(r, proto);
   } else if (token_in("HTMLElement HTMLButtonElement", name)) {
     ZxValue tag = !strcmp(name, "HTMLElement") ? zx_null() : zx_utf8(r, "button");
     define_hidden(r, type, "extend", zx_native_closure(r, custom_extend, &tag, 1), 1);

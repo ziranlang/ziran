@@ -36,6 +36,33 @@ cases replacing `print` passed saved and native execution. Fresh Hello World
 builds in C, Java, JavaScript, Lua, Python, TypeScript and TSX remained identical
 at 172 bytes after removing the wrapper.
 
+The complete 146-case reachability gate, shared library metadata and optional
+compiler-package gates then passed with compiler `68f4daa`, including production
+interpreter and native compiler-package providers. The host environment fixture
+was checked structurally but deliberately not executed by that gate.
+
+Compiler `39ae6d7` additionally preserves the selected scalar operand of `and`
+and `or` when the left operand's truth is known. It keeps Lua's truth rules for
+zero, NaN and empty strings, and leaves short-circuit evaluation intact.
+
+| Program | Previously recorded bytes | ZX01 bytes | Gzip bytes | Functions |
+| --- | ---: | ---: | ---: | ---: |
+| Number or string fallback | 74,840 | 348 | 210 | 1 |
+| Chained numeric logical operands | 9,224 | 420 | 259 | 1 |
+| Different Unicode operand byte lengths | — | 448 | 273 | 1 |
+| Unknown numeric value with known truth | — | 9,332 | 5,641 | 9 |
+
+Twenty-three focused cases passed saved/native execution and the independent
+reader after this step; nineteen logical cases also matched fresh LuaJIT output.
+Fourteen proven logical images passed a 2 KB budget with no Lua package modules.
+Unknown numeric values retain the number formatter, including signed zero;
+unknown Boolean selection, changing loop values and unproven calls retain the
+general Lua adapter. The full gates above precede this logical-operand step.
+
+Fresh Sum images were 372 bytes for TypeScript and 452 for Lua; Greetings was
+932 bytes for TypeScript and 102,508 for Lua. All four passed saved/native
+execution and the independent reader, with matching outputs across frontends.
+
 The larger UI gap remains: a fresh Hello Window Lua image is 82,916 bytes and
 168 functions. Its unknown returned value keeps the foreign-table adapters;
 removing them requires a return/escape proof that also preserves returned Lua

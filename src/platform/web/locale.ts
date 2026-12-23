@@ -647,6 +647,10 @@ let segmented:
     }
   | undefined;
 
+function* each(segments: Intl.Segments) {
+  yield* segments;
+}
+
 function boundary(tag: string, kind: number, text: string, index: number) {
   const key = `${tag} ${kind}`;
   if (segmented?.key !== key || segmented.text !== text || index < segmented.end) {
@@ -656,7 +660,7 @@ function boundary(tag: string, kind: number, text: string, index: number) {
       () => new Intl.Segmenter(tag, { granularity })
     );
     const segments = segmenter.segment(text);
-    segmented = { key, text, segments, next: segments[Symbol.iterator](), end: 0 };
+    segmented = { key, text, segments, next: each(segments), end: 0 };
   }
   // Most programs ask for one segment after the other. WebKit also finds a wrong one
   // for the first half of a surrogate pair.

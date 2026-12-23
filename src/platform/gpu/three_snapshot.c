@@ -28,7 +28,7 @@ typedef struct Block {
 
 struct GpuThreeFrame {
   int references, width, height;
-  uint64_t hash;
+  uint64_t hash, serial;
   Scene3d *scene;
 };
 
@@ -411,6 +411,10 @@ Scene3d *gpu_three_snapshot(GpuThreeCache *cache, const Scene3d *src) {
   return &s->scene;
 }
 
+uint64_t gpu_three_frame_serial(const GpuThreeFrame *frame) {
+  return frame->serial;
+}
+
 GpuThreeFrame *gpu_three_frame(GpuThreeCache *cache, const Scene3d *src) {
   if (!cache || !src) {
     return NULL;
@@ -433,7 +437,8 @@ GpuThreeFrame *gpu_three_frame(GpuThreeCache *cache, const Scene3d *src) {
       free(frame);
       return NULL;
     }
-    *frame = (GpuThreeFrame){1, src->width, src->height, hash, scene};
+    static uint64_t serial;
+    *frame = (GpuThreeFrame){1, src->width, src->height, hash, ++serial, scene};
     if (cache->recent_count == RECENT_FRAMES) {
       gpu_three_frame_release(cache->recent[--cache->recent_count]);
     }

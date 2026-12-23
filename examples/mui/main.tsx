@@ -20,7 +20,6 @@ import "ziran/mui/navigation.css";
 import "ziran/mui/layout.css";
 import "ziran/mui/progress.css";
 import "ziran/mui/accordion.css";
-import "ziran/mui/platform.css";
 import "./showcase.css";
 
 const dark = signal(false);

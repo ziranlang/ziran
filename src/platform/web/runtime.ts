@@ -8,6 +8,7 @@ import {
 import { GUARD, VALUE_BUILTIN, ZX01, ZX01_TYPE } from "../../zx/opcodes.ts";
 import {
   LinearMemory,
+  Memory,
   ZxTrap,
   type Typed,
   typedArgument,
@@ -17,6 +18,7 @@ import {
   typedUnbox,
   typedWide
 } from "./typed.ts";
+import { readTree, writeTree } from "./value-tree.ts";
 import {
   type ZxPromise,
   type PromiseClass,
@@ -2274,6 +2276,17 @@ export class Runtime {
   }
 
   memoryOperation(op: number, a: unknown, b: unknown, c: unknown) {
+    if (op === Memory.TreeData || op === Memory.Tree) {
+      const realm = {
+        record: this.objectPrototype,
+        list: this.arrayPrototype,
+        delegates,
+        boxed
+      };
+      return op === Memory.Tree
+        ? readTree(this.memory, realm, a as number, b as number)
+        : writeTree(this.memory, realm, a as number, b, c as number) >>> 0;
+    }
     return this.memory.operation(op, a, b, c);
   }
 
@@ -2972,7 +2985,7 @@ export class Runtime {
           this.memory.store(a[1], read(a[2]), read(a[3]));
           break;
         case OP.TYPED_MEMORY:
-          write(a[1], this.memory.operation(a[2], read(a[3]), read(a[4]), read(a[5])));
+          write(a[1], this.memoryOperation(a[2], read(a[3]), read(a[4]), read(a[5])));
           break;
         case OP.ARGUMENT:
           write(a[1], args[a[2]]);
@@ -3652,6 +3665,10 @@ function boxedValue(value: unknown): unknown {
     }
   }
   throw Error("BOXED_VALUE takes an object that wraps a plain value");
+}
+
+function boxed(value: object) {
+  return [...boxedMethods.keys()].some((kind) => boxedIs(value, kind));
 }
 
 function boxedIs(value: unknown, kind: unknown): boolean {

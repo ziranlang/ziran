@@ -381,36 +381,12 @@ int zx_ir_units(Invocation *ctx, ZxValue *out, const ZxValue *text, const ZxValu
   return 1;
 }
 
-/* The place in a text of LENGTH units that an argument of slice or substring means. */
-static size_t text_place(double at, size_t length, int from_end) {
-  /* Compares before the conversion, which NaN and large numbers do not have. */
-  if (at >= 0) {
-    return at < (double)length ? (size_t)at : length;
-  }
-  return from_end && at <= -1 && at + (double)length > 0 ? length - (size_t)-at : 0;
-}
-
 /* The part of BASE that slice or substring takes, by BIT, while the method is the
  * runner's own. Refuses what the method itself has to do; see zx_ir_units. */
 int zx_ir_text_part(Invocation *ctx, ZxValue *out, const ZxValue *base,
                     const ZxValue *from, const ZxValue *to, uint32_t bit) {
-  ZxRuntime *r = ctx->runtime;
-  if (!(r->texts.methods & bit) || base->type != ZX_STRING || base->heap->builtin ||
-      from->type != ZX_NUMBER || (to && to->type != ZX_NUMBER) || collection_due(r)) {
-    return 0;
-  }
-  size_t length = base->heap->length;
-  size_t start = text_place(from->number, length, bit == ZX_TEXT_SLICE);
-  size_t end = to ? text_place(to->number, length, bit == ZX_TEXT_SLICE) : length;
-  if (end < start && bit == ZX_TEXT_SPAN) {
-    size_t first = end;
-    end = start;
-    start = first;
-  }
-  *out = start == 0 && end == length
-             ? zx_value_at(base)
-             : zx_text_part(r, zx_value_at(base), start, end > start ? end - start : 0);
-  return 1;
+  return !collection_due(ctx->runtime) &&
+         zx_text_cut(ctx->runtime, out, base, from, to, bit);
 }
 
 /* A search in a text. It refuses where the method can be another one. */

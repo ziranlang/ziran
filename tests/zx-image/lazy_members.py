@@ -3,9 +3,7 @@
 
 Which functions have one, own-key order, descriptors, `in`, assignment,
 definition and deletion before the first read, freezing, generators, `new` and
-`instanceof`, natively and on the web. Function records name the member's
-initializer from ziran/javascript/function-prototype once the compiler switches
-over (spec: execution.md, Lazy members). lazy_members.txt is Node's output."""
+`instanceof`, natively and on the web. lazy_members.txt is Node's output."""
 import json
 
 from js_json_adapter import ROOT, run

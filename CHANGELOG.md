@@ -20,6 +20,7 @@ Short notes only. Older entries are in the git history.
 - Built-in functions such as `[].slice` or `String.fromCharCode` can be read as values in TypeScript, with TypeScript's own types.
 - Deleting a field of an object with 16 or more no longer stops programs in the Wasm engine, as in windows on web pages, or finds the removed field.
 - The desktop module loads file icons and thumbnails at the display's size.
+- Emoji keep their colors in Linux and Windows windows and on web canvases, and a font list that names an emoji font draws its letters in its first font.
 - React Native apps run on Windows, with `Platform.OS` "windows", and network modules find curl there.
 - Windows on Linux follow the scale of the display, from the desktop's settings, `GDK_SCALE` or `Xft.dpi`: sharp at every size, with the same layout, also when it changes. Clipped edges stay sharp at 125 and 150 % on every system.
 - Android shows as many images of a provider as the scene has, not at most seven.

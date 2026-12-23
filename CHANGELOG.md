@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- A comparison such as `v > 3` in a native loop gives the right answer again when `v` comes from a function that writes something and gives numbers and other values.
 - With `ziran/mui` on a Linux desktop, the GTK theme now also draws switches, sliders, progress bars and red buttons, and text in buttons and fields has the desktop's size.
 - Building a text letter by letter is six times faster in native programs: 100,000 letters take 0.8 ms instead of 5.
 - Loops over arrays run faster in native programs, and their code is a third shorter: the sum of a list takes a quarter less time.

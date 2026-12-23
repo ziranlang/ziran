@@ -29,6 +29,10 @@ const uint32_t *read_graph(const unsigned char *bytes, size_t size) {
   for (uint32_t i = 0; i < p->module_count; i++) {
     count += 3ull * p->modules[i].export_count;
   }
+  count += 1 + 4ull * p->parent_count;
+  for (uint32_t i = 0; i < p->parent_count; i++) {
+    count += p->parents[i].name_count;
+  }
   uint32_t *views = count <= SIZE_MAX / 4 ? malloc(count * 4) : NULL;
   if (!views) {
     zx_error("cannot allocate browser graph views");
@@ -80,6 +84,17 @@ const uint32_t *read_graph(const unsigned char *bytes, size_t size) {
     *at++ = strlen(r->mime);
     *at++ = (uintptr_t)r->bytes;
     *at++ = r->length;
+  }
+  *at++ = p->parent_count;
+  for (uint32_t i = 0; i < p->parent_count; i++) {
+    const ZxImageParent *parent = &p->parents[i];
+    *at++ = parent->kind;
+    *at++ = parent->initializer;
+    *at++ = parent->base;
+    *at++ = parent->name_count;
+    for (uint32_t j = 0; j < parent->name_count; j++) {
+      *at++ = parent->names[j];
+    }
   }
   *at++ = zx_image_is_library(&runtime);
   return views;

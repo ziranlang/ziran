@@ -14,7 +14,8 @@ export function isCurrentZxImage(bytes: Uint8Array): boolean {
     (revision === 1 || revision === 2) &&
     header.getUint32(8, true) === bytes.length &&
     // ZX01_FEATURES requires compact instructions, block prefixes and text.
-    header.getUint32(12, true) === 7
+    // An image can also have parents, bit 4.
+    (header.getUint32(12, true) & ~16) === 7
   );
 }
 
@@ -44,6 +45,15 @@ export interface ZxFunction {
   code: number[][];
 }
 
+// The function that makes the parent of one kind of value, the kind where a
+// search goes on after it, and the texts of its keys.
+export interface ZxParent {
+  kind: number;
+  initializer: number;
+  base: number;
+  names: string[];
+}
+
 export const ASYNC_RESULT = 253;
 
 export interface ZxProgram {
@@ -51,6 +61,7 @@ export interface ZxProgram {
   strings: string[];
   modules: ZxModule[];
   functions: ZxFunction[];
+  parents?: ZxParent[];
   root: number;
   entry: number;
   view: number;
@@ -228,8 +239,24 @@ export function decode(
       bytes: bytes.slice(data, data + length)
     };
   });
+  const parents = Array.from({ length: word() }, () => ({
+    kind: word(),
+    initializer: word(),
+    base: word(),
+    names: Array.from({ length: word() }, () => strings[word()])
+  }));
   if (bindings) {
     bindings.library = Boolean(word());
   }
-  return { strings, modules, functions, resources, root, entry, view, numeric };
+  return {
+    strings,
+    modules,
+    functions,
+    ...(parents.length && { parents }),
+    resources,
+    root,
+    entry,
+    view,
+    numeric
+  };
 }

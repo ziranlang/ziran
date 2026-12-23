@@ -158,7 +158,8 @@ export const VALUE_BUILTIN = {
   PATTERN_MATCH: 285,
   STATE_NAME: 286,
   METHOD_DEFINE: 287,
-  LOCALE: 288
+  LOCALE: 288,
+  INSTANCE: 289
 } as const;
 
 export const ZX01 = {

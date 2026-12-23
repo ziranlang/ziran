@@ -47,6 +47,8 @@ try { deep(1e6); } catch (e) { console.log(typeof e, e instanceof RangeError, e.
         '''const it = [][Symbol.iterator](), p = Object.getPrototypeOf(it);
 delete p[Symbol.toStringTag];
 console.log(Object.prototype.toString.call(it));''', '[object Iterator]'),
+    'comparison with a shift in parentheses': (
+        'const i = 1, k = 2;\nconsole.log(i < (2 >> (k)), i < (8 >> (k)));', 'false true'),
     'symbol as a primitive': (
         'console.log(Symbol.iterator[Symbol.toPrimitive]() === Symbol.iterator);', 'true'),
 }

@@ -1240,23 +1240,6 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeScroll(JNIEnv *env,
   zx_ui_scroll_delta(x, y);
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeViewport(JNIEnv *env,
-                                                                     jobject self,
-                                                                     jint width,
-                                                                     jint height) {
-  assert_runtime_owner();
-  (void)self;
-  jni = env;
-  zx_ui_resize(width, height);
-}
-
-/* EditText is a separate Android view above the GPU surface. Send the same
- * top-layer geometry that was just drawn, including its window transform. */
-static jstring editor_overlay(const Bundle *b, int index) {
-  if (!b || index < 0 || index >= b->nnode) {
-    return java_text("");
-  }
-  const Node *node = &b->node[index];
 JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimePointerYield(
     JNIEnv *env, jobject self, jint x, jint y, jint dx, jint dy) {
   assert_runtime_owner();
@@ -1284,6 +1267,23 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimeGlideTouch(JNIEn
   return zx_ui_glide_touch(x, y) ? JNI_TRUE : JNI_FALSE;
 }
 
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeViewport(JNIEnv *env,
+                                                                     jobject self,
+                                                                     jint width,
+                                                                     jint height) {
+  assert_runtime_owner();
+  (void)self;
+  jni = env;
+  zx_ui_resize(width, height);
+}
+
+/* EditText is a separate Android view above the GPU surface. Send the same
+ * top-layer geometry that was just drawn, including its window transform. */
+static jstring editor_overlay(const Bundle *b, int index) {
+  if (!b || index < 0 || index >= b->nnode) {
+    return java_text("");
+  }
+  const Node *node = &b->node[index];
   const Style *style = &b->style[node->style_id];
   CssBorderPaint border;
   css_border_prepare(style, node->w, node->h, style->color, &border);

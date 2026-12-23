@@ -21,15 +21,18 @@ on:
   pull_request:
   workflow_dispatch:
 
-# A newer master push covers the same checks. Keep explicitly requested runs
+# Let a running check finish, or frequent pushes leave master without a result.
+# Only the newest waiting push stays in the queue. Keep explicitly requested runs
 # and pull requests independent of the push queue.
 concurrency:
   group: ziran-runtime-policy-${{ github.event_name == 'push' && github.ref || github.run_id }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   policy:
-    runs-on: alpha-native-ziran
+    runs-on: build-native-ziran
+    env:
+      ZIRAN_CLANG: clang-18
     steps:
       - uses: actions/checkout@v4
       - name: Load runtime and numeric dependencies

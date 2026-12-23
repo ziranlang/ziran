@@ -175,6 +175,20 @@ static void advance_navigation(ZxRuntime *r, ZxValue operation) {
   }
 }
 
+static void navigation_settled(void *host, ZxValue value, int ok) {
+  (void)host;
+  (void)value;
+  (void)ok;
+}
+
+/* A promise of a navigation, which counts as handled: a program that ignores a
+ * cancelled navigation has no lost error. */
+static ZxValue navigation_promise(ZxRuntime *r) {
+  ZxValue promise = zx_promise_new(r);
+  zx_promise_then(r, promise, navigation_settled, NULL);
+  return promise;
+}
+
 static ZxValue navigate_document(ZxRuntime *r, Node *doc, ZxValue active,
                                  ZxValue target) {
   ZxValue url = resolve_url(r, target, doc->address);
@@ -184,8 +198,8 @@ static ZxValue navigate_document(ZxRuntime *r, Node *doc, ZxValue active,
   }
   ZxValue event = zx_object(r, NULL, NULL, 0), dest = zx_object(r, NULL, NULL, 0),
           result = zx_object(r, NULL, NULL, 0);
-  put(r, result, "committed", zx_promise_new(r));
-  put(r, result, "finished", zx_promise_new(r));
+  put(r, result, "committed", navigation_promise(r));
+  put(r, result, "finished", navigation_promise(r));
   ZxValue state[NAV_SLOTS] = {doc->self,
                               dest,
                               event,

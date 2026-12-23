@@ -154,6 +154,9 @@ static ZxValue url_to_string(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 
 #include "dom_reflect.h"
 
+/* What a URL has in a browser and not here. */
+static const char url_gaps[] = "searchParams username password";
+
 static ZxValue url_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   ZxValue state = fn.heap->items[0];
   Node *doc = zx_userdata_data(state, &node_class);
@@ -180,8 +183,11 @@ static ZxValue url_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
       url = zx_join_strings(r, url, fragment);
     } else if (!strcmp(key, "href")) {
       url = resolve_url(r, args[2], doc ? url : zx_void());
-    } else {
+    } else if (token_in(url_gaps, key)) {
       zx_error("unsupported URL setter %s", key);
+    } else {
+      write_own(r, &fn.heap->items[1], args[1], args[2]);
+      return zx_void();
     }
     if (doc) {
       char *scheme = zx_to_utf8(r, url_part(r, url, "protocol"));
@@ -221,15 +227,18 @@ static ZxValue url_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   if (token_in("href origin hash search pathname host hostname port protocol", key)) {
     return url_part(r, url, key);
   }
-  zx_error("unsupported URL property %s", key);
+  if (token_in(url_gaps, key)) {
+    zx_error("unsupported URL property %s", key);
+  }
+  return read_own(r, fn.heap->items[1], args[1]);
 }
 
 static ZxValue url_object(ZxRuntime *r, ZxValue state) {
   static const ZxClass url_class = {"URL", NULL, NULL},
                        location_class = {"Location", NULL, NULL};
   if (state.type == ZX_ARRAY) {
-    return zx_userdata(r, &url_class, NULL,
-                       zx_native_closure(r, url_access, &state, 1));
+    ZxValue data[] = {state, zx_void()};
+    return zx_userdata(r, &url_class, NULL, zx_native_closure(r, url_access, data, 2));
   }
   ZxValue captures[] = {state, zx_object(r, NULL, NULL, 0), zx_object(r, NULL, NULL, 0),
                         zx_object(r, NULL, NULL, 0)};

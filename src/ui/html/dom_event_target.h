@@ -1,3 +1,5 @@
+#include "dom_classes.h"
+
 /* Event initializers use their interface's dictionary, ignoring extra keys. */
 static const char *const event_classes[] = {
     "Event",           "KeyboardEvent", "PointerEvent",        "MouseEvent",
@@ -96,6 +98,13 @@ static ZxValue new_event(ZxRuntime *r, const char *interface, ZxValue name,
   }
   if (!strcmp(interface, "BeforeUnloadEvent")) {
     put(r, event, "returnValue", empty);
+  }
+  ZxValue fields = class_fields(r);
+  if (fields.type == ZX_OBJECT) {
+    ZxValue parent = class_prototype(r, fields, interface);
+    link_parent(r, event,
+                parent.type == ZX_OBJECT ? parent
+                                         : class_prototype(r, fields, "Event"));
   }
   return event;
 }

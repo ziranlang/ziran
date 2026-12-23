@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- `Event`, `URL`, `Blob` and the other classes of an HTML page have prototypes: `instanceof`, `constructor` and `class A extends Event` work, in workers too.
 - TypeScript that `tsc` accepts is no longer refused for a `let` without a type that a loop assigns, for values assigned in a `switch`, and for `while ((m = next()) !== null)`.
 - Scripts of an HTML page run as JavaScript without type checks, share their `var` and function names through the window, and get the right `this` in event handlers.
 - An error that a page's script does not catch reaches the window's `error` event and is reported; it was lost.

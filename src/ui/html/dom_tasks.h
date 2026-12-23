@@ -22,6 +22,9 @@ static double monotonic_ms(void) {
   return (double)t.tv_sec * 1000 + t.tv_nsec / 1e6;
 }
 
+/* Where the state of a worker keeps the object with its global names. */
+enum { HOST_SCOPE = 6 };
+
 static ZxValue host_state(ZxRuntime *r) {
   return r->builtins[ZX_BUILTIN_DOCUMENT].heap->items[0];
 }

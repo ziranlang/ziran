@@ -62,11 +62,24 @@ static void blob_part(ZxRuntime *r, BlobData *blob, ZxValue part) {
 }
 
 static ZxValue blob_text(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
-  (void)fn;
+  (void)args;
   (void)count;
-  BlobData *blob = zx_userdata_data(args[0], &blob_class);
+  BlobData *blob = zx_userdata_data(fn.heap->items[0], &blob_class);
   return zx_promise_resolve(r, zx_promise_new(r),
                             zx_utf8_bytes(r, blob->bytes, blob->size));
+}
+
+static ZxValue blob_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                           size_t count) {
+  ZxValue fields = fn.heap->items[0];
+  if (count == 3) {
+    zx_set(r, fields, args[1], args[2]);
+    return zx_void();
+  }
+  if (args[1].type == ZX_STRING && zx_same_value(args[1], zx_utf8(r, "text"))) {
+    return zx_native_closure(r, blob_text, args, 1);
+  }
+  return zx_get(r, fields, args[1]);
 }
 
 static ZxValue blob_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -79,8 +92,9 @@ static ZxValue blob_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (!blob) {
     zx_error("out of memory");
   }
-  ZxValue fields = zx_object(r, NULL, NULL, 0),
-          result = zx_userdata(r, &blob_class, blob, fields);
+  ZxValue fields = own_fields(r),
+          result = zx_userdata(r, &blob_class, blob,
+                               zx_native_closure(r, blob_access, &fields, 1));
   extend_blob(blob, 0);
   if (count && args[0].type == ZX_ARRAY) {
     for (size_t i = 0; i < args[0].heap->length; i++) {
@@ -100,7 +114,6 @@ static ZxValue blob_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   put(r, fields, "type", zx_utf8(r, mime));
   free(mime);
   put(r, fields, "size", zx_number(blob->size));
-  put(r, fields, "text", zx_native_closure(r, blob_text, NULL, 0));
   return result;
 }
 

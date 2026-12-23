@@ -203,6 +203,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   put(r, fields, "eval", zx_native_closure(r, window_eval, &doc->self, 1));
   put(r, fields, "Function", document_function(r, doc));
   init_host_constructors(r, fields, doc->window);
+  init_classes(r, fields);
   init_storage(r, doc, fields, "localStorage");
   init_storage(r, doc, fields, "sessionStorage");
 }

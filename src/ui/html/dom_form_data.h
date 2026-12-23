@@ -137,8 +137,11 @@ static ZxValue pair_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 
 static ZxValue pair_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
-  (void)count;
   ZxValue list = fn.heap->items[0];
+  if (count == 3) {
+    write_own(r, &fn.heap->items[1], args[1], args[2]);
+    return zx_void();
+  }
   char name[64];
   member_name(args[1], name);
   int params = args[0].heap->userdata_class == &params_class;
@@ -150,7 +153,7 @@ static ZxValue pair_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     ZxValue pair[] = {list, args[1]};
     return zx_native_closure(r, pair_action, pair, 2);
   }
-  return zx_void();
+  return read_own(r, fn.heap->items[1], args[1]);
 }
 
 static ZxValue search_params(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -176,8 +179,9 @@ static ZxValue search_params(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   } else if (source.type != ZX_VOID) {
     decode_pairs(r, list, zx_text(r, source));
   }
+  ZxValue data[] = {list, zx_void()};
   return zx_userdata(r, &params_class, NULL,
-                     zx_native_closure(r, pair_access, &list, 1));
+                     zx_native_closure(r, pair_access, data, 2));
 }
 
 static void select_values(ZxRuntime *r, Node *select, ZxValue list, ZxValue name) {
@@ -192,9 +196,9 @@ static void select_values(ZxRuntime *r, Node *select, ZxValue list, ZxValue name
 
 static ZxValue form_data(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   (void)fn;
-  ZxValue list = zx_array(r, NULL, 0);
+  ZxValue list = zx_array(r, NULL, 0), data[] = {list, zx_void()};
   ZxValue result = zx_userdata(r, &form_data_class, NULL,
-                               zx_native_closure(r, pair_access, &list, 1));
+                               zx_native_closure(r, pair_access, data, 2));
   if (!count || args[0].type == ZX_VOID) {
     return result;
   }

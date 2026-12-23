@@ -62,6 +62,20 @@ function hops(a: any, n: number): any { let s = 0, i = 0; while (i < n) { s = (s
 function trades(a: any, b: any, n: number): any { let s = 0; for (let i = 0; i < n; i++) { s = (s * 3 + or(a[i])) % 10007; a = b; } return s; }
 function carried(a: any, n: number, p: number): any { let s = 0; for (let i = 0; i < n; i++) { s = (s * 3 + or(a[p])) % 10007; p = i + 1; } return [s, p]; }
 function endless(a: any, n: number, d: number): any { let s = 0; for (let i = 0; i < n; i++) { const v = a[i * 2 + 3]; if (v === undefined) break; s = (s * 3 + v + or(a[i * 4 + 5])) % 10007; } return s + d; }
+function far(a: any, n: number): any { let s = 0; for (let j = 0; j < 9; j++) { const w = j * 131072 * 1048576, m = a.length % 8, e = j < 8 ? 1 : n; s += or(a[m]); for (let i = 0; i < e; i++) { if (i > m) break; s = (s * 3 + or(a[i * w])) % 10007; } } return s; }
+function edges(a: any): any { let s = 0; for (let j = 0; j < 2; j++) { const top = a.length, low = a.length - 11; for (let i = 0; ; i++) { if (i > top) break; s = (s * 3 + or(a[i])) % 10007; } for (let i = 5; ; i--) { if (i < low) break; s = (s * 5 + or(a[i])) % 10007; } for (let i = 0; ; i++) { if (i >= top) break; s = (s * 3 + or(a[i])) % 10007; } for (let i = 5; ; i--) { if (low >= i) break; s = (s * 5 + or(a[i])) % 10007; } for (let i = 0; ; i++) { if (top < i) break; s = (s * 3 + or(a[i])) % 10007; } } return s; }
+function again(a: any, b: any, n: number): any { let s = 0; for (let j = 0; j < 4; j++) { let c = a; for (let i = 0; i < n; i++) { s = (s * 3 + or(c[i])) % 10007; c = i % 2 === 0 ? b : a; } } return s; }
+function drains(a: any, n: number, k: number): any { const b = a; let s = 0; for (let j = 0; j < 4; j++) { for (let i = 0; i < n; i++) s = (s * 3 + or(a[i])) % 10007; if (k === 1) b.pop(); if (k === 2) b.length = n - j - 1; if (k === 3) b.push(j); } return [s, a.length]; }
+function drained(a: any, n: number, k: number): any { const b = a; let s = 0; for (let i = 0; i < n; i++) { s = (s * 3 + or(a[i])) % 10007; if (i === 2) { if (k === 1) b.pop(); if (k === 2) b.length = 4; } } return [s, a.length]; }
+function sinks(a: any, from: number, n: number): any { let s = 0; for (let i = from; n >= i; i--) { const v = a[i]; if (v === undefined) break; s = (s * 3 + v) % 10007; } return s; }
+function falls(a: any, from: number, n: number): any { let s = 0; for (let i = from; i <= n; i--) { const v = a[i]; if (v === undefined) break; s = (s * 3 + v) % 10007; } return s; }
+function climbs(a: any, from: number, n: number): any { let s = 0; for (let i = from; i >= n; i++) { const v = a[i]; if (v === undefined) break; s = (s * 3 + v) % 10007; } return s; }
+function rises(a: any, from: number, n: number): any { let s = 0; for (let i = from; n <= i; i++) { const v = a[i]; if (v === undefined) break; s = (s * 3 + v) % 10007; } return s; }
+function lowers(a: any, from: number, n: number): any { let s = 0; for (let i = from; n <= i; i--) s = (s * 3 + or(a[i])) % 10007; return s; }
+function tops(a: any, n: number): any { let s = 0; for (let i = 0; n >= i; i++) s = (s * 3 + or(a[i])) % 10007; return s; }
+function stops(a: any, m: number, k: number): any { let s = 0; const n = m | 0; for (let i = 0; ; i++) { if (k ? i > n : i >= n) break; s = (s * 3 + or(a[i])) % 10007; } return s; }
+function stopped(a: any, m: number): any { let s = 0; const n = m | 0; for (let i = 0; ; i++) { if (i > n) break; s = (s * 3 + or(a[i])) % 10007; } for (let i = n; ; i--) { if (i < 0) break; s = (s * 5 + or(a[i])) % 10007; } for (let i = n; ; i -= 2) { if (0 >= i) break; s = (s * 7 + or(a[i])) % 10007; } for (let i = 0; ; i++) { if (n < i) break; s = (s * 3 + or(a[i + 1])) % 10007; } return s; }
+function unequal(a: any, n: number, by: number): any { let s = 0; for (let i = 0; i !== n; i += 2) { const v = a[i]; if (v === undefined) break; s = (s * 3 + v) % 10007; } for (let i = n; i != 0; i -= 3) { const v = a[i]; if (v === undefined) break; s = (s * 5 + v + by) % 10007; } return s; }
 function headed(a: any, n: number): any { let s = 0, i = 0; for (; s = (s * 3 + or(a[i])) % 10007, i < n; i++) s++; return [s, i]; }
 function letters(t: string, n: number): any { let s = ""; for (let i = 0; i < n; i++) s = t[i] + s; return s; }
 
@@ -79,9 +93,15 @@ for (const make of [list, reals, bytes]) {
   console.log("ends", attempt(() => show(pushes(make(10), 14))), attempt(() => show(pops(make(10), 10))), attempt(() => show(cuts(make(10), 10))), attempt(() => show(own(make(10)))), fixed(make(24)), fixed(make(23)), fixed(make(30)));
   for (const d of [0, 1, -1, -3, 5]) console.log("writes", d, show(writes(make(10), 9, d)), show(writes(make(10), 10, d)), show(writes(make(10), 6, d)));
   console.log("swaps", swaps(make(10), make(10), 10), swaps(make(10), list(7), 10), swaps(make(5), reals(10), 10), swaps(make(6), bytes(3), 9), show(sorts(make(30))), found(make(10), 10, 9), found(make(10), 12, -5));
-  console.log("swapped", swaps(make(10), reals(5), 10), swaps(make(10), bytes(4), 10), swaps(reals(10), make(6), 10), trades(make(10), reals(5), 10), trades(reals(10), make(4), 10), trades(make(10), bytes(3), 10), leaps(make(10), 11), leaps(make(12), 12), leaps(make(12), 14));
+  console.log("swapped", swaps(make(10), reals(5), 10), swaps(make(10), bytes(4), 10), swaps(reals(10), make(6), 10), trades(make(10), make(4), 10), trades(reals(10), reals(5), 10), trades(bytes(10), bytes(3), 10), trades(make(10), reals(5), 10), trades(reals(10), make(4), 10), trades(make(10), bytes(3), 10), leaps(make(10), 11), leaps(make(12), 12), leaps(make(12), 14));
   for (const p of [0, 5, 10, 50, -1, -3, 2147483647, 1.5]) console.log("carried", p, attempt(() => show(carried(make(12), 11, p))), attempt(() => show(carried(make(11), 11, p))), attempt(() => show(carried(make(3), 1, p))));
   for (const n of [Infinity, 1e300, -Infinity, 4503599627370496, 9007199254740991, 9223372036854775807, 2147483648, 4294967297]) console.log("endless", n, ...[0, 1, 2, 3, -1].map((d) => attempt(() => endless(make(12), n, d))));
+  console.log("far", ...[16777217, 1, 5, 8388609, 16777216, 16777218, 33554433, 67108865].map((n) => [far(make(12), n), far(make(1), n), far(reals(8), n)].join(" ")));
+  console.log("edges", ...[9, 10, 11, 12, 3].map((n) => edges(make(n))));
+  console.log("again", ...[2, 7, 8, 9, 10].map((n) => [again(make(3), make(10), n), again(reals(3), reals(10), n), again(bytes(5), bytes(10), n), again(make(10), make(4), n), again(make(2), reals(10), n)].join(" ")));
+  console.log("drains", ...[0, 1, 2, 3].map((k) => attempt(() => show([drains(make(10), 10, k), drains(make(12), 10, k), drained(make(10), 10, k), drained(make(12), 10, k)]))));
+  for (const [from, to] of [[0, 0], [5, 5], [5, 9], [9, 5], [9, 9], [10, 9], [9, 10], [3, 2], [11, 11], [0, 9], [8, 0], [-1, -1], [4, 4.5], [4, NaN]]) console.log("against", from, to, sinks(make(10), from, to), falls(make(10), from, to), climbs(make(10), from, to), rises(make(10), from, to), lowers(make(10), from, Math.max(to, -2)));
+  for (const n of [0, 1, 8, 9, 10, 11, 12]) console.log("stops", n, tops(make(10), n), stops(make(10), n, 0), stops(make(10), n, 1), stopped(make(10), n), unequal(make(10), n, 0), unequal(make(12), n, 1));
   console.log("around", around(make(30), 6, 5), around(make(29), 6, 5), around(make(24), 6, 5), around(make(30), 5, 6), around(make(20), 6, 5));
   console.log("rows", lines([make(5), make(5), make(5)], 5), lines([make(5), make(4), make(6)], 5), attempt(() => lines([make(5), null, make(6)], 5)), lines([make(5), bytes(5), list(9)], 6));
 }
@@ -142,7 +162,15 @@ class Inner:
             body.append(self.line(name, outer))
         if len(outer) < 2 and self.rng.random() < (.8 if not outer else .3):
             body.insert(self.rng.randrange(1, len(body) + 1), self.loop(outer + [name]))
-        return f'for ({self.head(name)}) {{ {" ".join(body)} }}'
+        head = self.head(name)
+        if self.rng.random() < .2:
+            start, test, step = head.split('; ')
+            turned = {'<=': '>', '>=': '<', '<': '>=', '>': '<='}
+            test = re.sub('[<>]=?', lambda m: turned[m[0]], test) if self.rng.random() < .5 else f'!({test})'
+            head, body = f'{start}; ; {step}', [f'if ({test}) break;', *body]
+        elif self.rng.random() < .1:
+            head = re.sub('[<>]=?', self.pick('!==', '!=', '<', '<=', '>', '>='), head)
+        return f'for ({head}) {{ {" ".join(body)} }}'
 
     def program(self, functions=14):
         lines = [SHOW, 'const or = (v: any): any => typeof v === "number" ? v : v === undefined ? 1000 : 7;',

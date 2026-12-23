@@ -187,6 +187,7 @@ int bundle_tag_valid(int tag);
 void bundle_layout_all(Bundle *b);
 /* The same font names stand for other fonts now: measure every text again. */
 void bundle_layout_forget(Bundle *b);
+void bundle_layout_release_positions(void);
 void bundle_layout_cache_free(struct LayoutCache *cache);
 int bundle_layout_cache_rebase(struct LayoutCache *, int, int, size_t, size_t, int,
                                int);

@@ -2391,12 +2391,38 @@ void zx_ui_tree_fit(int count) {
   tree_ready = count;
 }
 
+static struct FramePosition {
+  char *id;
+  float x, y;
+} *positions;
+
+static size_t position_capacity;
+
+/* A tree may be cleared between frames. Only closing its window releases the
+ * reserved tables, since the bundle keeps its committed counts until then. */
+void zx_ui_tree_release(void) {
+  zx_ui_release(retained, BUNDLE_MAX_NODE * sizeof *retained);
+  zx_ui_release(bindings, BUNDLE_MAX_NODE * sizeof *bindings);
+  zx_ui_release(scene_bindings, BUNDLE_MAX_NODE * sizeof *scene_bindings);
+  zx_ui_release(regions, BUNDLE_MAX_NODE * sizeof *regions);
+  retained = NULL;
+  bindings = NULL;
+  scene_bindings = NULL;
+  regions = NULL;
+  tree_ready = 0;
+  free(positions);
+  positions = NULL;
+  position_capacity = 0;
+}
+
 void zx_ui_tree_clear(void) {
   free(document_css);
   document_css = NULL;
   forget_prior_tree();
   free(prior_nodes);
   free(prior_styles);
+  free(prior_bindings);
+  prior_bindings = NULL;
   free(prior_regions);
   free(prior_region_index);
   prior_nodes = NULL;
@@ -2898,12 +2924,6 @@ void zx_ui_tree_refresh(void) {
 
   // Paint offsets belong to a mounted, identified image. A refresh caused by
   // another control must not paint one unshifted frame between callbacks.
-  static struct FramePosition {
-    char *id;
-    float x, y;
-  } *positions;
-
-  static size_t position_capacity;
   if (zx_ui.frames.count > position_capacity) {
     struct FramePosition *grown =
         realloc(positions, zx_ui.frames.count * sizeof *positions);

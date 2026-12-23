@@ -535,20 +535,14 @@ const ZxHeap *zx_ir_method(ZxNativeContext *ctx, uint32_t type, uint64_t payload
                                                                            : NULL;
 }
 
-/* A record of a class, or a plain one for kind 0, whose fields NAMES are text numbers.
- * NULL when a collection is due, because the caller has no safepoint, or when only the
- * ordinary operations can tell what the class does with such a field. The caller writes
- * the values. */
-const ZxHeap *zx_ir_record(ZxNativeContext *ctx, uint32_t kind, const uint32_t *names,
-                           uint32_t count, uint32_t slot) {
+/* A new value of SHAPE for a small function of native code, which writes what it holds
+   at once. NULL when a collection is due first, or when a field may not simply be
+   added. Remembered as shape SLOT. */
+const ZxHeap *zx_ir_made(ZxNativeContext *ctx, uint32_t shape, const uint32_t *names,
+                         uint32_t function, uint32_t slot) {
   return collection_due(ctx->runtime)
              ? NULL
-             : zx_new_record(ctx->runtime, (int)kind, names, count, slot);
-}
-
-/* An array of COUNT values, which the caller writes, in the same way. */
-const ZxHeap *zx_ir_list(ZxNativeContext *ctx, uint32_t count, uint32_t slot) {
-  return collection_due(ctx->runtime) ? NULL : zx_new_list(ctx->runtime, count, slot);
+             : zx_new_value(ctx->runtime, shape, names, function, slot);
 }
 
 /* See zx_list_room(). NULL too when a collection is due. */
@@ -754,8 +748,7 @@ const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_leaf),
                                           SYMBOL(zx_ir_text_append),
                                           SYMBOL(zx_ir_text_made),
                                           SYMBOL(zx_ir_method),
-                                          SYMBOL(zx_ir_record),
-                                          SYMBOL(zx_ir_list),
+                                          SYMBOL(zx_ir_made),
                                           SYMBOL(zx_ir_room),
                                           SYMBOL(zx_ir_scalar_enter),
                                           SYMBOL(zx_ir_scalar_leave),

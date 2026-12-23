@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- TypeScript: values of type `any` are accepted wherever `tsc` accepts them, for example `new Uint8Array(value)`, `list.map(value)` and `item.field = "2"; n *= item.field`.
 - Web programs without a window can compare text by language and use `Intl`, `toLocaleString` and `normalize` again. For some hours they stopped with "locale data needs ICU 74".
 - Scripts of a `ShadowRealm` have their own `Date`, `RegExp`, `Promise` and other libraries, and `globalThis` has all standard names; they could change those of the program before.
 - In the browser, a call that is too deep gives the same `RangeError` or `RecursionError` as elsewhere.

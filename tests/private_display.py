@@ -45,6 +45,11 @@ def started(script, **options):
 
 
 def main():
+    # The server goes on when its last client leaves: a connection made meanwhile would fail.
+    script = 'xprop -root -f KEPT 8s -set KEPT yes; xprop -root KEPT'
+    done = subprocess.run([DISPLAY, 'sh', '-c', script], capture_output=True, text=True, timeout=60)
+    assert '"yes"' in done.stdout, done
+
     # The command gets its display, and its status comes back.
     done = subprocess.run(
         [DISPLAY, '-s', '-screen 0 320x240x24', 'sh', '-c', 'xdpyinfo; exit 7'],

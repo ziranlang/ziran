@@ -212,8 +212,6 @@ static ZxValue from_java(jstring s) {
   return value;
 }
 
-#include "locale.h"
-
 /* Layout measures the same short labels on several passes, then Canvas draws
  * them. Keep bounded copies, never pointers into a previous layout's pool. */
 enum { TEXT_SLOTS = 256, FONT_SLOTS = 32, LABEL_BYTES = 96 };
@@ -605,7 +603,6 @@ JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_runtimeInitialize(
 #endif
   zx_host_prepare(&machine);
   machine.write = log_write;
-  machine.locale_data = locale_data;
   zx_ui_timers_install(&machine);
   picture_callback = picture_action = zx_void();
   playback_callback = zx_void();

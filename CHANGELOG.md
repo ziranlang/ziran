@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Apps in a browser can choose files again, such as a key, a photo or a backup: since December 18 the page cancelled the click that opens the file chooser.
 - `value instanceof ctor` works in TypeScript when `ctor` has the type `any`: with `Map`, `Date`, `Object` and plain functions it ended in "value is not callable".
 - Reading a name of `globalThis` that nothing declares no longer crashes the compiler in JavaScript.
 - Classes in the scripts of an HTML page have a real prototype, and `super` works in their methods.

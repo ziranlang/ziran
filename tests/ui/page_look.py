@@ -127,11 +127,11 @@ def places(raw):
 def differs(place, ours, texts):
     """Heights and sides must agree within a pixel. Margins of parts of a pixel are rounded
     here and add up in Chromium, so a block may stand two pixels higher or lower. Blocks as
-    wide as their TEXTS may end a little elsewhere."""
+    wide as their TEXTS may be a little wider or narrower on one side."""
     left, top, right, bottom = (a - b for a, b in zip(place, ours))
     wide = texts and 1 + (place[2] - place[0]) // 50
-    return (abs(left) > 1 or abs(right) > 1 + wide or abs(bottom - top) > 1
-            or abs(top) > 2)
+    sides = sorted((abs(left), abs(right)))
+    return sides[0] > 1 or sides[1] > 1 + wide or abs(bottom - top) > 1 or abs(top) > 2
 
 
 def flow(env, shots, name, height, texts=False):
@@ -202,6 +202,8 @@ def main():
         look(env, options.shots)
         flow(env, options.shots, 'flow', 1900)
         flow(env, options.shots, 'inline', 700, texts=True)
+        flow(env, options.shots, 'rtl', 700, texts=True)
+        flow(env, options.shots, 'placed', 760)
         lines(env, options.shots)
 
 

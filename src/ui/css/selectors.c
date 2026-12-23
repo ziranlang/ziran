@@ -1758,7 +1758,7 @@ int css_selector_observes_attribute(const char *name) {
   }
   size_t length = strlen(name);
   return observe_all_attributes || !ascii_name(name, length) ||
-         !strcmp(name, "data-ziran-scope") ||
+         !strcmp(name, "data-ziran-scope") || !strcmp(name, "dir") ||
          selector_attributes[name_hash(name, length, 1) % 512];
 }
 

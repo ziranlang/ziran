@@ -219,13 +219,19 @@ int layout_grid(Bundle *b, Node *node, Style *st, int x, int y, int width,
       cs->height_mode = STYLE_BORDER_PX;
     }
     LayoutMark before = layout_scene_mark(b);
-    layout_node(b, kids[i], x + st->padding[3] + pixel(xs[items[i].x]),
-                content_y + pixel(ys[items[i].y]), cell_w, color, size, font, weight,
-                italic);
+    int column = pixel(xs[items[i].x]);
+    int left = x + st->padding[3] +
+               (st->text_direction ? content_width - column - cell_w : column);
+    layout_node(b, kids[i], left, content_y + pixel(ys[items[i].y]), cell_w, color,
+                size, font, weight, italic);
     *cs = saved;
-    int dx = horizontal_alignment == 2   ? (cell_w - child->w) / 2
-             : horizontal_alignment == 3 ? cell_w - child->w
-                                         : 0;
+    int side = horizontal_alignment == 2   ? ALIGN_CENTER
+               : horizontal_alignment == 3 ? ALIGN_END
+                                           : ALIGN_START;
+    int dx = (cs->margin_auto & 10) || (!st->text_direction && side == ALIGN_START)
+                 ? 0
+                 : layout_side(b, kids[i], 0, cell_w, side, st->text_direction) -
+                       (child->x - left);
     int dy = vertical == ALIGN_CENTER ? (cell_h - child->h) / 2
              : vertical == ALIGN_END  ? cell_h - child->h
                                       : 0;

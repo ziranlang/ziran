@@ -691,13 +691,13 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
       line.end = words;
     }
     int advance_first = i ? 0 : box->first_line_advance;
-    int x = box->content_x + advance_first;
+    const int align = css_text_align(style);
+    int x = box->content_x + (style->text_direction ? 0 : advance_first);
     int line_width = width - advance_first;
     int ellipsis = style->text_overflow == TEXT_OVERFLOW_ELLIPSIS &&
                    style->overflow_x != OVERFLOW_VISIBLE;
-    int text_width = (style->text_align || ellipsis || cut)
-                         ? text_layout_width(&layout, line.start, words)
-                         : 0;
+    int text_width =
+        (align || ellipsis || cut) ? text_layout_width(&layout, line.start, words) : 0;
     ellipsis = cut || (ellipsis && text_width > line_width);
     /* Truncation changes paint, not the line box's original font metrics. */
     const LayoutLine shared =
@@ -708,12 +708,12 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
       line.end = fitting_end(&layout, line, line_width - marker_width);
       text_width = text_layout_width(&layout, line.start, line.end);
     }
-    if (style->text_align) {
+    if (align) {
       int spare = line_width - text_width - marker_width;
       if (ellipsis && spare < 0) {
         spare = 0;
       }
-      x += style->text_align == 1 ? spare / 2 : spare;
+      x += align == 1 ? spare / 2 : spare;
     }
     int marker_x = x + text_width;
     if (!runs.count) {

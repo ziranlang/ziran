@@ -3724,6 +3724,11 @@ static int apply_prop(const char *prop, const char *value, Style *style,
   } else if (!strcasecmp(p, "line-clamp") || !strcasecmp(p, "-webkit-line-clamp") ||
              !strcasecmp(p, "-webkit-box-orient")) {
     return css_clamp_property(p, v, style, parent);
+  } else if (!strcasecmp(p, "-ziran-layout")) {
+    if (strcasecmp(v, "yoga") && strcasecmp(v, "normal")) {
+      goto bad;
+    }
+    style->yoga = !strcasecmp(v, "yoga");
   } else if (!strcasecmp(p, "object-fit")) {
     if (!strcasecmp(v, "contain")) {
       style->object_fit = OBJECT_CONTAIN;

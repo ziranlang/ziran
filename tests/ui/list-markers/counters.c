@@ -121,14 +121,18 @@ int main(void) {
   assert(layout_list_ordinal(b, 2) == 0);
 
   LayoutBox box = {.content_x = 50, .content_y = 20, .size = 18};
-  assert(layout_list_marker(b, 1, &box) == 0);
+  assert(layout_list_marker(b, 1, 100, &box) == 0);
   assert(!strcmp(painted, "2.") && painted_x == 26 && painted_y == 22);
+  b->style[1].text_direction = 1;
+  assert(layout_list_marker(b, 1, 100, &box) == 0);
+  assert(!strcmp(painted, ".2") && painted_x == 158);
+  b->style[1].text_direction = 0;
   b->style[1].list_position = LIST_INSIDE;
-  assert(layout_list_marker(b, 1, &box) == 24);
+  assert(layout_list_marker(b, 1, 100, &box) == 24);
   assert(painted_x == 50);
   b->style[1].list_type = LIST_NONE;
   painted[0] = 0;
-  assert(layout_list_marker(b, 1, &box) == 0 && !painted[0]);
+  assert(layout_list_marker(b, 1, 100, &box) == 0 && !painted[0]);
   free(b);
 
   Style outer_style, inner_style, item_style;

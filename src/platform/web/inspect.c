@@ -317,11 +317,8 @@ static void style_fields(const Bundle *b, int tag, const Node *n, const Style *s
   property("overflow-y", "%s", overflow(st->overflow_y));
   static const char *const fits[] = {"fill", "contain", "cover"};
   property("object-fit", "%s", st->object_fit < 3 ? fits[st->object_fit] : "fill");
-  static const char *const aligns[] = {"left", "center", "right"};
-  property("text-align", "%s",
-           !(st->flags & STYLE_TEXT_ALIGN) ? "start"
-           : st->text_align < 3            ? aligns[st->text_align]
-                                           : "start");
+  static const char *const aligns[] = {"start", "center", "right", "left", "end"};
+  property("text-align", "%s", aligns[st->text_align]);
   property("text-decoration-line", "%s",
            (st->decoration & DECORATION_UNDERLINE) &&
                    (st->decoration & DECORATION_LINE_THROUGH)

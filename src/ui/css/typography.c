@@ -131,18 +131,27 @@ int css_text_property(const char *p, const char *v, Style *s) {
       return 0;
     }
   } else if (!strcasecmp(p, "text-align")) {
-    if (!strcmp(v, "left") || !strcmp(v, "start")) {
-      s->text_align = 0;
-    } else if (!strcmp(v, "center")) {
-      s->text_align = 1;
-    } else if (!strcmp(v, "right") || !strcmp(v, "end")) {
-      s->text_align = 2;
-    } else {
+    static const char *const names[] = {"start", "center", "right", "left", "end"};
+    unsigned i = 0;
+    while (i < sizeof names / sizeof *names && strcmp(v, names[i])) {
+      i++;
+    }
+    if (i == sizeof names / sizeof *names) {
       return 0;
     }
+    s->text_align = (unsigned char)i;
     s->flags |= STYLE_TEXT_ALIGN;
   } else {
     return 0;
   }
   return 1;
+}
+
+int css_text_align(const Style *s) {
+  const int align = s->text_align;
+  return align == TEXT_ALIGN_CENTER                       ? 1
+         : align == TEXT_ALIGN_LEFT                       ? 0
+         : align == TEXT_ALIGN_RIGHT                      ? 2
+         : (align == TEXT_ALIGN_END) != s->text_direction ? 2
+                                                          : 0;
 }

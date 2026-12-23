@@ -35,6 +35,7 @@ static int containing_height;
 typedef struct {
   int index, parent, owner;
   int x, y;
+  int right; /* the edge of its place in the flow */
   int cb_x, cb_y, cb_w, cb_h;
   int fixed;
   int z, has_z;
@@ -57,6 +58,81 @@ int layout_inset(const Style *st, int side, int extent) {
   return st->inset[side];
 }
 
+/* Where a box stands in ROOM: the offset of its border from the left, or from the top
+ * if DOWN. ALIGN is one of ALIGN_*, and TURNED exchanges start and end. */
+int layout_side(const Bundle *b, int index, int down, int room, int align, int turned) {
+  const Node *n = &b->node[index];
+  const Style *style = &b->style[n->style_id];
+  int margin, padding;
+  float size;
+  layout_elem_defaults(n->tag, &margin, &padding, &size);
+  const int own = !!(style->flags & STYLE_MARGIN);
+  const int before = own ? style->margin[down ? 0 : 3] : margin,
+            after = own ? style->margin[down ? 2 : 1] : margin;
+  const int spare = room - before - (down ? n->h : n->w) - after;
+  return before + (align == ALIGN_CENTER              ? spare / 2
+                   : (align == ALIGN_END) != !!turned ? spare
+                                                      : 0);
+}
+
+/* The padding of NODE at SIDE. */
+static int padding_of(const Node *n, const Style *style, int side) {
+  int margin, padding;
+  float size;
+  layout_elem_defaults(n->tag, &margin, &padding, &size);
+  return (style->flags & STYLE_PADDING) ? style->padding[side] : padding;
+}
+
+/* Without a place of its own, a positioned child of a flex or grid box stands where it
+ * would as the only one there. */
+static void place_alone(const Bundle *b, const DeferredPosition *d, int across,
+                        int along, int *dx, int *dy) {
+  if (d->parent < 0) {
+    return;
+  }
+  const Node *n = &b->node[d->index], *outer = &b->node[d->parent];
+  const Style *style = &b->style[n->style_id], *box = &b->style[outer->style_id];
+  const int display = (box->flags & STYLE_DISPLAY) ? box->display : STYLE_DISPLAY_BLOCK;
+  const int rtl = box->text_direction;
+  int align[2] = {ALIGN_START, ALIGN_START}, turned[2] = {rtl, 0};
+  if (display == STYLE_DISPLAY_FLEX) {
+    const int down =
+        box->direction == FLEX_COLUMN || box->direction == FLEX_COLUMN_REVERSE;
+    const int justify = (box->flags & STYLE_JUSTIFY) ? box->justify : JUSTIFY_START;
+    align[down] = justify == JUSTIFY_END ? ALIGN_END
+                  : justify == JUSTIFY_START || justify == JUSTIFY_SPACE_BETWEEN
+                      ? ALIGN_START
+                      : ALIGN_CENTER;
+    align[!down] = style->align_self          ? style->align_self
+                   : box->flags & STYLE_ALIGN ? box->align
+                                              : ALIGN_START;
+    turned[down] ^=
+        box->direction == FLEX_ROW_REVERSE || box->direction == FLEX_COLUMN_REVERSE;
+    turned[!down] ^= box->wrap == FLEX_WRAP_REVERSE;
+  } else if (display == STYLE_DISPLAY_GRID) {
+    const int side = style->justify_self ? style->justify_self : box->justify_items;
+    align[0] = side == 2 ? ALIGN_CENTER : side == 3 ? ALIGN_END : ALIGN_START;
+    align[1] = style->align_self          ? style->align_self
+               : box->flags & STYLE_ALIGN ? box->align
+                                          : ALIGN_START;
+  }
+  /* Yoga and a grid that is the reference itself measure from the border instead of the
+   * contents. */
+  const int over =
+      box->yoga || (display == STYLE_DISPLAY_GRID && d->owner == d->parent);
+  if (across) {
+    const int left = d->x - (over ? padding_of(outer, box, 3) : 0),
+              right = d->right + (over ? padding_of(outer, box, 1) : 0);
+    *dx = left + layout_side(b, d->index, 0, right - left, align[0], turned[0]) - n->x;
+  }
+  if (along && (over || align[1] != ALIGN_START || turned[1])) {
+    const int top = d->y - (over ? padding_of(outer, box, 0) : 0),
+              bottom = outer->y + outer->h - css_border_width(box, 2) -
+                       (over ? 0 : padding_of(outer, box, 2));
+    *dy = top + layout_side(b, d->index, 1, bottom - top, align[1], turned[1]) - n->y;
+  }
+}
+
 static void layout_deferred(Bundle *b, const DeferredPosition *d) {
   Node *n = &b->node[d->index];
   Style *st = &b->style[n->style_id];
@@ -71,10 +147,20 @@ static void layout_deferred(Bundle *b, const DeferredPosition *d) {
     Style *os = &b->style[o->style_id];
     cbh = o->h - css_border_width(os, 0) - css_border_width(os, 2);
   }
-  int left = layout_inset(st, 3, cbw);
-  int right = layout_inset(st, 1, cbw);
-  int top = layout_inset(st, 0, cbh);
-  int bottom = layout_inset(st, 2, cbh);
+  /* What percentages count from. */
+  int wide = cbw, high = cbh;
+  if (!d->fixed && d->owner >= 0) {
+    const Node *o = &b->node[d->owner];
+    const Style *os = &b->style[o->style_id];
+    if (os->yoga) {
+      wide -= padding_of(o, os, 1) + padding_of(o, os, 3);
+      high -= padding_of(o, os, 0) + padding_of(o, os, 2);
+    }
+  }
+  int left = layout_inset(st, 3, wide);
+  int right = layout_inset(st, 1, wide);
+  int top = layout_inset(st, 0, high);
+  int bottom = layout_inset(st, 2, high);
   int dm, dp;
   float ds;
   layout_elem_defaults(n->tag, &dm, &dp, &ds);
@@ -97,7 +183,7 @@ static void layout_deferred(Bundle *b, const DeferredPosition *d) {
    * measures the whole containing block, just like percentage height. */
   if ((st->flags & STYLE_WIDTH) &&
       (st->width_mode == STYLE_PERCENT || st->width_mode == STYLE_CALC)) {
-    avail = cbw;
+    avail = wide;
   }
   if (top != INT_MIN) {
     y = cby + top;
@@ -108,7 +194,7 @@ static void layout_deferred(Bundle *b, const DeferredPosition *d) {
   }
 
   int outer_height = containing_height;
-  containing_height = cbh;
+  containing_height = high;
   Style original = *st;
   if (top != INT_MIN && bottom != INT_MIN && !(st->flags & STYLE_HEIGHT)) {
     int margin_t = (st->flags & STYLE_MARGIN) ? st->margin[0] : dm;
@@ -137,12 +223,16 @@ static void layout_deferred(Bundle *b, const DeferredPosition *d) {
                        d->italic);
   *st = original;
   int dx = 0, dy = 0;
-  if (left == INT_MIN && right != INT_MIN) {
+  if (right != INT_MIN &&
+      (left == INT_MIN || (d->owner >= 0 && !d->fixed && !(st->margin_auto & 10) &&
+                           b->style[b->node[d->owner].style_id].text_direction))) {
     dx = cbx + cbw - right - margin_r - n->w - n->x;
   }
   if (top == INT_MIN && bottom != INT_MIN) {
     dy = cby + cbh - bottom - margin_b - n->h - n->y;
   }
+  place_alone(b, d, left == INT_MIN && right == INT_MIN,
+              top == INT_MIN && bottom == INT_MIN && !d->fixed, &dx, &dy);
   if (dx || dy) {
     layout_scene_shift(b, from, layout_scene_mark(b), dx, dy);
     layout_shift_nodes(b, d->index, dx, dy);
@@ -420,6 +510,24 @@ static void list_scroll_mark(Bundle *b, const Node *n) {
       7, thumb, 0x909090, 3, 0, 0);
 }
 
+/* A child of the flow. In a block written from right to left it stands on the right. */
+static int flow_child(Bundle *b, const Node *n, int child, int y, int width,
+                      const LayoutBox *box) {
+  const LayoutMark from = layout_scene_mark(b);
+  const int bottom = layout_node(b, child, box->content_x, y, width, box->color,
+                                 box->size, box->font, box->weight, box->italic);
+  if (b->style[n->style_id].text_direction && layout_breaks_line(b, child) &&
+      !(b->style[b->node[child].style_id].margin_auto & 10)) {
+    const int dx = box->content_x + layout_side(b, child, 0, width, ALIGN_START, 1) -
+                   b->node[child].x;
+    if (dx) {
+      layout_scene_shift(b, from, layout_scene_mark(b), dx, 0);
+      layout_shift_nodes(b, child, dx, 0);
+    }
+  }
+  return bottom;
+}
+
 #include "margins.h"
 
 /* Lays out what NODE contains in document order, from BOX's content place down: direct
@@ -440,9 +548,7 @@ int layout_flow(Bundle *b, Node *n, size_t start, int width, LayoutBox *box) {
       box->first_line_advance = 0;
       start = child->parent_text_offset;
     }
-    box->content_y =
-        layout_node(b, n->kids[i], box->content_x, box->content_y, width, box->color,
-                    box->size, box->font, box->weight, box->italic);
+    box->content_y = flow_child(b, n, n->kids[i], box->content_y, width, box);
   }
   return layout_node_text_range(b, n, start, n->text_length, width, box);
 }
@@ -678,7 +784,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   }
 
   content->from = layout_scene_mark(b);
-  int marker_width = layout_list_marker(b, idx, &box);
+  int marker_width = layout_list_marker(b, idx, cw, &box);
   box.first_line_advance = marker_width;
   if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX) {
     int column = st->direction == FLEX_COLUMN || st->direction == FLEX_COLUMN_REVERSE;
@@ -689,7 +795,9 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
       int centered = column ? st->align == ALIGN_CENTER : st->justify == JUSTIFY_CENTER;
       int ended = column ? st->align == ALIGN_END : st->justify == JUSTIFY_END;
       st->flags |= STYLE_TEXT_ALIGN;
-      st->text_align = centered ? 1 : ended ? 2 : 0;
+      st->text_align = centered ? TEXT_ALIGN_CENTER
+                       : ended  ? TEXT_ALIGN_END
+                                : TEXT_ALIGN_START;
       LayoutMark start = layout_scene_mark(b);
       int end = layout_node_text(b, n, cw, &box);
       st->flags = saved_flags;
@@ -764,13 +872,16 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
       }
     }
     slotw = nk ? cw / nk : cw;
+    if (st->text_direction) {
+      xcur += cw - slotw;
+    }
     for (int i = 0; i < nk; i++) {
       int bottom =
           layout_node(b, kids[i], xcur, cy, slotw, color, size, font, weight, italic);
       if (bottom > maxbottom) {
         maxbottom = bottom;
       }
-      xcur += slotw;
+      xcur += st->text_direction ? -slotw : slotw;
     }
     free(kids);
     n->x = bx;
@@ -1052,6 +1163,11 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
       layout_shift_nodes(b, idx, dx, dy);
       /* Absolute children of this element resolve against its shifted box. */
       for (int i = 0; i < ndef; i++) {
+        if (deferred[i].parent == idx) {
+          deferred[i].x += dx;
+          deferred[i].right += dx;
+          deferred[i].y += dy;
+        }
         if (deferred[i].owner == idx) {
           deferred[i].cb_x += dx;
           deferred[i].cb_y += dy;
@@ -1178,7 +1294,7 @@ typedef struct {
   unsigned char shape_count, transformed, outer_shape_count;
   AppShape shape, outer_shape;
   float transform[6];
-  int scrolling, sx, sy, max_x, max_y;
+  int scrolling, sx, sy, begin_x, max_x, max_y;
   Style style;
   long long list_ordinal;
 } CachedGeometry;
@@ -1325,6 +1441,7 @@ static struct LayoutCache *save_layout(const Bundle *b, int index, const LayoutK
                          .scrolling = scroll != NULL,
                          .sx = scroll ? scroll->x : 0,
                          .sy = scroll ? scroll->y : 0,
+                         .begin_x = scroll ? scroll->begin_x : 0,
                          .max_x = scroll ? scroll->max_x : 0,
                          .max_y = scroll ? scroll->max_y : 0,
                          .style = b->style[node->style_id]};
@@ -1381,7 +1498,8 @@ static int layout_matches(const Bundle *b, int index, const LayoutKey *key,
     const CachedGeometry *box = &cache->geometry[i];
     if (box->scrolling != (scroll != NULL) ||
         box->list_ordinal != layout_list_ordinal(b, index + i) ||
-        (scroll && (box->sx != scroll->x || box->sy != scroll->y)) ||
+        (scroll && (box->sx != scroll->x || box->sy != scroll->y ||
+                    box->begin_x != scroll->begin_x)) ||
         memcmp(&box->style, style, sizeof *style)) {
       return 0;
     }
@@ -1488,6 +1606,7 @@ int layout_node(Bundle *b, int index, int x, int y, int avail, unsigned long col
                                             .owner = cb_owner,
                                             .x = x,
                                             .y = y,
+                                            .right = x + avail,
                                             .cb_x = cb_x,
                                             .cb_y = cb_y,
                                             .cb_w = cb_w,

@@ -181,9 +181,7 @@ static int page_flow(Bundle *b, Node *n, size_t start, int width, LayoutBox *box
     open = margins_join(open, block_margin(b, child, 0));
     int top = box->content_y + (outside ? 0 : open.above + open.below);
     Margins above = own_margin(b, child, 0), below = own_margin(b, child, 2);
-    int bottom =
-        layout_node(b, child, box->content_x, top - above.above - above.below, width,
-                    box->color, box->size, box->font, box->weight, box->italic);
+    int bottom = flow_child(b, n, child, top - above.above - above.below, width, box);
     if (margins_only(b, child)) {
       open = margins_join(open, whole_margin(b, child));
       continue;

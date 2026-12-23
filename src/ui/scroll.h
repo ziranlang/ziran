@@ -12,6 +12,7 @@ typedef struct ScrollBox {
   uint64_t identity;
   struct ScrollBox *same; /* The next box in its bucket while the tree is read. */
   int index, seen, x, y, max_x, max_y;
+  int begin_x;        /* Where the contents begin: at MAX_X from right to left. */
   int measured;       /* The limits are those of the last layout. */
   int asked, asked_y; /* A frame callback asked for this place, within any limit. */
   LayoutContents content;
@@ -57,6 +58,11 @@ ScrollBox *ui_scroll_mover(Bundle *, int index, int vertical, int pixels);
 /* The axis along which an element moves its contents: 1 is vertical, 0 horizontal and
  * -1 neither. */
 int ui_scroll_axis(Bundle *, int index);
+/* The place X as scripts know it. It is 0 where the contents begin and from right to
+ * left goes below that, as in browsers; React Native counts up. */
+int ui_scroll_left(const Bundle *, const ScrollBox *);
+/* And the place that they call X. */
+double ui_scroll_place(const Bundle *, const ScrollBox *, double x);
 /* Shortens PIXELS to the way left in the box. */
 int ui_scroll_room(Bundle *, const ScrollBox *, int vertical, int pixels);
 #endif

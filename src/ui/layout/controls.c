@@ -64,8 +64,8 @@ static void field_text(Bundle *b, const Node *n, const Style *metrics,
   const Style *field = &b->style[n->style_id];
   const int multiline = select_tag(n, "textarea");
   if (!multiline && !rich.count) {
-    int align = (field->flags & STYLE_TEXT_ALIGN) ? field->text_align : 0;
-    int left = x + app_editor_align_offset(align, width, text_font_width(face, value));
+    int left = x + app_editor_align_offset(css_text_align(field), width,
+                                           text_font_width(face, value));
     int text_height =
         platform_text_height(face.font, face.size, face.weight, face.italic);
     int spare = height - text_height;
@@ -583,7 +583,7 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
   b->scene.button[b->scene.nbutton - 1].appearance = appearance;
   if (wrapped) {
     b->scene.button[b->scene.nbutton - 1].label = NULL;
-    int align = (st->flags & STYLE_TEXT_ALIGN) ? st->text_align : 1;
+    int align = (st->flags & STYLE_TEXT_ALIGN) ? css_text_align(st) : 1;
     int y = by + pt + (bh - pt - pb - text_height) / 2 +
             layout_line(face_font, line_height).top;
     for (size_t i = 0; i < text.count; i++) {
@@ -612,7 +612,7 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
     const unsigned char align = st->text_align;
     if (!(flags & STYLE_TEXT_ALIGN)) {
       st->flags |= STYLE_TEXT_ALIGN;
-      st->text_align = 1;
+      st->text_align = TEXT_ALIGN_CENTER;
     }
     LayoutBox lines = *box;
     lines.content_x = bx + pl;

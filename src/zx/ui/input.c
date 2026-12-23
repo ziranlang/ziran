@@ -539,8 +539,7 @@ static void input_metrics(AppEditor *view, const AppButton *button, const Node *
   view->line_height = layout_field_line(
       style, (TextFont){view->font, view->size, view->weight, view->italic, 0});
   view->multiline = node->tag == UI_TAG_textarea;
-  view->align =
-      !view->multiline && (style->flags & STYLE_TEXT_ALIGN) ? style->text_align : 0;
+  view->align = view->multiline ? 0 : css_text_align(style);
   free(zx_ui.editor_runs);
   RichTextRuns rich =
       rich_text_runs(zx_ui.bundle, node, zx_ui_node_string(node, SEM_VALUE),

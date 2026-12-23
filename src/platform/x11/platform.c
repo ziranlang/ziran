@@ -830,6 +830,9 @@ static X11TextFont *resolve_font(int stack, int size, int weight, int italic) {
   char families[8 * 65 + 16] = "";
   if (stack > 0 && stack < app.nfontstacks) {
     for (int i = 0; i < app.fontstack_len[stack]; i++) {
+      if (families[0] && x11_text_emoji_family(app.fontstacks[stack][i])) {
+        continue;
+      }
       if (families[0]) {
         strcat(families, ",");
       }

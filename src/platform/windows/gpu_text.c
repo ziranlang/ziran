@@ -21,7 +21,7 @@ typedef struct {
   uint64_t hash, font, used;
   float spacing, scale;
   int password, kind, left, top, w, h, width;
-  GpuImage *mask;
+  GpuImage *mask, *colors; /* the text's own color, and emoji */
   char *text;
 } TextMask;
 
@@ -31,11 +31,15 @@ static struct {
   uint64_t clock;
 } cache;
 
+static size_t text_bytes(const TextMask *entry) {
+  return (size_t)entry->w * entry->h * 4 *
+         ((entry->mask != NULL) + (entry->colors != NULL));
+}
+
 static void text_discard(TextMask *entry) {
-  if (entry->mask) {
-    cache.bytes -= (size_t)entry->w * entry->h * 4;
-  }
+  cache.bytes -= text_bytes(entry);
   gpu_image_release(entry->mask);
+  gpu_image_release(entry->colors);
   free(entry->text);
   memset(entry, 0, sizeof *entry);
 }
@@ -87,10 +91,10 @@ static TextMask *text_raster(WindowsTextFont *font, const char *value, float spa
     return NULL;
   }
   size_t length = strlen(shown);
-  GpuPixels pixels = {0};
+  GpuPixels pixels = {0}, colors = {0};
   int left = 0, top = 0;
-  if (!windows_text_mask(font, shown, length, spacing, scale, kind, &pixels, &left,
-                         &top)) {
+  if (!windows_text_mask(font, shown, length, spacing, scale, kind, &pixels, &colors,
+                         &left, &top)) {
     free(masked);
     return NULL;
   }
@@ -108,26 +112,32 @@ static TextMask *text_raster(WindowsTextFont *font, const char *value, float spa
   entry.text = strdup(value);
   if (!entry.text) {
     free((void *)pixels.pixels);
+    free((void *)colors.pixels);
     free(masked);
     return NULL;
   }
   if (pixels.pixels) {
+    int colored = colors.pixels != NULL;
     entry.mask = gpu_image_create(&pixels);
+    entry.colors = colored ? gpu_image_create(&colors) : NULL;
     free((void *)pixels.pixels);
-    pixels.pixels = NULL;
-    if (!entry.mask) {
+    free((void *)colors.pixels);
+    pixels.pixels = colors.pixels = NULL;
+    if (!entry.mask || (colored && !entry.colors)) {
+      gpu_image_release(entry.mask);
+      gpu_image_release(entry.colors);
       free(entry.text);
       free(masked);
       return NULL;
     }
-    if (cache.bytes + (size_t)entry.w * entry.h * 4 > TEXT_BYTES) {
+    if (cache.bytes + text_bytes(&entry) > TEXT_BYTES) {
       for (int set = 0; set < TEXT_SETS; set++) {
         for (int way = 0; way < TEXT_WAYS; way++) {
           text_discard(&cache.entries[set][way]);
         }
       }
     }
-    cache.bytes += (size_t)entry.w * entry.h * 4;
+    cache.bytes += text_bytes(&entry);
   }
   free(masked);
   entry.used = ++cache.clock;
@@ -188,13 +198,19 @@ int windows_gpu_text(GpuBuilder *builder, WindowsTextFont *font, const AppText *
     gpu_builder_align(builder, &x, &y);
     x += raster->left / scale;
     y += raster->top / scale;
-    if (gpu_text_visible(raster->mask, text, scale, x, y, part) &&
-        !gpu_builder_text_image(
-            builder, raster->mask, x + part[0] / scale, y + part[1] / scale,
-            (part[2] - part[0]) / scale, (part[3] - part[1]) / scale, text->color,
-            windows_text_contrast(font, kind, text->color), part[0] / raster->w,
-            part[1] / raster->h, part[2] / raster->w, part[3] / raster->h)) {
-      return 0;
+    if (gpu_text_visible(raster->mask, text, scale, x, y, part)) {
+      float left = x + part[0] / scale, top = y + part[1] / scale;
+      float w = (part[2] - part[0]) / scale, h = (part[3] - part[1]) / scale;
+      float u0 = part[0] / raster->w, v0 = part[1] / raster->h;
+      float u1 = part[2] / raster->w, v1 = part[3] / raster->h;
+      if ((raster->colors &&
+           !gpu_builder_text_colors(builder, raster->colors, text->color, left, top, w,
+                                    h, u0, v0, u1, v1)) ||
+          !gpu_builder_text_image(builder, raster->mask, left, top, w, h, text->color,
+                                  windows_text_contrast(font, kind, text->color), u0,
+                                  v0, u1, v1)) {
+        return 0;
+      }
     }
   }
   if (text->decoration) {

@@ -537,14 +537,14 @@ static void check_fonts(GpuRenderer *renderer, const char *pictures) {
 
 /* ---- kerning, letter-spacing and missing letters ---- */
 static int ink_differs(WindowsTextFont *font, const char *one, const char *other) {
-  GpuPixels a, b;
+  GpuPixels a, b, colors;
   int left, top;
-  must(
-      windows_text_mask(font, one, strlen(one), 0, 1, GPU_TEXT_GRAY, &a, &left, &top) &&
-          windows_text_mask(font, other, strlen(other), 0, 1, GPU_TEXT_GRAY, &b, &left,
-                            &top) &&
-          a.pixels && b.pixels,
-      "two masks");
+  must(windows_text_mask(font, one, strlen(one), 0, 1, GPU_TEXT_GRAY, &a, &colors,
+                         &left, &top) &&
+           windows_text_mask(font, other, strlen(other), 0, 1, GPU_TEXT_GRAY, &b,
+                             &colors, &left, &top) &&
+           a.pixels && b.pixels,
+       "two masks");
   int differs = a.width != b.width || a.height != b.height ||
                 memcmp(a.pixels, b.pixels, a.stride * (size_t)a.height);
   free((void *)a.pixels);
@@ -583,6 +583,49 @@ static void check_shaping(void) {
   free(a);
 }
 
+/* ---- emoji ---- */
+/* Emoji keep the colors of their font, alone and combined, and the letters around them
+ * the color of the text. */
+static void check_emoji(void) {
+  static const char mixed[] = "A \360\237\230\200 " /* a face and a skin tone */
+                              "\360\237\221\215\360\237\217\275 B";
+  App *a = calloc(1, sizeof *a);
+  must(a != NULL, "memory");
+  windows_fonts_set_stacks(a);
+  WindowsTextFont *font = windows_font(0, 20, 0, 0);
+  must(font != NULL, "the font of the controls");
+  for (int i = 0; i < 4; i++) {
+    static const int kinds[] = {GPU_TEXT_GRAY, GPU_TEXT_SUBPIXEL};
+    for (int k = 0; k < 2; k++) {
+      GpuPixels mask, colors;
+      int left, top, vivid = 0, letters = 0, both = 0;
+      must(windows_text_mask(font, "AB", 2, 0, scales[i], kinds[k], &mask, &colors,
+                             &left, &top),
+           "a line of letters");
+      check(mask.pixels && !colors.pixels, "letters have no colors", "emoji",
+            scales[i]);
+      free((void *)mask.pixels);
+      must(windows_text_mask(font, mixed, sizeof mixed - 1, 0, scales[i], kinds[k],
+                             &mask, &colors, &left, &top) &&
+               mask.pixels,
+           "a line with emoji");
+      for (int at = 0; colors.pixels && at < colors.width * colors.height; at++) {
+        const unsigned char *p = colors.pixels + at * 4, *m = mask.pixels + at * 4;
+        vivid += p[3] == 255 && abs(p[0] - p[2]) > 60;
+        letters += m[1] > 127;
+        both += m[1] > 127 && p[3] > 127;
+      }
+      /* Wine's DirectWrite reads no colors from a font. */
+      check(running_on_wine() ||
+                (vivid > 100 * scales[i] * scales[i] && letters && !both),
+            "emoji keep their colors beside letters", "emoji", scales[i]);
+      free((void *)mask.pixels);
+      free((void *)colors.pixels);
+    }
+  }
+  free(a);
+}
+
 /* ---- font files of a page ---- */
 static int add_file(const char *family, const char *path) {
   static unsigned char bytes[4][4096]; /* the host keeps a page's resources */
@@ -601,10 +644,10 @@ static int add_file(const char *family, const char *path) {
 /* The width of the ink of one A at 100 units, which tells the test's fonts apart. */
 static int square(int stack, int weight) {
   WindowsTextFont *font = windows_font(stack, 100, weight, 0);
-  GpuPixels pixels = {0};
+  GpuPixels pixels = {0}, colors;
   int left, top;
-  must(font &&
-           windows_text_mask(font, "A", 1, 0, 1, GPU_TEXT_GRAY, &pixels, &left, &top),
+  must(font && windows_text_mask(font, "A", 1, 0, 1, GPU_TEXT_GRAY, &pixels, &colors,
+                                 &left, &top),
        "a letter of a page's font");
   int ink = 0;
   const unsigned char *row = (const unsigned char *)pixels.pixels +
@@ -750,6 +793,7 @@ int main(int argc, char **argv) {
   windows_capture_close();
   check_fonts(renderer, pictures);
   check_shaping();
+  check_emoji();
   check_files();
   must(windows_fonts_set_stacks(a) >= 0, "fonts");
   /* At 200 % this line is wider than an image can be. */

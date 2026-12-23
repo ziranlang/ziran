@@ -49,14 +49,16 @@ function page() {
       let white = 0,
         green = 0,
         blue = 0,
-        black = 0;
+        black = 0,
+        yellow = 0;
       for (let i = 0; i < pixels.length; i += 4) {
         white += pixels[i] > 200 && pixels[i + 1] > 200 && pixels[i + 2] > 200;
         green += pixels[i] < 60 && pixels[i + 1] > 200 && pixels[i + 2] < 60;
         blue += pixels[i] < 60 && pixels[i + 1] < 60 && pixels[i + 2] > 200;
         black += pixels[i] < 60 && pixels[i + 1] < 60 && pixels[i + 2] < 60;
+        yellow += pixels[i] > 200 && pixels[i + 1] > 140 && pixels[i + 2] < 120;
       }
-      return { white, green, blue, black };
+      return { white, green, blue, black, yellow };
     };
     const read = (x, y, height) => {
       const pixel = new Uint8Array(4);
@@ -97,6 +99,7 @@ function page() {
     out.realDraws = module._test_real_draws();
     out.text = ink(4, 100, 44, 28, 128);
     out.editor = ink(38, 62, 48, 18, 128);
+    out.emoji = ink(86, 104, 22, 22, 128);
     out.rasters = module.zxTextRasters;
     out.pending = read(118, 30, 128);
     out.svg = read(118, 46, 128);
@@ -241,7 +244,9 @@ try {
       result.editor.white > 100 && result.editor.blue > 20 && result.editor.black > 10,
       `editor field, selection and caret: ${JSON.stringify(result.editor)}`
     );
-    assert.equal(result.rasters, 3);
+    assert.ok(result.emoji.yellow > 80, `emoji: ${JSON.stringify(result.emoji)}`);
+    assert.equal(result.emoji.blue, 0, "emoji keep their colors in blue text");
+    assert.equal(result.rasters, 4);
     near(result.pending, [0, 0, 0], "pending PNG decode draws nothing");
     near(result.svg, [0, 255, 0], "SVG path raster");
     near(result.raw, [0, 0, 255], "raw RGBA frame");
@@ -259,11 +264,11 @@ try {
     assert.equal(result.recaptureTextures, 0, "unchanged resources must not upload");
     assert.equal(result.preserved, true);
     near(result.recaptureRed, [255, 0, 0], "recaptured rect");
-    assert.equal(result.recaptureRasters, 3, "unchanged text must not rasterize again");
+    assert.equal(result.recaptureRasters, 4, "unchanged text must not rasterize again");
     assert.equal(result.dense, 1, result.error);
     near(result.denseRed, [255, 0, 0], "device density");
     near(result.denseHalf, [128, 0, 0], "device density opacity");
-    assert.equal(result.denseRasters, 6);
+    assert.equal(result.denseRasters, 8);
     assert.ok(result.denseText.white > 4 * result.text.white * 0.6, "dense text ink");
     assert.equal(result.threeWidth, 24);
     assert.equal(result.threeDraws, 2);

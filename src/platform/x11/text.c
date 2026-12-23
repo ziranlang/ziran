@@ -1,4 +1,5 @@
 #include "text.h"
+#include <cairo-ft.h>
 #include <limits.h>
 #include <math.h>
 #include <stdint.h>
@@ -29,6 +30,24 @@ static int web_fonts;
 
 void x11_text_web_fonts(int enabled) {
   web_fonts = enabled;
+}
+
+int x11_text_emoji_family(const char *family) {
+  FcPattern *pattern = FcPatternCreate();
+  if (!pattern) {
+    abort();
+  }
+  FcPatternAddString(pattern, FC_FAMILY, (const FcChar8 *)family);
+  FcConfigSubstitute(NULL, pattern, FcMatchPattern);
+  FcChar8 *name;
+  int emoji = 0;
+  for (int i = 0;
+       !emoji && FcPatternGetString(pattern, FC_FAMILY, i, &name) == FcResultMatch;
+       i++) {
+    emoji = !strcmp((const char *)name, "emoji");
+  }
+  FcPatternDestroy(pattern);
+  return emoji;
 }
 
 static uint64_t next_font_id;
@@ -272,6 +291,32 @@ int x11_text_ink_y(X11TextFont *font, const char *text, float spacing, int basel
   *top = baseline + ink_top;
   *bottom = baseline + ink_bottom;
   return 1;
+}
+
+static int font_colored(PangoFont *font) {
+  cairo_scaled_font_t *scaled =
+      font ? pango_cairo_font_get_scaled_font(PANGO_CAIRO_FONT(font)) : NULL;
+  if (!scaled || cairo_scaled_font_get_type(scaled) != CAIRO_FONT_TYPE_FT) {
+    return 0;
+  }
+  FT_Face face = cairo_ft_scaled_font_lock_face(scaled);
+  int colored = face && FT_HAS_COLOR(face);
+  if (face) {
+    cairo_ft_scaled_font_unlock_face(scaled);
+  }
+  return colored;
+}
+
+int x11_text_colored(X11TextFont *font, const char *text, size_t length,
+                     float spacing) {
+  PangoLayoutIter *runs = pango_layout_get_iter(prepare(font, text, length, spacing));
+  int colored = 0;
+  do {
+    PangoLayoutRun *run = pango_layout_iter_get_run_readonly(runs);
+    colored = run && font_colored(run->item->analysis.font);
+  } while (!colored && pango_layout_iter_next_run(runs));
+  pango_layout_iter_free(runs);
+  return colored;
 }
 
 void x11_text_draw(cairo_t *draw, X11TextFont *font, const XftColor *color, double x,

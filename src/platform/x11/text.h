@@ -19,12 +19,17 @@ typedef struct {
 } X11TextFont;
 
 void x11_text_web_fonts(int enabled);
+/* Whether Fontconfig counts a family as an emoji font. In a list it would prefer such a
+ * font for the letters too; Pango finds the one for emoji without its name. */
+int x11_text_emoji_family(const char *family);
 X11TextFont *x11_text_font_open(const char *families, int size, int weight, int italic);
 void x11_text_font_close(X11TextFont *);
 int x11_text_width(X11TextFont *, const char *, size_t, float spacing);
 PangoLayout *x11_text_layout(X11TextFont *, const char *, size_t, float spacing);
 int x11_text_ink_y(X11TextFont *, const char *, float spacing, int baseline, int *top,
                    int *bottom);
+/* Whether a font of this line brings its own colors, as those of emoji do. */
+int x11_text_colored(X11TextFont *, const char *, size_t, float spacing);
 void x11_text_draw(cairo_t *, X11TextFont *, const XftColor *, double x,
                    double baseline, const char *, size_t, float spacing);
 

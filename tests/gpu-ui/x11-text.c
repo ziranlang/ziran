@@ -44,6 +44,72 @@ static void check_enlarged(App *app, int height) {
   gpu_scene_destroy(scene);
 }
 
+/* Emoji keep the colors of their font, alone and combined, and the letters around them
+ * the color of the text. */
+static void check_emoji(App *app, float enlarged) {
+  char error[256], line[] = "A \360\237\230\200 "               /* a face */
+                            "\360\237\207\265\360\237\207\276 " /* a flag */
+                            "\360\237\221\215\360\237\217\275 " /* a skin tone */
+                            "\360\237\221\251\342\200\215\360\237\232\200 B";
+  char plain[] = "A \342\234\223 B";
+  app->ntext = app->npaint = 2;
+  app->paint[0] = (AppPaint){.kind = PaintText};
+  app->paint[1] = (AppPaint){.kind = PaintText, .index = 1};
+  app->w = 400;
+  app->text[0] =
+      (AppText){.text = line, .x = 5, .y = 10, .size = 18, .color = 0xd02020};
+  app->text[1] = (AppText){.text = plain, .x = 5, .y = 60, .size = 18};
+  assert(x11_text_colored(font, line, strlen(line), 0));
+  assert(!x11_text_colored(font, plain, strlen(plain), 0));
+  scale = enlarged;
+  const GpuCapture capture = {.text = text,
+                              .scale = scale,
+                              .output_width = (int)(app->w * scale),
+                              .output_height = (int)(app->h * scale)};
+  GpuScene *scene = gpu_scene_capture(app, &capture, error, sizeof error);
+  if (!scene) {
+    fprintf(stderr, "%s\n", error);
+  }
+  assert(scene);
+  int pictures = 0;
+  for (size_t i = 0; i < scene->texture_count; i++) {
+    const GpuTexture *texture = &scene->textures[i];
+    if (texture->mask) {
+      continue;
+    }
+    pictures++;
+    const unsigned char *pixels = texture->image->pixels;
+    int vivid = 0, first = texture->width, last = 0;
+    for (int at = 0; at < texture->width * texture->height; at++) {
+      const unsigned char *p = pixels + at * 4;
+      assert(p[0] <= p[3] && p[1] <= p[3] && p[2] <= p[3]);
+      vivid += p[3] == 255 && abs(p[0] - p[2]) > 60;
+      if (p[3]) {
+        int x = at % texture->width;
+        first = x < first ? x : first;
+        last = x > last ? x : last;
+      }
+    }
+    int width = (int)(x11_text_width(font, line, strlen(line), 0) * scale);
+    int letter = (int)(x11_text_width(font, "A", 1, 0) * scale);
+    assert(vivid > 200 * scale * scale);
+    assert(first >= letter && last <= width - letter / 2);
+  }
+  assert(pictures == 1);
+  gpu_scene_destroy(scene);
+}
+
+static int color_emoji_installed(void) {
+  FcPattern *pattern = FcNameParse((const FcChar8 *)":color=true:charset=1f600");
+  FcObjectSet *objects = FcObjectSetBuild(FC_FAMILY, NULL);
+  FcFontSet *found = FcFontList(NULL, pattern, objects);
+  int installed = found && found->nfont > 0;
+  FcFontSetDestroy(found);
+  FcObjectSetDestroy(objects);
+  FcPatternDestroy(pattern);
+  return installed;
+}
+
 int main(void) {
   font = x11_text_font_open("sans-serif", 18, 400, 0);
   App *app = calloc(1, sizeof *app);
@@ -119,7 +185,20 @@ int main(void) {
   free(app);
   assert(scene->textures[0].image && scene->textures[0].image->pixels);
   gpu_scene_destroy(scene);
+  assert(x11_text_emoji_family("Noto Color Emoji"));
+  assert(x11_text_emoji_family("Apple Color Emoji"));
+  assert(!x11_text_emoji_family("Noto Sans") && !x11_text_emoji_family("sans-serif"));
+  if (color_emoji_installed()) {
+    App *colored = calloc(1, sizeof *colored);
+    assert(colored);
+    colored->h = 160;
+    check_emoji(colored, 1);
+    check_emoji(colored, 1.5f);
+    free(colored);
+  } else {
+    puts("no colored emoji font is installed: emoji not checked");
+  }
   x11_gpu_text_close();
   x11_text_font_close(font);
-  puts("Pango shaped-run atlas ownership and clipping passed");
+  puts("Pango shaped-run atlas ownership, clipping and emoji passed");
 }

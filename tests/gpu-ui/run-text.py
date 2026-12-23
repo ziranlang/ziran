@@ -5,7 +5,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 flags = subprocess.check_output(
-    ["pkg-config", "--cflags", "--libs", "pangocairo", "xft"], text=True
+    ["pkg-config", "--cflags", "--libs", "pangocairo", "xft", "fontconfig"], text=True
 ).split()
 with tempfile.TemporaryDirectory(prefix="ziran-text-atlas-") as temporary:
     executable = str(Path(temporary) / "text")

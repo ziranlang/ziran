@@ -202,7 +202,7 @@ static GpuScene *capture(void) {
   }
   a->w = a->h = 128;
   rect(a, 4, 4, 40, 40, 10, 0xff0000);
-  a->ntext = 2;
+  a->ntext = 3;
   a->text[0] = (AppText){.text = "glyph", .x = 50, .y = 5};
   a->paint[a->npaint++] = (AppPaint){.kind = PaintText};
   a->text[1] = (AppText){.text = "Ziran",
@@ -215,6 +215,13 @@ static GpuScene *capture(void) {
                          .decoration = DECORATION_UNDERLINE,
                          .decoration_color = 0x00ff00};
   a->paint[a->npaint++] = (AppPaint){.kind = PaintText, .index = 1};
+  a->text[2] = (AppText){.text = "\360\237\230\200", /* a yellow face */
+                         .x = 86,
+                         .y = 104,
+                         .size = 16,
+                         .font = 1,
+                         .color = 0x0000ff};
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintText, .index = 2};
   a->nimage = 6;
   a->image[0] = (AppImage){.x = 70, .y = 5, .w = 8, .h = 8};
   a->paint[a->npaint++] = (AppPaint){.kind = PaintImage};

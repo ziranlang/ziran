@@ -598,6 +598,13 @@ static void text_pixel(unsigned char *out, const unsigned char *in, int kind) {
   out[3] = out[1];
 }
 
+/* Glyphs in the color of the text or, as the layers of an emoji, in their own. */
+typedef struct {
+  IDWriteGlyphRunAnalysis *analysis;
+  DWRITE_COLOR_F color;
+  int colored;
+} GlyphRun;
+
 /* The glyph runs of one line. DirectWrite hands them over as to any text renderer. */
 typedef struct {
   IDWriteTextRenderer base;
@@ -605,8 +612,9 @@ typedef struct {
   DWRITE_GRID_FIT_MODE fit;
   DWRITE_TEXT_ANTIALIAS_MODE antialias;
   DWRITE_TEXTURE_TYPE texture;
-  IDWriteGlyphRunAnalysis **runs;
+  GlyphRun *runs;
   size_t count;
+  int colored;
   RECT bounds;
 } GlyphRuns;
 
@@ -658,13 +666,8 @@ static HRESULT WINAPI runs_pixels(IDWriteTextRenderer *self, void *context,
   return S_OK;
 }
 
-static HRESULT WINAPI runs_draw(IDWriteTextRenderer *self, void *context, FLOAT x,
-                                FLOAT y, DWRITE_MEASURING_MODE measuring,
-                                const DWRITE_GLYPH_RUN *run,
-                                const DWRITE_GLYPH_RUN_DESCRIPTION *description,
-                                IUnknown *effect) {
-  GlyphRuns *line = (GlyphRuns *)self;
-  (void)context, (void)y, (void)description, (void)effect;
+static HRESULT runs_add(GlyphRuns *line, const DWRITE_GLYPH_RUN *run, FLOAT x,
+                        DWRITE_MEASURING_MODE measuring, const DWRITE_COLOR_F *color) {
   void *runs = realloc(line->runs, (line->count + 1) * sizeof *line->runs);
   if (!runs) {
     return E_OUTOFMEMORY;
@@ -677,15 +680,72 @@ static HRESULT WINAPI runs_draw(IDWriteTextRenderer *self, void *context, FLOAT 
   if (FAILED(result)) {
     return result;
   }
-  line->runs[line->count++] = analysis;
+  GlyphRun *added = &line->runs[line->count++];
+  *added = (GlyphRun){.analysis = analysis, .colored = color != NULL};
+  if (color) {
+    added->color = *color;
+    line->colored = 1;
+  }
   RECT bounds = {0, 0, 0, 0};
   result = analysis->lpVtbl->GetAlphaTextureBounds(analysis, line->texture, &bounds);
   UnionRect(&line->bounds, &line->bounds, &bounds);
   return result;
 }
 
-/* The coverage of all runs in one mask, with an empty pixel around it. */
-static int runs_mask(GlyphRuns *line, int kind, GpuPixels *pixels) {
+static HRESULT WINAPI runs_draw(IDWriteTextRenderer *self, void *context, FLOAT x,
+                                FLOAT y, DWRITE_MEASURING_MODE measuring,
+                                const DWRITE_GLYPH_RUN *run,
+                                const DWRITE_GLYPH_RUN_DESCRIPTION *description,
+                                IUnknown *effect) {
+  enum { TEXT_COLOR = 0xffff }; /* a layer that takes the color of the text */
+
+  GlyphRuns *line = (GlyphRuns *)self;
+  (void)context, (void)y, (void)effect;
+  IDWriteColorGlyphRunEnumerator *layers = NULL;
+  HRESULT result = IDWriteFactory2_TranslateColorGlyphRun(
+      fonts.factory, x, 0, run, description, measuring, NULL, 0, &layers);
+  if (result == DWRITE_E_NOCOLOR) {
+    return runs_add(line, run, x, measuring, NULL);
+  }
+  while (SUCCEEDED(result)) {
+    const DWRITE_COLOR_GLYPH_RUN *layer = NULL;
+    WINBOOL more = FALSE;
+    result = IDWriteColorGlyphRunEnumerator_MoveNext(layers, &more);
+    if (FAILED(result) || !more) {
+      break;
+    }
+    result = IDWriteColorGlyphRunEnumerator_GetCurrentRun(layers, &layer);
+    if (SUCCEEDED(result)) {
+      result = runs_add(line, &layer->glyphRun, layer->baselineOriginX, measuring,
+                        layer->paletteIndex == TEXT_COLOR ? NULL : &layer->runColor);
+    }
+  }
+  if (layers) {
+    IDWriteColorGlyphRunEnumerator_Release(layers);
+  }
+  return result;
+}
+
+/* Puts one layer of COVERAGE over the premultiplied COLORS. */
+static void layer_over(unsigned char *colors, const unsigned char *coverage,
+                       size_t area, int samples, const DWRITE_COLOR_F *color) {
+  const float parts[] = {color->r, color->g, color->b, 1};
+  for (size_t i = 0; i < area; i++) {
+    int covered = 0;
+    for (int s = 0; s < samples; s++) {
+      covered += coverage[i * samples + s];
+    }
+    float alpha = covered * color->a / (255.f * samples);
+    for (int c = 0; covered && c < 4; c++) {
+      unsigned char *out = &colors[i * 4 + c];
+      *out = (unsigned char)(255 * parts[c] * alpha + *out * (1 - alpha) + .5f);
+    }
+  }
+}
+
+/* The coverage of all runs in one mask, with an empty pixel around it, and the layers
+ * with colors of their own in a picture of the same size. */
+static int runs_mask(GlyphRuns *line, int kind, GpuPixels *pixels, GpuPixels *colors) {
   InflateRect(&line->bounds, 1, 1);
   int w = line->bounds.right - line->bounds.left;
   int h = line->bounds.bottom - line->bounds.top;
@@ -693,10 +753,16 @@ static int runs_mask(GlyphRuns *line, int kind, GpuPixels *pixels) {
   size_t area = (size_t)w * h, size = area * samples;
   unsigned char *mask = malloc(area * 4);
   unsigned char *all = calloc(size, 1), *one = malloc(size);
-  int ok = mask && all && one;
+  unsigned char *picture = line->colored ? calloc(area, 4) : NULL;
+  int ok = mask && all && one && (picture || !line->colored);
   for (size_t i = 0; ok && i < line->count; i++) {
-    ok = SUCCEEDED(line->runs[i]->lpVtbl->CreateAlphaTexture(
-        line->runs[i], line->texture, &line->bounds, one, (UINT32)size));
+    GlyphRun *run = &line->runs[i];
+    ok = SUCCEEDED(run->analysis->lpVtbl->CreateAlphaTexture(
+        run->analysis, line->texture, &line->bounds, one, (UINT32)size));
+    if (ok && run->colored) {
+      layer_over(picture, one, area, samples, &run->color);
+      continue;
+    }
     for (size_t j = 0; ok && j < size; j++) {
       all[j] = max(all[j], one[j]);
     }
@@ -708,20 +774,24 @@ static int runs_mask(GlyphRuns *line, int kind, GpuPixels *pixels) {
   free(one);
   if (!ok) {
     free(mask);
+    free(picture);
     return 0;
   }
   *pixels = (GpuPixels){mask, w, h, (size_t)w * 4, kind};
+  if (picture) {
+    *colors = (GpuPixels){picture, w, h, (size_t)w * 4, GPU_COLOR};
+  }
   return 1;
 }
 
 int windows_text_mask(WindowsTextFont *font, const char *text, size_t length,
                       float spacing, float scale, int kind, GpuPixels *pixels,
-                      int *left, int *top) {
+                      GpuPixels *colors, int *left, int *top) {
   /* The lines have no underlines and no objects, so nothing calls the last three. */
   static IDWriteTextRendererVtbl table = {
       runs_query,  runs_count, runs_count, runs_snapping, runs_transform,
       runs_pixels, runs_draw,  NULL,       NULL,          NULL};
-  *pixels = (GpuPixels){0};
+  *pixels = *colors = (GpuPixels){0};
   *left = 0;
   *top = 0;
   if (!font || !font->face || !length) {
@@ -745,12 +815,12 @@ int windows_text_mask(WindowsTextFont *font, const char *text, size_t length,
     IDWriteTextLayout_Release(layout);
   }
   if (ok && !IsRectEmpty(&line.bounds)) {
-    ok = runs_mask(&line, kind, pixels);
+    ok = runs_mask(&line, kind, pixels, colors);
     *left = line.bounds.left;
     *top = line.bounds.top;
   }
   for (size_t i = 0; i < line.count; i++) {
-    line.runs[i]->lpVtbl->Release(line.runs[i]);
+    line.runs[i].analysis->lpVtbl->Release(line.runs[i].analysis);
   }
   free(line.runs);
   return ok;

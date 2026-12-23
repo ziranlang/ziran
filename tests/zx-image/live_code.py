@@ -38,13 +38,14 @@ def run(command, limit=120, **more):
                           env=ENVIRONMENT, stdin=subprocess.DEVNULL, **more)
 
 
-def engine(work, page=False):
-    """The script that starts the engine in Node, or with PAGE the one a page loads."""
+def engine(work, page=False, turns=2):
+    """The script that starts the engine in Node, or with PAGE the one a page loads. It
+    looks for busy functions every TURNS calls and loop turns."""
     emcc = os.environ.get("EMCC") or shutil.which("emcc")
     if not emcc:
         raise SystemExit("live_code.py needs emcc in PATH or EMCC")
     flags = ["-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-Wno-error=deprecated",
-             "-DZX_LIVE_CODE=2", "-DZX_WASM_ASYNCIFY", "-sSUPPORT_LONGJMP=emscripten",
+             f"-DZX_LIVE_CODE={turns}", "-DZX_WASM_ASYNCIFY", "-sSUPPORT_LONGJMP=emscripten",
              "-I", ROOT / "src"]
     sources = [ROOT / f"src/zx/{name}.c" for name in SOURCES]
     sources += [ROOT / "src/pcre2.c", ROOT / "modules/json/host.c",

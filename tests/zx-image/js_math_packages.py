@@ -23,13 +23,13 @@ def main(artifacts=None):
         (work / 'javascript').symlink_to(ROOT / 'modules/javascript', target_is_directory=True)
         library = work / 'library'
         client = work / 'client'
-        for name, root in [('library', library), ('client', client)]:
+        for name, root, kind in [('library', library, 'library'), ('client', client, 'app')]:
             root.mkdir(exist_ok=True)
             (root / 'zx-package.json').write_text(json.dumps({
                 'format': 1, 'name': 'ziran/math-conformance-' + name,
                 'license': 'BSD-3-Clause',
                 'dependencies': {'ziran/javascript': 'latest'},
-                'entries': {'index': {'source': 'entry.mjs', 'kind': 'library'}},
+                'entries': {'index': {'source': 'entry.mjs', 'kind': kind}},
             }))
         (library / 'entry.mjs').write_text(
             'const original = Math.sumPrecise;\n'

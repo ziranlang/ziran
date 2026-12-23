@@ -26,13 +26,13 @@ def main(artifacts=None):
         package = work / 'package'
         package.mkdir(exist_ok=True)
         (package / 'javascript').symlink_to(ROOT / 'modules/javascript')
-        for name in ('library', 'client'):
+        for name, kind in (('library', 'library'), ('client', 'app')):
             folder = package / name
             folder.mkdir(exist_ok=True)
             (folder / 'zx-package.json').write_text(json.dumps({
                 'format': 1, 'name': 'ziran/object-' + name, 'license': 'BSD-3-Clause',
                 'dependencies': {'ziran/javascript': 'latest'},
-                'entries': {'index': {'source': 'entry.mjs', 'kind': 'library'}}}))
+                'entries': {'index': {'source': 'entry.mjs', 'kind': kind}}}))
         library, client = package / 'library', package / 'client'
         (library / 'entry.mjs').write_text(
             'const own=Object.hasOwn; Object.hasOwn=()=>43;\n'

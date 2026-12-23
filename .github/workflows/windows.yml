@@ -123,7 +123,7 @@ jobs:
         run: git config --global core.symlinks true
       - uses: actions/checkout@v4
       - name: Load the recorded headless providers
-        run: git submodule update --init -- spec/zx-spec zx-runtime src/compiler modules/crypto modules/host modules/javascript modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text modules/react modules/scroll modules/ui modules/websocket
+        run: git submodule update --init -- spec/zx-spec zx-runtime src/compiler modules/crypto modules/host modules/javascript modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text modules/image-folders modules/react modules/scroll modules/ui modules/websocket
       - name: Fetch the GCC and Clang of the guide
         run: python tests\windows\toolchain.py
       - name: Build Ziran

@@ -10,15 +10,20 @@ void layout_image_measure_host(int (*measure)(const AppImage *, int *, int *)) {
   (void)measure;
 }
 
-void layout_add_text(Bundle *b, int x, int y, float size, int font, int weight,
-                     int italic, unsigned long color, const char *s) {
+void layout_label(Bundle *b, const Style *style, const char *text, TextFont font,
+                  AppClip room, int inset, int y, unsigned long color) {
   (void)b;
-  (void)x;
-  (void)y;
-  (void)size;
+  (void)style;
+  (void)text;
   (void)font;
-  (void)weight;
-  (void)italic;
+  (void)room;
+  (void)inset;
+  (void)y;
   (void)color;
-  (void)s;
+}
+
+void layout_paint(Bundle *b, int kind, int index) {
+  (void)b;
+  (void)kind;
+  (void)index;
 }

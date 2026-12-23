@@ -136,7 +136,9 @@ def browser_operations(work):
 ENGINE_ONLY = {"BYTES_OF", "VALUE_ID", "USERDATA_STATE", "IS_ACCESSOR", "FRAME_AT",
                "FUNCTION_INFO", "FUNCTION_LINES", "CAPTURE", "SET_CAPTURE", "FRAME_LOCAL",
                "SET_FRAME_LOCAL", "GC_COUNT", "GC_AUTOMATIC", "FIBER_NEW", "FIBER_RESUME",
-               "FIBER_YIELD", "FIBER_STATE", "FIBER_CURRENT"}
+               "FIBER_YIELD", "FIBER_STATE", "FIBER_CURRENT",
+               # Instances of classes that the image numbers; no compiler writes them yet.
+               "INSTANCE"}
 
 
 def missing_operations():

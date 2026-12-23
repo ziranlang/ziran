@@ -23,7 +23,8 @@ Short notes only. Older entries are in the git history.
 - Loops over arrays run faster in native programs, and add 30 % less code: the sum of a list takes a quarter less time.
 - An SVG shape such as `<text>` outside an `<svg>` gives a warning with its place and shows nothing, instead of ending the app.
 - `ziran/mui/platform.css` is gone: apps remove its import. Each style file holds its own platform rules, and their order no longer matters.
-- Small Python apps are far smaller: a window with a counter is 54 KB instead of 370, close to TypeScript, and one with a list 220 KB instead of 708. A program brings only the operators, methods and dictionary code that it uses.
+- Small Python apps are far smaller: a window with a counter is 52 KB instead of 370, close to TypeScript, one with a list 45 KB instead of 708 and a to-do list 95 KB. A program brings only the operators, methods and dictionary code that it uses.
+- Python functions made in a comprehension all see its last item, as in CPython.
 - TypeScript classes keep their methods once on the prototype, which the image names by kind: making 300,000 objects in a method takes 70 ms instead of 135.
 - A stopped animation with `useNativeDriver` no longer jumps by a pixel now and then when the program draws again.
 - A native loop that counts in the number fields of a record runs four times as fast, and `a < (b >> (c))` is read as a comparison.

@@ -3400,6 +3400,13 @@ static void release_three(void *user, void *frame) {
   android_scene3d_release(frame);
 }
 
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeGpuTrim(JNIEnv *env,
+                                                                   jobject self) {
+  (void)env;
+  (void)self;
+  android_gpu_trim();
+}
+
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeGpuSurface(JNIEnv *env,
                                                                       jobject self,
                                                                       jobject surface) {

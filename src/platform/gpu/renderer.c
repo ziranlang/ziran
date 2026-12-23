@@ -44,7 +44,7 @@ typedef struct {
   size_t index;
 } Key;
 
-enum { HISTORY = 4 };
+enum { HISTORY = 4, KEPT = 64 };
 
 struct GpuRenderer {
   GpuRenderHost host;
@@ -56,6 +56,8 @@ struct GpuRenderer {
   GLuint vao, buffer;
   Texture *textures;
   size_t texture_count;
+  Texture kept[KEPT]; /* images of earlier scenes, latest first */
+  size_t kept_count;
   Target layers[GPU_MAX_GROUPS], three;
   GpuQuad *previous;
   size_t previous_count, previous_capacity;
@@ -547,14 +549,62 @@ const char *gpu_renderer_error(const GpuRenderer *r) {
   return r ? r->error : "renderer is NULL";
 }
 
+static void texture_free(Texture *t) {
+  for (size_t i = 0; i < t->count; i++) {
+    glDeleteTextures(1, &t->tiles[i].id);
+  }
+  free(t->tiles);
+  memset(t, 0, sizeof *t);
+}
+
 static void textures_free(Texture *t, size_t n) {
   for (size_t i = 0; i < n; i++) {
-    for (size_t j = 0; j < t[i].count; j++) {
-      glDeleteTextures(1, &t[i].tiles[j].id);
-    }
-    free(t[i].tiles);
+    texture_free(&t[i]);
   }
   free(t);
+}
+
+static int texture_take(Texture *out, Texture *from, size_t n, const GpuTexture *t) {
+  for (size_t i = 0; i < n; i++) {
+    Texture *old = &from[i];
+    if (old->ready && old->image == t->id && old->hash == t->hash &&
+        old->width == t->width && old->height == t->height && old->mask == t->mask) {
+      *out = *old;
+      memset(old, 0, sizeof *old);
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/* Sending a large image again takes longer than a frame on a phone. Those that leave
+ * the scene stay for a return to their page, up to the pixels of two windows. */
+static void keep_images(GpuRenderer *r, double room) {
+  Texture next[KEPT] = {0};
+  size_t count = 0;
+  for (int pass = 0; pass < 2; pass++) {
+    Texture *from = pass ? r->kept : r->textures;
+    size_t n = pass ? r->kept_count : r->texture_count;
+    for (size_t i = 0; i < n; i++) {
+      double bytes =
+          (double)from[i].width * from[i].height * gpu_pixel_bytes(from[i].mask);
+      if (from[i].ready && from[i].image && count < KEPT && bytes <= room) {
+        next[count++] = from[i];
+        room -= bytes;
+      } else {
+        texture_free(&from[i]);
+      }
+    }
+  }
+  free(r->textures);
+  memcpy(r->kept, next, sizeof next);
+  r->kept_count = count;
+}
+
+void gpu_renderer_trim(GpuRenderer *r) {
+  while (r && r->kept_count) {
+    texture_free(&r->kept[--r->kept_count]);
+  }
 }
 
 void gpu_renderer_destroy(GpuRenderer *r) {
@@ -562,6 +612,7 @@ void gpu_renderer_destroy(GpuRenderer *r) {
     return;
   }
   textures_free(r->textures, r->texture_count);
+  gpu_renderer_trim(r);
   for (int i = 0; i < GPU_MAX_GROUPS; i++) {
     target_free(&r->layers[i]);
   }
@@ -576,7 +627,7 @@ void gpu_renderer_destroy(GpuRenderer *r) {
   free(r);
 }
 
-static int upload(GpuRenderer *r, const GpuScene *s) {
+static int upload(GpuRenderer *r, const GpuScene *s, int w, int h) {
   Texture *next = calloc(s->texture_count ? s->texture_count : 1, sizeof *next);
   if (!next) {
     return fail(r, "GPU texture table allocation failed");
@@ -588,17 +639,11 @@ static int upload(GpuRenderer *r, const GpuScene *s) {
                         .width = t->width,
                         .height = t->height,
                         .mask = t->mask};
-    for (size_t j = 0; j < r->texture_count; j++) {
-      Texture *old = &r->textures[j];
-      if (old->ready && old->image == t->id && old->hash == t->hash &&
-          old->width == t->width && old->height == t->height && old->mask == t->mask) {
-        next[i] = *old;
-        memset(old, 0, sizeof *old);
-        break;
-      }
+    if (!texture_take(&next[i], r->textures, r->texture_count, t)) {
+      texture_take(&next[i], r->kept, r->kept_count, t);
     }
   }
-  textures_free(r->textures, r->texture_count);
+  keep_images(r, 2.0 * 4 * w * h);
   r->textures = next;
   r->texture_count = s->texture_count;
   glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
@@ -913,7 +958,7 @@ int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force
   }
   if (!r->uploaded_id || r->uploaded_id != s->id) {
     r->uploaded_id = 0;
-    if (upload(r, s) < 0) {
+    if (upload(r, s, w, h) < 0) {
       r->previous_valid = r->history_count = 0;
       return -1;
     }

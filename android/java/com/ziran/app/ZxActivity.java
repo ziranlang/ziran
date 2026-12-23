@@ -120,6 +120,7 @@ public class ZxActivity extends ResultActivity {
     private native void runtimePrepareIcons();
     private native void runtimeTrimPagePreloads();
     private native void runtimeGuestMemoryPressure();
+    private native void nativeGpuTrim();
     private native void nativeGpuSurface(android.view.Surface surface);
     private native int nativeGpuCapture(int width, int height);
     private native void runtimeFrameInterval(double milliseconds);
@@ -993,6 +994,7 @@ public class ZxActivity extends ResultActivity {
     private void trimMemory(int level, boolean hidden) {
         if (level >= TRIM_MEMORY_RUNNING_LOW && level != TRIM_MEMORY_UI_HIDDEN)
             runtimeGuestMemoryPressure();
+        nativeGpuTrim();
         // Neighbours can be decoded off-thread. Evicting the last visible
         // page also forces a synchronous decode on the next tab switch.
         if (preloads.size() != 0 || previews.size() != 0 || recentPages.size() != 0)
@@ -2531,7 +2533,7 @@ public class ZxActivity extends ResultActivity {
             private Handler loop;
             private final Runnable late = () -> doFrame(System.nanoTime());
             private boolean visible, pending, delayed, dirty, sync, overran;
-            private long interval;
+            private long interval, began;
             private int unchanged;
 
             void show(boolean shown, long frameInterval) {
@@ -2582,7 +2584,9 @@ public class ZxActivity extends ResultActivity {
                 delayed = delay > 0;
                 if (delayed)
                     clock.postFrameCallbackDelayed(this, delay);
-                else if (overran)
+                // With nothing on its way to the display, an answer to a touch
+                // need not wait for the next tick.
+                else if (overran || System.nanoTime() - began > interval)
                     loop.post(late);
                 else
                     clock.postFrameCallback(this);
@@ -2593,6 +2597,7 @@ public class ZxActivity extends ResultActivity {
                 pending = delayed = false;
                 if (!visible)
                     return;
+                began = System.nanoTime();
                 int width = gpuWidth, height = gpuHeight;
                 if (width <= 0 || height <= 0) {
                     schedule(0);

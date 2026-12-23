@@ -295,7 +295,8 @@ static void image_test(GpuRenderer *renderer) {
   int removed = deleted;
   GpuScene *without = image_scene(photo, mask, 0);
   assert(gpu_renderer_draw(renderer, without, 0, 0) == 1);
-  assert(deleted == removed + 2);
+  /* The mask waits for a return; the photo is larger than two windows. */
+  assert(deleted == removed + 1);
   gpu_scene_destroy(second);
   gpu_scene_destroy(without);
   assert(photo->references == 1 && mask->references == 1);

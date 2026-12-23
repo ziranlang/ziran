@@ -58,8 +58,9 @@ def main():
     parser.add_argument("--exclude", action="append", default=[], help="Temporarily omit an owned path")
     parser.add_argument("paths", nargs="*", help="Specific source files or directories; default: all source")
     args = parser.parse_args()
-    # The packaged CUI source is an exact upstream import.
-    excluded = [ROOT / "modules/cui/upstream"]
+    # The packaged CUI source is an exact upstream import, and the linker's list
+    # of exports is not C.
+    excluded = [ROOT / "modules/cui/upstream", ROOT / "tools/windows/angle.def"]
     excluded.extend((ROOT / item).resolve() for item in args.exclude)
     files = collect(args.paths or SOURCE_DIRS, excluded)
     native = [path for path in files if path.suffix in C_EXTENSIONS]

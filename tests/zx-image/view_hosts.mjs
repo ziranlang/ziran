@@ -77,10 +77,13 @@ try {
   await page.keyboard.type("X");
   await page.waitForFunction(() => document.activeElement.value === "heXllo");
 
+  // The canvas can have its new width before the browser tells the page of it.
+  await page.evaluate(() => {
+    const frame = (then) => requestAnimationFrame(() => requestAnimationFrame(then));
+    addEventListener("resize", () => frame(() => (window.resized = true)));
+  });
   await page.setViewportSize({ width: 380, height: 300 });
-  await page.waitForFunction(
-    () => document.querySelector("#ziran-ui").clientWidth === 380
-  );
+  await page.waitForFunction(() => window.resized);
   const [resized, narrow] = await ask(2);
   assert.deepEqual(resized, { width: 380, height: 300 });
   assert.deepEqual(place(narrow), await measured());

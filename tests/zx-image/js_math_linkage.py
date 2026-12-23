@@ -80,7 +80,7 @@ export function main() {
     }),
     'cycle': (True, 'entry.mjs', {
         'provider.mjs': '''import {marker} from "./entry.mjs";
-export function evaluate() { return Math.abs(-marker()); }
+export function evaluate() { return Math.hypot(-marker(), 0); }
 ''',
         'entry.mjs': '''import {print} from "ziran";
 import {evaluate} from "./provider.mjs";

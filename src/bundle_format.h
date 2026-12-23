@@ -23,7 +23,9 @@ static inline uint32_t style_argb(unsigned long color) {
   return ((uint32_t)style_background_alpha(color) << 24) | (uint32_t)(color & 0xffffff);
 }
 
-enum { COLOR_SCHEME_LIGHT, COLOR_SCHEME_DARK };
+/* NORMAL is the scheme of a page that names none: the platform draws its controls as
+ * everywhere on the desktop. */
+enum { COLOR_SCHEME_NORMAL, COLOR_SCHEME_LIGHT, COLOR_SCHEME_DARK };
 
 enum {
   STYLE_NATIVE_NONE,

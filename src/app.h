@@ -45,6 +45,9 @@ enum {
   AppNativeProgressFill
 };
 
+/* STATE has the CSS_ states of the control and the color scheme that its page names. */
+enum { APP_SCHEME_LIGHT = 1 << 29, APP_SCHEME_DARK = 1 << 30 };
+
 typedef struct {
   unsigned kind, state;
 } AppAppearance;

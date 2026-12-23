@@ -1,6 +1,7 @@
 #include "range.h"
 #include "../numeric_text.h"
 #include "select.h"
+#include "layout/internal.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -186,12 +187,12 @@ static void rectangle(Bundle *b, int x, int y, int w, int h, unsigned long color
   b->scene.paint[b->scene.npaint++] = (AppPaint){.kind = PaintRect, .index = at};
 }
 
-static void themed(Bundle *b, int x, int y, int w, int h, unsigned kind,
-                   unsigned state) {
+static void themed(Bundle *b, int x, int y, int w, int h, unsigned kind, unsigned state,
+                   const Style *style) {
   const int at = b->scene.nrect;
   rectangle(b, x, y, w, h, 0, 0);
   if (b->scene.nrect > at) {
-    b->scene.rect[at].appearance = (AppAppearance){kind, state};
+    b->scene.rect[at].appearance = layout_appearance(style, kind, state);
   }
 }
 
@@ -220,10 +221,10 @@ void range_paint(Bundle *b, Node *n, int x, int y, int w, int h, unsigned long c
   if (style->native_appearance && app_theme_parts) {
     const unsigned state = n->control_state;
     const int middle = y + (h - size) / 2, room = 2; /* for the knob's shadow */
-    themed(b, x + size / 2, middle, span, size, AppNativeRangeTrack, state);
-    themed(b, x + size / 2, middle, position, size, AppNativeRangeFill, state);
+    themed(b, x + size / 2, middle, span, size, AppNativeRangeTrack, state, style);
+    themed(b, x + size / 2, middle, position, size, AppNativeRangeFill, state, style);
     themed(b, x + position - room, middle - room, size + 2 * room, size + 2 * room,
-           AppNativeRangeKnob, state);
+           AppNativeRangeKnob, state, style);
   } else {
     rectangle(b, x + size / 2, y + (h - thickness) / 2, span, thickness, track, 2);
     rectangle(b, x + size / 2, y + (h - thickness) / 2, position, thickness, accent, 2);

@@ -70,6 +70,9 @@ static ZxValue shared_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   Node *node = zx_userdata_data(object, &node_class);
   char name[64];
   member_name(key, name);
+  if (node && !strcmp(name, "toString")) {
+    return link_part(r, node, "href");
+  }
   if (node) {
     method = read_node(r, node, name, key);
   } else if (object.type == ZX_OBJECT &&
@@ -85,7 +88,7 @@ static ZxValue shared_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     method = field(r, object, name);
   }
   if (method.type != ZX_FUNCTION) {
-    dom_exception(r, "TypeError", "this method needs an object of its class");
+    dom_exception(r, "TypeError", "Illegal invocation");
   }
   return zx_call(r, method, args[1].heap->items + 1, args[1].heap->length - 1);
 }

@@ -270,6 +270,38 @@ static void append_parents(ZxRuntime *r, ZxProgram *q, uint32_t first,
   }
 }
 
+/* The first variable of a library in C is the address of its constants. Every image has
+ * only those that it needs, so its code cannot use the ones of the page's copy. This
+ * gives the script a variable of its own for each library that it shares, and returns
+ * their numbers. */
+static uint32_t *own_constants(ZxRuntime *r, ZxProgram *q, const uint32_t *modules,
+                               uint32_t shared) {
+  uint32_t *bases = grow_script_table(NULL, 0, q->module_count, sizeof *bases);
+  ZxModule *root = &q->modules[q->root];
+  uint32_t slots = root->slots;
+  for (uint32_t i = 0; i < q->module_count; i++) {
+    const ZxHeap *id = q->strings[q->modules[i].id].heap;
+    int constants = modules[i] < shared && q->modules[i].slots && id->length > 2 &&
+                    id->text[id->length - 2] == '.' && id->text[id->length - 1] == 'c';
+    bases[i] = constants ? slots++ : 0;
+  }
+  if (slots > root->slots) {
+    root->globals = grow_script_table(root->globals, root->slots, slots - root->slots,
+                                      sizeof *root->globals);
+    if (root->types) {
+      root->types = grow_script_table(root->types, root->slots, slots - root->slots, 1);
+    }
+    for (uint32_t i = root->slots; i < slots; i++) {
+      root->globals[i] = zx_number(0);
+      if (root->types) {
+        root->types[i] = ZX01_DYN;
+      }
+    }
+    root->slots = slots;
+  }
+  return bases;
+}
+
 static ZxValue append_script(ZxRuntime *r, ZxRuntime *image) {
   ZxProgram *p = &r->program, *q = &image->program;
   if (!q->module_count || q->entry < 0 || q->resource_count) {
@@ -298,6 +330,7 @@ static ZxValue append_script(ZxRuntime *r, ZxRuntime *image) {
     map[i] = p->string_count;
     p->strings[p->string_count++] = zx_string(r, s->text, s->length);
   }
+  uint32_t *bases = own_constants(r, q, modules, before);
   for (uint32_t i = 0; i < module_count; i++) {
     if (modules[i] < before) {
       continue;
@@ -334,11 +367,11 @@ static ZxValue append_script(ZxRuntime *r, ZxRuntime *image) {
       if (function) {
         *function += first;
       }
-      if (op.op == ZX_OP_GLOBAL_GET) {
-        op.args[1] = modules[op.args[1]];
-      }
-      if (op.op == ZX_OP_GLOBAL_SET) {
-        op.args[0] = modules[op.args[0]];
+      if (op.op == ZX_OP_GLOBAL_GET || op.op == ZX_OP_GLOBAL_SET) {
+        uint32_t *place = op.args + (op.op == ZX_OP_GLOBAL_GET);
+        uint32_t base = place[1] ? 0 : bases[place[0]];
+        place[0] = modules[base ? q->root : place[0]];
+        place[1] = base ? base : place[1];
       }
     }
     if (q->parent_count) {
@@ -363,6 +396,7 @@ static ZxValue append_script(ZxRuntime *r, ZxRuntime *image) {
     }
   }
   root = modules[root];
+  free(bases);
   free(modules);
   free(starts);
   return *zx_global(r, root, entry);

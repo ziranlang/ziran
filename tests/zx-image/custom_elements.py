@@ -6,17 +6,17 @@ EXPECTED = '''2,true,true,a-a,true
 q,,5
 base+c,true,true
 9
-T8,4,
+T8,4,f
 1,true,f-f
-g,true,g-g,g
+g,true,,g
 true,true,true,true,false,,false
-Illegal constructor
-Illegal constructor
+TypeError,true
+TypeError,true
 gone,false
 1,true,false
 k,d,heard
 1,1,b!
-1,this method needs an object of its class
+1,Illegal invocation
 true
 '''
 

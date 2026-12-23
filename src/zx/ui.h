@@ -67,6 +67,9 @@ int zx_ui_pointer_yield(int x, int y, int dx, int dy);
 void zx_ui_edge_glow(float scale);
 /* The number of display pixels in one pixel of the layout, 1 unless a host says so. */
 void zx_ui_pan_density(float);
+/* How long turning a page and scrolling for the program take, as a part of the usual
+ * time. Android has a setting for it. */
+void zx_ui_motion_scale(float);
 /* A finger drags the contents under it by this many pixels. */
 void zx_ui_pan(int dx, int dy);
 /* It lets go of them at this speed, in display pixels a second in the direction in

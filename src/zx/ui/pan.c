@@ -48,6 +48,7 @@ typedef struct Move {
 } Move;
 
 static Move *moves;
+static float motion_scale = 1;
 
 static int lives(const ScrollBox *box) {
   for (const ScrollBox *s = zx_ui.scrolling.first; box && s; s = s->next) {
@@ -142,6 +143,15 @@ void zx_ui_pan_density(float density) {
   pan.density = density;
 }
 
+void zx_ui_motion_scale(float scale) {
+  motion_scale = scale >= 0 && scale <= 100 ? scale : 1;
+}
+
+/* PAGE_TIME stays the measure for the speed that handlers are told. */
+static int page_time(void) {
+  return (int)(PAGE_TIME * motion_scale);
+}
+
 static float density(void) {
   return pan.density > 0 ? pan.density : 1;
 }
@@ -203,7 +213,7 @@ static int start_move(Move *move, double time) {
     return 0;
   }
   move->started = 1;
-  ui_glide_turn(&move->curve, time, place, end, PAGE_TIME);
+  ui_glide_turn(&move->curve, time, place, end, page_time());
   double each = (double)((end - place) / PAGE_TIME) / density();
   if (tell_of(box, "glide", move->down ? 0 : each, move->down ? each : 0)) {
     zx_ui_update();
@@ -495,7 +505,7 @@ static void turn_page(int place, int speed, int goal, int page) {
   }
   pan.page_goal = current * page;
   pan.gliding = pan.turning = pan.moved = 1;
-  ui_glide_turn(&pan.curve, pan.now, place, pan.page_goal, PAGE_TIME);
+  ui_glide_turn(&pan.curve, pan.now, place, pan.page_goal, page_time());
   double each = (double)((pan.page_goal - place) / PAGE_TIME) / pan.density;
   tell_now("glide", pan.axis == ACROSS ? each : 0, pan.axis == DOWN ? each : 0);
 }

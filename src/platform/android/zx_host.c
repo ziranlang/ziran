@@ -1283,6 +1283,15 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimePanEnd(
   zx_ui_pan_end(x, y, slowest, density);
 }
 
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeMotionScale(JNIEnv *env,
+                                                                        jobject self,
+                                                                        jfloat scale) {
+  assert_runtime_owner();
+  (void)env;
+  (void)self;
+  zx_ui_motion_scale(scale);
+}
+
 JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimePanTouch(JNIEnv *env,
                                                                          jobject self,
                                                                          jint x,

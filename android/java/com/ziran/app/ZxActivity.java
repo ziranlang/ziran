@@ -37,6 +37,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.os.Trace;
+import android.provider.Settings;
 import android.text.Editable;
 import android.text.InputFilter;
 import android.text.InputType;
@@ -356,6 +357,7 @@ public class ZxActivity extends ResultActivity {
     private native void runtimePan(int dx, int dy);
     private native void runtimePanEnd(float x, float y, int slowest, float density);
     private native boolean runtimePanTouch(int x, int y);
+    private native void runtimeMotionScale(float scale);
     private native void runtimeEditorScroll(int dy);
     private native void runtimeViewport(int width, int height);
     private void nativeViewport(int width, int height) {
@@ -541,6 +543,7 @@ public class ZxActivity extends ResultActivity {
             return;
         starting = false;
         started = true;
+        updateMotionScale();
         updatePlaybackVisibility();
         updatePlaybackFrame();
         requestFrame();
@@ -591,6 +594,7 @@ public class ZxActivity extends ResultActivity {
             nativeStop();
             throw error;
         }
+        updateMotionScale();
         requestFrame();
     }
 
@@ -693,6 +697,7 @@ public class ZxActivity extends ResultActivity {
     protected void onStart() {
         super.onStart();
         stopped = false;
+        updateMotionScale();
         updatePlaybackVisibility();
         updatePlaybackFrame();
     }
@@ -936,6 +941,15 @@ public class ZxActivity extends ResultActivity {
             requestPermissions(
                 new String[] {Manifest.permission.POST_NOTIFICATIONS}, 0);
         }
+    }
+
+    /** The owner can change the speed of animations while the app is hidden. */
+    private void updateMotionScale() {
+        if (!started)
+            return;
+        float scale = Settings.Global.getFloat(
+            getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1);
+        CheckedRuntime.post(() -> runtimeMotionScale(scale));
     }
 
     private void updatePlaybackVisibility() {

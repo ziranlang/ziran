@@ -43,7 +43,7 @@
         "longest_gc_ns": 55100
       },
       "execution": {
-        "interpreted": 1671,
+        "interpreted": 1559,
         "compiled": 0
       },
       "stdout": "c780c0c0010000000000bf800000\nc680c0bc01c000000000bf600000\nc580c0b8018000000000bf400000\nc480c0b4014000000000bf200000\nc300c0b0010000000000bf000000\nc100c0a8018000000000bec00000\nbe00c0a0010000000000be800000\nb800c090010000000000be000000\n3800000000000000000000000000\n3e0040900100000000003e000000\n410040a00100000000003e800000\n430040a80180000000003ec00000\n448040b00100000000003f000000\n458040b40140000000003f200000\n468040b80180000000003f400000\n478040bc01c0000000003f600000\n",
@@ -97,8 +97,7 @@
         "longest_gc_ns": 45830
       },
       "execution": {
-        "interpreted": 1731,
-        "interpreted_note": "Traced 2026-12-23. Up 1026 since 2026-12-17: 742 in javascript/operators.c, whose rules the runner had before; all come from 48 comparisons with null in Python's round(x) and should go. 134 in javascript/reflect.c and 120 in python/string_methods.c, which are modules now.",
+        "interpreted": 947,
         "compiled": 0
       },
       "stdout": "1400 1000 750\n1364 917 750\n1320 833 750\n1267 750 750\n1200 667 750\n1125 667 750\n1050 667 750\n975 667 750\n900 667 750\n825 667 750\n750 667 750\n675 667 750\n600 667 750\n533 692 812\n480 714 875\n436 733 938\n",
@@ -314,7 +313,7 @@
         "longest_gc_ns": 38060
       },
       "execution": {
-        "interpreted": 1137,
+        "interpreted": 801,
         "compiled": 0
       },
       "stdout": "-32\n-32\n-34\n-38\n-44\n-52\n-62\n-74\n-88\n-104\n-122\n-142\n-164\n-188\n-214\n-242\n",
@@ -422,7 +421,7 @@
         "longest_gc_ns": 36340
       },
       "execution": {
-        "interpreted": 1887,
+        "interpreted": 1551,
         "compiled": 0
       },
       "stdout": "657131 5\n666262 1\n675393 4\n684524 0\n693655 3\n702786 6\n711917 2\n721048 5\n730180 2\n739311 5\n748442 1\n757573 4\n766704 0\n775835 3\n784966 6\n794097 2\n",
@@ -476,8 +475,7 @@
         "longest_gc_ns": 58800
       },
       "execution": {
-        "interpreted": 871,
-        "interpreted_note": "Traced 2026-12-23. Up 492 since 2026-12-17: 288 check each byte of a Python bytes literal on its own and should go. 134 in javascript/reflect.c, which is a module now. The rest is spread over small helpers.",
+        "interpreted": 455,
         "compiled": 0
       },
       "stdout": "3421780262\n3700370789\n3842118048\n4068017635\n2518181930\n2170780777\n3102621868\n2945799407\n1881971518\n1733791613\n1591391160\n1235331067\n767609394\n985390705\n53928628\n340653815\n",

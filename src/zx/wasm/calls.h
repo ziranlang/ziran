@@ -12,6 +12,11 @@ const uint32_t zx_wasm_line_offset = offsetof(Invocation, native) +
 const uint32_t zx_wasm_closure_offset = offsetof(Invocation, native) +
                                         offsetof(ZxNativeContext, frame) +
                                         offsetof(ZxFrame, closure);
+#ifdef ZX_RESUMABLE
+const uint32_t zx_wasm_at_offset = offsetof(Invocation, native) +
+                                   offsetof(ZxNativeContext, frame) +
+                                   offsetof(ZxFrame, at);
+#endif
 
 /* A table, as a call that is being built again may not call functions that can fail. */
 static const void *const operations[256] = {

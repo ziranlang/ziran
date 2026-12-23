@@ -123,7 +123,8 @@ typedef struct {
   Module *m;
   const ZxFunction *f;
   uint32_t id, entry;
-  int suspends, resumes;
+  int suspends, resumes, leaves;
+  unsigned char *calls; /* The instructions that can run a function of the program. */
   /* Registers, then the locals of the frame, which are tracked the same way. */
   uint32_t slots;
   unsigned char *captured; /* The locals that live in a cell. */

@@ -271,6 +271,13 @@ static int rebuilds(const Work *w) {
 
 static void engine(Work *w, const ZxInstruction *i) {
   flush_line(w);
+#ifdef ZX_RESUMABLE
+  if (w->calls[*w->now]) {
+    get(w, CTX);
+    constant(w, (uint32_t)(uintptr_t)(w->f->code + *w->now));
+    memory(w, 0x36, 2, zx_wasm_at_offset);
+  }
+#endif
   get(w, CTX);
   constant(w, (uint32_t)(uintptr_t)i->args);
   constant(w, i->count);

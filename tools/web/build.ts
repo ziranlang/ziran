@@ -127,7 +127,12 @@ export async function buildWeb(
     }
   }
   const listed = path.join(output, "compiled");
-  const units = cExecutor && !runner && !preview ? compiledUnits(listed) : [];
+  // LLVM keeps values where a call that waits would lose them, so the engine translates
+  // the functions of such a program itself.
+  const waits =
+    natives.features?.includes("async") &&
+    !natives.features.includes("host-suspension");
+  const units = cExecutor && !runner && !preview && !waits ? compiledUnits(listed) : [];
   if (hasNatives) {
     buildNatives(root, output, natives, inputs, units);
     if (cExecutor && !preview) {

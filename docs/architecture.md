@@ -56,7 +56,8 @@ The browser engine interprets ZX. When a web build compiles its engine with Emsc
 anyway, it also compiles the functions named in `compiled-functions.txt` and links them
 in. A package lists its own functions beside `zx-package.json`, an app beside its
 `ziran.toml`. All other functions are interpreted, so the list only changes speed and
-download size, never what a program does. Editor previews interpret everything.
+download size, never what a program does. A program that waits for something has none:
+the engine translates its functions while it runs. Editor previews interpret everything.
 
 Record the file by using the program once:
 

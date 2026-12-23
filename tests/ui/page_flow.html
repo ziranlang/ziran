@@ -1,0 +1,133 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Page flow</title>
+    <style>
+      html {
+        line-height: 20px;
+        font-family: "Liberation Sans";
+      }
+      .none {
+        margin: 0;
+      }
+      .large {
+        margin: 30px 0;
+      }
+      .negative {
+        margin: -5px 0;
+      }
+      .padded {
+        padding: 1px 0;
+      }
+      .bordered {
+        border-bottom: 2px solid black;
+      }
+      .cut {
+        overflow: hidden;
+      }
+      .row {
+        display: flex;
+      }
+      .tall {
+        height: 40px;
+      }
+      .least {
+        min-height: 30px;
+      }
+      .empty {
+        margin: 12px 0 25px;
+      }
+      hr.own {
+        border: 0;
+        height: 3px;
+        background: teal;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Heading</h1>
+    <p>A paragraph</p>
+    <p>Another</p>
+    <h2>Heading two</h2>
+    <ul>
+      <li>One</li>
+      <li>
+        Two
+        <ul>
+          <li>Inner</li>
+        </ul>
+      </li>
+      <li><p>Paragraph in an item</p></li>
+    </ul>
+    <ol>
+      <li>First</li>
+    </ol>
+    <blockquote>Quoted</blockquote>
+    <div><p>First and last in a block</p></div>
+    <div class="padded"><p>In a padded block</p></div>
+    <div class="bordered"><p class="large">In a bordered block</p></div>
+    <div class="cut"><p>In a block that cuts</p></div>
+    <div class="row">
+      <p>In a row</p>
+      <p class="large">And another</p>
+    </div>
+    <div class="tall"><p>In a tall block</p></div>
+    <div class="least"><p>In a block with a least height</p></div>
+    <p class="large">Large</p>
+    <p class="negative">Negative</p>
+    <p class="none">None</p>
+    <div class="empty"></div>
+    <p>After an empty block</p>
+    <div>
+      Text
+      <p>between</p>
+      text
+    </div>
+    <dl>
+      <dt>Term</dt>
+      <dd>Definition</dd>
+    </dl>
+    <hr />
+    <hr class="own" />
+    <pre>
+one
+two</pre>
+    <address>Address</address>
+    <figure><p>Figure</p></figure>
+    <section><h1>Heading in a section</h1></section>
+    <ul>
+      <li></li>
+      <li>After an empty item</li>
+    </ul>
+    <div class="large">
+      <div class="empty"><div class="negative"></div></div>
+      <div></div>
+    </div>
+    <p>After nested empty blocks</p>
+    <details open>
+      <summary>Summary</summary>
+      <p>Paragraph in details</p>
+    </details>
+    <p class="after">
+      <span style="position: absolute; right: 0"></span>
+      With a positioned element
+    </p>
+    <p><span style="display: inline-block">Inline block</span></p>
+    <div class="large" style="display: flow-root"><p>In a flow root</p></div>
+    <div style="position: relative; top: 3px"><p>Shifted</p></div>
+    <ul>
+      <li>
+        <dl>
+          <dt>List in a list</dt>
+        </dl>
+      </li>
+    </ul>
+    <p>Last</p>
+    <div>
+      <div>
+        <div><h3>Deep first</h3></div>
+      </div>
+      <div><p>Deep last</p></div>
+    </div>
+  </body>
+</html>

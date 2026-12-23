@@ -2,7 +2,8 @@
 
 Every line of tests/ui/page_look.html stands in a row of its own. In each row the text must
 begin and end where Chromium's does, be as high and have the same average color, which also
-tells a bold or marked text from a plain one.
+tells a bold or marked text from a plain one. In tests/ui/page_flow.html every block has a
+color of its own and must have its place and size.
 Run: python3 tests/ui/page_look.py [--shots DIRECTORY]. Set ZIRAN_RUN to use another runner.
 """
 import argparse
@@ -17,14 +18,15 @@ from box_shadows import RUNNER, in_chromium, pixels, private_display
 from snackbar import BUILD, ROOT
 
 PAGES = ROOT / 'tests/ui'
-ROW, WIDTH = 46, 480
+ROW, WIDTH, FLOW_HEIGHT = 46, 480, 1900
+BLOCKS = 'h1|h2|h3|p|ul|ol|li|blockquote|div|dl|dt|dd|pre|address|figure'
 
 
 def in_window(image, picture, env, size):
-    """Picture the window of IMAGE once it has SIZE and shows the same twice."""
+    """Picture the window of IMAGE once it has SIZE and shows the same for a while."""
     window = subprocess.Popen(['timeout', '60', RUNNER, image], env=env)
     try:
-        end, last = time.monotonic() + 20, None
+        end, last, same = time.monotonic() + 20, None, 0
         while time.monotonic() < end:
             time.sleep(.2)
             found = subprocess.run(['xdotool', 'search', '--onlyvisible', '--name', '^Page '], env=env,
@@ -37,7 +39,8 @@ def in_window(image, picture, env, size):
             shape = subprocess.run(['identify', '-format', '%w %h %k', picture], env=env,
                                    capture_output=True, text=True).stdout.split()
             now = picture.read_bytes()
-            if shape[:2] == [str(part) for part in size] and int(shape[2]) > 1 and now == last:
+            same = same + 1 if now == last else 0
+            if shape[:2] == [str(part) for part in size] and int(shape[2]) > 1 and same > 2:
                 return
             last = now
         raise AssertionError('the page did not come up')
@@ -100,6 +103,51 @@ def look(env, shots):
     print(f'PASS {len(rows)} rows of a page look as in Chromium')
 
 
+def ink(number):
+    """The color of a block, which nothing else on the page has."""
+    return bytes((255, 150 + number % 100, 64 + number // 100))
+
+
+def places(raw):
+    """The box around the pixels of each color of a block."""
+    found = {}
+    for at in range(0, len(raw), 3):
+        color = raw[at:at + 3]
+        if color[0] == 255 and color[1] >= 150 and color[2] < 100:
+            y, x = divmod(at // 3, WIDTH)
+            left, top, right, bottom = found.get(color, (x, y, x, y))
+            found[color] = min(left, x), top, max(right, x), y
+    return found
+
+
+def differs(place, ours):
+    """Heights and sides must agree within a pixel. Margins of parts of a pixel are rounded
+    here and add up in Chromium, so a block may stand two pixels higher or lower."""
+    left, top, right, bottom = (a - b for a, b in zip(place, ours))
+    return max(abs(left), abs(right), abs(bottom - top)) > 1 or abs(top) > 2
+
+
+def flow(env, shots):
+    names = []
+
+    def colored(match):
+        names.append(match[0])
+        rest, style = match[2] or '', f'background: #{ink(len(names)).hex()}'
+        if 'style="' in rest:
+            return f'<{match[1]}' + rest.replace('style="', f'style="{style}; ') + '>'
+        return f'<{match[1]} style="{style}"{rest}>'
+
+    page = re.sub(rf'<({BLOCKS})( [^>]*)?>', colored, (PAGES / 'page_flow.html').read_text())
+    wanted, got = map(places, pictures('flow', page, (WIDTH, FLOW_HEIGHT), env, shots))
+    wrong = []
+    for number, name in enumerate(names, 1):
+        place, ours = wanted.get(ink(number)), got.get(ink(number))
+        if place != ours and (not place or not ours or differs(place, ours)):
+            wrong.append(f'{number} {name}: {ours}, Chromium {place}')
+    assert not wrong, f'{len(wrong)} of {len(names)} blocks differ\n' + '\n'.join(wrong)
+    print(f'PASS {len(names)} blocks of a page stand where Chromium puts them')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--shots', type=Path, help='Keep the pictures in this directory')
@@ -107,8 +155,9 @@ def main():
     env = {key: value for key, value in os.environ.items()
            if key not in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS')}
     env.update(HARMONY_DESKTOP_RECOVERY='0', ZIRAN_ROOT=str(ROOT))
-    with private_display() as env['DISPLAY']:
+    with private_display('1280x2000') as env['DISPLAY']:
         look(env, options.shots)
+        flow(env, options.shots)
 
 
 if __name__ == '__main__':

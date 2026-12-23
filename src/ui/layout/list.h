@@ -124,10 +124,15 @@ static int disclosure_marker(Bundle *b, const Node *n, const Style *s,
   return inside ? advance : 0;
 }
 
+int layout_list_marked(const Bundle *b, int index) {
+  const Node *n = &b->node[index];
+  return list_item(b, n) && b->style[n->style_id].list_type != LIST_NONE;
+}
+
 int layout_list_marker(Bundle *b, int index, const LayoutBox *box) {
   const Node *n = &b->node[index];
   const Style *s = &b->style[n->style_id];
-  if (!list_item(b, n) || s->list_type == LIST_NONE) {
+  if (!layout_list_marked(b, index)) {
     return 0;
   }
   if (s->list_type == LIST_DISCLOSURE_CLOSED || s->list_type == LIST_DISCLOSURE_OPEN) {

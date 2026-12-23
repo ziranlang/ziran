@@ -1699,8 +1699,12 @@ CSS_LIMITS = (
     ('sub, sup', 'They are small, but stand on the line like other text.'),
     ('table', 'The border attribute draws no borders, and a table without a width fills the line.'),
     ('input', 'The types file, color, date and reset are plain fields.'),
-    ('margin', 'By default <p>, <ul> and <ol> have 8 pixels on all sides and <li> has 2. In a browser '
-               'it is 1em above and below, and nothing at the sides. Margins do not collapse.'),
+    ('fieldset, legend', 'The frame is not drawn, and the title stands inside.'),
+    ('a, span and other inline elements', 'Blocks inside them are not drawn, and they have no padding, border '
+                                          'or margin of their own.'),
+    ('display', 'inline has no effect on a <li>, <div> or other block, and contents leaves the box.'),
+    ('margin', 'Only in windows: <p>, <ul> and <ol> have 8 pixels on all sides and <li> has 2, and margins do '
+               'not collapse. HTML pages do both as Chromium.'),
     ('vertical-align', 'An inline box always stands on the bottom of its line.'),
     ('line-height: normal', 'A line is 2 pixels higher than the letters of its font.'),
     ('letter-spacing', 'The last letter of a line has no space after it.'),

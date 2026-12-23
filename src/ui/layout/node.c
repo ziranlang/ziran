@@ -414,10 +414,15 @@ static void list_scroll_mark(Bundle *b, const Node *n) {
       7, thumb, 0x909090, 3, 0, 0);
 }
 
+#include "margins.h"
+
 /* Lays out what NODE contains in document order, from BOX's content place down: direct
  * text from START and inline elements form lines between the blocks. The builder
  * records each child's place in the text. Returns where the contents end. */
 int layout_flow(Bundle *b, Node *n, size_t start, int width, LayoutBox *box) {
+  if (css_is_page()) {
+    return page_flow(b, n, start, width, box);
+  }
   for (int i = 0; i < n->nkids; i++) {
     const Node *child = &b->node[n->kids[i]];
     if (child->inline_object && child->inline_offset) {
@@ -787,7 +792,12 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
     box.content_x -= LIST_LABEL_INSET;
   }
   box.content_y = cy;
+  const int flow_top = cy;
   cy = layout_flow(b, n, text_start, cw, &box);
+  if (cy == flow_top && layout_list_marked(b, idx)) {
+    /* The marker of an empty item has a line. */
+    cy += layout_line_height(st, size, font, weight, italic);
+  }
 
   n->x = bx;
   n->y = by;
@@ -1168,7 +1178,7 @@ typedef struct {
 } CachedGeometry;
 
 typedef struct {
-  int width, height, font, weight, italic;
+  int width, height, font, weight, italic, joined;
   float size;
   unsigned long color;
 } LayoutKey;
@@ -1354,6 +1364,7 @@ static int layout_matches(const Bundle *b, int index, const LayoutKey *key,
   if (old->width != key->width || old->height != key->height ||
       old->size != key->size || old->font != key->font || old->weight != key->weight ||
       old->italic != key->italic || old->color != key->color ||
+      old->joined != key->joined ||
       cache->nodes != b->node[index].retained_end - index) {
     return 0;
   }
@@ -1503,7 +1514,8 @@ static int layout_in_flow(Bundle *b, int index, int x, int y, int avail,
     return layout_node_uncached(b, index, x, y, avail, color, size, font, weight,
                                 italic);
   }
-  const LayoutKey key = {avail, containing_height, font, weight, italic, size, color};
+  const LayoutKey key = {avail,  containing_height,        font, weight,
+                         italic, margins_joined(b, index), size, color};
   struct LayoutCache *cache = node->layout_cache;
   if (cache && cache->x == x && cache->y == y &&
       layout_matches(b, index, &key, cache)) {

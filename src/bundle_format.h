@@ -348,7 +348,7 @@ typedef struct {
   unsigned char box_sizing;
   unsigned char color_scheme;
   unsigned short line_clamp; /* how many lines a block shows, or 0 for all */
-  unsigned char clamp_kind, old_box, old_vertical;
+  unsigned char clamp_kind, old_box, old_vertical, flow_root;
   /* The font that text in the element has: its own, that of its kind of element or
    * an ancestor's. Zero size in a style that no element has. */
   float text_size;

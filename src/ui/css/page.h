@@ -7,12 +7,18 @@
   "html{font-family:\"Times New Roman\",serif}"                                        \
   "body{margin:8px}"                                                                   \
   "h1,h2,h3,h4,h5,h6{font-weight:bold}"                                                \
-  "h1{font-size:2em}"                                                                  \
-  "h2{font-size:1.5em}"                                                                \
-  "h3{font-size:1.17em}"                                                               \
-  "h4{font-size:1em}"                                                                  \
-  "h5{font-size:.83em}"                                                                \
-  "h6{font-size:.67em}"                                                                \
+  "h1{font-size:2em;margin:.67em 0}"                                                   \
+  "h2{font-size:1.5em;margin:.83em 0}"                                                 \
+  "h3{font-size:1.17em;margin:1em 0}"                                                  \
+  "h4{font-size:1em;margin:1.33em 0}"                                                  \
+  "h5{font-size:.83em;margin:1.67em 0}"                                                \
+  "h6{font-size:.67em;margin:2.33em 0}"                                                \
+  "dir,dl,menu,ol,p,pre,ul{margin:1em 0}"                                              \
+  ":is(dir,menu,ol,ul) :is(dir,dl,menu,ol,ul){margin:0}"                               \
+  "address,dt,li{margin:0}"                                                            \
+  "dd{margin:0 0 0 40px}"                                                              \
+  "blockquote,figure{margin:1em 40px}"                                                 \
+  "hr{margin:.5em auto;border:1px solid;border-color:#9a9a9a #eee #eee #9a9a9a}"       \
   "address,cite,dfn,em,i,var{font-style:italic}"                                       \
   "ins,u{text-decoration:underline}"                                                   \
   "del,s,strike{text-decoration:line-through}"                                         \

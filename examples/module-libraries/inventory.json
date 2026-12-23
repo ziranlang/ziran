@@ -830,6 +830,14 @@
     "example": true
   },
   {
+    "module": "javascript/parents",
+    "source": "javascript/parents.c",
+    "package": "ziran/javascript",
+    "entry": "parents",
+    "example": false,
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/zx-image/parents_script.py."
+  },
+  {
     "module": "json/json",
     "source": "json/json.ts",
     "package": "ziran/json",

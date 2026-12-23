@@ -425,6 +425,10 @@ void zx_ui_semantics(Node *node, ZxValue props) {
     zx_ui_sem(node, key, value);
   }
 
+  if (node->tag == UI_TAG_textarea) {
+    int rows, given = list_integer(props, "rows", &rows) && rows > 0;
+    node->text_rows = !given ? 2 : rows < 32767 ? rows : 32767;
+  }
   if (node->tag == UI_TAG_select) {
     node->select_rows = select_rows(node, props);
   } else if (node->tag == UI_TAG_option || node->tag == UI_TAG_optgroup) {

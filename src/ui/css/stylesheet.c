@@ -2369,6 +2369,12 @@ void css_compute(const CssNode *node, Style *style) {
       style->weight = weight < 35 ? 40 : weight < 55 ? 70 : 90;
       style->flags |= STYLE_WEIGHT;
     }
+    if (!strcmp(node->tag, "ol") || !strcmp(node->tag, "ul") ||
+        !strcmp(node->tag, "menu") || !strcmp(node->tag, "dir")) {
+      /* The markers of the items stand here. */
+      style->padding[3] = 40;
+      style->flags |= STYLE_PADDING;
+    }
     if (!strcmp(node->tag, "ol")) {
       style->list_type = LIST_DECIMAL;
     } else if (!strcmp(node->tag, "ul")) {
@@ -2381,6 +2387,9 @@ void css_compute(const CssNode *node, Style *style) {
       style->list_type = nesting == 0   ? LIST_DISC
                          : nesting == 1 ? LIST_CIRCLE
                                         : LIST_SQUARE;
+    } else if (!strcmp(node->tag, "summary")) {
+      style->list_type = LIST_DISCLOSURE_CLOSED;
+      style->list_position = LIST_INSIDE;
     }
   }
   if (resolve_resource && node->tag && !node->pseudo_element &&

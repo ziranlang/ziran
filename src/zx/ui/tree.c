@@ -926,7 +926,7 @@ static int can_retain_region(int id) {
     const Node *n = &b->node[i];
     if (!strcmp(retained[i].css.tag, "label") || n->child || n->dialog_open ||
         n->popover_open || n->placeholder_style || n->scene3d || n->option_label ||
-        n->option_value || n->range || n->image.load || choice_kind(n) ||
+        n->option_value || n->range || n->image.load || choice_kind(n) || n->details ||
         !strcmp(retained[i].css.tag, "select")) {
       return 0;
     }
@@ -1117,6 +1117,11 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   if ((building_bindings && binding_invalid) || zx_ui_interrupted()) {
     return;
   }
+  if (building_bindings && parent && parent->details) {
+    /* What it shows depends on which summary is the first. */
+    binding_invalid = 1;
+    return;
+  }
   ZxValue producer = *root;
   ZxValue value = *root;
   if (depth > 128) {
@@ -1145,6 +1150,9 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     if (!parent) {
       zx_error("root UI element must be window");
     }
+    if (parent->details == DETAILS_CLOSED) {
+      return;
+    }
     char *s = zx_ui_text_value(value);
     if (!parent->text) {
       parent->text = s;
@@ -1161,6 +1169,11 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   }
   ZxValue when = zx_ui_evaluate(zx_ui_get(props, "when"));
   if (when.type != ZX_VOID && !zx_truth(when)) {
+    return;
+  }
+  const int opener =
+      parent && parent->details && !parent->titled && zx_ui_key_is(tag, "summary");
+  if (parent && parent->details == DETAILS_CLOSED && !opener) {
     return;
   }
   if (zx_ui_key_is(tag, "dialog") &&
@@ -1312,9 +1325,21 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   unsigned control_state = zx_ui.pointer.state[id];
   zx_ui_semantics(node, props);
   if ((ui_form_control(node) || node->tag == UI_TAG_dialog || ui_node_web_link(node) ||
+       node->tag == UI_TAG_details || opener ||
        ui_node_attribute(node, SEM_TABINDEX)) &&
       id_prop.type == ZX_VOID) {
     name_control(node, value);
+  }
+  if (node->tag == UI_TAG_details) {
+    ZxValue open = zx_ui_evaluate(zx_ui_get(props, "open"));
+    int given = open.type != ZX_VOID && open.type != ZX_NULL &&
+                (open.type != ZX_BOOLEAN || zx_truth(open));
+    node->details = choice_unfold(&zx_ui.choices, select_string(node, SEM_ID), given)
+                        ? DETAILS_OPEN
+                        : DETAILS_CLOSED;
+  } else if (opener) {
+    node->opener = parent->titled = 1;
+    zx_ui_sem(node, SEM_ARIA_EXPANDED, zx_boolean(parent->details == DETAILS_OPEN));
   }
   if (range_kind(node)) {
     ZxValue initial = zx_ui_evaluate(zx_ui_get(props, "defaultValue"));
@@ -1392,6 +1417,10 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
                         .font_size = ui_elements[node->tag].size};
   css_node->attributes =
       zx_css_attributes(zx_ui.runtime, props, &css_node->attribute_count);
+  if (node->details) {
+    /* [open] follows what the reader did. */
+    zx_css_flag(css_node, "open", node->details == DETAILS_OPEN);
+  }
   if (zx_ui_get(props, "data-ziran-scope").type != ZX_VOID) {
     sync_stylesheets();
   }

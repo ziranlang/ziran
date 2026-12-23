@@ -945,7 +945,7 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
   int hit = -1;
   if ((n->event != 0xffff || n->pointer_event[0] != 0xffff ||
        n->pinch_event != 0xffff || n->context_event != 0xffff || ui_node_web_link(n) ||
-       n->select_rows || n->select_listed) &&
+       n->select_rows || n->select_listed || n->opener) &&
       kind != ELEM_NONE && kind != ELEM_BUTTON && kind != ELEM_INPUT &&
       kind != ELEM_SHAPE && kind != ELEM_OBJECT3D && kind != ELEM_INLINE &&
       layout_node_visible(b, idx)) {

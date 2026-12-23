@@ -386,3 +386,19 @@ CssAttribute *zx_css_attributes(ZxRuntime *r, ZxValue props, size_t *count) {
   }
   return items;
 }
+
+void zx_css_flag(CssNode *node, const char *name, int present) {
+  size_t count = 0;
+  CssAttribute *items =
+      css_storage_allocate((node->attribute_count + 1) * sizeof *items);
+  for (size_t i = 0; i < node->attribute_count; i++) {
+    if (strcmp(node->attributes[i].name, name)) {
+      items[count++] = node->attributes[i];
+    }
+  }
+  if (present) {
+    items[count++] = (CssAttribute){name, ""};
+  }
+  node->attributes = items;
+  node->attribute_count = count;
+}

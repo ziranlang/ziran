@@ -72,6 +72,9 @@ typedef struct {
   /* The rows a list box shows, or 0 for a drop-down field. Its options and groups
    * are listed: they are boxes of their own. */
   int select_rows, select_listed, select_picked;
+  int text_rows; /* the lines a text area has room for */
+  /* A details element, whether it has its summary, and that summary. */
+  unsigned char details, titled, opener;
   size_t select_label_length;
   char **select_values;
   size_t select_value_count;

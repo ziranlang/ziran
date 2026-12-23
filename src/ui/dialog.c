@@ -66,9 +66,9 @@ int ui_dialog_focusable(const Bundle *b, int index) {
   }
   return ui_node_visible(b, index) && ui_dialog_allows(b, index) &&
          !ui_node_flag(n, SEM_DISABLED) &&
-         (explicit || ui_node_tag(n, "button") || ui_node_tag(n, "input") ||
-          ui_node_tag(n, "textarea") || ui_node_tag(n, "select") ||
-          (n->svg && n->event != 0xffff) ||
+         (explicit || n->opener || ui_node_tag(n, "button") ||
+          ui_node_tag(n, "input") || ui_node_tag(n, "textarea") ||
+          ui_node_tag(n, "select") || (n->svg && n->event != 0xffff) ||
           (ui_node_tag(n, "a") && n->event != 0xffff) || ui_node_web_link(n));
 }
 

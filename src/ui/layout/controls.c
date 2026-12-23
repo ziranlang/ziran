@@ -297,8 +297,9 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
     return by + ih + mb;
   }
   int iw = layout_limit_width(st, (st->flags & STYLE_WIDTH) ? bw : 140, avail, edges_x);
-  int line = layout_line_height(st, size, font, weight, italic), lines = 1;
-  if (st->field_sizing && !fixed_h && select_tag(n, "textarea")) {
+  int line = layout_line_height(st, size, font, weight, italic);
+  int lines = n->text_rows ? n->text_rows : 1;
+  if (st->field_sizing && !fixed_h && n->text_rows) {
     const char *value = select_string(n, SEM_VALUE);
     TextLayout text;
     TextFont face = {font, size, weight, italic, st->letter_spacing};

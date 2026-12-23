@@ -297,6 +297,16 @@ static ZxValue submit_success(ZxRuntime *r, ZxValue self, const ZxValue *args,
   return zx_void();
 }
 
+int zx_ui_unfold(int index) {
+  const Bundle *b = zx_ui.bundle;
+  if (!b->node[index].opener) {
+    return 0;
+  }
+  choice_store(&zx_ui.choices,
+               zx_ui_node_string(&b->node[b->node[index].parent], SEM_ID));
+  return 1;
+}
+
 static ZxValue submit_noop(ZxRuntime *r, ZxValue self, const ZxValue *args,
                            size_t count) {
   (void)r;
@@ -357,7 +367,7 @@ int zx_ui_activate(int index) {
   int editor = select_tag(node, "textarea") ||
                (select_tag(node, "input") && !choice_kind(node) && !range_kind(node) &&
                 !ui_form_submit_button(zx_ui.bundle, index));
-  if ((!editor && node->event == 0xffff && !choice_kind(node) &&
+  if ((!editor && node->event == 0xffff && !choice_kind(node) && !node->opener &&
        !zx_ui_form_button(index) && !ui_node_web_link(node)) ||
       node->w <= 0 || node->h <= 0 || zx_ui_node_flag(node, SEM_DISABLED) ||
       zx_ui_node_flag(node, SEM_ARIA_DISABLED)) {
@@ -529,7 +539,7 @@ void zx_ui_key(unsigned long key, const char *text) {
       (key == 0xff0d || key == ' ')) {
     Node *node = &zx_ui.bundle->node[current];
     if (select_tag(node, "button") || zx_ui_form_button(current) || choice_kind(node) ||
-        node->svg || (key == 0xff0d && select_tag(node, "a"))) {
+        node->svg || node->opener || (key == 0xff0d && select_tag(node, "a"))) {
       zx_ui_activate(current);
       return;
     }

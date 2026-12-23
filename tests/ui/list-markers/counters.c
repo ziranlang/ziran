@@ -22,6 +22,20 @@ int platform_text_width(int font, float size, int weight, int italic, float spac
   return (int)strlen(text) * 8;
 }
 
+int platform_text_height(int font, float size, int weight, int italic) {
+  (void)font;
+  (void)size;
+  (void)weight;
+  (void)italic;
+  return 16;
+}
+
+int layout_line_height(const Style *style, float size, int font, int weight,
+                       int italic) {
+  (void)style;
+  return platform_text_height(font, size, weight, italic) + 4;
+}
+
 void layout_append_line(Bundle *b, int x, int y, float size, int font, int weight,
                         int italic, unsigned long color, const char *text, int length) {
   (void)b;
@@ -101,9 +115,9 @@ int main(void) {
 
   LayoutBox box = {.content_x = 50, .content_y = 20, .size = 18};
   assert(layout_list_marker(b, 1, &box) == 0);
-  assert(!strcmp(painted, "2.") && painted_x == 28 && painted_y == 20);
+  assert(!strcmp(painted, "2.") && painted_x == 26 && painted_y == 22);
   b->style[1].list_position = LIST_INSIDE;
-  assert(layout_list_marker(b, 1, &box) == 22);
+  assert(layout_list_marker(b, 1, &box) == 24);
   assert(painted_x == 50);
   b->style[1].list_type = LIST_NONE;
   painted[0] = 0;

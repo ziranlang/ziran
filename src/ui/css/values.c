@@ -4546,10 +4546,18 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     style->z_index_set = 1;
   } else if (!strcasecmp(p, "list-style") || !strcasecmp(p, "list-style-type") ||
              !strcasecmp(p, "list-style-position")) {
-    static const char *types[] = {"disc",        "none",        "circle",
-                                  "square",      "decimal",     "decimal-leading-zero",
-                                  "lower-alpha", "upper-alpha", "lower-roman",
-                                  "upper-roman"};
+    static const char *types[] = {"disc",
+                                  "none",
+                                  "circle",
+                                  "square",
+                                  "decimal",
+                                  "decimal-leading-zero",
+                                  "lower-alpha",
+                                  "upper-alpha",
+                                  "lower-roman",
+                                  "upper-roman",
+                                  "disclosure-closed",
+                                  "disclosure-open"};
     char buf[sizeof vbuf];
     CssToken tokens[4];
     snprintf(buf, sizeof buf, "%s", v);

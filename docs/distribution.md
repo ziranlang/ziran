@@ -86,4 +86,6 @@ publishes them in this order, before `VERSION` changes:
    to the generic package `web-engine` with the fingerprint as its version.
 5. Build one web program from the release commit without Emscripten on `PATH`.
    It has to download the engines; a 404 means step 4 is incomplete.
-6. Only then change `VERSION`.
+6. Only then change `VERSION`. The release stops if a source of the engines has
+   changed since or an engine is not published, which
+   `python3 scripts/check_web_engines.py` also tells before.

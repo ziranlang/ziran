@@ -18,6 +18,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'scripts'))
+from check_web_engines import outdated  # noqa: E402
+
 WEB = Path('tools/web')
 # Each program with the text its page shows or prints.
 PROGRAMS = {
@@ -82,6 +85,9 @@ def main():
         shutil.copy(sys.argv[2], record)
     else:
         published = directory / 'published'
+        # Between releases the recorded engines are older than their sources.
+        if record.exists() and any(outdated(json.loads(record.read_text(encoding='utf-8')))):
+            record.unlink()
         subprocess.run(['node', '--experimental-transform-types', '--no-warnings',
                         root / WEB / 'engines.ts',
                         '--build' if record.exists() else '--write', published], check=True)
@@ -112,6 +118,24 @@ def main():
     def works(program, output, cache, **changes):
         result = build(program, output, cache, **changes)
         assert result.returncode == 0, f'{program}: {result.stderr}'
+
+    def release(fault, *reasons):
+        """The check that stands before a release."""
+        Registry.fault = fault
+        result = subprocess.run([sys.executable, ROOT / 'scripts/check_web_engines.py'], text=True,
+                                env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        assert bool(result.returncode) == bool(reasons), result.stdout
+        assert all(reason in result.stdout for reason in reasons), result.stdout
+        Registry.fault = None
+
+    release(None)
+    release('other', 'console.wasm.gz is not the recorded file')
+    release('interrupted', 'not all published', 'view.mjs.gz')
+    cutter = root / WEB / 'parts.ts'
+    before = cutter.read_bytes()
+    cutter.write_bytes(before + b'\n')
+    release(None, 'older than their sources', 'tools/web/parts.ts has changed')
+    cutter.write_bytes(before)
 
     # Every fault stops with its reason and leaves nothing that a later build uses.
     ways = ('ZIRAN_WEB_ENGINE=build', 'Emscripten')

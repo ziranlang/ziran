@@ -14,18 +14,15 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PorterDuff;
-import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Region;
-import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.Icon;
 import android.hardware.Sensor;
@@ -178,8 +175,7 @@ public class ZxActivity extends ResultActivity {
     private void nativeContextMenu(int x, int y, int modifiers) {
         CheckedRuntime.post(() -> runtimeContextMenu(x, y, modifiers));
     }
-    private native int runtimePointer(
-        int kind, int x, int y, int modifiers, int tool);
+    private native int runtimePointer(int kind, int x, int y, int modifiers, int tool);
     private native void runtimeContacts(
         int action, int changed, int count, float[] contacts, int modifiers);
     private static final int BACKSPACE = 0xff08;
@@ -1020,7 +1016,6 @@ public class ZxActivity extends ResultActivity {
     }
 
     private void releaseImages() {
-        shadows.close();
         discardIcons();
         if (imageWorker != null) {
             for (Runnable left : imageWorker.shutdownNow())
@@ -1185,14 +1180,7 @@ public class ZxActivity extends ResultActivity {
         }
     }
 
-    private final Shadows shadows = new Shadows();
     private final Paint.FontMetrics labelMetrics = new Paint.FontMetrics();
-    private final RectF boxBounds = new RectF();
-    // Canvas consumes geometry while recording. Reuse these runtime-thread scratch
-    // objects instead of allocating native-backed paths/matrices for each paint.
-    private final Path paintClipPath = new Path();
-    private final Matrix paintMatrix = new Matrix();
-    private final float[] paintMatrixValues = {1, 0, 0, 0, 1, 0, 0, 0, 1};
     private final SparseArray<Typeface> fonts = new SparseArray<>();
     private void font(float size, int weight, int italic) {
         paint.setTextSize(size);
@@ -1226,17 +1214,6 @@ public class ZxActivity extends ResultActivity {
             fonts.put(key, typeface);
         }
         return typeface;
-    }
-    public void drawBackdrop(Canvas canvas, int rgba) {
-        canvas.drawColor((rgba << 24) | (rgba >>> 8));
-    }
-    private int paintClipSave;
-    public void beginFrame(Canvas canvas, int background, boolean first) {
-        if (first) {
-            updateSystemBars(background);
-            canvas.drawColor(0xff000000 | background);
-        }
-        paintClipSave = canvas.save();
     }
     private void updateSystemBars(int background) {
         // The scene repaints its whole content area every frame and the insets
@@ -1292,48 +1269,6 @@ public class ZxActivity extends ResultActivity {
         }
     }
 
-    public void paintClip(Canvas canvas, int x, int y, int w, int h, boolean clipped,
-        int shapeKind, int shapeRadius, int sx, int sy, int sw, int sh) {
-        canvas.restoreToCount(paintClipSave);
-        paintClipSave = canvas.save();
-        if (clipped)
-            canvas.clipRect(x, y, x + w, y + h);
-        if (shapeKind == 2) {
-            paintClipPath.rewind();
-            paintClipPath.addOval(sx, sy, sx + sw, sy + sh, Path.Direction.CW);
-            canvas.clipPath(paintClipPath);
-        } else if (shapeKind == 1) {
-            paintClipPath.rewind();
-            paintClipPath.addRoundRect(
-                sx, sy, sx + sw, sy + sh, shapeRadius, shapeRadius, Path.Direction.CW);
-            canvas.clipPath(paintClipPath);
-        }
-    }
-
-    // The current clip belongs to the parent. Keep its save as the group
-    // boundary and start a fresh clip stack in the child's coordinates.
-    public void paintTransform(
-        Canvas canvas, float a, float b, float c, float d, float e, float f) {
-        paintMatrixValues[0] = a;
-        paintMatrixValues[1] = c;
-        paintMatrixValues[2] = e;
-        paintMatrixValues[3] = b;
-        paintMatrixValues[4] = d;
-        paintMatrixValues[5] = f;
-        paintMatrix.setValues(paintMatrixValues);
-        canvas.concat(paintMatrix);
-        paintClipSave = canvas.save();
-    }
-
-    public void paintLayer(Canvas canvas, int alpha) {
-        canvas.restoreToCount(paintClipSave);
-        if (alpha < 0) {
-            canvas.restore();
-        } else {
-            canvas.saveLayerAlpha(null, alpha);
-        }
-        paintClipSave = canvas.save();
-    }
     public int measure(String text, float size, int weight, int italic) {
         font(size, weight, italic);
         return (int) Math.ceil(paint.measureText(text));
@@ -1343,67 +1278,10 @@ public class ZxActivity extends ResultActivity {
         paint.getFontMetrics(labelMetrics);
         return (int) Math.ceil(labelMetrics.descent - labelMetrics.ascent);
     }
-    public void drawShadow(Canvas canvas, int x, int y, int w, int h, int radius,
-        int dx, int dy, int blur, int spread, int color) {
-        shadows.draw(canvas, x, y, w, h, radius, dx, dy, blur, spread, color);
-    }
     /* The high byte is 0 for an opaque color and alpha plus one for another. */
     private static int argb(int color) {
         int alpha = color >>> 24;
         return ((alpha == 0 ? 255 : alpha - 1) << 24) | (color & 0x00ffffff);
-    }
-    public void drawBox(Canvas canvas, int x, int y, int w, int h, int color,
-        int radius, int border, int borderColor) {
-        RectF bounds = boxBounds;
-        bounds.set(x, y, x + w, y + h);
-        paint.setStyle(Paint.Style.FILL);
-        if (color >>> 24 != 1) {
-            paint.setColor(argb(color));
-            canvas.drawRoundRect(bounds, radius, radius, paint);
-        }
-        if (border > 0) {
-            paint.setColor(argb(borderColor));
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(border);
-            float inset = border / 2f;
-            bounds.inset(inset, inset);
-            // The CSS radius is measured at the outer edge of the stroke.
-            float strokeRadius = Math.max(0, radius - inset);
-            canvas.drawRoundRect(bounds, strokeRadius, strokeRadius, paint);
-            paint.setStyle(Paint.Style.FILL);
-        }
-    }
-    // Never mutate a bitmap that may still be referenced by a display list.
-    // Retain just the last strip so identical adjacent pages share its texture.
-    private int[] stripColors;
-    private Bitmap stripTexture;
-    public void drawGradientStrip(
-        Canvas canvas, int[] colors, int x, int y, int w, int h, boolean vertical) {
-        int width = vertical ? 1 : w;
-        if (stripTexture == null || stripTexture.getWidth() != width
-            || !Arrays.equals(stripColors, colors)) {
-            stripTexture = Bitmap.createBitmap(
-                colors, width, vertical ? h : 1, Bitmap.Config.ARGB_8888);
-            stripColors = colors;
-        }
-        boxBounds.set(x, y, x + w, y + h);
-        canvas.drawBitmap(stripTexture, null, boxBounds, null);
-    }
-    public void drawGradientTile(Canvas canvas, int[] pixels, int x, int y, int w,
-        int h, int bx, int by, int bw, int bh, int radius) {
-        Bitmap tile = Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888);
-        int saved = canvas.save();
-        try {
-            paintClipPath.rewind();
-            float r = Math.min(radius, Math.min(bw, bh) / 2f);
-            paintClipPath.addRoundRect(
-                bx, by, bx + bw, by + bh, r, r, Path.Direction.CW);
-            canvas.clipPath(paintClipPath);
-            canvas.drawBitmap(tile, x, y, null);
-        } finally {
-            canvas.restoreToCount(saved);
-            tile.recycle();
-        }
     }
     // Drawing revisits the same styles in interleaved order. Keep the measured
     // paint separate from boxes, layout measurements and the system editor.
@@ -1546,15 +1424,25 @@ public class ZxActivity extends ResultActivity {
         view.requestCapture();
     }
 
-    private RadialGauge gauge;
+    private Paint counter;
 
-    public void drawGauge(Canvas canvas, int x, int y, int w, int h, float radius,
-        float progress, int ticks, int face, int ink, int value, float textSize,
-        int textColor, boolean counterOnly) {
-        if (gauge == null)
-            gauge = new RadialGauge();
-        gauge.draw(canvas, x, y, w, h, radius, progress, ticks, face, ink, value,
-            textSize, textColor, counterOnly);
+    // The number in the middle of a gauge, whose dial the scene draws.
+    public void drawCounter(
+        Canvas canvas, int x, int y, int w, int h, int value, float size, int color) {
+        if (counter == null) {
+            counter = new Paint(Paint.ANTI_ALIAS_FLAG);
+            counter.setTextAlign(Paint.Align.CENTER);
+            counter.setTypeface(Typeface.DEFAULT_BOLD);
+        }
+        String text = Integer.toString(value);
+        counter.setTextSize(Math.min(size, 189f / text.length()));
+        counter.setColor(color);
+        canvas.save();
+        canvas.translate(x + w * .5f, y + h * .5f);
+        canvas.scale(w / 300f, h / 300f);
+        canvas.drawText(
+            text, 0, -(counter.ascent() + counter.descent()) * .5f, counter);
+        canvas.restore();
     }
 
     public void drawSvg(Canvas canvas, float[] geometry, int[] styles, int x, int y,

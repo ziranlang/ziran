@@ -53,7 +53,9 @@ int main(int argc, char **argv) {
   if (seed) {
     change_program(&r, seed);
   }
-  zx_live_bind(&r);
+  if (ZX_EXISTS(ZX_PART_LIVE)) {
+    zx_live_bind(&r);
+  }
   zx_start(&r);
 #ifndef ZX_NO_ASYNC
   while (zx_async_pending(&r)) {

@@ -1,5 +1,6 @@
 #include "zx/heap.h"
 #include "zx/distribution.h"
+#include "zx/opcodes.h"
 #include "service.h"
 #include "../window.h"
 #include <emscripten.h>
@@ -115,6 +116,7 @@ static ZxValue get(int id) {
 /* Live surfaces use the same width, height and straight RGBA byte layout as
    native image providers. The host copies these bytes before the next call. */
 EMSCRIPTEN_KEEPALIVE const unsigned char *zx_web_rgba_image(int id, size_t *size) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   const ZxImageProvider *provider = zx_image_provider_for(&runtime, id);
   const unsigned char *bytes;
   const char *mime;
@@ -172,11 +174,26 @@ EMSCRIPTEN_KEEPALIVE int zx_web_error_trace(void) {
   return put(failure.count ? zx_trace_text(&runtime, &failure) : zx_void());
 }
 
-/* "TypeError: message" for an error of the language, else undefined. */
+static bool holds_fields(ZxValue error) {
+  return error.type == ZX_OBJECT || error.type == ZX_USERDATA;
+}
+
+/* What an error says of itself, "TypeError: message" for one of the language. */
 EMSCRIPTEN_KEEPALIVE int zx_web_error_text(int id) {
   ZxValue error = value_at(&retained, id);
-  bool text = error.type == ZX_OBJECT && ZX_ERROR_CONSTRUCTOR(error.heap->builtin);
-  return put(text ? zx_text(&runtime, error) : zx_void());
+  bool other = holds_fields(error) &&
+               !(error.type == ZX_OBJECT && ZX_ERROR_CONSTRUCTOR(error.heap->builtin));
+  return put(other ? zx_utf8(&runtime, "uncaught object value")
+                   : zx_text(&runtime, error));
+}
+
+/* The message of an error that is an object with one, else undefined. */
+EMSCRIPTEN_KEEPALIVE int zx_web_error_message(int id) {
+  ZxValue error = value_at(&retained, id), key = zx_utf8(&runtime, "message");
+  ZxValue message = holds_fields(error) && zx_has(&runtime, error, key)
+                        ? zx_get(&runtime, error, key)
+                        : zx_void();
+  return put(message.type == ZX_STRING ? message : zx_void());
 }
 
 EMSCRIPTEN_KEEPALIVE void zx_web_release(int id) {
@@ -195,6 +212,7 @@ EMSCRIPTEN_KEEPALIVE void zx_web_free(void *buffer) {
 /* Each Wasm instance has its own libc environment. Configure it before loading
    the program so host providers see the configured values. */
 EMSCRIPTEN_KEEPALIVE int zx_web_set_environment(const char *name, const char *value) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   return setenv(name, value, 1);
 }
 
@@ -202,6 +220,7 @@ EMSCRIPTEN_KEEPALIVE int zx_web_set_environment(const char *name, const char *va
    this runtime's table, which also owns resources created by C providers. */
 EMSCRIPTEN_KEEPALIVE uint32_t zx_web_resource_add(int mime, unsigned char *bytes,
                                                   size_t length) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   ZxValue value = get(mime);
   char *text = zx_check_string(&runtime, &value, 1, 0, NULL, "resource mime");
   uint32_t index = zx_resource_append(&runtime, text, bytes, length);
@@ -210,10 +229,12 @@ EMSCRIPTEN_KEEPALIVE uint32_t zx_web_resource_add(int mime, unsigned char *bytes
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_resource_value(uint32_t index) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   return put(zx_resource(&runtime, index));
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_resource_index(int id, int registered) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   ZxValue object = get(id);
   if (object.type != ZX_OBJECT) {
     return -1;
@@ -239,22 +260,27 @@ static ZxResource *resource_at(uint32_t index) {
 }
 
 EMSCRIPTEN_KEEPALIVE uint32_t zx_web_resource_count(void) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   return runtime.program.resource_count;
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_resource_mime(uint32_t index) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   return put(zx_utf8(&runtime, resource_at(index)->mime));
 }
 
 EMSCRIPTEN_KEEPALIVE size_t zx_web_resource_length(uint32_t index) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   return resource_at(index)->length;
 }
 
 EMSCRIPTEN_KEEPALIVE const unsigned char *zx_web_resource_bytes(uint32_t index) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   return resource_at(index)->bytes;
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_make(int type, double number, size_t length) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   switch (type) {
   case ZX_VOID:
     return put(zx_void());
@@ -285,6 +311,7 @@ EMSCRIPTEN_KEEPALIVE double zx_web_number(int id) {
 }
 
 EMSCRIPTEN_KEEPALIVE ZxHeap *zx_web_heap(int id) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   ZxValue value = get(id);
   return zx_is_reference(value) ? value.heap : NULL;
 }
@@ -298,18 +325,22 @@ EMSCRIPTEN_KEEPALIVE size_t zx_web_string(int id) {
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_item(int id, size_t index) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   return put(get(id).heap->items[index]);
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_key(int id, size_t index) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   return put(get(id).heap->keys[index]);
 }
 
 EMSCRIPTEN_KEEPALIVE void zx_web_set(int id, int key, int item) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   zx_set(&runtime, get(id), get(key), get(item));
 }
 
 EMSCRIPTEN_KEEPALIVE void zx_web_clear(int id) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   ZxValue value = get(id);
   if (value.type == ZX_OBJECT) {
     zx_object_clear_index(value.heap);
@@ -320,6 +351,7 @@ EMSCRIPTEN_KEEPALIVE void zx_web_clear(int id) {
 /* The JavaScript caller supplies Object.entries(), whose keys are unique. */
 EMSCRIPTEN_KEEPALIVE void zx_web_write_object(int id, const int *entries,
                                               size_t count) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   ZxHeap *heap = get(id).heap;
   zx_object_clear_index(heap);
   zx_reserve_values(&runtime, heap, count);
@@ -332,6 +364,7 @@ EMSCRIPTEN_KEEPALIVE void zx_web_write_object(int id, const int *entries,
 
 EMSCRIPTEN_KEEPALIVE int zx_web_object_unchanged(int id, const int *entries,
                                                  size_t count) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   ZxHeap *heap = get(id).heap;
   if (heap->length != count) {
     return 0;
@@ -350,6 +383,7 @@ EMSCRIPTEN_KEEPALIVE int zx_web_object_unchanged(int id, const int *entries,
 }
 
 EMSCRIPTEN_KEEPALIVE void zx_web_write_array(int id, const int *entries, size_t count) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   ZxHeap *heap = get(id).heap;
   zx_reserve_values(&runtime, heap, count);
   heap->length = count;
@@ -361,11 +395,13 @@ EMSCRIPTEN_KEEPALIVE void zx_web_write_array(int id, const int *entries, size_t 
 /* A typed array from the browser becomes a real numeric view so C code
  * reads its bytes like any other ZX typed array. */
 EMSCRIPTEN_KEEPALIVE int zx_web_put_view(int kind, const void *bytes, size_t count) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   return put(zx_numeric_array(&runtime, kind, bytes, count));
 }
 
 EMSCRIPTEN_KEEPALIVE void zx_web_write_numbers(int id, const double *entries,
                                                size_t count) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   ZxHeap *heap = get(id).heap;
   zx_reserve_values(&runtime, heap, count);
   heap->length = count;
@@ -375,6 +411,7 @@ EMSCRIPTEN_KEEPALIVE void zx_web_write_numbers(int id, const double *entries,
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_read_numbers(int id, double *entries) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   ZxHeap *heap = get(id).heap;
   for (size_t i = 0; i < heap->length; i++) {
     if (heap->items[i].type != ZX_NUMBER) {
@@ -386,6 +423,7 @@ EMSCRIPTEN_KEEPALIVE int zx_web_read_numbers(int id, double *entries) {
 }
 
 EMSCRIPTEN_KEEPALIVE void zx_web_read_entries(int id, int *entries) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   ZxValue value = get(id);
   ZxHeap *heap = value.heap;
   bool object = value.type == ZX_OBJECT;
@@ -398,6 +436,7 @@ EMSCRIPTEN_KEEPALIVE void zx_web_read_entries(int id, int *entries) {
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_argument(const ZxValue *args, size_t index) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   return put(args[index]);
 }
 
@@ -409,6 +448,7 @@ static ZxValue receive(int handle) {
 }
 
 static ZxValue call_host(int kind, unsigned id, const ZxValue *args, size_t count) {
+  ZX_MAKES(ZX_PART_HOSTED);
   if (scopes) {
     return receive(host_value(kind, id, args, count));
   }
@@ -493,6 +533,7 @@ static int answers_text(ZxValue name) {
 }
 
 static ZxValue call_service(ZxRuntime *r, ZxValue name, ZxValue request) {
+  ZX_ONLY_OPERATION(ZX_OP_SERVICE);
   if (service_name("distribution", name.heap->text, name.heap->length)) {
     return zx_distribution_state(r, request);
   }
@@ -529,6 +570,7 @@ static ZxValue call_service(ZxRuntime *r, ZxValue name, ZxValue request) {
 }
 
 static ZxValue call_value_service(ZxRuntime *r, ZxValue name, ZxValue request) {
+  ZX_ONLY_OPERATION(ZX_OP_VALUE_SERVICE);
   WebValueService *own = own_service(name);
   if (own) {
     return own->call(r, own->state, request);
@@ -618,6 +660,7 @@ EMSCRIPTEN_KEEPALIVE int zx_web_service_find(size_t length) {
 }
 
 EMSCRIPTEN_KEEPALIVE ptrdiff_t zx_web_service_invoke(int index, ptrdiff_t length) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   if (index < 0 || (size_t)index >= web_service_count) {
     return -1;
   }
@@ -626,12 +669,14 @@ EMSCRIPTEN_KEEPALIVE ptrdiff_t zx_web_service_invoke(int index, ptrdiff_t length
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_service_async(int index) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   return index >= 0 && (size_t)index < web_service_count &&
          web_services[index].async_call != NULL;
 }
 
 EMSCRIPTEN_KEEPALIVE void zx_web_service_start(int index, ptrdiff_t length,
                                                int ticket) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   if (index < 0 || (size_t)index >= web_service_count ||
       !web_services[index].async_call) {
     zx_web_service_complete(ticket, NULL, -1);
@@ -642,10 +687,12 @@ EMSCRIPTEN_KEEPALIVE void zx_web_service_start(int index, ptrdiff_t length,
 }
 
 EMSCRIPTEN_KEEPALIVE const uint16_t *zx_web_service_output(void) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   return service_output;
 }
 
 EMSCRIPTEN_KEEPALIVE void zx_web_service_dispose(int index) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   if (index >= 0 && (size_t)index < web_service_count) {
     dispose_web_service(&web_services[index]);
   }
@@ -655,11 +702,13 @@ EMSCRIPTEN_KEEPALIVE void zx_web_service_dispose(int index) {
 /* Answers while the program starts, as zx_ui_prepare does on native hosts. The
  * view replaces it when it opens and adds bounds and focus. */
 static ZxValue viewport(ZxRuntime *r) {
+  ZX_ONLY_BUILTIN(ZX_BUILTIN_VIEWPORT);
   (void)r;
   return call_host(3, 0, NULL, 0);
 }
 
 static ZxValue zone_name(ZxRuntime *r, double time) {
+  ZX_ONLY_BUILTIN(ZX_BUILTIN_LOCAL_TIME);
   (void)r;
   ZxValue instant = zx_number(time);
   return call_host(5, 0, &instant, 1);
@@ -705,6 +754,7 @@ static ZxValue compare_text(const ZxValue *operands) {
 /* The browser's Intl answers the operations that ICU does on Linux. */
 static ZxValue locale_data(ZxRuntime *r, int operation, const ZxValue *operands,
                            size_t count) {
+  ZX_ONLY_BUILTIN(ZX_BUILTIN_LOCALE);
   (void)r;
   bool comparable = operation == LOCALE_COMPARE && count == 7;
   for (size_t i = 0; comparable && i < count; i++) {
@@ -717,11 +767,13 @@ static ZxValue locale_data(ZxRuntime *r, int operation, const ZxValue *operands,
 /* Native providers use the same scoped browser storage as the TS runtime. */
 static ZxValue read_data(ZxRuntime *r, const char *name, const char *key,
                          ZxValue initial) {
+  ZX_ONLY_BUILTIN(ZX_BUILTIN_READ_DATA);
   ZxValue args[] = {zx_utf8(r, name), zx_utf8(r, key), initial};
   return call_host(6, 0, args, 3);
 }
 
 static void write_data(ZxRuntime *r, const char *name, const char *key, ZxValue value) {
+  ZX_ONLY_BUILTIN(ZX_BUILTIN_WRITE_DATA);
   ZxValue args[] = {zx_utf8(r, name), zx_utf8(r, key), value};
   call_host(7, 0, args, 3);
 }
@@ -735,18 +787,21 @@ static const ZxClass callback_class = {.name = "browser callback",
 
 static ZxValue call_callback(ZxRuntime *r, ZxValue self, const ZxValue *args,
                              size_t count) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   (void)r;
   unsigned id = (unsigned)(uintptr_t)self.heap->items[0].heap->data;
   return call_host(0, id, args, count);
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_callback(unsigned id) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   ZxValue token =
       zx_userdata(&runtime, &callback_class, (void *)(uintptr_t)id, zx_void());
   return put(zx_native_closure(&runtime, call_callback, &token, 1));
 }
 
 EMSCRIPTEN_KEEPALIVE unsigned zx_web_callback_id(int id) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   ZxValue fn = get(id);
   if (fn.heap->builtin != ZX_HEAP_NATIVE ||
       runtime.natives[fn.heap->function].function != call_callback) {
@@ -800,11 +855,13 @@ static ZxValue set_property(ZxRuntime *r, ZxValue self, const ZxValue *args,
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_assign(int target, int key, int value) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   ZxValue args[] = {get(target), get(key), get(value)};
   return call(zx_native_closure(&runtime, set_property, NULL, 0), args, 3);
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_find(int name) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   ZxValue arg = get(name);
   return call(zx_native_closure(&runtime, find_native, NULL, 0), &arg, 1);
 }
@@ -828,11 +885,13 @@ ZxRuntime *zx_web_runtime(void) {
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_export(unsigned module, unsigned index) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   ZxValue args[] = {zx_number(module), zx_number(index)};
   return call(zx_native_closure(&runtime, find_export, NULL, 0), args, 2);
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_find_guest(int name) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   ZxValue arg = get(name);
   return call(zx_native_closure(&runtime, find_guest_native, NULL, 0), &arg, 1);
 }
@@ -852,16 +911,19 @@ static ZxValue registered_value_service(ZxRuntime *r, ZxValue self, const ZxValu
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_value_service(int name, int request) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   ZxValue args[] = {get(name), get(request)};
   return call(zx_native_closure(&runtime, registered_value_service, NULL, 0), args, 2);
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_get(int target, int key) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   ZxValue args[] = {get(target), get(key)};
   return call(zx_native_closure(&runtime, get_property, NULL, 0), args, 2);
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_call(int fn, const int *ids, size_t count) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   ZxValue local[8];
   ZxValue *args =
       count <= sizeof local / sizeof local[0] ? local : allocate(count * sizeof *args);
@@ -876,11 +938,13 @@ EMSCRIPTEN_KEEPALIVE int zx_web_call(int fn, const int *ids, size_t count) {
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_call_number(int fn, double argument) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   ZxValue value = zx_number(argument);
   return call(value_at(&retained, fn), &value, 1);
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_call_small(int fn, size_t count, int a, int b, int c) {
+  ZX_ONLY_WITH(ZX_PART_HOSTED);
   int ids[] = {a, b, c};
   ZxValue args[3];
   if (count > sizeof args / sizeof args[0]) {
@@ -1425,7 +1489,9 @@ EMSCRIPTEN_KEEPALIVE int zx_web_init(int has_view) {
 EMSCRIPTEN_KEEPALIVE void zx_web_dispose(void) {
   dispose_web_services();
 #ifdef ZX_LIVE_CODE
-  zx_live_release();
+  if (ZX_EXISTS(ZX_PART_LIVE)) {
+    zx_live_release();
+  }
 #endif
   zx_dispose(&runtime);
   free(transient.roots.values);

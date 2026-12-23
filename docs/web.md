@@ -29,6 +29,11 @@ most builds need no C compiler. Programs that use C modules with native code als
 [Emscripten](https://emscripten.org/) for the web target; the build says so if it is
 missing.
 
+The build leaves out of the engine what the program can never reach, so a small program
+is a small download. If a page ever stops with "this engine was made without part ...",
+that is a fault of the build; please report it. Pages that open other `.zx` files, such
+as the runner page, keep the whole engine.
+
 ## Round-trip a website through ZX
 
     ./ziran build public/index.html -o build/site.zx

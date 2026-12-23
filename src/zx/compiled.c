@@ -71,6 +71,7 @@ static inline int needs_poll(unsigned op) {
 #define ZX_COMPILED_OPS
 #define ZX_INSTRUCTION(name, number, operands, ...)                                    \
   void zx_op_##name(Invocation *ctx, const uint32_t *a, uint32_t count) {              \
+    ZX_ONLY_OPERATION(number);                                                         \
     ZxRuntime *r = ctx->runtime;                                                       \
     ZxValue closure = frame.closure;                                                   \
     (void)closure;                                                                     \

@@ -466,6 +466,13 @@
     },
     {
       "rule": "prototype-policy",
+      "path": "src/platform/web/page-host.ts",
+      "statements": {
+        "3c34390fafc7fb8ebeb4af81ca1398ee5f8f31960af9d1c24d06a97b06d91019": 1
+      }
+    },
+    {
+      "rule": "prototype-policy",
       "path": "src/platform/web/runtime.ts",
       "statements": {
         "00c5a3f19074cec68b5ce2bb4b9ef2ae0b4571a18f80826ebe9e0d11ed768832": 1,
@@ -494,7 +501,6 @@
         "3506788cc99b40a54cc0281f28ab6f64e677167236a04e620e7c7d9da4242567": 1,
         "364748a70705dac99d1fcccf94a006038b61d3ba9556ed1bd92d15d4ceaafc4b": 1,
         "3873225f624019b6ffcc71d9b0db6e22e54d8c7faaf8ec4ca6984ecd2e7f5c29": 1,
-        "3c34390fafc7fb8ebeb4af81ca1398ee5f8f31960af9d1c24d06a97b06d91019": 1,
         "3fd0eaa2c6c32a66acaaabe2547c192020793d96e536962ed08eabccddf687ef": 1,
         "42a739af138c52e94816d615852ea8a0e8db25f64d7db968f4569c86efc8125c": 2,
         "431ee672107ca0217080088a1b9a8f8a87bb1049967dbdc1f8ecdc0818abdb1a": 1,

@@ -32,15 +32,14 @@ static unsigned long effective_color(const Style *s, int side, unsigned long cur
                                                       : current;
 }
 
-/* A border color is opaque or fully transparent. */
 static int line_color(const char *text, const Style *style, const Style *parent,
                       unsigned long *out) {
   u32 color;
   unsigned alpha;
-  if (!css_color(text, style, parent, &color, &alpha) || (alpha && alpha != 255)) {
+  if (!css_color(text, style, parent, &color, &alpha)) {
     return 0;
   }
-  *out = alpha ? color : STYLE_TRANSPARENT;
+  *out = style_background_color(color, alpha);
   return 1;
 }
 
@@ -527,7 +526,8 @@ void css_border_prepare(const Style *s, int w, int h, unsigned long current,
     out->width[i] = css_border_width(s, i);
     unsigned long color = effective_color(s, i, current);
     out->shape[i] = (s->border_css.shape_set & (1u << i)) ? s->border_css.shape[i] : 1;
-    out->color[i] = color == STYLE_TRANSPARENT ? 0 : 0xff000000u | (uint32_t)color;
+    out->color[i] =
+        (style_background_alpha(color) << 24) | ((uint32_t)color & 0xffffffu);
   }
   css_background_prepare(s, w, h, out->width, &out->background);
   float sums[] = {out->radius[0] + out->radius[2], out->radius[6] + out->radius[4],
@@ -634,10 +634,8 @@ static uint32_t covered_pixel(uint32_t color, int premultiplied) {
   return value;
 }
 
-static uint32_t gradient_pixel(const CssBackgroundPaint *paint,
-                               const CssGradientPaint *gradient, uint32_t bg, double x,
-                               double y) {
-  uint32_t g = css_background_sample(paint, gradient, x, y);
+/* The color G above the color BG, both with their alpha in the high byte. */
+static uint32_t over(uint32_t g, uint32_t bg) {
   unsigned a = g >> 24, ba = bg >> 24, oa = a + ba * (255 - a) / 255;
   uint32_t mixed = oa << 24;
   for (int shift = 0; shift <= 16; shift += 8) {
@@ -648,6 +646,12 @@ static uint32_t gradient_pixel(const CssBackgroundPaint *paint,
              << shift;
   }
   return mixed;
+}
+
+static uint32_t gradient_pixel(const CssBackgroundPaint *paint,
+                               const CssGradientPaint *gradient, uint32_t bg, double x,
+                               double y) {
+  return over(css_background_sample(paint, gradient, x, y), bg);
 }
 
 int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
@@ -795,7 +799,7 @@ int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
                   edge_color = shade(edge_color, light);
                 }
                 if (edge_color >> 24) {
-                  color = edge_color;
+                  color = over(edge_color, color);
                 }
               }
             }

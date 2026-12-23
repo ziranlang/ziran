@@ -25,6 +25,8 @@ static void work_free(Work *w) {
   free(w->read_at);
   free(w->written);
   free(w->touched);
+  free(w->names);
+  free(w->captured);
   free(w->context);
   free(w->locals);
   free(w->local_types);
@@ -36,15 +38,29 @@ static int function(Module *m, uint32_t id, uint32_t entry, int typed, int resum
   zx_ready_function(m->r, id);
   const ZxFunction *f = m->r->program.functions + id;
   if (!f->code || !f->length || entry >= f->length ||
-      (uint64_t)f->length * f->registers > (UINT64_C(1) << 26)) {
+      (uint64_t)f->length * ((uint64_t)f->registers + f->locals) >
+          (UINT64_C(1) << 26)) {
+    return 0;
+  }
+  /* A program can look at the registers and locals of such a frame. */
+  if (f->debug_scope) {
     return 0;
   }
   Bytes body = {0};
   Work w = {.m = m, .f = f, .id = id, .entry = entry, .typed = typed, .out = out};
   w.suspends = zx_wasm_suspends && !typed;
+  w.resumes = resumes;
+  w.slots = f->registers + (typed ? 0 : f->locals);
   w.parameters = typed ? 1 + f->arity : BODY_PARAMETERS;
-  w.locals = calloc((size_t)f->registers * FORMS + 1, sizeof *w.locals);
-  int good = w.locals && build_blocks(&w) && order_blocks(&w, 0) && find_forms(&w);
+  w.locals = calloc((size_t)w.slots * FORMS + 1, sizeof *w.locals);
+  w.captured = calloc((size_t)f->locals + 1, 1);
+  int good = w.locals && w.captured && build_blocks(&w) && order_blocks(&w, 0);
+  for (uint32_t pc = 0; good && pc < f->length; pc++) {
+    if (f->code[pc].op == ZX_OP_CELL_LOCAL && f->code[pc].args[1] < f->locals) {
+      w.captured[f->code[pc].args[1]] = 1;
+    }
+  }
+  good = good && find_forms(&w);
   if (good && entry) {
     good = order_blocks(&w, w.block_at[entry]);
   }
@@ -100,13 +116,14 @@ static int function(Module *m, uint32_t id, uint32_t entry, int typed, int resum
     if (w.memory) {
       load_memory(&w);
     }
-    if (entry) {
-      /* The interpreter's frame holds every register. Take the ones later
-         code expects in locals. */
+    if (!typed) {
+      /* The frame holds the parameters and, for a call taken over from the
+         interpreter, every register. Take the ones later code expects in
+         WebAssembly locals. */
       const uint32_t *live =
-          (const uint32_t *)(const void *)w.live + (size_t)start * f->registers;
-      memset(w.state, ANY, f->registers);
-      for (uint32_t reg = 0; reg < f->registers; reg++) {
+          (const uint32_t *)(const void *)w.live + (size_t)start * w.slots;
+      memset(w.state, ANY, w.slots);
+      for (uint32_t reg = 0; reg < w.slots; reg++) {
         for (unsigned form = WORD; form < ANY; form++) {
           if (live[reg] & BIT(form)) {
             push(&w, reg, form);
@@ -315,12 +332,29 @@ static void assemble(Module *m, Body *bodies, uint32_t body_count, uint32_t requ
   section(out, 10, &b);
 }
 
+/* Room for one remembered field for each read and write. */
+static int places(Module *m, const ZxWasmRequest *requests, uint32_t count) {
+  size_t n = 0;
+  for (uint32_t i = 0; i < count; i++) {
+    zx_ready_function(m->r, requests[i].function);
+    const ZxFunction *f = m->r->program.functions + requests[i].function;
+    for (uint32_t pc = 0; f->code && pc < f->length; pc++) {
+      n += f->code[pc].op == ZX_OP_GET || f->code[pc].op == ZX_OP_SET;
+    }
+  }
+  m->places = malloc((n + 1) * sizeof *m->places);
+  if (m->places) {
+    memset(m->places, 255, (n + 1) * sizeof *m->places);
+  }
+  return m->places != NULL;
+}
+
 int zx_wasm_translate(ZxRuntime *r, const ZxWasmRequest *requests, uint32_t count,
                       uint32_t first, ZxWasmModule *out) {
   Module m = {.r = r};
   uint32_t size = count, used = 0;
   Body *bodies = calloc((size_t)count + 1, sizeof *bodies);
-  int good = bodies != NULL;
+  int good = bodies && places(&m, requests, count);
   memset(out, 0, sizeof *out);
   for (uint32_t i = 0; good && i < count; i++) {
     uint32_t id = requests[i].function;
@@ -365,6 +399,7 @@ int zx_wasm_translate(ZxRuntime *r, const ZxWasmRequest *requests, uint32_t coun
   free(m.signatures);
   free(m.imports);
   free(m.typed);
+  out->places = m.places;
   if (!good || m.failed) {
     zx_wasm_module_free(out);
     return 0;
@@ -372,8 +407,13 @@ int zx_wasm_translate(ZxRuntime *r, const ZxWasmRequest *requests, uint32_t coun
   return 1;
 }
 
-void zx_wasm_module_free(ZxWasmModule *m) {
+void zx_wasm_module_linked(ZxWasmModule *m) {
   free(m->bytes);
   free(m->imports);
   memset(m, 0, sizeof *m);
+}
+
+void zx_wasm_module_free(ZxWasmModule *m) {
+  free(m->places);
+  zx_wasm_module_linked(m);
 }

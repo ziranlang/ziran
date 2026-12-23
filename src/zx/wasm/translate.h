@@ -28,6 +28,8 @@ typedef struct {
   /* The engine functions the module imports, as function table indices. The
      host passes them in this order as "f"."0", "f"."1" and so on. */
   uint32_t *imports, import_count;
+  /* Memory the code uses as long as it can run. */
+  uint32_t *places;
 } ZxWasmModule;
 
 /* Translate verified functions into one WebAssembly module that fills table
@@ -35,6 +37,9 @@ typedef struct {
    be translated; the interpreter then keeps running it. */
 int zx_wasm_translate(ZxRuntime *, const ZxWasmRequest *, uint32_t count,
                       uint32_t first, ZxWasmModule *);
+/* Frees what only linking needs. */
+void zx_wasm_module_linked(ZxWasmModule *);
+/* Frees a module that was not linked. */
 void zx_wasm_module_free(ZxWasmModule *);
 
 #endif

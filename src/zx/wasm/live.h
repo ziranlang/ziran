@@ -68,7 +68,7 @@ static uint32_t live_add(ZxRuntime *r, const ZxWasmRequest *requests, uint32_t c
   }
   live_link(module.bytes, (int)module.size, module.imports, (int)module.import_count,
             (int)count);
-  zx_wasm_module_free(&module);
+  zx_wasm_module_linked(&module);
   return first;
 }
 
@@ -96,9 +96,7 @@ static void live_install(ZxRuntime *r, uint32_t id, uint32_t body) {
 
 void zx_live_busy(ZxRuntime *r, uint32_t id) {
   LiveSite *site = r == live.runtime ? live.sites + id : NULL;
-  /* The interpreter runs a loop over plain fields or elements as one batch,
-     which is faster than one call into the engine for each of them. */
-  if (!site || site->body || site->refused || zx_steps_batched(r, id)) {
+  if (!site || site->body || site->refused) {
     return;
   }
   ZxWasmRequest request = {id, 0, 0};
@@ -132,7 +130,7 @@ static LiveLoop *live_begin(ZxRuntime *r, uint32_t id, uint32_t entry, int resum
 
 int zx_live_loop(ZxRuntime *r, ZxFrame *running, uint32_t id, uint32_t entry,
                  const ZxValue *arguments, size_t count) {
-  if (r != live.runtime || live.sites[id].refused || zx_steps_batched(r, id)) {
+  if (r != live.runtime || live.sites[id].refused) {
     return -1;
   }
   LiveLoop *loop = live_find(id, entry, 0);
@@ -227,6 +225,83 @@ void zx_live_bind(ZxRuntime *r) {
   }
 }
 
+/* Runs the translated body of the closure FN with COUNT arguments: RECEIVER, if
+   there is one, and the registers FROM lists. Returns 0 when the call needs the
+   general way. */
+static int live_call(Invocation *ctx, ZxValue fn, const ZxValue *receiver,
+                     const uint32_t *from, uint32_t count, ZxValue *to) {
+  ZxRuntime *r = ctx->runtime;
+  uint32_t id = fn.heap->function;
+  const ZxFunction *f = &r->program.functions[id];
+  const LiveSite *site = live.sites + id;
+  ZxStackChunk *stack = r->stack;
+  uint32_t self = receiver != NULL;
+  uint32_t apart = site->own_arguments || count != f->arity ? count : 0;
+  size_t slots = (size_t)f->registers + f->locals;
+  if (!site->body || f->result == ZX_RESULT_ASYNC || count < f->arity || !stack ||
+      slots + apart > stack->capacity - stack->used || r->depth >= ZX_WASM_CALL_DEPTH) {
+    return 0;
+  }
+  const ZxValue *registers = ctx->native.frame.registers;
+#define ARGUMENT(k) (self && !(k) ? receiver : registers + from[(k) - self])
+  for (uint32_t k = 0; k < f->arity; k++) {
+    if (f->parameters[k] != 255 && ARGUMENT(k)->type != f->parameters[k]) {
+      return 0;
+    }
+  }
+  /* The frame zx_native_frame builds, without its second copy of the
+     arguments. */
+  Invocation next;
+  ZxFrame *frame = &next.native.frame;
+  size_t used = stack->used;
+  ZxValue *own = stack->values + used, *locals = own + f->registers;
+  ZxValue *arguments = apart ? locals + f->locals : locals;
+  r->depth++;
+  zx_raise_runtime(r);
+  frame->parent = r->frame;
+  frame->closure = fn;
+  frame->registers = own;
+  frame->locals = locals;
+  frame->nregisters = f->registers;
+  frame->nlocals = f->locals;
+  frame->line = 0;
+  frame->stack = stack;
+  frame->stack_used = used;
+  frame->native = 0;
+  frame->debug_scope = f->debug_scope;
+  frame->debug_count = f->debug_scope_len;
+  stack->used = used + slots + apart;
+  for (uint32_t i = 0; i < f->registers; i++) {
+    own[i].type = 0;
+    own[i].word = 0;
+  }
+  for (uint32_t i = 0; i < f->arity; i++) {
+    locals[i] = zx_read_value(ARGUMENT(i));
+  }
+  for (uint32_t i = f->arity; i < f->locals; i++) {
+    locals[i].type = 0;
+    locals[i].word = 0;
+  }
+  for (uint32_t i = 0; i < apart; i++) {
+    arguments[i] = zx_read_value(ARGUMENT(i));
+  }
+#undef ARGUMENT
+  invocation_start(&next, r, arguments, count);
+  r->frame = frame;
+  uint32_t slot = site->body(&next, own, arguments, locals, count);
+  int type = own[slot].type;
+  uint64_t word = own[slot].word;
+  to->type = type;
+  to->word = word;
+  zx_leave_frame(r, frame);
+  return 1;
+}
+
+static int live_closure(const ZxRuntime *r, ZxValue fn) {
+  return fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_HEAP_CLOSURE &&
+         r == live.runtime;
+}
+
 /* An ordinary call with its operands in the frame. */
 void zx_wasm_call(void *context, const uint32_t *a, uint32_t count) {
   Invocation *ctx = context;
@@ -234,80 +309,47 @@ void zx_wasm_call(void *context, const uint32_t *a, uint32_t count) {
   zx_heap_safepoint(r);
   ZxValue *registers = ctx->native.frame.registers;
   uint32_t n = count - 2;
-  const ZxValue *fn_ = registers + a[1];
-  if (fn_->type == ZX_FUNCTION && fn_->heap->builtin == ZX_HEAP_CLOSURE &&
-      r == live.runtime) {
-    uint32_t id = fn_->heap->function;
-    const ZxFunction *f = &r->program.functions[id];
-    const LiveSite *site = live.sites + id;
-    ZxStackChunk *stack = r->stack;
-    uint32_t apart = site->own_arguments || n != f->arity ? n : 0;
-    size_t slots = (size_t)f->registers + f->locals;
-    if (site->body && f->result != ZX_RESULT_ASYNC && n >= f->arity && stack &&
-        slots + apart <= stack->capacity - stack->used &&
-        r->depth < ZX_WASM_CALL_DEPTH) {
-      uint32_t k = 0;
-      while (k < f->arity && (f->parameters[k] == 255 ||
-                              registers[a[k + 2]].type == f->parameters[k])) {
-        k++;
-      }
-      if (k == f->arity) {
-        /* The frame zx_native_frame builds, without its second copy of the
-           arguments. */
-        Invocation next;
-        ZxFrame *frame = &next.native.frame;
-        size_t used = stack->used;
-        ZxValue *own = stack->values + used, *locals = own + f->registers;
-        ZxValue *arguments = apart ? locals + f->locals : locals;
-        r->depth++;
-        zx_raise_runtime(r);
-        frame->parent = r->frame;
-        frame->closure = zx_read_value(fn_);
-        frame->registers = own;
-        frame->locals = locals;
-        frame->nregisters = f->registers;
-        frame->nlocals = f->locals;
-        frame->line = 0;
-        frame->stack = stack;
-        frame->stack_used = used;
-        frame->native = 0;
-        frame->debug_scope = f->debug_scope;
-        frame->debug_count = f->debug_scope_len;
-        stack->used = used + slots + apart;
-        for (uint32_t i = 0; i < f->registers; i++) {
-          own[i].type = 0;
-          own[i].word = 0;
-        }
-        for (uint32_t i = 0; i < f->arity; i++) {
-          locals[i] = zx_read_value(registers + a[i + 2]);
-        }
-        for (uint32_t i = f->arity; i < f->locals; i++) {
-          locals[i].type = 0;
-          locals[i].word = 0;
-        }
-        for (uint32_t i = 0; i < apart; i++) {
-          arguments[i] = zx_read_value(registers + a[i + 2]);
-        }
-        invocation_start(&next, r, arguments, n);
-        r->frame = frame;
-        uint32_t slot = site->body(&next, own, arguments, locals, n);
-        ZxValue *to = registers + a[0];
-        int type = own[slot].type;
-        uint64_t word = own[slot].word;
-        to->type = type;
-        to->word = word;
-        zx_leave_frame(r, frame);
-        return;
-      }
-    }
+  ZxValue fn = zx_read_value(registers + a[1]);
+  if (live_closure(r, fn) && live_call(ctx, fn, NULL, a + 2, n, registers + a[0])) {
+    return;
   }
   ZxValue values[n ? n : 1];
   for (uint32_t i = 0; i < n; i++) {
     values[i] = zx_read_value(registers + a[i + 2]);
   }
-  ZxValue callee = zx_read_value(fn_), result;
-  result = zx_call_values(r, callee, values, n);
+  ZxValue result = zx_call_values(r, fn, values, n);
   registers[a[0]] = result;
+}
+
+/* A method of a record, found and called as the interpreter does it. */
+void zx_wasm_method(void *context, const uint32_t *a, uint32_t count) {
+  Invocation *ctx = context;
+  ZxRuntime *r = ctx->runtime;
+  ZxValue *registers = ctx->native.frame.registers;
+  const ZxValue *object = registers + a[1];
+  if (object->type == ZX_OBJECT) {
+    zx_heap_safepoint(r);
+    ZxValue fn = zx_kind_method(r, *object, r->program.strings[a[2]]);
+    const ZxValue *receiver = NULL;
+    uint32_t n = count - 3;
+    if (fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_HEAP_NATIVE) {
+      ZxValue body = zx_receiver_body(r, fn);
+      if (live_closure(r, body)) {
+        /* Such a function takes the arguments it names and no others. */
+        uint32_t arity = r->program.functions[body.heap->function].arity;
+        if (n + 1 >= arity && !live.sites[body.heap->function].own_arguments) {
+          n = arity;
+          receiver = object;
+          fn = body;
+        }
+      }
+    }
+    if (live_closure(r, fn) &&
+        live_call(ctx, fn, receiver, a + 3, n, registers + a[0])) {
+      return;
+    }
+  }
+  zx_op_METHOD(ctx, a, count);
 }
 
 #endif

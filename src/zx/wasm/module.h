@@ -87,6 +87,8 @@ typedef struct {
   uint32_t import_count, import_size;
   /* Typed functions of this module, in the order of their bodies. */
   uint32_t *typed, typed_count, typed_size;
+  /* Where each GET and SET with a constant key found its field, see fields.h. */
+  uint32_t *places, place_count;
   int failed;
 } Module;
 

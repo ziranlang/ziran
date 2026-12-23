@@ -4,8 +4,11 @@
 
 /* What a register holds. WORD is an i32 known to be below 2^31, so it reads
    the same as a signed Number, an unsigned Number and an i32. ANY is a value
-   in the frame. */
+   in the frame. NAMED is a constant text that needs no register: it only says
+   that later code still uses it. */
 enum { NONE, WORD, SIGNED, UNSIGNED, FLOAT, SINGLE, WIDE, TRUTH, ANY, FORMS };
+
+enum { NAMED = FORMS };
 
 #define BIT(form) (1u << (form))
 

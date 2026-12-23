@@ -70,7 +70,10 @@ static const char *const attributes[SEM_KEY_COUNT] = {
     [SEM_HASPOPUP] = "aria-haspopup",
     [SEM_LOW] = "low",
     [SEM_HIGH] = "high",
-    [SEM_OPTIMUM] = "optimum"};
+    [SEM_OPTIMUM] = "optimum",
+    [SEM_AUTOCAPITALIZE] = "autocapitalize",
+    [SEM_AUTOCORRECT] = "autocorrect",
+    [SEM_ENTERKEYHINT] = "enterkeyhint"};
 
 static struct {
   char *data;

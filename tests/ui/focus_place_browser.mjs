@@ -65,6 +65,14 @@ async function check(name, label, text) {
   await page.goto(`http://127.0.0.1/${name}.html`);
   const input = await page.context().newCDPSession(page);
   await until("draw 1");
+  if (name === "focus-react-web") {
+    const hints = await page.evaluate(() =>
+      ["autocapitalize", "enterkeyhint"].map((hint) =>
+        document.activeElement.getAttribute(hint)
+      )
+    );
+    assert.deepEqual(hints, ["sentences", "done"]);
+  }
   await page.keyboard.type("x");
   await input.send("Input.imeSetComposition", {
     text: "ni",

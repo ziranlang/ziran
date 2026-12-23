@@ -393,6 +393,12 @@ void zx_ui_semantics(Node *node, ZxValue props) {
       {"low", SEM_LOW},
       {"high", SEM_HIGH},
       {"optimum", SEM_OPTIMUM},
+      {"autoCapitalize", SEM_AUTOCAPITALIZE},
+      {"autocapitalize", SEM_AUTOCAPITALIZE},
+      {"autoCorrect", SEM_AUTOCORRECT},
+      {"autocorrect", SEM_AUTOCORRECT},
+      {"enterKeyHint", SEM_ENTERKEYHINT},
+      {"enterkeyhint", SEM_ENTERKEYHINT},
   };
 
   enum { count = sizeof fields / sizeof *fields };

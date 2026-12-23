@@ -133,8 +133,20 @@ static int layout_gauge(Bundle *b, Node *n, const LayoutBox *box, GaugeKind kind
 
 unsigned long (*app_theme_text)(AppAppearance, unsigned long);
 
+/* The appearance that the platform draws. In a browser, a control with a background or
+ * a border of its own keeps them, even with `appearance: auto`. */
+static int native_appearance(const Style *style) {
+#ifdef __EMSCRIPTEN__
+  if (style->native_appearance == STYLE_NATIVE_AUTO &&
+      (style->flags & (STYLE_BG | STYLE_BORDER))) {
+    return STYLE_NATIVE_NONE;
+  }
+#endif
+  return style->native_appearance;
+}
+
 int layout_themed(const Style *style) {
-  return style->native_appearance && app_theme_text;
+  return native_appearance(style) && app_theme_text;
 }
 
 /* The platform paints the face of a native control, so its text color goes with it. */
@@ -271,7 +283,8 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
                   border_color);
   AppRect *field = &b->scene.rect[b->scene.nrect - 1];
   field->shadows = st->shadows;
-  if (st->native_appearance) {
+  int native = native_appearance(st);
+  if (native) {
     field->appearance = (AppAppearance){
         n->select_prepared ? AppNativeSelect : AppNativeEntry, n->control_state};
     color = control_text(field->appearance, color);
@@ -298,7 +311,7 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
         line->clip_w = 1;
       }
     }
-    if (!st->native_appearance) {
+    if (!native) {
       layout_add_text(b, bx + iw - pr - 12, text_y, size, font, weight, italic, color,
                       "▾");
     }
@@ -455,12 +468,12 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
   int arg = n->arg < 0 ? 0 : n->arg;
   int face = b->scene.nbutton;
   AppAppearance appearance = {0};
-  if (st->native_appearance) {
-    appearance = (AppAppearance){
-        st->native_appearance == STYLE_NATIVE_PRIMARY ? AppNativePrimaryButton
-        : st->native_appearance == STYLE_NATIVE_FLAT  ? AppNativeFlatButton
-                                                      : AppNativeButton,
-        n->control_state};
+  int native = native_appearance(st);
+  if (native) {
+    appearance = (AppAppearance){native == STYLE_NATIVE_PRIMARY ? AppNativePrimaryButton
+                                 : native == STYLE_NATIVE_FLAT  ? AppNativeFlatButton
+                                                                : AppNativeButton,
+                                 n->control_state};
     color = control_text(appearance, color);
   }
   layout_add_button(b, bx, by, bwidth, bh, bb, label, n->event, arg, 0, size, font,

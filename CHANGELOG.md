@@ -59,6 +59,7 @@ Short notes only. Older entries are in the git history.
 - Text beside an element in a flex row, column or grid is drawn in every window, as an item of its own, and `{() => null}` draws nothing.
 - `font: inherit`, `em` and percentages follow the font of any ancestor in windows, `<p>` takes the font size around it, and `line-height: 150%` is inherited as a height.
 - Focus rings and other outlines keep whole display pixels and their distance from the box at 125, 150 and 175 %.
+- Lists, fields and buttons with `appearance: auto` keep their own background and border in the browser.
 - Boxes that are as wide as their line, such as a label with a check box, keep it on one line, and a button draws its text beside an icon.
 - `<select multiple>` and `<select size>` are list boxes in every window; they used to end the program.
 - Buttons in native windows follow `text-transform`: Material labels are uppercase, as in the browser; in the look of a Linux desktop they keep their case.

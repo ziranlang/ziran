@@ -26,7 +26,7 @@ static void define_hidden(ZxRuntime *r, ZxValue object, const char *name, ZxValu
   put(r, desc, "value", value);
   put(r, desc, "writable", zx_boolean(changes));
   put(r, desc, "configurable", zx_boolean(changes || !strcmp(name, "name")));
-  zx_call(r, zx_builtin(r, ZX_BUILTIN_OBJECT_DEFINE), args, 3);
+  zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_DEFINE), args, 3);
 }
 
 static const char *class_parent(const char *name) {
@@ -129,7 +129,7 @@ static ZxValue derived_object(ZxRuntime *r, ZxValue target, ZxValue list,
   ZxRoots roots = {r->roots, &object, 1};
   r->roots = &roots;
   ZxValue proto = field(r, type, "prototype"), end = field(r, target, "prototype");
-  ZxValue names = zx_call(r, zx_builtin(r, ZX_BUILTIN_OBJECT_KEYS), &object, 1);
+  ZxValue names = zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_KEYS), &object, 1);
   ZxValue listen = field(r, object, "addEventListener");
   if (listen.type == ZX_FUNCTION) {
     define_hidden(r, object, "[[listeners]]", listen.heap->items[0], 0);
@@ -149,7 +149,7 @@ static void init_classes(ZxRuntime *r, ZxValue fields) {
   if (field(r, parser, "prototype").type == ZX_VOID) {
     give_prototype(r, parser, zx_utf8(r, "DOMParser"));
   }
-  ZxValue names = zx_call(r, zx_builtin(r, ZX_BUILTIN_OBJECT_KEYS), &fields, 1);
+  ZxValue names = zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_KEYS), &fields, 1);
   for (int link = 0; link < 2; link++) {
     for (size_t i = 0; i < names.heap->length; i++) {
       ZxValue key = names.heap->items[i], value = zx_get(r, fields, key);

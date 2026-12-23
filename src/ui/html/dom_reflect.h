@@ -269,7 +269,7 @@ static void init_host_constructors(ZxRuntime *r, ZxValue fields, ZxValue window)
     put(r, props, "@@hasInstance", zx_native_closure(r, host_instance, &targets[i], 1));
     put(r, proto, "constructor", ctor);
     ZxValue parent[] = {targets[i].heap->items[0].heap->items[1], proto};
-    zx_call(r, zx_builtin(r, ZX_BUILTIN_OBJECT_SET_PROTOTYPE), parent, 2);
+    zx_call(r, zx_builtin(r, ZX_BUILTIN_PARENT_SET), parent, 2);
     put(r, fields, targets[i].heap->userdata_class->name, ctor);
   }
 }

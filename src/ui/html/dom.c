@@ -624,14 +624,15 @@ static void put(ZxRuntime *r, ZxValue object, const char *name, ZxValue value) {
 static void link_parent(ZxRuntime *r, ZxValue value, ZxValue parent) {
   if (parent.type == ZX_OBJECT) {
     ZxValue args[] = {value, parent};
-    zx_call(r, zx_builtin(r, ZX_BUILTIN_OBJECT_SET_PROTOTYPE), args, 2);
+    zx_call(r, zx_builtin(r, ZX_BUILTIN_PARENT_SET), args, 2);
   }
 }
 
 /* The fields that a program gives to an object of the host; they inherit nothing. */
 static ZxValue own_fields(ZxRuntime *r) {
-  ZxValue parent = zx_null();
-  return zx_call(r, zx_builtin(r, ZX_BUILTIN_OBJECT_CREATE), &parent, 1);
+  ZxValue pair[] = {zx_object(r, NULL, NULL, 0), zx_null()};
+  zx_call(r, zx_builtin(r, ZX_BUILTIN_PARENT_SET), pair, 2);
+  return pair[0];
 }
 
 /* The same in a SLOT that stays empty until the program sets one. */

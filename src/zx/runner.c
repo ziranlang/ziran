@@ -695,10 +695,15 @@ static void load_library(RunLibrary *library) {
 
 #ifndef _WIN32
 static double (*html_timers)(ZxRuntime *, int);
+static int (*html_active)(ZxRuntime *);
 static double (*host_timers)(ZxRuntime *, int);
 
 double zx_run_html_timers(ZxRuntime *r, int run) {
   return html_timers ? html_timers(r, run) : host_timers ? host_timers(r, run) : -1;
+}
+
+int zx_run_html_active(ZxRuntime *r) {
+  return html_active && html_active(r);
 }
 
 void zx_run_timers_take(double (**slot)(ZxRuntime *, int)) {
@@ -721,12 +726,18 @@ static void load_html(ZxRuntime *r) {
 #endif
   void (*prepare)(ZxRuntime *) = dlsym(html, "zx_html_prepare");
   html_timers = dlsym(html, "zx_html_timers");
-  if (!prepare || !html_timers) {
+  html_active = dlsym(html, "zx_html_active");
+  if (!prepare || !html_timers || !html_active) {
     zx_error("zx-html.so does not match this runner");
   }
   prepare(r);
 }
 #else
+int zx_run_html_active(ZxRuntime *r) {
+  (void)r;
+  return 0;
+}
+
 void zx_run_timers_take(double (**slot)(ZxRuntime *, int)) {
   (void)slot;
 }

@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Native TypeScript adds to arrays with `push` and takes from them with `pop` without a call: 100,000 numbers take 0.2 ms instead of 3.
 - Scrolling a page with still 3D figures no longer draws them anew for every picture.
 - An app brings the shared objects of plain values, such as `Array.prototype`, itself, and only those its code can ask for. A change to any runner header rebuilds the runner.
 - Native TypeScript calls methods, constructors and passed functions in loops without the runtime, and functions on numbers count in integers: a million method calls take 2 ms instead of 37, a hash over 20 million numbers as long as in C.

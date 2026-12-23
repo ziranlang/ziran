@@ -100,6 +100,46 @@ for (let i = 0; i < cases.length; i++) { const run = cases[i]; console.log(i, at
 '''
 
 
+# Arrays that grow and shrink in a loop, ordinary ones and those where a program sees it.
+LISTS = '''function fill(a: any, n: any): any { let last: any = 0; for (let i = 0; i < n; i++) last = a.push(i * 1.5); return [last, a.length]; }
+function chase(a: any): any { let s: any = 0; for (let i = 0; i < a.length; i++) { s += a[i]; if (a[i] > 0) a.push(a[i] - 1); if (i > 60) break; } return [s, a.length]; }
+function twice(a: any, n: any): any { const b = a; let s: any = 0; for (let i = 0; i < n; i++) { a.push(i); s += b[b.length - 1]; b[b.length - 1] = s; } return [s, b]; }
+function drain(a: any): any { let s: any = 0, n = 0; while (a.length > 0) { s += a.pop(); n++; } return [s, n, a]; }
+function empty(a: any, n: any): any { const out: any[] = []; for (let i = 0; i < n; i++) out.push(a.pop()); return [out, a]; }
+function turns(n: any): any { const stack: any[] = [n]; let c = 0, top = 0; while (stack.length) { const v: any = stack.pop(); c++; if (v > 1) { stack.push(v >> 1); stack.push(v - (v >> 1) - 1); } if (stack.length > top) top = stack.length; } return [c, top]; }
+function items(n: any): any { const a: any[] = []; for (let i = 0; i < n; i++) a.push({ id: i, name: "n" + (i % 7), v: [i] }); let s = 0; for (let i = 0; i < a.length; i++) s += a[i].id + a[i].name.length + a[i].v[0]; return [s, a.length, a[n - 1]]; }
+function kinds(a: any): any { const out: any[] = []; for (let i = 0; i < a.length; i++) out.push(a[i]); return out; }
+function behind(a: any, n: any): any { for (let i = 0; i < n; i++) a[a.length] = i; return a; }
+function index(a: any, n: any): any { for (let i = 0; i < n; i++) a[i] = -i; return [a.length, a]; }
+function gap(a: any, n: any): any { for (let i = 0; i < n; i++) a[i * 2] = i; return [a.length, a]; }
+function changes(n: any, at: any, change: () => void): any { const a: any[] = []; for (let i = 0; i < n; i++) { if (i === at) change(); a.push(i); } return [a.length, a]; }
+function writes(n: any, at: any, change: () => void): any { const a: any[] = []; for (let i = 0; i < n; i++) { if (i === at) change(); a[i] = i; } return [a.length, a]; }
+function shrinks(n: any, at: any, change: () => void): any { const a: any[] = [], out: any[] = []; for (let i = 0; i < n; i++) a[i] = i; for (let i = 0; i < n; i++) { if (i === at) change(); out.push(a.pop()); } return [a.length, out]; }
+class Sized extends Array<any> { count: any = 0; push(x: any): any { this.count++; return super.push(x, x); } }
+class Plain extends Array<any> { get first(): any { return this[0]; } }
+const own: any = [1]; own.push = (x: any) => "own" + x;
+const fixed: any = [1, 2]; Object.defineProperty(fixed, "length", { writable: false });
+const proto: any = Array.prototype, push: any = proto.push, pop: any = proto.pop, log: any[] = [];
+const cases: any[] = [
+  () => fill([], 5), () => fill([1, 2, 3], 100), () => fill([], 0), () => fill("ab", 2), () => fill(null, 1), () => fill(null, 0), () => fill(new Sized(), 3), () => fill(new Plain(), 9),
+  () => fill(own, 3), () => fill(fixed, 1), () => fill(Object.freeze([1]), 1), () => fill(Object.seal([1]), 1), () => fill(Object.preventExtensions([1]), 1), () => fill({ push: (x: any) => x, length: 7 }, 4),
+  () => fill(new Uint8Array(2), 1), () => fill(new Array(3), 3), () => fill([, ,], 3), () => fill([], 2.5),
+  () => chase([3, 2, 1]), () => chase([5, 5]), () => chase([]), () => chase([1, "a"]), () => chase([0.5]), () => twice([], 6), () => twice([7], 20), () => twice(["x"], 5),
+  () => drain([1, 2, 3]), () => drain([1, "a", 3]), () => drain([1, , 3]), () => drain([undefined, 2]), () => drain([]), () => drain(new Plain(1, 2, 3)), () => drain([-0]), () => drain([2147483647, 5]),
+  () => empty([1, null, undefined, "s", [2]], 7), () => empty([, 1, ,], 4), () => empty(Object.freeze([1]), 1), () => empty([1, 2, 3], 2),
+  () => turns(100), () => turns(1), () => turns(5000), () => items(10), () => items(3000), () => kinds([1, "a", null, undefined, true, -0, NaN, [1], { a: 1 }]), () => kinds([1, , 2]), () => kinds("añ"), () => kinds(new Float32Array([0.5, 2])),
+  () => behind([], 6), () => behind([1, 2], 12), () => behind(Object.freeze([1]), 1), () => behind(fixed, 1), () => behind({ length: 2 }, 3), () => index([], 6), () => index([9, 9, 9], 5), () => index([, 9], 5), () => index({}, 3), () => index(new Uint8Array(3), 5), () => index(new Plain(), 4),
+  () => gap([], 5), () => gap([1, 2, 3], 4), () => behind(new Array(2), 3), () => index(new Array(5), 7), () => fill([], 40000), () => index([], 3000)[0],
+  () => { const r = changes(20, 9, () => { proto.push = function (this: any, x: any) { return push.call(this, "p" + x); }; }); proto.push = push; return r; }, () => changes(20, 9, () => {}),
+  () => { const r = shrinks(20, 9, () => { proto.pop = function (this: any) { return "p" + pop.call(this); }; }); proto.pop = pop; return r; }, () => shrinks(20, 9, () => {}),
+  () => { const set = { set(x: any) { log.push("set " + x); }, get() { return "got"; }, configurable: true }; const r = writes(20, 9, () => { Object.defineProperty(proto, "12", set); }); delete proto[12]; return [r, log]; },
+  () => { const set = { set(x: any) { log.push("root " + x); }, configurable: true }; const r = writes(20, 9, () => { Object.defineProperty(Object.prototype, "15", set); }); delete (Object.prototype as any)[15]; return [r, log]; },
+  () => writes(20, 9, () => {}), () => changes(12, 3, () => {}),
+];
+for (let i = 0; i < cases.length; i++) { const run = cases[i]; console.log(i, attempt(run)); }
+'''
+
+
 class Loops:
     """Random functions of nested loops over what they are given."""
 
@@ -312,7 +352,7 @@ def untyped(text):
     text = re.sub(r'(?<=[{;] )[a-z]: any;', '', text.replace('Array<any>', 'Array'))
     text = re.sub(r'^  [a-z]: any;', '', text, flags=re.M)
     text = re.sub(r'(?<=[{;] )([a-z]+): any(?= = )', r'\1', text)
-    return re.sub(r'(?<=[\w)]): (\(\) => any|string\[\]|any\[\]|number\[\]|any|string|number)(?=[,)=;]| =| \{)', '', text)
+    return re.sub(r'(?<=[\w)]): (\(\) => any|\(\) => void|string\[\]|any\[\]|number\[\]|any|string|number)(?=[,)=;]| =| \{)', '', text)
 
 
 def check(name, text):
@@ -341,6 +381,7 @@ def main():
     args = parser.parse_args()
     if args.seed is None:
         check('exits', SHOW + EXITS)
+        check('lists', SHOW + LISTS)
     for seed in [args.seed] if args.seed is not None else range(1, args.seeds + 1):
         check(f'seed-{seed}', Loops(seed).program(args.functions))
 

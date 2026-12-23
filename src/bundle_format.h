@@ -269,6 +269,7 @@ typedef struct {
   unsigned char user_select;    /* USER_SELECT_*; inherited. */
   unsigned char writing_mode, text_direction; /* Computed logical axes. */
   unsigned char overflow_x, overflow_y;
+  unsigned char no_scrollbar; /* scrollbar-width: none */
   short outline, outline_offset;
   unsigned long outline_color;
   unsigned char radius;

@@ -357,7 +357,14 @@ public class ZxActivity extends ResultActivity {
     private native void runtimePan(int dx, int dy);
     private native void runtimePanEnd(float x, float y, int slowest, float density);
     private native boolean runtimePanTouch(int x, int y);
-    private native void runtimeMotionScale(float scale);
+    // Text that a long press selects. The places are those of zx_ui_text_ends.
+    private native boolean runtimeTextHold(int x, int y);
+    private native void runtimeTextPull(int x, int y);
+    private native void runtimeTextGrip(boolean last, int x, int y, boolean taken);
+    private native void runtimeTextAll();
+    private native void runtimeTextClear();
+    private native String runtimeTextSelected();
+    private native int[] runtimeTextEnds();
     private native void runtimeEditorScroll(int dy);
     private native void runtimeViewport(int width, int height);
     private void nativeViewport(int width, int height) {
@@ -943,13 +950,26 @@ public class ZxActivity extends ResultActivity {
         }
     }
 
-    /** The owner can change the speed of animations while the app is hidden. */
+    @Override
+    public void onConfigurationChanged(Configuration configuration) {
+        super.onConfigurationChanged(configuration);
+        updateMotionScale();
+    }
+
+    private native void runtimeMotionScale(float scale, boolean dark);
+    /**
+     * The owner can change the theme, and the speed of animations while the app is
+     * hidden.
+     */
     private void updateMotionScale() {
         if (!started)
             return;
         float scale = Settings.Global.getFloat(
             getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1);
-        CheckedRuntime.post(() -> runtimeMotionScale(scale));
+        boolean dark = (getResources().getConfiguration().uiMode
+                           & Configuration.UI_MODE_NIGHT_MASK)
+            == Configuration.UI_MODE_NIGHT_YES;
+        CheckedRuntime.post(() -> runtimeMotionScale(scale, dark));
     }
 
     private void updatePlaybackVisibility() {

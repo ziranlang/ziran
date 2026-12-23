@@ -18,6 +18,10 @@ enum { LIVE_LONG_TURN = 50, LIVE_SLICE = 2, LIVE_PAUSE = 4 };
 /* A program that never settles does not fill the browser's memory. */
 enum { LIVE_MODULES = 500, LIVE_BYTES = 32 << 20 };
 
+/* The instructions of the longest function to translate. Chrome compiles no more
+   than 8 MB at once, and an instruction takes about 20 bytes. */
+enum { LIVE_LENGTH = 100000 };
+
 typedef struct {
   Body body;
   /* A function that writes a parameter's local keeps its arguments apart. */
@@ -66,9 +70,19 @@ static struct {
 EM_JS_DEPS(zx_live, "$wasmTable,$wasmMemory");
 EM_JS(int, live_slots, (int count), { return wasmTable.grow(count); });
 /* "off", "all" for every function before the program starts, "now" for each at
-   its first report, or live. */
-EM_JS(int, live_mode, (void),
-      { return [ "off", "all", "now" ].indexOf(globalThis.zxLiveCode); });
+   its first report, or live. Chrome before version 115 compiles only 4 KB at once in
+   a page, too little for a call that goes on after a pause, so it is always off
+   there: 8 KB of a section without a meaning show it. */
+EM_JS(int, live_mode, (void), {
+  const module = new Uint8Array(8203);
+  module.set([ 0, 97, 115, 109, 1, 0, 0, 0, 0, 128, 64 ]);
+  try {
+    new WebAssembly.Module(module);
+  } catch (error) {
+    return 0;
+  }
+  return [ "off", "all", "now" ].indexOf(globalThis.zxLiveCode);
+});
 /* The module now, or a promise of it for BATCH. */
 EM_JS(void, live_link,
       (const unsigned char *bytes, int size, const unsigned *imports, int count,
@@ -442,7 +456,7 @@ static void live_everything(ZxRuntime *r) {
   for (uint32_t i = 0; requests && i < count; i++) {
     ZxValue (*native)(ZxRuntime *, ZxValue, const ZxValue *, size_t) =
         r->program.functions[i].native;
-    if (!native || native == zx_interpret) {
+    if ((!native || native == zx_interpret) && !live.sites[i].refused) {
       requests[used++].function = i;
     }
   }
@@ -464,6 +478,9 @@ void zx_live_bind(ZxRuntime *r) {
   live.sites = calloc((size_t)r->program.function_count + 1, sizeof *live.sites);
   if (!live.sites) {
     zx_error("out of memory");
+  }
+  for (uint32_t i = 0; i < r->program.function_count; i++) {
+    live.sites[i].refused = r->program.functions[i].length > LIVE_LENGTH;
   }
   live.runtime = r;
   live.at_once = mode > 0;

@@ -2182,6 +2182,21 @@ static int paint(GpuBuilder *b, const App *a, const AppPaint *p) {
   }
 }
 
+static int bars(GpuBuilder *b, const App *a, int after) {
+  for (int i = 0; i < a->nbar; i++) {
+    const AppScrollbar *s = &a->bar[i];
+    if (s->after != after) {
+      continue;
+    }
+    if (!gpu_builder_push(b, NULL, &s->clip) ||
+        !gpu_builder_round_fill(b, s->x, s->y, s->w, s->h, 0, s->color)) {
+      return 0;
+    }
+    gpu_builder_pop(b);
+  }
+  return 1;
+}
+
 /* The matrix only stretches, so that the circle keeps its winding on every side. */
 static int glows(GpuBuilder *b, const App *a, int after) {
   for (int i = 0; i < 2; i++) {
@@ -2278,7 +2293,7 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
       fail(&b, "editor provider failed or unavailable");
       break;
     }
-    if (!glows(&b, a, i)) {
+    if (!bars(&b, a, i) || !glows(&b, a, i)) {
       break;
     }
     if (i == a->npaint) {

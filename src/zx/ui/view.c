@@ -198,6 +198,7 @@ static void shift_scene(Bundle *bundle, int dy) {
 void zx_ui_redraw(void) {
   App *scene = &zx_ui.bundle->scene;
   zx_ui_ahead_publish(scene);
+  zx_ui_place_bars(scene);
   zx_ui_place_glow(scene);
   platform_redraw(scene);
 }

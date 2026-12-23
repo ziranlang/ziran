@@ -275,6 +275,80 @@ void zx_ui_edge_glow(float scale) {
   edge.scale = scale;
 }
 
+/* Android's bars: 4 points wide, there for a while after the last movement, or longer
+ * for a new list, and then fading. */
+enum { BAR_SIZE = 4, BAR_STAYS = 400, BAR_NEW = 1600, BAR_FADES = 250 };
+
+static struct {
+  int shown, dark;
+  double next; /* When the picture of the bars changes, or below zero. */
+} bars = {.next = -1};
+
+void zx_ui_scrollbars(int shown, int dark) {
+  bars.shown = shown;
+  bars.dark = dark;
+}
+
+static double bar_clock(void) {
+  return fmax(zx_frame_clock(), pan.now);
+}
+
+static void place_bar(App *scene, ScrollBox *box, double now) {
+  const Node *node = &zx_ui.bundle->node[box->index];
+  int down = ui_scroll_axis(zx_ui.bundle, box->index);
+  if (down < 0 || node->w <= 0 || node->h <= 0 ||
+      zx_ui.bundle->style[node->style_id].no_scrollbar) {
+    return;
+  }
+  if (!box->bar_known) {
+    box->bar_until = now + BAR_NEW;
+  } else if (box->bar_x != box->x || box->bar_y != box->y) {
+    box->bar_until = now + BAR_STAYS;
+  }
+  box->bar_known = 1;
+  box->bar_x = box->x;
+  box->bar_y = box->y;
+  double left = 1 - fmax(0, now - box->bar_until) / BAR_FADES;
+  if (left <= 0 || scene->nbar == APP_SCROLLBARS) {
+    return;
+  }
+  double next = fmax(now, box->bar_until);
+  bars.next = bars.next < 0 ? next : fmin(bars.next, next);
+
+  AppClip whole = {node->x, node->y, node->w, node->h};
+  float size = down ? node->h : node->w;
+  float most = down ? box->max_y : box->max_x, at = down ? box->y : box->x;
+  float length = fminf(size, fmaxf(size * size / (size + most), 2 * BAR_SIZE));
+  float start = (size - length) * fmaxf(0, fminf(at / most, 1));
+  unsigned strength = (unsigned)(left * (bars.dark ? 93 : 71));
+  /* The scenes are compared byte by byte, so what lies between the fields stays zero. */
+  AppScrollbar *bar = &scene->bar[scene->nbar++];
+  bar->after = box->content.to.paint;
+  bar->x = down ? node->x + node->w - BAR_SIZE : node->x + start;
+  bar->y = down ? node->y + start : node->y + node->h - BAR_SIZE;
+  bar->w = down ? BAR_SIZE : length;
+  bar->h = down ? length : BAR_SIZE;
+  bar->clip = node->clipped ? app_clip_intersect(whole, node->clip) : whole;
+  bar->color = style_background_color(bars.dark ? 0xffffff : 0, strength);
+}
+
+void zx_ui_place_bars(App *scene) {
+  memset(scene->bar, 0, sizeof scene->bar);
+  scene->nbar = 0;
+  bars.next = -1;
+  if (!bars.shown) {
+    return;
+  }
+  double now = bar_clock();
+  for (ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
+    place_bar(scene, box, now);
+  }
+}
+
+int zx_ui_bars_delay(void) {
+  return bars.next < 0 ? -1 : (int)ceil(fmax(0, bars.next - bar_clock()));
+}
+
 /* How far the light reaches at most, for contents of this size. */
 static float glow_depth(const AppClip *box, float *radius) {
   float width = edge.down ? box->w : box->h, height = edge.down ? box->h : box->w;
@@ -762,7 +836,8 @@ int zx_ui_pan_frame(double time) {
     int looked = look(time);
     result = looked == ZX_UI_UNCHANGED ? result : looked;
   }
-  if (lit && result == ZX_UI_UNCHANGED && zx_ui.bundle) {
+  if ((lit || (bars.next >= 0 && time >= bars.next)) && result == ZX_UI_UNCHANGED &&
+      zx_ui.bundle) {
     zx_ui_redraw();
     return ZX_UI_PIXELS;
   }

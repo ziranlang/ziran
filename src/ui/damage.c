@@ -389,7 +389,8 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
   }
   int full = !state->valid || state->width != a->w || state->height != a->h ||
              state->background != a->bg || state->fonts != fonts ||
-             memcmp(state->glow, a->glow, sizeof a->glow);
+             memcmp(state->glow, a->glow, sizeof a->glow) ||
+             memcmp(state->bar, a->bar, sizeof a->bar);
   int aligned = paint_scene(state, a);
   UiPaintState *next_paints = state->pending;
 
@@ -536,6 +537,7 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
   state->fonts = fonts;
   state->editor = editor_box;
   memcpy(state->glow, a->glow, sizeof a->glow);
+  memcpy(state->bar, a->bar, sizeof a->bar);
   if (full) {
     *out = (AppClip){0, 0, a->w, a->h};
   }

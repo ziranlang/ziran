@@ -52,6 +52,15 @@ void __wrap_glBufferData(GLenum t, GLsizeiptr n, const void *p, GLenum usage) {
 
 enum { EDGE = 128, BYTES = EDGE * EDGE * 4 };
 
+/* Its scenes have no images of their own, only pixels. */
+void gpu_image_retain(GpuImage *image) {
+  image->references++;
+}
+
+void gpu_image_release(GpuImage *image) {
+  image->references--;
+}
+
 static uint64_t scene_id;
 
 static int buffer_age(void *u) {

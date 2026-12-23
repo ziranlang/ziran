@@ -1337,6 +1337,10 @@ void x11_appearance_changed(void) {
 }
 
 void platform_redraw(const App *a) {
+  /* Under a stream of events platform_poll never gets to wait for decoded images. */
+  if (x11_gpu_images_collect()) {
+    x11_gpu_view_invalidate(app.gpu);
+  }
   x11_gpu_images_prune(a);
   pthread_mutex_lock(&pump.lock);
   int hidden = pump.hidden;

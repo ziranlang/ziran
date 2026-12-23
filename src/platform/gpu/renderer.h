@@ -19,6 +19,9 @@ void gpu_renderer_viewport(GpuRenderer *, int width, int height);
 void gpu_renderer_forget(GpuRenderer *);
 /* Frees the images of earlier scenes. Needs the context. */
 void gpu_renderer_trim(GpuRenderer *);
+/* Frees the textures of renewable images that nobody holds any more. Needs the
+ * context; for hosts to call after they destroy a scene. */
+void gpu_renderer_sweep(GpuRenderer *);
 const char *gpu_renderer_error(const GpuRenderer *);
 int gpu_renderer_damage(const GpuRenderer *, int rect[4]);
 void gpu_renderer_destroy(GpuRenderer *);

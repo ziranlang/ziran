@@ -178,10 +178,7 @@ static ZxValue fullscreen_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                   zx_array(r, NULL, 0), 0, 0, 0);
   }
   if (reason) {
-    ZxValue error = zx_object(r, NULL, NULL, 0);
-    put(r, error, "name", zx_utf8(r, "TypeError"));
-    put(r, error, "message", zx_utf8(r, reason));
-    return zx_promise_reject(r, promise, error);
+    return zx_promise_reject(r, promise, dom_error(r, "TypeError", reason));
   }
   return zx_promise_resolve(r, promise, zx_void());
 }

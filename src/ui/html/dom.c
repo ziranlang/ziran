@@ -662,12 +662,28 @@ static _Noreturn void dom_exception(ZxRuntime *, const char *, const char *);
 #include "dom_markup.h"
 #include "dom_controls.h"
 
+/* An error of the language, or with another name one like a DOMException. */
+static ZxValue dom_error(ZxRuntime *r, const char *name, const char *message) {
+  static const struct {
+    const char *name;
+    int constructor;
+  } known[] = {{"TypeError", ZX_BUILTIN_TYPE_ERROR},
+               {"RangeError", ZX_BUILTIN_RANGE_ERROR},
+               {"SyntaxError", ZX_BUILTIN_SYNTAX_ERROR}};
+  ZxValue text = zx_utf8(r, message);
+  for (size_t i = 0; i < sizeof known / sizeof *known; i++) {
+    if (!strcmp(name, known[i].name)) {
+      return zx_call(r, zx_builtin(r, known[i].constructor), &text, 1);
+    }
+  }
+  ZxValue error = zx_call(r, zx_builtin(r, ZX_BUILTIN_ERROR), &text, 1);
+  put(r, error, "name", zx_utf8(r, name));
+  return error;
+}
+
 static _Noreturn void dom_exception(ZxRuntime *r, const char *name,
                                     const char *message) {
-  ZxValue error = zx_object(r, NULL, NULL, 0);
-  put(r, error, "name", zx_utf8(r, name));
-  put(r, error, "message", zx_utf8(r, message));
-  zx_throw(r, error);
+  zx_throw(r, dom_error(r, name, message));
 }
 
 static void navigate_fragment(ZxRuntime *, Node *, ZxValue);

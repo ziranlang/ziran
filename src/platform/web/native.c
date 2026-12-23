@@ -1072,8 +1072,10 @@ static ZxValue page_now(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t co
 }
 
 static ZxValue performance_object(ZxRuntime *r) {
-  ZxValue name = zx_utf8(r, "now"), now = zx_native_closure(r, page_now, NULL, 0);
-  return zx_object(r, &name, &now, 1);
+  ZxValue names[] = {zx_utf8(r, "now"), zx_utf8(r, "timeOrigin")};
+  ZxValue values[] = {zx_native_closure(r, page_now, NULL, 0),
+                      zx_number(EM_ASM_DOUBLE({ return performance.timeOrigin; }))};
+  return zx_object(r, names, values, 2);
 }
 
 #ifndef ZX_NO_ASYNC

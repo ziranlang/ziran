@@ -61,12 +61,49 @@ static void blob_part(ZxRuntime *r, BlobData *blob, ZxValue part) {
   free(text);
 }
 
-static ZxValue blob_text(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+enum { BLOB_TEXT, BLOB_BUFFER, BLOB_BYTES, BLOB_READERS };
+
+static const char *const blob_readers[] = {"text", "arrayBuffer", "bytes"};
+
+static ZxValue blob_content(ZxRuntime *r, ZxValue value, int reader) {
+  BlobData *blob = zx_userdata_data(value, &blob_class);
+  if (reader == BLOB_TEXT) {
+    return zx_utf8_bytes(r, blob->bytes, blob->size);
+  }
+  ZxValue bytes = zx_numeric_array(r, ZX_TA_U8, blob->bytes, blob->size);
+  return reader == BLOB_BYTES ? bytes : field(r, bytes, "buffer");
+}
+
+static ZxValue blob_read(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   (void)args;
   (void)count;
-  BlobData *blob = zx_userdata_data(fn.heap->items[0], &blob_class);
+  ZxValue *captures = fn.heap->items;
   return zx_promise_resolve(r, zx_promise_new(r),
-                            zx_utf8_bytes(r, blob->bytes, blob->size));
+                            blob_content(r, captures[0], (int)captures[1].number));
+}
+
+static ZxValue new_blob(ZxRuntime *, ZxValue type, BlobData **);
+
+/* A position in the content, which counts from the end when it is negative. */
+static size_t blob_position(ZxValue value, size_t size, size_t initial) {
+  if (value.type == ZX_VOID) {
+    return initial;
+  }
+  double at =
+      value.type == ZX_NUMBER && value.number == value.number ? trunc(value.number) : 0;
+  at = at < 0 ? at + size : at;
+  return at < 0 ? 0 : at > size ? size : (size_t)at;
+}
+
+static ZxValue blob_slice(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  BlobData *blob = zx_userdata_data(fn.heap->items[0], &blob_class), *part;
+  size_t start = blob_position(count ? args[0] : zx_void(), blob->size, 0);
+  size_t end = blob_position(count > 1 ? args[1] : zx_void(), blob->size, blob->size);
+  ZxValue result = new_blob(r, count > 2 ? zx_text(r, args[2]) : zx_utf8(r, ""), &part);
+  if (end > start) {
+    memcpy(extend_blob(part, end - start), blob->bytes + start, end - start);
+  }
+  return result;
 }
 
 static ZxValue blob_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -76,18 +113,25 @@ static ZxValue blob_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     zx_set(r, fields, args[1], args[2]);
     return zx_void();
   }
-  if (args[1].type == ZX_STRING && zx_same_value(args[1], zx_utf8(r, "text"))) {
-    return zx_native_closure(r, blob_text, args, 1);
+  if (args[1].type == ZX_STRING) {
+    for (int i = 0; i < BLOB_READERS; i++) {
+      if (zx_same_value(args[1], zx_utf8(r, blob_readers[i]))) {
+        ZxValue captures[] = {args[0], zx_number(i)};
+        return zx_native_closure(r, blob_read, captures, 2);
+      }
+    }
+    if (zx_same_value(args[1], zx_utf8(r, "slice"))) {
+      return zx_native_closure(r, blob_slice, args, 1);
+    }
+    if (zx_same_value(args[1], zx_utf8(r, "size"))) {
+      BlobData *blob = zx_userdata_data(args[0], &blob_class);
+      return zx_number(blob->size);
+    }
   }
   return zx_get(r, fields, args[1]);
 }
 
-static ZxValue blob_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                                size_t count) {
-  (void)fn;
-  if (count && args[0].type != ZX_VOID && args[0].type != ZX_ARRAY) {
-    dom_exception(r, "TypeError", "expected blob parts");
-  }
+static ZxValue new_blob(ZxRuntime *r, ZxValue type, BlobData **content) {
   BlobData *blob = calloc(1, sizeof *blob);
   if (!blob) {
     zx_error("out of memory");
@@ -96,13 +140,6 @@ static ZxValue blob_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
           result = zx_userdata(r, &blob_class, blob,
                                zx_native_closure(r, blob_access, &fields, 1));
   extend_blob(blob, 0);
-  if (count && args[0].type == ZX_ARRAY) {
-    for (size_t i = 0; i < args[0].heap->length; i++) {
-      blob_part(r, blob, args[0].heap->items[i]);
-    }
-  }
-  ZxValue type =
-      count > 1 ? init_field(r, args[1], "type", zx_utf8(r, "")) : zx_utf8(r, "");
   char *mime = zx_to_utf8(r, type);
   for (char *p = mime; *p; p++) {
     if ((unsigned char)*p < 32 || (unsigned char)*p > 126) {
@@ -113,7 +150,25 @@ static ZxValue blob_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   put(r, fields, "type", zx_utf8(r, mime));
   free(mime);
-  put(r, fields, "size", zx_number(blob->size));
+  *content = blob;
+  return result;
+}
+
+static ZxValue blob_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                size_t count) {
+  (void)fn;
+  if (count && args[0].type != ZX_VOID && args[0].type != ZX_ARRAY) {
+    dom_exception(r, "TypeError", "expected blob parts");
+  }
+  BlobData *blob;
+  ZxValue result = new_blob(
+      r, count > 1 ? init_field(r, args[1], "type", zx_utf8(r, "")) : zx_utf8(r, ""),
+      &blob);
+  if (count && args[0].type == ZX_ARRAY) {
+    for (size_t i = 0; i < args[0].heap->length; i++) {
+      blob_part(r, blob, args[0].heap->items[i]);
+    }
+  }
   return result;
 }
 

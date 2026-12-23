@@ -1,4 +1,5 @@
 // A page shows the kind of an error that nothing catches, and timers go on after one.
+// A program that ends itself is no error: its page shows what it wrote about the reason.
 //
 // usage: web_errors.mjs [COMPILER]
 //
@@ -30,6 +31,31 @@ const programs = {
 const languages = {
   "lines.lua": ["depth 3", "depth 5", "depth 5", "main chunk 10"],
   "lines.py": ["get 12", "main 24"]
+};
+// Programs that end themselves at their start or later, with the text of the page.
+const endings = {
+  "exit.lua": [
+    'io.stderr:write("reason\\n") print("end") io.write("part") os.exit(3) print("after")',
+    "reason",
+    ["end", "part"]
+  ],
+  "exit.py": ['import sys\nprint("end")\nsys.exit(2)\nprint("after")', "", ["end"]],
+  "exit.c": [
+    `#include <stdio.h>
+    #include <stdlib.h>
+    static void last(void) { puts("last"); }
+    int main(void) { atexit(last); puts("end"); fputs("bad", stderr); exit(1); }`,
+    "bad",
+    ["end", "last"]
+  ],
+  "exit.ts": [
+    `import { process } from "ziran/process/node";
+    setTimeout(() => console.log("after"), 60);
+    setTimeout(() => { console.error("late"); process.exit(4); }, 20);
+    console.log("end");`,
+    "late",
+    ["end"]
+  ]
 };
 const types = {
   ".html": "text/html",
@@ -85,6 +111,10 @@ function build() {
     writeFileSync(path.join(folder, `${name}-source.js`), source);
     page(`${name}-source.js`, name);
   }
+  for (const [name, [source]] of Object.entries(endings)) {
+    writeFileSync(path.join(folder, `source-${name}`), source);
+    page(`source-${name}`, name);
+  }
   for (const name of Object.keys(languages)) {
     page(path.join(root, "tests/compiler/source_lines", name), name);
   }
@@ -125,7 +155,16 @@ async function check() {
       stack
     );
   }
-  console.log("PASS uncaught errors in a page");
+  for (const [name, [, reason, printed]] of Object.entries(endings)) {
+    const { lines, errors, page } = await run(name);
+    await page.waitForTimeout(200);
+    const alert = page.locator("[role=alert]");
+    assert.equal(await alert.count(), reason ? 1 : 0, name);
+    assert.equal(reason ? await alert.textContent() : "", reason);
+    assert.deepEqual(lines, printed);
+    assert.deepEqual(errors, []);
+  }
+  console.log("PASS uncaught errors and endings in a page");
 }
 
 try {

@@ -339,10 +339,8 @@ static ZxValue decode_image(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (image_bitmap(r, unwrap(fn.heap->items[0])).type != ZX_VOID) {
     return zx_promise_resolve(r, promise, zx_void());
   }
-  ZxValue error = zx_object(r, NULL, NULL, 0);
-  put(r, error, "name", zx_utf8(r, "EncodingError"));
-  put(r, error, "message", zx_utf8(r, "The image could not be decoded"));
-  return zx_promise_reject(r, promise, error);
+  return zx_promise_reject(
+      r, promise, dom_error(r, "EncodingError", "The image could not be decoded"));
 }
 
 static ZxValue read_image(ZxRuntime *r, Node *node, const char *name) {

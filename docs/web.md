@@ -35,6 +35,11 @@ still leads to one that is not. If a page ever stops with "this engine was made 
 part ..." or "without function ...", that is a fault of the build; please report it.
 Pages that open other `.zx` files, such as the runner page, keep the whole engine.
 
+What a program prints appears in the browser's console. The page itself shows why a
+program stopped: an error that nothing catches, or after `os.exit(3)`, `sys.exit(3)`,
+`process.exit(3)` or C's `exit(3)` what it wrote to its error output. A program that ends
+itself runs no more timers, and with status 0 its page stays as it is.
+
 ## Round-trip a website through ZX
 
     ./ziran build public/index.html -o build/site.zx

@@ -18,6 +18,7 @@ Fixes for these are finished and follow in 0.12.1, except where a line says othe
 - On Linux computers without a graphics chip, apps need noticeably more CPU to draw than in 0.11.0, for example when scrolling.
 - React Native views are laid out in whole dp, where React Native rounds to pixels of the screen. On a screen with a density of 2.75, an edge can be up to half a dp off.
 - Text can be selected only where `user-select` allows it. Browsers allow it everywhere on HTML pages. So far it works with the mouse on Linux; right-to-left text gets a wrong highlight.
+- On Android 5 and 6, plural forms, lists, relative times, compact numbers and units are in English, because these versions have no locale data for apps. The [JavaScript library](../modules/javascript/README.md#intl-and-locale-methods) lists the limits of each version. These limits stay.
 - In an inverted list the mouse wheel moves the rows the way they are seen. In React Native on Android the wheel goes the other way.
 
 ## TypeScript and packages

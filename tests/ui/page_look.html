@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Page look</title>
+    <style>
+      * {
+        margin: 0;
+      }
+      html {
+        font-size: 125%;
+      }
+      body {
+        line-height: 1.5;
+        font-size: 80%;
+      }
+      div {
+        position: absolute;
+        left: 20px;
+        height: 46px;
+        white-space: nowrap;
+      }
+      .rem {
+        font-size: 1.2rem;
+      }
+      .fixed {
+        font-size: 18px;
+      }
+      .part {
+        font-size: 90%;
+      }
+      .named {
+        font-family: "Liberation Mono", monospace;
+      }
+      .em {
+        padding-left: 2em;
+        border-left: 0.25em solid green;
+      }
+      .em {
+        font-size: 24px;
+      }
+      @layer reset {
+        s {
+          text-decoration: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div><h1>Heading one</h1></div>
+    <div><h2>Heading two</h2></div>
+    <div><h3>Heading three</h3></div>
+    <div><h4>Heading four</h4></div>
+    <div><h5>Heading five</h5></div>
+    <div><h6>Heading six</h6></div>
+    <div>
+      <p>Plain and <em>emphasis</em></p>
+    </div>
+    <div><i>italic</i> <cite>cite</cite> <var>var</var> <dfn>dfn</dfn></div>
+    <div><address>An address</address></div>
+    <div><b>bold</b> <strong>strong</strong></div>
+    <div><u>underlined</u></div>
+    <div><ins>inserted</ins></div>
+    <div><del>deleted</del></div>
+    <div><s>not struck by the page</s></div>
+    <div><a href="#there">a link</a></div>
+    <div><a>an anchor</a></div>
+    <div><code>code</code></div>
+    <div><kbd>kbd</kbd> <samp>samp</samp> <tt>tt</tt></div>
+    <div><pre>pre  formatted</pre></div>
+    <div>
+      <small>small <small>smaller</small></small> <big>big</big>
+    </div>
+    <div><mark>marked</mark></div>
+    <div class="rem">rem <code>code</code></div>
+    <div class="fixed">fixed <code>code</code></div>
+    <div class="part">
+      part <code>code <code>twice</code></code>
+    </div>
+    <div><code class="named">named</code></div>
+    <div>
+      <h1><code>code in a heading</code></h1>
+    </div>
+    <div><p class="em">padding in em</p></div>
+  </body>
+</html>

@@ -1,6 +1,7 @@
 #include "grid.h"
 #include "font.h"
 #include "gradient.h"
+#include "page.h"
 #include <ctype.h>
 #include <limits.h>
 #include <stdarg.h>
@@ -105,6 +106,7 @@ static int media_active(const MediaCondition *condition) {
 
 static CssResolve resolve_resource;
 static CssFontFace register_font;
+static int page;
 
 void css_resources(CssResolve resolve, CssFontFace font) {
   resolve_resource = resolve;
@@ -127,7 +129,7 @@ typedef struct {
   CssProperty *decls;
   int order, next_structural;
   Layer *layer;
-  int has_custom_properties, has_container, has_important;
+  int has_custom_properties, has_container, has_important, has_font;
   unsigned ancestor_states;
   const MediaCondition *media;
   char scope[64];
@@ -748,6 +750,8 @@ static void finish_rule(int index, const char *text) {
     rule->has_custom_properties |= custom_property(decl);
     rule->has_container |= !strncasecmp(decl->name, "container", 9);
     rule->has_important |= decl->important;
+    rule->has_font |=
+        !strncasecmp(decl->name, "font", 4) || !strcasecmp(decl->name, "all");
   }
   rule->ancestor_states =
       css_observed_states(rule->selector, rule->has_custom_properties);
@@ -1411,6 +1415,7 @@ static void rules_changed(void) {
 }
 
 void css_reset(void) {
+  page = 0;
   css_resources(NULL, NULL);
   for (int i = 0; i < nrules; i++) {
     css_selector_free(rules[i].compiled);
@@ -1484,6 +1489,11 @@ int css_has_transition_rules(void) {
 
 void css_add_text(const char *text) {
   css_add_scoped_text(text, NULL);
+}
+
+void css_page(void) {
+  page = 1;
+  css_add_text("@layer -ziran {" CSS_PAGE "}");
 }
 
 void css_document_text(const char *text) {
@@ -2269,6 +2279,30 @@ static void image_hints(const CssNode *node, Style *style) {
   }
 }
 
+/* An em is the final font size of an element, from whichever rule it comes. Find that
+ * before anything else. In a page, monospace text is 13 pixels high where other text is
+ * 16, unless its size is fixed or its family names another font first. */
+static double settle_font(const Match *matches, int count,
+                          const CssProperty *inline_style, const Style *style,
+                          const Style *parent) {
+  Style font = *style;
+  for (int important = 0; important <= 1; important++) {
+    for (int i = 0; i < count; i++) {
+      const Rule *rule = matched_rule(matches, i, important);
+      if (rule->has_font && (!important || rule->has_important)) {
+        css_font_size_declarations(rule->decls, &font, parent, important);
+      }
+    }
+    css_font_size_declarations(inline_style, &font, parent, important);
+  }
+  double size = css_font_reference(&font, parent);
+  int outer = parent && parent->monospace;
+  if (page && !font.size_fixed && font.monospace != outer) {
+    size = font.monospace ? size * 13 / 16 : size * 16 / 13;
+  }
+  return size;
+}
+
 void css_compute(const CssNode *node, Style *style) {
   if (css_cache_get(node, style)) {
     return;
@@ -2334,6 +2368,8 @@ void css_compute(const CssNode *node, Style *style) {
     style->flags = parent->flags & inherited;
     style->line_height = parent->line_height;
     style->line_height_relative = parent->line_height_relative;
+    style->size_fixed = parent->size_fixed;
+    style->monospace = parent->monospace;
     style->letter_spacing = parent->letter_spacing;
     style->word_spacing = parent->word_spacing;
     style->border_collapse = parent->border_collapse;
@@ -2409,6 +2445,8 @@ void css_compute(const CssNode *node, Style *style) {
       css_color_declarations(inline_style, style, parent, important);
     }
   }
+  const double em = settle_font(matches, count, inline_style, style, parent);
+  css_em_settle(em);
   for (int important = 0; important <= 1; important++) {
     for (int i = 0; i < count; i++) {
       const Rule *rule = matched_rule(matches, i, important);
@@ -2420,6 +2458,11 @@ void css_compute(const CssNode *node, Style *style) {
     if (inline_style) {
       css_declarations(inline_style, style, parent, "inline style", important, NULL);
     }
+  }
+  css_em_settle(0);
+  if (page && style->monospace != (parent && parent->monospace)) {
+    style->size = (float)em;
+    style->flags |= STYLE_SIZE;
   }
   free_declarations(inline_style);
   style->html = resolve_resource != NULL;

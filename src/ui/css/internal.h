@@ -149,6 +149,12 @@ int css_viewport_extent(int vertical);
 int css_cache_get(const CssNode *, Style *);
 void css_cache_put(const Style *);
 void css_root_font_size(double);
+/* Applies what decides the font size, and nothing else, to FONT. */
+void css_font_size_declarations(const CssProperty *, Style *font, const Style *parent,
+                                int important);
+double css_font_reference(const Style *, const Style *parent);
+/* What 1em means from here on, or 0 to find it in each list of declarations. */
+void css_em_settle(double);
 int css_parse_length(const char *, int *, int *, int, int);
 int css_parse_length_float(const char *, int *, double *, int, int);
 #endif

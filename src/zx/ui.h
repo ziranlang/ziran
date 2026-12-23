@@ -41,6 +41,8 @@ void zx_ui_pointer_up(int x, int y, int cancelled);
 void zx_ui_pointer_leave(void);
 int zx_ui_activate(int index);
 int zx_ui_range(int index, double value, int direction);
+/* Moves the contents of an element by one view of it, forward or back. */
+int zx_ui_scroll_view(int index, int direction);
 void zx_ui_text(ZxValue);
 void zx_ui_text_selection(ZxValue, int anchor, int caret);
 void zx_ui_key(unsigned long key, const char *text);

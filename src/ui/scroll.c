@@ -177,6 +177,16 @@ ScrollBox *ui_scroll_owner(Bundle *b, int index, int vertical) {
   return owner;
 }
 
+int ui_scroll_axis(Bundle *b, int index) {
+  const Node *n = &b->node[index];
+  for (int down = 1; n->scroll && down >= 0; down--) {
+    if (scrolls(b, n, down) && (down ? n->scroll->max_y : n->scroll->max_x) > 0) {
+      return down;
+    }
+  }
+  return -1;
+}
+
 void ui_scroll_dispose(UiScroll *state) {
   while (state->first) {
     ScrollBox *s = state->first;

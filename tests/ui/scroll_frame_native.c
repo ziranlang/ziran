@@ -1,6 +1,7 @@
 #include "../../src/zx/ui/internal.h"
 #include "../../src/platform/gpu/scene.h"
 #include "../../src/ui/tree.h"
+#include "../../src/accessibility.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -240,6 +241,39 @@ static void glow_checks(void) {
   zx_ui_pointer_up(n->x + 10, n->y + 40, 0);
 }
 
+static unsigned scrollable(const char *id) {
+  assert(a11y_build(zx_ui.bundle) >= 0);
+  int source = ui_node_find(zx_ui.bundle, id);
+  for (int i = 0; i < a11y_count(); i++) {
+    if (a11y_node(i)->source == source) {
+      return a11y_node(i)->flags &
+             (A11Y_SCROLL_BACK | A11Y_SCROLL_ON | A11Y_SCROLL_DOWN);
+    }
+  }
+  assert(!"not in the tree");
+  return 0;
+}
+
+/* A screen reader finds what scrolls and turns it by one view. */
+static void reader_checks(void) {
+  ScrollBox *list = node("list")->scroll;
+  int index = ui_node_find(zx_ui.bundle, "list");
+  list->y = 0;
+  zx_ui_update();
+  assert(scrollable("list") == (A11Y_SCROLL_ON | A11Y_SCROLL_DOWN));
+  assert(!scrollable("locked") && !scrollable("first"));
+  assert(!zx_ui_scroll_view(index, -1) && zx_ui_scroll_view(index, 1));
+  double time = zx_frame_clock();
+  while (zx_ui_panning() && time < zx_frame_clock() + 5000) {
+    zx_ui_frame(time += 16);
+  }
+  assert(list->y == 100);
+  assert(scrollable("list") == (A11Y_SCROLL_BACK | A11Y_SCROLL_ON | A11Y_SCROLL_DOWN));
+  list->y = list->max_y;
+  zx_ui_update();
+  assert(scrollable("list") == (A11Y_SCROLL_BACK | A11Y_SCROLL_DOWN));
+}
+
 static void glide_checks(void) {
   /* android.widget.OverScroller at 160 pixels an inch: 2,000 pixels a second go
    * 647 pixels in 924 ms, 4,000 go 2,156 in 1,540. */
@@ -339,6 +373,7 @@ static void glide_checks(void) {
   unsigned long updates = zx_ui_update_count();
   let_go("list", 1000);
   assert(zx_ui_update_count() - updates <= 2);
+  reader_checks();
 }
 
 int main(int argc, char **argv) {

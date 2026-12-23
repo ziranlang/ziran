@@ -3629,6 +3629,9 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimeRange(
     return JNI_FALSE;
   }
   const A11yNode *node = a11y_node(id);
+  if (node && direction && (node->flags & (A11Y_SCROLL_BACK | A11Y_SCROLL_ON))) {
+    return zx_ui_scroll_view(node->source, direction) ? JNI_TRUE : JNI_FALSE;
+  }
   if (!node || !(node->flags & A11Y_RANGE) || !node->role ||
       strcmp(node->role, "slider") || !node->id_attr) {
     return JNI_FALSE;

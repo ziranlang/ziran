@@ -12,6 +12,7 @@
 #include "ui/gauge.h"
 #include "ui/labels.h"
 #include "ui/dialog.h"
+#include "ui/scroll.h"
 
 /* Allocated for the first tree. */
 static A11yNode *tree;
@@ -198,6 +199,17 @@ static int add_node(int parent, int x, int y, int w, int h) {
   return tree_count++;
 }
 
+static unsigned scroll_flags(Bundle *b, int index) {
+  int down = ui_scroll_axis(b, index);
+  if (down < 0) {
+    return 0;
+  }
+  const ScrollBox *box = b->node[index].scroll;
+  int at = down ? box->y : box->x, most = down ? box->max_y : box->max_x;
+  return (at > 0 ? A11Y_SCROLL_BACK : 0) | (at < most ? A11Y_SCROLL_ON : 0) |
+         (down ? A11Y_SCROLL_DOWN : 0);
+}
+
 static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
   const char *name;
 
@@ -331,6 +343,7 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
   if (sem_bool(src, SEM_ACCESSIBLE, 0)) {
     out->flags |= A11Y_FOCUSABLE;
   }
+  out->flags |= scroll_flags(b, out->source);
   if (out->live) {
     out->flags |= A11Y_LIVE;
   }

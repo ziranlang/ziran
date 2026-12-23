@@ -19,6 +19,7 @@
 #include <unistd.h>
 #include "../../zx/ui.h"
 #include "../../zx/image.h"
+#include "../../zx/picture_file.h"
 #include "../../accessibility.h"
 #include "../../platform.h"
 #include "../../ui/text_input.h"
@@ -840,8 +841,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStart(JNIEnv *env,
       env, activity_class, "drawClippedLabel",
       "(Landroid/graphics/Canvas;Ljava/lang/String;IIFIIIIIIIFII)V");
   wake_decoder = (*env)->GetMethodID(env, activity_class, "wakeDecoder", "()V");
-  decode_picture =
-      (*env)->GetStaticMethodID(env, activity_class, "decodePicture", "(I[B)V");
+  decode_picture = (*env)->GetMethodID(env, activity_class, "decodePicture", "(I[BZ)V");
   draw_counter = (*env)->GetMethodID(env, activity_class, "drawCounter",
                                      "(Landroid/graphics/Canvas;IIIIIFI)V");
   draw_svg = (*env)->GetMethodID(env, activity_class, "drawSvg",
@@ -1647,15 +1647,27 @@ static jbyteArray java_bytes(JNIEnv *env, const unsigned char *bytes, size_t len
   return copy;
 }
 
+/* The bytes of a picture for Java, or the path of its file. */
+static jbyteArray java_picture(JNIEnv *env, const unsigned char *bytes, size_t length,
+                               const char *mime, jint *file) {
+  *file = mime && !strcmp(mime, ZX_PICTURE_FILE);
+  const char *path = *file ? ((const ZxPictureFile *)bytes)->path : NULL;
+  return path ? java_bytes(env, (const unsigned char *)path, strlen(path))
+              : java_bytes(env, bytes, length);
+}
+
 /* Java decodes the pictures, right now on this thread or on its workers. */
 static int picture_decode(int job, const AppImage *source, int now) {
   (void)now;
-  jbyteArray bytes = java_bytes(jni, source->bytes, source->length);
+  jint file;
+  jbyteArray bytes =
+      java_picture(jni, source->bytes, source->length, source->mime, &file);
   if (!bytes || !gpu_picture_wanted(job)) {
     (*jni)->DeleteLocalRef(jni, bytes);
     return 0;
   }
-  (*jni)->CallStaticVoidMethod(jni, activity_class, decode_picture, (jint)job, bytes);
+  (*jni)->CallVoidMethod(jni, activity, decode_picture, (jint)job, bytes,
+                         (jboolean)file);
   (*jni)->DeleteLocalRef(jni, bytes);
   int failed = (*jni)->ExceptionCheck(jni);
   (*jni)->ExceptionClear(jni);
@@ -1669,24 +1681,26 @@ static int picture_wake(void) {
   return !failed;
 }
 
-/* Puts the number of the next picture into JOB and returns its encoded bytes. */
+/* Puts the number of the next picture into JOB, and whether the bytes that it returns
+ * are the path of a file. */
 JNIEXPORT jbyteArray JNICALL Java_com_ziran_app_ZxActivity_nativePictureNext(
     JNIEnv *env, jclass cls, jintArray job) {
   (void)cls;
   for (;;) {
     unsigned char *bytes;
     size_t length;
-    jint id = gpu_picture_next(&bytes, &length, NULL);
-    if (!id) {
+    char mime[GPU_PICTURE_MIME];
+    jint next[2] = {gpu_picture_next(&bytes, &length, mime)};
+    if (!next[0]) {
       return NULL;
     }
-    jbyteArray copy = java_bytes(env, bytes, length);
+    jbyteArray copy = java_picture(env, bytes, length, mime, &next[1]);
     gpu_picture_bytes_free(bytes, length);
     if (copy) {
-      (*env)->SetIntArrayRegion(env, job, 0, 1, &id);
+      (*env)->SetIntArrayRegion(env, job, 0, 2, next);
       return copy;
     }
-    gpu_picture_done(id, NULL);
+    gpu_picture_done(next[0], NULL);
   }
 }
 
@@ -2693,7 +2707,7 @@ static int capture_image(void *user, GpuBuilder *b, const AppImage *image) {
     return capture_svg(b, image);
   }
   AppImage resolved = *image;
-  if (!app_load_image(&resolved)) {
+  if (!app_load_picture(&resolved)) {
     gpu_picture_gone(image->resource);
     return 1;
   }

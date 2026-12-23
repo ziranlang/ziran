@@ -5,6 +5,7 @@
 #include <string.h>
 #include "ui/text_layout.h"
 #include "bundle_format.h"
+#include "zx/picture_file.h"
 
 #define MAX_TEXT BUNDLE_MAX_NODE
 #define MAX_BUTTON BUNDLE_MAX_NODE
@@ -280,6 +281,18 @@ static inline int app_load_image(AppImage *image) {
   return image->load ? image->load(image->source, -image->resource, &image->bytes,
                                    &image->length, &image->mime, &image->decode_edge)
                      : image->bytes != NULL;
+}
+
+/* The same for a reader that also takes a ZxPictureFile. */
+static inline int app_load_picture(AppImage *image) {
+  if (image->load) {
+    image->decode_edge = ZX_PICTURE_FILES;
+  }
+  int loaded = app_load_image(image);
+  if (image->decode_edge < 0) {
+    image->decode_edge = 0;
+  }
+  return loaded;
 }
 
 static inline void app_image_result(const AppImage *image, int decoded) {

@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Large photos in files no longer lie in memory: the window reads them while it decodes them. A page of twenty 50-megapixel photos takes about 70 MB on Linux.
 - Photos in a gliding list are decoded in the order in which the window will show them, also when the program is behind.
 - More npm packages run as in Node, among them Prettier, Babel and marked: text encoders, `console.log`, JSON errors and large patterns do what Node does.
 - A damaged JPEG that claims a huge size is refused before it takes memory, and progressive photos over 16 megapixels are decoded one at a time.

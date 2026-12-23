@@ -2,6 +2,7 @@
 #include "internal.h"
 #include "jpeg.h"
 #include "../../bundle_format.h"
+#include "../../zx/picture_file.h"
 #ifdef __ARM_NEON
 #include <arm_neon.h>
 #endif
@@ -215,6 +216,16 @@ static int job_cancel(Job *job) {
   return queued;
 }
 
+/* What a JPEG says before its pixels, also one that lies in a file. */
+static int photo_head(const AppImage *source, JpegHead *head) {
+  if (source->mime && !strcmp(source->mime, ZX_PICTURE_FILE)) {
+    const ZxPictureFile *file = (const ZxPictureFile *)source->bytes;
+    *head = (JpegHead){file->width, file->height, file->rounds};
+    return 1;
+  }
+  return jpeg_head(source->bytes, source->length, head);
+}
+
 static Job *job_add(const AppImage *source, int mask) {
   Job *job = calloc(1, sizeof *job);
   if (!job) {
@@ -232,7 +243,7 @@ static Job *job_add(const AppImage *source, int mask) {
   job->reduction = 1;
   job->most = JPEG_PIXELS; /* decoders have a lower limit for what they can't reduce */
   JpegHead head;
-  if (jpeg_head(source->bytes, source->length, &head) && head.rounds) {
+  if (photo_head(source, &head) && head.rounds) {
     job->most = JPEG_ROUND_PIXELS;
     job->alone = (int64_t)head.w * head.h > ALONE;
   }
@@ -810,10 +821,12 @@ static int small(const AppImage *source) {
 
   const unsigned char *b = source->bytes;
   JpegHead head = {0};
-  if (source->length > BYTES) {
+  int elsewhere = source->mime && !strcmp(source->mime, ZX_PICTURE_FILE);
+  size_t length = elsewhere ? ((const ZxPictureFile *)b)->length : source->length;
+  if (!length || length > BYTES) {
     return 0;
   }
-  if (jpeg_head(b, source->length, &head)) {
+  if (photo_head(source, &head)) {
     return (int64_t)head.w * head.h <= PIXELS;
   }
   return !source->mime || strcmp(source->mime, "image/png") || source->length < 24 ||

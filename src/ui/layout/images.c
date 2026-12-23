@@ -15,7 +15,7 @@ int layout_image_measure(AppImage *image) {
     return 0;
   }
   AppImage source = *image;
-  if (!app_load_image(&source)) {
+  if (!app_load_picture(&source)) {
     return 0;
   }
   if (measure_image(&source, &image->natural_w, &image->natural_h) < 0) {

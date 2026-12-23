@@ -29,6 +29,7 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -72,6 +73,9 @@ import android.view.inputmethod.InputConnectionWrapper;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
@@ -1354,11 +1358,11 @@ public class ZxActivity extends ResultActivity {
 
     // A worker takes the picture that is nearest by the time it is free.
     private void decodeNext() {
-        int[] job = new int[1];
+        int[] job = new int[2];
         byte[] bytes = nativePictureNext(job);
         if (bytes == null)
             return;
-        decodePicture(job[0], bytes);
+        decodePicture(job[0], bytes, job[1] != 0);
         SceneView.RuntimeFrames frames = view.frames;
         CheckedRuntime.post(() -> {
             if (runtimePictures())
@@ -1375,23 +1379,36 @@ public class ZxActivity extends ResultActivity {
         imageWorker.execute(this::decodeNext);
     }
 
-    // Runs on a worker, or on the runtime thread for a picture that cannot wait.
-    // Clears the encoded bytes, which may be private.
-    public static void decodePicture(int job, byte[] bytes) {
+    private Bitmap decodePicture(
+        byte[] bytes, boolean file, BitmapFactory.Options options) throws IOException {
+        if (!file)
+            return BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
+        String path = new String(bytes, StandardCharsets.UTF_8);
+        if (!path.startsWith("content:"))
+            return BitmapFactory.decodeFile(path, options);
+        try (
+            InputStream input = getContentResolver().openInputStream(Uri.parse(path))) {
+            return BitmapFactory.decodeStream(input, null, options);
+        }
+    }
+
+    // Runs on a worker, or on the runtime thread for a picture that cannot wait. BYTES
+    // are encoded, or the path of a FILE. Clears them, since they may be private.
+    public void decodePicture(int job, byte[] bytes, boolean file) {
         Bitmap image = null;
         try {
             BitmapFactory.Options options = new BitmapFactory.Options();
             options.inJustDecodeBounds = true;
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
+            decodePicture(bytes, file, options);
             int reduce = nativePictureReduce(job, options.outWidth, options.outHeight);
             if (reduce > 0) {
                 options = new BitmapFactory.Options();
                 options.inScaled = false;
                 options.inPreferredConfig = Bitmap.Config.ARGB_8888;
                 options.inSampleSize = reduce;
-                image = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
+                image = decodePicture(bytes, file, options);
             }
-        } catch (OutOfMemoryError | RuntimeException error) {
+        } catch (IOException | OutOfMemoryError | RuntimeException error) {
             image = null;
         } finally {
             nativePictureDone(job, image);

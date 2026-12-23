@@ -45,14 +45,15 @@ with tempfile.TemporaryDirectory(prefix='ziran-scroll-frame-') as directory:
             assert result.returncode == 0, output
             print(output.strip())
         print(name + ': passed')
-    path = Path(directory) / 'dialog.tsx'
-    path.write_text((root / 'tests/ui/scroll_frame_dialog.tsx').read_text())
-    image = path.with_suffix('.zx')
-    subprocess.run([str(root / 'build/ziran-compile'), 'build', str(path), '-o', str(image)],
-                   cwd=root, env=env, check=True, capture_output=True, text=True)
-    result = subprocess.run([root / 'tools/private-display', '/tmp/ziran-scroll-frame-native', str(image),
-                             'dialog'], cwd=root, env=env, capture_output=True, text=True,
-                            timeout=30)
-    assert result.returncode == 0, result.stdout + result.stderr
-    print((result.stdout + result.stderr).strip())
-    print('dialog: passed')
+    for mode in ('dialog', 'field'):
+        path = Path(directory) / (mode + '.tsx')
+        path.write_text((root / f'tests/ui/scroll_frame_{mode}.tsx').read_text())
+        image = path.with_suffix('.zx')
+        subprocess.run([str(root / 'build/ziran-compile'), 'build', str(path), '-o', str(image)],
+                       cwd=root, env=env, check=True, capture_output=True, text=True)
+        result = subprocess.run([root / 'tools/private-display', '/tmp/ziran-scroll-frame-native', str(image),
+                                 mode], cwd=root, env=env, capture_output=True, text=True,
+                                timeout=30)
+        assert result.returncode == 0, result.stdout + result.stderr
+        print((result.stdout + result.stderr).strip())
+        print(mode + ': passed')

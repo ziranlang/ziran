@@ -202,7 +202,9 @@ const duration = 30000;
 
 A container with `overflow-y:auto`, `scroll` or `hidden` may instead return
 `{scrollY: number}`: finite absolute logical pixels, truncated toward zero and
-clamped to its current scroll bounds. Eligible native scenes retain the tree
+clamped to its scroll bounds. If the same frame lays the scene out again, the new
+bounds count. `{scrollY, changed: true}` also builds the tree again, so new contents
+and their scroll position appear in one picture. Eligible native scenes retain the tree
 and layout while moving paint, clipping and input geometry together. Scroll
 observers and ineligible scenes retain their normal update behavior. The web
 host sets the same container's scroll position.

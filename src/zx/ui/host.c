@@ -500,8 +500,11 @@ int zx_ui_frame(double time) {
     zx_ui.refresh_pending = 0;
     changed = ZX_FRAME_REBUILD;
   }
-  if (changed == ZX_FRAME_REBUILD ||
-      (zx_ui.editor_refresh_at && zx_frame_clock() >= zx_ui.editor_refresh_at)) {
+  int rebuild =
+      changed == ZX_FRAME_REBUILD ||
+      (zx_ui.editor_refresh_at && zx_frame_clock() >= zx_ui.editor_refresh_at);
+  zx_ui_scroll_asked(rebuild || changed == ZX_FRAME_LAYOUT);
+  if (rebuild) {
     zx_ui_view_transition_begin(asked.types);
     zx_ui_update_frame(time, 1);
     /* Only transition handlers or work queued during reconciliation need a
@@ -643,9 +646,10 @@ int zx_ui_run(ZxRuntime *r) {
       /* Input presents synchronously in its handler, so the visible
          response never waits for a tick; zeroing the cadence here lets the
          motion tail (a transition's first step) resume right away instead
-         of waiting out a 16 ms tick. Pointer motion keeps the cadence — it
-         arrives in floods, and the tick is what paces its repaints. */
-      if (quiet > QUIET_FRAMES || service_change || (event & ~PlatformMove)) {
+         of waiting out a 16 ms tick. Pointer motion and the wheel keep the
+         cadence: they arrive in floods, and the tick paces their repaints. */
+      if (quiet > QUIET_FRAMES || service_change ||
+          (event & ~(PlatformMove | PlatformScroll))) {
         next_frame = 0;
       }
       quiet = 0;

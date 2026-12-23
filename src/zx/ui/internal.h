@@ -149,6 +149,7 @@ void zx_ui_tree_clear(void);
 int zx_ui_text_frame(int index, ZxValue result);
 int zx_ui_scroll_frame(int index, ZxValue result);
 int zx_ui_present_scroll_frame(void);
+void zx_ui_scroll_asked(int layout);
 void zx_ui_tree_refresh(void);
 int zx_ui_tree_building(void);
 /* Runs or forgets the scroll commands that waited for the tree. */
@@ -216,6 +217,7 @@ int zx_ui_input_key(unsigned long key, const char *typed);
 void zx_ui_input_position(const AppButton *button, int x, int y, int extend,
                           int clicks);
 void zx_ui_input_paint(void);
+void zx_ui_input_follow(void);
 void zx_ui_input_reveal_line(Node *node, AppClip *box);
 
 /* Shared control actions used by keyboard and pointer input. */

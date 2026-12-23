@@ -50,6 +50,20 @@ static void compute_document_styles(int link_children) {
   css_compute(&body_css, &body_style);
 }
 
+static char *document_css;
+
+/* An html element makes the window a page and is the root of its document. The two
+ * that stand for the document of a window then match no rule. */
+static void begin_page(void) {
+  if (!*html_css.tag) {
+    return;
+  }
+  html_css.tag = body_css.tag = "";
+  css_document_text(NULL);
+  css_page();
+  css_document_text(document_css);
+}
+
 /* Producers and vnodes live in one traced array, separate from event indices. */
 /* Where the walk stands: the slots and keys on the way to an element, and the same
  * without the last slot, which a key replaces. Empty children keep their slots, so a
@@ -395,8 +409,6 @@ int zx_ui_scene3d_frame(int index, ZxValue result) {
   }
   return scene3d_refresh(zx_ui.bundle, index) ? ZX_FRAME_PAINT : ZX_FRAME_IDLE;
 }
-
-static char *document_css;
 
 static void sync_stylesheets(void) {
   ZxValue styles = zx_ui.runtime->styles;
@@ -1338,6 +1350,10 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     node->pointer_event[i] = 0xffff;
   }
   node->tag = zx_ui_tag(tag);
+  if (node->tag == UI_TAG_html && css_parent == &body_css) {
+    begin_page();
+    css_parent = NULL;
+  }
   bindings[id].first = zx_ui.events.heap->length;
   BuildPlace place = bindings[id].place = build_place;
   append_value(binding_values, producer);
@@ -2283,6 +2299,8 @@ void zx_ui_tree_clear(void) {
   clear_tree(0);
   html_style = (Style){0};
   body_style = (Style){0};
+  html_css.tag = "html";
+  body_css.tag = "body";
   memset(scene_bindings, 0, sizeof scene_bindings);
   memset(bindings, 0, sizeof bindings);
   binding_values = zx_void();

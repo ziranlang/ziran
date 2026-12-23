@@ -23,6 +23,7 @@
  * independent the way a browser computes them. The engine is single threaded
  * per UI, so the two statics below do not need locking. */
 static double em_base = 16;
+static double settled_em;
 static double lh_base;
 static double root_font = 16;
 
@@ -32,7 +33,11 @@ void css_root_font_size(double px) {
   }
 }
 
-static double em_reference(const Style *style, const Style *parent) {
+void css_em_settle(double size) {
+  settled_em = size;
+}
+
+double css_font_reference(const Style *style, const Style *parent) {
   if ((style->flags & STYLE_SIZE) && style->size) {
     return style->size;
   }
@@ -1581,9 +1586,11 @@ static int inherit_property(const char *p, Style *style, const Style *parent) {
   } else if (!strcasecmp(p, "font-size")) {
     inherit_fields(style, from, STYLE_SIZE);
     style->size = from->size;
+    style->size_fixed = from->size_fixed;
   } else if (!strcasecmp(p, "font-family")) {
     inherit_fields(style, from, STYLE_FONT);
     style->font = from->font;
+    style->monospace = from->monospace;
   } else if (!strcasecmp(p, "font-weight")) {
     inherit_fields(style, from, STYLE_WEIGHT);
     style->weight = from->weight;
@@ -3559,11 +3566,12 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     return 0;
   }
 
-  CssNumericContext image_context = {style->size > 0              ? style->size
+  CssNumericContext image_context = {settled_em                   ? settled_em
+                                     : style->size > 0            ? style->size
                                      : parent && parent->size > 0 ? parent->size
                                                                   : 16,
-                                     16, css_viewport_extent(0), css_viewport_extent(1),
-                                     lh_base};
+                                     root_font, css_viewport_extent(0),
+                                     css_viewport_extent(1), lh_base};
   int dry = source && !strcmp(source, "supports");
   Property property = property_parser(p);
   int result = 0;
@@ -3919,7 +3927,7 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       goto bad;
     }
     if (!source || strcmp(source, "supports")) {
-      css_font_family(style, v);
+      css_font_family_apply(style, v);
     }
   } else if (strcasecmp(p, "font-weight") == 0) {
     if (strcmp(v, "bold") == 0) {
@@ -4848,11 +4856,16 @@ int css_specified_value(const char *name, const char *value, char out[512]) {
  * declarations win, then source order. */
 static void prepare_em_base(const CssProperty *decls, const Style *style,
                             const Style *parent) {
-  double reference = em_reference(style, parent), selected = reference;
+  double reference = css_font_reference(style, parent), selected = reference;
+  const CssProperty *decls_size = decls;
   int chosen = 0, chosen_important = 0;
-  CssNumericContext ctx = {reference, 16, css_viewport_extent(0),
+  CssNumericContext ctx = {reference, root_font, css_viewport_extent(0),
                            css_viewport_extent(1), 0};
-  for (const CssProperty *scan = decls; scan; scan = scan->next) {
+  if (settled_em) {
+    decls_size = NULL;
+    selected = settled_em;
+  }
+  for (const CssProperty *scan = decls_size; scan; scan = scan->next) {
     if ((strcasecmp(scan->name, "font-size") && strcasecmp(scan->name, "font")) ||
         (chosen && chosen_important > scan->important)) {
       continue;
@@ -4942,6 +4955,21 @@ void css_color_declarations(const CssProperty *text, Style *style, const Style *
                       NULL)) {
         *style = before;
       }
+    }
+  }
+}
+
+void css_font_size_declarations(const CssProperty *decls, Style *font,
+                                const Style *parent, int important) {
+  for (const CssProperty *decl = decls; decl; decl = decl->next) {
+    if (decl->important != important ||
+        (strcasecmp(decl->name, "font-size") && strcasecmp(decl->name, "font") &&
+         strcasecmp(decl->name, "font-family") && strcasecmp(decl->name, "all"))) {
+      continue;
+    }
+    Style before = *font;
+    if (!apply_prop(decl->name, decl->value, font, parent, "font", NULL)) {
+      *font = before;
     }
   }
 }

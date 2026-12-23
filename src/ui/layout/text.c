@@ -672,7 +672,10 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
           continue;
         }
         if (advance > 0 && background != STYLE_TRANSPARENT) {
-          layout_add_rect(b, x, y, advance, height, background, 0, 0, 0);
+          const TextFont f = run->font;
+          int letters = platform_text_height(f.font, f.size, f.weight, f.italic);
+          layout_add_rect(b, x, y + (height - letters) / 2, advance, letters,
+                          background, 0, 0, 0);
         }
         ui_selection_piece(b, (int)(node - b->node), part, text, start, end - start, x,
                            y, height, run->font);

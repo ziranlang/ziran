@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- An HTML page has the look of Chromium where it sets none itself: Times, headings, links, `code`, `em`, `small`, `mark` and the like. `rem` follows the font size of `html`.
 - `onResponder` tells the elements around a contact of it before it presses; such an element is clicked when the mouse button is released.
 - On Android, a field in a game's Ziran view gets the keyboard it asks for, such as digits for a PIN.
 - A list or element taller or wider than 32,767 units keeps its size: a list of 100,000 rows scrolls to its end.

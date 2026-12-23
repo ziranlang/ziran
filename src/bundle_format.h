@@ -353,6 +353,8 @@ typedef struct {
    * an ancestor's. Zero size in a style that no element has. */
   float text_size;
   unsigned char text_font, text_weight, text_italic;
+  /* The size comes from px or rem, and the family is monospace alone: see css_page. */
+  unsigned char size_fixed, monospace;
 } Style;
 
 enum { LINE_HEIGHT_PERCENT = 2 };

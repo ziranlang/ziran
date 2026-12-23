@@ -106,20 +106,36 @@ int css_font_stack_register(
   return i;
 }
 
+void css_font_family_apply(Style *style, const char *value) {
+  css_font_family(style, value);
+  style->monospace = equal(value, "monospace");
+}
+
+/* Whether a size such as 1.5em or 90% means a part of the parent's. */
+static int follows_parent(const char *size) {
+  size_t number = strspn(size, "+-.0123456789");
+  const char *unit = size + number;
+  return number && (equal(unit, "%") || equal(unit, "em") || equal(unit, "ex") ||
+                    equal(unit, "ch"));
+}
+
+/* FIXED tells whether the size is independent of the parent's, as px and rem are. */
 static int size_value(const char *text, const Style *parent,
-                      const CssNumericContext *ctx, float *out) {
+                      const CssNumericContext *ctx, float *out, unsigned char *fixed) {
   static const char *const names[] = {"xx-small", "x-small", "small",    "medium",
                                       "large",    "x-large", "xx-large", "xxx-large"};
   static const int sizes[] = {9, 10, 13, 16, 18, 24, 32, 48};
   for (int i = 0; i < 8; i++) {
     if (equal(text, names[i])) {
       *out = sizes[i];
+      *fixed = 0;
       return 1;
     }
   }
   double base =
              parent && (parent->flags & STYLE_SIZE) && parent->size ? parent->size : 16,
          n;
+  unsigned char kept = parent ? parent->size_fixed : 0;
   if (equal(text, "larger")) {
     n = base * 1.2;
   } else if (equal(text, "smaller")) {
@@ -137,11 +153,13 @@ static int size_value(const char *text, const Style *parent,
     } else if (v.unit != CSS_NUM_PX && v.unit != CSS_NUM_NUMBER) {
       return 0;
     }
+    kept |= !follows_parent(text);
   }
   if (!isfinite(n) || n < 1 || n > 255) {
     return 0;
   }
   *out = (float)n;
+  *fixed = kept;
   return 1;
 }
 
@@ -164,6 +182,8 @@ int css_font_declaration(const char *p, const char *text, Style *s, const Style 
     s->weight = (from.flags & STYLE_WEIGHT) ? from.weight : 40;
     s->italic = from.italic;
     s->font = from.font;
+    s->size_fixed = from.size_fixed;
+    s->monospace = from.monospace;
     s->line_height = (from.flags & STYLE_LINE_HEIGHT) ? from.line_height : -1;
     s->line_height_relative = from.line_height_relative;
     s->flags |=
@@ -171,11 +191,13 @@ int css_font_declaration(const char *p, const char *text, Style *s, const Style 
     return 1;
   }
   float size;
+  unsigned char fixed;
   if (!whole) {
-    if (!size_value(text, parent, ctx, &size)) {
+    if (!size_value(text, parent, ctx, &size, &fixed)) {
       return -1;
     }
     s->size = size;
+    s->size_fixed = fixed;
     s->flags |= STYLE_SIZE;
     return 1;
   }
@@ -194,7 +216,7 @@ int css_font_declaration(const char *p, const char *text, Style *s, const Style 
     CssNumeric token_number;
     int bare = css_numeric_read(t[i], ctx, &token_number) &&
                token_number.unit == CSS_NUM_NUMBER;
-    if (!bare && size_value(t[i], parent, ctx, &size)) {
+    if (!bare && size_value(t[i], parent, ctx, &size, &fixed)) {
       break;
     }
     if (equal(t[i], "normal")) {
@@ -220,6 +242,7 @@ int css_font_declaration(const char *p, const char *text, Style *s, const Style 
     return -1;
   }
   next.size = size;
+  next.size_fixed = fixed;
   i++;
   if (i < n && !strcmp(t[i], "/")) {
     if (++i == n) {
@@ -262,7 +285,7 @@ int css_font_declaration(const char *p, const char *text, Style *s, const Style 
     return -1;
   }
   if (!dry) {
-    css_font_family(&next, family);
+    css_font_family_apply(&next, family);
   }
   next.flags |= STYLE_SIZE | STYLE_WEIGHT | STYLE_ITALIC | STYLE_LINE_HEIGHT;
   *s = next;

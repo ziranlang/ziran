@@ -772,6 +772,23 @@ static ZxValue script_supports(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_boolean(supported);
 }
 
+/* An error that a script does not catch goes to the window, and is reported unless a
+ * listener takes it. The page goes on. */
+static void script_error(ZxRuntime *r, Node *doc, ZxValue error) {
+  ZxRoots roots = {r->roots, &error, 1};
+  r->roots = &roots;
+  ZxValue event = new_event(r, "ErrorEvent", zx_utf8(r, "error"), zx_void());
+  put(r, event, "error", error);
+  put(r, event, "message",
+      error.type == ZX_OBJECT ? field(r, error, "message") : error);
+  put(r, event, "cancelable", zx_boolean(1));
+  put(r, event, "isTrusted", zx_boolean(1));
+  if (dispatch_event(r, doc->window, doc->window_listeners, event)) {
+    zx_report_lost(r, error, NULL, 0);
+  }
+  r->roots = roots.parent;
+}
+
 static void script_connected(ZxRuntime *r, Node *script) {
   Node *doc = tree_root(script);
   if (doc->html.type != HTML_DOCUMENT || doc->window.type == ZX_VOID) {
@@ -823,6 +840,9 @@ static void script_connected(ZxRuntime *r, Node *script) {
                                          src ? zx_utf8(r, src) : document_url(r, doc),
                                          source, &result)
                    : run_window_script(r, doc->window, source, 0, &result));
+  if (!ok && source.type == ZX_STRING) {
+    script_error(r, doc, result);
+  }
   if (src || !ok) {
     fire_event(r, script, ok ? "onload" : "onerror", 0, 0);
   }

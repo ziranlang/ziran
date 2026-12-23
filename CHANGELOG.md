@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Native loops check counters and indexes less often: a matrix product takes 1.3 times as long as in C instead of 1.9, a sieve as long as in C.
 - A web build cuts out of the engine what its program can never reach: a page that prints one line loads 151 KB instead of about 300 (gzip), a small program with loops 213 KB. Programs that wait for something still load the full engine.
 - Errors in the browser name the function and source line, on the page of a console program and in the browser's own tools.
 - React Native's `Image` shows pictures from the network and from files, and tells of their loading.

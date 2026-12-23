@@ -2844,8 +2844,11 @@ public class ZxActivity extends ResultActivity {
                 } else if (dragging) {
                     float dx = (lastX - touchX) / density + leftX;
                     float dy = (lastY - touchY) / density + leftY;
-                    if ((int) dx != 0 || (int) dy != 0)
+                    if ((int) dx != 0 || (int) dy != 0) {
                         runtimePan((int) dx, (int) dy);
+                        // Contents at their end show it without moving.
+                        frames.wake();
+                    }
                     leftX = dx - (int) dx;
                     leftY = dy - (int) dy;
                 }

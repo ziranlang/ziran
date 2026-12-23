@@ -216,7 +216,8 @@ static void glow_checks(void) {
     assert(zx_ui_frame_delay(100) == 0 && zx_ui_frame(time += 16) == ZX_UI_PIXELS);
   }
   assert(zx_ui_update_count() == updates && list->y == 0);
-  assert(light[0].color && light[0].side == 0 && !light[1].color);
+  assert((light[0].color & 0xffffff) == 0xf5f5f5 && light[0].color >> 24);
+  assert(light[0].side == 0 && !light[1].color);
   assert(light[0].reach > 0 && light[0].reach < 1 && light[0].shift < 0);
   float reach = light[0].reach;
   zx_ui_pan_end(0, 0, 50, 2);
@@ -416,6 +417,23 @@ static void bar_checks(void) {
   assert(zx_ui_frame(time + 251) == ZX_UI_PIXELS && !scene->nbar);
   assert(zx_ui_frame(time + 300) == ZX_UI_UNCHANGED);
   assert(zx_ui_update_count() == updates);
+
+  /* It stays while a finger pulls at the end, where nothing moves. */
+  list->y = 0;
+  zx_ui_update();
+  for (ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
+    box->bar_until = 0;
+  }
+  zx_ui_edge_glow(1);
+  n = node("list");
+  zx_ui_pointer_down(n->x + 10, n->y + 40, "touch");
+  zx_ui_pan(0, -10);
+  zx_ui_pan(0, -10);
+  assert(!list->y && list->bar_until > 0);
+  assert(zx_ui_frame(zx_frame_clock()) == ZX_UI_PIXELS && scene->nbar == 1);
+  zx_ui_pan_end(0, 0, 50, 1);
+  zx_ui_pointer_up(n->x + 10, n->y + 40, 0);
+  zx_ui_edge_glow(0);
   zx_ui_scrollbars(0, 0);
 }
 

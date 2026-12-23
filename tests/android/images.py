@@ -78,16 +78,25 @@ def phone(serial, apk):
                 'start', f'load true {size}', 'end'], found
         assert any('Unexpected HTTP code 404' in line for line in told(found, 'none')), found
         assert told(found, 'text')[-1].startswith('error'), found
-        time.sleep(1)
-        picture = subprocess.check_output(['adb', '-s', serial, 'exec-out', 'screencap', '-p'])
-        Path(apk).with_suffix('.png').write_bytes(picture)
-        for at, color in enumerate(('FF0000', 'FF0000', 'FF0000', '00FF00', '0000FF')):
-            place = f'1x1+{round(30 * scale)}+{top + round((60 + 40 * at) * scale)}'
-            pixel = subprocess.run(['convert', '-', '-crop', place, '-depth', '8', 'txt:-'], input=picture,
-                                   check=True, capture_output=True).stdout.decode()
-            assert pixel.split('#')[2][:6] == color, (at, pixel)
+
+        def check_colors(*colors):
+            time.sleep(1)
+            picture = subprocess.check_output(['adb', '-s', serial, 'exec-out', 'screencap', '-p'])
+            Path(apk).with_suffix('.png').write_bytes(picture)
+            for at, color in enumerate(colors):
+                place = f'1x1+{round(30 * scale)}+{top + round((60 + 40 * at) * scale)}'
+                pixel = subprocess.run(['convert', '-', '-crop', place, '-depth', '8', 'txt:-'],
+                                       input=picture, check=True, capture_output=True).stdout.decode()
+                assert pixel.split('#')[2][:6] == color, (at, pixel)
+
+        check_colors('FF0000', 'FF0000', 'FF0000', '00FF00', '0000FF')
         onward()
         assert told(wait_for('again end'), 'again') == ['start', 'load true 300 200', 'end']
+        onward()
+        wait_for('fading end', 'waiting start')
+        check_colors('00FF00', 'FF0000', 'FFFFFF', 'FF0000', 'FFFF00')
+        assert slow_ended.wait(15), 'the request went on without its source'
+        slow_ended.clear()
         onward()
         wait_for('slow start')
         time.sleep(1)

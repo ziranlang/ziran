@@ -16,7 +16,8 @@ def run(*command: object) -> str:
 
 
 with tempfile.TemporaryDirectory(prefix='text-reads-') as temp:
-    for source in ('reads.ts', 'numbers.ts', 'replaced.js', 'tables.js'):
+    for source in ('reads.ts', 'numbers.ts', 'appends.ts', 'codes.js', 'replaced.js',
+                   'tables.js'):
         program = PROGRAMS / source
         expected = program.with_suffix('.txt').read_text()
         assert run(ROOT / 'build/ziran-compile', 'run', program) == expected, f'{source}, native'

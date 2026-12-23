@@ -346,6 +346,7 @@ static void update_frame(double time, enum Refresh refresh) {
       zx_ui.backdrop = BACKDROP_CANCELLED;
     }
     focus_changed |= ui_popover_sync(&zx_ui.popovers, &zx_ui.dialogs, zx_ui.bundle);
+    focus_changed |= ui_dialog_refocus(&zx_ui.dialogs, zx_ui.bundle);
     int input_focus_changed = 0;
     if (focus_changed) {
       input_focus_changed = zx_ui.focused_input != NULL;

@@ -457,6 +457,9 @@ static void keys_used(unsigned long key) {
 
 int zx_ui_key_event(unsigned long key, const char *text) {
   keys_used(key);
+  if (ui_dialog_key_spent(&zx_ui.dialogs, key, zx_frame_clock())) {
+    return 1;
+  }
   return key_event(key, text);
 }
 
@@ -489,6 +492,9 @@ int zx_ui_form_enter(void) {
 
 void zx_ui_key(unsigned long key, const char *text) {
   keys_used(key);
+  if (ui_dialog_key_spent(&zx_ui.dialogs, key, zx_frame_clock())) {
+    return;
+  }
   /* Composition owns Enter and deletion before rich key handlers can split
    * or merge blocks. The IME publishes its committed text separately. */
   if (zx_ui.focused_input && *platform_composition_text() &&

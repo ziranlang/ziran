@@ -8,7 +8,8 @@ BROWSER is chromium, firefox, webkit (WebKitGTK, the engine of Safari) or androi
 live_code.py and must print what it prints natively. Where the browser compiles too
 little at once in a page, as Chrome did before version 115, the page interprets, and the
 programs run again in a worker, which translates. --show prints the output, for programs
-that measure themselves, instead of comparing it."""
+that measure themselves, instead of comparing it. The engine then looks for busy
+functions as rarely as in a real page; the tests look so often that it takes time."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import contextlib
@@ -201,7 +202,7 @@ def main():
     options = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="live-") as folder:
         work = Path(folder).resolve()
-        engine(work, page=True)
+        engine(work, page=True, turns=512 if options.show else 2)
         with ThreadPoolExecutor(4) as pool:
             built = list(pool.map(lambda item: build(work, item),
                                   programs(work, options.source).items()))

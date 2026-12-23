@@ -2,7 +2,8 @@
 #define ZIRAN_RUN_CONFIG_H
 
 /* Launch configuration through a descriptor: the compiler CLI hands the
- * runner a memfd with {root, libraries, imageFd}. */
+ * runner a memfd with {root, libraries, imageFd} and, where it can compile the
+ * busiest functions of a running program, hotCode: {digest, library, compiler}. */
 #define ZIRAN_RUN_CONFIG_FD "ZIRAN_RUN_CONFIG_FD"
 
 /* Launch configuration through a file: packaged hosts point the runner at

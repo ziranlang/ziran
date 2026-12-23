@@ -78,7 +78,8 @@ static void distribute(Bundle *b, const int *kids, int count, int available,
   for (int i = 0; i < count; i++) {
     Node *n = &b->node[kids[i]];
     Style *s = &b->style[n->style_id];
-    int dm, dp, ds;
+    int dm, dp;
+    float ds;
     layout_elem_defaults(n->tag, &dm, &dp, &ds);
     int padding = (s->flags & STYLE_PADDING) ? s->padding[0] + s->padding[2] : dp * 2;
     int edges_y = layout_box_edges_y(s, dp, 1);
@@ -119,7 +120,7 @@ static void distribute(Bundle *b, const int *kids, int count, int available,
 
 /* Only stretching gives an item the width of the column. Any other alignment and
  * automatic side margins leave an automatic width at what the contents need. */
-static void fit_width(Bundle *b, int index, int align, int column, int size, int font,
+static void fit_width(Bundle *b, int index, int align, int column, float size, int font,
                       int weight, int italic) {
   Node *child = &b->node[index];
   Style *cs = &b->style[child->style_id];
@@ -139,7 +140,8 @@ static void fit_width(Bundle *b, int index, int align, int column, int size, int
       ((cs->flags & STYLE_WIDTH) && cs->width_mode != STYLE_AUTO)) {
     return;
   }
-  int dm, dp, ds;
+  int dm, dp;
+  float ds;
   layout_elem_defaults(child->tag, &dm, &dp, &ds);
   int margins = (cs->flags & STYLE_MARGIN) ? cs->margin[1] + cs->margin[3] : dm * 2;
   /* The flex basis of a column item is a height. */
@@ -156,7 +158,7 @@ static void fit_width(Bundle *b, int index, int align, int column, int size, int
 }
 
 int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int cw,
-                       int cy, unsigned long color, int size, int font, int weight,
+                       int cy, unsigned long color, float size, int font, int weight,
                        int italic, int fixed_h) {
   const int most = n->nkids;
   int *kids = layout_items(most, 5 * sizeof *kids), *heights = kids + most;
@@ -175,7 +177,8 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
     }
   }
   flex_order_items(b, kids, count);
-  int dm, dp, ds;
+  int dm, dp;
+  float ds;
   layout_elem_defaults(n->tag, &dm, &dp, &ds);
   int padding = st->padding[0] + st->padding[2];
   int edges_y = layout_box_edges_y(st, dp, 0);
@@ -185,7 +188,8 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
   for (int i = 0; i < count; i++) {
     Node *child = &b->node[kids[i]];
     Style *cs = &b->style[child->style_id];
-    int dm, dp, ds;
+    int dm, dp;
+    float ds;
     layout_elem_defaults(child->tag, &dm, &dp, &ds);
     margins[i] = (cs->flags & STYLE_MARGIN) ? cs->margin[0] + cs->margin[2] : dm * 2;
     margin_sum += margins[i];
@@ -219,7 +223,8 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
       Node *child = &b->node[kids[i]];
       Style *cs = &b->style[child->style_id];
       if (cs->basis_mode == STYLE_PX) {
-        int dm, dp, ds;
+        int dm, dp;
+        float ds;
         layout_elem_defaults(child->tag, &dm, &dp, &ds);
         int child_edges = layout_box_edges_y(cs, dp, 1);
         int minimum = (cs->flags & STYLE_MIN_HEIGHT) ? cs->min_height + child_edges

@@ -90,7 +90,8 @@ void layout_scroll_contents(Bundle *b, int index, LayoutContents content) {
     }
     extent(box, &right, &bottom);
   }
-  int dm, dp, ds;
+  int dm, dp;
+  float ds;
   layout_elem_defaults(n->tag, &dm, &dp, &ds);
   int pr = (s->flags & STYLE_PADDING) ? s->padding[1] : dp,
       pb = (s->flags & STYLE_PADDING) ? s->padding[2] : dp;

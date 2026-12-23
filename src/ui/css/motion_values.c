@@ -4,7 +4,15 @@
 #include <strings.h>
 #include <string.h>
 
-typedef enum { ALPHA_COLOR, COLOR, BYTE, SHORT, NUMBER, OPACITY } PropertyKind;
+typedef enum {
+  ALPHA_COLOR,
+  COLOR,
+  BYTE,
+  SHORT,
+  NUMBER,
+  FONT_SIZE,
+  OPACITY
+} PropertyKind;
 
 typedef struct {
   const char *name;
@@ -41,7 +49,7 @@ static const Property properties[] = {
     FIELD("gap", gap, STYLE_GAP, SHORT),
     FIELD("flex-grow", grow, STYLE_GROW, NUMBER),
     FIELD("flex-shrink", shrink, STYLE_SHRINK, NUMBER),
-    FIELD("font-size", size, STYLE_SIZE, BYTE),
+    FIELD("font-size", size, STYLE_SIZE, FONT_SIZE),
     FIELD("font-weight", weight, STYLE_WEIGHT, BYTE),
     DIMENSION("line-height", line_height, line_height_relative, STYLE_LINE_HEIGHT,
               NUMBER),
@@ -102,6 +110,7 @@ CssMotionValue css_motion_get(const Style *style, unsigned index) {
     result.number = *(const short *)value;
     break;
   case NUMBER:
+  case FONT_SIZE:
     result.number = *(const float *)value;
     break;
   case OPACITY:
@@ -136,6 +145,10 @@ void css_motion_set(Style *style, unsigned index, CssMotionValue value) {
     break;
   case NUMBER:
     *(float *)field = (float)value.number;
+    break;
+  case FONT_SIZE:
+    /* In steps, so that a slow animation opens a few fonts and not one per frame. */
+    *(float *)field = (float)(round(fmin(UCHAR_MAX, fmax(0, value.number)) * 8) / 8);
     break;
   case OPACITY:
     style->opacity = (float)fmin(1, fmax(0, value.number));

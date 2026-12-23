@@ -3,7 +3,7 @@
 #include "../gpu/renderer.h"
 #include "text.h"
 
-const GpuCapture *x11_gpu_capture(X11TextFont *(*font)(int, int, int, int));
+const GpuCapture *x11_gpu_capture(X11TextFont *(*font)(int, float, int, int));
 /* The window's pixels per layout unit and its size in them. Returns whether that is
  * new, so that the same scene has to be drawn again. */
 int x11_gpu_capture_window(float scale, int width, int height);

@@ -12,7 +12,7 @@
 static char painted[64];
 static int painted_x, painted_y;
 
-int platform_text_width(int font, int size, int weight, int italic, float spacing,
+int platform_text_width(int font, float size, int weight, int italic, float spacing,
                         const char *text) {
   (void)font;
   (void)size;
@@ -22,7 +22,7 @@ int platform_text_width(int font, int size, int weight, int italic, float spacin
   return (int)strlen(text) * 8;
 }
 
-void layout_append_line(Bundle *b, int x, int y, int size, int font, int weight,
+void layout_append_line(Bundle *b, int x, int y, float size, int font, int weight,
                         int italic, unsigned long color, const char *text, int length) {
   (void)b;
   (void)size;

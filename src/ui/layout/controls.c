@@ -78,7 +78,8 @@ static void field_text(Bundle *b, const Node *n, const Style *metrics,
 
 static int layout_gauge(Bundle *b, Node *n, const LayoutBox *box, GaugeKind kind) {
   const Style *style = &b->style[n->style_id];
-  int dm, dp, ds;
+  int dm, dp;
+  float ds;
   layout_elem_defaults(n->tag, &dm, &dp, &ds);
   int edges_x = layout_box_edges_x(style, dp, 0);
   int edges_y = layout_box_edges_y(style, dp, 0);
@@ -211,12 +212,14 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
   int fixed_h = box->height, mb = box->margin_bottom;
   int radius = box->radius, border = box->border;
   unsigned long color = box->color, border_color = box->border_color;
-  int size = box->size, font = box->font, weight = box->weight, italic = box->italic;
+  const float size = box->size;
+  int font = box->font, weight = box->weight, italic = box->italic;
   int pt = box->padding[0], pr = box->padding[1];
   int pb = box->padding[2], pl = box->padding[3];
   int cx = box->content_x, cy = box->content_y;
 
-  int dm, dp, ds;
+  int dm, dp;
+  float ds;
   layout_elem_defaults(n->tag, &dm, &dp, &ds);
   int edges_x = layout_box_edges_x(st, dp, 0);
   int edges_y = layout_box_edges_y(st, dp, 0);
@@ -417,7 +420,8 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
   int fixed_h = box->height, mb = box->margin_bottom;
   int radius = box->radius, border = box->border;
   unsigned long color = box->color, border_color = box->border_color;
-  int size = box->size, font = box->font, weight = box->weight, italic = box->italic;
+  const float size = box->size;
+  int font = box->font, weight = box->weight, italic = box->italic;
   int pt = box->padding[0], pr = box->padding[1];
   int pb = box->padding[2], pl = box->padding[3];
   int cy = box->content_y;
@@ -438,7 +442,8 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
   b->linepool[b->nlines++] = label;
   tw = text_font_width((TextFont){font, size, weight, italic, st->letter_spacing},
                        label);
-  int dm, dp, ds;
+  int dm, dp;
+  float ds;
   layout_elem_defaults(n->tag, &dm, &dp, &ds);
   int edges_x = layout_box_edges_x(st, dp, 0);
   int edges_y = layout_box_edges_y(st, dp, 0);

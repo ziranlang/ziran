@@ -1194,7 +1194,7 @@ public class ZxActivity extends ResultActivity {
     private final Matrix paintMatrix = new Matrix();
     private final float[] paintMatrixValues = {1, 0, 0, 0, 1, 0, 0, 0, 1};
     private final SparseArray<Typeface> fonts = new SparseArray<>();
-    private void font(int size, int weight, int italic) {
+    private void font(float size, int weight, int italic) {
         paint.setTextSize(size);
         paint.setLetterSpacing(0);
         paint.setTypeface(typeface(weight, italic));
@@ -1334,11 +1334,11 @@ public class ZxActivity extends ResultActivity {
         }
         paintClipSave = canvas.save();
     }
-    public int measure(String text, int size, int weight, int italic) {
+    public int measure(String text, float size, int weight, int italic) {
         font(size, weight, italic);
         return (int) Math.ceil(paint.measureText(text));
     }
-    public int textHeight(int size, int weight, int italic) {
+    public int textHeight(float size, int weight, int italic) {
         font(size, weight, italic);
         paint.getFontMetrics(labelMetrics);
         return (int) Math.ceil(labelMetrics.descent - labelMetrics.ascent);
@@ -1410,8 +1410,8 @@ public class ZxActivity extends ResultActivity {
     private static final class LabelPaint {
         final Paint paint;
         final Paint.FontMetrics metrics = new Paint.FontMetrics();
-        int size, weight, italic;
-        float spacing;
+        int weight, italic;
+        float size, spacing;
 
         LabelPaint(Paint base) {
             // Preserve the activity's text locales and default rendering flags.
@@ -1419,9 +1419,9 @@ public class ZxActivity extends ResultActivity {
         }
     }
     private final LabelPaint[] labels = new LabelPaint[32];
-    private LabelPaint paintLabel(Canvas canvas, String text, int x, int y, int size,
+    private LabelPaint paintLabel(Canvas canvas, String text, int x, int y, float size,
         int color, int weight, int italic, float spacing) {
-        int slot = (size * 31 + weight * 7 + italic) & (labels.length - 1);
+        int slot = ((int) (size * 8) * 31 + weight * 7 + italic) & (labels.length - 1);
         LabelPaint label = labels[slot];
         if (label == null || label.size != size || label.weight != weight
             || label.italic != italic || label.spacing != spacing) {
@@ -1440,11 +1440,11 @@ public class ZxActivity extends ResultActivity {
         canvas.drawText(text, x, y - label.metrics.ascent, label.paint);
         return label;
     }
-    public void drawLabel(Canvas canvas, String text, int x, int y, int size, int color,
-        int weight, int italic, float spacing) {
+    public void drawLabel(Canvas canvas, String text, int x, int y, float size,
+        int color, int weight, int italic, float spacing) {
         paintLabel(canvas, text, x, y, size, color, weight, italic, spacing);
     }
-    public void drawClippedLabel(Canvas canvas, String text, int x, int y, int size,
+    public void drawClippedLabel(Canvas canvas, String text, int x, int y, float size,
         int color, int weight, int italic, int clipX, int clipY, int clipW, int clipH,
         float spacing, int decoration, int decorationColor) {
         int saved = 0;
@@ -2115,7 +2115,7 @@ public class ZxActivity extends ResultActivity {
                 int[] style = {runStart, runEnd,
                     (weight == 1 || weight >= 60 ? Typeface.BOLD : 0)
                         | (Integer.parseInt(run[3]) != 0 ? Typeface.ITALIC : 0),
-                    Math.round(Integer.parseInt(run[1]) * scale),
+                    Math.round(Float.parseFloat(run[1]) * scale),
                     argb(Integer.parseInt(run[4])), Integer.parseInt(run[5])};
                 wanted.put(editorRunKey(runStart, runEnd, style), style);
             }
@@ -2345,7 +2345,7 @@ public class ZxActivity extends ResultActivity {
 
     private void positionEditor(String[] input) {
         editor.setHint(input[3]);
-        int size = Integer.parseInt(input[17]);
+        float size = Float.parseFloat(input[17]);
         editor.setTypeface(
             typeface(Integer.parseInt(input[22]), Integer.parseInt(input[23])));
         editor.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size * scale);

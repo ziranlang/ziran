@@ -10,7 +10,7 @@ void layout_image_measure_host(int (*measure)(const AppImage *, int *, int *)) {
   (void)measure;
 }
 
-void layout_add_text(Bundle *b, int x, int y, int size, int font, int weight,
+void layout_add_text(Bundle *b, int x, int y, float size, int font, int weight,
                      int italic, unsigned long color, const char *s) {
   (void)b;
   (void)x;

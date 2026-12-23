@@ -37,7 +37,7 @@ static int failures;
 static unsigned char frame[WIDTH * SCALE_MAX * HEIGHT * SCALE_MAX * 4];
 
 /* The window provider's measuring, for the shared text layout. */
-int platform_text_width(int font, int size, int weight, int italic, float spacing,
+int platform_text_width(int font, float size, int weight, int italic, float spacing,
                         const char *text) {
   WindowsTextFont *f = windows_font(font, size, weight, italic);
   return f ? windows_text_width(f, text, strlen(text), spacing) : 0;

@@ -31,7 +31,7 @@ static int body_text(void *user, GpuBuilder *b, const AppText *t) {
   if (strncmp(t->text, "Setting ", 8) || strchr(t->text + 8, ' ')) {
     return 1;
   }
-  AppClip seen = {t->x, t->y, 200, t->size};
+  AppClip seen = {t->x, t->y, 200, (int)t->size};
   if (paint->clipped) {
     seen = app_clip_intersect(paint->clip, seen);
   }

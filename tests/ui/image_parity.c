@@ -42,7 +42,7 @@ static void snapshot(int step) {
     fprintf(snapshot_output, ",\"text\":");
     quoted(node->text);
     fprintf(snapshot_output,
-            ",\"parent\":%d,\"click\":%d,\"style\":[%lu,%lu,%u,%u,%u,%u,%u,%d,%d,%d",
+            ",\"parent\":%d,\"click\":%d,\"style\":[%lu,%lu,%g,%u,%u,%u,%u,%d,%d,%d",
             node->parent, has_click(node), style->bg, style->color, style->size,
             style->weight, style->display, style->direction, style->align, style->width,
             style->height, style->gap);

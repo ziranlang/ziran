@@ -257,7 +257,7 @@ typedef struct {
   unsigned long color;
   unsigned long border_color;
   unsigned int flags;
-  unsigned char size;
+  float size;
   unsigned char font;
   unsigned char weight;
   unsigned char italic;
@@ -355,7 +355,8 @@ typedef struct {
   unsigned char color_scheme;
   /* The font that text in the element has: its own, that of its kind of element or
    * an ancestor's. Zero size in a style that no element has. */
-  unsigned char text_size, text_font, text_weight, text_italic;
+  float text_size;
+  unsigned char text_font, text_weight, text_italic;
 } Style;
 
 enum { LINE_HEIGHT_PERCENT = 2 };

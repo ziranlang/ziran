@@ -24,7 +24,8 @@ enum {
 };
 
 struct SvgNode {
-  int kind, viewbox, paint_flags, rx_mode, ry_mode, anchor, text_size, placed;
+  int kind, viewbox, paint_flags, rx_mode, ry_mode, anchor, placed;
+  float text_size;
   uint32_t text_fill;
   double x, y, w, h, cx, cy, r, rx, ry, x1, y1, x2, y2, box[4];
   SvgPath path;
@@ -383,7 +384,7 @@ static void shape_layout(Bundle *b, int id, SvgImage *image, const SvgNode *pare
     if ((style->flags & STYLE_DISPLAY) && style->display == STYLE_DISPLAY_NONE) {
       return;
     }
-    TextFont font = {style->font, (int)lround((style->size ? style->size : 16) * sy),
+    TextFont font = {style->font, (float)((style->size ? style->size : 16) * sy),
                      style->weight, style->italic, 0};
     int width = text_font_width(font, node->text);
     double left = x + ox + shape->x * sx -
@@ -398,7 +399,7 @@ static void shape_layout(Bundle *b, int id, SvgImage *image, const SvgNode *pare
     node->x = (int)lround(left);
     node->y = (int)lround(top);
     node->w = width;
-    node->h = font.size;
+    node->h = (int)lround(font.size);
     shape->text_size = font.size;
     shape->text_fill = fill;
     shape->placed = 1;

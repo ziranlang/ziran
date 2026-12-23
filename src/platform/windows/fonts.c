@@ -342,7 +342,7 @@ static IDWriteFont *nearest_font(IDWriteFontCollection *all, UINT32 first, UINT3
   return best;
 }
 
-WindowsTextFont *windows_font(int stack, int size, int weight, int italic) {
+WindowsTextFont *windows_font(int stack, float size, int weight, int italic) {
   if (size < 1 || !windows_fonts_init()) {
     return NULL;
   }

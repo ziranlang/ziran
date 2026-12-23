@@ -22,7 +22,8 @@ int bundle_layout_overlay(Bundle *b, int index, int *scroll, int document_scroll
                           int focus) {
   Node *n = &b->node[index];
   Style *style = &b->style[n->style_id], saved = *style;
-  int dm, dp, ds;
+  int dm, dp;
+  float ds;
   layout_elem_defaults(n->tag, &dm, &dp, &ds);
   int edges_x = layout_box_edges_x(style, dp, 1);
   int edges_y = layout_box_edges_y(style, dp, 1);
@@ -100,7 +101,8 @@ int bundle_layout_popover(Bundle *b, int index, int anchor, int *scroll,
   if (available < 1) {
     available = 1;
   }
-  int dm, dp, ds;
+  int dm, dp;
+  float ds;
   layout_elem_defaults(n->tag, &dm, &dp, &ds);
   int edges_x = layout_box_edges_x(style, dp, 1);
   int width = layout_resolve_width(style, available, 0, edges_x);

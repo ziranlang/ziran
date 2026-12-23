@@ -7,14 +7,15 @@
 #include <math.h>
 #include <stdlib.h>
 
-int layout_preferred_width(Bundle *b, int idx, int available, int size, int font,
+int layout_preferred_width(Bundle *b, int idx, int available, float size, int font,
                            int weight, int italic, int sizing) {
   const int minimum = sizing & SIZE_MINIMUM;
   /* A percentage has nothing to refer to while the width around it is unknown. */
   const int no_percentage = sizing;
   Node *n = &b->node[idx];
   Style *st = &b->style[n->style_id];
-  int dm, dp, ds;
+  int dm, dp;
+  float ds;
   layout_elem_defaults(n->tag, &dm, &dp, &ds);
   int margins = (st->flags & STYLE_MARGIN) ? st->margin[1] + st->margin[3] : dm * 2;
   int padding = (st->flags & STYLE_PADDING) ? st->padding[1] + st->padding[3] : dp * 2;
@@ -77,7 +78,7 @@ int layout_preferred_width(Bundle *b, int idx, int available, int size, int font
   return layout_limit_width(st, width + padding, available, edges_x) + margins;
 }
 
-int layout_fitted_width(Bundle *b, int idx, int available, int size, int font,
+int layout_fitted_width(Bundle *b, int idx, int available, float size, int font,
                         int weight, int italic) {
   int width = layout_preferred_width(b, idx, available, size, font, weight, italic, 0);
   if (width <= available) {
@@ -115,7 +116,7 @@ char *layout_text_piece(const Bundle *b, const Node *n, int child, size_t *start
   return text;
 }
 
-int layout_content_width(Bundle *b, const Node *n, int available, int size, int font,
+int layout_content_width(Bundle *b, const Node *n, int available, float size, int font,
                          int weight, int italic, int sizing) {
   const Style *st = &b->style[n->style_id];
   const TextFont face = {font, size, weight, italic, st->letter_spacing};
@@ -197,7 +198,8 @@ void flex_order_items(Bundle *b, int *kids, int count) {
 /* An item takes up its margins on the cross axis too. */
 static int outer_height(const Bundle *b, const Node *n) {
   const Style *st = &b->style[n->style_id];
-  int dm, dp, ds;
+  int dm, dp;
+  float ds;
   layout_elem_defaults(n->tag, &dm, &dp, &ds);
   return n->h + ((st->flags & STYLE_MARGIN) ? st->margin[0] + st->margin[2] : dm * 2);
 }
@@ -224,11 +226,12 @@ static double extra_base(int mode, double extra, int count, double *step) {
 
 /* The narrowest an item of a row may become: the minimum its style names, or else
  * what its contents need, up to the width its style names. */
-static int item_minimum(Bundle *b, int index, int cw, int size, int font, int weight,
+static int item_minimum(Bundle *b, int index, int cw, float size, int font, int weight,
                         int italic) {
   const Node *node = &b->node[index];
   Style *cs = &b->style[node->style_id];
-  int dm, dp, ds;
+  int dm, dp;
+  float ds;
   layout_elem_defaults(node->tag, &dm, &dp, &ds);
   int edges_x = layout_box_edges_x(cs, dp, 1);
   int margins = (cs->flags & STYLE_MARGIN) ? cs->margin[1] + cs->margin[3] : dm * 2;
@@ -253,7 +256,7 @@ static int item_minimum(Bundle *b, int index, int cw, int size, int font, int we
  * within each item's minimum and maximum. MINIMUM starts as what the line was broken
  * with. */
 static void fit_line(Bundle *b, const int *kids, int count, int gap, int cw,
-                     int *widths, int *minimum, int size, int font, int weight,
+                     int *widths, int *minimum, float size, int font, int weight,
                      int italic) {
   double *factors = layout_items(count, 2 * sizeof *factors),
          *weights = factors + count;
@@ -267,7 +270,8 @@ static void fit_line(Bundle *b, const int *kids, int count, int gap, int cw,
   for (int i = 0; i < count; i++) {
     const Node *node = &b->node[kids[i]];
     const Style *cs = &b->style[node->style_id];
-    int dm, dp, ds;
+    int dm, dp;
+    float ds;
     layout_elem_defaults(node->tag, &dm, &dp, &ds);
     maximum[i] =
         layout_limit_width(cs, INT_MAX / 2, cw, layout_box_edges_x(cs, dp, 1)) +
@@ -343,7 +347,7 @@ static void place_line(const Bundle *b, const int *kids, const Style *st,
 }
 
 int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int cw,
-                    int cy, unsigned long color, int size, int font, int weight,
+                    int cy, unsigned long color, float size, int font, int weight,
                     int italic, int fixed_h) {
   const int most = n->nkids;
   int *kids = layout_items(most + 1, 9 * sizeof *kids);
@@ -420,7 +424,8 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
       marks[i] = layout_scene_mark(b);
       Node *child = &b->node[kids[i]];
       Style *cs = &b->style[child->style_id], saved = *cs;
-      int dm, dp, ds;
+      int dm, dp;
+      float ds;
       layout_elem_defaults(child->tag, &dm, &dp, &ds);
       int margins = (cs->flags & STYLE_MARGIN) ? cs->margin[1] + cs->margin[3] : dm * 2;
       cs->flags |= STYLE_WIDTH;
@@ -446,7 +451,8 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
   /* A nowrap container has one line spanning its used inner cross size.
    * Center/end alignment and stretching must use that space, including a
    * definite height or a min/max-height constraint, rather than item height. */
-  int dm, dp, ds;
+  int dm, dp;
+  float ds;
   layout_elem_defaults(n->tag, &dm, &dp, &ds);
   int edges_y = layout_box_edges_y(st, dp, 0);
   if (!wrap) {
@@ -486,7 +492,8 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
     for (int i = line_first[line]; i < line_first[line + 1]; i++) {
       Node *child = &b->node[kids[i]];
       Style *cs = &b->style[child->style_id], saved = *cs;
-      int dm, dp, ds;
+      int dm, dp;
+      float ds;
       layout_elem_defaults(child->tag, &dm, &dp, &ds);
       int margins = (cs->flags & STYLE_MARGIN) ? cs->margin[1] + cs->margin[3] : dm * 2;
       int outside = heights[i] - child->h;

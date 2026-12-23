@@ -1,6 +1,7 @@
 #include "text.h"
 #include "../../bundle_format.h"
 #include <cairo-ft.h>
+#include <cairo-xlib.h>
 #include <limits.h>
 #include <math.h>
 #include <stdint.h>
@@ -28,9 +29,28 @@ typedef struct {
 static TextMetrics *widths[WIDTH_CACHE_SETS][WIDTH_CACHE_WAYS];
 static size_t font_count;
 static int web_fonts;
+static cairo_font_options_t *display_options;
 
 void x11_text_web_fonts(int enabled) {
   web_fonts = enabled;
+}
+
+void x11_text_display(void) {
+  Display *display = display_options ? NULL : XOpenDisplay(NULL);
+  if (!display) {
+    return;
+  }
+  int screen = DefaultScreen(display);
+  cairo_surface_t *surface = cairo_xlib_surface_create(
+      display, RootWindow(display, screen), DefaultVisual(display, screen), 1, 1);
+  display_options = cairo_font_options_create();
+  cairo_surface_get_font_options(surface, display_options);
+  cairo_surface_destroy(surface);
+  /* A letter's mask has one coverage per pixel. */
+  if (cairo_font_options_get_antialias(display_options) == CAIRO_ANTIALIAS_SUBPIXEL) {
+    cairo_font_options_set_antialias(display_options, CAIRO_ANTIALIAS_GRAY);
+  }
+  XCloseDisplay(display);
 }
 
 int x11_text_emoji_family(const char *family) {
@@ -62,7 +82,7 @@ struct X11TextCache {
 
 /* Pango uses the same Fontconfig matching and shaping as GTK. Reuse the
  * same shaped layout for measurement and paint when short text repeats. */
-X11TextFont *x11_text_font_open(const char *families, int size, int weight,
+X11TextFont *x11_text_font_open(const char *families, float size, int weight,
                                 int italic) {
   X11TextFont *font = calloc(1, sizeof *font);
   if (!font) {
@@ -73,10 +93,13 @@ X11TextFont *x11_text_font_open(const char *families, int size, int weight,
   PangoFontDescription *description = pango_font_description_new();
   if (web_fonts) {
     /* CSS optical sizing follows the used font size in CSS pixels. */
-    char variation[32];
-    snprintf(variation, sizeof variation, "opsz=%d", size);
+    char number[G_ASCII_DTOSTR_BUF_SIZE], variation[sizeof number + 5];
+    g_ascii_dtostr(number, sizeof number, size);
+    snprintf(variation, sizeof variation, "opsz=%s", number);
     pango_font_description_set_variations(description, variation);
     pango_context_set_round_glyph_positions(context, FALSE);
+  } else if (display_options) {
+    pango_cairo_context_set_font_options(context, display_options);
   }
   pango_font_description_set_family(description, families);
   pango_font_description_set_absolute_size(description, (double)size * PANGO_SCALE);

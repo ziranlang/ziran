@@ -42,7 +42,7 @@ static void fill(cairo_t *draw, unsigned long color, int x, int y, int w, int h,
 
 void x11_text_field_draw(cairo_t *draw, X11TextFont *font,
                          const XftColor *selected_text, const AppEditor *editor,
-                         X11TextFont *(*resolve)(int, int, int, int), float scale) {
+                         X11TextFont *(*resolve)(int, float, int, int), float scale) {
   int width = editor->w - editor->padding_left - editor->padding_right;
   int height = editor->h - editor->padding_top - editor->padding_bottom;
   if (width < 1) {

@@ -222,7 +222,8 @@ static ZxValue from_java(jstring s) {
 enum { TEXT_SLOTS = 256, FONT_SLOTS = 32, LABEL_BYTES = 96 };
 
 typedef struct {
-  int size, weight, italic, width;
+  float size;
+  int weight, italic, width;
 } LabelWidth;
 
 typedef struct {
@@ -235,7 +236,8 @@ typedef struct {
 static Label labels[TEXT_SLOTS];
 
 static struct {
-  int valid, size, weight, italic, value;
+  float size;
+  int valid, weight, italic, value;
 } heights[FONT_SLOTS];
 
 static Label *short_label(const char *s) {
@@ -296,7 +298,7 @@ void platform_use_fonts(const App *scene) {
   (void)scene;
 }
 
-int platform_text_width(int font, int size, int weight, int italic, float spacing,
+int platform_text_width(int font, float size, int weight, int italic, float spacing,
                         const char *s) {
   (void)font;
   Label *entry = short_label(s);
@@ -329,10 +331,10 @@ int platform_text_width(int font, int size, int weight, int italic, float spacin
   return width + (int)lroundf(points * spacing);
 }
 
-int platform_text_height(int font, int size, int weight, int italic) {
+int platform_text_height(int font, float size, int weight, int italic) {
   (void)font;
-  size_t i =
-      ((unsigned)size * 31u + (unsigned)weight * 7u + (unsigned)italic) % FONT_SLOTS;
+  size_t i = ((unsigned)(size * 8) * 31u + (unsigned)weight * 7u + (unsigned)italic) %
+             FONT_SLOTS;
   if (!heights[i].valid || heights[i].size != size || heights[i].weight != weight ||
       heights[i].italic != italic) {
     heights[i].value =
@@ -821,8 +823,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStart(JNIEnv *env,
   activity = (*env)->NewGlobalRef(env, self);
   activity_class = (*env)->NewGlobalRef(env, (*env)->GetObjectClass(env, self));
   measure =
-      (*env)->GetMethodID(env, activity_class, "measure", "(Ljava/lang/String;III)I");
-  height = (*env)->GetMethodID(env, activity_class, "textHeight", "(III)I");
+      (*env)->GetMethodID(env, activity_class, "measure", "(Ljava/lang/String;FII)I");
+  height = (*env)->GetMethodID(env, activity_class, "textHeight", "(FII)I");
   find_word =
       (*env)->GetMethodID(env, activity_class, "word", "(Ljava/lang/String;I)[I");
   text_input_dictionary = dictionary_word;
@@ -849,10 +851,10 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStart(JNIEnv *env,
   gradient_strip = (*env)->GetMethodID(env, activity_class, "drawGradientStrip",
                                        "(Landroid/graphics/Canvas;[IIIIIZ)V");
   label = (*env)->GetMethodID(env, activity_class, "drawLabel",
-                              "(Landroid/graphics/Canvas;Ljava/lang/String;IIIIIIF)V");
+                              "(Landroid/graphics/Canvas;Ljava/lang/String;IIFIIIF)V");
   clipped_label = (*env)->GetMethodID(
       env, activity_class, "drawClippedLabel",
-      "(Landroid/graphics/Canvas;Ljava/lang/String;IIIIIIIIIIFII)V");
+      "(Landroid/graphics/Canvas;Ljava/lang/String;IIFIIIIIIIFII)V");
   queue_picture = (*env)->GetMethodID(env, activity_class, "queuePicture", "(I[B)V");
   decode_picture =
       (*env)->GetStaticMethodID(env, activity_class, "decodePicture", "(I[B)Z");
@@ -1524,7 +1526,7 @@ Java_com_ziran_app_ZxActivity_runtimeInput(JNIEnv *env, jobject self) {
       units += text_input_utf16(value + previous, run->end - previous);
       previous = run->end;
       run_length += (size_t)snprintf(rich + run_length, run_capacity - run_length,
-                                     "%zu,%d,%d,%d,%d,%u;", units, run->font.size,
+                                     "%zu,%g,%d,%d,%d,%u;", units, run->font.size,
                                      run->font.weight, run->font.italic,
                                      (int)run->color, run->decoration);
     }
@@ -1547,11 +1549,12 @@ Java_com_ziran_app_ZxActivity_runtimeInput(JNIEnv *env, jobject self) {
                  : j == 6 ? button->w
                           : button->h);
       }
-      if (j >= 15 && j < 18) {
+      if (j == 15 || j == 16) {
         snprintf(number, sizeof number, "%d",
-                 (int)(j == 15   ? scene->editor.color
-                       : j == 16 ? scene->editor.bg
-                                 : (unsigned long)button->size));
+                 (int)(j == 15 ? scene->editor.color : scene->editor.bg));
+      }
+      if (j == 17) {
+        snprintf(number, sizeof number, "%g", button->size);
       }
       if (j >= 18 && j < 22) {
         const int padding[] = {scene->editor.padding_top, scene->editor.padding_right,
@@ -2396,7 +2399,8 @@ typedef struct {
 } DeviceRect;
 
 typedef struct {
-  int font, size, weight, italic, password, decoration, rgba;
+  int font, weight, italic, password, decoration, rgba;
+  float size;
   unsigned long color, decoration_color;
   float letter_spacing, sx, sy;
 } TextKey;
@@ -2745,7 +2749,7 @@ static TextMask *text_render(const TextKey *key, const AppText *t, int kind, int
   int w = text_font_width(font, masked ? masked : t->text);
   int h = platform_text_height(t->font, t->size, t->weight, t->italic);
   free(masked);
-  int pad = t->size + 2;
+  int pad = (int)ceilf(t->size) + 2;
   int ox = (int)ceilf(pad * capture.sx), oy = (int)ceilf(pad * capture.sy);
   int width = ox + (int)ceilf((w + pad) * capture.sx);
   int height = oy + (int)ceilf((h + pad) * capture.sy);
@@ -2837,7 +2841,7 @@ static int capture_label(GpuBuilder *b, const AppText *t, int kind, int index) {
   if (!t->text || !t->text[0]) {
     return 1;
   }
-  int pad = t->size + 2;
+  int pad = (int)ceilf(t->size) + 2;
   int line = platform_text_height(t->font, t->size, t->weight, t->italic);
   AppClip near = t->clip_w > 0
                      ? (AppClip){t->clip_x, t->clip_y, t->clip_w, t->clip_h}

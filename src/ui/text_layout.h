@@ -3,7 +3,9 @@
 #include <stddef.h>
 
 typedef struct {
-  int font, size, weight, italic;
+  int font;
+  float size;
+  int weight, italic;
   float spacing;
 } TextFont;
 

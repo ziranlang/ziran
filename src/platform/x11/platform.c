@@ -47,7 +47,9 @@ typedef struct {
 
 typedef struct {
   X11TextFont *font;
-  int stack, size, weight, italic;
+  int stack;
+  float size;
+  int weight, italic;
   uint64_t used;
 } FontEntry;
 
@@ -814,7 +816,7 @@ static _Noreturn void die_x11(const char *fmt, ...) {
 }
 
 /* CSS font stacks are passed intact to the system's text layout engine. */
-static X11TextFont *resolve_font(int stack, int size, int weight, int italic) {
+static X11TextFont *resolve_font(int stack, float size, int weight, int italic) {
   FontEntry *slot = &app.fonts[0];
   for (int i = 0; i < MAX_FONTS; i++) {
     FontEntry *entry = &app.fonts[i];
@@ -827,6 +829,8 @@ static X11TextFont *resolve_font(int stack, int size, int weight, int italic) {
       slot = entry;
     }
   }
+  /* Text is measured before its window opens. */
+  x11_text_display();
   char families[8 * 65 + 16] = "";
   if (stack > 0 && stack < app.nfontstacks) {
     for (int i = 0; i < app.fontstack_len[stack]; i++) {
@@ -884,13 +888,13 @@ static void set_title(const char *title) {
   XStoreName(x11.d, x11.win, title);
 }
 
-int platform_text_width(int font, int size, int weight, int italic, float spacing,
+int platform_text_width(int font, float size, int weight, int italic, float spacing,
                         const char *s) {
   X11TextFont *f = resolve_font(font, size, weight, italic);
   return x11_text_width(f, s, strlen(s), spacing);
 }
 
-int platform_text_height(int font, int size, int weight, int italic) {
+int platform_text_height(int font, float size, int weight, int italic) {
   X11TextFont *f = resolve_font(font, size, weight, italic);
 
   return f->ascent + f->descent;

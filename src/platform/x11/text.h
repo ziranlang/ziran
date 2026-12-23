@@ -19,10 +19,13 @@ typedef struct {
 } X11TextFont;
 
 void x11_text_web_fonts(int enabled);
+/* Takes the smoothing and hinting of letters from the display, as GTK does. */
+void x11_text_display(void);
 /* Whether Fontconfig counts a family as an emoji font. In a list it would prefer such a
  * font for the letters too; Pango finds the one for emoji without its name. */
 int x11_text_emoji_family(const char *family);
-X11TextFont *x11_text_font_open(const char *families, int size, int weight, int italic);
+X11TextFont *x11_text_font_open(const char *families, float size, int weight,
+                                int italic);
 void x11_text_font_close(X11TextFont *);
 int x11_text_width(X11TextFont *, const char *, size_t, float spacing);
 PangoLayout *x11_text_layout(X11TextFont *, const char *, size_t, float spacing);

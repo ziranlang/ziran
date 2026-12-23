@@ -96,7 +96,10 @@ static int fonts_changed(const App *a) {
   return 0;
 }
 
-static void apply_fonts(const App *a) {
+void platform_use_fonts(const App *a) {
+  if (!fonts_changed(a)) {
+    return;
+  }
   int count = a->nfontstacks < FONT_STACKS ? a->nfontstacks : FONT_STACKS;
   web.nfontstacks = count;
   for (int i = 0; i < count; i++) {
@@ -239,9 +242,6 @@ int platform_open(const App *a) {
 }
 
 int platform_apply(const App *a) {
-  if (fonts_changed(a)) {
-    apply_fonts(a);
-  }
   const char *title =
       a->title && (!web.title || strcmp(web.title, a->title)) ? a->title : NULL;
   if (title) {
@@ -702,6 +702,17 @@ static ZxValue update(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t co
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_ui_update(void) {
+  return web_ui_call(update, NULL, 0, NULL);
+}
+
+/* The page has loaded a font that texts may already have asked for. */
+EMSCRIPTEN_KEEPALIVE int zx_web_ui_fonts(void) {
+  memset(web.heights, 0, sizeof web.heights);
+  web_gpu_forget_text();
+  if (zx_ui.bundle) {
+    bundle_layout_forget(zx_ui.bundle);
+  }
+  web.damage.valid = 0;
   return web_ui_call(update, NULL, 0, NULL);
 }
 

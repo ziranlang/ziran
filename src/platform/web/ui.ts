@@ -382,6 +382,15 @@ export function mountScene(
   for (const { query } of mediaQueries.flatMap(({ values }) => values)) {
     query.addEventListener("change", onMedia, { signal: lifetime.signal });
   }
+  document.fonts.addEventListener(
+    "loadingdone",
+    ({ fontfaces }) => {
+      if (fontfaces.length) {
+        input(() => check(wasm._zx_web_ui_fonts()));
+      }
+    },
+    { signal: lifetime.signal }
+  );
   const answer = () => {
     const result = wasm._zx_web_ui_reply();
     if (result < 0) {

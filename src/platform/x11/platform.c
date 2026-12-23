@@ -1232,7 +1232,7 @@ static void stop_pump(void) {
   pump.commands_fd = pump.events_fd = -1;
 }
 
-static void apply_fonts(const App *a) {
+void platform_use_fonts(const App *a) {
   if (fonts_changed(a)) {
     app.nfontstacks = a->nfontstacks;
     for (int i = 0; i < a->nfontstacks; i++) {
@@ -1282,7 +1282,6 @@ int platform_open(const App *a) {
   if (!app.title) {
     die_x11("out of memory");
   }
-  apply_fonts(a);
   char error[256];
   app.gpu = x11_gpu_view_open(request.display, request.window,
                               x11_gpu_capture(resolve_font), x11_gpu_render_host(),
@@ -1301,7 +1300,6 @@ int platform_apply(const App *a) {
   if (a->ntext > MAX_TEXT || a->nbutton > MAX_BUTTON || a->nrect > MAX_RECT) {
     return -1;
   }
-  apply_fonts(a);
   int retitle = !app.title || strcmp(app.title, a->title);
   if (a->cursor == app.cursor && !retitle && a->w == app.w && a->h == app.h &&
       a->bg == app.background) {

@@ -8,6 +8,7 @@ changes the scale while the window is open, also to values that can't be meant.
 Run: python3 tests/ui/display_scale.py [--shots DIRECTORY]. Set ZIRAN_RUN to use another runner.
 """
 import argparse
+import contextlib
 import ctypes
 import math
 import os
@@ -74,13 +75,13 @@ def chromium(directory):
 
 
 class Window:
-    def __init__(self, image, directory, **more):
+    def __init__(self, image, directory, title='Display scale', **more):
         self.log = Path(directory) / 'log'
         self.env = env | more
         self.process = subprocess.Popen(['stdbuf', '-oL', RUNNER, image], env=self.env,
                                         stdout=self.log.open('w'), stderr=subprocess.STDOUT)
         self.id = self.until(lambda: self.tool('search', '--onlyvisible', '--name',
-                                               'Display scale').split())[-1]
+                                               title).split())[-1]
         self.tool('windowmove', self.id, '0', '0')
         time.sleep(0.4)
 
@@ -241,6 +242,23 @@ def resource(dpi):
     subprocess.run(['xrdb', '-load'], input=f'Xft.dpi: {dpi}\n', env=env, text=True, check=True)
 
 
+@contextlib.contextmanager
+def private_display():
+    reader, writer = os.pipe()
+    # A display without -noreset forgets its resources when the last program leaves.
+    display = subprocess.Popen(['Xvfb', '-displayfd', str(writer), '-screen', '0', '1000x800x24',
+                                '-nolisten', 'tcp', '-noreset'],
+                               pass_fds=[writer], env=env, stderr=subprocess.DEVNULL)
+    os.close(writer)
+    try:
+        with os.fdopen(reader) as pipe:
+            env['DISPLAY'] = ':' + pipe.readline().strip()
+        yield
+    finally:
+        display.terminate()
+        display.wait(timeout=10)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--shots', type=Path)
@@ -253,15 +271,7 @@ def main():
         subprocess.run([BUILD / 'ziran-compile', 'build', SOURCE, '-o', image], env=env,
                        check=True, stdout=subprocess.DEVNULL)
         wanted = chromium(directory)
-        reader, writer = os.pipe()
-        # A display without -noreset forgets its resources when the last program leaves.
-        display = subprocess.Popen(['Xvfb', '-displayfd', str(writer), '-screen', '0',
-                                    '1000x800x24', '-nolisten', 'tcp', '-noreset'],
-                                   pass_fds=[writer], env=env, stderr=subprocess.DEVNULL)
-        os.close(writer)
-        try:
-            with os.fdopen(reader) as pipe:
-                env['DISPLAY'] = ':' + pipe.readline().strip()
+        with private_display():
             for dpi, scale in SCALES.items():
                 resource(dpi)
                 with Window(image, directory) as window:
@@ -285,9 +295,6 @@ def main():
                 resource(144)
                 time.sleep(0.4)
             print('PASS changes while running')
-        finally:
-            display.terminate()
-            display.wait(timeout=10)
 
 
 if __name__ == '__main__':

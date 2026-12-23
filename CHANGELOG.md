@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- The first picture on Linux and web pages measures text in the fonts its CSS names, so nothing jumps at the first click. A web font that arrives late lays the page out once more.
 - Recursion goes 4,000 calls deep instead of 512, also on Windows and Android and in async functions. Endless recursion is a RangeError on every device.
 - Native TypeScript and JavaScript run loops over arrays, records and numbers without calling the runtime until something unusual comes: a matrix product takes 2 ms instead of 6. Programs with an inner `for…of` after a loop that never runs no longer stop the compiler forever.
 - Text keeps a color that lets the page show through, such as `rgba(0, 0, 0, 0.6)`, and so does everything that uses `currentcolor`. Before, the color was ignored and Material UI pages were too dark.

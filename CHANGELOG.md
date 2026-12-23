@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Programs in the browser turn their busy functions and loops into WebAssembly while they run, a little between pictures, and so do `.zx` files opened in the web runner.
 - An error in an async function that nobody catches no longer disappears: a program without a window prints it with its trace and ends with code 1, as in Node; an app reports it, on Android in the log, and keeps running. Python names tasks whose error was never retrieved when `asyncio.run` ends.
 - A comparison such as `v > 3` in a native loop gives the right answer again when `v` comes from a function that writes something and gives numbers and other values.
 - With `ziran/mui` on a Linux desktop, the GTK theme now also draws switches, sliders, progress bars and red buttons, and text in buttons and fields has the desktop's size.
@@ -40,7 +41,6 @@ Short notes only. Older entries are in the git history.
 - On Linux the mouse selects text with `user-select: text`: words, paragraphs, across elements, copied as written with Ctrl+C. Browsers follow.
 - On Linux a pasted text no longer waits for the next key or mouse movement now and then.
 - The browser runner accepts images that name the parents of plain values. Its values keep the browser's own, which get the keys they lack.
-- Experiment: with `ZIRAN_WEB_LIVE=1`, a web build with the Wasm engine turns its busy functions and loops into WebAssembly while it runs, a little between pictures and compiled beside the page. Three runs of a React page and a Lua game took 6 to 14 % less script time per picture.
 - Lists glide on after a swipe on Android and on web pages with a touch screen, as far as in React Native, and a touch holds them. They also scroll from rows that react to a press, and quick swipes are no longer lost or taken for a press.
 - On Android 12 and later, lists stretch at their ends instead of glowing, as in other apps.
 - On Android, lists show a thin bar while they move, as in React Native. `scrollbar-width: none` hides it.

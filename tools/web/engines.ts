@@ -30,10 +30,10 @@ interface Record {
 }
 
 const kinds: { [name: string]: string[] } = {
-  console: [],
-  "console-async": ["async"],
-  view: ["webgl2", "view"],
-  "view-async": ["async", "webgl2", "view"]
+  console: ["c-executor"],
+  "console-async": ["c-executor", "async"],
+  view: ["c-executor", "webgl2", "view"],
+  "view-async": ["c-executor", "async", "webgl2", "view"]
 };
 // Each once for programs with patterns and once, smaller, for those without.
 const features: { [name: string]: string[] } = Object.fromEntries(
@@ -186,9 +186,6 @@ export function finishedEngine(
 ): string | undefined {
   if (process.env.ZIRAN_WEB_ENGINE === "build") {
     return "ZIRAN_WEB_ENGINE=build asks to compile the web engine";
-  }
-  if (process.env.ZIRAN_WEB_LIVE === "1") {
-    return "ZIRAN_WEB_LIVE=1 asks for an engine that translates functions";
   }
   const name = engineName(root, natives);
   if (!name) {

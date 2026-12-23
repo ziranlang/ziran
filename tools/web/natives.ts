@@ -317,8 +317,8 @@ export function buildNatives(
       files.set(file.path, file.source);
     }
     const compiledObject = path.join(scratch, "compiled.o");
-    // The engine translates busy functions to Wasm while the program runs.
-    const live = process.env.ZIRAN_WEB_LIVE === "1";
+    // An engine that runs the program translates its busy functions to Wasm.
+    const live = natives.features?.includes("c-executor");
     const register = path.join(scratch, "register.c");
     const declare = natives.initializers.map((name) => {
       if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {

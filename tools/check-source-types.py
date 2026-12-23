@@ -45,6 +45,18 @@ def declarations():
             yield host.parent / filename, signature
 
 
+def packages():
+    """Where the bare name of each package leads: to the entry of the same name."""
+    paths = {'ziran/*': [str(ROOT / 'modules/*')]}
+    for manifest in sorted((ROOT / 'modules').glob('*/zx-package.json')):
+        package = json.loads(manifest.read_text())
+        name = package['name'].removeprefix('ziran/')
+        types = manifest.parent / f'{name}.d.ts'
+        if 'index' not in package['entries'] and name in package['entries'] and types.is_file():
+            paths[package['name']] = [str(types)]
+    return paths
+
+
 def main():
     # TypeScript's rootDirs overlays only the missing source-name declarations.
     # Checked-in declarations beside a source keep their usual precedence.
@@ -59,7 +71,7 @@ def main():
         config = overlay / 'tsconfig.json'
         config.write_text(json.dumps({
             'extends': str(ROOT / 'tsconfig.json'),
-            'compilerOptions': {'rootDirs': [str(ROOT), directory]},
+            'compilerOptions': {'rootDirs': [str(ROOT), directory], 'paths': packages()},
         }))
         return subprocess.run([ROOT / 'node_modules/.bin/tsc', '-p', config]).returncode
 

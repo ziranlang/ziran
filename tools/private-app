@@ -7,8 +7,9 @@
 COMMAND gets a new, empty HOME, XDG_DATA_HOME, XDG_CONFIG_HOME, XDG_CACHE_HOME, XDG_STATE_HOME,
 XDG_RUNTIME_DIR and ZX_NAMESPACE_ROOT, a display and a session bus of its own, and a network that
 holds only this computer's loopback. The kernel (Landlock) keeps it from every socket that was
-there before, so from the user's session bus and keyring, from writing anywhere in the user's
-home, and from reading the records and settings there. Everything it started ends with it and its
+there before, so from the user's session bus and keyring. Of the user's home and of other disks
+(/mnt, /media, /srv) it sees only tools, the folder that holds the ziran checkout, and the project
+it is started in; in the home it changes nothing. Everything it started ends with it and its
 folders go.
 
 --folder keeps the folders in DIRECTORY, so that the next start finds the same records.
@@ -17,7 +18,10 @@ has to be one with loopback alone, as `unshare -rn` makes it. To start both toge
 `tools/private-app sh -c 'server & app'` instead.
 
 `ziran run` works in here with the downloaded libraries of the compiler, but compiles everything
-anew. A folder inside the user's home is refused with status 97.
+anew. An app with locked packages needs them in a cache of its own, filled before:
+`XDG_CACHE_HOME=$PWD/build/test-cache ziran install`, then
+`tools/private-app env XDG_CACHE_HOME=$PWD/build/test-cache ziran run ...`.
+A folder inside the user's home is refused with status 97.
 """
 
 import ctypes
@@ -65,6 +69,8 @@ SCOPED = 1 | 2  # abstract sockets and signals stay inside too
 # What an app may read in the user's home: tools and downloads, never records or settings.
 READABLE = ('.cache/ziran', '.nix-profile')
 RECORDS = ('share', 'state')  # in ~/.local
+# Where the user's other disks and the session are.
+CLOSED = tuple(map(Path, ('/mnt', '/media', '/srv', '/run/media', '/run/user')))
 libc = ctypes.CDLL(None, use_errno=True)
 
 
@@ -112,6 +118,18 @@ def beside(homes, folder=Path('/')):
             yield entry
 
 
+def projects(homes):
+    """The checkouts beside this one, and the project that the command starts in."""
+    checkout = DISPLAY.parents[1]
+    around = checkout.parent
+    broad = [*homes, *CLOSED, Path('/')]
+    yield checkout if any(path.is_relative_to(around) for path in broad) else around
+    here = Path.cwd()
+    if (here / 'ziran.toml').exists() or (here / '.git').exists():
+        if not any(home.is_relative_to(here) for home in homes):
+            yield here
+
+
 def restrict(homes, own):
     """Take the user's sockets, records and settings from this process and all it starts."""
     handled = struct.pack('=QQQ', READ | WRITE | RESOLVE_UNIX, 0, SCOPED)
@@ -127,18 +145,21 @@ def restrict(homes, own):
         system(f'Landlock rule for {path}', ADD_RULE, rules, 1, struct.pack('=Qi', rights, opened), 0)
         os.close(opened)
 
-    for path in beside(homes):
+    for path in beside([*homes, *CLOSED]):
         allow(path, READ | WRITE)
+    for path in projects(homes):
+        at_home = any(path.is_relative_to(home) for home in homes)
+        allow(path, READ if at_home else READ | WRITE)
+    for path in os.environ.get('PATH', '').split(':'):
+        path = Path(path or '/').resolve()
+        if any(path.is_relative_to(disk) for disk in CLOSED):
+            allow(path, READ)
     for home in homes:
-        for path in entries(home):
-            if not path.name.startswith('.'):
-                allow(path, READ)
         for path in entries(home / '.local'):
             if path.name not in RECORDS:
                 allow(path, READ)
         for name in READABLE:
             allow(home / name, READ)
-    allow(DISPLAY.parents[1], READ)
     allow(own, READ | WRITE)
     libc.prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0)
     system('Landlock', RESTRICT_SELF, rules, 0)
@@ -242,8 +263,10 @@ def main():
             environment[name] = str(outside(base / part))
         command = ['dbus-run-session', '--', *command]
         if not same_network:
-            up = 'ip link set lo up && exec "$@"'
-            command = ['unshare', '--map-root-user', '--net', 'sh', '-c', up, 'private-app', *command]
+            # The rights are for the network alone: a test expects those of a user.
+            up = 'ip link set lo up && exec setpriv --inh-caps=-all --ambient-caps=-all "$@"'
+            user = ['unshare', '--map-current-user', '--keep-caps', '--net']
+            command = [*user, 'sh', '-c', up, 'private-app', *command]
         downloads(homes[0], base / 'cache')
 
         def prepare():

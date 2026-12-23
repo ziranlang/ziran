@@ -72,15 +72,36 @@ def closed():
 
     # A made-up home; /var/tmp because the app may make files next to its own folder in /tmp.
     with tempfile.TemporaryDirectory(prefix='private-app-', dir='/var/tmp') as folder:
-        for name in ('.local/share/app', '.local/bin', '.config', 'project'):
+        for name in ('.local/share/app', '.local/bin', '.config', 'Pictures', 'project'):
             Path(folder, name).mkdir(parents=True)
             Path(folder, name, 'file').write_text('text')
-        user = dict(os.environ, HOME=folder)
-        for name, seen in (('.local/share/app', False), ('.config', False), ('.local/bin', True), ('project', True)):
-            assert (run('cat', f'{folder}/{name}/file', env=user).stdout == 'text') == seen, name
-            assert run('sh', '-c', f'echo new > {folder}/{name}/file', env=user).returncode, name
-            assert run('rm', '-f', f'{folder}/{name}/file', env=user).returncode, name
+        Path(folder, 'project', 'ziran.toml').touch()
+        user = dict(env=dict(os.environ, HOME=folder), cwd=f'{folder}/project')
+        for name, seen in (
+            ('.local/share/app', False),
+            ('.config', False),
+            ('Pictures', False),
+            ('.local/bin', True),
+            ('project', True),
+        ):
+            assert (run('cat', f'{folder}/{name}/file', **user).stdout == 'text') == seen, name
+            assert run('sh', '-c', f'echo new > {folder}/{name}/file', **user).returncode, name
+            assert run('rm', '-f', f'{folder}/{name}/file', **user).returncode, name
             assert Path(folder, name, 'file').read_text() == 'text'
+
+    # Other disks are closed but for the checkouts; only the folders above them are tried.
+    probe = "import os; os.listdir('%s')"
+    for path in ('/mnt', '/media', '/srv', f'/run/user/{os.getuid()}'):
+        if Path(path).is_dir():
+            assert 'PermissionError' in run('python3', '-c', probe % path).stderr, path
+    assert run('cat', APP).stdout.startswith('#!')
+
+    # A test has the rights of a user, not those of root.
+    with tempfile.TemporaryDirectory(prefix='private-app-', dir='/tmp') as folder:
+        os.chmod(folder, 0)
+        assert run('id', '-u').stdout.strip() == str(os.getuid())
+        assert os.getuid() == 0 or 'PermissionError' in run('python3', '-c', probe % folder).stderr
+        os.chmod(folder, 0o700)
 
     # Whoever asks for the keyring gets a new one without the user's collections.
     if shutil.which('gnome-keyring-daemon') and shutil.which('gdbus'):
@@ -121,8 +142,10 @@ def main():
     assert '320x240 pixels' in run('-s', '-screen 0 320x240x24', 'xdpyinfo').stdout
 
     # The folders are empty and the network has loopback, which works, and nothing else.
-    done = run('sh', '-c', 'find "$HOME/.." -type f | wc -l; ip -o link | wc -l; ip route | wc -l; ping -c1 127.0.0.1')
-    assert done.stdout.split()[:3] == ['0', '1', '0'] and done.returncode == 0, done
+    done = run('sh', '-c', 'find "$HOME/.." -type f | wc -l; ip -o link | wc -l; ip route | wc -l')
+    assert done.stdout.split() == ['0', '1', '0'], done
+    script = "import socket as s; o = s.create_server(('127.0.0.1', 0)); s.create_connection(o.getsockname())"
+    assert run('python3', '-c', script).returncode == 0
 
     # The user's home is refused before anything is made there, also behind a link.
     inside = REAL / '.cache' / f'private-app-test-{os.getpid()}'

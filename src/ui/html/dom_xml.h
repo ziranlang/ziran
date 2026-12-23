@@ -56,7 +56,7 @@ static void xml_import_children(ZxRuntime *r, Node *owner, xmlNode *source) {
       for (xmlNs *ns = n->nsDef; ns; ns = ns->next) {
         char *key =
             ns->prefix ? xml_qualified(BAD_CAST "xmlns", ns->prefix) : strdup("xmlns");
-        int ok = update_attribute(node, key, (const char *)ns->href);
+        int ok = update_attribute(node, key, (const char *)ns->href, 0);
         free(key);
         if (!ok) {
           zx_error("cannot store namespace declaration");
@@ -65,7 +65,7 @@ static void xml_import_children(ZxRuntime *r, Node *owner, xmlNode *source) {
       for (xmlAttr *a = n->properties; a; a = a->next) {
         char *key = xml_qualified(a->ns ? a->ns->prefix : NULL, a->name);
         xmlChar *value = xmlNodeListGetString(n->doc, a->children, 1);
-        int ok = update_attribute(node, key, value ? (const char *)value : "");
+        int ok = update_attribute(node, key, value ? (const char *)value : "", 0);
         xmlFree(value);
         free(key);
         if (!ok) {

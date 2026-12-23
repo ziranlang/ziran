@@ -143,14 +143,37 @@ static void nodes_arrived(ZxRuntime *r, Node *owner, ZxValue added) {
   r->roots = roots.parent;
 }
 
-/* Puts CHILD, or everything in a fragment, into OWNER before BEFORE or at its end. */
-static void insert_node(ZxRuntime *r, Node *owner, Node *child, Node *before) {
+/* Tells what NODE contains that it has left its page. */
+static void node_left(ZxRuntime *r, Node *node) {
+  custom_tree(r, node, 0);
+  for (Node *n = node; n; n = following(node, n)) {
+    frame_removed(r, n);
+  }
+}
+
+static void remove_node(ZxRuntime *r, Node *node) {
+  detach(r, node);
+  node_left(r, node);
+}
+
+/* Puts CHILD, or everything in a fragment, into OWNER before BEFORE or at its end. The
+ * child GONE leaves OWNER for it; all children do if GONE is OWNER itself. */
+static void insert_node(ZxRuntime *r, Node *owner, Node *child, Node *before,
+                        Node *gone) {
   int fragment = child->html.type == HTML_DOCUMENT_FRAGMENT,
       moving = parent(child) && custom_is_connected(child);
   if (before == child) {
     before = next(child);
   }
-  ZxValue live[] = {owner->self, child->self, zx_array(r, NULL, 0)};
+  if (!fragment) {
+    detach(r, child);
+  }
+  ZxValue live[] = {owner->self, child->self, zx_array(r, NULL, 0),
+                    zx_array(r, NULL, 0)};
+  for (Node *n = gone == owner ? first(owner) : gone; n;
+       n = gone == owner ? next(n) : NULL) {
+    push(r, live[3], n->self);
+  }
   for (Node *n = fragment ? first(child) : child; n; n = fragment ? next(n) : NULL) {
     push(r, live[2], n->self);
   }
@@ -159,22 +182,22 @@ static void insert_node(ZxRuntime *r, Node *owner, Node *child, Node *before) {
     append(r, single, child);
     child = single;
   }
+  changes_begin(r, owner);
+  for (size_t i = 0; i < live[3].heap->length; i++) {
+    detach(r, unwrap(live[3].heap->items[i]));
+  }
   insert_fragment(r, owner, before, child);
-  ZxRoots roots = {r->roots, live, 3};
+  changes_end(r);
+  ZxRoots roots = {r->roots, live, 4};
   r->roots = &roots;
+  for (size_t i = 0; i < live[3].heap->length; i++) {
+    node_left(r, unwrap(live[3].heap->items[i]));
+  }
   for (size_t i = 0; i < live[2].heap->length; i++) {
     custom_tree(r, unwrap(live[2].heap->items[i]), moving ? CE_MOVE_RECONNECT : 0);
   }
   nodes_arrived(r, owner, live[2]);
   r->roots = roots.parent;
-}
-
-static void remove_node(ZxRuntime *r, Node *node) {
-  detach(r, node);
-  custom_tree(r, node, 0);
-  for (Node *n = node; n; n = following(node, n)) {
-    frame_removed(r, n);
-  }
 }
 
 /* The arguments of append and its like as one node: each one that is none becomes a
@@ -225,10 +248,8 @@ static void insert_beside(ZxRuntime *r, Node *node, const char *method,
     near = near ? next(near) : first(owner);
   }
   check_insertion(r, owner, child, near, replaces ? node : NULL, type, method);
-  if (replaces && parent(node) == owner && child != node) {
-    remove_node(r, node);
-  }
-  insert_node(r, owner, child, near);
+  int leaves = replaces && parent(node) == owner && child != node;
+  insert_node(r, owner, child, near, leaves ? node : NULL);
 }
 
 /* append, prepend and replaceChildren */
@@ -242,10 +263,7 @@ static void insert_inside(ZxRuntime *r, Node *owner, const char *method,
     before = next(child);
   }
   check_insertion(r, owner, child, before, NULL, type, method);
-  while (replaces && first(owner)) {
-    remove_node(r, first(owner));
-  }
-  insert_node(r, owner, child, before);
+  insert_node(r, owner, child, before, replaces ? owner : NULL);
 }
 
 /* appendChild, insertBefore and replaceChild. Returns the node that these give. */
@@ -272,14 +290,11 @@ static ZxValue insert_child(ZxRuntime *r, Node *owner, const char *method,
     if (after == child) {
       after = next(child);
     }
-    if (other != child) {
-      remove_node(r, other);
-    }
-    insert_node(r, owner, child, after);
+    insert_node(r, owner, child, after, other != child ? other : NULL);
     return args[1];
   }
   if (child != other) {
-    insert_node(r, owner, child, other);
+    insert_node(r, owner, child, other, NULL);
   }
   return args[0];
 }
@@ -308,7 +323,7 @@ static ZxValue insert_adjacent(ZxRuntime *r, Node *node, const char *method,
   }
   Node *near = before ? node : after ? next(node) : inside ? first(node) : NULL;
   check_insertion(r, owner, child, near, NULL, type, method);
-  insert_node(r, owner, child, near);
+  insert_node(r, owner, child, near, NULL);
   return text ? zx_void() : args[1];
 }
 
@@ -524,6 +539,11 @@ static int ask_node(ZxRuntime *r, Node *node, const char *name, const ZxValue *a
   return 1;
 }
 
+static ZxValue edit_text(ZxRuntime *, Node *, const char *, const ZxValue *, size_t);
+static ZxValue create_attr(ZxRuntime *, Node *, const char *, const ZxValue *, size_t);
+static int call_attributes(ZxRuntime *, Node *, const char *, const ZxValue *, size_t,
+                           ZxValue *);
+
 /* Calls the method NAME of NODE. Returns 0 for a method that read_node answers for. */
 static int call_node(ZxRuntime *r, Node *node, const char *name, const ZxValue *args,
                      size_t count, ZxValue *result) {
@@ -555,6 +575,16 @@ static int call_node(ZxRuntime *r, Node *node, const char *name, const ZxValue *
     } else {
       remove_node(r, node);
     }
+  } else if (has_data(node) &&
+             token_in("appendData deleteData insertData replaceData splitText "
+                      "substringData",
+                      name)) {
+    *result = edit_text(r, node, name, args, count);
+  } else if (node->html.type == HTML_ELEMENT &&
+             call_attributes(r, node, name, args, count, result)) {
+    return 1;
+  } else if (!strncmp(name, "createAttribute", 15)) {
+    *result = create_attr(r, node, name, args, count);
   } else if (!strcmp(name, "normalize")) {
     normalize(r, node);
   } else if (!strcmp(name, "getElementById")) {

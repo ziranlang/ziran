@@ -74,9 +74,14 @@ static void insert_markup(ZxRuntime *r, Node *node, const char *position,
   if (!position && markup.type == ZX_NULL) {
     markup = zx_utf8(r, "");
   }
-  insert_fragment(r, owner, before, idle_scripts(parse_fragment(r, owner, markup)));
+  Node *fragment = idle_scripts(parse_fragment(r, owner, markup));
+  changes_begin(r, owner);
+  insert_fragment(r, owner, before, fragment);
   if (!position) {
     detach(r, node);
+  }
+  changes_end(r);
+  if (!position) {
     custom_tree(r, node, 0);
   }
   custom_tree(r, owner, 0);

@@ -9,11 +9,14 @@ static const struct {
      "insertBefore isDefaultNamespace isEqualNode isSameNode lookupNamespaceURI "
      "lookupPrefix normalize removeChild replaceChild"},
     {"Element", "Node", "",
-     "after append attachShadow before closest getAttribute getBoundingClientRect "
+     "after append attachShadow before closest getAttribute getAttributeNS "
+     "getAttributeNames getAttributeNode getAttributeNodeNS getBoundingClientRect "
      "getElementsByClassName getElementsByTagName getElementsByTagNameNS hasAttribute "
-     "insertAdjacentElement insertAdjacentHTML insertAdjacentText matches moveBefore "
-     "prepend querySelector querySelectorAll remove removeAttribute replaceChildren "
-     "replaceWith requestFullscreen setAttribute setHTML setHTMLUnsafe"},
+     "hasAttributeNS hasAttributes insertAdjacentElement insertAdjacentHTML "
+     "insertAdjacentText matches moveBefore prepend querySelector querySelectorAll "
+     "remove removeAttribute removeAttributeNS removeAttributeNode replaceChildren "
+     "replaceWith requestFullscreen setAttribute setAttributeNS setAttributeNode "
+     "setAttributeNodeNS setHTML setHTMLUnsafe toggleAttribute"},
     {"HTMLElement", "Element",
      "abbr acronym address article aside b basefont bdi bdo big center cite code dd "
      "dfn dt em figcaption figure footer header hgroup i kbd main mark nav nobr "
@@ -97,13 +100,16 @@ static const struct {
     {"HTMLUListElement", "HTMLElement", "ul", ""},
     {"SVGElement", "Element", "", "blur focus"},
     {"MathMLElement", "Element", "", "blur focus"},
-    {"CharacterData", "Node", "", "after before remove replaceWith"},
-    {"Text", "CharacterData", "", ""},
+    {"CharacterData", "Node", "",
+     "after appendData before deleteData insertData remove replaceData replaceWith "
+     "substringData"},
+    {"Text", "CharacterData", "", "splitText"},
     {"Comment", "CharacterData", "", ""},
     {"ProcessingInstruction", "CharacterData", "", ""},
     {"DocumentType", "Node", "", "after before remove replaceWith"},
     {"Document", "Node", "",
-     "append close createComment createDocumentFragment createElement createElementNS "
+     "append close createAttribute createAttributeNS createComment "
+     "createDocumentFragment createElement createElementNS "
      "createEvent createRange createTextNode elementFromPoint evaluate exitFullscreen "
      "getElementById getElementsByClassName getElementsByName getElementsByTagName "
      "getElementsByTagNameNS moveBefore open prepend querySelector querySelectorAll "
@@ -125,7 +131,11 @@ static const struct {
      "add contains entries forEach item keys remove replace supports toString toggle "
      "values"},
     {"DOMStringList", "", "", "contains item"},
-    {"DOMStringMap", "", "", ""}};
+    {"DOMStringMap", "", "", ""},
+    {"NamedNodeMap", "", "",
+     "getNamedItem getNamedItemNS item removeNamedItem removeNamedItemNS setNamedItem "
+     "setNamedItemNS"},
+    {"Attr", "Node", "", ""}};
 
 enum { NODE_CLASSES = sizeof node_classes / sizeof *node_classes };
 
@@ -232,11 +242,6 @@ static void node_constants(ZxRuntime *r, ZxValue object) {
   }
 }
 
-static ZxValue well_known(ZxRuntime *r, const char *name) {
-  ZxValue text = zx_utf8(r, name);
-  return zx_call(r, zx_builtin(r, ZX_BUILTIN_WELL_KNOWN_SYMBOL), &text, 1);
-}
-
 /* The class with this number in the window of DOCUMENT. */
 static void make_node_class(ZxRuntime *r, Node *document, int number) {
   const char *name = node_classes[number].name, *parent = node_classes[number].parent;
@@ -258,11 +263,6 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
     ZxValue pair[] = {type, field(r, base, "constructor")};
     zx_call(r, zx_builtin(r, ZX_BUILTIN_PARENT_SET), pair, 2);
   }
-  ZxValue desc = zx_object(r, NULL, NULL, 0);
-  ZxValue tag[] = {proto, well_known(r, "toStringTag"), desc};
-  put(r, desc, "value", key);
-  put(r, desc, "configurable", zx_boolean(1));
-  zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_DEFINE), tag, 3);
   share_methods(r, proto, node_classes[number].methods);
   if (!*parent && strcmp(name, "DOMStringMap")) {
     /* All lists can be walked, those without a method `values` as well. */

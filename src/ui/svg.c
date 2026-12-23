@@ -3,6 +3,7 @@
 #include "../numeric_text.h"
 #include "svg_path.h"
 #include "../bundle_internal.h"
+#include "../platform.h"
 #include "tree.h"
 #include "layout/internal.h"
 #include "text_layout.h"
@@ -23,9 +24,28 @@ enum {
   SvgText
 };
 
+/* x' = a x + c y + e and y' = b x + d y + f. */
+typedef struct {
+  double a, b, c, d, e, f;
+} SvgMatrix;
+
+/* Which line of the text is at its y: a dominant-baseline. */
+enum {
+  LINE_ALPHABETIC,
+  LINE_MIDDLE,
+  LINE_CENTRAL,
+  LINE_HANGING,
+  LINE_MATHEMATICAL,
+  LINE_TOP,
+  LINE_BOTTOM
+};
+
 struct SvgNode {
-  int kind, viewbox, paint_flags, rx_mode, ry_mode, anchor, placed;
-  float text_size;
+  int kind, viewbox, paint_flags, rx_mode, ry_mode, anchor, placed, line, moved;
+  SvgMatrix matrix;
+  int text_x, text_y, turned;
+  float text_turn[6];
+  float text_size, text_spacing;
   uint32_t text_fill;
   double x, y, w, h, cx, cy, r, rx, ry, x1, y1, x2, y2, box[4];
   SvgPath path;
@@ -76,6 +96,132 @@ static void separator(const char **s) {
   }
   if (**s == ',') {
     (*s)++;
+  }
+}
+
+/* INNER first, then OUTER. */
+static SvgMatrix combined(SvgMatrix outer, SvgMatrix inner) {
+  return (SvgMatrix){outer.a * inner.a + outer.c * inner.b,
+                     outer.b * inner.a + outer.d * inner.b,
+                     outer.a * inner.c + outer.c * inner.d,
+                     outer.b * inner.c + outer.d * inner.d,
+                     outer.a * inner.e + outer.c * inner.f + outer.e,
+                     outer.b * inner.e + outer.d * inner.f + outer.f};
+}
+
+static SvgPoint moved_point(SvgMatrix m, double x, double y, float move) {
+  return (SvgPoint){(float)(m.a * x + m.c * y + m.e), (float)(m.b * x + m.d * y + m.f),
+                    move};
+}
+
+/* How much longer a line gets on average. */
+static double scale_of(SvgMatrix m) {
+  return sqrt(fabs(m.a * m.d - m.b * m.c));
+}
+
+/* The transform attribute: a list of functions with plain numbers, angles in degrees.
+ */
+static SvgMatrix transform_list(const char *s) {
+  static const struct {
+    const char *name;
+    int least, most;
+  } functions[] = {{"translate", 1, 2}, {"rotate", 1, 3}, {"scale", 1, 2},
+                   {"matrix", 6, 6},    {"skewX", 1, 1},  {"skewY", 1, 1}};
+
+  SvgMatrix all = {1, 0, 0, 1, 0, 0};
+  for (;;) {
+    separator(&s);
+    if (!*s || !strcmp(s, "none")) {
+      return all;
+    }
+    size_t length = strcspn(s, " \t\r\n(");
+    int which = -1;
+    for (int i = 0; i < 6; i++) {
+      if (strlen(functions[i].name) == length &&
+          !strncmp(s, functions[i].name, length)) {
+        which = i;
+      }
+    }
+    s += length;
+    while (isspace((unsigned char)*s)) {
+      s++;
+    }
+    if (which < 0 || *s != '(') {
+      bundle_fatal("invalid SVG transform");
+    }
+    s++;
+    double v[6] = {0};
+    int count = 0;
+    while (*s != ')') {
+      if (count == functions[which].most) {
+        bundle_fatal("invalid SVG transform");
+      }
+      v[count++] = number(&s);
+      separator(&s);
+    }
+    s++;
+    if (count < functions[which].least || (which == 1 && count == 2)) {
+      bundle_fatal("invalid SVG transform");
+    }
+    const double angle = v[0] * M_PI / 180;
+    SvgMatrix one = {1, 0, 0, 1, 0, 0};
+    if (which == 0) {
+      one.e = v[0];
+      one.f = v[1];
+    } else if (which == 1) {
+      one = (SvgMatrix){cos(angle), sin(angle), -sin(angle), cos(angle), 0, 0};
+      one.e = v[1] - one.a * v[1] - one.c * v[2];
+      one.f = v[2] - one.b * v[1] - one.d * v[2];
+    } else if (which == 2) {
+      one.a = v[0];
+      one.d = count == 2 ? v[1] : v[0];
+    } else if (which == 3) {
+      one = (SvgMatrix){v[0], v[1], v[2], v[3], v[4], v[5]};
+    } else if (which == 4) {
+      one.c = tan(angle);
+    } else {
+      one.b = tan(angle);
+    }
+    all = combined(all, one);
+  }
+}
+
+static int text_line(const char *value) {
+  static const struct {
+    const char *name;
+    int line;
+  } lines[] = {{"auto", LINE_ALPHABETIC},        {"alphabetic", LINE_ALPHABETIC},
+               {"middle", LINE_MIDDLE},          {"central", LINE_CENTRAL},
+               {"hanging", LINE_HANGING},        {"mathematical", LINE_MATHEMATICAL},
+               {"text-before-edge", LINE_TOP},   {"text-top", LINE_TOP},
+               {"text-after-edge", LINE_BOTTOM}, {"text-bottom", LINE_BOTTOM},
+               {"ideographic", LINE_BOTTOM}};
+
+  for (size_t i = 0; i < sizeof lines / sizeof *lines; i++) {
+    if (!strcmp(value, lines[i].name)) {
+      return lines[i].line;
+    }
+  }
+  return LINE_ALPHABETIC;
+}
+
+/* How far that line is above the one the letters stand on, as Chromium places it. */
+static double line_above(int line, PlatformFontMetrics m, double size) {
+  switch (line) {
+  case LINE_MIDDLE:
+    return size / 4; /* Half of a usual x height. */
+  case LINE_CENTRAL:
+    return (m.ascent - m.descent) / 2.0;
+  case LINE_HANGING:
+    return m.ascent * 0.8;
+  case LINE_MATHEMATICAL:
+    return m.ascent / 2.0;
+  case LINE_TOP:
+    return m.ascent;
+  case LINE_BOTTOM:
+    return -m.descent;
+  default:
+    return 0;
   }
 }
 
@@ -161,8 +307,20 @@ void svg_attribute(SvgNode *s, const char *name, const char *value) {
     }
     return;
   }
-  if (!strcmp(name, "text-anchor")) {
+  if (!strcmp(name, "text-anchor") || !strcmp(name, "textAnchor")) {
     s->anchor = !strcmp(value, "middle") ? 1 : !strcmp(value, "end") ? 2 : 0;
+    return;
+  }
+  if (!strcmp(name, "dominant-baseline") || !strcmp(name, "dominantBaseline")) {
+    s->line = text_line(value);
+    return;
+  }
+  if (!strcmp(name, "transform")) {
+    if (s->kind == SvgRoot) {
+      bundle_fatal("SVG transforms belong to the elements in svg");
+    }
+    s->matrix = transform_list(value);
+    s->moved = 1;
     return;
   }
   if (!strcmp(name, "viewBox")) {
@@ -286,7 +444,7 @@ void svg_attribute(SvgNode *s, const char *name, const char *value) {
       s->ry = radius;
       s->ry_mode = mode;
     }
-  } else if (!strcmp(name, "transform") || !strcmp(name, "opacity")) {
+  } else if (!strcmp(name, "opacity")) {
     bundle_fatal("unsupported SVG attribute %s", name);
   }
 }
@@ -368,9 +526,54 @@ static void rectangle(SvgNode *s, double sx, double sy) {
   }
 }
 
+/* Letters keep their own space: one that is only larger is drawn in place, any other
+   goes through a turned group. */
+static void text_layout_place(Bundle *b, Node *node, SvgNode *shape, int x, int y,
+                              SvgMatrix m) {
+  const Style *style = &b->style[node->style_id];
+  const double scale = scale_of(m);
+  const float spacing =
+      (style->flags & STYLE_LETTER_SPACING) ? style->letter_spacing : 0;
+  TextFont font = {style->font, (float)((style->size ? style->size : 16) * scale),
+                   style->weight, style->italic, (float)(spacing * scale)};
+  if (!(font.size > 0)) {
+    return;
+  }
+  const int width = text_font_width(font, node->text);
+  const PlatformFontMetrics metrics =
+      platform_font_metrics(font.font, font.size, font.weight, font.italic);
+  const double left = shape->anchor == 1 ? width / 2.0 : shape->anchor == 2 ? width : 0;
+  const double above = metrics.baseline - line_above(shape->line, metrics, font.size);
+  const int height = metrics.ascent + metrics.descent;
+  shape->turned = m.b != 0 || m.c != 0 || m.a <= 0 || fabs(m.a - m.d) > 1e-9;
+  if (shape->turned) {
+    shape->text_x = (int)lround(shape->x * scale - left);
+    shape->text_y = (int)lround(shape->y * scale - above);
+    const float turn[6] = {(float)(m.a / scale), (float)(m.b / scale),
+                           (float)(m.c / scale), (float)(m.d / scale),
+                           (float)(m.e + x),     (float)(m.f + y)};
+    memcpy(shape->text_turn, turn, sizeof turn);
+    const AppClip box = app_transform_extent(
+        turn, (AppClip){shape->text_x, shape->text_y, width, height}, 0);
+    node->x = box.x;
+    node->y = box.y;
+    node->w = box.w;
+    node->h = box.h;
+  } else {
+    const SvgPoint at = moved_point(m, shape->x, shape->y, 0);
+    node->x = shape->text_x = (int)lround(x + at.x - left);
+    node->y = shape->text_y = (int)lround(y + at.y - above);
+    node->w = width;
+    node->h = height;
+  }
+  shape->text_size = font.size;
+  shape->text_spacing = font.spacing;
+  shape->placed = 1;
+}
+
 static void shape_layout(Bundle *b, int id, SvgImage *image, const SvgNode *parent,
-                         int x, int y, int width, int height, double sx, double sy,
-                         double ox, double oy, unsigned long inherited) {
+                         int x, int y, int width, int height, SvgMatrix m,
+                         unsigned long inherited) {
   Node *node = &b->node[id];
   if (node->tag == UI_TAG_title) {
     return;
@@ -379,30 +582,19 @@ static void shape_layout(Bundle *b, int id, SvgImage *image, const SvgNode *pare
   if (!shape || shape->kind == SvgRoot || (*node->text && shape->kind != SvgText)) {
     bundle_fatal("unsupported SVG child");
   }
+  if (shape->moved) {
+    m = combined(m, shape->matrix);
+  }
   if (shape->kind == SvgText) {
     const Style *style = &b->style[node->style_id];
     if ((style->flags & STYLE_DISPLAY) && style->display == STYLE_DISPLAY_NONE) {
       return;
     }
-    TextFont font = {style->font, (float)((style->size ? style->size : 16) * sy),
-                     style->weight, style->italic, 0};
-    int width = text_font_width(font, node->text);
-    double left = x + ox + shape->x * sx -
-                  (shape->anchor == 1   ? width / 2.0
-                   : shape->anchor == 2 ? width
-                                        : 0);
-    double top = y + oy + shape->y * sy - font.size * 0.8;
     unsigned long text_color = (style->flags & STYLE_COLOR) ? style->color : inherited;
-    uint32_t fill = paint(
+    shape->text_fill = paint(
         resolved_fill(style, shape, parent),
         shape->paint_flags & 4 ? shape->fill_alpha : parent->fill_alpha, text_color);
-    node->x = (int)lround(left);
-    node->y = (int)lround(top);
-    node->w = width;
-    node->h = (int)lround(font.size);
-    shape->text_size = font.size;
-    shape->text_fill = fill;
-    shape->placed = 1;
+    text_layout_place(b, node, shape, x, y, m);
     return;
   }
   Style *style = &b->style[node->style_id];
@@ -435,16 +627,19 @@ static void shape_layout(Bundle *b, int id, SvgImage *image, const SvgNode *pare
     node->w = width;
     node->h = height;
     for (int i = 0; i < node->nkids; i++) {
-      shape_layout(b, node->kids[i], image, &merged, x, y, width, height, sx, sy, ox,
-                   oy, inherited);
+      shape_layout(b, node->kids[i], image, &merged, x, y, width, height, m, inherited);
     }
     return;
   }
   if (node->nkids) {
     bundle_fatal("SVG shape cannot have children");
   }
+  const double scale = scale_of(m);
+  if (scale <= 0) {
+    return;
+  }
   if (shape->path_data) {
-    double tolerance = 0.2 / fmax(sx, sy);
+    double tolerance = 0.2 / fmax(hypot(m.a, m.b), hypot(m.c, m.d));
     if (tolerance != shape->path_tolerance) {
       svg_path_parse(&shape->path, shape->path_data, tolerance);
       shape->path_tolerance = tolerance;
@@ -455,7 +650,7 @@ static void shape_layout(Bundle *b, int id, SvgImage *image, const SvgNode *pare
     if (shape->w <= 0 || shape->h <= 0) {
       return;
     }
-    rectangle(shape, sx, sy);
+    rectangle(shape, hypot(m.a, m.b), hypot(m.c, m.d));
   }
   SvgPath path = shape->path;
   unsigned long shape_color = (style->flags & STYLE_COLOR) ? style->color : inherited;
@@ -467,7 +662,7 @@ static void shape_layout(Bundle *b, int id, SvgImage *image, const SvgNode *pare
       shape->paint_flags & 8 ? shape->stroke_alpha : parent->stroke_alpha, shape_color);
   path.stroke_width =
       (shape->paint_flags & 16 ? path.stroke_width : parent->path.stroke_width) *
-      (float)sqrt((sx * sx + sy * sy) / 2);
+      (float)scale;
   path.cap = shape->paint_flags & 32 ? path.cap : parent->path.cap;
   path.join = shape->paint_flags & 64 ? path.join : parent->path.join;
   SvgPoint local[4];
@@ -491,11 +686,23 @@ static void shape_layout(Bundle *b, int id, SvgImage *image, const SvgNode *pare
     if (shape->r <= 0) {
       return;
     }
-    local[0] = (SvgPoint){shape->cx, shape->cy, 0};
-    local[1] = (SvgPoint){shape->r, shape->r, 0};
     path.points = local;
-    path.count = 2;
-    path.ellipse = 1;
+    path.closed = 1;
+    if ((m.b == 0 && m.c == 0) || (fabs(m.a - m.d) < 1e-9 && fabs(m.b + m.c) < 1e-9)) {
+      local[0] = (SvgPoint){shape->cx, shape->cy, 0};
+      local[1] = (SvgPoint){shape->r * hypot(m.a, m.b), shape->r * hypot(m.c, m.d), 0};
+      path.count = 2;
+      path.ellipse = 1;
+    } else {
+      shape->path.count = 0; /* A slanted circle is drawn from its outline. */
+      for (int i = 0; i < 96; i++) {
+        const double angle = i * M_PI / 48;
+        point(shape, shape->cx + shape->r * cos(angle),
+              shape->cy + shape->r * sin(angle), 0);
+      }
+      path.points = shape->path.points;
+      path.count = shape->path.count;
+    }
   } else {
     path.closed = shape->kind == SvgPolygon;
   }
@@ -505,9 +712,10 @@ static void shape_layout(Bundle *b, int id, SvgImage *image, const SvgNode *pare
   SvgPoint *points = allocate(path.count, sizeof *points);
   double left = width, top = height, right = 0, bottom = 0;
   for (size_t p = 0; p < path.count; p++) {
-    points[p] = (SvgPoint){path.points[p].x * sx + (path.ellipse && p == 1 ? 0 : ox),
-                           path.points[p].y * sy + (path.ellipse && p == 1 ? 0 : oy),
-                           path.points[p].move};
+    points[p] =
+        path.ellipse && p == 1
+            ? path.points[p]
+            : moved_point(m, path.points[p].x, path.points[p].y, path.points[p].move);
     if (path.ellipse) {
       continue;
     }
@@ -580,11 +788,20 @@ static void paint_texts(Bundle *b, const Node *parent) {
       paint_texts(b, node);
     } else if (shape->kind == SvgText && shape->placed) {
       const Style *style = &b->style[node->style_id];
+      if (shape->turned) {
+        layout_paint(b, PaintTransformBegin, parent->kids[i] + 1);
+        memcpy(b->scene.paint[b->scene.npaint - 1].transform, shape->text_turn,
+               sizeof shape->text_turn);
+      }
       layout_add_text(
-          b, node->x, node->y, shape->text_size, style->font, style->weight,
+          b, shape->text_x, shape->text_y, shape->text_size, style->font, style->weight,
           style->italic,
           style_background_color(shape->text_fill & 0xffffffu, shape->text_fill >> 24),
           node->text);
+      b->scene.text[b->scene.ntext - 1].letter_spacing = shape->text_spacing;
+      if (shape->turned) {
+        layout_paint(b, PaintTransformEnd, 1);
+      }
       shape->placed = 0;
     }
   }
@@ -601,13 +818,11 @@ void svg_layout(Bundle *b, int index, int x, int y, int width, int height,
   if (width <= 0 || height <= 0) {
     return;
   }
-  double sx = 1, sy = 1, ox = 0, oy = 0;
+  SvgMatrix m = {1, 0, 0, 1, 0, 0};
   if (s->viewbox) {
-    sx = width / s->box[2];
-    sy = height / s->box[3];
-    sx = sy = fmin(sx, sy);
-    ox = (width - s->box[2] * sx) / 2 - s->box[0] * sx;
-    oy = (height - s->box[3] * sy) / 2 - s->box[1] * sy;
+    m.a = m.d = fmin(width / s->box[2], height / s->box[3]);
+    m.e = (width - s->box[2] * m.a) / 2 - s->box[0] * m.a;
+    m.f = (height - s->box[3] * m.a) / 2 - s->box[1] * m.a;
   }
   s->image.paths = allocate(shape_count(b, root), sizeof *s->image.paths);
   const Style *root_style = &b->style[root->style_id];
@@ -619,8 +834,8 @@ void svg_layout(Bundle *b, int index, int x, int y, int width, int height,
     parent.path.fill = 0xff000000u;
   }
   for (int i = 0; i < root->nkids; i++) {
-    shape_layout(b, root->kids[i], &s->image, &parent, x, y, width, height, sx, sy, ox,
-                 oy, inherited);
+    shape_layout(b, root->kids[i], &s->image, &parent, x, y, width, height, m,
+                 inherited);
   }
   if (b->scene.nimage >= MAX_IMAGE || b->scene.npaint >= MAX_PAINT) {
     bundle_fatal("too many SVG images");

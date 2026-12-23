@@ -47,6 +47,20 @@ static void push_truth(Work *w, uint32_t reg) {
   }
 }
 
+/* The error about a value names the field it was read from, whose constant name may
+   not be in the frame. */
+static void name_field(Work *w, uint32_t reg) {
+  for (uint32_t pc = *w->now; pc-- > 0;) {
+    const ZxInstruction *i = w->f->code + pc;
+    if (i->op == ZX_OP_GET && i->args[0] == reg) {
+      if (w->names[i->args[2]]) {
+        settle(w, i->args[2]);
+      }
+      return;
+    }
+  }
+}
+
 /* The address of a module slot. The runtime keeps its module table fixed. */
 static uint32_t slot_address(const Work *w, uint32_t module, uint32_t slot) {
   return (uint32_t)(uintptr_t)(w->m->r->program.modules[module].globals + slot);
@@ -394,11 +408,14 @@ static void instruction(Work *w, uint32_t pc, Result result) {
     constant(w, a[1] == ZX01_BOOL ? (uint32_t)ZX_BOOLEAN : (uint32_t)ZX_NUMBER);
     op(w, 0x47);
     open_if(w);
-    int pending = w->line_pending, valid = w->memory_valid;
-    engine(w, i);
+    int pending = w->line_pending;
+    flush_line(w);
+    name_field(w, a[2]);
+    get(w, CTX);
+    constant(w, *w->now);
+    call(w, FUNCTION(zx_wasm_unbox), "ii");
     op(w, 0x00);
     w->line_pending = pending;
-    w->memory_valid = valid;
     close_if(w);
     push(w, a[2], result.form);
     finish(w, a[0], result.form, mask);

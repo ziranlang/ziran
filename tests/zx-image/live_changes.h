@@ -47,13 +47,18 @@ static void change_register(const ZxFunction *f, const unsigned char *cells,
 
 static void change_instruction(const ZxRuntime *r, const ZxFunction *f,
                                const unsigned char *cells, uint32_t pc) {
-  static const double numbers[] = {0,  1,    -1,         2,          0.5,   31,
-                                   32, -7.5, 2147483647, 2147483648, 1e300, 1e-300};
+  static const double whole[] = {0, 1, 2, 7, 31, 32, 255, 65536, 2147483647};
+  static const double any[] = {0, -1, 0.5, -7.5, 4294967296, 1e300, 1e-300};
   ZxInstruction *i = f->code + pc;
   uint32_t *a = i->args;
   switch (i->op) {
   case ZX_OP_NUMBER: {
-    double number = numbers[change_dice(sizeof numbers / sizeof *numbers)];
+    /* Where an instruction needs an integer, the reader has made sure of it. */
+    double number;
+    memcpy(&number, a + 1, sizeof number);
+    number = number >= 0 && number < 4294967296.0 && number == (uint32_t)number
+                 ? whole[change_dice(sizeof whole / sizeof *whole)]
+                 : any[change_dice(sizeof any / sizeof *any)];
     memcpy(a + 1, &number, sizeof number);
     return;
   }

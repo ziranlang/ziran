@@ -10,8 +10,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const output = fs.mkdtempSync(path.join(os.tmpdir(), "ziran-gpu-app-"));
 const stem = path.join(output, "counter");
 
+// Counts what the page asks of WebGL. ziranPicture reads what it has drawn, without
+// being counted.
 function instrument() {
-  const counts = { calls: 0, frames: 0 };
+  const counts = { calls: 0, draws: 0 };
   const raw = {};
   const proto = WebGL2RenderingContext.prototype;
   for (const name of Object.getOwnPropertyNames(proto)) {
@@ -23,28 +25,20 @@ function instrument() {
     raw[name] = original;
     proto[name] = function (...args) {
       counts.calls++;
-      const result = original.apply(this, args);
-      if (name === "getError") {
-        const width = this.drawingBufferWidth,
-          height = this.drawingBufferHeight;
-        const pixels = new Uint8Array(width * height * 4);
-        raw.readPixels.call(
-          this,
-          0,
-          0,
-          width,
-          height,
-          this.RGBA,
-          this.UNSIGNED_BYTE,
-          pixels
-        );
-        counts.frames++;
-        globalThis.ziranFrame = { width, height, pixels };
-      }
-      return result;
+      counts.draws += name.startsWith("draw");
+      return original.apply(this, args);
     };
   }
   globalThis.ziranCounts = counts;
+  globalThis.ziranPicture = () => {
+    const gl = document.querySelector("canvas").getContext("webgl2");
+    const width = gl.drawingBufferWidth,
+      height = gl.drawingBufferHeight;
+    const pixels = new Uint8Array(width * height * 4);
+    raw.bindFramebuffer.call(gl, gl.READ_FRAMEBUFFER, null);
+    raw.readPixels.call(gl, 0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    return { width, height, pixels };
+  };
 }
 
 try {
@@ -52,11 +46,15 @@ try {
     ["examples/counter/main.tsx", stem],
     ["tests/gpu_web_timer.tsx", path.join(output, "timer")]
   ]) {
-    execFileSync(path.join(root, "ziran"), ["build", source, "--target", "web", "-o", target], {
-      cwd: root,
-      stdio: ["ignore", "ignore", "inherit"],
-      env: { ...process.env, EMCC_CORES: "4" }
-    });
+    execFileSync(
+      path.join(root, "ziran"),
+      ["build", source, "--target", "web", "-o", target],
+      {
+        cwd: root,
+        stdio: ["ignore", "ignore", "inherit"],
+        env: { ...process.env, EMCC_CORES: "4" }
+      }
+    );
   }
   const browser = await chromium.launch({
     headless: true,
@@ -91,12 +89,12 @@ try {
     });
     await page.addInitScript(instrument);
     await page.goto("http://127.0.0.1/counter.html");
-    await page.waitForFunction(() => globalThis.ziranCounts?.frames > 0, null, {
+    await page.waitForFunction(() => globalThis.ziranCounts?.draws > 0, null, {
       timeout: 30000
     });
     const scan = () =>
       page.evaluate(() => {
-        const { width, height, pixels } = globalThis.ziranFrame;
+        const { width, height, pixels } = globalThis.ziranPicture();
         const at = (x, y) => {
           const i = ((height - 1 - y) * width + x) * 4;
           return [pixels[i], pixels[i + 1], pixels[i + 2]];
@@ -142,16 +140,26 @@ try {
             text.reduce((a, v, i) => (a + v * (i + 1)) % 1000003, 0),
           canvases: document.querySelectorAll("canvas").length,
           elements: [...document.body.children].map((e) => e.localName).join(","),
-          layer: getComputedStyle(document.querySelector("[data-ziran-semantics]")).opacity,
+          painted: [...document.querySelectorAll("[data-ziran-node]")].filter(
+            (node) => getComputedStyle(node).opacity !== "0"
+          ).length,
+          nodes: document.querySelectorAll(
+            "body[data-ziran-semantics] > [data-ziran-node]"
+          ).length,
           count: document.querySelector("[data-ziran-semantics] p")?.textContent,
-          frames: globalThis.ziranCounts.frames
+          draws: globalThis.ziranCounts.draws
         };
       });
     const first = await scan();
     assert.deepEqual(failures, []);
     assert.equal(first.canvases, 1);
-    assert.equal(first.elements, "canvas,div", "a view mounts only its canvas and semantics");
-    assert.equal(first.layer, "0", "the semantics layer must not paint");
+    assert.equal(
+      first.elements,
+      "div,canvas",
+      "a view mounts only its semantics and canvas"
+    );
+    assert.equal(first.nodes, 1, "the body holds the semantics");
+    assert.equal(first.painted, 0, "the semantics must not paint");
     assert.equal(first.count, "count: 0");
     assert.deepEqual(first.background, [16, 16, 16]);
     assert.ok(first.button, "button face drawn");
@@ -167,8 +175,8 @@ try {
     const { left, top, right, bottom } = first.button;
     await page.mouse.click((left + right) / 2, (top + bottom) / 2);
     await page.waitForFunction(
-      (frames) => globalThis.ziranCounts.frames > frames,
-      first.frames
+      (draws) => globalThis.ziranCounts.draws > draws,
+      first.draws
     );
     const second = await scan();
     assert.deepEqual(failures, []);
@@ -180,11 +188,15 @@ try {
     assert.equal(second.count, "count: 1", "semantics follow the C tree");
     await page.locator("[data-ziran-semantics] button").click();
     await page.waitForFunction(
-      () => document.querySelector("[data-ziran-semantics] p")?.textContent === "count: 2"
+      () =>
+        document.querySelector("[data-ziran-semantics] p")?.textContent === "count: 2"
     );
-    await page.evaluate(() => document.querySelector("[data-ziran-semantics] button").click());
+    await page.evaluate(() =>
+      document.querySelector("[data-ziran-semantics] button").click()
+    );
     await page.waitForFunction(
-      () => document.querySelector("[data-ziran-semantics] p")?.textContent === "count: 3"
+      () =>
+        document.querySelector("[data-ziran-semantics] p")?.textContent === "count: 3"
     );
     const third = await scan();
     assert.notEqual(third.digest, second.digest, "assistive activation must redraw");
@@ -201,12 +213,12 @@ try {
     });
     await timer.addInitScript(instrument);
     await timer.goto("http://127.0.0.1/timer.html");
-    await timer.waitForFunction(() => globalThis.ziranCounts?.frames > 0, null, {
+    await timer.waitForFunction(() => globalThis.ziranCounts?.draws > 0, null, {
       timeout: 30000
     });
     const digest = () =>
       timer.evaluate(() => {
-        const { pixels } = globalThis.ziranFrame;
+        const { pixels } = globalThis.ziranPicture();
         let sum = 0;
         for (let i = 0; i < pixels.length; i += 4) {
           sum = (sum * 31 + pixels[i]) % 1000003;
@@ -215,7 +227,7 @@ try {
       });
     const box = () =>
       timer.evaluate(() => {
-        const { height, width, pixels } = globalThis.ziranFrame;
+        const { height, width, pixels } = globalThis.ziranPicture();
         const i = ((height - 1 - 10) * width + 10) * 4;
         return [pixels[i], pixels[i + 1], pixels[i + 2]];
       });
@@ -223,8 +235,16 @@ try {
     const waiting = await box();
     await timer.waitForTimeout(1200);
     assert.deepEqual(timerFailures, []);
-    assert.deepEqual(waiting, [255, 0, 0], "the timer has not fired at the first frame");
-    assert.deepEqual(await box(), [0, 255, 0], "the module-init timer must redraw the view");
+    assert.deepEqual(
+      waiting,
+      [255, 0, 0],
+      "the timer has not fired at the first frame"
+    );
+    assert.deepEqual(
+      await box(),
+      [0, 255, 0],
+      "the module-init timer must redraw the view"
+    );
     assert.notEqual(await digest(), before);
     console.log(
       `gpu_web_app: counter ran through C zx_ui and WebGL 2 (${first.width}x${first.height}), idle frames made no WebGL calls, a click redrew the count, the semantics layer tracked it and activated the button through the pointer and assistive paths, and an async view's module-init timer redrew without input`

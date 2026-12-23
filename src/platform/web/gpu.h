@@ -11,5 +11,7 @@ WebGpu *web_gpu_open(const char *selector, const GpuRenderHost *, void (*context
 int web_gpu_present(WebGpu *, GpuScene *next, int width, int height, int force, char *,
                     size_t);
 int web_gpu_current(WebGpu *);
+/* Frees the textures of pictures that nobody holds any more. */
+void web_gpu_sweep(WebGpu *);
 void web_gpu_close(WebGpu *);
 #endif

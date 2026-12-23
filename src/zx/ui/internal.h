@@ -211,6 +211,20 @@ void zx_ui_pinch_reconcile(ZxValue handler, int closing);
 
 /* Reactive tree lifetime. */
 void zx_ui_tree_clear(void);
+/* Gives memory to the tables of the first COUNT elements, or ends the program:
+ * out of memory. */
+void zx_ui_tree_fit(int count);
+
+/* Addresses for a table of SIZE bytes, or NULL. Only zx_ui_commit gives them
+ * memory, which reads as zero, so a table is charged for what it holds: Windows
+ * charges a process for all the memory it was given, used or not. An entry
+ * written without memory faults on every system but the web, whose tables have
+ * memory at once. */
+void *zx_ui_reserve(size_t size);
+/* Gives memory to the bytes from FROM up to TO of a reserved table; 0 when
+ * there is none. */
+int zx_ui_commit(void *from, void *to);
+void zx_ui_release(void *table, size_t size);
 int zx_ui_text_frame(int index, ZxValue result);
 int zx_ui_scroll_frame(int index, ZxValue result);
 int zx_ui_present_scroll_frame(void);

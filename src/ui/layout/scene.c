@@ -10,6 +10,7 @@ void layout_paint(Bundle *b, int kind, int index) {
   if (b->scene.npaint >= MAX_PAINT) {
     bundle_fatal("too many paint commands");
   }
+  app_room(&b->scene, APP_ROOM_PAINT, b->scene.npaint + 1);
   b->scene.paint[b->scene.npaint++] = (AppPaint){.kind = kind, .index = index};
 }
 
@@ -20,6 +21,7 @@ void layout_add_text(Bundle *b, int x, int y, float size, int font, int weight,
   if (b->scene.ntext >= MAX_TEXT) {
     bundle_fatal("too many text lines");
   }
+  app_room(&b->scene, APP_ROOM_TEXT, b->scene.ntext + 1);
   t = &b->scene.text[b->scene.ntext++];
   memset(t, 0, sizeof *t);
   t->x = x;
@@ -40,6 +42,7 @@ int layout_add_rect(Bundle *b, int x, int y, int w, int h, unsigned long color,
   if (b->scene.nrect >= MAX_RECT) {
     bundle_fatal("too many rectangles");
   }
+  app_room(&b->scene, APP_ROOM_RECT, b->scene.nrect + 1);
   r = &b->scene.rect[b->scene.nrect++];
   memset(r, 0, sizeof *r);
   r->x = x;
@@ -63,6 +66,7 @@ void layout_add_button(Bundle *b, int x, int y, int w, int h, unsigned long colo
   if (b->scene.nbutton >= MAX_BUTTON) {
     bundle_fatal("too many buttons");
   }
+  app_room(&b->scene, APP_ROOM_BUTTON, b->scene.nbutton + 1);
   btn = &b->scene.button[b->scene.nbutton++];
   memset(btn, 0, sizeof *btn);
   btn->owner = b;

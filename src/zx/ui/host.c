@@ -5,9 +5,16 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdarg.h>
+#include <stddef.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#ifdef _WIN32
+#include "../../platform/windows/host.h"
+#elif !defined(__EMSCRIPTEN__)
+#include <sys/mman.h>
+#endif
 #ifdef __ANDROID__
 #include <android/log.h>
 #elif defined(__linux__)
@@ -420,6 +427,144 @@ static ZxValue text_size(ZxRuntime *r, ZxValue self, const ZxValue *args,
       2);
 }
 
+#ifdef _WIN32
+void *zx_ui_reserve(size_t size) {
+  return zx_windows_reserve(size);
+}
+
+int zx_ui_commit(void *from, void *to) {
+  return zx_windows_commit(from, to);
+}
+
+void zx_ui_release(void *table, size_t size) {
+  (void)size;
+  zx_windows_release(table);
+}
+#elif defined(__EMSCRIPTEN__)
+/* WebAssembly memory has no pages to withhold. */
+void *zx_ui_reserve(size_t size) {
+  return calloc(1, size);
+}
+
+int zx_ui_commit(void *from, void *to) {
+  (void)from;
+  (void)to;
+  return 1;
+}
+
+void zx_ui_release(void *table, size_t size) {
+  (void)size;
+  free(table);
+}
+#else
+void *zx_ui_reserve(size_t size) {
+  void *table =
+      mmap(NULL, size, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+  return table == MAP_FAILED ? NULL : table;
+}
+
+/* Gives memory to every page that holds a byte of the range. */
+int zx_ui_commit(void *from, void *to) {
+  if (from >= to) {
+    return 1;
+  }
+  uintptr_t page = (uintptr_t)sysconf(_SC_PAGESIZE);
+  char *start = (char *)((uintptr_t)from & ~(page - 1));
+  return !mprotect(start, (size_t)((char *)to - start), PROT_READ | PROT_WRITE);
+}
+
+void zx_ui_release(void *table, size_t size) {
+  if (table) {
+    munmap(table, size);
+  }
+}
+#endif
+
+/* Each table of the Bundle gets memory for at least twice the entries it had,
+ * so a scene that grows asks only a few times. */
+static void bundle_grow(AppRoom *room, int kind, int count) {
+  static const int most[APP_ROOMS] = {
+      [APP_ROOM_TEXT] = MAX_TEXT,          [APP_ROOM_BUTTON] = MAX_BUTTON,
+      [APP_ROOM_RECT] = MAX_RECT,          [APP_ROOM_IMAGE] = MAX_IMAGE,
+      [APP_ROOM_PAINT] = MAX_PAINT,        [APP_ROOM_NODE] = BUNDLE_MAX_NODE,
+      [APP_ROOM_STYLE] = BUNDLE_MAX_STYLE, [APP_ROOM_LINE] = MAX_TEXT + MAX_BUTTON};
+  if (kind < 0 || kind >= APP_ROOMS || count > most[kind]) {
+    bundle_fatal("table %d has no entry %d", kind, count);
+  }
+  Bundle *b = (Bundle *)((char *)room - offsetof(Bundle, scene.room));
+  int from = room->ready[kind], to = from < 32 ? 64 : 2 * from;
+  to = to < count ? count : to;
+  to = to < most[kind] ? to : most[kind];
+#define GROW(table) zx_ui_commit(&(table)[from], &(table)[to])
+  int grown = 0;
+  switch (kind) {
+  case APP_ROOM_TEXT:
+    grown = GROW(b->scene.text);
+    break;
+  case APP_ROOM_BUTTON:
+    grown = GROW(b->scene.button);
+    break;
+  case APP_ROOM_RECT:
+    grown = GROW(b->scene.rect);
+    break;
+  case APP_ROOM_IMAGE:
+    grown = GROW(b->scene.image);
+    break;
+  case APP_ROOM_PAINT:
+    grown = GROW(b->scene.paint);
+    break;
+  case APP_ROOM_NODE:
+    grown = GROW(b->node) && GROW(b->child);
+    zx_ui_tree_fit(to);
+    break;
+  case APP_ROOM_STYLE:
+    grown = GROW(b->style);
+    break;
+  case APP_ROOM_LINE:
+    grown = GROW(b->linepool);
+    break;
+  }
+#undef GROW
+  if (!grown) {
+    bundle_fatal("out of memory");
+  }
+  room->ready[kind] = to;
+}
+
+/* The Bundle is reserved whole. Its counts, scene fields and small tables get
+ * memory now, the large tables as they fill. The list follows the order of the
+ * fields. */
+static Bundle *bundle_open(void) {
+  Bundle *b = zx_ui_reserve(sizeof *b);
+  if (!b) {
+    return NULL;
+  }
+  char *tables[][2] = {
+      {(char *)b->scene.text, (char *)(b->scene.text + MAX_TEXT)},
+      {(char *)b->scene.button, (char *)(b->scene.button + MAX_BUTTON)},
+      {(char *)b->scene.rect, (char *)(b->scene.rect + MAX_RECT)},
+      {(char *)b->scene.image, (char *)(b->scene.image + MAX_IMAGE)},
+      {(char *)b->scene.paint, (char *)(b->scene.paint + MAX_PAINT)},
+      {(char *)b->node, (char *)(b->node + BUNDLE_MAX_NODE)},
+      {(char *)b->child, (char *)(b->child + BUNDLE_MAX_NODE)},
+      {(char *)b->style, (char *)(b->style + BUNDLE_MAX_STYLE)},
+      {(char *)b->linepool, (char *)(b->linepool + MAX_TEXT + MAX_BUTTON)}};
+  char *at = (char *)b;
+  for (size_t i = 0; i < sizeof tables / sizeof *tables; i++) {
+    if (!zx_ui_commit(at, tables[i][0])) {
+      zx_ui_release(b, sizeof *b);
+      return NULL;
+    }
+    at = tables[i][1];
+  }
+  if (!zx_ui_commit(at, (char *)(b + 1))) {
+    zx_ui_release(b, sizeof *b);
+    return NULL;
+  }
+  b->scene.room.grow = bundle_grow;
+  return b;
+}
+
 void zx_ui_open(ZxRuntime *r) {
   wait_for_view(r);
   css_reset();
@@ -444,7 +589,7 @@ void zx_ui_open(ZxRuntime *r) {
       "}");
   zx_ui.stylesheet_count = 0;
   zx_ui.runtime = r;
-  zx_ui.bundle = calloc(1, sizeof *zx_ui.bundle);
+  zx_ui.bundle = bundle_open();
   if (!zx_ui.bundle) {
     zx_error("out of memory");
   }
@@ -691,7 +836,11 @@ void zx_ui_close(void) {
   zx_ui_input_focus(-1);
   zx_ui_tree_clear();
   zx_css_storage_clear(1);
-  free(zx_ui.bundle);
+  if (zx_ui.bundle && zx_ui.bundle->scene.room.grow) {
+    zx_ui_release(zx_ui.bundle, sizeof *zx_ui.bundle);
+  } else {
+    free(zx_ui.bundle);
+  }
   zx_ui.bundle = NULL;
   zx_ui.runtime->viewport = NULL;
   zx_ui.runtime->hold_motion = NULL;

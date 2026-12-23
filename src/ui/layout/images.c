@@ -101,6 +101,7 @@ void layout_compose_scene(Bundle *parent, Bundle *child, int ox, int oy) {
     if (dst->nrect >= MAX_RECT) {
       bundle_fatal("too many rects");
     }
+    app_room(dst, APP_ROOM_RECT, dst->nrect + 1);
     r = &dst->rect[dst->nrect++];
     *r = src->rect[i];
     r->x += ox;
@@ -116,6 +117,7 @@ void layout_compose_scene(Bundle *parent, Bundle *child, int ox, int oy) {
       if (dst->nrect >= MAX_RECT) {
         bundle_fatal("too many rects");
       }
+      app_room(dst, APP_ROOM_RECT, dst->nrect + 1);
       unsigned rgba = command.index;
       command.kind = PaintRect;
       command.index = dst->nrect++;
@@ -140,6 +142,7 @@ void layout_compose_scene(Bundle *parent, Bundle *child, int ox, int oy) {
     if (dst->npaint >= MAX_PAINT) {
       bundle_fatal("too many paint commands");
     }
+    app_room(dst, APP_ROOM_PAINT, dst->npaint + 1);
     dst->paint[dst->npaint++] = command;
   }
 
@@ -147,6 +150,7 @@ void layout_compose_scene(Bundle *parent, Bundle *child, int ox, int oy) {
     if (dst->nimage >= MAX_IMAGE) {
       bundle_fatal("too many images");
     }
+    app_room(dst, APP_ROOM_IMAGE, dst->nimage + 1);
     AppImage *image = &dst->image[dst->nimage++];
     *image = src->image[i];
     image->owner_node = 0;
@@ -159,6 +163,7 @@ void layout_compose_scene(Bundle *parent, Bundle *child, int ox, int oy) {
     if (dst->ntext >= MAX_TEXT) {
       bundle_fatal("too many text entries");
     }
+    app_room(dst, APP_ROOM_TEXT, dst->ntext + 1);
     t = &dst->text[dst->ntext++];
     *t = src->text[i];
     t->font = remap_child_font(parent, child, t->font);
@@ -174,6 +179,7 @@ void layout_compose_scene(Bundle *parent, Bundle *child, int ox, int oy) {
     if (dst->nbutton >= MAX_BUTTON) {
       bundle_fatal("too many buttons");
     }
+    app_room(dst, APP_ROOM_BUTTON, dst->nbutton + 1);
     btn = &dst->button[dst->nbutton++];
     *btn = src->button[i];
     btn->font = remap_child_font(parent, child, btn->font);
@@ -226,6 +232,7 @@ int layout_image(Bundle *b, int idx, const LayoutBox *box) {
     if (b->scene.nimage >= MAX_IMAGE) {
       bundle_fatal("too many images");
     }
+    app_room(&b->scene, APP_ROOM_IMAGE, b->scene.nimage + 1);
     int inset = border * 2 < iw && border * 2 < ih ? border : 0;
     AppImage *image = &b->scene.image[b->scene.nimage++];
     *image = n->image;

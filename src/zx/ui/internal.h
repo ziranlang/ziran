@@ -59,6 +59,7 @@ typedef struct {
   int html_input;    /* web pages: focus, Escape and touch scrolling follow HTML */
   unsigned form_submission;
   unsigned selection_request_token;
+  int selection_asked;
   int pending_caret, pending_caret_valid, pending_caret_token;
 
   SelectMenu dropdown;
@@ -279,6 +280,7 @@ const Style *zx_ui_document_style(int body);
 void zx_ui_input_focus(int index);
 void zx_ui_input_focus_at(int index, int caret);
 void zx_ui_input_selection(Node *node);
+void zx_ui_input_asked(void);
 void zx_ui_input_insert(const char *typed);
 int zx_ui_input_key(unsigned long key, const char *typed);
 void zx_ui_input_position(const AppButton *button, int x, int y, int extend,

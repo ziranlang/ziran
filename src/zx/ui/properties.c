@@ -375,6 +375,7 @@ void zx_ui_semantics(Node *node, ZxValue props) {
       {"pattern", SEM_PATTERN},
       {"autoComplete", SEM_AUTOCOMPLETE},
       {"inputMode", SEM_INPUTMODE},
+      {"textSelection", SEM_TEXT_SELECTION},
       {"multiple", SEM_MULTIPLE},
       {"accept", SEM_ACCEPT},
       {"autoFocus", SEM_AUTOFOCUS},

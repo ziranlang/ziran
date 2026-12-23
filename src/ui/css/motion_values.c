@@ -9,6 +9,7 @@ typedef enum {
   COLOR,
   BYTE,
   SHORT,
+  SIZE,
   NUMBER,
   FONT_SIZE,
   OPACITY
@@ -32,8 +33,8 @@ static const Property properties[] = {
     FIELD("border-color", border_color, STYLE_BORDER_COLOR, ALPHA_COLOR),
     FIELD("outline-color", outline_color, STYLE_OUTLINE, ALPHA_COLOR),
     FIELD("accent-color", accent, STYLE_ACCENT, COLOR),
-    DIMENSION("width", width, width_mode, STYLE_WIDTH, SHORT),
-    DIMENSION("height", height, height_mode, STYLE_HEIGHT, SHORT),
+    DIMENSION("width", width, width_mode, STYLE_WIDTH, SIZE),
+    DIMENSION("height", height, height_mode, STYLE_HEIGHT, SIZE),
     DIMENSION("min-width", min_width, min_width_mode, STYLE_MIN_WIDTH, SHORT),
     DIMENSION("max-width", max_width, max_width_mode, STYLE_MAX_WIDTH, SHORT),
     FIELD("min-height", min_height, STYLE_MIN_HEIGHT, SHORT),
@@ -106,6 +107,9 @@ CssMotionValue css_motion_get(const Style *style, unsigned index) {
   case BYTE:
     result.number = *(const unsigned char *)value;
     break;
+  case SIZE:
+    result.number = *(const int *)value;
+    break;
   case SHORT:
     result.number = *(const short *)value;
     break;
@@ -139,6 +143,10 @@ void css_motion_set(Style *style, unsigned index, CssMotionValue value) {
   case BYTE:
     *(unsigned char *)field =
         (unsigned char)lround(fmin(UCHAR_MAX, fmax(0, value.number)));
+    break;
+  case SIZE:
+    *(int *)field =
+        (int)lround(fmin(STYLE_SIZE_MAX, fmax(-STYLE_SIZE_MAX, value.number)));
     break;
   case SHORT:
     *(short *)field = (short)lround(fmin(SHRT_MAX, fmax(SHRT_MIN, value.number)));

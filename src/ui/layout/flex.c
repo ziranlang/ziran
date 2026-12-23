@@ -516,8 +516,8 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
       if (stretches(cs, align)) {
         cs->flags |= STYLE_HEIGHT;
         cs->height_mode = STYLE_BORDER_PX;
-        cs->height = (short)layout_limit_height(cs, height - outside,
-                                                layout_box_edges_y(cs, dp, 1));
+        cs->height =
+            layout_limit_height(cs, height - outside, layout_box_edges_y(cs, dp, 1));
       }
       cs->flags |= STYLE_WIDTH;
       cs->width_mode = STYLE_BORDER_PX;

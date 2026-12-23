@@ -115,7 +115,7 @@ static void layout_deferred(Bundle *b, const DeferredPosition *d) {
     int height = cbh - top - bottom - margin_t - margin_b;
     st->flags |= STYLE_HEIGHT;
     st->height_mode = STYLE_BORDER_PX;
-    st->height = (short)(height > 0 ? height : 0);
+    st->height = height > 0 ? height : 0;
   }
   /* Only two insets stretch a box of automatic width. Any other one is as
    * wide as its content, up to the space it has, and has no free space for
@@ -365,7 +365,7 @@ static int layout_ratio_box(Bundle *b, int idx, int x, int y, int avail,
   }
   st->flags |= STYLE_HEIGHT;
   st->height_mode = STYLE_BORDER_PX;
-  st->height = (short)(height < 0 ? 0 : height > 32767 ? 32767 : height);
+  st->height = height < 0 ? 0 : height;
   /* The width is known, so the height must not decide it again. */
   st->aspect_ratio = 0;
   int bottom = layout_node_inner(b, idx, x, y, avail, color, size, font, weight, italic,
@@ -912,8 +912,8 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
   int edges_y = layout_box_edges_y(style, dp, 0);
   if (percent && parent_height >= 0) {
     style->height_mode = STYLE_BORDER_PX;
-    style->height = (short)layout_limit_height(
-        style, parent_height * saved.height / 100 + edges_y, edges_y);
+    style->height = layout_limit_height(
+        style, (int)((long long)parent_height * saved.height / 100) + edges_y, edges_y);
   }
   if ((style->flags & STYLE_HEIGHT) &&
       (style->height_mode == STYLE_PX || style->height_mode == STYLE_BORDER_PX)) {

@@ -1220,8 +1220,8 @@ static int resolve_vars(const char *value, char *out, size_t cap, int depth) {
   return 1;
 }
 
-static int parse_length(const char *s, int *mode, int *value, int allow_auto,
-                        int allow_percent) {
+static int parse_size(const char *s, int *mode, int *value, int allow_auto,
+                      int allow_percent, int limit) {
   char buf[256];
   char *q;
 
@@ -1251,7 +1251,8 @@ static int parse_length(const char *s, int *mode, int *value, int allow_auto,
       return 0;
     }
   }
-  if (!isfinite(length.value) || length.value <= -32768.5 || length.value >= 32767.5) {
+  if (!isfinite(length.value) || length.value <= -limit - 1.5 ||
+      length.value >= limit + 0.5) {
     return 0;
   }
   if (length.mode == STYLE_PERCENT) {
@@ -1264,7 +1265,12 @@ static int parse_length(const char *s, int *mode, int *value, int allow_auto,
   }
   *mode = STYLE_PX;
   *value = (int)(length.value < 0 ? length.value - 0.5 : length.value + 0.5);
-  return *value >= -32768 && *value <= 32767;
+  return *value >= -limit - 1 && *value <= limit;
+}
+
+static int parse_length(const char *s, int *mode, int *value, int allow_auto,
+                        int allow_percent) {
+  return parse_size(s, mode, value, allow_auto, allow_percent, 32767);
 }
 
 int css_parse_length(const char *s, int *mode, int *value, int allow_auto,
@@ -3841,7 +3847,7 @@ static int apply_prop(const char *prop, const char *value, Style *style,
   } else if (strcasecmp(p, "width") == 0 || strcasecmp(p, "height") == 0) {
     int mode, n;
     const CssWidth *expression = NULL;
-    if (!parse_length(v, &mode, &n, 1, 1)) {
+    if (!parse_size(v, &mode, &n, 1, 1, STYLE_SIZE_MAX)) {
       CssNumericContext context = {em_base, root_font, css_viewport_extent(0),
                                    css_viewport_extent(1), lh_base};
       if (p[0] != 'w' || !strchr(v, '%') || !strchr(v, '(') ||
@@ -3857,11 +3863,11 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     if (p[0] == 'w') {
       style->width_expression = expression;
       style->width_mode = (unsigned char)mode;
-      style->width = (short)n;
+      style->width = n;
       style->flags |= STYLE_WIDTH;
     } else {
       style->height_mode = (unsigned char)mode;
-      style->height = (short)n;
+      style->height = n;
       style->flags |= STYLE_HEIGHT;
     }
   } else if (strcasecmp(p, "background") == 0 ||

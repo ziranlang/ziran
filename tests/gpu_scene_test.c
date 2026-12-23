@@ -1493,6 +1493,104 @@ static void slide_test(GpuRenderer *renderer) {
   }
 }
 
+/* A list in a frame, scrolled to where it is at TIME. Every third row clips what it
+ * holds, one holds a turned box, and a box around the list lies below it. */
+static int list_place(double time) {
+  return 5 + (int)lround(time * .7);
+}
+
+static GpuScene *list_scene(double time, float scale, int gliding) {
+  enum { ROWS = 24, HIGH = 23, STEPS = 40 };
+
+  AppPose poses[STEPS + 1];
+  AppSlideClip clips[ROWS];
+  const AppClip port = {9, 14, 90, 80};
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 128;
+  a->bg = 0x102030;
+  rect(a, 4, 9, 100, 90, 8, 0x808000);
+  int from = a->npaint, count = 0, start = list_place(time);
+  for (int i = 0; i < ROWS; i++) {
+    int y = port.y + i * HIGH - start, first = a->npaint;
+    if (i % 3 == 2) {
+      rect(a, 12, y - 4, 40, HIGH + 6, 5, 0xff0000 + i * 9);
+      AppClip inner = {14, y, 30, HIGH - 5};
+      clips[count++] = (AppSlideClip){first, {14, i * HIGH, 30, HIGH - 5}};
+      a->paint[first].clip = app_clip_intersect(inner, port);
+    } else if (i % 3 == 1) {
+      AppPaint *p = &a->paint[a->npaint++];
+      *p = (AppPaint){.kind = PaintTransformBegin, .index = i + 1, .clip = port};
+      float turn[6] = {.8f, .6f, -.6f, .8f, 60, (float)y + 10};
+      memcpy(p->transform, turn, sizeof turn);
+      rect(a, -8, -8, 16, 16, 3, 0x00ff00);
+      a->paint[a->npaint++] = (AppPaint){.kind = PaintTransformEnd, .index = 1};
+    } else {
+      rect(a, 9, y, 90, HIGH - 3, 0, 0x4040ff - i * 7);
+      a->paint[first].clip = port;
+    }
+    a->paint[first].clipped = 1;
+  }
+  int to = a->npaint;
+  rect(a, 100, 0, 6, 128, 0, 0x00ffff);
+  for (int i = 0; i <= STEPS; i++) {
+    double at = time + 8 * i;
+    poses[i] = (AppPose){.time = at, .transform = {1, 0, 0, 1, 0, 0}, .opacity = 1};
+    poses[i].transform[5] = (float)(start - list_place(at));
+  }
+  AppSlide slide = {.from = from,
+                    .to = to,
+                    .port = port,
+                    .clip = clips,
+                    .clip_count = count,
+                    .clip_y = port.y - start,
+                    .count = STEPS + 1,
+                    .pose = poses};
+  AppAhead ahead = {.time = time, .slides = gliding, .slide = &slide};
+  a->ahead = &ahead;
+  char error[256] = "";
+  GpuCapture capture = {.scale = scale};
+  GpuScene *s = gpu_scene_capture(a, &capture, error, sizeof error);
+  free(a);
+  assert(s && !*error);
+  return s;
+}
+
+/* The window slides a list on to where the program would draw it: rows come into sight
+ * at one end and go at the other, clips inside go along and the frame stays. */
+static void list_test(GpuRenderer *renderer) {
+  GpuScene *s = list_scene(0, 1, 1), *still = list_scene(0, 1, 0);
+  unsigned char *moved = drawn(renderer, s), *want = drawn(renderer, still);
+  assert(!differences(moved, want));
+  assert(gpu_scene_batch_count(still) && gpu_scene_moves_until(s, NULL) == 320);
+  for (int i = 1; i <= 41; i++) {
+    double time = 8 * i;
+    assert(gpu_scene_move(s, time, NULL) == (i <= 40));
+    GpuScene *fresh = list_scene(fmin(time, 320), 1, i % 2);
+    free(moved);
+    free(want);
+    moved = drawn(renderer, s);
+    want = drawn(renderer, fresh);
+    int wrong = differences(moved, want);
+    if (wrong) {
+      fprintf(stderr, "list slid to %g: %d values differ\n", time, wrong);
+      abort();
+    }
+    gpu_scene_destroy(fresh);
+  }
+  free(moved);
+  free(want);
+  gpu_scene_destroy(s);
+  gpu_scene_destroy(still);
+  /* A finger stops it. */
+  s = list_scene(0, 1, 1);
+  GpuHold finger = {0};
+  gpu_hold_add(&finger, APP_GLIDE_OWNER, 80);
+  assert(gpu_scene_moves_until(s, &finger) == 80);
+  assert(gpu_scene_move(s, 200, &finger) && !gpu_scene_move(s, 80, NULL));
+  gpu_scene_destroy(s);
+}
+
 /* One picture for each display frame, never backwards, and quiet at the end. */
 static void pace_test(void) {
   GpuPace p = {.interval = 16};
@@ -2081,6 +2179,7 @@ int main(void) {
   figure_test(renderer);
   move_test(renderer);
   slide_test(renderer);
+  list_test(renderer);
   stretch_test(renderer);
   pace_test();
   queue_test();

@@ -119,8 +119,8 @@ LayoutMark layout_scene_mark(const Bundle *b) {
 void layout_scene_restore(Bundle *b, LayoutMark mark) {
   for (int i = 0; i < b->nnode; i++) {
     ScrollBox *scroll = b->node[i].scroll;
-    if (scroll && scroll->retained && scroll->content.to.paint > mark.paint) {
-      scroll->retained = 0;
+    if (scroll && scroll->content.to.paint > mark.paint) {
+      scroll->retained = scroll->slides = 0;
     }
   }
   while (b->nlines > mark.lines) {
@@ -237,6 +237,7 @@ static void clip_node(Bundle *b, int index, AppClip clip, ScrollBox *port,
     if (layout_out_of_flow(&b->style[n->style_id]) &&
         !placed_within(b, index, port->index)) {
       port->retained = SCROLL_STATIC;
+      port->slides = 0;
     }
     if (n->clipped) {
       remember_clip(b, port, index, n->clip);
@@ -332,19 +333,16 @@ void layout_clip_contents(Bundle *b, int index, int first_paint) {
    * retained pan keeps its plain clips and this subtree repaints in full. */
   int rounded = radius > 0 && clip.w > 0 && clip.h > 0 && clip.x > INT_MIN / 8 &&
                 clip.y > INT_MIN / 8;
-  if (port && port->retained == SCROLL_PAN) {
-    if (first_paint > port->content.from.paint ||
+  if (port && (port->retained == SCROLL_PAN || port->slides)) {
+    if (rounded || first_paint > port->content.from.paint ||
         port->content.to.paint != b->scene.npaint) {
-      port->retained = SCROLL_STATIC;
+      port->retained = port->retained == SCROLL_PAN ? SCROLL_STATIC : port->retained;
+      port->slides = 0;
       port = NULL;
     } else {
       port->clip_count = 0;
     }
   } else {
-    port = NULL;
-  }
-  if (rounded && port) {
-    port->retained = SCROLL_STATIC;
     port = NULL;
   }
   for (int i = first_paint; i < b->scene.npaint; i++) {

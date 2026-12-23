@@ -130,7 +130,9 @@ void layout_scroll_contents(Bundle *b, int index, LayoutContents content) {
     retained = 0;
   }
   scroll->retained = retained;
-  if (retained) {
+  scroll->slides = content.from.paint < content.to.paint && !n->select_rows &&
+                   !layout_sticky(b, index);
+  if (retained || scroll->slides) {
     scroll->content = content;
   }
   scroll->layout_x = clamp(scroll->x, scroll->max_x);

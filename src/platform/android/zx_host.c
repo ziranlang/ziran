@@ -1040,12 +1040,17 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_runtimePointer(
   return 0;
 }
 
-/* Callable by the UI thread, before it hands the touch over. */
+/* Callable by the UI thread, before it hands the touch over. PRESS is the time of a
+ * finger that comes down, or 0. */
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeTouchWaiting(JNIEnv *env,
-                                                                        jobject self) {
+                                                                        jobject self,
+                                                                        jdouble press) {
   (void)env;
   (void)self;
   atomic_store_explicit(&touch_waiting, 1, memory_order_relaxed);
+  if (press > 0) {
+    android_gpu_hold_glide(press);
+  }
 }
 
 /* The next press belongs to what was visible at TIME, in frame milliseconds. */
@@ -1056,6 +1061,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimePressTime(JNIEnv *en
   (void)env;
   (void)self;
   atomic_store_explicit(&touch_waiting, 0, memory_order_relaxed);
+  android_gpu_touch_done();
   zx_ui_press_time(time);
 }
 
@@ -2027,6 +2033,17 @@ static int capture_slot(int kind, int index) {
   }
 }
 
+/* Whether the window may slide the paint AT into sight by itself. */
+static int slides_along(int at) {
+  const AppAhead *ahead = scene->ahead;
+  for (int i = 0; ahead && i < ahead->slides; i++) {
+    if (at >= ahead->slide[i].from && at < ahead->slide[i].to) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 static int index_paints(void) {
   size_t n = (size_t)scene->ntext + scene->nbutton + scene->nrect + scene->nimage;
   if (n > capture.slot_capacity) {
@@ -2061,7 +2078,7 @@ static int index_paints(void) {
     int slot = capture_slot(paint->kind, paint->index);
     if (slot >= 0 && (size_t)slot < n) {
       capture.slots[slot] = at;
-      capture.moved[slot] = transformed > 0;
+      capture.moved[slot] = transformed > 0 || slides_along(at);
     }
   }
   return 1;

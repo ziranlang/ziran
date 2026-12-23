@@ -19,6 +19,7 @@ static struct {
   /* What moves. Without a box it is the page, a dialog or a popover. */
   ScrollBox *box;
   int gliding, turning, last;
+  int fresh, untold; /* The first picture of a glide comes before the program's turn. */
   float density;
   double now;
   Glide curve;
@@ -528,7 +529,7 @@ static int glow(double time) {
 void zx_ui_pan_reset(void) {
   edge.box = NULL;
   edge.shown = 0;
-  pan.held = pan.gliding = pan.waiting = 0;
+  pan.held = pan.gliding = pan.waiting = pan.untold = 0;
   pan.box = NULL;
 }
 
@@ -872,6 +873,7 @@ void zx_ui_pan_end(double speed_x, double speed_y, double slowest, double densit
   }
   pan.last = offset();
   pan.page_cut = 0;
+  pan.fresh = pan.gliding;
 }
 
 /* Moves the contents to where the curve is. */
@@ -894,7 +896,14 @@ static int glide(double time) {
   if (pan.box) {
     pixels = ui_scroll_room(zx_ui.bundle, pan.box, pan.axis == DOWN, pixels);
   }
-  int result = ZX_UI_UNCHANGED;
+  int result = ZX_UI_UNCHANGED, fresh = pan.fresh;
+  pan.fresh = 0;
+  if (fresh && running && pixels == wanted && pan.box && pan.box->slides &&
+      pan.box->x == pan.box->layout_x && pan.box->y == pan.box->layout_y &&
+      zx_ui_scroll_first(pan.box, pan.axis == DOWN, offset() + pixels)) {
+    pan.untold = pan.moved = 1;
+    return ZX_UI_PIXELS;
+  }
   if (pixels) {
     pan.moved = 1;
     result = zx_ui_scroll_target(pan.box ? pan.box->index : -1,
@@ -942,15 +951,89 @@ static int look(double time) {
   return ZX_UI_UNCHANGED;
 }
 
+void zx_ui_pan_seen(double time) {
+  if (pan.gliding && time > pan.now && box_lives()) {
+    zx_ui.frame_time = zx_ui.scene_time = pan.now = time;
+    glide(time);
+  }
+}
+
+/* The window moves gliding contents on by itself while the program is busy, for this
+ * many display frames at most. */
+enum { AHEAD_FRAMES = 60, AHEAD_SLIDES = 4 };
+
+/* From where CURVE is at the moment of the scene. The contents were at LAST in its
+ * places, which they follow in the direction of WAY. Returns 0 if they stay. */
+static int slide_on(AppSlide *slide, AppPose *pose, const ScrollBox *box, int down,
+                    Glide curve, int last, int way) {
+  const Node *node = &zx_ui.bundle->node[box->index];
+  if (!box->slides || box->x != box->layout_x || box->y != box->layout_y) {
+    return 0;
+  }
+  int start = down ? box->y : box->x, most = down ? box->max_y : box->max_x;
+  int kept = 0;
+  pose[0] = (AppPose){
+      .time = zx_ui.scene_time, .transform = {1, 0, 0, 1, 0, 0}, .opacity = 1};
+  for (int i = 1, running = 1; i <= AHEAD_FRAMES && running; i++) {
+    pose[i] = pose[0];
+    pose[i].time += i * 1000.0 / 60;
+    running = ui_glide_move(&curve, pose[i].time);
+    int place = start + way * ((int)lround(curve.place / (double)density()) - last);
+    place = place < 0 ? 0 : place > most ? most : place;
+    pose[i].transform[down ? 5 : 4] = (float)(start - place);
+    if (pose[i].transform[down ? 5 : 4] != pose[i - 1].transform[down ? 5 : 4]) {
+      kept = i;
+    }
+  }
+  AppClip port = layout_content_clip(zx_ui.bundle, box->index);
+  *slide =
+      (AppSlide){.from = box->content.from.paint,
+                 .to = box->content.to.paint,
+                 .port = node->clipped ? app_clip_intersect(port, node->clip) : port,
+                 .clip = box->clips,
+                 .clip_count = box->paint_clips,
+                 .clip_x = node->x - box->layout_x,
+                 .clip_y = node->y - box->layout_y,
+                 .count = kept + 1,
+                 .pose = pose};
+  return kept > 0;
+}
+
+int zx_ui_pan_ahead(const AppSlide **slides) {
+  static AppSlide slide[AHEAD_SLIDES];
+  static AppPose pose[AHEAD_SLIDES][AHEAD_FRAMES + 1];
+  int count = 0;
+  *slides = slide;
+  if (pan.now != zx_ui.scene_time) {
+    return 0; /* The scene is of another moment than the places here. */
+  }
+  if (pan.gliding && pan.box && lives(pan.box)) {
+    count +=
+        slide_on(slide, pose[0], pan.box, pan.axis == DOWN, pan.curve, pan.last, way());
+  }
+  for (const Move *move = moves; move && count < AHEAD_SLIDES; move = move->next) {
+    if (move->started && lives(move->box) && !(pan.gliding && move->box == pan.box)) {
+      count += slide_on(&slide[count], pose[count], move->box, move->down, move->curve,
+                        move->down ? move->box->y : move->box->x, 1);
+    }
+  }
+  return count;
+}
+
 int zx_ui_pan_frame(double time) {
   int result = ZX_UI_UNCHANGED;
   pan.now = time;
   if (!box_lives()) {
     zx_ui_pan_reset();
   }
-  int lit = glow(time);
+  int lit = glow(time), untold = pan.untold;
+  pan.untold = 0;
   if (pan.gliding) {
     result = glide(time);
+  }
+  if (untold && zx_ui.bundle) {
+    int told = zx_ui_scroll_tell();
+    result = told == ZX_UI_UNCHANGED ? result : told;
   }
   if (moves) {
     int moved = run_moves(time);

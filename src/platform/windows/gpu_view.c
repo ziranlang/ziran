@@ -224,7 +224,7 @@ int windows_gpu_view_draw(WindowsGpuView *view, const App *app, int exposed,
   AppClip damage;
   int changed = ui_damage_update(&view->damage, app, &damage);
   /* Moving views may have left the places of the last scene. */
-  int moving = app->ahead && app->ahead->count;
+  int moving = app_ahead_moves(app->ahead);
   changed |= moving || view->moving;
   if (!changed && !exposed) {
     return 0;

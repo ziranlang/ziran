@@ -13,6 +13,10 @@ void android_gpu_submit(GpuScene *);
 void android_gpu_interval(double);
 /* Views that OWNER drives stop until the next scene. Returns the moment they show. */
 double android_gpu_hold(int owner);
+/* A touch at TIME stops what glides, until the first scene after the runtime took it.
+ */
+void android_gpu_hold_glide(double time);
+void android_gpu_touch_done(void);
 int android_gpu_presented(int width, int height);
 /* Asks for a new scene: pictures of the last one went with the graphics context.
  * Called on the render thread. */

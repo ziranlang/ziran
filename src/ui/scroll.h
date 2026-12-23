@@ -2,10 +2,7 @@
 #define ZIRAN_UI_SCROLL_H
 #include "../bundle_internal.h"
 
-typedef struct {
-  int index;
-  AppClip clip;
-} ScrollClip;
+typedef AppSlideClip ScrollClip;
 
 enum { SCROLL_STATIC, SCROLL_SIMPLE, SCROLL_PAN };
 
@@ -18,6 +15,7 @@ typedef struct ScrollBox {
   int asked, asked_y; /* A frame callback asked for this place, within any limit. */
   LayoutContents content;
   int retained;
+  int slides; /* CONTENT and CLIPS tell all that it takes to move the contents alone. */
   int placed; /* A list box has moved to its first choice. */
   ScrollClip *clips;
   int clip_count, paint_clips, clip_capacity;

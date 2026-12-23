@@ -45,7 +45,7 @@ int gpu_scene_height(const GpuScene *);
  * go no further than the time of the stop. */
 typedef struct {
   uint64_t owners;
-  double time[APP_MOTION_OWNERS];
+  double time[APP_GLIDE_OWNER + 1];
 } GpuHold;
 
 void gpu_hold_add(GpuHold *, int owner, double time);

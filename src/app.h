@@ -397,14 +397,40 @@ typedef struct {
   uint64_t owners;     /* a bit for each value that drives it */
 } AppMotion;
 
-/* Values share the bits when there are more. */
-enum { APP_MOTION_OWNERS = 48 };
+/* Values share the bits when there are more. The one after them is for all that a
+ * finger set gliding, which the next touch stops. */
+enum { APP_MOTION_OWNERS = 48, APP_GLIDE_OWNER = APP_MOTION_OWNERS };
+
+/* The clip of the command INDEX, or of an element. */
+typedef struct {
+  int index;
+  AppClip clip;
+} AppSlideClip;
+
+/* Contents that glide on in a frame that stays where it is, such as the rows of a list.
+ * The way from the first to the last pose says where they are going and how fast. */
+typedef struct {
+  int from, to; /* the paints of the contents */
+  AppClip port; /* where they show */
+  /* Clips inside the contents, by rising index and from CLIP_X and CLIP_Y. They move
+   * along. The clips of the paints themselves are already cut to PORT. */
+  const AppSlideClip *clip;
+  int clip_count, clip_x, clip_y;
+  int count;
+  const AppPose *pose; /* shifts, the first one is none */
+} AppSlide;
 
 typedef struct {
   double time; /* the moment the scene shows */
   int count;
   const AppMotion *motion;
+  int slides;
+  const AppSlide *slide;
 } AppAhead;
+
+static inline int app_ahead_moves(const AppAhead *ahead) {
+  return ahead && (ahead->count || ahead->slides);
+}
 
 /* The place at TIME. Before the first pose and after the last it rests there. */
 static inline AppPose app_motion_at(const AppPose *pose, int count, double time) {

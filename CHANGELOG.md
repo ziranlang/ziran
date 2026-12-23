@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Nodes of an HTML page have `replaceWith`, `before`, `after`, `prepend`, `replaceChildren`, `replaceChild`, `insertAdjacentElement` and all questions about their place, with the errors that browsers give. Scripts inside an added element run.
 - `console.log(/a/)` no longer stops small programs, and `typeof window` tells TypeScript programs too whether there is a page.
 - `classList`, `children`, `childNodes` and `dataset` of an HTML page work as in browsers: they can be changed, walked and listed, follow the tree, and have their classes. `getElementsByClassName` is new, and a click works on labels and radio buttons.
 - TypeScript declarations without a type have the type that `tsc` gives them, tested on 246 declarations and 155 uses of `Map` and `Set`.

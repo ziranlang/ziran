@@ -33,6 +33,17 @@ static void insert_fragment(ZxRuntime *r, Node *owner, Node *before, Node *fragm
   }
 }
 
+/* METHOD of insertAdjacent… got a word that names no place. */
+static _Noreturn void wrong_position(ZxRuntime *r, const char *method,
+                                     const char *position) {
+  char message[256];
+  snprintf(message, sizeof message,
+           "Failed to execute '%s' on 'Element': The value provided ('%s') is not one "
+           "of 'beforeBegin', 'afterBegin', 'beforeEnd', or 'afterEnd'.",
+           method, position);
+  dom_exception(r, "SyntaxError", message);
+}
+
 static void insert_markup(ZxRuntime *r, Node *node, const char *position,
                           ZxValue markup) {
   Node *owner = node, *before = NULL;
@@ -46,18 +57,24 @@ static void insert_markup(ZxRuntime *r, Node *node, const char *position,
       return;
     }
     if (!owner || owner->html.type == HTML_DOCUMENT) {
-      zx_error("cannot insert markup outside the document element");
+      dom_exception(r, "NoModificationAllowedError",
+                    !position
+                        ? "Failed to set the 'outerHTML' property on 'Element': "
+                          "This element's parent is of type '#document', which is "
+                          "not an element node."
+                        : "Failed to execute 'insertAdjacentHTML' on 'Element': "
+                          "The element has no parent.");
     }
     before = !position || !strcasecmp(position, "beforebegin") ? node : next(node);
   } else if (!strcasecmp(position, "afterbegin")) {
     before = first(node);
   } else if (strcasecmp(position, "beforeend")) {
-    zx_error("invalid adjacent markup position");
+    wrong_position(r, "insertAdjacentHTML", position);
   }
   if (!position && markup.type == ZX_NULL) {
     markup = zx_utf8(r, "");
   }
-  insert_fragment(r, owner, before, parse_fragment(r, owner, markup));
+  insert_fragment(r, owner, before, idle_scripts(parse_fragment(r, owner, markup)));
   if (!position) {
     detach(r, node);
     custom_tree(r, node, 0);

@@ -1766,15 +1766,61 @@ public class ZxActivity extends ResultActivity {
         }
     }
     // The remaining fields describe surfaces above the editor, in scene order.
-    private static final int EDITOR_FIELDS = 41;
+    private static final int EDITOR_FIELDS = 44;
 
+    /* The words of HTML's inputmode, autocapitalize, autocorrect and enterkeyhint. */
+    private static int keyboardHints(
+        int kind, String mode, String capitals, String correct) {
+        if ((kind & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT
+            && (kind & InputType.TYPE_MASK_VARIATION) == 0) {
+            if (mode.equals("tel"))
+                return InputType.TYPE_CLASS_PHONE;
+            if (mode.equals("email"))
+                kind |= InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS;
+            else if (mode.equals("url"))
+                kind |= InputType.TYPE_TEXT_VARIATION_URI;
+        }
+        if ((kind & InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT)
+            return kind;
+        if (capitals.equals("sentences") || capitals.equals("on"))
+            kind |= InputType.TYPE_TEXT_FLAG_CAP_SENTENCES;
+        else if (capitals.equals("words"))
+            kind |= InputType.TYPE_TEXT_FLAG_CAP_WORDS;
+        else if (capitals.equals("characters"))
+            kind |= InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS;
+        if (correct.equals("on"))
+            kind |= InputType.TYPE_TEXT_FLAG_AUTO_CORRECT;
+        else if (correct.equals("off"))
+            kind |= InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+        return kind;
+    }
+    private static int returnKey(String hint) {
+        switch (hint) {
+            case "enter":
+                return EditorInfo.IME_ACTION_NONE;
+            case "done":
+                return EditorInfo.IME_ACTION_DONE;
+            case "go":
+                return EditorInfo.IME_ACTION_GO;
+            case "next":
+                return EditorInfo.IME_ACTION_NEXT;
+            case "previous":
+                return EditorInfo.IME_ACTION_PREVIOUS;
+            case "search":
+                return EditorInfo.IME_ACTION_SEARCH;
+            case "send":
+                return EditorInfo.IME_ACTION_SEND;
+            default:
+                return EditorInfo.IME_ACTION_UNSPECIFIED;
+        }
+    }
     private boolean sameEditorLayout(String[] input) {
         if (editorLayout == null || editorScale != scale || editorOffsetX != offsetX
             || editorOffsetY != offsetY)
             return false;
         // Value, caret requests and rich runs are applied independently.
         for (int i = 0; i < EDITOR_FIELDS; i++) {
-            if (i != 1 && (i < 33 || i == 38 || i == 40)
+            if (i != 1 && (i < 33 || i == 38 || i >= 40)
                 && !input[i].equals(editorLayout[i]))
                 return false;
         }
@@ -2030,7 +2076,8 @@ public class ZxActivity extends ResultActivity {
             editor.setSingleLine(true);
             editor.setBackground(null);
             editor.setHintTextColor(Color.TRANSPARENT);
-            // The keyboard's Done action can arrive without a hardware Enter event.
+            // The action of the keyboard's return key can arrive without a hardware
+            // Enter event.
             editor.setOnEditorActionListener((field, action, event) -> {
                 boolean multilineEnter =
                     (action == EditorInfo.IME_ACTION_NONE
@@ -2038,7 +2085,7 @@ public class ZxActivity extends ResultActivity {
                     && (field.getInputType() & InputType.TYPE_TEXT_FLAG_MULTI_LINE)
                         != 0;
                 if (event != null
-                    || (!multilineEnter && action != EditorInfo.IME_ACTION_DONE)
+                    || (!multilineEnter && action < EditorInfo.IME_ACTION_GO)
                     || field != editor || !started || updating)
                     return false;
                 flushEditor();
@@ -2161,8 +2208,12 @@ public class ZxActivity extends ResultActivity {
         updating = false;
         if (changed) {
             editor.requestFocus();
-            ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
-                .showSoftInput(editor, InputMethodManager.SHOW_IMPLICIT);
+            InputMethodManager keyboard =
+                (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (input[12].equals("none"))
+                keyboard.hideSoftInputFromWindow(editor.getWindowToken(), 0);
+            else
+                keyboard.showSoftInput(editor, InputMethodManager.SHOW_IMPLICIT);
         }
         if (caretAt >= 0)
             nativeSelection(caretAt, caretAt);
@@ -2192,6 +2243,11 @@ public class ZxActivity extends ResultActivity {
         if (configuredType != kind) {
             editor.setSingleLine(!input[11].equals("1"));
             editor.setInputType(kind);
+        kind = keyboardHints(kind, input[12], input[41], input[42]);
+        int action = returnKey(input[43]);
+        if ((editor.getImeOptions() & EditorInfo.IME_MASK_ACTION) != action)
+            editor.setImeOptions(action);
+        editor.setShowSoftInputOnFocus(!input[12].equals("none"));
             editorKeys = editor.getKeyListener();
             configuredType = kind;
         }

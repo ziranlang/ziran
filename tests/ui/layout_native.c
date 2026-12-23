@@ -177,7 +177,7 @@ int main(int argc, char **argv) {
   assert(empty->w == 120 && empty->h == 60);
   assert(find("icon")->w == 16 && find("icon")->h == 16);
   Node *step = find("step"), *number = find("step-number");
-  assert(number->w > 0 && number->h == 32);
+  assert(number->w > 0 && number->h > 32 && number->h < 48); /* Letters of size 32. */
   assert(abs(number->x + number->w / 2 - (step->x + 24)) <= 1);
   int image = -1, text = -1;
   for (int i = 0; i < zx_ui.bundle->scene.npaint; i++) {

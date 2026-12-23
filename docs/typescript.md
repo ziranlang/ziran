@@ -339,7 +339,7 @@ Button contents participate in layout and paint in document order, including
 image children. Their foreground and focused input colors follow their styles.
 
 The optional UI host supports SVG `svg`, `g`, `line`, `rect`, `circle`,
-`polyline`, `polygon` and `path` elements with numeric geometry, `points`, `viewBox`
+`polyline`, `polygon`, `path` and `text` elements with numeric geometry, `points`, `viewBox`
 (default `xMidYMid meet`), inherited `fill`/`stroke`, stroke widths, caps/joins,
 and separate fill/stroke opacity. Paint attributes accept `#rgb`, `#rrggbb`,
 `none` and `currentColor`. These are SVG attributes, not CSS paint declarations.
@@ -354,7 +354,9 @@ Rectangles support `rx`/`ry` as unitless pixels, `px`, percentages or `auto`;
 omitted radii derive from the other axis, with each axis clamped to half its
 rectangle dimension according to [SVG 2](https://svgwg.org/svg2-draft/shapes.html#RectElement).
 An explicit zero on either axis produces square corners.
-Transforms, group opacity and other aspect-ratio modes are not implemented;
+`transform` on groups, shapes and `text` takes `translate`, `rotate`, `scale`, `matrix`,
+`skewX` and `skewY` with plain numbers, nested as in SVG. `text` follows `text-anchor`
+and `dominant-baseline`. Group opacity and other aspect-ratio modes are not implemented;
 the native host rejects them explicitly.
 Shape lifecycle lives in `src/ui/svg.c`; path parsing lives in `src/ui/svg_path.c`.
 Cairo stays in the optional

@@ -29,12 +29,19 @@ interface Record {
   engines: { [name: string]: { [file: string]: string } };
 }
 
-const features: { [name: string]: string[] } = {
+const kinds: { [name: string]: string[] } = {
   console: [],
   "console-async": ["async"],
   view: ["webgl2", "view"],
   "view-async": ["async", "webgl2", "view"]
 };
+// Each once for programs with patterns and once, smaller, for those without.
+const features: { [name: string]: string[] } = Object.fromEntries(
+  Object.entries(kinds).flatMap(([name, parts]) => [
+    [`${name}-patterns`, parts],
+    [name, [...parts, "no-patterns"]]
+  ])
+);
 const files = ["native-module.mjs", "native-module.wasm"];
 const recordFile = "tools/web/engines.json";
 const registry = "https://git.waozi.xyz";

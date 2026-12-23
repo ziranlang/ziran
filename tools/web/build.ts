@@ -68,7 +68,10 @@ export async function buildWeb(
     ports: [...linked.ports, ...nativeServices.flatMap((s) => s.native!.packages)],
     features: [
       ...new Set([
-        ...(linked.features ?? []),
+        // Only an engine that runs just this program can do without patterns.
+        ...(linked.features ?? []).filter(
+          (feature) => feature !== "no-patterns" || (cExecutor && !runner && !preview)
+        ),
         ...nativeServices.flatMap((s) => s.native!.features),
         // A runner receives its images later and needs the scheduler for any of them.
         ...(cExecutor && (runner || usesAsync(program, bindings)) ? ["async"] : []),

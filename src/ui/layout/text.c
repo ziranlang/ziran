@@ -188,7 +188,8 @@ static void collect_runs(Bundle *b, const Node *node, InlineRuns *runs, size_t s
   size_t at = start;
   for (int i = 0; i < node->nkids; i++) {
     const Node *child = &b->node[node->kids[i]];
-    if (!child->inline_offset || (!child->inline_object && !child->text_length)) {
+    if (!child->inline_offset || (!child->inline_object && !child->text_length) ||
+        layout_line_break(child)) {
       continue;
     }
     size_t offset = start + child->inline_offset - 1;
@@ -231,62 +232,33 @@ static int line_height(const Style *style, TextFont font) {
   return layout_line_height(style, font.size, font.font, font.weight, font.italic);
 }
 
-/* Collapsing in place keeps inline run boundaries in the same coordinate space
- * as the rendered text. The node's original value remains intact. */
-static void collapse_spaces(char *text, InlineRuns *runs) {
+/* Apply white-space in place: br elements and the line breaks that count become
+ * "\n", the spaces around them go, and other runs of white space become one space.
+ * That keeps inline run boundaries in the same coordinate space as the rendered
+ * text. The node's original value remains intact. */
+static void apply_white_space(char *text, InlineRuns *runs, int white_space) {
+  const int spaces =
+      white_space == WHITE_SPACE_PRE || white_space == WHITE_SPACE_PRE_WRAP;
+  const int breaks = spaces || white_space == WHITE_SPACE_PRE_LINE;
+  const size_t separator = strlen(TEXT_LINE_BREAK);
   size_t written = 0, run = 0;
   for (size_t at = 0; text[at]; at++) {
     char c = text[at];
-    int space = c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f';
-    if (!space || (written && text[written - 1] != ' ')) {
-      text[written++] = space ? ' ' : c;
-    }
-    while (run < runs->count && runs->items[run].end == at + 1) {
-      runs->items[run++].end = written;
-    }
-  }
-  if (written && text[written - 1] == ' ') {
-    written--;
-  }
-  text[written] = 0;
-  for (size_t i = 0; i < runs->count; i++) {
-    if (runs->items[i].end > written) {
-      runs->items[i].end = written;
-    }
-  }
-}
-
-/* Pre-line keeps hard breaks while collapsing other whitespace runs. */
-static void collapse_spaces_keep_breaks(char *text, InlineRuns *runs) {
-  size_t written = 0, run = 0;
-  int pending_break = 0;
-  for (size_t at = 0; text[at]; at++) {
-    char c = text[at];
-    int space = c == ' ' || c == '\t' || c == '\r' || c == '\f';
-    int brk = c == '\n';
-    if (brk) {
-      pending_break = 1;
-      continue;
-    }
-    if (space) {
-      if (!written || text[written - 1] == ' ' || text[written - 1] == '\n') {
-        goto sync;
-      }
+    if ((breaks && c == '\n') || !strncmp(text + at, TEXT_LINE_BREAK, separator)) {
+      at += c == '\n' ? 0 : separator - 1;
+      written -= !spaces && written && text[written - 1] == ' ';
+      text[written++] = '\n';
+    } else if (spaces ||
+               !(c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f')) {
+      text[written++] = c;
+    } else if (written && text[written - 1] != ' ' && text[written - 1] != '\n') {
       text[written++] = ' ';
-      goto sync;
     }
-    if (pending_break) {
-      if (written) {
-        text[written++] = '\n';
-      }
-      pending_break = 0;
-    }
-    text[written++] = c;
-  sync:
-    while (run < runs->count && runs->items[run].end == at + 1) {
+    while (run < runs->count && runs->items[run].end <= at + 1) {
       runs->items[run++].end = written;
     }
   }
+  written -= !spaces && written && text[written - 1] == ' ';
   text[written] = 0;
   for (size_t i = 0; i < runs->count; i++) {
     if (runs->items[i].end > written) {
@@ -295,12 +267,24 @@ static void collapse_spaces_keep_breaks(char *text, InlineRuns *runs) {
   }
 }
 
-TextBreakMode layout_break_mode(const Style *style) {
+/* Whether apply_white_space() can change a text. */
+static int adapts_spaces(const char *text, int white_space) {
+  return (white_space != WHITE_SPACE_PRE && white_space != WHITE_SPACE_PRE_WRAP) ||
+         strstr(text, TEXT_LINE_BREAK);
+}
+
+/* Only breaks in the text itself end the lines of a box as wide as it likes. */
+static TextBreakMode maximum_mode(const char *text) {
+  return strchr(text, '\n') ? TEXT_HARD_BREAKS : TEXT_SINGLE_LINE;
+}
+
+/* How the lines of TEXT break. White space is applied to it already. */
+TextBreakMode layout_break_mode(const Style *style, const char *text) {
   if (style->white_space == WHITE_SPACE_PRE) {
     return TEXT_HARD_BREAKS;
   }
   if (style->white_space == WHITE_SPACE_NOWRAP) {
-    return TEXT_SINGLE_LINE;
+    return maximum_mode(text);
   }
   int mode = TEXT_WRAP;
   if (!style->overflow_wrap && style->word_break != WORD_BREAK_WORD) {
@@ -318,18 +302,15 @@ char *layout_styled_text(const Node *node, const Style *style) {
   const char *source = node->text ? node->text : "";
   char *text = style->text_transform ? transform_text(source, style->text_transform)
                                      : copy_text(source);
-  if (style->white_space == WHITE_SPACE_PRE_LINE) {
-    collapse_spaces_keep_breaks(text, &(InlineRuns){0});
-  } else if (style->white_space == WHITE_SPACE_NORMAL ||
-             style->white_space == WHITE_SPACE_NOWRAP) {
-    collapse_spaces(text, &(InlineRuns){0});
+  if (adapts_spaces(text, style->white_space)) {
+    apply_white_space(text, &(InlineRuns){0}, style->white_space);
   }
   return text;
 }
 
 /* How lines break when a box gets as narrow as its contents allow. */
-static TextBreakMode minimum_mode(const Style *style) {
-  TextBreakMode mode = layout_break_mode(style);
+static TextBreakMode minimum_mode(const Style *style, const char *text) {
+  TextBreakMode mode = layout_break_mode(style, text);
   if ((mode & TEXT_WRAP) && style->overflow_wrap == OVERFLOW_WRAP_BREAK_WORD) {
     /* It splits a word only once the box has its width. */
     mode |= TEXT_KEEP_WORDS;
@@ -337,21 +318,17 @@ static TextBreakMode minimum_mode(const Style *style) {
   return mode;
 }
 
-/* Only breaks in the text itself end the lines of a box as wide as it likes. */
-static TextBreakMode maximum_mode(const char *text) {
-  return strchr(text, '\n') ? TEXT_HARD_BREAKS : TEXT_SINGLE_LINE;
-}
-
 int layout_text_minimum(const Node *node, const Style *style, TextFont font) {
   char *text = layout_styled_text(node, style);
-  int width = text_layout_minimum(text, minimum_mode(style), font, NULL, 0);
+  int width = text_layout_minimum(text, minimum_mode(style, text), font, NULL, 0);
   free(text);
   return width;
 }
 
 int layout_text_width(const Node *node, const Style *style, TextFont font) {
   const char *plain = node->text ? node->text : "";
-  if (!style->html && !style->text_transform && !strchr(plain, '\n')) {
+  if (!style->html && !style->text_transform && !strchr(plain, '\n') &&
+      !strstr(plain, TEXT_LINE_BREAK)) {
     return text_font_width(font, plain);
   }
   char *text = layout_styled_text(node, style);
@@ -405,7 +382,6 @@ static char *flow_text(Bundle *b, const Node *node, size_t start, size_t end,
                        TextFont font, unsigned long color, InlineRuns *runs) {
   const Style *style = &b->style[node->style_id];
   /* Ordinary paragraphs can borrow node text until paint_run copies the lines. */
-  int normal = style->white_space == WHITE_SPACE_NORMAL;
   char *source = node->text;
   if (start || end != node->text_length) {
     source = strndup(node->text + start, end - start);
@@ -416,8 +392,7 @@ static char *flow_text(Bundle *b, const Node *node, size_t start, size_t end,
   char *text = source;
   if (style->text_transform != TEXT_TRANSFORM_NONE) {
     text = transform_text(source, style->text_transform);
-  } else if (normal || style->white_space == WHITE_SPACE_PRE_LINE ||
-             style->white_space == WHITE_SPACE_NOWRAP) {
+  } else if (adapts_spaces(source, style->white_space)) {
     text = strdup(source);
     if (!text) {
       bundle_fatal("cannot allocate layout text");
@@ -450,11 +425,8 @@ static char *flow_text(Bundle *b, const Node *node, size_t start, size_t end,
     previous = next;
   }
   runs->count = used;
-  if (style->white_space == WHITE_SPACE_PRE_LINE) {
-    /* Pre-line collapses space runs but keeps hard line breaks. */
-    collapse_spaces_keep_breaks(text, runs);
-  } else if (normal || style->white_space == WHITE_SPACE_NOWRAP) {
-    collapse_spaces(text, runs);
+  if (text != node->text) {
+    apply_white_space(text, runs, style->white_space);
   }
   return text;
 }
@@ -467,8 +439,11 @@ void layout_text_runs(Bundle *b, int index, size_t start, size_t end,
   }
   InlineRuns runs = {0};
   char *text = flow_text(b, node, start, end, (TextFont){0}, 0, &runs);
+  size_t length = strlen(text);
+  /* A break at the end only ends its line. */
+  length -= length && text[length - 1] == '\n';
   LayoutTextRun run = {
-      .owner = index, .object = -1, .part = start, .to = strlen(text), .text = text};
+      .owner = index, .object = -1, .part = start, .to = length, .text = text};
   if (!runs.count) {
     int select = run_select(b, index, 0);
     run.select = select != 0;
@@ -480,7 +455,7 @@ void layout_text_runs(Bundle *b, int index, size_t start, size_t end,
     run.object = runs.meta[i].object - 1;
     run.select = select != 0;
     run.whole = select > 1 ? select - 2 : -1;
-    run.to = runs.items[i].end;
+    run.to = runs.items[i].end < length ? runs.items[i].end : length;
     take(context, &run);
     run.from = run.to;
   }
@@ -517,8 +492,8 @@ static int range_width(Bundle *b, const Node *node, size_t start, size_t end,
     }
   }
   int width = text_layout_minimum(
-      text, sizing & SIZE_MINIMUM ? minimum_mode(style) : maximum_mode(text), font,
-      runs.items, runs.count);
+      text, sizing & SIZE_MINIMUM ? minimum_mode(style, text) : maximum_mode(text),
+      font, runs.items, runs.count);
   free(runs.meta);
   free(runs.items);
   if (text != node->text) {
@@ -573,7 +548,7 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
                    style->letter_spacing};
   InlineRuns runs = {0};
   char *text = flow_text(b, node, start, end, font, box->color, &runs);
-  TextBreakMode mode = layout_break_mode(style);
+  TextBreakMode mode = layout_break_mode(style, text);
   if (!*text && (style->white_space == WHITE_SPACE_NORMAL ||
                  style->white_space == WHITE_SPACE_NOWRAP)) {
     free(runs.meta);

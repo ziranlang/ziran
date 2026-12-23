@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "../tree.h"
 #include "../choice.h"
 #include "../../platform/compat.h"
 #include <limits.h>
@@ -89,6 +90,10 @@ int layout_fitted_width(Bundle *b, int idx, int available, float size, int font,
   return minimum > available ? (minimum < width ? minimum : width) : available;
 }
 
+int layout_line_break(const Node *node) {
+  return node->tag == UI_TAG_br && node->inline_offset;
+}
+
 /* Whether the direct text of a flex or grid box stands beside elements. Each piece of
  * it is an item then. */
 int layout_text_parted(const Node *n, const Style *st) {
@@ -136,6 +141,9 @@ int layout_content_width(Bundle *b, const Node *n, int available, float size, in
   size_t start = 0;
   for (int i = 0; i <= n->nkids; i++) {
     int child = i < n->nkids ? n->kids[i] : -1;
+    if (child >= 0 && layout_line_break(&b->node[child])) {
+      continue;
+    }
     char *text = parted ? layout_text_piece(b, n, child, &start) : NULL;
     if (text) {
       int w = measure(&(Node){.text = text, .text_length = strlen(text)}, st, face);

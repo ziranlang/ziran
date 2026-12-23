@@ -18,7 +18,7 @@ export default () => {
             Cut off at the end
           </p>
           <p style="margin:0;height:80px;width:120px;text-align:right;text-transform:uppercase">
-            wrapped in several lines
+            wrap in <br /> several lines
           </p>
         </div>
         <p style="margin:0;height:40px;user-select:all">All of it</p>

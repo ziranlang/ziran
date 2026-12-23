@@ -516,15 +516,9 @@ static void *wrap_copy(const void *source, size_t bytes) {
   return memcpy(copy, source, bytes);
 }
 
-void text_layout_init_cached(TextLayout *layout, const char *text, int width,
-                             TextBreakMode mode, TextFont font, const TextRun *runs,
-                             size_t run_count) {
-  text_layout_init_flow(layout, text, width, mode, font, runs, run_count, 0);
-}
-
-void text_layout_init_flow(TextLayout *layout, const char *text, int width,
-                           TextBreakMode mode, TextFont font, const TextRun *runs,
-                           size_t run_count, int first_advance) {
+static void flow_lines(TextLayout *layout, const char *text, int width,
+                       TextBreakMode mode, TextFont font, const TextRun *runs,
+                       size_t run_count, int first_advance) {
   init_layout(layout, text, font, runs, run_count);
   layout->first_advance = first_advance;
   size_t length = layout->length;
@@ -583,6 +577,21 @@ void text_layout_init_flow(TextLayout *layout, const char *text, int width,
                      ? NULL
                      : wrap_copy(layout->lines, layout->count * sizeof *layout->lines)};
   }
+}
+
+void text_layout_init_flow(TextLayout *layout, const char *text, int width,
+                           TextBreakMode mode, TextFont font, const TextRun *runs,
+                           size_t run_count, int first_advance) {
+  flow_lines(layout, text, width, mode, font, runs, run_count, first_advance);
+  /* A break at the end of the text starts no line of its own. */
+  layout->count -=
+      layout->count > 1 && layout->lines[layout->count - 1].start == layout->length;
+}
+
+void text_layout_init_cached(TextLayout *layout, const char *text, int width,
+                             TextBreakMode mode, TextFont font, const TextRun *runs,
+                             size_t run_count) {
+  text_layout_init_flow(layout, text, width, mode, font, runs, run_count, 0);
 }
 
 int text_layout_minimum(const char *text, TextBreakMode mode, TextFont font,

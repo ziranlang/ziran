@@ -6,7 +6,6 @@ enum {
   ELEM_BLOCK,
   ELEM_INLINE,
   ELEM_BUTTON,
-  ELEM_BR,
   ELEM_HR,
   ELEM_IMG,
   ELEM_INPUT,
@@ -38,7 +37,7 @@ enum {
   X(big, ELEM_INLINE, 0, 0, 0)                                                         \
   X(blockquote, ELEM_BLOCK, 8, 0, 0)                                                   \
   X(body, ELEM_BLOCK, 0, 0, 0)                                                         \
-  X(br, ELEM_BR, 0, 0, 0)                                                              \
+  X(br, ELEM_INLINE, 0, 0, 0)                                                          \
   X(button, ELEM_BUTTON, 0, 6, 13)                                                     \
   X(canvas, ELEM_IMG, 0, 0, 0)                                                         \
   X(caption, ELEM_BLOCK, 0, 0, 0)                                                      \

@@ -590,13 +590,6 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
     cb_owner = idx;
   }
 
-  if (kind == ELEM_BR) {
-    n->x = bx;
-    n->y = by;
-    n->w = bw;
-    n->h = platform_text_height(font, size, weight, italic) + 2;
-    return by + n->h + mb;
-  }
   if (kind == ELEM_HR) {
     layout_add_rect(b, bx, by, bw, 1, 0x555555, 0, 0, 0);
     n->x = bx;
@@ -826,6 +819,9 @@ static void flex_text_items(Bundle *b, Node *parent, const Style *style,
   size_t start = 0;
   parent->nkids = 0;
   for (int i = 0; i <= count; i++) {
+    if (i < count && layout_line_break(&b->node[children[i]])) {
+      continue;
+    }
     size_t from = start;
     char *text = layout_text_piece(b, parent, i < count ? children[i] : -1, &start);
     if (text) {

@@ -135,6 +135,9 @@ static void gather(Bundle *b, int index) {
   for (int i = 0; i < n->nkids; i++) {
     int child = n->kids[i];
     const Node *kid = &b->node[child];
+    if (layout_line_break(kid)) {
+      continue;
+    }
     int breaks = parted || layout_breaks_line(b, child);
     if (!breaks && kid->inline_offset) {
       continue; /* The text of this element contains it. */

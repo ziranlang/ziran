@@ -133,7 +133,7 @@ def inside():
     drag(2, 100, 590, 100)
     expect('hidden words', copied(), 'First bold  words')
     drag(2, 100, 118, 270)
-    everything = 'First bold  words\nCut off at the end\nWRAPPED IN SEVERAL LINES'
+    everything = 'First bold  words\nCut off at the end\nWRAP IN\nSEVERAL LINES'
     expect('several paragraphs', copied(), everything)
     drag(118, 270, 2, 100)
     expect('backwards', copied(), everything)

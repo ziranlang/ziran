@@ -475,6 +475,13 @@ static int text_attachment(const Node *node, const Style *style,
   if (style->position == POSITION_ABSOLUTE || style->position == POSITION_FIXED) {
     return 0;
   }
+  if (node->tag == UI_TAG_br) {
+    /* It breaks a line whatever its box is said to be, also among flex items. */
+    return node->parent >= 0 && !((style->flags & STYLE_DISPLAY) &&
+                                  style->display == STYLE_DISPLAY_NONE)
+               ? 2
+               : 0;
+  }
   int flex_item = css_parent && css_parent->computed &&
                   (css_parent->computed->flags & STYLE_DISPLAY) &&
                   (css_parent->computed->display == STYLE_DISPLAY_FLEX ||
@@ -1513,6 +1520,9 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   build_place.slot = build_place.group = place_part(build_place.slot, "/", 1);
   build_children(value, node, depth, css_node);
   build_place = place;
+  if (node->tag == UI_TAG_br) {
+    append_text(node, TEXT_LINE_BREAK, strlen(TEXT_LINE_BREAK));
+  }
   if (!node->text) {
     node->text = empty_text;
   }

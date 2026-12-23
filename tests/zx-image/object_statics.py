@@ -22,7 +22,7 @@ await new Runtime(program, { write }).start();
 '''
 
 # Cases that only call the methods, so they link no definitions.
-DIRECT = {0, 9}
+DIRECT = {0, 9, 11}
 
 
 def main():

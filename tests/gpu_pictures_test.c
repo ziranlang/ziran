@@ -446,6 +446,59 @@ static void photographs(void) {
   assert(!next() && gpu_pictures_collect());
 }
 
+/* A preview of a few hundred bytes is there with its scene, before all photos. */
+static unsigned char previews[3][sizeof(File) + 24];
+
+static AppImage *preview(int id, int w, int h, int y) {
+  static const File file = {.w = 16, .h = 16, .color = {0, 255, 0, 255}};
+  const unsigned char head[24] = {
+      0x89, 'P', 'N', 'G', [18] = w >> 8, w, [22] = h >> 8, h};
+  unsigned char *bytes = previews[id];
+  memcpy(bytes, head, sizeof head);
+  memcpy(bytes + sizeof head, &file, sizeof file);
+  AppImage *image = add(-1 - id, &file, 0, y, 32);
+  image->mime = "image/png";
+  image->bytes = bytes;
+  image->length = sizeof previews[id];
+  return image;
+}
+
+static int decode_preview(int job, const AppImage *source, int now) {
+  assert(now && source->length == sizeof previews[0]);
+  File file;
+  memcpy(&file, source->bytes + 24, sizeof file);
+  decode(job, &file);
+  return 1;
+}
+
+static void tiny_ones(void) {
+  restart(1 << 20);
+  gpu_pictures_open(
+      &(GpuPictureHost){.decode = decode_preview, .wake = wake, .idle = 1 << 20});
+  add(-10, &red, 0, 0, 32);
+  preview(0, 16, 16, 0);
+  preview(1, 16, 16, 160); /* close to the visible part */
+  preview(2, 64, 64, 64);  /* too large for one */
+  woken = 0;
+  show(1, 1);
+  assert(decoded == 2 && woken == 2);
+  pixel(16, 16, 0, 255, 0);
+  assert(next() && next() && !next());
+
+  /* Where no scene can have a picture at once, it goes before a nearer photo. */
+  restart(1 << 20);
+  gpu_pictures_open(&(GpuPictureHost){
+      .decode = decode_preview, .wake = wake, .idle = 1 << 20, .waits = 1});
+  add(-10, &red, 0, 0, 32);
+  preview(0, 16, 16, 160);
+  show(1, 1);
+  unsigned char *bytes;
+  size_t length;
+  assert(gpu_picture_next(&bytes, &length, NULL) && length == sizeof previews[0]);
+  gpu_picture_bytes_free(bytes, length);
+  assert(next() && !next());
+}
+
 /* Pages of a program: prepared, shown, left and back; the margin isn't kept. */
 static AppImage *page(int id, const File *file) {
   AppImage *image = add(id, file, 0, 0, 128);
@@ -739,6 +792,7 @@ int main(void) {
   nearest();
   gliding();
   photographs();
+  tiny_ones();
   pages();
   icons();
   canvas();

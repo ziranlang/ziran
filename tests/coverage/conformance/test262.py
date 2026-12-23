@@ -38,7 +38,7 @@ HOST = '''import { print, createRealm } from "ziran";
 SETUP = '''
 const $262 = {
   createRealm() { return { global: createRealm() }; },
-  detachArrayBuffer(buffer) { buffer.transfer(); },
+  detachArrayBuffer(buffer) { if (!buffer.detached) buffer.transfer(); },
   gc() {}
 };
 let $done = false;
@@ -87,7 +87,7 @@ def read():
 
 def metadata(source):
     text = re.search(r'/\*---(.*?)---\*/', source, re.S)
-    text = text[1] if text else ''
+    text = re.sub(r'\r\n?', '\n', text[1]) if text else ''
 
     def items(key):
         found = re.search(rf'^\s*{key}:\s*\[(.*?)\]', text, re.S | re.M)

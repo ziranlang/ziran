@@ -18,18 +18,75 @@ enum {
   PROPERTY_WRITE = 1,
   PROPERTY_ENUM = 2,
   PROPERTY_CONFIG = 4,
-  PROPERTY_DEFAULT = 7
+  PROPERTY_DEFAULT = 7,
+  PROPERTY_GONE = 8 /* Deleted: a member that comes late stays away. */
 };
 
 static int property_flags(ZxRuntime *r, ZxValue descriptors, ZxValue key) {
   ZxValue flags = zx_get(r, descriptors, key);
+  if (flags.type == ZX_OBJECT) {
+    return (zx_truth(field(r, flags, "set")) ? PROPERTY_WRITE : 0) |
+           (zx_truth(field(r, flags, "enumerable")) ? PROPERTY_ENUM : 0) |
+           (zx_truth(field(r, flags, "configurable")) ? PROPERTY_CONFIG : 0);
+  }
   return flags.type == ZX_NUMBER ? (int)flags.number : PROPERTY_DEFAULT;
 }
 
-static void write_expando(ZxRuntime *r, ZxValue accessor, ZxValue key, ZxValue value) {
-  if (property_flags(r, accessor.heap->items[2], key) & PROPERTY_WRITE) {
-    zx_set(r, accessor.heap->items[1], key, value);
+/* VALUE as a program sees the property KEY. One with a getter has its own descriptor
+ * for a value. */
+static ZxValue accessor_value(ZxRuntime *r, ZxValue accessor, ZxValue key,
+                              ZxValue value, ZxValue window) {
+  if (value.type != ZX_OBJECT ||
+      !zx_same_value(zx_get(r, accessor.heap->items[2], key), value)) {
+    return value;
   }
+  ZxValue getter = field(r, value, "get");
+  return zx_truth(getter) ? zx_call_this(r, getter, window, NULL, 0) : zx_void();
+}
+
+static void write_expando(ZxRuntime *r, ZxValue accessor, ZxValue key, ZxValue value,
+                          ZxValue window) {
+  ZxValue descriptors = accessor.heap->items[2], known = zx_get(r, descriptors, key);
+  int flags = property_flags(r, descriptors, key);
+  if (!(flags & PROPERTY_WRITE)) {
+    dom_exception(r, "TypeError", "Cannot assign to a read only property");
+  }
+  if (known.type == ZX_OBJECT) {
+    zx_call_this(r, field(r, known, "set"), window, &value, 1);
+    return;
+  }
+  if (flags & PROPERTY_GONE) {
+    zx_set(r, descriptors, key, zx_number(PROPERTY_DEFAULT));
+  }
+  zx_set(r, accessor.heap->items[1], key, value);
+}
+
+/* Defines the property KEY by its getter and setter. */
+static int define_accessor(ZxRuntime *r, ZxValue accessor, ZxValue key, ZxValue desc,
+                           int present, int flags) {
+  ZxValue known = zx_get(r, accessor.heap->items[2], key);
+  if (present && !(flags & PROPERTY_CONFIG)) {
+    return known.type == ZX_OBJECT &&
+           zx_same_value(field(r, known, "get"), field(r, desc, "get")) &&
+           zx_same_value(field(r, known, "set"), field(r, desc, "set"));
+  }
+  ZxValue made = zx_object(r, NULL, NULL, 0);
+  const char *const names[] = {"get", "set", "enumerable", "configurable"};
+  for (unsigned i = 0; i < 4; i++) {
+    ZxValue name = zx_utf8(r, names[i]);
+    ZxValue value = zx_has(r, desc, name)                ? zx_get(r, desc, name)
+                    : present && known.type == ZX_OBJECT ? zx_get(r, known, name)
+                    : i < 2                              ? zx_void()
+                            : zx_boolean(present && (flags >> (i - 1) & 1));
+    if (i < 2 && value.type != ZX_VOID && value.type != ZX_FUNCTION) {
+      dom_exception(r, "TypeError",
+                    i ? "a setter must be a function" : "a getter must be a function");
+    }
+    zx_set(r, made, name, i < 2 ? value : zx_boolean(zx_truth(value)));
+  }
+  zx_set(r, accessor.heap->items[2], key, made);
+  zx_set(r, accessor.heap->items[1], key, made);
+  return 1;
 }
 
 static int define_expando(ZxRuntime *r, ZxValue accessor, ZxValue key, ZxValue desc) {
@@ -37,11 +94,11 @@ static int define_expando(ZxRuntime *r, ZxValue accessor, ZxValue key, ZxValue d
   if (desc.type != ZX_OBJECT) {
     dom_exception(r, "TypeError", "expected a property descriptor");
   }
-  if (zx_has(r, desc, zx_utf8(r, "get")) || zx_has(r, desc, zx_utf8(r, "set"))) {
-    zx_error("accessor property definitions are unsupported");
-  }
   int present = zx_has(r, fields, key);
   int flags = present ? property_flags(r, descriptors, key) : 0;
+  if (zx_has(r, desc, zx_utf8(r, "get")) || zx_has(r, desc, zx_utf8(r, "set"))) {
+    return define_accessor(r, accessor, key, desc, present, flags);
+  }
   int next = flags;
   const char *const names[] = {"writable", "enumerable", "configurable"};
   for (unsigned i = 0; i < 3; i++) {
@@ -51,6 +108,12 @@ static int define_expando(ZxRuntime *r, ZxValue accessor, ZxValue key, ZxValue d
     }
   }
   ZxValue old = zx_get(r, fields, key);
+  if (old.type == ZX_OBJECT && zx_same_value(old, zx_get(r, descriptors, key))) {
+    old = zx_void(); /* A value replaces the getter. */
+    if (!zx_truth(field(r, desc, "writable"))) {
+      next &= ~PROPERTY_WRITE;
+    }
+  }
   ZxValue value = zx_has(r, desc, zx_utf8(r, "value")) ? field(r, desc, "value") : old;
   if (present && !(flags & PROPERTY_CONFIG)) {
     if (((next ^ flags) & (PROPERTY_ENUM | PROPERTY_CONFIG)) ||
@@ -105,6 +168,13 @@ static ZxValue cached_getter(ZxRuntime *r, ZxValue target, ZxValue key) {
 
 static int late_member(const char *);
 
+/* Whether the window of ACCESSOR still has to make its member KEY. */
+static int late_property(ZxRuntime *r, ZxValue accessor, ZxValue key,
+                         const char *name) {
+  return late_member(name) &&
+         !(property_flags(r, accessor.heap->items[2], key) & PROPERTY_GONE);
+}
+
 /* The object operations of a WindowProxy or Location. */
 static ZxValue window_operation(ZxRuntime *r, int operation, const ZxValue *args,
                                 size_t count) {
@@ -147,21 +217,26 @@ static ZxValue window_operation(ZxRuntime *r, int operation, const ZxValue *args
     return zx_get(r, target, key);
   }
   if (operation == ZX_OPERATION_HAS) {
-    return zx_boolean(intrinsic || zx_has(r, fields, key) ||
-                      (window && (late_member(name) || zx_has(r, target, key))));
+    return zx_boolean(
+        intrinsic || zx_has(r, fields, key) ||
+        (window && (late_property(r, accessor, key, name) || zx_has(r, target, key))));
   }
   int flags =
       intrinsic ? PROPERTY_ENUM : property_flags(r, accessor.heap->items[2], key);
   if (operation == ZX_OPERATION_OWN_PROPERTY) {
     if (!intrinsic && !zx_has(r, fields, key)) {
-      if (!window || !late_member(name)) {
+      if (!window || !late_property(r, accessor, key, name)) {
         return zx_void();
       }
       value = zx_get(r, target, key); /* This makes it. */
       flags = property_flags(r, accessor.heap->items[2], key);
     }
     ZxValue desc = zx_object(r, NULL, NULL, 0);
-    if (intrinsic && !token_in("postMessage then toString toJSON", name)) {
+    ZxValue known = zx_get(r, accessor.heap->items[2], key);
+    if (known.type == ZX_OBJECT) {
+      put(r, desc, "get", field(r, known, "get"));
+      put(r, desc, "set", field(r, known, "set"));
+    } else if (intrinsic && !token_in("postMessage then toString toJSON", name)) {
       put(r, desc, "get", cached_getter(r, target, key));
       put(r, desc, "set", zx_void());
     } else {
@@ -184,7 +259,8 @@ static ZxValue window_operation(ZxRuntime *r, int operation, const ZxValue *args
       return zx_boolean(0);
     }
     zx_object_delete(r, fields, key);
-    zx_object_delete(r, accessor.heap->items[2], key);
+    zx_set(r, accessor.heap->items[2], key,
+           zx_number(PROPERTY_DEFAULT | PROPERTY_GONE));
     return zx_boolean(1);
   }
   return zx_boolean(!intrinsic && define_expando(r, accessor, key, value));

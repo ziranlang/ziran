@@ -268,7 +268,6 @@
       "rule": "language-spelling",
       "path": "src/zx/value.c",
       "statements": {
-        "17c479a066baf20a75ceefa387a62cd9acd753186574c6ab0ad1371f8ae41738": 1,
         "440386e386d1b0994f06dc450df49707c722e7ecd4cfe2d366179e5c2c256c37": 1,
         "47e41d246079c1c70e68cca6a273f562e84964b924cda7e0e2e114fd157e8ce0": 1,
         "4a3e3b2fc87d7815e57713597cd4bb4d88eb0f6a0615c080be9ca3cc328abab6": 1,

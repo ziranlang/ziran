@@ -375,6 +375,23 @@ show("error constructors", () => [
   Object.getPrototypeOf(RangeError) === Error
 ]);
 
+show("promise", () => [
+  any(Promise.resolve(1)).constructor === Promise,
+  Object.getPrototypeOf(any(Promise.resolve(1))) === Promise.prototype,
+  Object.prototype.toString.call(Promise.resolve(1)),
+  d(Promise.prototype, "then")
+]);
+show("plain texts", () => [
+  any(5).toString(),
+  any("s").toString(),
+  any(true).toString(),
+  any([1, 2]).toString(),
+  any({}).toString(),
+  any(5n).toString(),
+  any(Symbol("q")).toString(),
+  any(new Error("e")).toString()
+]);
+
 // Replaced methods, each put back: the browser runner calls some of them itself.
 function replaced(owner, key, method, run) {
   const kept = owner[key];

@@ -17,7 +17,7 @@ MAKERS = {1: ('recordParent', 0), 2: ('listParent', 1), 3: ('functionParent', 1)
           4: ('asyncParent', 3), 5: ('generatorFunctionParent', 3),
           6: ('asyncGeneratorFunctionParent', 3), 7: ('truthParent', 1),
           8: ('numberParent', 1), 9: ('textParent', 1), 10: ('bigParent', 1),
-          11: ('symbolParent', 1), 13: ('iteratorParent', 1),
+          11: ('symbolParent', 1), 12: ('promiseParent', 1), 13: ('iteratorParent', 1),
           14: ('asyncIteratorParent', 1), 15: ('generatorParent', 13),
           16: ('asyncGeneratorParent', 14),
           **{kind: ('itemsParent', 13) for kind in range(20, 24)},
@@ -38,7 +38,7 @@ const own = {
   1: Object.prototype, 2: Array.prototype, 3: Function.prototype, 4: up(async () => 1),
   5: up(function* () {}), 6: up(async function* () {}), 7: Boolean.prototype,
   8: Number.prototype, 9: String.prototype, 10: BigInt.prototype, 11: Symbol.prototype,
-  13: Iterator.prototype, 14: up(later), 15: up(function* () {}.prototype), 16: later,
+  12: Promise.prototype, 13: Iterator.prototype, 14: up(later), 15: up(function* () {}.prototype), 16: later,
   20: up([].values()), 21: up(""[Symbol.iterator]()), 22: up(new Map().keys()),
   23: up(new Set().keys()), 32: Map.prototype, 33: Set.prototype, 34: WeakMap.prototype,
   17: up(Uint8Array.prototype), 49: ArrayBuffer.prototype, 51: Uint8Array.prototype,
@@ -61,10 +61,11 @@ def key_kind(kind):
 
 
 def build(program, keys):
-    makers = sorted({maker for maker, _ in MAKERS.values()})
+    makers = sorted({maker for maker, _ in MAKERS.values()} - {'promiseParent'})
     every = sorted({name for names in keys.values() for name in names})
     head = (f'import {{ {", ".join(makers)} }} from "ziran/javascript/parents";\n'
-            f'if (Math.random() > 2) [{", ".join(makers)}].concat({json.dumps(every)})'
+            f'import {{ promiseParent }} from "ziran/javascript/promise";\n'
+            f'if (Date.now() < 0) [promiseParent, {", ".join(makers)}].concat({json.dumps(every)})'
             '.map(String);\n')
     source = ROOT / 'build/parents_named.js'
     source.write_text(head + (ROOT / program).read_text())

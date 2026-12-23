@@ -7,6 +7,9 @@
 #include "app.h"
 #include "bundle_format.h"
 
+/* A br element in the text of its parent: the line separator of Unicode. */
+#define TEXT_LINE_BREAK "\xe2\x80\xa8"
+
 typedef struct {
   unsigned char key;
   unsigned char type;

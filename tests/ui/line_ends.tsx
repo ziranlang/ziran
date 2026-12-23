@@ -13,9 +13,9 @@ function frame(): boolean {
 }
 
 export default () => (
-  <window title="Line ends" w={600} h={700}>
+  <window title="Line ends" w={600} h={820}>
     <div onFrame={frame} />
-    <main style="position: absolute; left: 0; top: 0; width: 600px; height: 700px; background: #ffffff; color: #000000; font: 15px/20px Liberation Mono">
+    <main style="position: absolute; left: 0; top: 0; width: 600px; height: 820px; background: #ffffff; color: #000000; font: 15px/20px Liberation Mono">
       <div style="position: absolute; left: 10px; top: 10px; width: 170px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden">
         one two three four five six seven eight nine ten
       </div>

@@ -92,12 +92,14 @@ int layout_text_width(const Node *, const Style *, TextFont);
 int layout_breaks_line(Bundle *, int);
 int layout_lines_width(Bundle *, const Node *, int, TextFont, int);
 int layout_flow(Bundle *, Node *, size_t, int, LayoutBox *);
+/* Whether a node is a br in the text of its parent. It has no box then. */
+int layout_line_break(const Node *);
 int layout_text_parted(const Node *, const Style *);
 char *layout_text_piece(const Bundle *, const Node *, int, size_t *);
 /* The narrowest width the text needs with its style's line breaks. */
 int layout_text_minimum(const Node *, const Style *, TextFont);
 /* Where the style lets lines end. */
-TextBreakMode layout_break_mode(const Style *);
+TextBreakMode layout_break_mode(const Style *, const char *text);
 
 /* A stretch of the text between FROM and TO in the lines of element OWNER that begin
  * at byte PART of its own text. OBJECT is the element in place of it, or -1. WHOLE is

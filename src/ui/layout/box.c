@@ -19,6 +19,9 @@ int layout_node_kind(const Bundle *b, const Node *node) {
   if (node->select_rows || node->select_listed) {
     return ELEM_BLOCK;
   }
+  if (layout_line_break(node)) {
+    return ELEM_INLINE;
+  }
   if ((style->flags & STYLE_DISPLAY) && style->display >= STYLE_DISPLAY_TABLE) {
     return style->display == STYLE_DISPLAY_TABLE_ROW    ? ELEM_ROW
            : style->display == STYLE_DISPLAY_TABLE_CELL ? ELEM_CELL

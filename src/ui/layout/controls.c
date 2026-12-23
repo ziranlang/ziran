@@ -450,15 +450,15 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
   }
   label = layout_styled_text(n, st);
   b->linepool[b->nlines++] = label;
-  tw = text_font_width((TextFont){font, size, weight, italic, st->letter_spacing},
-                       label);
   int dm, dp;
   float ds;
   layout_elem_defaults(n->tag, &dm, &dp, &ds);
   int edges_x = layout_box_edges_x(st, dp, 0);
   int edges_y = layout_box_edges_y(st, dp, 0);
   const TextFont face_font = {font, size, weight, italic, st->letter_spacing};
-  const TextBreakMode mode = layout_break_mode(st);
+  const TextBreakMode mode = layout_break_mode(st, label);
+  tw = strchr(label, '\n') ? layout_text_width(n, st, face_font)
+                           : text_font_width(face_font, label);
   int natural = tw + pl + pr;
   if (natural > avail) {
     int minimum = layout_text_minimum(n, st, face_font) + pl + pr;

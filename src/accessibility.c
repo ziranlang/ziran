@@ -165,7 +165,7 @@ static int visible(Bundle *b, const Node *n) {
       !n->select_listed && !document_mode) {
     return 0;
   }
-  if (ui_elements[n->tag].kind == ELEM_OBJECT3D) {
+  if (ui_elements[n->tag].kind == ELEM_OBJECT3D || n->tag == UI_TAG_br) {
     return 0;
   }
   if (sem_bool(n, SEM_ARIA_HIDDEN, 0) && !document_mode) {
@@ -366,13 +366,18 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
   }
 }
 
-static int name_space(unsigned char c) {
-  return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f';
+/* The bytes of the space that a name starts with. A br separates words too. */
+static size_t name_space(const char *name) {
+  const size_t separator = strlen(TEXT_LINE_BREAK);
+  return !strncmp(name, TEXT_LINE_BREAK, separator)
+             ? separator
+             : *name == ' ' || *name == '\t' || *name == '\n' || *name == '\r' ||
+                   *name == '\f';
 }
 
 static int has_name(const char *name) {
-  while (name && name_space((unsigned char)*name)) {
-    name++;
+  while (name && name_space(name)) {
+    name += name_space(name);
   }
   return name && *name;
 }
@@ -383,9 +388,9 @@ static void append_name(char *out, size_t size, size_t *used, const char *name) 
 
   while (name && *name) {
     unsigned char first = (unsigned char)*name;
-    if (name_space(first)) {
+    if (name_space(name)) {
       space = *used != 0;
-      name++;
+      name += name_space(name);
       continue;
     }
     size_t width = first < 0x80 ? 1 : first < 0xe0 ? 2 : first < 0xf0 ? 3 : 4;
@@ -483,11 +488,11 @@ static void resolve_names(Bundle *b) {
     int valid = 0;
     labelledpool[i][0] = 0;
     while (ref && *ref) {
-      while (name_space((unsigned char)*ref)) {
+      while (name_space(ref)) {
         ref++;
       }
       const char *start = ref;
-      while (*ref && !name_space((unsigned char)*ref)) {
+      while (*ref && !name_space(ref)) {
         ref++;
       }
       size_t length = (size_t)(ref - start);

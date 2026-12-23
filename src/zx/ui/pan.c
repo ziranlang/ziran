@@ -555,6 +555,7 @@ static void hold(int axis, ScrollBox *box) {
   pan.box = box;
   pan.gliding = 0;
   pan.sum_x = pan.sum_y = 0;
+  zx_ui_touch(TOUCH_CANCEL, zx_ui.pointer.x, zx_ui.pointer.y);
   tell_now("drag", 0, 0);
   if (box && lives(box)) {
     end_moves(box, NULL);

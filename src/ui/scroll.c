@@ -81,6 +81,7 @@ void ui_scroll_sync(UiScroll *state, Bundle *b) {
       *at = s->next;
       free(s->clips);
       free(s->identity);
+      free(s->held);
       free(s);
     }
   }
@@ -193,6 +194,7 @@ void ui_scroll_dispose(UiScroll *state) {
     state->first = s->next;
     free(s->clips);
     free(s->identity);
+    free(s->held);
     free(s);
   }
 }

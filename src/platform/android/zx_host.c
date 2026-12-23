@@ -1042,20 +1042,21 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeContacts(
                                                       : 1);
 }
 
-JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimePointer(
+/* A press returns 1 when an element takes the finger, and 2 when it only hears of it.
+ * Kind 5 tells such an element of a move. */
+JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_runtimePointer(
     JNIEnv *env, jobject self, jint kind, jint x, jint y, jint modifiers, jint tool) {
   assert_runtime_owner();
   (void)self;
   jni = env;
   input_modifiers = (unsigned)modifiers;
   if (kind == 0) {
-    return zx_ui_pointer_down(x, y,
-                              tool == 1                  ? "touch"
-                              : (tool == 2 || tool == 4) ? "pen"
-                              : tool == 3                ? "mouse"
-                                                         : "")
-               ? JNI_TRUE
-               : JNI_FALSE;
+    int taken = zx_ui_pointer_down(x, y,
+                                   tool == 1                  ? "touch"
+                                   : (tool == 2 || tool == 4) ? "pen"
+                                   : tool == 3                ? "mouse"
+                                                              : "");
+    return taken ? 1 : zx_ui_touched() ? 2 : 0;
   }
   if (kind == 1) {
     zx_ui_pointer_move(x, y);
@@ -1063,8 +1064,10 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimePointer(
     zx_ui_pointer_up(x, y, kind == 3);
   } else if (kind == 4) {
     zx_ui_pointer_leave();
+  } else if (kind == 5) {
+    zx_ui_touch(TOUCH_MOVE, x, y);
   }
-  return JNI_FALSE;
+  return 0;
 }
 
 /* Callable by the UI thread, before it hands the touch over. */

@@ -102,6 +102,16 @@ void zx_ui_pan_dispose(void);
 /* Moves BOX to GOAL in the time and the way of an animated scrollTo on Android. INT_MAX
  * stands for the end of its contents. */
 void zx_ui_pan_move(ScrollBox *, int down, int goal);
+/* Moves boxes to the place that their rules newly ask for. */
+void zx_ui_scroll_start(void);
+/* Whether the rules leave out this report of a moved box. */
+int zx_ui_scroll_silent(ScrollBox *, double now);
+/* A box whose rules say so keeps its first row in sight in place: note it before a new
+ * tree, and move the box after the layout. Returns whether it moved. */
+void zx_ui_scroll_note(void);
+int zx_ui_scroll_hold(ScrollBox *);
+/* A contact begins, before the press that it may be. */
+void zx_ui_touch_begin(int x, int y);
 /* Sets the place of a box along one axis, tells of it and draws it. */
 int zx_ui_scroll_box(ScrollBox *, int down, int place);
 /* Puts the light at the ends of contents into the scene. */

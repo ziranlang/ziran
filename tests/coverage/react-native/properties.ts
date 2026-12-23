@@ -110,6 +110,13 @@ const lists = ["FlatList", "SectionList", "VirtualizedList"];
 const elsewhere: [string[], string[]][] = [
   // Only Android has it.
   [Object.keys(base), ["importantForAccessibility"]],
+  // It counts once the system's texts have another size.
+  [
+    ["Text", "TextInput"],
+    ["allowFontScaling", "maxFontSizeMultiplier"]
+  ],
+  // React Native ignores the style, and the child takes the name.
+  [["TouchableWithoutFeedback"], ["style"]],
   [
     lists,
     [

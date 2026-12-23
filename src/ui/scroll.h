@@ -27,6 +27,12 @@ typedef struct ScrollBox {
   /* Its bar fades from BAR_UNTIL on and shows again when the place is another. */
   double bar_until;
   int bar_x, bar_y, bar_known;
+  /* The place its rules last asked for, and when it last told of one. */
+  int started, start_x, start_y;
+  double told_at;
+  /* The row that keeps its place while others come and go around it. */
+  char *held;
+  int held_at;
   struct ScrollBox *next;
 } ScrollBox;
 

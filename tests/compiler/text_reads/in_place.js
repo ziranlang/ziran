@@ -123,3 +123,19 @@ say(`${long}${1}`.length, `${1}${long}${long}`.length, `${""}${""}`.length);
 const concat = String.prototype.concat;
 say(`${"x"}${1}`, "x".concat(1, null, { toString: () => "o" }));
 console.log(lines.join("\n"));
+
+// A class with the names of these operations beside real tables.
+class Store {
+  constructor() {
+    this.kept = {};
+  }
+  get(key) {
+    return this.kept[key];
+  }
+  set(key, value) {
+    this.kept[key] = value;
+    return this;
+  }
+}
+const stores = [new Store(), new Map(), new Store()];
+for (const store of stores) console.log(count(["u", "v", "u"], Object.assign(store, { [Symbol.iterator]: function* () { yield ["u", this.get("u")]; } })));

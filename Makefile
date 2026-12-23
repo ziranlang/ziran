@@ -204,7 +204,7 @@ $(BUILD_DIR)/ziran-run: $(CLI_RUNNER_INPUTS) $(wildcard $(RUNNER_GLOBS)) | $(BUI
 # builds and any invocation requesting targets beyond the two CLI binaries.
 CLI_BINARIES := $(BUILD_DIR)/ziran-compile $(BUILD_DIR)/ziran-run
 ifneq ($(filter-out $(CLI_BINARIES),$(or $(MAKECMDGOALS),all)),)
-ZX_UI_ADAPTER := src/zx/scene3d_values.c src/zx/ui/host.c src/zx/ui/properties.c src/zx/ui/tree.c src/zx/ui/input.c src/zx/ui/controls.c src/zx/ui/click.c src/zx/ui/text.c src/zx/ui/pointer.c src/zx/ui/view.c src/zx/ui/pan.c src/zx/ui/motion.c src/zx/ui/ahead.c src/zx/ui/timers.c
+ZX_UI_ADAPTER := src/zx/scene3d_values.c src/zx/ui/host.c src/zx/ui/properties.c src/zx/ui/tree.c src/zx/ui/input.c src/zx/ui/controls.c src/zx/ui/click.c src/zx/ui/text.c src/zx/ui/pointer.c src/zx/ui/view.c src/zx/ui/pan.c src/zx/ui/scroll_rules.c src/zx/ui/touch.c src/zx/ui/motion.c src/zx/ui/ahead.c src/zx/ui/timers.c
 
 # The Canvas and X11 hosts run the same VM, tree, layout and CSS sources.
 ZX_VIEW_CORE := $(ZX_UI_ADAPTER) src/zx/ui/hover.c src/zx/frames.c src/zx/events.c src/zx/styles.c

@@ -23,7 +23,8 @@ type Step =
   | { fill: string; value: string }
   | { press: string; key: string }
   | { key: string }
-  | { hover: string };
+  | { hover: string }
+  | { at: [number, number] };
 
 export type Probe = {
   id: string;
@@ -275,6 +276,8 @@ async function observe(page: Page, probe: Probe, trace: string[] = []) {
       await page.keyboard.press(step.key);
     } else if (step && "hover" in step) {
       await page.locator(step.hover).hover();
+    } else if (step && "at" in step) {
+      await page.mouse.click(...step.at);
     }
     const ready = probe.ready?.[trace.length];
     if (ready) {

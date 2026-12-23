@@ -17,7 +17,7 @@
   "love": {"passes": 1792, "backends": {"browser C/Wasm": 1792, "native Lua/C": 1792}, "known": []},
   "lua": {"passes": 271, "backends": {"native": 271, "portable": 271, "zx": 271}, "known": ["gc-metamethod", "metamethod-len-userdata", "metamethod-gc", "dofile", "load", "loadfile", "loadstring", "package-lua-path-environment", "string-dump", "debug-debug", "debug-gethook", "debug-sethook", "weak-tables", "metamethod-mode-values"]},
   "marked": {"passes": 2009, "backends": {"c-native": 2009, "c-zx": 2009, "lua-native": 2009, "lua-zx": 2009, "ts-native": 2009, "ts-zx": 2009}, "known": []},
-  "mui": {"passes": 260, "backends": {"browser": 260, "compile": 260}, "known": []},
+  "mui": {"passes": 263, "backends": {"browser": 263, "compile": 263}, "known": []},
   "numpy": {"passes": 705, "backends": {"c-zx": 705, "java-zx": 705, "js-zx": 705, "lua-zx": 705, "py-native": 705, "py-zx": 705, "ts-zx": 705}, "known": []},
   "ods": {"passes": 24, "backends": {"typescript/zx-libspreadsheet": 24}, "known": []},
   "pathlib": {"passes": 148, "backends": {"c-zx": 148, "java-zx": 148, "js-zx": 148, "lua-zx": 148, "py-native": 148, "py-zx": 148, "ts-zx": 148}, "known": []},

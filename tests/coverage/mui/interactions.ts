@@ -197,6 +197,29 @@ export const interactions = [
       detached: ["", "", "", "", "", "", '[role="dialog"]']
     }
   ),
+  // Inside, Escape and beside: an app keeps its window open by the reason.
+  ...[
+    ["Dialog", "<DialogContent id='inside'>Text</DialogContent>"],
+    ["Modal", "<div id='inside' style={{ width: 100, height: 40 }}>Text</div>"],
+    ["Drawer", "<div id='inside' style={{ width: 100, height: 40 }}>Text</div>"]
+  ].map(([name, content]) =>
+    view(
+      name,
+      `${name.toLowerCase()}-close-reasons`,
+      `<div><span id="reason">{told}</span>
+        <${name} open onClose={(_event, reason) => tell(old => old + reason + " ")}>
+          ${content}</${name}></div>`,
+      (node) => node.querySelector("#reason")!.textContent!.trim(),
+      ["", "", "escapeKeyDown", "escapeKeyDown backdropClick"],
+      {
+        selector: "body",
+        imports: ["useState"],
+        setup: 'const [told, tell] = useState("");',
+        ready: ["#inside"],
+        steps: ["#inside", ...keys("Escape"), { at: [700, 560] }]
+      }
+    )
+  ),
   view(
     "MenuList",
     "menu-home-end-wrap-and-typeahead",

@@ -17,7 +17,7 @@ Short notes only. Older entries are in the git history.
 - Native Lua programs free large tables as soon as their block ends, and dates in a named language are 15 times faster.
 - A program that waits for something that can no longer happen ends with its error again when a library asks whether there is a page.
 - `Array.from(map.keys())` and typed arrays from iterators give every item in small programs too; they were empty.
-- `<dialog>` follows `closedby` as in HTML: a click beside it closes it only with `closedby="any"`. `Dialog` of ziran/ui and MUI set that themselves.
+- `<dialog>` follows `closedby` as in HTML: a click beside it closes it only with `closedby="any"`. `Dialog` of ziran/ui and MUI set that themselves. MUI tells `onClose` "backdropClick" for it.
 - `ziran/formula/calculate` calculates spreadsheet formulas with 278 functions, from every language.
 - Pictures that come after their place is in sight appear smoothly in windows on Linux and Android, for React's `fadeDuration`. The window does it by itself, also while a list glides.
 - Tiny preview pictures of up to 4 KB and 32x32 pixels are there with the scene that first has them, also on Android, and never wait for large photos.

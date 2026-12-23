@@ -32,8 +32,8 @@ missing.
 The build leaves out of the engine what the program can never reach, so a small program
 is a small download. The build stops and names the function if something that is left
 still leads to one that is not. If a page ever stops with "this engine was made without
-part ..." or "without function ...", that is a fault of the build; please report it. Pages that open other `.zx` files, such
-as the runner page, keep the whole engine.
+part ..." or "without function ...", that is a fault of the build; please report it.
+Pages that open other `.zx` files, such as the runner page, keep the whole engine.
 
 ## Round-trip a website through ZX
 

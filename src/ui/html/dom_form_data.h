@@ -2,6 +2,8 @@
 static const ZxClass form_data_class = {"FormData", NULL, NULL};
 static const ZxClass params_class = {"URLSearchParams", NULL, NULL};
 
+static ZxValue well_known(ZxRuntime *, const char *);
+
 static void add_pair(ZxRuntime *r, ZxValue list, ZxValue key, ZxValue value) {
   ZxValue pair[] = {zx_text(r, key), zx_text(r, value)};
   push(r, list, zx_array(r, pair, 2));
@@ -79,6 +81,77 @@ static void decode_pairs(ZxRuntime *r, ZxValue list, ZxValue input) {
   free(text);
 }
 
+/* The pairs as iterators see them: by position, each time the present ones, and never
+ * the lists that hold them here. */
+static const ZxClass pair_view_class = {"Object", NULL, NULL};
+
+enum { VIEW_NAMES, VIEW_VALUES, VIEW_PAIRS };
+
+static ZxValue view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                           size_t count) {
+  (void)count;
+  ZxValue list = fn.heap->items[0];
+  if (args[1].type != ZX_NUMBER) {
+    char name[64];
+    member_name(args[1], name);
+    return strcmp(name, "length") ? zx_void() : zx_number((double)list.heap->length);
+  }
+  double index = args[1].number;
+  if (!(index >= 0 && index < (double)list.heap->length)) {
+    return zx_void();
+  }
+  ZxValue *pair = list.heap->items[(size_t)index].heap->items;
+  int what = (int)fn.heap->items[1].number;
+  return what == VIEW_PAIRS ? zx_array(r, pair, 2) : pair[what];
+}
+
+static ZxValue pair_iterator(ZxRuntime *r, ZxValue list, int what) {
+  ZxValue data[] = {list, zx_number(what)};
+  ZxValue view = zx_userdata(r, &pair_view_class, NULL,
+                             zx_native_closure(r, view_access, data, 2));
+  return zx_list_iterator(r, view, 0, 1);
+}
+
+/* Calls the program with the value, the name and SELF for each pair. */
+static void pair_each(ZxRuntime *r, ZxValue self, ZxValue list, const ZxValue *args,
+                      size_t count) {
+  if (!count || args[0].type != ZX_FUNCTION) {
+    dom_exception(r, "TypeError", "forEach needs a function");
+  }
+  ZxValue live[] = {self, list, args[0], count > 1 ? args[1] : zx_void()};
+  ZxRoots roots = {r->roots, live, 4};
+  r->roots = &roots;
+  for (size_t i = 0; i < list.heap->length; i++) {
+    ZxValue *pair = list.heap->items[i].heap->items;
+    ZxValue given[] = {pair[1], pair[0], self};
+    zx_call_this(r, live[2], live[3], given, 3);
+  }
+  r->roots = roots.parent;
+}
+
+/* By the UTF-16 units of the names. Pairs with one name keep their order. */
+static void sort_pairs(ZxValue list) {
+  for (size_t i = 1; i < list.heap->length; i++) {
+    ZxValue moved = list.heap->items[i];
+    const ZxHeap *name = moved.heap->items[0].heap;
+    size_t at = i;
+    for (; at; at--) {
+      const ZxHeap *before = list.heap->items[at - 1].heap->items[0].heap;
+      size_t n = 0;
+      while (n < name->length && n < before->length &&
+             name->text[n] == before->text[n]) {
+        n++;
+      }
+      if (n == before->length ||
+          (n < name->length && name->text[n] > before->text[n])) {
+        break;
+      }
+      list.heap->items[at] = list.heap->items[at - 1];
+    }
+    list.heap->items[at] = moved;
+  }
+}
+
 static ZxValue pair_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
   ZxValue list = fn.heap->items[0];
@@ -86,6 +159,20 @@ static ZxValue pair_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   member_name(fn.heap->items[1], op);
   if (!strcmp(op, "toString")) {
     return encode_pairs(r, list);
+  }
+  if (!strcmp(op, "[symbol]") || !strcmp(op, "entries")) {
+    return pair_iterator(r, list, VIEW_PAIRS);
+  }
+  if (token_in("keys values", op)) {
+    return pair_iterator(r, list, *op == 'k' ? VIEW_NAMES : VIEW_VALUES);
+  }
+  if (!strcmp(op, "forEach")) {
+    pair_each(r, fn.heap->items[2], list, args, count);
+    return zx_void();
+  }
+  if (!strcmp(op, "sort")) {
+    sort_pairs(list);
+    return zx_void();
   }
   int set = !strcmp(op, "set"), append_value = !strcmp(op, "append"),
       remove = !strcmp(op, "delete");
@@ -97,11 +184,16 @@ static ZxValue pair_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     add_pair(r, list, key, args[1]);
     return zx_void();
   }
-  ZxValue result = zx_array(r, NULL, 0);
+  ZxValue result = zx_array(r, NULL, 0), only = zx_void();
+  if (fn.heap->items[3].type != ZX_VOID && token_in("delete has", op) && count > 1 &&
+      args[1].type != ZX_VOID) {
+    only = zx_text(r, args[1]); /* Only pairs with this value. */
+  }
   int found = 0;
   for (size_t i = 0; i < list.heap->length;) {
     ZxValue *pair = list.heap->items[i].heap->items;
-    if (!zx_same_value(pair[0], key)) {
+    if (!zx_same_value(pair[0], key) ||
+        (only.type != ZX_VOID && !zx_same_value(pair[1], only))) {
       i++;
       continue;
     }
@@ -148,12 +240,31 @@ static ZxValue pair_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (params && !strcmp(name, "size")) {
     return zx_number(list.heap->length);
   }
-  if (token_in("append set delete get getAll has", name) ||
-      (params && !strcmp(name, "toString"))) {
-    ZxValue pair[] = {list, args[1]};
-    return zx_native_closure(r, pair_action, pair, 2);
+  if (token_in("append set delete get getAll has keys values entries forEach", name) ||
+      (params && token_in("toString sort", name)) ||
+      (zx_is_symbol(args[1]) && zx_same_value(args[1], well_known(r, "iterator")))) {
+    ZxValue state[] = {list, args[1], args[0], params ? zx_boolean(1) : zx_void()};
+    return zx_native_closure(r, pair_action, state, 4);
   }
   return read_own(r, fn.heap->items[1], args[1]);
+}
+
+/* What SOURCE gives when it is walked. */
+static ZxValue walked(ZxRuntime *r, ZxValue source) {
+  ZxValue entry[] = {source, zx_boolean(1)};
+  return zx_spread_array(r, entry, 2);
+}
+
+/* Whether SOURCE has a method that walks it. */
+static int walks(ZxRuntime *r, ZxValue source) {
+  if (source.type == ZX_ARRAY) {
+    return 1;
+  }
+  if (source.type != ZX_OBJECT && source.type != ZX_USERDATA) {
+    return 0;
+  }
+  ZxValue method = zx_get(r, source, well_known(r, "iterator"));
+  return method.type != ZX_VOID && method.type != ZX_NULL;
 }
 
 static ZxValue search_params(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -164,13 +275,18 @@ static ZxValue search_params(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                      source.heap->userdata_class == &params_class)) {
     source = source.heap->items[0].heap->items[0];
   }
-  if (source.type == ZX_ARRAY) {
-    for (size_t i = 0; i < source.heap->length; i++) {
-      ZxValue pair = source.heap->items[i];
-      if (pair.type != ZX_ARRAY || pair.heap->length != 2) {
+  ZxValue live[] = {list, source, zx_void()};
+  ZxRoots roots = {r->roots, live, 3};
+  r->roots = &roots;
+  if (walks(r, source)) {
+    live[1] = walked(r, source);
+    for (size_t i = 0; i < live[1].heap->length; i++) {
+      ZxValue pair = live[1].heap->items[i];
+      live[2] = walks(r, pair) ? walked(r, pair) : zx_void();
+      if (live[2].type != ZX_ARRAY || live[2].heap->length != 2) {
         dom_exception(r, "TypeError", "expected key-value pairs");
       }
-      add_pair(r, list, pair.heap->items[0], pair.heap->items[1]);
+      add_pair(r, list, live[2].heap->items[0], live[2].heap->items[1]);
     }
   } else if (source.type == ZX_OBJECT) {
     for (size_t i = 0; i < source.heap->length; i++) {
@@ -179,6 +295,7 @@ static ZxValue search_params(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   } else if (source.type != ZX_VOID) {
     decode_pairs(r, list, zx_text(r, source));
   }
+  r->roots = roots.parent;
   ZxValue data[] = {list, zx_void()};
   return zx_userdata(r, &params_class, NULL,
                      zx_native_closure(r, pair_access, data, 2));

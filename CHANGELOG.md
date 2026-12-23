@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- `URLSearchParams` and `FormData` can be iterated, with `keys`, `values`, `entries` and `forEach`; `URLSearchParams` sorts and takes any iterable of pairs.
 - Asking `typeof` about one page name, such as `isSecureContext`, no longer takes the page away from code that uses it.
 - Nodes of an HTML page have `replaceWith`, `before`, `after`, `prepend`, `replaceChildren`, `replaceChild`, `insertAdjacentElement` and all questions about their place, with the errors that browsers give. Scripts inside an added element run.
 - `console.log(/a/)` no longer stops small programs, and `typeof window` tells TypeScript programs too whether there is a page.

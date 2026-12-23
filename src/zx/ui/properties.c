@@ -720,6 +720,7 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
       {"onBlur", offsetof(Node, blur_event)},
       {"onBlurCapture", offsetof(Node, blur_within_event)},
       {"onTouch", offsetof(Node, touch_event)},
+      {"onResponder", offsetof(Node, responder_event)},
       {"onChange", offsetof(Node, change_event)},
       {"onError", offsetof(Node, error_event)},
   };

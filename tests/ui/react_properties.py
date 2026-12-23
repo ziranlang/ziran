@@ -96,7 +96,7 @@ def inside(directory):
     page.key('Tab', 'b-', 'a-', 'v+', 'a+')
     page.onward('1:130', 'size411x1000')
     page.tap(100, 120)  # within scrollEventThrottle
-    time.sleep(0.5)
+    time.sleep(0.7)
     page.tap(100, 120, '2:530')
     page.tap(100, 160, 'size411x1250')
     page.onward()  # kept

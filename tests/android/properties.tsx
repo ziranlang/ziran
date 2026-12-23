@@ -79,7 +79,7 @@ const Offsets = () => {
       <ScrollView
         style={{ height: 200 }}
         contentOffset={{ x: 0, y: offset }}
-        scrollEventThrottle={400}
+        scrollEventThrottle={600}
         onContentSizeChange={(width, height) => note("size" + width + "x" + height)}
         onScroll={(event) => {
           last.current++;

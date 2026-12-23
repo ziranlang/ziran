@@ -25,7 +25,7 @@ Fixes for these are finished and follow in 0.12.1, except where a line says othe
 - Types in a published package's declarations lose detail: `T | undefined` reads back as `T | void`; conditional and mapped types, index signatures such as `Record<string, X>` and generics with defaults appear as `any`; optional and rest tuple members are lost.
 - `a!` after an assignment of `X | undefined` is refused with TS2532.
 - `(x as any).f?.()` and `(x as any)?.f()` stop with "property access requires an object".
-- Adding to the front of a long text again and again (`text = part + text`) gets slower as the text grows: 100,000 letters take about 0.2 seconds. This is not fixed yet. Adding to the end is fast from 0.12.1.
+- Building a long text piece by piece gets slower as the text grows: 100,000 letters take about 0.2 seconds.
 - Python's standard library, numpy and JSON always come from the installed Ziran version, even if ziran.lock names another.
 - C: errno and the rounding mode set with fesetround don't carry over into the files of another installed package.
 - In the browser, JSON is several times slower than in 0.11.0.

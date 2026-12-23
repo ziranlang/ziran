@@ -25,8 +25,7 @@ env.update(HARMONY_DESKTOP_RECOVERY='0', ZIRAN_ROOT=str(ROOT))
 page = subprocess.Popen(
     [ROOT / 'tools/private-display', '-s', '-screen 0 411x800x24', 'timeout', '40', 'stdbuf',
      '-oL', ROOT / 'build/ziran-compile', 'run', 'tests/android/rows_again.tsx'],
-    cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-    start_new_session=True)
+    cwd=ROOT, env=env, stdout=subprocess.PIPE, text=True, start_new_session=True)
 found = []
 for line in page.stdout:
     found.append(line.rstrip())

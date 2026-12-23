@@ -9,7 +9,8 @@ A shared checkout can compile while its commits do not: a line, a file or a
 link that only exists in the folder is missing on master. This reads the
 changed files from Git, submodule pins included, and checks the syntax of every
 C unit that includes one of them and of the Android classes. It builds nothing
-and leaves nothing behind. An error that BASE has too is not reported. Module C
+and leaves nothing behind. It also compares the three lists of the interface's
+sources, in the Makefile, the web build and the compiler. An error that BASE has too is not reported. Module C
 is guest code, which only the Ziran compiler can check.
 """
 import argparse
@@ -29,6 +30,9 @@ ROOT = Path(__file__).resolve().parents[1]
 JOBS = 4
 INCLUDE = re.compile(rb'^[ \t]*#[ \t]*include[ \t]*"([^"\n]+)"', re.M)
 UNITS = ('src/',)
+# Each names every C file of the interface: (repository, file).
+LISTS = (('', 'Makefile'), ('', 'tools/web/natives.ts'), ('src/compiler', 'driver/build.c'))
+SOURCE = re.compile(r'(?<![\w/.-])src/(?:zx/)?ui/[\w/.-]+\.c\b')
 ANDROID = Path(os.environ.get('ANDROID_HOME') or Path.home() / 'Android/Sdk')
 PACKAGES = ('libxml-2.0', 'libpng', 'libwebp', 'libavif', 'xft', 'pangocairo', 'xrender',
             'cairo-xlib', 'gdk-pixbuf-2.0', 'egl', 'glesv2')
@@ -60,6 +64,24 @@ def changed(base, head, moved):
                   if path in old else git(ROOT / path, 'ls-tree', '-r', '--name-only', new[path]))
         files.update(f'{path}/{name}' for name in inside.splitlines())
     return files
+
+
+def listed(commit, moved):
+    """What is wrong with the lists of the interface's sources in COMMIT."""
+    files = {name for name in git(ROOT, 'ls-tree', '-r', '--name-only', commit, 'src/ui',
+                                  'src/zx/ui').splitlines() if name.endswith('.c')}
+    found = set()
+    for repository, name in LISTS:
+        label = f'{repository}/{name}'.lstrip('/')
+        revision = (pins(commit) | moved).get(repository) if repository else commit
+        if not revision or not git(ROOT / repository, 'ls-tree', '--name-only', revision, name):
+            continue
+        names = SOURCE.findall(git(ROOT / repository, 'show', f'{revision}:{name}'))
+        found.update(f'{label}: {source} is missing' for source in files - set(names))
+        found.update(f'{label}: {source} does not exist' for source in set(names) - files)
+        found.update(f'{label}: {source} is listed twice' for source in set(names)
+                     if names.count(source) > 1)
+    return found
 
 
 def export(commit, folder, moved):
@@ -240,6 +262,13 @@ def report(temp, files, java, base, head, moved):
 def broken(base, head, moved):
     """Whether HEAD stops compiling, with the pins in MOVED in place of its own."""
     files = changed(base, head, moved)
+    lists = {f'{repository}/{name}'.lstrip('/') for repository, name in LISTS}
+    if files & lists or any(name.startswith(('src/ui/', 'src/zx/ui/')) for name in files):
+        wrong = sorted(listed(head, moved) - listed(base, {}))
+        if wrong:
+            print('\n'.join(wrong))
+            print('FAIL the lists of the interface sources differ')
+            return True
     java = any(name.endswith('.java') for name in files)
     if not java and not any(name.endswith(('.c', '.h', '.inc', '.def')) for name in files):
         print('PASS no committed C or Java changes')

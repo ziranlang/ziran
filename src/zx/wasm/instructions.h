@@ -149,7 +149,7 @@ static void instruction(Work *w, uint32_t pc, Result result) {
   }
   case ZX_OP_STRING:
     if (mask & BIT(ANY)) {
-      store_text(w, a[0], a[1]);
+      store_text(w, a[1], REGS, a[0] * (uint32_t)sizeof(ZxValue));
     }
     w->state[a[0]] = ANY;
     return;

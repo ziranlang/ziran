@@ -184,4 +184,17 @@ function counters(n) {
   return sum;
 }
 out.push(counters(50));
+// Constant texts written where another value was before.
+function texts(n) {
+  const record = { text: 1 };
+  const list = [1, 2];
+  for (let i = 0; i < n; i++) {
+    const other = 7 + i;
+    record.text = "constant";
+    list[i & 1] = "element";
+    record.other = other;
+  }
+  return [record.text, record.other, ...list].join();
+}
+out.push(texts(9));
 console.log(out.map((value) => String(value)).join("\n"));

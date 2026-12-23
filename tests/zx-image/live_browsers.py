@@ -9,11 +9,14 @@ live_code.py and must print what it prints natively. --show prints the output, f
 programs that measure themselves, instead of comparing it."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import contextlib
+import fcntl
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
 import queue
+import signal
 import subprocess
 import tempfile
 import threading
@@ -36,15 +39,20 @@ const once = (name, mode, image) => new Promise((resolve) => {
     .catch((error) => { notes.push(String(error)); end(true); });
 });
 try {
-  for (const name of await (await fetch("programs")).json()) {
+  // One page for each program: a page keeps the memory of every engine it had, and a
+  // phone has little.
+  const at = Number(location.search.slice(1));
+  const name = (await (await fetch("programs")).json())[at];
+  if (name) {
     const image = new Uint8Array(await (await fetch("image/" + name)).arrayBuffer());
     for (const mode of MODES) {
       await send({ starts: name, mode });
       await send(await once(name, mode, image));
-      await new Promise((resolve) => setTimeout(resolve));
     }
+    location.replace("?" + (at + 1));
+  } else {
+    await send({ done: navigator.userAgent });
   }
-  await send({ done: navigator.userAgent });
 } catch (error) {
   await send({ broken: String(error) });
 }
@@ -88,16 +96,40 @@ def serve(work, images):
     return server, results
 
 
+def adb(*command):
+    return subprocess.run(["adb", *command], check=True, capture_output=True, text=True).stdout
+
+
+@contextlib.contextmanager
+def phone(address):
+    """One tab in Chrome on the attached phone, while no other test uses it."""
+    port = "tcp:" + address.rsplit(":", 1)[1].strip("/")
+    lock = Path.home() / ".cache/harmony/moto.lock"
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    with lock.open("a") as held:
+        fcntl.flock(held, fcntl.LOCK_EX)
+        if "mWakefulness=Awake" not in adb("shell", "dumpsys", "power"):
+            raise SystemExit("FAIL the phone sleeps")
+        adb("reverse", port, port)
+        try:
+            # The name makes Chrome use the same tab again the next time.
+            adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", address,
+                "--es", "com.android.browser.application_id", "live-code", "com.android.chrome")
+            yield
+        finally:
+            adb("reverse", "--remove", port)
+            adb("shell", "input", "keyevent", "KEYCODE_HOME")
+
+
+@contextlib.contextmanager
 def browser(name, address, work):
     """Open ADDRESS in a private profile, on a display of its own."""
-    port = address.rsplit(":", 1)[1].strip("/")
+    if name == "android":
+        with phone(address):
+            yield
+        return
     profile = work / "profile"
     profile.mkdir()
-    if name == "android":
-        subprocess.run(["adb", "reverse", f"tcp:{port}", f"tcp:{port}"], check=True)
-        subprocess.run(["adb", "shell", "am", "start", "-a", "android.intent.action.VIEW", "-d",
-                        address, "com.android.chrome"], check=True, stdout=subprocess.DEVNULL)
-        return None
     commands = {
         "chromium": ["chromium", "--headless=new", "--no-first-run",
                      f"--user-data-dir={profile}", address],
@@ -109,9 +141,14 @@ def browser(name, address, work):
                        GDK_BACKEND="x11", LIBGL_ALWAYS_SOFTWARE="1")
     for key in ("WAYLAND_DISPLAY", "DISPLAY", "DBUS_SESSION_BUS_ADDRESS"):
         environment.pop(key, None)
-    return subprocess.Popen([str(part) for part in commands[name]], env=environment,
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                            start_new_session=True)
+    process = subprocess.Popen([str(part) for part in commands[name]], env=environment,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                               start_new_session=True)
+    try:
+        yield
+    finally:
+        os.killpg(process.pid, signal.SIGTERM)
+        process.wait()
 
 
 def build(work, item):
@@ -138,12 +175,11 @@ def main():
                                   programs(work, options.source).items()))
         native = {name: expected for name, _, expected in built}
         server, results = serve(work, {name: image for name, image, _ in built})
-        process = browser(options.browser, f"http://127.0.0.1:{server.server_port}/", work)
         wrong, longest, translated, running = [], 0, 0, "nothing"
-        try:
+        with browser(options.browser, f"http://127.0.0.1:{server.server_port}/", work):
             while True:
                 try:
-                    result = results.get(timeout=180)
+                    result = results.get(timeout=300)
                 except queue.Empty:
                     raise SystemExit(f"FAIL {options.browser} stopped answering in {running}")
                 if "broken" in result:
@@ -162,11 +198,7 @@ def main():
                 elif got != native[name][:2]:
                     wrong.append(f"{name} {mode}: {got} {result['note']}\n"
                                  f"  expected {native[name][:3]}")
-        finally:
-            server.shutdown()
-            if process:
-                os.killpg(process.pid, 15)
-                process.wait()
+        server.shutdown()
     for text in wrong:
         print(f"FAIL {text}")
     if wrong:

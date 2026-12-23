@@ -64,9 +64,12 @@ static void scale(Work *w) {
   op(w, 0x74);
 }
 
+/* Copy a register that reads_rarely() may have left out of the frame. */
 static void store_known(Work *w, uint32_t reg, uint32_t base, uint32_t offset) {
   unsigned form = known(w, reg);
-  if (form == ANY) {
+  if (w->names[reg]) {
+    store_text(w, w->names[reg] - 1, base, offset);
+  } else if (form == ANY) {
     copy(w, base, offset, REGS, reg * (uint32_t)sizeof(ZxValue));
   } else {
     box(w, reg, form, base, offset);

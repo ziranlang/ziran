@@ -5,8 +5,10 @@ usage: live_browsers.py [--show] BROWSER [SOURCE...]
 
 BROWSER is chromium, firefox, webkit (WebKitGTK, the engine of Safari) or android
 (Chrome on the attached phone). Every program runs in the page in the four ways of
-live_code.py and must print what it prints natively. --show prints the output, for
-programs that measure themselves, instead of comparing it."""
+live_code.py and must print what it prints natively. Where the browser compiles too
+little at once in a page, as Chrome did before version 115, the page interprets, and the
+programs run again in a worker, which translates. --show prints the output, for programs
+that measure themselves, instead of comparing it."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import contextlib
@@ -24,39 +26,66 @@ import threading
 from live_code import MODES, ROOT, engine, outcome, programs, run
 
 PAGE = """<!DOCTYPE html><meta charset="utf-8"><title>Live code</title>
-<script src="engine.js"></script><script type="module">
+<script src="engine.js"></script><script src="programs.js"></script>"""
+
+# The page and its worker run the same script.
+PROGRAMS = """
+const page = typeof document !== "undefined";
+if (!page) importScripts("engine.js");
+const at = Number(location.search.slice(1));
 const send = (result) => fetch("result", { method: "POST", body: JSON.stringify(result) });
+let compiled;
 const once = (name, mode, image) => new Promise((resolve) => {
   const bytes = [], notes = [];
-  const end = (failed) => resolve({ name, mode, failed, note: notes.join("\\n").slice(-300),
+  const end = (failed) => resolve({ name, mode, page, failed,
+    note: notes.join("\\n").slice(-300),
     output: bytes.map((byte) => byte & 255), ...zxLiveStatistics });
   globalThis.zxLiveCode = mode;
   globalThis.zxLiveStatistics = { functions: 0, modules: 0, bytes: 0, longest: 0 };
-  startEngine({ arguments: ["/program.zx"], stdout: (byte) => byte !== null && bytes.push(byte),
+  const instantiateWasm = (imports, ready) => {
+    WebAssembly.instantiate(compiled, imports).then((instance) => ready(instance, compiled));
+    return {};
+  };
+  startEngine({ instantiateWasm, arguments: ["/program.zx"],
+    stdout: (byte) => byte !== null && bytes.push(byte),
     printErr: (text) => notes.push(text), onExit: (code) => end(code !== 0),
     onAbort: (reason) => { notes.push(String(reason)); end(true); },
     preRun: (module) => module.FS.writeFile("/program.zx", image) })
     .catch((error) => { notes.push(String(error)); end(true); });
 });
-try {
-  // One page for each program: a page keeps the memory of every engine it had, and a
-  // phone has little.
-  const at = Number(location.search.slice(1));
-  const name = (await (await fetch("programs")).json())[at];
-  if (name) {
-    const image = new Uint8Array(await (await fetch("image/" + name)).arrayBuffer());
-    for (const mode of MODES) {
-      await send({ starts: name, mode });
-      await send(await once(name, mode, image));
-    }
-    location.replace("?" + (at + 1));
-  } else {
-    await send({ done: navigator.userAgent });
+function compilesAtOnce() {
+  try {
+    return Boolean(new WebAssembly.Module(
+      new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 0, 128, 64, ...Array(8192).fill(0)])));
+  } catch {
+    return false;
   }
-} catch (error) {
-  await send({ broken: String(error) });
 }
-</script>"""
+async function run() {
+  // One page for each program, as a page keeps the memory of every engine it had.
+  const name = (await (await fetch("programs")).json())[at];
+  if (!name) {
+    await send({ done: navigator.userAgent });
+    return;
+  }
+  // Compiled once, which takes most of the memory.
+  compiled = await WebAssembly.compileStreaming(fetch("engine.wasm"));
+  const image = new Uint8Array(await (await fetch("image/" + name)).arrayBuffer());
+  for (const mode of MODES) {
+    await send({ starts: name, mode });
+    await send(await once(name, mode, image));
+  }
+  const next = () => location.replace("?" + (at + 1));
+  if (!page) {
+    postMessage("done");
+  } else if (compilesAtOnce()) {
+    next();
+  } else {
+    new Worker("programs.js" + location.search).onmessage = next;
+  }
+}
+run().catch((error) => send({ broken: String(error) }));
+"""
 
 
 def serve(work, images):
@@ -73,7 +102,10 @@ def serve(work, images):
         def do_GET(self):
             path = self.path.split("?")[0].strip("/")
             if not path:
-                self.answer(PAGE.replace("MODES", json.dumps(MODES)).encode(), "text/html")
+                self.answer(PAGE.encode(), "text/html")
+            elif path == "programs.js":
+                script = PROGRAMS.replace("MODES", json.dumps(MODES))
+                self.answer(script.encode(), "text/javascript")
             elif path == "programs":
                 self.answer(json.dumps(list(images)).encode(), "application/json")
             elif path.startswith("image/"):
@@ -175,7 +207,7 @@ def main():
                                   programs(work, options.source).items()))
         native = {name: expected for name, _, expected in built}
         server, results = serve(work, {name: image for name, image, _ in built})
-        wrong, longest, translated, running = [], 0, 0, "nothing"
+        wrong, longest, translated, running = [], 0, {True: 0, False: 0}, "nothing"
         with browser(options.browser, f"http://127.0.0.1:{server.server_port}/", work):
             while True:
                 try:
@@ -191,20 +223,22 @@ def main():
                     continue
                 name, mode = result["name"], result["mode"]
                 longest = max(longest, result["longest"])
-                translated += result["functions"]
+                translated[result["page"]] += result["functions"]
                 got = bytes(result["output"]), result["failed"]
                 if options.show:
                     print(f"== {name} {mode}\n{got[0].decode(errors='replace')}")
                 elif got != native[name][:2]:
-                    wrong.append(f"{name} {mode}: {got} {result['note']}\n"
+                    place = "" if result["page"] else " in a worker"
+                    wrong.append(f"{name} {mode}{place}: {got} {result['note']}\n"
                                  f"  expected {native[name][:3]}")
         server.shutdown()
     for text in wrong:
         print(f"FAIL {text}")
-    if wrong:
-        raise SystemExit(1)
+    if wrong or not any(translated.values()):
+        raise SystemExit(f"{len(wrong)} wrong, {translated} translated in a page")
     print(f"PASS {len(native)} programs in {options.browser}, {result['done']}: "
-          f"{translated} functions and loops translated, longest slice {longest:.1f} ms")
+          f"{translated[True]} functions and loops translated in a page, "
+          f"{translated[False]} in a worker, longest slice {longest:.1f} ms")
 
 
 if __name__ == "__main__":

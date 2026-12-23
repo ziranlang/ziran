@@ -277,6 +277,44 @@ static void reader_checks(void) {
   assert(scrollable("list") == (A11Y_SCROLL_BACK | A11Y_SCROLL_DOWN));
 }
 
+/* A bar tells the place of a list while it moves, stays for 400 ms and fades. */
+static void bar_checks(void) {
+  const App *scene = &zx_ui.bundle->scene;
+  assert(!scene->nbar);
+  zx_ui_scrollbars(1, 0);
+  const Node *n = node("list");
+  ScrollBox *list = n->scroll;
+  list->y = 0;
+  zx_ui_update();
+  assert(scene->nbar >= 6);
+  double time = zx_frame_clock() + 3000;
+  assert(zx_ui_frame(time) == ZX_UI_PIXELS && !scene->nbar && zx_ui_bars_delay() < 0);
+
+  /* The next times are earlier than that. */
+  for (ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
+    box->bar_until = 0;
+  }
+  let_go("list", 1000);
+  assert(scene->nbar == 1);
+  const AppScrollbar *bar = scene->bar;
+  float length = 100.f * 100 / (100 + list->max_y), start = bar->y - n->y;
+  assert(bar->w == 4 && bar->x == n->x + n->w - 4 && bar->h == fmaxf(length, 8));
+  assert(fabsf(start - (100 - bar->h) * list->y / list->max_y) < 0.01f);
+  assert((bar->color & 0xffffff) == 0);
+
+  unsigned long updates = zx_ui_update_count(), full = bar->color;
+  int delay = zx_ui_bars_delay();
+  assert(delay > 0 && delay <= 400);
+  time = list->bar_until;
+  assert(zx_ui_frame(time - 1) == ZX_UI_UNCHANGED && bar->color == full);
+  assert(zx_ui_frame(time + 125) == ZX_UI_PIXELS && bar->color != full);
+  assert(zx_ui_bars_delay() == 0);
+  assert(zx_ui_frame(time + 251) == ZX_UI_PIXELS && !scene->nbar);
+  assert(zx_ui_frame(time + 300) == ZX_UI_UNCHANGED);
+  assert(zx_ui_update_count() == updates);
+  zx_ui_scrollbars(0, 0);
+}
+
 static void glide_checks(void) {
   /* android.widget.OverScroller at 160 pixels an inch: 2,000 pixels a second go
    * 647 pixels in 924 ms, 4,000 go 2,156 in 1,540. */
@@ -381,6 +419,7 @@ static void glide_checks(void) {
   let_go("list", 1000);
   assert(zx_ui_update_count() - updates <= 2);
   reader_checks();
+  bar_checks();
 }
 
 /* Speed in display pixels a second at which plain contents glide by WAY of them. */

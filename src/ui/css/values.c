@@ -1631,6 +1631,8 @@ static int inherit_property(const char *p, Style *style, const Style *parent) {
     style->pointer_events = from->pointer_events;
   } else if (!strcasecmp(p, "user-select")) {
     style->user_select = from->user_select;
+  } else if (!strcasecmp(p, "scrollbar-width")) {
+    style->no_scrollbar = from->no_scrollbar;
   } else if (!strcasecmp(p, "opacity")) {
     style->opacity = from->opacity_set ? from->opacity : 1;
     style->opacity_set = 1;
@@ -4272,6 +4274,8 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     } else {
       goto bad;
     }
+  } else if (!strcasecmp(p, "scrollbar-width")) {
+    style->no_scrollbar = !strcasecmp(v, "none");
   } else if (!strcasecmp(p, "user-select")) {
     static const char *const names[] = {"none", "text", "all", "contain", "inherit"};
     int value = 0;

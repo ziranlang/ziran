@@ -24,6 +24,9 @@ typedef struct ScrollBox {
   int layout_x, layout_y;
   int reported_x, reported_y, reported_w, reported_h, observing;
   AppClip viewport;
+  /* Its bar fades from BAR_UNTIL on and shows again when the place is another. */
+  double bar_until;
+  int bar_x, bar_y, bar_known;
   struct ScrollBox *next;
 } ScrollBox;
 

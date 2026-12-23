@@ -13,6 +13,7 @@ typedef struct {
   int valid, width, height, count;
   AppClip editor;
   AppGlow glow[2];
+  AppScrollbar bar[APP_SCROLLBARS];
   unsigned long background;
   uint64_t fonts;
   int capacity, space_capacity, position_capacity;

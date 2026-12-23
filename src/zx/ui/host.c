@@ -455,6 +455,10 @@ static int frame_delay(int unchanged, int proved) {
       delay = remaining;
     }
   }
+  int bars = zx_ui_bars_delay();
+  if (bars >= 0 && (delay < 0 || bars < delay)) {
+    delay = bars;
+  }
   if (zx_ui_timers) {
     double timer = zx_ui_timers(zx_ui.runtime, 0);
     if (timer >= 0 && (delay < 0 || timer < delay)) {

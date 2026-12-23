@@ -62,9 +62,9 @@ def engine(work, page=False):
     with ThreadPoolExecutor(int(os.environ.get("ZIRAN_BUILD_JOBS", "4"))) as pool:
         objects = list(pool.map(build, sources))
     output = work / ("engine.js" if page else "engine.cjs")
-    place = (["-sENVIRONMENT=web", "-sMODULARIZE=1", "-sEXPORT_NAME=startEngine",
-              "-sFORCE_FILESYSTEM=1", "-sINCOMING_MODULE_JS_API=arguments,preRun,print,"
-              "printErr,stdout,onExit,onAbort", "-sEXPORTED_RUNTIME_METHODS=FS"]
+    place = (["-sENVIRONMENT=web,worker", "-sMODULARIZE=1", "-sEXPORT_NAME=startEngine",
+              "-sFORCE_FILESYSTEM=1", "-sINCOMING_MODULE_JS_API=arguments,preRun,stdout,"
+              "printErr,onExit,onAbort,instantiateWasm", "-sEXPORTED_RUNTIME_METHODS=FS"]
              if page else ["-sENVIRONMENT=node", "-sNODERAWFS=1"])
     linked = run([emcc, *flags, "-sASYNCIFY=1", "-sASYNCIFY_STACK_SIZE=65536",
                   "-sBINARYEN_EXTRA_PASSES=--pass-arg=asyncify-export-globals",

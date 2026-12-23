@@ -79,6 +79,21 @@ ZxValue zx_scroll_event(ZxRuntime *r, int x, int y, int width, int height, int m
   return event(r, fields, targets, 2);
 }
 
+ZxValue zx_toggle_event(ZxRuntime *r, int open) {
+  const char *states[] = {"closed", "open"}, *key = "open";
+  ZxValue roots[] = {zx_boolean(open), zx_void(), zx_void(), zx_void()};
+  ZxRoots guard = {r->roots, roots, 4};
+  r->roots = &guard;
+  roots[1] = event(r, &key, roots, 1);
+  roots[2] = zx_utf8(r, states[!open]);
+  roots[3] = zx_utf8(r, states[open]);
+  const char *names[] = {"oldState", "newState", "currentTarget", "target"};
+  ZxValue values[] = {roots[2], roots[3], roots[1], roots[1]};
+  ZxValue result = event(r, names, values, 4);
+  r->roots = guard.parent;
+  return result;
+}
+
 ZxValue zx_layout_event(ZxRuntime *r, int x, int y, int width, int height) {
   const char *names[] = {"x", "y", "width", "height"};
   ZxValue values[] = {zx_number(x), zx_number(y), zx_number(width), zx_number(height)};

@@ -42,18 +42,61 @@ int choice_prepare(ChoiceState *state, const char *id, const char *group, int ra
   return value->checked;
 }
 
+static ChoiceValue *find(const ChoiceState *state, const char *id) {
+  for (size_t i = 0; i < state->count; i++) {
+    if (!strcmp(state->values[i].id, id)) {
+      return &state->values[i];
+    }
+  }
+  return NULL;
+}
+
+/* Clears the others in the group of VALUE. */
+static void choose(ChoiceState *state, const ChoiceValue *value) {
+  for (size_t i = 0; *value->group && i < state->count; i++) {
+    ChoiceValue *other = &state->values[i];
+    if (other != value && other->radio == value->radio &&
+        other->details == value->details && !other->controlled &&
+        !strcmp(other->group, value->group)) {
+      other->checked = 0;
+    }
+  }
+}
+
 /* The reader opens and closes a details element. So does a new value of its property.
- */
-int choice_unfold(ChoiceState *state, const char *id, int open) {
-  choice_prepare(state, id, "", 0, 0, open);
-  ChoiceValue *value = state->values;
-  while (strcmp(value->id, id)) {
-    value++;
+ * If several with one name are open from the start, only the first stays so. */
+int choice_unfold(ChoiceState *state, const char *id, const char *group, int open) {
+  int known = find(state, id) != NULL;
+  choice_prepare(state, id, group, 0, 0, open);
+  ChoiceValue *value = find(state, id);
+  value->details = 1;
+  if (!known) {
+    for (size_t i = 0; *group && i < state->count; i++) {
+      const ChoiceValue *other = &state->values[i];
+      if (other != value && other->details && other->seen && other->checked &&
+          !strcmp(other->group, group)) {
+        value->checked = 0;
+      }
+    }
+  } else if (value->given != open) {
+    value->checked = open;
+    if (open) {
+      choose(state, value);
+    }
   }
-  if (value->given != open) {
-    value->given = value->checked = open;
-  }
+  value->given = open;
   return value->checked;
+}
+
+int choice_unfolded(const ChoiceState *state, const char *id) {
+  return find(state, id)->checked;
+}
+
+int choice_untold(ChoiceState *state, const char *id) {
+  ChoiceValue *value = find(state, id);
+  int untold = value->told != value->checked;
+  value->told = value->checked;
+  return untold;
 }
 
 void choice_begin(ChoiceState *state) {
@@ -77,27 +120,18 @@ void choice_end(ChoiceState *state) {
 }
 
 int choice_store(ChoiceState *state, const char *id) {
-  for (size_t i = 0; i < state->count; i++) {
-    ChoiceValue *value = &state->values[i];
-    if (strcmp(value->id, id)) {
-      continue;
-    }
-    int checked = value->radio ? 1 : !value->checked;
-    if (value->radio && *value->group) {
-      for (size_t k = 0; k < state->count; k++) {
-        ChoiceValue *other = &state->values[k];
-        if (k != i && other->radio && !other->controlled &&
-            !strcmp(other->group, value->group)) {
-          other->checked = 0;
-        }
-      }
-    }
-    if (!value->controlled) {
-      value->checked = checked;
-    }
-    return checked;
+  ChoiceValue *value = find(state, id);
+  if (!value) {
+    return 0;
   }
-  return 0;
+  int checked = value->radio ? 1 : !value->checked;
+  if (value->radio || (value->details && checked)) {
+    choose(state, value);
+  }
+  if (!value->controlled) {
+    value->checked = checked;
+  }
+  return checked;
 }
 
 void choice_dispose(ChoiceState *state) {

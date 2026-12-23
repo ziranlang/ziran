@@ -57,8 +57,28 @@ static int update_attribute(Node *node, const char *name, const char *value) {
   return 1;
 }
 
+static void write_attribute(ZxRuntime *, Node *, const char *, ZxValue, int);
+
+/* A details element opened or closed. Of those with one name, only one is open. */
+static void details_toggled(ZxRuntime *r, Node *node, int open) {
+  toggle_event(r, node, NULL, open, 0);
+  const char *name = attribute(node, "name");
+  if (!open || !name || !*name) {
+    return;
+  }
+  Node *root = tree_root(node);
+  for (Node *other = root; other; other = following(root, other)) {
+    if (other != node && element_in(other, "details") && attribute(other, "open") &&
+        attribute(other, "name") && !strcmp(attribute(other, "name"), name)) {
+      write_attribute(r, other, "open", zx_void(), 1);
+    }
+  }
+}
+
 static void write_attribute(ZxRuntime *r, Node *node, const char *key, ZxValue input,
                             int remove) {
+  int toggled = element_in(node, "details") && !strcasecmp(key, "open") &&
+                (attribute(node, key) != NULL) == remove;
   const char *old = node->definition.type == ZX_FUNCTION ? attribute(node, key) : NULL;
   ZxValue previous = old ? zx_utf8(r, old) : zx_null();
   char *text = remove ? NULL : zx_to_utf8(r, input);
@@ -79,6 +99,9 @@ static void write_attribute(ZxRuntime *r, Node *node, const char *key, ZxValue i
     select_attribute_changed(node, key);
     image_attribute_changed(r, node, key);
     mutation_attribute(r, node, key);
+  }
+  if (ok && toggled) {
+    details_toggled(r, node, !remove);
   }
   if (ok && element_in(node, "canvas") &&
       (!strcasecmp(key, "width") || !strcasecmp(key, "height"))) {

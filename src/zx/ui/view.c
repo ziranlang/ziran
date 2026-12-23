@@ -149,6 +149,29 @@ static int publish_layout(void) {
   return used;
 }
 
+/* Tell the details elements that opened or closed, also those that are open from the
+ * start. One that opens comes before the one that it closes. As for scrolling, a
+ * handler that returns false changed nothing. */
+static int publish_toggle(void) {
+  int used = 0;
+  for (int opened = 1; opened >= 0; opened--) {
+    for (int i = 0; i < zx_ui.bundle->nnode; i++) {
+      const Node *node = &zx_ui.bundle->node[i];
+      const char *id = node->details ? zx_ui_node_string(node, SEM_ID) : NULL;
+      if (!id || choice_unfolded(&zx_ui.choices, id) != opened) {
+        continue;
+      }
+      /* One with the same name may have closed it after it was built. */
+      used |= opened != (node->details == DETAILS_OPEN);
+      if (choice_untold(&zx_ui.choices, id) && node->toggle_event != EVENT_ENTRY) {
+        used |= scroll_call((uint16_t)node->toggle_event,
+                            zx_toggle_event(zx_ui.runtime, opened));
+      }
+    }
+  }
+  return used;
+}
+
 static int input_overlay_node(size_t layer) {
   if (!zx_ui.bundle || layer >= zx_ui.popovers.count) {
     return -1;
@@ -463,6 +486,7 @@ static void update_frame(double time, enum Refresh refresh) {
       bounds_changed |= publish_scroll(box, 1);
     }
     bounds_changed |= publish_layout();
+    bounds_changed |= publish_toggle();
     int old_y = zx_ui.pointer.y;
     zx_ui.pointer.y += zx_ui.scroll_y;
     int states_changed = ui_pointer_sync(

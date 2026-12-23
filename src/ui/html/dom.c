@@ -158,6 +158,7 @@ static Node *allocate_node(ZxRuntime *r, HtmlNodeType type) {
 static void options_changed(Node *, Node *);
 static void detach_overlays(Node *, Node *);
 static void remove_overlay(Node *, Node *);
+static int toggle_event(ZxRuntime *, Node *, Node *, int, int);
 static void mutation_attribute(ZxRuntime *, Node *, const char *);
 static void mutation_children(ZxRuntime *, Node *, Node *, int, Node *, Node *);
 

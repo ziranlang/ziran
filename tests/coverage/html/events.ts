@@ -149,12 +149,15 @@ interaction.script(
   "TypeError"
 );
 const interactive = api("interactive-elements");
-interactive.element(
-  "interactive-elements the-details-element",
-  "<details><summary>More</summary>Text</details>",
-  "el.open",
-  true,
-  "el.firstChild.click();"
+interactive.script(
+  "interactive-elements the-details-element the-summary-element",
+  `document.body.innerHTML = '<details id=a name=n><summary>A</summary></details><details id=b name=n></details>';
+  const [a, b] = document.querySelectorAll("details");
+  let told = "";
+  for (const d of [a, b]) d.ontoggle = (e) => told += d.id + e.oldState + e.newState + d.open + " ";
+  a.querySelector("summary").click();
+  setTimeout(() => { b.open = true; setTimeout(() => print(told.trim()), 0); }, 0);`,
+  "aclosedopentrue bclosedopentrue aopenclosedfalse"
 );
 interactive.element(
   "the-dialog-element",

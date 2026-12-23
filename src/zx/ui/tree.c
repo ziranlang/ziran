@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "builder.h"
 #include "../events.h"
 #include "../styles.h"
 #include "../../ui/svg.h"
@@ -272,6 +273,7 @@ static const ZxUiField binding_events[] = {
     {"onScrollPhase", offsetof(Node, scroll_phase_event)},
     {"onLayout", offsetof(Node, layout_event)},
     {"onSubmit", offsetof(Node, submit_event)},
+    {"onToggle", offsetof(Node, toggle_event)},
     {"onKeyDown", offsetof(Node, key_event)},
     {"onDocumentKeyDown", offsetof(Node, document_key_event)},
     {"onClickOutside", offsetof(Node, outside_event)},
@@ -519,6 +521,11 @@ static void apply_style(int index) {
     base->flags |= STYLE_DISPLAY;
     base->display = STYLE_DISPLAY_BLOCK;
   }
+  if (node->opener == OPENER_GIVEN) {
+    /* Selectors don't see this title, but it looks like a summary. */
+    base->list_type = LIST_DISCLOSURE_CLOSED;
+    base->list_position = LIST_INSIDE;
+  }
   apply_frame_style(&retained[index].frame, base);
   css->computed = base;
   if (node->placeholder_style) {
@@ -711,6 +718,7 @@ static void rebase_node(Node *node, int offset, int styles, int events) {
                      &node->document_key_event,
                      &node->outside_event,
                      &node->submit_event,
+                     &node->toggle_event,
                      &node->cancel_event,
                      &node->dismiss_event,
                      &node->pinch_event,
@@ -1119,9 +1127,33 @@ static void reserve_style(void) {
   }
 }
 
+/* The children of a details element that are built next. Its first summary comes first,
+ * wherever it stands. One without a summary gets a title instead, and has UNTITLED
+ * content then. */
+enum { TAKE_SUMMARY, TAKE_GIVEN, TAKE_NOTHING, SKIP_SUMMARY, CONTENT, UNTITLED };
+
+static void build_details(ZxValue element, Node *node, int depth, const CssNode *css) {
+  build_children(element, node, depth, css);
+  int given = node->details_part == TAKE_SUMMARY;
+  if (given) {
+    node->details_part = TAKE_GIVEN;
+    ZxValue title = zx_utf8(zx_ui.runtime, "Details");
+    ZxRoots roots = {zx_ui.runtime->roots, &title, 1};
+    zx_ui.runtime->roots = &roots;
+    title = zx_ui_element(zx_ui.runtime, "summary", NULL, 0, &title, 1);
+    build(title, node, depth + 1, css);
+    zx_ui.runtime->roots = roots.parent;
+  }
+  if (node->details == DETAILS_OPEN) {
+    node->details_part = given ? UNTITLED : SKIP_SUMMARY;
+    build_children(element, node, depth, css);
+  }
+}
+
 static void build_inner(ZxValue *root, Node *parent, int depth,
                         const CssNode *css_parent) {
-  if ((building_bindings && binding_invalid) || zx_ui_interrupted()) {
+  if ((building_bindings && binding_invalid) || zx_ui_interrupted() ||
+      (parent && parent->details && parent->details_part == TAKE_NOTHING)) {
     return;
   }
   if (building_bindings && parent && parent->details) {
@@ -1157,7 +1189,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     if (!parent) {
       zx_error("root UI element must be window");
     }
-    if (parent->details == DETAILS_CLOSED) {
+    if (parent->details && parent->details_part < SKIP_SUMMARY) {
       return;
     }
     char *s = zx_ui_text_value(value);
@@ -1178,10 +1210,19 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   if (when.type != ZX_VOID && !zx_truth(when)) {
     return;
   }
-  const int opener =
-      parent && parent->details && !parent->titled && zx_ui_key_is(tag, "summary");
-  if (parent && parent->details == DETAILS_CLOSED && !opener) {
-    return;
+  int opener = 0;
+  if (parent && parent->details) {
+    const int summary = zx_ui_key_is(tag, "summary");
+    if (parent->details_part < SKIP_SUMMARY) {
+      if (!summary) {
+        return;
+      }
+      opener = parent->details_part == TAKE_GIVEN ? OPENER_GIVEN : OPENER_OWN;
+      parent->details_part = TAKE_NOTHING;
+    } else if (summary && parent->details_part == SKIP_SUMMARY) {
+      parent->details_part = CONTENT;
+      return;
+    }
   }
   if (zx_ui_key_is(tag, "dialog") &&
       !zx_truth(zx_ui_evaluate(zx_ui_get(props, "open")))) {
@@ -1282,7 +1323,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   node->event = node->drag_event = node->drop_event = node->input_event =
       node->change_event = node->selection_event = node->key_event =
           node->document_key_event = node->outside_event = node->cancel_event =
-              node->submit_event = 0xffff;
+              node->submit_event = node->toggle_event = 0xffff;
   node->arg = id;
   node->parent = parent->arg;
   node->pinch_event = node->wheel_event = node->context_event = node->focus_event =
@@ -1341,11 +1382,16 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     ZxValue open = zx_ui_evaluate(zx_ui_get(props, "open"));
     int given = open.type != ZX_VOID && open.type != ZX_NULL &&
                 (open.type != ZX_BOOLEAN || zx_truth(open));
-    node->details = choice_unfold(&zx_ui.choices, select_string(node, SEM_ID), given)
-                        ? DETAILS_OPEN
-                        : DETAILS_CLOSED;
+    ZxValue name = zx_ui_evaluate(zx_ui_get(props, "name"));
+    char *group = name.type == ZX_VOID || name.type == ZX_NULL ? strdup("")
+                                                               : zx_ui_text_value(name);
+    node->details =
+        choice_unfold(&zx_ui.choices, select_string(node, SEM_ID), group, given)
+            ? DETAILS_OPEN
+            : DETAILS_CLOSED;
+    free(group);
   } else if (opener) {
-    node->opener = parent->titled = 1;
+    node->opener = (unsigned char)opener;
     zx_ui_sem(node, SEM_ARIA_EXPANDED, zx_boolean(parent->details == DETAILS_OPEN));
   }
   if (range_kind(node)) {
@@ -1414,14 +1460,15 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   char *css_inline = zx_css_inline(zx_ui.runtime, props);
   retained[id].frame = (FrameStyle){0};
   CssNode *css_node = &retained[id].css;
-  *css_node = (CssNode){.tag = tag_name,
-                        .id = css_id,
-                        .classes = classes,
-                        .parent = css_parent,
-                        .state = control_state,
-                        .inline_style = css_inline,
-                        .child_index = parent->nkids,
-                        .font_size = ui_elements[node->tag].size};
+  *css_node =
+      (CssNode){.tag = opener == OPENER_GIVEN ? "" : tag_name,
+                .id = css_id,
+                .classes = classes,
+                .parent = css_parent,
+                .state = control_state,
+                .inline_style = css_inline,
+                .child_index = parent->nkids - (parent->details_part == UNTITLED),
+                .font_size = ui_elements[node->tag].size};
   css_node->attributes =
       zx_css_attributes(zx_ui.runtime, props, &css_node->attribute_count);
   if (node->details) {
@@ -1518,7 +1565,11 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   node->parent_text_offset = parent->text_length;
   parent->nkids++;
   build_place.slot = build_place.group = place_part(build_place.slot, "/", 1);
-  build_children(value, node, depth, css_node);
+  if (node->details) {
+    build_details(value, node, depth, css_node);
+  } else {
+    build_children(value, node, depth, css_node);
+  }
   build_place = place;
   if (node->tag == UI_TAG_br) {
     append_text(node, TEXT_LINE_BREAK, strlen(TEXT_LINE_BREAK));
@@ -2249,15 +2300,20 @@ void zx_ui_tree_clear(void) {
  * :nth-last-of-type. No sibling walk or per-node scratch space is needed. */
 static void sibling_info(const Bundle *b, const uint16_t *kids, int count) {
   unsigned short totals[UI_TAG_LIMIT] = {0};
+  if (count && b->node[kids[0]].opener == OPENER_GIVEN) {
+    kids++;
+    count--;
+  }
   for (int i = 0; i < count; i++) {
     const Node *node = &b->node[kids[i]];
     CssNode *css = &retained[kids[i]].css;
-    css->child_elements = node->nkids;
+    const int given = node->nkids && b->node[node->kids[0]].opener == OPENER_GIVEN;
+    css->child_elements = node->nkids - given;
     css->child_count = count;
     css->text = node->text;
     css->previous_sibling = i ? &retained[kids[i - 1]].css : NULL;
     css->next_sibling = i + 1 < count ? &retained[kids[i + 1]].css : NULL;
-    css->first_child = node->nkids ? &retained[node->kids[0]].css : NULL;
+    css->first_child = css->child_elements ? &retained[node->kids[given]].css : NULL;
     css->type_index = totals[node->tag]++;
   }
   for (int i = 0; i < count; i++) {

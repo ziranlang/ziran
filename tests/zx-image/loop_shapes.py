@@ -140,6 +140,44 @@ for (let i = 0; i < cases.length; i++) { const run = cases[i]; console.log(i, at
 '''
 
 
+# Numbers in the fields of a record that a loop uses in every turn.
+KEPT = '''function sum(o: any, n: any): any { for (let i = 0; i < n; i++) { o.x += i; o.y = o.x - o.y; } return [o.x, o.y]; }
+function two(p: any, q: any, n: any): any { for (let i = 0; i < n; i++) { p.x += 1; q.x += p.x; } return [p.x, q.x]; }
+function look(p: any, q: any, n: any): any { let s: any = 0; for (let i = 0; i < n; i++) { p.x += 1; s += q.x; } return [s, p.x, q.x]; }
+function reads(p: any, a: any): any { let s: any = 0; for (let i = 0; i < a.length; i++) { s += a[i] * p.x; } return [s, p.x]; }
+function leaves(p: any, a: any): any { for (let i = 0; i < a.length; i++) { p.x += 1; p.y = a[i] * p.x; } return [p.x, p.y]; }
+function stops(p: any, n: any, at: any): any { for (let i = 0; i < n; i++) { p.x += 2; if (i === at) return [p.x, p.y]; p.y += p.x; } return [p.x, p.y]; }
+function throws(p: any, a: any): any { try { for (let i = 0; i < a.length; i++) { p.x += 1; p.y += a[i].z; } } catch (e: any) { return [e.name, p.x, p.y]; } return [p.x, p.y]; }
+function some(p: any, n: any, k: any): any { for (let i = 0; i < n; i++) { if (i % k === 0) p.x += 1; p.y += 1; } return [p.x, p.y]; }
+function late(p: any, n: any): any { for (let i = 0; i < n; i++) { p.x += 1; if (i === 5) p.x = "s"; } return p.x; }
+function puts(p: any, a: any, n: any): any { for (let i = 0; i < n; i++) { p.x += 1; a.push(p.x); } return [p.x, a]; }
+function named(p: any, k: any, n: any): any { for (let i = 0; i < n; i++) { p.x += 1; p[k] = p.x * 2; } return [p.x, p.y]; }
+function calls(p: any, f: any, n: any): any { let s: any = 0; for (let i = 0; i < n; i++) { p.x += 1; s += f(p); } return [s, p.x]; }
+function nested(p: any, n: any): any { for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) p.x += j; p.y += p.x; } return [p.x, p.y]; }
+function whole(p: any, n: any): any { for (let i = 0; i < n; i++) { p.x = (p.x * 31 + i) | 0; p.y = p.x >>> 3; } return [p.x, p.y]; }
+function swaps(p: any, q: any, n: any): any { let a: any = p, b: any = q; for (let i = 0; i < n; i++) { a.x += 1; b.x += 10; const c: any = a; a = b; b = c; } return [p.x, q.x]; }
+class Dot { x: any; y: any; constructor(x: any, y: any) { this.x = x; this.y = y; } go(n: any): any { for (let i = 0; i < n; i++) { this.x += this.y; this.y -= 0.5; } return [this.x, this.y]; } add(k: any): any { this.x += k; return this.x; } run(n: any): any { let s: any = 0; for (let i = 0; i < n; i++) { this.x += 1; s += this.add(i); } return [s, this.x]; } }
+const both: any = { x: 1, y: 2 }, seen: any[] = [];
+const spy = (): any => { let v: any = 3; return { get x(): any { seen.push("get"); return v; }, set x(n: any) { seen.push("set " + n); v = n; }, y: 1 }; };
+const low: any = Object.create({ x: 4, y: 5 });
+const cases: any[] = [
+  () => sum({ x: 0, y: 0 }, 1000), () => sum({ x: 0.5, y: -0 }, 7), () => sum({ x: NaN, y: 1 }, 3), () => sum({ x: "a", y: 1 }, 3), () => sum({ x: 1 }, 3), () => sum({ x: 1, y: null }, 3), () => sum({ x: 1, y: 2 }, 0), () => sum({ x: 9007199254740990, y: 0 }, 9),
+  () => sum(spy(), 3), () => seen, () => sum(low, 4), () => sum(Object.freeze({ x: 1, y: 2 }), 2), () => sum([1, 2], 2), () => sum(null, 1), () => sum(null, 0), () => sum(new Dot(1, 2), 50),
+  () => two(both, both, 5), () => two({ x: 1 }, { x: 2 }, 5), () => look(both, both, 5), () => look({ x: 1 }, { x: 2 }, 5), () => look({ x: 1 }, { x: "q" }, 3),
+  () => reads({ x: 3 }, [1, 2, 3]), () => reads({ x: 3 }, [1, "4", 3]), () => reads({ x: 3 }, [1, null, undefined]), () => reads({ x: "3" }, [1, 2]), () => reads({ x: 3 }, []), () => reads(null, []), () => reads(spy(), [1, 2]),
+  () => leaves({ x: 0, y: 0 }, [1, 2, 3]), () => leaves({ x: 0, y: 0 }, [1, "2", 3, "z", 4]), () => leaves({ x: 0, y: 0 }, [1, , 3]), () => leaves({ x: 0, y: 0 }, [1, { valueOf() { return 7; } }, 3]),
+  () => { const p: any = { x: 0, y: 0 }; return [leaves(p, [1, { valueOf() { return p.x * 100; } }, 3, { valueOf() { p.x = 50; return 1; } }, 5]), p]; },
+  () => stops({ x: 1, y: 1 }, 10, 4), () => stops({ x: 1, y: 1 }, 10, 99), () => stops({ x: 1, y: 1 }, 10, 0), () => throws({ x: 1, y: 1 }, [{ z: 1 }, { z: 2 }, null, { z: 3 }]), () => throws({ x: 1, y: 1 }, [{ z: 1 }, { z: "a" }, { z: 3 }]),
+  () => some({ x: 1, y: 1 }, 20, 3), () => some({ x: "1", y: 1 }, 20, 3), () => some({ y: 1 }, 20, 3), () => late({ x: 1 }, 5), () => late({ x: 1 }, 9),
+  () => puts({ x: 1 }, [], 50), () => puts({ x: 0.5 }, [1], 3), () => named({ x: 1, y: 0 }, "y", 5), () => named({ x: 1, y: 0 }, "x", 5), () => named({ x: 1, y: 0 }, 3, 5),
+  () => calls({ x: 1 }, (p: any) => p.x * 2, 5), () => calls({ x: 1 }, (p: any) => { p.x += 5; return p.x; }, 5), () => calls({ x: 1 }, (p: any) => { p.x = "t"; return 1; }, 3), () => calls({ x: 1 }, (p: any) => { delete p.x; return 1; }, 3),
+  () => nested({ x: 1, y: 1 }, 40), () => nested({ x: 1, y: "s" }, 3), () => whole({ x: 1, y: 1 }, 500), () => whole({ x: "7", y: 1 }, 5), () => whole({ x: 1.5, y: 1 }, 5), () => swaps({ x: 1 }, { x: 2 }, 7), () => swaps(both, both, 7),
+  () => new Dot(1, 2).go(30), () => new Dot("a", 2).go(3), () => new Dot(1, 2).run(20), () => new Dot(-0, -0).go(1), () => new Dot(Infinity, 1).go(4),
+];
+for (let i = 0; i < cases.length; i++) { const run = cases[i]; console.log(i, attempt(run)); }
+'''
+
+
 class Loops:
     """Random functions of nested loops over what they are given."""
 
@@ -201,7 +239,7 @@ class Loops:
         if kind < .45:
             return self.element(depth)
         if kind < .52:
-            return f'r.{self.pick("x", "y", "n")}'
+            return f'{self.pick("r", "o")}.{self.pick("x", "y", "n")}'
         if kind < .56:
             return self.pick('level', 'k', 'shared.length', 'a.length', 'b.length', 'n', 'n')
         left, right = self.value(depth + 1), self.value(depth + 1)
@@ -262,7 +300,7 @@ class Loops:
             value = self.value() if self.rng.random() < .93 else self.pick('true', 'null', 'letter', 'o')
             self.out(f'{self.pick("a", "b", "row")}[{self.index()}] = {value};')
         elif kind < .58:
-            self.out(f'r.{self.pick("x", "y", "n")} = {self.value()};')
+            self.out(f'{self.pick("r", "o")}.{self.pick("x", "y", "n")} {self.pick("=", "-=")} {self.value()};')
         elif kind < .62:
             self.out(f'r = list[{self.index()}] || r;')
         elif kind < .66:
@@ -274,7 +312,7 @@ class Loops:
         elif kind < .74:
             self.out(self.pick('level = 4;', 'level = level + 1;', 'k = k + 1;'))
         elif kind < .76:
-            self.out(self.pick('if (b.push) b.push(s);', 'if (b.length > 6 && b.pop) b.pop();',
+            self.out(self.pick(f'if (b.push) b.push({self.value()});', 'if (b.length > 6 && b.pop) t = b.pop();',
                                'a = a.slice(1);', 't = Number(show(t).length);'))
         elif kind < .84 and self.depth < 4:
             self.out(f'if ({self.test()}) {{')
@@ -382,6 +420,7 @@ def main():
     if args.seed is None:
         check('exits', SHOW + EXITS)
         check('lists', SHOW + LISTS)
+        check('kept', SHOW + KEPT)
     for seed in [args.seed] if args.seed is not None else range(1, args.seeds + 1):
         check(f'seed-{seed}', Loops(seed).program(args.functions))
 

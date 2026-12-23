@@ -37,7 +37,14 @@ void text_input_replace(TextInput *, const char *text, size_t maximum_utf16);
 void text_input_delete(TextInput *, int direction, int word);
 char *text_input_selected(const TextInput *);
 void text_input_undo(TextInput *, int redo);
+
+/* A password shows a bullet for each character. The offsets convert between a
+ * position in the value and the same position in its mask. */
+enum { TEXT_INPUT_BULLET = 3 };
+
 char *text_input_mask(const char *value);
+size_t text_input_masked(const char *value, size_t at);
+size_t text_input_unmasked(const char *value, size_t at);
 /* The character at byte AT. */
 uint32_t text_point(const char *value, size_t at);
 /* Whether the character at AT belongs to the one before it: a mark, a skin tone,

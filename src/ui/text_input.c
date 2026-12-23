@@ -306,13 +306,29 @@ void text_input_drag(TextInput *input, size_t cursor) {
 }
 
 char *text_input_mask(const char *value) {
-  char *result = allocate(strlen(value) + 1);
-  size_t count = 0;
-  for (size_t at = 0; value[at]; at = next(value, at)) {
-    result[count++] = '*';
+  size_t length = text_input_masked(value, strlen(value));
+  char *result = allocate(length + 1);
+  for (size_t at = 0; at < length; at += TEXT_INPUT_BULLET) {
+    memcpy(result + at, "\xe2\x80\xa2", TEXT_INPUT_BULLET);
   }
-  result[count] = 0;
+  result[length] = 0;
   return result;
+}
+
+size_t text_input_masked(const char *value, size_t at) {
+  size_t characters = 0;
+  for (size_t i = 0; value[i] && i < at; i = next(value, i)) {
+    characters++;
+  }
+  return characters * TEXT_INPUT_BULLET;
+}
+
+size_t text_input_unmasked(const char *value, size_t at) {
+  size_t byte = 0;
+  for (size_t left = at / TEXT_INPUT_BULLET; left && value[byte]; left--) {
+    byte = next(value, byte);
+  }
+  return byte;
 }
 
 static int space(const char *s, size_t at) {

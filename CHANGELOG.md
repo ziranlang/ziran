@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- A larger `box-shadow` around a square box keeps square corners, and one around an almost square box almost square ones, as in browsers.
 - Making small objects and short arrays in TypeScript takes about half the time in native programs.
 - Before Android 12, apps without a theme of their own show their icon while they start, on a light or dark background as the phone is set. Before, the window was empty.
 - Web programs that open other apps can run apps that wait for something. The coverage suites use an engine with patterns and waiting for all their programs.

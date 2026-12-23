@@ -1,7 +1,18 @@
 #ifndef ZIRAN_CSS_BORDER_TYPES_H
 #define ZIRAN_CSS_BORDER_TYPES_H
+#include <math.h>
 #include <stdint.h>
 #include "background_types.h"
+
+/* The corners of a shadow grow with it, but those of a square box stay square and those
+ * of an almost square one stay almost square. */
+static inline float css_shadow_radius(float radius, float spread) {
+  if (spread <= 0 || radius >= spread) {
+    return fmaxf(0, radius + spread);
+  }
+  float sharp = radius / spread - 1;
+  return radius + spread * (1 + sharp * sharp * sharp);
+}
 
 enum {
   CSS_BORDER_NONE,

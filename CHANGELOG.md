@@ -4,6 +4,8 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Building a text piece by piece, as in `text += part`, takes time in proportion to its length: 100,000 pieces take 6 ms instead of 181 ms.
+- Built-in functions such as `[].slice` or `String.fromCharCode` can be read as values in TypeScript, with TypeScript's own types.
 - Android shows as many images of a provider as the scene has, not at most seven.
 - SQLite on Android has the JSON and mathematical functions that it has on Linux and Windows.
 - A control without an `id` keeps its focus, text and choice when others appear or go above it.

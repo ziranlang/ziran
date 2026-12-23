@@ -203,3 +203,5 @@ TypeError
 TypeError
 "Error: e"
 "o-1"
+"ıİiı"
+"NaN,NaN,NaNnan"

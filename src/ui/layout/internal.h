@@ -159,6 +159,10 @@ enum { LIST_GUTTER = 15, LIST_LABEL_INSET = 2 };
 /* Zeroed working memory for COUNT items; free() it. */
 void *layout_items(int count, size_t size);
 int layout_input(Bundle *b, int index, const LayoutBox *box);
+/* The width of a field's text or placeholder, with room for the caret. */
+int layout_field_text(Bundle *b, const Node *node, TextFont font);
+/* How far below the top of its box the text of a field begins, if SPARE is left. */
+int layout_field_offset(const Style *style, int multiline, int spare);
 int layout_button(Bundle *b, int index, const LayoutBox *box);
 int layout_image(Bundle *b, int index, const LayoutBox *box);
 void layout_image_size(Bundle *, int index, int width, int height, int available,

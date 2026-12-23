@@ -165,6 +165,8 @@ static inline void bundle_link_children(Bundle *b) {
 }
 
 void bundle_fatal(const char *fmt, ...);
+/* Writes a line to the log and goes on. */
+void bundle_note(const char *fmt, ...);
 Bundle *bundle_active(void);
 int bundle_tag_valid(int tag);
 void bundle_layout_all(Bundle *b);

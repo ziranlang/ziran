@@ -2,6 +2,7 @@
 
 modules/react/tests/update-cost.tsx has 75 rows of four elements. The counters of the
 runner give the work of 20 updates more, so neither the load nor the start counts.
+in-place.tsx compares 3,000 random changes with what the state asks for.
 """
 import ctypes
 from ctypes import c_int, c_long, c_ulong, c_void_p
@@ -80,6 +81,9 @@ def measure(directory, mode, times):
 
 
 def inside():
+    drawn = subprocess.run([ROOT / 'build/ziran-compile', 'run', PAGE.with_name('in-place.tsx')],
+                           cwd=ROOT, check=True, capture_output=True, text=True).stdout
+    assert drawn.startswith('right 3000 times'), drawn
     # The most objects and calls of one update, somewhat above what was measured.
     limits = {'row': (230, 1900), 'page': (160, 1100)}
     with tempfile.TemporaryDirectory(prefix='react-cost-') as directory:

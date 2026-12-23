@@ -33,7 +33,7 @@ public final class LoveActivity extends NativeActivity implements ResultHost {
 
     private static native void nativeInsets(int top, int bottom);
 
-    private View input;
+    private TextInput input;
     private StartPicture startPicture;
     private final Results results = new Results();
 
@@ -108,12 +108,15 @@ public final class LoveActivity extends NativeActivity implements ResultHost {
         }
     }
 
-    /** Called by love.keyboard.setTextInput from the game thread. */
-    public void showTextInput(final boolean shown) {
+    /**
+     * Called from the game thread with a LOVE_KEYBOARD number of love.h; 0 hides it.
+     */
+    public void showTextInput(final int kind) {
         runOnUiThread(() -> {
             InputMethodManager keyboard =
                 (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-            if (shown) {
+            if (kind != 0) {
+                input.kind = kind;
                 input.setFocusableInTouchMode(true);
                 input.requestFocus();
                 keyboard.restartInput(input);
@@ -167,6 +170,22 @@ public final class LoveActivity extends NativeActivity implements ResultHost {
      * deletions and editor keys reach the game as key events.
      */
     private static final class TextInput extends View {
+        // The number of the keyboard, from 1 on.
+        private static final int[] TYPES = {
+            // A keyboard that suggests no words.
+            InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+            // Only digits, as for a PIN.
+            InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD,
+            InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL
+                | InputType.TYPE_NUMBER_FLAG_SIGNED,
+            InputType.TYPE_CLASS_PHONE,
+            InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
+            InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
+        };
+        private int kind = 1;
+
         TextInput(Context context) {
             super(context);
             // A dormant editor must not take the first D-pad key or open the IME on
@@ -181,8 +200,7 @@ public final class LoveActivity extends NativeActivity implements ResultHost {
 
         @Override
         public InputConnection onCreateInputConnection(EditorInfo info) {
-            info.inputType = InputType.TYPE_CLASS_TEXT
-                | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD;
+            info.inputType = TYPES[kind - 1];
             info.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI
                 | EditorInfo.IME_FLAG_NO_FULLSCREEN | EditorInfo.IME_ACTION_DONE;
             return new BaseInputConnection(this, true) {

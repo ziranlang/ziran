@@ -1,0 +1,65 @@
+get undefined,undefined,undefined,undefined,undefined
+has false,false,false,false,true,false
+rhas undefined,undefined,undefined
+inherit undefined,undefined,false,false,0
+shrink every 0,0,undefined,undefined
+shrink some 0,0,undefined,undefined
+shrink forEach 0,0,undefined,undefined
+shrink map 0,0,undefined,undefined
+shrink filter 0,0,undefined,undefined
+shrink find 0,0,undefined,undefined
+shrink findIndex 0,0,undefined,undefined
+shrink findLast 0,undefined,0,0
+shrink reduce 0,0,undefined,undefined
+shrink reduceRight 0,undefined,0,0
+iter keys TypeError
+iter values TypeError
+iter entries TypeError
+oob keys TypeError
+oob at TypeError
+oob includes TypeError
+oob join TypeError
+oob sort TypeError
+oob toReversed TypeError
+oob toSorted TypeError
+oob forEach TypeError
+oob fill TypeError
+call TypeError
+call0 TypeError
+callb TypeError
+isView isView,1,isView/length/name/prototype
+isView fn true
+subname RangeError
+sub undefined,2,3
+sub get 3,1
+sub range RangeError
+arr sub true
+sort detach 0
+from iter 1,2,3,4
+tostr true
+delete false,true,true,true
+from this 1,2
+concat 1
+concat Error of the program
+filter Error of the program
+slice Error of the program
+splice Error of the program
+map Error of the program
+flat Error of the program
+json a
+err a
+args a,b
+sort num 0
+arr sort num [1,2,3]
+this fn 2
+bigview to num TypeError
+tag [object Arguments]
+tag2 [object Arguments][object Arguments][object Arguments]
+tag cb [object Arguments],[object Arguments]
+arr false,false,true,undefined,2
+poison 0Error true
+poison 0My true
+poison 0Object true
+poison 1Error true
+poison 1My true
+poison 1Object true

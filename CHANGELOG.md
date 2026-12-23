@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Typed arrays take spread arguments (`new Uint8Array(...values)`) and give the errors the standard asks for; a page's window keeps getters and deleted names.
 - A value that a function, callback, getter or `await` changes after a test is computed as in Node; before, `x = 1; load(); x + 1` could give a wrong result or a TypeError.
 - Scripts of native pages can read and change style sheets: `document.styleSheets`, `insertRule`, `new CSSStyleSheet()`, `adoptedStyleSheets`, every kind of rule, and `matchMedia` with its listeners.
 - Native pages place and style elements as browsers do: margins, padding, borders, floats, flex, grid, tables, `position`, `@media`, `var()`, scrolling, and `element.style` and `getComputedStyle` with all their methods.

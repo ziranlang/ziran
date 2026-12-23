@@ -8,7 +8,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 NAMES = ('arguments_object.mjs', 'new_target.mjs', 'generator_scopes.mjs',
-         'generator_turns.ts', 'conditional_templates.ts')
+         'generator_turns.ts', 'conditional_templates.ts', 'numeric_views.mjs')
 ENV = {**os.environ, 'ZIRAN_ROOT': str(ROOT)}
 
 
@@ -19,7 +19,7 @@ def run(*command):
     return result.stdout
 
 
-def check(names, native=True):
+def check(names, native=True, page=True):
     with tempfile.TemporaryDirectory(prefix='zx-functions-') as folder:
         work = Path(folder).resolve()
         for name in names:
@@ -31,17 +31,21 @@ def check(names, native=True):
             if native:
                 run(*compile, work / 'a', '--target', 'native')
                 assert run(work / 'a') == expected.read_text(), name
-            page = work / source.stem.replace('_', '')
-            page.mkdir()
-            run(*compile, page / 'client', '--target', 'web')
-            shutil.move(page / 'client.html', page / 'index.html')
-            shutil.copy(page / 'index.html', page / 'client.html')
-            shutil.copy(expected, page.with_suffix('.txt'))
-            run('node', ROOT / 'tests/zx-image/web_browser.mjs', work, page.name)
+            if not page:
+                continue
+            folder = work / source.stem.replace('_', '')
+            folder.mkdir()
+            run(*compile, folder / 'client', '--target', 'web')
+            shutil.move(folder / 'client.html', folder / 'index.html')
+            shutil.copy(folder / 'index.html', folder / 'client.html')
+            shutil.copy(expected, folder.with_suffix('.txt'))
+            run('node', ROOT / 'tests/zx-image/web_browser.mjs', work, folder.name)
 
 
 def main():
     check(NAMES)
+    # A page's runner itself needs the names that this deletes.
+    check(['global_object.mjs'], native=False, page=False)
     print('JavaScript functions PASS')
 
 

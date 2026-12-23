@@ -1,0 +1,23 @@
+g Int8Array [true,false,true]
+g BigInt64Array [true,false,true]
+g DataView [true,false,true]
+g ArrayBuffer [true,false,true]
+g Map [true,false,true]
+g Array [true,false,true]
+g Int8Array false,true
+g BigInt64Array false,true
+g DataView false,true
+g ArrayBuffer false,true
+g Map false,true
+g Array false,true
+g Promise false,true
+g Math false,true
+g JSON false,true
+g Uint8Array false,true
+g BigUint64Array false,true
+g Symbol false,true
+g Date false,true
+acc 7,true,function,false,true,false,true,false
+acc2 TypeError,1
+back undefined,4,true
+poly true,false,true

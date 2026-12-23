@@ -1,4 +1,4 @@
-"""Compare isolated Android builds of a shared Werkzeug screen."""
+"""Compare isolated Android builds of a shared Werkzeug screen on a phone."""
 
 import argparse
 import hashlib
@@ -6,14 +6,10 @@ import os
 from pathlib import Path
 import subprocess as sp
 import time
-from contextlib import ExitStack
-from tempfile import TemporaryDirectory
-import shutil
 from validate import compare_screens
 
 ROOT = Path(__file__).resolve().parents[4]
 BUILD = ROOT / "../waozi/werkzeug/build"
-SDK = Path(os.environ.get("ANDROID_HOME", Path.home() / "Android/Sdk"))
 TOOLS = {"calculator": "Calculator", "taskmgr": "Task Manager", "clock": "Clock"}
 ACTIVITY = {"react": "com.helloworld.MainActivity", "zx": "com.ziran.app.ZxActivity"}
 
@@ -99,100 +95,6 @@ def capture(serial, runtime, path, tool="calculator"):
         )
 
 
-def stop(process):
-    if process.poll() is None:
-        process.terminate()
-        try:
-            process.wait(10)
-        except sp.TimeoutExpired:
-            process.kill()
-            process.wait()
-
-
-def compare(args, viewer=None):
-    if viewer is None:
-        args.output.mkdir(parents=True, exist_ok=True)
-    devices = sp.check_output(["adb", "devices"], text=True)
-    with ExitStack() as stack:
-        # Copy only the hardware profile. Never boot or modify the developer's data image.
-        # Android checks the full profile capacity even for sparse userdata.
-        home = Path(
-            stack.enter_context(
-                TemporaryDirectory(
-                    prefix="werkzeug-avd-", dir=os.getenv("WERK_AVD_CACHE")
-                )
-            )
-        )
-        env = dict(os.environ, ANDROID_AVD_HOME=str(home), ANDROID_HOME=str(SDK))
-        original = Path(os.getenv("ANDROID_AVD_HOME", Path.home() / ".android/avd"))
-        config = original / (args.avd + ".avd") / "config.ini"
-        emulators = {}
-        first = int(os.getenv("WERK_EMULATOR_PORT", "5576"))
-        for runtime, port in [("react", first), ("zx", first + 2)]:
-            serial = f"emulator-{port}"
-            if serial in devices:
-                raise RuntimeError(f"{serial} is busy")
-            profile = home / f"{runtime}.avd"
-            profile.mkdir()
-            shutil.copyfile(config, profile / "config.ini")
-            (home / f"{runtime}.ini").write_text(
-                f"avd.ini.encoding=UTF-8\npath={profile}\n"
-            )
-            process = sp.Popen(
-                [
-                    str(SDK / "emulator/emulator"),
-                    "-avd",
-                    runtime,
-                    "-port",
-                    str(port),
-                    "-no-window",
-                    "-no-snapshot",
-                    "-no-audio",
-                    "-no-boot-anim",
-                    "-gpu",
-                    "swiftshader_indirect",
-                    "-memory",
-                    "1536",
-                    "-cores",
-                    "2",
-                ],
-                env=env,
-            )
-            stack.callback(stop, process)
-            emulators[runtime] = (serial, process)
-        for runtime, (serial, process) in emulators.items():
-            for _ in range(60):
-                if process.poll() is not None:
-                    raise RuntimeError(f"{serial} exited before ADB connection")
-                if serial + "\tdevice" in sp.check_output(
-                    ["adb", "devices"], text=True
-                ):
-                    break
-                time.sleep(1)
-            else:
-                raise RuntimeError(f"{serial} unavailable")
-            deadline = time.monotonic() + 120
-            while adb(serial, "shell", "getprop", "sys.boot_completed") != "1":
-                if process.poll() is not None or time.monotonic() > deadline:
-                    raise RuntimeError(f"{serial} did not boot")
-                time.sleep(1)
-            adb(serial, "shell", "wm", "size", "720x1560")
-            adb(serial, "shell", "wm", "density", "320")
-            adb(serial, "shell", "wm", "dismiss-keyguard")
-        devices = {r: device[0] for r, device in emulators.items()}
-        if viewer is not None:
-            for runtime, serial in devices.items():
-                launch(serial, runtime, args.tool)
-            viewer(devices, args.tool)
-            return
-        for tool in TOOLS if args.tool == "all" else [args.tool]:
-            run = target_args(args, tool)
-            for runtime, serial in devices.items():
-                launch(serial, runtime, tool)
-            record(run, devices)
-            montage(run)
-
-
 def target_args(args, tool):
     run = argparse.Namespace(**vars(args))
     run.tool = tool
@@ -271,13 +173,8 @@ def phone(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--avd", default="werk-test")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--tool", choices=[*TOOLS, "all"], default="calculator")
-    parser.add_argument("--phone", action="store_true")
     args = parser.parse_args()
-    if args.phone:
-        for tool in TOOLS if args.tool == "all" else [args.tool]:
-            phone(target_args(args, tool))
-    else:
-        compare(args)
+    for tool in TOOLS if args.tool == "all" else [args.tool]:
+        phone(target_args(args, tool))

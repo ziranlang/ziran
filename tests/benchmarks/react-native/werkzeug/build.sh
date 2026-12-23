@@ -62,7 +62,7 @@ cd android
 sed -i 's/27.1.12297006/28.2.13676358/' build.gradle
 sed -i 's/applicationId "com.helloworld"/applicationId "'"$package"'.react"/; s|storeFile file(.*)|storeFile file(System.getProperty("user.home") + "/.android/debug.keystore")|' app/build.gradle
 sed -i "s/Hello App Display Name/$label RN/" app/src/main/res/values/strings.xml
-./gradlew --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process -PreactNativeArchitectures=x86_64,armeabi-v7a :app:assembleRelease
+./gradlew --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process -PreactNativeArchitectures=armeabi-v7a :app:assembleRelease
 cp app/build/outputs/apk/release/app-release.apk "$out/$tool-react.apk"
 cd "$root"
 if [ "$tool" = taskmgr ]; then
@@ -74,6 +74,6 @@ else
     if [ "$tool" = clock ]; then entry=$clock/src/comparison.tsx; fi
     sed 's/android:debuggable="true"/android:debuggable="false"/;s/android:label="Ziran"/android:label="'"$label"' ZX"/' android/ZxManifest.xml > "$cache/AndroidManifest.xml"
 fi
-ZIRAN_ANDROID_ABIS='x86_64 armeabi-v7a' ZIRAN_ANDROID_MANIFEST="$cache/AndroidManifest.xml" \
+ZIRAN_ANDROID_ABIS=armeabi-v7a ZIRAN_ANDROID_MANIFEST="$cache/AndroidManifest.xml" \
  ZIRAN_ANDROID_PACKAGE="$package.zx" ZIRAN_ANDROID_APK="$out/$tool-zx.apk" \
  ./android/build.sh build "$entry"

@@ -2,7 +2,7 @@
 """love-background.py SERIAL: a LÖVE game waits while another app covers it.
 
 Builds love-background.lua, installs it as org.ziranlang.test.background on
-the given emulator or test device and removes it again.
+the given test device and removes it again.
 """
 from pathlib import Path
 import os

@@ -178,12 +178,19 @@ static int types_on_screen(const DialogState *state) {
 #endif
 }
 
-/* An open dialog focuses the element that asks for it, else its first text field.
-   Without one, and where a field would open the keyboard on the screen, the dialog
-   itself has the focus: no button may answer to a key before anybody has read the
-   dialog. */
+/* An open dialog focuses what the HTML standard says: itself with autofocus, else the
+   element with autofocus, else its first one that takes the focus. A component can
+   leave out that last step with initialFocus, so that no button answers to a key before
+   anybody has read the dialog: "dialog" focuses the dialog itself, "field" its first
+   text field, unless that would open the keyboard on the screen. */
 static void focus_first(DialogState *state, const Bundle *b, int dialog, int visible) {
+  const SemAttr *wish = ui_node_attribute(&b->node[dialog], SEM_INITIAL_FOCUS);
+  int own = wish && wish->str, field = own && !strcmp(wish->str, "field");
   int first = -1;
+  if (ui_node_flag(&b->node[dialog], SEM_AUTOFOCUS)) {
+    ui_dialog_focus(state, b, dialog, 0);
+    return;
+  }
   for (int n = dialog + 1; n < b->nnode; n++) {
     if (!ui_node_contains(b, dialog, n) || !ui_dialog_focusable(b, n)) {
       continue;
@@ -192,7 +199,8 @@ static void focus_first(DialogState *state, const Bundle *b, int dialog, int vis
       first = n;
       break;
     }
-    if (first < 0 && !types_on_screen(state) && text_field(&b->node[n])) {
+    if (first < 0 &&
+        (!own || (field && !types_on_screen(state) && text_field(&b->node[n])))) {
       first = n;
     }
   }

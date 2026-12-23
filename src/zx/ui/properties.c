@@ -408,6 +408,7 @@ void zx_ui_semantics(Node *node, ZxValue props) {
       {"accessible", SEM_ACCESSIBLE},
       {"closedby", SEM_CLOSEDBY},
       {"closedBy", SEM_CLOSEDBY},
+      {"initialFocus", SEM_INITIAL_FOCUS},
   };
 
   enum { count = sizeof fields / sizeof *fields };

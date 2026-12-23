@@ -1,6 +1,6 @@
 import { signal } from "ziran";
 
-// A dialog with a field opens from the first button, one without from the second.
+// The focus of the Dialog of ziran/ui. A dialog with a field opens from the first button, one without from the second.
 const open = signal("");
 const show = (name: string) => {
   open.value = name;
@@ -15,7 +15,7 @@ export default () => (
     <button id="tell" style="height:60px" onClick={() => show("note")}>
       Tell
     </button>
-    <dialog id="field" open={open.value === "field"}>
+    <dialog id="field" initialFocus="field" open={open.value === "field"}>
       <button id="field-close" onClick={() => show("")}>
         Close
       </button>
@@ -28,7 +28,7 @@ export default () => (
         <input id="name" onInput={(value: string) => console.log("typed " + value)} />
       </form>
     </dialog>
-    <dialog id="note" open={open.value === "note"}>
+    <dialog id="note" initialFocus="field" open={open.value === "note"}>
       <button id="note-close" onClick={() => show("")}>
         Close
       </button>

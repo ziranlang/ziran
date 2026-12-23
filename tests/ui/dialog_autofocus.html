@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Dialog autofocus</title>
+<!-- What dialog_autofocus.tsx builds, for the browser's own elements. -->
+<body></body>
+<script>
+  [
+    "<button id=a0>1</button><button id=b0>2</button>",
+    "<button id=a1>1</button><input id=b1>",
+    "<button id=a2>1</button><button id=b2 autofocus>2</button>",
+    "<button disabled>1</button><input id=b3>",
+    "<p>Text</p>"
+  ].forEach((content, index) => {
+    const show = document.createElement("button"),
+      dialog = document.createElement("dialog");
+    show.id = "show" + index;
+    show.autofocus = index === 1;
+    show.textContent = "Show " + index;
+    dialog.id = "d" + index;
+    dialog.innerHTML = content;
+    show.onclick = () => dialog.showModal();
+    document.body.append(show, dialog);
+  });
+</script>

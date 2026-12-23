@@ -23,6 +23,7 @@ Short notes only. Older entries are in the git history.
 - Native Lua programs free large tables as soon as their block ends, and dates in a named language are 15 times faster.
 - A program that waits for something that can no longer happen ends with its error again when a library asks whether there is a page.
 - `Array.from(map.keys())` and typed arrays from iterators give every item in small programs too; they were empty.
+- An open `<dialog>` focuses the element that HTML names, buttons too; in a browser, screen readers follow `autoFocus` and menus again.
 - `<dialog>` follows `closedby` as in HTML: a click beside it closes it only with `closedby="any"`. `Dialog` of ziran/ui and MUI set that themselves. MUI tells `onClose` "backdropClick" for it.
 - `ziran/formula/calculate` calculates spreadsheet formulas with 278 functions, from every language.
 - Pictures that come after their place is in sight appear smoothly in windows on Linux and Android, for React's `fadeDuration`. The window does it by itself, also while a list glides.
@@ -45,7 +46,7 @@ Short notes only. Older entries are in the git history.
 - A hidden password shows dots everywhere, as on Android, instead of asterisks where the field isn't being edited.
 - `<hr>` follows its CSS, so a `Divider` has the color of the theme.
 - An HTML page has the look of Chromium where it sets none itself: Times, headings, links, `code`, `em`, `small`, `mark` and the like. `rem` follows the font size of `html`.
-- A dialog focuses its first text field, or itself on touch screens and without a field, so Enter never presses its close button unread. A held Enter or a quick second one no longer reaches what is behind a dialog that closed.
+- `Dialog` of ziran/ui focuses its first text field, or itself on touch screens and without a field, so Enter never presses its close button unread. A held Enter or a quick second one no longer reaches what is behind a dialog that closed.
 - `onResponder` tells the elements around a contact of it before it presses; such an element is clicked when the mouse button is released.
 - On Android, a field in a game's Ziran view gets the keyboard it asks for, such as digits for a PIN.
 - A list or element taller or wider than 32,767 units keeps its size: a list of 100,000 rows scrolls to its end.

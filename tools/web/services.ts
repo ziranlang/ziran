@@ -31,17 +31,18 @@ function contained(directory: string, relative: unknown, extension: string): str
 function readNativeService(
   value: Record<string, unknown>,
   directory: string,
+  program: ZxProgram,
   values = false
 ): NativeService {
+  // The compiler validates and passes provider files with the link inputs.
+  const optional = ["packages", "features", ...(values ? [] : ["files", "waits"])];
   const keys = Object.keys(value)
-    // The compiler validates and passes provider files with the link inputs.
-    .filter(
-      (key) => key !== "packages" && key !== "features" && (values || key !== "files")
-    )
+    .filter((key) => !optional.includes(key))
     .sort()
     .join(",");
   const packages = Object.hasOwn(value, "packages") ? value.packages : [];
   const features = Object.hasOwn(value, "features") ? value.features : [];
+  const waits = Object.hasOwn(value, "waits") ? value.waits : [];
   if (
     keys !== (values ? "register,sources" : "adapter,register,sources") ||
     !Array.isArray(value.sources) ||
@@ -50,6 +51,8 @@ function readNativeService(
     packages.some((name) => typeof name !== "string" || !/^[a-z0-9_]+$/.test(name)) ||
     !Array.isArray(features) ||
     features.some((name) => name !== "host-suspension") ||
+    !Array.isArray(waits) ||
+    waits.some((name) => typeof name !== "string" || !name) ||
     typeof value.register !== "string" ||
     !/^[A-Za-z_][A-Za-z0-9_]*$/.test(value.register)
   ) {
@@ -59,7 +62,15 @@ function readNativeService(
     directory,
     sources: value.sources.map((source) => contained(directory, source, ".c")),
     packages: packages as string[],
-    features: features as string[],
+    features: [
+      ...(features as string[]),
+      // A request has its name in a text of its own or in one written as JSON.
+      ...(program.strings.some((text) =>
+        waits.some((name) => text === name || text.includes(JSON.stringify(name)))
+      )
+        ? ["host-suspension"]
+        : [])
+    ],
     adapter: values ? undefined : contained(directory, value.adapter, ".js"),
     register: value.register
   };
@@ -145,7 +156,12 @@ export function webServices(
       ) {
         throw Error(`invalid C executor service descriptor: ${manifest}`);
       }
-      const native = readNativeService(provider, fs.realpathSync(directory), true);
+      const native = readNativeService(
+        provider,
+        fs.realpathSync(directory),
+        program,
+        true
+      );
       return [{ name, c: undefined, file: undefined, native, artifact: undefined }];
     }
     if (web === null) {
@@ -153,7 +169,7 @@ export function webServices(
       return [];
     }
     if (typeof web === "object" && !Array.isArray(web)) {
-      const native = readNativeService(web, fs.realpathSync(directory));
+      const native = readNativeService(web, fs.realpathSync(directory), program);
       return [{ name, c: undefined, file: undefined, native, artifact: undefined }];
     }
     if (typeof descriptor.web !== "string") {

@@ -270,7 +270,7 @@ zx_bind_aot_v2(ZxRuntime *r, const char *digest, const uint32_t *layout, size_t 
   for (size_t i = 0; i < COUNT; ++i) {
     Kernel *k = &kernels[i];
     r->program.functions[k->id].native = k->wrapper;
-    r->program.functions[k->id].numeric = NULL;
+    r->program.functions[k->id].leaf = NULL;
   }
   return 1;
 }

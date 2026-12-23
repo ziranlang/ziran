@@ -103,7 +103,7 @@ static void snapshots(void) {
            a->functions[i].code < a->ops + MaxInstructions);
     assert(a->functions[i].parameters >= a->parameters &&
            a->functions[i].parameters < a->parameters + MaxParameters);
-    assert(a->functions[i].native == NULL && a->functions[i].numeric == NULL);
+    assert(a->functions[i].native == NULL && a->functions[i].leaf == NULL);
     for (unsigned pc = 0; pc < a->functions[i].length; ++pc) {
       const ZxInstruction *op = a->functions[i].code + pc;
       assert(op->args >= a->words && op->args < a->words + MaxWords);

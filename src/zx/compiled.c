@@ -33,6 +33,15 @@ extern Body const zx_bodies[];
 extern const uint32_t zx_body_count;
 /* Bodies that only use their arguments and one result slot. */
 extern const uint8_t zx_frameless[];
+
+/* Functions that a method of arrays calls for each item, without a frame. */
+typedef struct {
+  uint32_t id;
+  ZxLeaf call;
+} Leaf;
+
+extern const Leaf zx_leaves[];
+extern const uint32_t zx_leaf_count;
 extern const char zx_image_digest[];
 
 /* The decoded graph is immutable for the lifetime of a call. Arguments for
@@ -453,7 +462,7 @@ int zx_ir_scalar_leaf(Invocation *parent, uint32_t id, uint32_t height) {
 
 /* The function that the method NAME of a class's instance runs, its receiver first, or
  * NULL where only the ordinary call can tell. The first call of a name remembers it. */
-const ZxHeap *zx_ir_method(Invocation *ctx, uint32_t type, uint64_t payload,
+const ZxHeap *zx_ir_method(ZxNativeContext *ctx, uint32_t type, uint64_t payload,
                            ZxHeap *name) {
   if (type != ZX_OBJECT) {
     return NULL;
@@ -468,14 +477,14 @@ const ZxHeap *zx_ir_method(Invocation *ctx, uint32_t type, uint64_t payload,
 /* A record of a class, or a plain one for kind 0, whose fields NAMES are text numbers.
  * NULL when a collection is due, because the caller has no safepoint, or when only the
  * ordinary operations can tell what the class does with such a field. */
-const ZxHeap *zx_ir_record(Invocation *ctx, uint32_t kind, const uint32_t *names,
+const ZxHeap *zx_ir_record(ZxNativeContext *ctx, uint32_t kind, const uint32_t *names,
                            const ZxValue *values, uint32_t count) {
   return collection_due(ctx->runtime)
              ? NULL
              : zx_new_record(ctx->runtime, (int)kind, names, values, count);
 }
 
-const ZxHeap *zx_ir_list(Invocation *ctx, const ZxValue *values, uint32_t count) {
+const ZxHeap *zx_ir_list(ZxNativeContext *ctx, const ZxValue *values, uint32_t count) {
   return collection_due(ctx->runtime) ? NULL
                                       : zx_array(ctx->runtime, values, count).heap;
 }
@@ -494,6 +503,7 @@ static inline void invocation_start(Invocation *ctx, ZxRuntime *r,
   ctx->native.strings = r->program.strings;
   ctx->native.modules = r->program.modules;
   ctx->native.texts = &r->texts;
+  ctx->native.runtime = r;
   ctx->runtime = r;
   ctx->arguments = arguments;
   ctx->length = length;
@@ -713,6 +723,16 @@ const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_leaf),
 #undef SYMBOL
 #endif
 
+static void bind_leaves(ZxRuntime *r) {
+#ifndef ZIRAN_NATIVE_COUNTS
+  for (uint32_t i = 0; i < zx_leaf_count; i++) {
+    r->program.functions[zx_leaves[i].id].leaf = zx_leaves[i].call;
+  }
+#else
+  (void)r; /* Every entry counts. */
+#endif
+}
+
 void zx_native_bind(ZxRuntime *r) {
   if (r->program.function_count != zx_body_count) {
     zx_error("compiled function count mismatch");
@@ -728,8 +748,9 @@ void zx_native_bind(ZxRuntime *r) {
   for (uint32_t i = 0; i < zx_body_count; i++) {
     /* A null slot occurs only for explicitly unselected profile entries. */
     r->program.functions[i].native = zx_bodies[i] ? enter : zx_interpret;
-    r->program.functions[i].numeric = NULL;
+    r->program.functions[i].leaf = NULL;
   }
+  bind_leaves(r);
 }
 #ifdef ZIRAN_AOT
 __attribute__((visibility("default"))) int
@@ -754,6 +775,7 @@ zx_bind_hot_v1(ZxRuntime *r, const char *digest, const uint32_t *layout, size_t 
       zx_steps_replace(r, i, enter);
     }
   }
+  bind_leaves(r);
   return 1;
 }
 #endif

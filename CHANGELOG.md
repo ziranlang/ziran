@@ -8,18 +8,19 @@ Short notes only. Older entries are in the git history.
 - Windows on web pages have `requestAnimationFrame` and `cancelAnimationFrame`, and `performance.now()` works there without a timer beside it.
 - Pages drawn with WebGL no longer wait for the graphics process after each picture and upload, which took 6 to 8 % of a React page's time.
 - Native programs run number loops and typed arrays much faster, also in functions that use objects: a sieve over a `Uint8Array` takes 30 ms instead of 186.
-- On Linux with Clang, `ziran run` compiles the busiest functions of a program that computes for more than five seconds, and starts with them the next time. Shovey's hint test takes 29 s the first time and 11 s after that, instead of 160 s. `ZIRAN_HOT_CODE=0` turns it off.
 - Pages in the browser runner make functions up to 20 times faster and objects with methods 7 times: 300,000 closures took 9.5 s and take 0.45 s.
+- On Linux with Clang, `ziran run` compiles the busiest functions of a program after a second of computing, a few at a time, and starts with them the next time. Shovey's hint test takes 14 s the first time and 9 s after that, instead of 160 s. `ZIRAN_HOT_CODE=0` turns it off.
 - Borders and outlines can be half transparent, and text fields fill their column. React Native's fields draw no fill or frame of their own.
-- Deleting a field of an object with 16 or more no longer stops programs in the Wasm engine, as in windows on web pages, or finds the removed field.
-- Android keeps its start picture until an app or game shows its first real one, for up to four seconds.
+- Android's start picture stays until an app or game shows its first real one (tested on Android 9, 12 and 15).
 - Android answers a touch without waiting for the next display period, and pages with large pictures come back sooner: the pictures stay on the graphics chip, up to the size of two windows.
+- Pages with 3D scenes open at once on Android: large textures are decoded beside the program, and those out of view go when memory is low.
 - A focus ring appears after a key, not when a page moves the focus after a click or a touch.
+- Building a text piece by piece, as in `text += part`, takes time in proportion to its length: 100,000 pieces take 6 ms instead of 181 ms.
+- Built-in functions such as `[].slice` or `String.fromCharCode` can be read as values in TypeScript, with TypeScript's own types.
+- Deleting a field of an object with 16 or more no longer stops programs in the Wasm engine, as in windows on web pages, or finds the removed field.
 - The desktop module loads file icons and thumbnails at the display's size.
 - React Native apps run on Windows, with `Platform.OS` "windows", and network modules find curl there.
 - Windows on Linux follow the scale of the display, from the desktop's settings, `GDK_SCALE` or `Xft.dpi`: sharp at every size, with the same layout, also when it changes. Clipped edges stay sharp at 125 and 150 % on every system.
-- Building a text piece by piece, as in `text += part`, takes time in proportion to its length: 100,000 pieces take 6 ms instead of 181 ms.
-- Built-in functions such as `[].slice` or `String.fromCharCode` can be read as values in TypeScript, with TypeScript's own types.
 - Android shows as many images of a provider as the scene has, not at most seven.
 - SQLite on Android has the JSON and mathematical functions that it has on Linux and Windows.
 - Screen readers on Android and in browsers get `aria-description` and `aria-busy`.

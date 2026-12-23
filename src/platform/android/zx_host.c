@@ -72,6 +72,10 @@ static void startup_mark(const char *phase) {
 void *android_scene3d_capture(JNIEnv *, const AppImage *) __attribute__((weak));
 void android_scene3d_release(void *) __attribute__((weak));
 void android_scene3d_capture_reset(void) __attribute__((weak));
+int android_scene3d_decoding(void) __attribute__((weak));
+int android_scene3d_ready(void) __attribute__((weak));
+void android_scene3d_window(int open) __attribute__((weak));
+int android_scene3d_trim(void) __attribute__((weak));
 
 static jmethodID shadow;
 static ZxRuntime machine;
@@ -1111,7 +1115,18 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_runtimeFrame(JNIEnv *env,
   dispatching_frame = 1;
   int changed = zx_ui_frame(time);
   dispatching_frame = 0;
+  if (android_scene3d_ready && android_scene3d_ready() && !changed) {
+    changed = ZX_UI_PIXELS;
+  }
   return changed;
+}
+
+static int next_frame(int delay) {
+  if (wake_pending) {
+    return 0;
+  }
+  int decoding = android_scene3d_decoding && android_scene3d_decoding();
+  return decoding && (delay < 0 || delay > 16) ? 16 : delay;
 }
 
 JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_runtimeFrameDelay(JNIEnv *env,
@@ -1120,7 +1135,7 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_runtimeFrameDelay(JNIEnv *e
   assert_runtime_owner();
   (void)self;
   jni = env;
-  return wake_pending ? 0 : zx_ui_frame_delay(unchanged);
+  return next_frame(zx_ui_frame_delay(unchanged));
 }
 
 JNIEXPORT jint JNICALL
@@ -1128,7 +1143,7 @@ Java_com_ziran_app_ZxActivity_runtimeFrameDeadline(JNIEnv *env, jobject self) {
   assert_runtime_owner();
   (void)self;
   jni = env;
-  return wake_pending ? 0 : zx_ui_frame_deadline_delay();
+  return next_frame(zx_ui_frame_deadline_delay());
 }
 
 #if ZIRAN_ANDROID_INPUT_TIMING
@@ -3435,7 +3450,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeGpuTrim(JNIEnv *env,
                                                                    jobject self) {
   (void)env;
   (void)self;
-  android_gpu_trim();
+  android_gpu_trim(android_scene3d_trim && android_scene3d_trim());
 }
 
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeGpuSurface(JNIEnv *env,
@@ -3505,7 +3520,13 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeGpuCapture(JNIEnv *en
                          .release_three = release_three,
                          .scale = capture.sx};
   char error[256];
+  if (android_scene3d_window) {
+    android_scene3d_window(1);
+  }
   GpuScene *frame = gpu_scene_capture(scene, &provider, error, sizeof error);
+  if (android_scene3d_window) {
+    android_scene3d_window(0);
+  }
   capture_trim();
   if (!frame) {
     if (!(*env)->ExceptionCheck(env)) {

@@ -15,6 +15,7 @@ void android_gpu_interval(double);
 double android_gpu_hold(int owner);
 int android_gpu_presented(int width, int height);
 /* Frees the images that no picture shows. */
-void android_gpu_trim(void);
+/* SCENES also frees what 3D scenes hold on the graphics chip. */
+void android_gpu_trim(int scenes);
 void android_gpu_stop(void);
 #endif

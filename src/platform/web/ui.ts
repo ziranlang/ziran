@@ -53,6 +53,7 @@ export interface SceneModule extends SemanticsModule {
   _zx_web_ui_paste(text: number): number;
   _zx_web_ui_hide(): void;
   _zx_web_ui_media(name: number, value: number): number;
+  _zx_web_ui_fonts(): number;
   _zx_web_ui_update(): number;
   _zx_web_ui_close(): number;
   _zx_web_ui_error(): number;

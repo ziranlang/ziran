@@ -22,7 +22,7 @@ void zx_frames_add_transition(ZxUiFrames *frames, int node, int event,
     frames->capacity = capacity;
   }
   frames->items[frames->count++] =
-      (ZxUiFrame){node, event, transition_types, background, 0};
+      (ZxUiFrame){node, event, transition_types, background, 0, 0};
 }
 
 void zx_frames_add(ZxUiFrames *frames, int node, int event) {
@@ -32,6 +32,27 @@ void zx_frames_add(ZxUiFrames *frames, int node, int event) {
 /* A hidden page keeps running only the handlers marked for it. */
 static int frame_runs(const Bundle *b, const ZxUiFrame *frame) {
   return (!zx_ui.hidden || frame->background) && ui_node_rendered(b, frame->node);
+}
+
+/* Whether the page has nothing beside NODE and what stands around it. */
+static int whole_page(const Bundle *b, int node) {
+  for (int parent = b->node[node].parent; parent >= 0;
+       node = parent, parent = b->node[node].parent) {
+    if (b->node[parent].nkids != 1) {
+      return 0;
+    }
+  }
+  return b->nrootkids == 1 && b->rootkids[0] == node;
+}
+
+int zx_frames_tell(const ZxUiFrames *frames, const Bundle *b) {
+  for (size_t i = 0; i < frames->count; i++) {
+    const ZxUiFrame *frame = &frames->items[i];
+    if (frame->tells) {
+      return whole_page(b, frame->node) && frame_runs(b, frame);
+    }
+  }
+  return 0;
 }
 
 int zx_frames_background(const ZxUiFrames *frames, const Bundle *b) {
@@ -176,6 +197,15 @@ static void append_transition_types(ZxRuntime *r, ZxValue *out, ZxValue list) {
   }
 }
 
+static int more_changed(int changed, int mode) {
+  /* A partial scroll paint cannot also publish an unrelated image repaint. */
+  if ((changed == ZX_FRAME_PAINT && mode == ZX_FRAME_SCROLL) ||
+      (changed == ZX_FRAME_SCROLL && mode == ZX_FRAME_PAINT)) {
+    return ZX_FRAME_LAYOUT;
+  }
+  return changed < mode ? mode : changed;
+}
+
 int zx_frames_call_with_types(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r,
                               ZxValue events, double time, ZxFrameRequests *requests) {
   if (requests) {
@@ -256,6 +286,11 @@ int zx_frames_call_with_types(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r,
     if (result.type == ZX_OBJECT) {
       ZxValue prepare = zx_ui_get(result, "prepare");
       size_t known = zx_ui_get(result, "nextFrame").type == ZX_NUMBER;
+      ZxValue paint = zx_ui_get(result, "paint");
+      if (paint.type == ZX_BOOLEAN && paint.number) {
+        changed = more_changed(changed, ZX_FRAME_PAINT);
+        known++;
+      }
       if (prepare.type != ZX_VOID) {
         if (prepare.type != ZX_FUNCTION) {
           zx_error("prepare requires a function");
@@ -310,14 +345,7 @@ int zx_frames_call_with_types(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r,
       }
       r->roots = roots.parent;
     }
-    /* A partial scroll paint cannot also publish an unrelated image repaint. */
-    if ((changed == ZX_FRAME_PAINT && mode == ZX_FRAME_SCROLL) ||
-        (changed == ZX_FRAME_SCROLL && mode == ZX_FRAME_PAINT)) {
-      changed = ZX_FRAME_LAYOUT;
-    }
-    if (changed < mode) {
-      changed = mode;
-    }
+    changed = more_changed(changed, mode);
   }
   if (requests) {
     requests->types = callbacks[1];

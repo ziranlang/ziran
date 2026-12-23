@@ -6,6 +6,7 @@
 typedef struct {
   int node, event, transition_types;
   int background; /* runs while the page is hidden */
+  int tells;      /* returns true whenever its page has to be built again */
   double next_at;
 } ZxUiFrame;
 
@@ -17,6 +18,8 @@ typedef struct {
 void zx_frames_add(ZxUiFrames *, int node, int event);
 void zx_frames_add_transition(ZxUiFrames *, int node, int event, int transition_types,
                               int background);
+/* Whether a callback that tells of every change speaks for the whole page. */
+int zx_frames_tell(const ZxUiFrames *, const Bundle *);
 int zx_frames_background(const ZxUiFrames *, const Bundle *);
 int zx_frames_pending(const ZxUiFrames *, const Bundle *);
 int zx_frames_delay(const ZxUiFrames *, const Bundle *, double time, int unknown);

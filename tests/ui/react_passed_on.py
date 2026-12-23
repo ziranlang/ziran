@@ -14,9 +14,9 @@ View nativeID,id: div id=one
 View tabIndex: div tabIndex=0
 View tabIndex,focusable: 
 View focusable: div tabIndex=0
-Image source: div role=img
-Image source,src: div role=img
-ImageBackground source,id,alt: div id=hill role=img aria-label=Hill
+Image source: img src=[object Object]
+Image source,src: img src=[object Object]
+ImageBackground source,id,alt: img id=hill aria-label=Hill src=[object Object]
 ActivityIndicator id,accessibilityLabel: div id=busy role=progressbar aria-label=Loading
 ProgressBarAndroid styleAttr,indeterminate,progress,id: div id=bar role=progressbar aria-valuenow=25
 Text onPress: span role=link

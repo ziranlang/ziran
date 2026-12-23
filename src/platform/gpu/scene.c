@@ -1745,19 +1745,12 @@ static int stretch_end(GpuBuilder *b, const AppStretch *stretch) {
   s->batches[open].end = end;
   s->batches[end].stretched = 1;
   s->stretched = 1;
-  float span[2], scale = s->capture.scale;
+  float span[2];
   gpu_scene_span(s, span);
   int down = stretch->down;
   float start = down ? box->y : box->x, size = down ? box->h : box->w, at = 0;
   for (int i = 1; i <= STRETCH_STRIPS; i++) {
-    /* Whole pixels, so that no edge between two strips is smoothed. */
-    float to =
-        i == STRETCH_STRIPS
-            ? size
-            : roundf((start + size * i / STRETCH_STRIPS) * scale) / scale - start;
-    if (to <= at) {
-      continue;
-    }
+    float to = size * i / STRETCH_STRIPS;
     float a = start + app_stretch_source(stretch->amount, at, size);
     float z = start + app_stretch_source(stretch->amount, to, size);
     float uv[4] = {
@@ -1766,6 +1759,14 @@ static int stretch_end(GpuBuilder *b, const AppStretch *stretch) {
     if (!emit(b, identity, down ? box->x : start + at, down ? start + at : box->y,
               down ? box->w : to - at, down ? to - at : box->h, 0, 0, 1, white, uv)) {
       return 0;
+    }
+    /* The strips are parts of one box: only its own edges are smoothed. */
+    for (int k = 1; k <= 6; k++) {
+      float *whole = s->vertices[s->vertex_count - k].box;
+      whole[0] = box->x;
+      whole[1] = box->y;
+      whole[2] = box->w;
+      whole[3] = box->h;
     }
     s->batches[end].count += 6;
     at = to;

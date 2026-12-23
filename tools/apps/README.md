@@ -153,8 +153,8 @@ scope before exposing private data.
 `scripts/node_release.py` signs and imports single-module Mesh release-v2
 packets. `node_app_release` reads `NAME.zx` from the caller's build directory
 and signs the release using the version, sequence and APIs in its `node_apps`
-ledger. Set `zx_revision` to `1`. Signing and import check the ZX01 magic,
-revision, total byte count and zero required feature bits. The caller supplies
+ledger. Set `zx_revision` to `1` or `2`. Signing and import check the ZX01
+magic, revision, total byte count and feature bits (`7`). The caller supplies
 an Ed25519 key and a publisher pin whose `node_app_ids` names the app.
 
 `import_node_app` takes four members under the app ID: the digest-named `.zx`,

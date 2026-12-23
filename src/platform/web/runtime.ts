@@ -18,7 +18,7 @@ import {
   typedUnbox,
   typedWide
 } from "./typed.ts";
-import { readTree, writeTree } from "./value-tree.ts";
+import { type Realm, readTree, writeTree } from "./value-tree.ts";
 import {
   type ZxPromise,
   type PromiseClass,
@@ -2275,14 +2275,19 @@ export class Runtime {
     this.memory.store(kind, address, value);
   }
 
+  private realm?: Realm;
+
   memoryOperation(op: number, a: unknown, b: unknown, c: unknown) {
     if (op === Memory.TreeData || op === Memory.Tree) {
-      const realm = {
+      const realm = (this.realm ??= {
         record: this.objectPrototype,
         list: this.arrayPrototype,
         delegates,
-        boxed
-      };
+        boxed,
+        parent: (value) => this.prototypeOf(value),
+        adopt: this.builtin(VALUE_BUILTIN.PARENT_SET) as Realm["adopt"],
+        keys: this.builtin(VALUE_BUILTIN.PROPERTY_KEYS) as Realm["keys"]
+      });
       return op === Memory.Tree
         ? readTree(this.memory, realm, a as number, b as number)
         : writeTree(this.memory, realm, a as number, b, c as number) >>> 0;

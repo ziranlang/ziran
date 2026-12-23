@@ -6,17 +6,7 @@ import {
   stringifyValue
 } from "../../modules/javascript/json.c";
 
-installJSON(
-  Symbol.toPrimitive,
-  Symbol.toStringTag,
-  SyntaxError,
-  Object.freeze,
-  Number.prototype.valueOf,
-  String.prototype.valueOf,
-  Boolean.prototype.valueOf,
-  BigInt.prototype.valueOf,
-  new WeakMap()
-);
+installJSON();
 const J = getJSON();
 
 export function main() {

@@ -43,6 +43,20 @@ CASES = {
     "print-scalar-truth": ('local n=0;if n then print("zero") end;if "" then print("empty") end;if nil then print("bad") else print("nil") end', "zero\nempty\nnil\n", False, False),
     "print-no-else": ('local n=2;if n<0 then n=4 end;print(n)', "2\n", False, False),
     "print-branch-bytes": ('if true then print("a\\0b") else print("other") end', "a\0b\n", True, False),
+    "print-loop": ('local n=0;for i=1,100 do n=n+i end;print(n)', "5050\n", False, False),
+    "print-loop-body": ('local n=0;for i=1,3 do n=n+i;print(n) end;print(n)', "1\n3\n6\n6\n", False, False),
+    "print-loop-reverse": ('local n=0;for i=3,1,-1 do n=n+i end;print(n)', "6\n", False, False),
+    "print-loop-zero": ('local n=5;for i=2,1 do n=n+i end;print(n)', "5\n", False, False),
+    "print-loop-assigned": ('local n=0;for i=1,3 do i=2;n=n+i end;print(n)', "6\n", False, False),
+    "print-loop-nested": ('local n=0;for i=1,3 do for j=1,2 do n=n+i*j end end;print(n)', "18\n", False, False),
+    "print-loop-constant": ('local n=7;for i=1,2 do print(n) end', "7\n7\n", False, False),
+    "print-while": ('local i=0;local n=0;while i<3 do i=i+1;n=n+i end;print(n)', "6\n", False, False),
+    "print-repeat": ('local i=0;local n=0;repeat local stop=3;i=i+1;n=n+i until i>=stop;print(n)', "6\n", False, False),
+    "print-loop-string": ('local n=1;for i=1,2 do n="x" end;print(n)', "x\n", True, False),
+    "print-loop-coercion": ('local n=1;for i=1,2 do if i==1 then n="3" else n=n+1 end end;print(n)', "4\n", True, False),
+    "print-loop-break": ('local i=0;local n=1;while i<2 do i=i+1;n="3";if i==1 then break end;n=4 end;print(n+1)', "4\n", True, False),
+    "print-loop-backedge": ('local i=0;local n=1;repeat print(n);i=i+1;n=n+1 until i==3;print(n)', "1\n2\n3\n4\n", False, False),
+    "print-loop-restored-type": ('local n=1;for i=1,2 do print(n);n="x";print(n);n=2 end;print(n)', "1\nx\n2\nx\n2\n", False, False),
     "loop": ("local s=0; for i=1,100 do s=s+i end; return s", "", False, False),
     "nested-loop": ("local s=0; for i=1,3 do for j=1,2 do s=s+i*j end end; return s", "", False, False),
     "reverse-loop": ("local s=0; for i=3,1,-1 do s=s+i end; return s", "", False, False),
@@ -149,6 +163,14 @@ def check(name, source, expected, base=None, math=None):
         assert not any(module['identity'].startswith('package://ziran/lua/')
                        for module in graph['modules']), (name, names)
         assert image.stat().st_size < 1024, (name, image.stat().st_size)
+    if name == "print-loop-constant":
+        assert image.stat().st_size < 1024, (name, image.stat().st_size)
+    if name in ("print-loop", "print-loop-body", "print-loop-reverse", "print-loop-zero",
+                "print-loop-assigned", "print-loop-nested", "print-loop-constant", "print-while",
+                "print-repeat", "print-loop-backedge", "print-loop-restored-type"):
+        assert not any(module['identity'].endswith('/lua/base.c')
+                       for module in graph['modules']), (name, names)
+        assert image.stat().st_size < 12000, (name, image.stat().st_size)
     if name in ("print-number-merge", "print-nested-merge", "print-signed-zero", "print-no-else", "print-scalar-truth"):
         assert not any(module['identity'].endswith('/lua/base.c')
                        for module in graph['modules']), (name, names)

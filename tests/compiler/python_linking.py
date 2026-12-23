@@ -25,6 +25,11 @@ with tempfile.TemporaryDirectory(prefix='python-linking-') as temp:
         assert run('build/ziran-compile', 'build', source, '-o', image)[0] == 0, source
         ours, expected = run('build/ziran-run', image), run(sys.executable, '-I', source)
         assert ours == expected, f'{source.name}\n{ours}\n{expected}'
+    folder = ROOT / 'tests/compiler/python_linking/dictionaries'
+    assert run('build/ziran-compile', 'build', folder / 'main.py', '-o', image)[0] == 0
+    ours = run('build/ziran-run', image)
+    assert ours[1] == (folder / 'expected.txt').read_text(), ours
+
     def size(source):
         assert run('build/ziran-compile', 'build', source, '-o', image)[0] == 0, source
         return image.stat().st_size
@@ -44,7 +49,7 @@ with tempfile.TemporaryDirectory(prefix='python-linking-') as temp:
         program.write_text(view.replace(old, new))
         assert size(program) > WINDOW, new
     # Real windows, as bytes. A smaller number belongs here as soon as it is reached.
-    for name, limit in (('counter', 320_000), ('field', 385_000), ('list', 340_000)):
+    for name, limit in (('counter', 215_000), ('field', 300_000), ('list', 245_000)):
         actual = size(f'tests/compiler/python_linking/window/{name}.py')
         assert actual < limit, f'{name}.py is {actual} bytes'
 print(f'PASS Python links what a program reaches; hello-window.py is {hello} bytes')

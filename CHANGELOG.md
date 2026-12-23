@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Small Python apps are half the size or less: a window with a counter is 203 KB instead of 370, with a list 234 KB instead of 708. A program brings only the operators, methods and dictionary code that it uses.
 - TypeScript classes keep their methods once on the prototype, which the image names by kind: making 300,000 objects in a method takes 70 ms instead of 135.
 - A stopped animation with `useNativeDriver` no longer jumps by a pixel now and then when the program draws again.
 - A native loop that counts in the number fields of a record runs four times as fast, and `a < (b >> (c))` is read as a comparison.

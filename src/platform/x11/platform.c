@@ -29,6 +29,8 @@
 #include "text.h"
 #include "gpu_capture.h"
 #include "gpu_view.h"
+#include "scale.h"
+#include "../dpi.h"
 #include "../../runtime/threading.h"
 #include "../../ui/text_layout.h"
 #include <math.h>
@@ -75,11 +77,13 @@ static struct {
   int cursor;
   char *committed_text;
   int committed_capacity;
-  Atom wm_delete, wm_state, wm_hidden;
+  Atom wm_delete, wm_state, wm_hidden, wm_wide, wm_tall, wm_full;
   int unmapped;
   Colormap cmap;
   Visual *visual;
-  int w, h;
+  int w, h;             /* layout units */
+  int pixel_w, pixel_h; /* the same window on the display */
+  unsigned dpi;         /* 96 is a scale of 100 % */
   char *title;
   unsigned long background;
   ColorEntry colors[MAX_COLORS];
@@ -94,6 +98,7 @@ static struct {
   char fontstacks[64][8][64];
   X11GpuView *gpu;
   int opened, cursor, w, h;
+  unsigned dpi; /* of the last size that the UI took */
   unsigned long background;
   char *title, *input, *paste;
   unsigned modifiers;
@@ -110,6 +115,8 @@ typedef struct {
   unsigned long keysym;
   char *text;
   double time;
+  unsigned dpi; /* with the window's pixels, or 0 when they stay as they are */
+  int pixel_w, pixel_h;
 } EventRecord;
 
 typedef struct XCommand {
@@ -220,26 +227,52 @@ static int event_room(void) {
   return room;
 }
 
-static void emit(int mask, int x, int y, unsigned long keysym, const char *text) {
-  char *copy = text ? strdup(text) : NULL;
-  if (text && !copy) {
+static void queue(EventRecord event) {
+  char *copy = event.text ? strdup(event.text) : NULL;
+  if (event.text && !copy) {
     die_x11("out of memory");
   }
   pthread_mutex_lock(&pump.lock);
   EventRecord *last =
       pump.count ? &pump.events[(pump.first + pump.count - 1) % EVENT_SLOTS] : NULL;
-  if (mask == PlatformMove && last && last->mask == PlatformMove) {
-    last->x = x;
-    last->y = y;
+  if (event.mask == PlatformMove && last && last->mask == PlatformMove) {
+    last->x = event.x;
+    last->y = event.y;
     last->modifiers = x11.modifiers;
   } else {
-    pump.events[(pump.first + pump.count++) % EVENT_SLOTS] =
-        (EventRecord){mask, x, y, x11.modifiers, keysym, copy, zx_executor_clock()};
+    event.modifiers = x11.modifiers;
+    event.text = copy;
+    event.time = zx_executor_clock();
+    pump.events[(pump.first + pump.count++) % EVENT_SLOTS] = event;
     copy = NULL;
   }
   pthread_mutex_unlock(&pump.lock);
   free(copy);
   notify(pump.events_fd);
+}
+
+static void emit(int mask, int x, int y, unsigned long keysym, const char *text) {
+  queue((EventRecord){
+      .mask = mask, .x = x, .y = y, .keysym = keysym, .text = (char *)text});
+}
+
+/* The pointer's place arrives in device pixels. */
+static void emit_at(int mask, int x, int y) {
+  emit(mask, dpi_point(x, x11.dpi), dpi_point(y, x11.dpi), 0, NULL);
+}
+
+/* The UI hears its size in layout units and takes the pixels to draw with them. */
+static void emit_size(int width, int height) {
+  x11.pixel_w = width;
+  x11.pixel_h = height;
+  x11.w = dpi_units(width, x11.dpi);
+  x11.h = dpi_units(height, x11.dpi);
+  queue((EventRecord){.mask = PlatformResize,
+                      .x = x11.w,
+                      .y = x11.h,
+                      .dpi = x11.dpi,
+                      .pixel_w = width,
+                      .pixel_h = height});
 }
 
 static int pop(EventRecord *record) {
@@ -257,8 +290,7 @@ static int pop(EventRecord *record) {
   return found;
 }
 
-/* A minimized window can stay mapped under a compositing window manager. */
-static int minimized(void) {
+static int has_state(Atom one, Atom two, Atom three) {
   Atom type;
   int format, found = 0;
   unsigned long count = 0, rest;
@@ -268,7 +300,8 @@ static int minimized(void) {
     return 0;
   }
   for (unsigned long i = 0; type == XA_ATOM && format == 32 && i < count; i++) {
-    found |= ((Atom *)data)[i] == x11.wm_hidden;
+    Atom state = ((Atom *)data)[i];
+    found |= state == one || state == two || state == three;
   }
   if (data) {
     XFree(data);
@@ -276,9 +309,10 @@ static int minimized(void) {
   return found;
 }
 
-/* The app keeps running while its window is hidden, but draws nothing. */
+/* The app keeps running while its window is hidden, but draws nothing. A minimized
+ * window can stay mapped under a compositing window manager. */
 static void update_hidden(void) {
-  int hidden = x11.unmapped || minimized();
+  int hidden = x11.unmapped || has_state(x11.wm_hidden, x11.wm_hidden, x11.wm_hidden);
   pthread_mutex_lock(&pump.lock);
   int shown = pump.hidden && !hidden;
   pump.hidden = hidden;
@@ -315,7 +349,8 @@ static int monitor_bounds(int *x, int *y, int *width, int *height) {
   if (x11.d && x11.win) {
     Window child;
     located = XTranslateCoordinates(display, x11.win, DefaultRootWindow(display),
-                                    x11.w / 2, x11.h / 2, &point_x, &point_y, &child);
+                                    x11.pixel_w / 2, x11.pixel_h / 2, &point_x,
+                                    &point_y, &child);
   } else {
     Window root, child;
     int local_x, local_y;
@@ -332,10 +367,11 @@ static int monitor_bounds(int *x, int *y, int *width, int *height) {
     }
   }
   if (selected >= 0) {
-    *x = monitors[selected].x;
-    *y = monitors[selected].y;
-    *width = monitors[selected].width;
-    *height = monitors[selected].height;
+    unsigned dpi = x11.d ? x11.dpi : scale_read(display, 0);
+    *x = dpi_place_units(monitors[selected].x, dpi);
+    *y = dpi_place_units(monitors[selected].y, dpi);
+    *width = dpi_place_units(monitors[selected].width, dpi);
+    *height = dpi_place_units(monitors[selected].height, dpi);
   }
   if (monitors) {
     XRRFreeMonitors(monitors);
@@ -357,6 +393,20 @@ int platform_monitor_bounds(int *x, int *y, int *width, int *height) {
   return query.result;
 }
 
+static void query_scale(void *payload) {
+  Display *display = x11.d ? NULL : XOpenDisplay(NULL);
+  *(unsigned *)payload = x11.d ? x11.dpi : display ? scale_read(display, 0) : 96;
+  if (display) {
+    XCloseDisplay(display);
+  }
+}
+
+double platform_display_scale(void) {
+  unsigned dpi = 96;
+  x11_call(query_scale, &dpi);
+  return dpi / 96.;
+}
+
 typedef struct {
   int x, y, width, height;
 } Bounds;
@@ -364,8 +414,10 @@ typedef struct {
 static void move_window(void *payload) {
   Bounds *bounds = payload;
   if (x11.d && x11.win && embed_parent == None) {
-    XMoveResizeWindow(x11.d, x11.win, bounds->x, bounds->y, (unsigned)bounds->width,
-                      (unsigned)bounds->height);
+    XMoveResizeWindow(x11.d, x11.win, dpi_place_pixels(bounds->x, x11.dpi),
+                      dpi_place_pixels(bounds->y, x11.dpi),
+                      (unsigned)dpi_pixels(bounds->width, x11.dpi),
+                      (unsigned)dpi_pixels(bounds->height, x11.dpi));
     XFlush(x11.d);
   }
   free(bounds);
@@ -733,6 +785,8 @@ static int dnd_message(const XClientMessageEvent *message) {
     drop_allowed = accept_uris && room &&
                    XTranslateCoordinates(x11.d, DefaultRootWindow(x11.d), x11.win, x, y,
                                          &drop_x, &drop_y, &child);
+    drop_x = dpi_point(drop_x, x11.dpi);
+    drop_y = dpi_point(drop_y, x11.dpi);
     send_dnd(peer, xdnd.status, drop_allowed ? 3 : 2, 0, 0,
              drop_allowed ? (long)xdnd.action_copy : None);
   } else if (type == xdnd.leave && peer == xdnd_source) {
@@ -916,16 +970,35 @@ static void apply_window(const WindowState *state) {
     set_title(state->title);
   }
   if (state->resize && (state->w != x11.w || state->h != x11.h)) {
-    if (embed_parent == None) {
-      XResizeWindow(x11.d, x11.win, (unsigned)state->w, (unsigned)state->h);
-    }
     x11.w = state->w;
     x11.h = state->h;
+    x11.pixel_w = dpi_pixels(state->w, x11.dpi);
+    x11.pixel_h = dpi_pixels(state->h, x11.dpi);
+    if (embed_parent == None) {
+      XResizeWindow(x11.d, x11.win, (unsigned)x11.pixel_w, (unsigned)x11.pixel_h);
+    }
   }
   if (x11.background != state->background) {
     x11.background = state->background;
     XSetWindowBackground(x11.d, x11.win, get_pixel(state->background));
   }
+}
+
+/* A new scale keeps the window's layout and gives it other pixels. Where the desktop or
+ * a host decides about the window's pixels, the layout changes instead. */
+static void rescale(void) {
+  unsigned dpi = scale_read(x11.d, 1);
+  if (dpi == x11.dpi) {
+    return;
+  }
+  x11.dpi = dpi;
+  if (embed_parent != None || has_state(x11.wm_wide, x11.wm_tall, x11.wm_full)) {
+    emit_size(x11.pixel_w, x11.pixel_h);
+    return;
+  }
+  int width = dpi_pixels(x11.w, dpi), height = dpi_pixels(x11.h, dpi);
+  XResizeWindow(x11.d, x11.win, (unsigned)width, (unsigned)height);
+  emit_size(width, height);
 }
 
 static void update_window(void *payload) {
@@ -978,6 +1051,7 @@ typedef struct {
   int ok;
   char display[256];
   Window window;
+  unsigned dpi;
 } OpenRequest;
 
 static void open_display(void *payload) {
@@ -1016,6 +1090,11 @@ static void open_display(void *payload) {
   }
 
   x11.background = a->bg;
+  x11.dpi = scale_follow(x11.d);
+  x11.w = a->w;
+  x11.h = a->h;
+  x11.pixel_w = dpi_pixels(a->w, x11.dpi);
+  x11.pixel_h = dpi_pixels(a->h, x11.dpi);
   /* Keep the overlapping pixels visible until the new scene is ready. */
   swa.bit_gravity = NorthWestGravity;
   swa.background_pixel = get_pixel(a->bg);
@@ -1023,12 +1102,10 @@ static void open_display(void *payload) {
                    ButtonReleaseMask | PointerMotionMask | LeaveWindowMask |
                    FocusChangeMask | PropertyChangeMask;
   x11.win =
-      XCreateWindow(x11.d, RootWindow(x11.d, scr), 0, 0, (unsigned)a->w, (unsigned)a->h,
-                    0, CopyFromParent, InputOutput, CopyFromParent,
-                    CWBackPixel | CWBitGravity | CWEventMask, &swa);
+      XCreateWindow(x11.d, RootWindow(x11.d, scr), 0, 0, (unsigned)x11.pixel_w,
+                    (unsigned)x11.pixel_h, 0, CopyFromParent, InputOutput,
+                    CopyFromParent, CWBackPixel | CWBitGravity | CWEventMask, &swa);
   x11.cursor = -1;
-  x11.w = a->w;
-  x11.h = a->h;
   x11_clipboard_open(x11.d, x11.win);
   /* An input method is an optional system service: a missing or wedged IM
    * server must not stop the window from opening. Degrade to direct keysym
@@ -1060,6 +1137,9 @@ static void open_display(void *payload) {
   XSetWMProtocols(x11.d, x11.win, &x11.wm_delete, 1);
   x11.wm_state = XInternAtom(x11.d, "_NET_WM_STATE", False);
   x11.wm_hidden = XInternAtom(x11.d, "_NET_WM_STATE_HIDDEN", False);
+  x11.wm_wide = XInternAtom(x11.d, "_NET_WM_STATE_MAXIMIZED_HORZ", False);
+  x11.wm_tall = XInternAtom(x11.d, "_NET_WM_STATE_MAXIMIZED_VERT", False);
+  x11.wm_full = XInternAtom(x11.d, "_NET_WM_STATE_FULLSCREEN", False);
   {
     static const char *names[] = {"XdndAware",    "XdndEnter",     "XdndPosition",
                                   "XdndStatus",   "XdndLeave",     "XdndDrop",
@@ -1091,11 +1171,11 @@ static void open_display(void *payload) {
     Atom states[4];
     int count = 0;
     if (window_options.maximized) {
-      states[count++] = XInternAtom(x11.d, "_NET_WM_STATE_MAXIMIZED_VERT", False);
-      states[count++] = XInternAtom(x11.d, "_NET_WM_STATE_MAXIMIZED_HORZ", False);
+      states[count++] = x11.wm_tall;
+      states[count++] = x11.wm_wide;
     }
     if (window_options.fullscreen) {
-      states[count++] = XInternAtom(x11.d, "_NET_WM_STATE_FULLSCREEN", False);
+      states[count++] = x11.wm_full;
     }
     if (window_options.always_on_top) {
       states[count++] = XInternAtom(x11.d, "_NET_WM_STATE_ABOVE", False);
@@ -1131,6 +1211,7 @@ static void open_display(void *payload) {
   XSync(x11.d, False);
   snprintf(request->display, sizeof request->display, "%s", DisplayString(x11.d));
   request->window = x11.win;
+  request->dpi = x11.dpi;
   request->ok = 1;
 }
 
@@ -1190,6 +1271,9 @@ int platform_open(const App *a) {
   app.cursor = a->cursor;
   app.w = a->w;
   app.h = a->h;
+  app.dpi = request.dpi;
+  x11_gpu_capture_window(app.dpi / 96.f, dpi_pixels(a->w, app.dpi),
+                         dpi_pixels(a->h, app.dpi));
   app.background = a->bg;
   app.title = strdup(a->title);
   if (!app.title) {
@@ -1237,6 +1321,10 @@ int platform_apply(const App *a) {
   app.w = a->w;
   app.h = a->h;
   app.background = a->bg;
+  if (resize) {
+    x11_gpu_capture_window(app.dpi / 96.f, dpi_pixels(a->w, app.dpi),
+                           dpi_pixels(a->h, app.dpi));
+  }
   *state = (WindowState){a->cursor, a->w, a->h, a->bg, title, resize};
   post(update_window, state);
   return 0;
@@ -1455,6 +1543,10 @@ static void read_event(XEvent *e) {
   if (XFilterEvent(e, None)) {
     return;
   }
+  if (scale_event(e)) {
+    rescale();
+    return;
+  }
   int clipboard = x11_clipboard_event(e);
   if (clipboard) {
     emit(clipboard, 0, 0, 0, clipboard & PlatformPaste ? x11_clipboard_pasted() : NULL);
@@ -1496,9 +1588,7 @@ static void read_event(XEvent *e) {
         break;
       }
     }
-    x11.w = e->xconfigure.width;
-    x11.h = e->xconfigure.height;
-    emit(PlatformResize, x11.w, x11.h, 0, NULL);
+    emit_size(e->xconfigure.width, e->xconfigure.height);
     if (exposed) {
       present();
     }
@@ -1507,7 +1597,7 @@ static void read_event(XEvent *e) {
       embed_quiet = 1;
       emit(PlatformQuit, 0, 0, 0, NULL);
     }
-  } else if (e->type == ClientMessage) {
+  } else if (e->type == ClientMessage && e->xclient.window == x11.win) {
     if ((Atom)e->xclient.data.l[0] == x11.wm_delete) {
       emit(PlatformQuit, 0, 0, 0, NULL);
     } else if (dnd_message(&e->xclient)) {
@@ -1532,7 +1622,7 @@ static void read_event(XEvent *e) {
       drag_position(e->xmotion.x_root, e->xmotion.y_root, e->xmotion.time);
     }
     modifiers(e->xmotion.state);
-    emit(PlatformMove, e->xmotion.x, e->xmotion.y, 0, NULL);
+    emit_at(PlatformMove, e->xmotion.x, e->xmotion.y);
   } else if (e->type == FocusIn) {
     if (x11.ic) {
       XSetICFocus(x11.ic);
@@ -1555,7 +1645,7 @@ static void read_event(XEvent *e) {
       int mask = button == Button2   ? PlatformMiddlePress
                  : button == Button1 ? PlatformClick
                                      : PlatformSecondary;
-      emit(mask, e->xbutton.x, e->xbutton.y, 0, NULL);
+      emit_at(mask, e->xbutton.x, e->xbutton.y);
     }
   } else if (e->type == ButtonRelease) {
     if (drag.active && e->xbutton.button == Button1) {
@@ -1570,9 +1660,9 @@ static void read_event(XEvent *e) {
     }
     if (e->xbutton.button == Button2) {
       modifiers(e->xbutton.state);
-      emit(PlatformMiddleRelease, e->xbutton.x, e->xbutton.y, 0, NULL);
+      emit_at(PlatformMiddleRelease, e->xbutton.x, e->xbutton.y);
     } else if (e->xbutton.button == Button1) {
-      emit(PlatformRelease, e->xbutton.x, e->xbutton.y, 0, NULL);
+      emit_at(PlatformRelease, e->xbutton.x, e->xbutton.y);
     }
   }
 }
@@ -1649,8 +1739,15 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
         free(record.text);
       }
       if (record.mask & PlatformResize) {
+        int same = app.w == record.x && app.h == record.y;
         app.w = record.x;
         app.h = record.y;
+        app.dpi = record.dpi;
+        if (x11_gpu_capture_window(record.dpi / 96.f, record.pixel_w, record.pixel_h)) {
+          x11_gpu_view_invalidate(app.gpu);
+          /* The layout stays, so only this makes the UI draw it with the new pixels. */
+          record.mask |= same ? PlatformExpose : 0;
+        }
       }
       if (x) {
         *x = record.x;

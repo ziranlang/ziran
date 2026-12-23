@@ -85,6 +85,17 @@ int gpu_builder_glyph_image(GpuBuilder *, GpuImage *mask, float x, float y, floa
 /* Moves a point onto whole device pixels. Returns 0 and leaves it alone where the
  * transform does more than shift, since no pixel grid applies there. */
 int gpu_builder_align(const GpuBuilder *, float *x, float *y);
+/* Moves a box's edges onto whole device pixels, like the scene's own boxes, and gives
+ * its size there. A box that can't be moved keeps its place and gets whole pixels. */
+void gpu_builder_snap(const GpuBuilder *, float box[4], int *width, int *height);
+/* A thin rectangle, such as an underline, caret or hairline border: it starts
+ * on a whole device pixel and is a whole number of them thick, at least one. */
+int gpu_builder_line(GpuBuilder *, float x, float y, float w, float h,
+                     unsigned long color);
+/* The part of a mask at X, Y inside the text's clip, in the mask's own pixels. Both
+ * edges round like those of a filled rectangle, so text ends where its box does. */
+int gpu_text_visible(const GpuImage *mask, const AppText *, float scale, float x,
+                     float y, float part[4]);
 /* The kind text needs here. Coverage per stripe blends correctly only onto an opaque
  * target and on whole pixels: layers with opacity, rotated or resized text and views
  * the renderer moves by itself get gray. */

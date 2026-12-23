@@ -74,22 +74,28 @@ static ZxValue ui_viewport(ZxRuntime *r) {
   return zx_object(r, keys, values, 2);
 }
 
-void zx_ui_prepare(ZxRuntime *r) {
-  r->viewport = ui_viewport;
-#ifndef __EMSCRIPTEN__
-  r->hold_motion = platform_hold;
-#endif
-}
-
 static ZxValue ui_monitor_bounds(ZxRuntime *r) {
   int x, y, width, height;
   if (!platform_monitor_bounds(&x, &y, &width, &height)) {
     return zx_void();
   }
+  double scale = 1;
+#if !defined(__ANDROID__) && !defined(__EMSCRIPTEN__)
+  scale = platform_display_scale();
+#endif
   ZxValue keys[] = {zx_utf8(r, "x"), zx_utf8(r, "y"), zx_utf8(r, "width"),
-                    zx_utf8(r, "height")};
-  ZxValue values[] = {zx_number(x), zx_number(y), zx_number(width), zx_number(height)};
-  return zx_object(r, keys, values, 4);
+                    zx_utf8(r, "height"), zx_utf8(r, "scale")};
+  ZxValue values[] = {zx_number(x), zx_number(y), zx_number(width), zx_number(height),
+                      zx_number(scale)};
+  return zx_object(r, keys, values, 5);
+}
+
+void zx_ui_prepare(ZxRuntime *r) {
+  r->viewport = ui_viewport;
+  r->monitor_bounds = ui_monitor_bounds;
+#ifndef __EMSCRIPTEN__
+  r->hold_motion = platform_hold;
+#endif
 }
 
 static int ui_window_bounds(ZxRuntime *r, int x, int y, int width, int height) {
@@ -377,7 +383,6 @@ void zx_ui_open(ZxRuntime *r) {
     zx_error("out of memory");
   }
   zx_ui_prepare(r);
-  r->monitor_bounds = ui_monitor_bounds;
   r->window_bounds = ui_window_bounds;
   r->bounds = ui_bounds;
   r->dropped = ui_dropped;

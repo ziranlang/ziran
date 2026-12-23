@@ -4,16 +4,44 @@
 #include <stdlib.h>
 #include <math.h>
 
-static void fill(cairo_t *draw, unsigned long color, int x, int y, int w, int h) {
+typedef struct {
+  double x, y;
+} Place;
+
+/* A place moved onto whole device pixels, unless the field is turned or resized. */
+static Place place(cairo_t *draw, double x, double y, float scale) {
+  cairo_matrix_t m;
+  cairo_get_matrix(draw, &m);
+  if (scale != 1 && !m.xy && !m.yx && fabs(m.xx - scale) < .001 &&
+      fabs(m.yy - scale) < .001) {
+    cairo_user_to_device(draw, &x, &y);
+    x = round(x);
+    y = round(y);
+    cairo_device_to_user(draw, &x, &y);
+  }
+  return (Place){x, y};
+}
+
+/* W and H of at least one device pixel. */
+static void box(cairo_t *draw, int x, int y, int w, int h, float scale) {
+  Place from = place(draw, x, y, scale), to = place(draw, x + w, y + h, scale);
+  double least = scale == 1 ? 0 : 1 / scale;
+  double across = to.x - from.x, down = to.y - from.y;
+  cairo_rectangle(draw, from.x, from.y, w > 0 && across < least ? least : across,
+                  h > 0 && down < least ? least : down);
+}
+
+static void fill(cairo_t *draw, unsigned long color, int x, int y, int w, int h,
+                 float scale) {
   cairo_set_source_rgb(draw, ((color >> 16) & 255) / 255.0,
                        ((color >> 8) & 255) / 255.0, (color & 255) / 255.0);
-  cairo_rectangle(draw, x, y, w, h);
+  box(draw, x, y, w, h, scale);
   cairo_fill(draw);
 }
 
 void x11_text_field_draw(cairo_t *draw, X11TextFont *font,
                          const XftColor *selected_text, const AppEditor *editor,
-                         X11TextFont *(*resolve)(int, int, int, int)) {
+                         X11TextFont *(*resolve)(int, int, int, int), float scale) {
   int width = editor->w - editor->padding_left - editor->padding_right;
   int height = editor->h - editor->padding_top - editor->padding_bottom;
   if (width < 1) {
@@ -40,10 +68,10 @@ void x11_text_field_draw(cairo_t *draw, X11TextFont *font,
     cairo_matrix_t matrix = {m[0], m[1], m[2], m[3], m[4], m[5]};
     cairo_transform(draw, &matrix);
   }
-  cairo_rectangle(draw, area.x, area.y, area.w, area.h);
+  box(draw, area.x, area.y, area.w, area.h, scale);
   cairo_clip(draw);
   if (*editor->text && style_background_alpha(editor->bg) == 255) {
-    fill(draw, editor->bg, area.x, area.y, area.w, area.h);
+    fill(draw, editor->bg, area.x, area.y, area.w, area.h, scale);
   }
   TextLayout layout;
   text_layout_init_runs(&layout, editor->text, width, editor->multiline,
@@ -80,7 +108,8 @@ void x11_text_field_draw(cairo_t *draw, X11TextFont *font,
         right += 3;
       }
       if (editor->selection_bg != STYLE_TRANSPARENT) {
-        fill(draw, editor->selection_bg, x + left, top, right - left, font->height);
+        fill(draw, editor->selection_bg, x + left, top, right - left, font->height,
+             scale);
       }
     }
     if (line.end - line.start > INT_MAX) {
@@ -111,15 +140,16 @@ void x11_text_field_draw(cairo_t *draw, X11TextFont *font,
       const XftColor *ink = at >= low && at < high ? selected_text : &tint;
       int left = x + text_layout_width(&layout, line.start, at);
       int span_width = text_layout_width(&layout, at, end);
-      x11_text_draw(draw, face, ink, left, top + face->ascent, editor->text + at,
-                    end - at, run.font.spacing);
+      Place start = place(draw, left, top + face->ascent, scale);
+      x11_text_draw(draw, face, ink, start.x, start.y, editor->text + at, end - at,
+                    run.font.spacing);
       cairo_set_source_rgba(draw, ink->color.red / 65535.0, ink->color.green / 65535.0,
                             ink->color.blue / 65535.0, 1);
       if (run.decoration & 1) {
-        cairo_rectangle(draw, left, top + face->ascent + 1, span_width, 1);
+        box(draw, left, top + face->ascent + 1, span_width, 1, scale);
       }
       if (run.decoration & 2) {
-        cairo_rectangle(draw, left, top + face->ascent / 2, span_width, 1);
+        box(draw, left, top + face->ascent / 2, span_width, 1, scale);
       }
       if (run.decoration) {
         cairo_fill(draw);
@@ -142,7 +172,8 @@ void x11_text_field_draw(cairo_t *draw, X11TextFont *font,
       int right = text_layout_width(&layout, line.start, z);
       int top = y + (int)row * line_height +
                 (editor->multiline ? (line_height - font->height) / 2 : 0);
-      fill(draw, editor->color, x + left, top + font->ascent + 1, right - left, 1);
+      fill(draw, editor->color, x + left, top + font->ascent + 1, right - left, 1,
+           scale);
     }
   }
   size_t row = text_layout_row(&layout, editor->cursor, editor->upstream);
@@ -153,7 +184,7 @@ void x11_text_field_draw(cairo_t *draw, X11TextFont *font,
   }
   int top = y + (int)row * line_height +
             (editor->multiline ? (line_height - font->height) / 2 : 0);
-  fill(draw, editor->color, x + caret, top, 1, font->height);
+  fill(draw, editor->color, x + caret, top, 1, font->height, scale);
   text_layout_dispose(&layout);
   cairo_restore(draw);
 }

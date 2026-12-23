@@ -135,30 +135,6 @@ static TextMask *text_raster(WindowsTextFont *font, const char *value, float spa
   return slot;
 }
 
-int windows_gpu_line(GpuBuilder *builder, float x, float y, float w, float h,
-                     unsigned long color, float scale) {
-  gpu_builder_align(builder, &x, &y);
-  w = fmaxf(1, roundf(w * scale)) / scale;
-  h = fmaxf(1, roundf(h * scale)) / scale;
-  return gpu_builder_rect(builder, x, y, w, h, 0, 0, color, 0);
-}
-
-/* The part of a mask inside the clip, in the mask's own pixels. Both edges round
- * like the edges of a filled rectangle, so text ends where its box does. */
-static int text_visible(const TextMask *mask, const AppText *text, float scale, float x,
-                        float y, float part[4]) {
-  part[0] = part[1] = 0;
-  part[2] = (float)mask->w;
-  part[3] = (float)mask->h;
-  if (text->clip_w > 0) {
-    part[0] = fmaxf(0, roundf((text->clip_x - x) * scale));
-    part[1] = fmaxf(0, roundf((text->clip_y - y) * scale));
-    part[2] = fminf(part[2], roundf((text->clip_x + text->clip_w - x) * scale));
-    part[3] = fminf(part[3], roundf((text->clip_y + text->clip_h - y) * scale));
-  }
-  return part[2] > part[0] && part[3] > part[1];
-}
-
 /* Where to divide a line that may be wider than an image can be, or 0. */
 static size_t text_half(const AppText *text, float pixels) {
   size_t length = strlen(text->text), half = length / 2;
@@ -212,7 +188,7 @@ int windows_gpu_text(GpuBuilder *builder, WindowsTextFont *font, const AppText *
     gpu_builder_align(builder, &x, &y);
     x += raster->left / scale;
     y += raster->top / scale;
-    if (text_visible(raster, text, scale, x, y, part) &&
+    if (gpu_text_visible(raster->mask, text, scale, x, y, part) &&
         !gpu_builder_text_image(
             builder, raster->mask, x + part[0] / scale, y + part[1] / scale,
             (part[2] - part[0]) / scale, (part[3] - part[1]) / scale, text->color,
@@ -232,8 +208,8 @@ int windows_gpu_text(GpuBuilder *builder, WindowsTextFont *font, const AppText *
       AppClip line =
           app_clip_intersect((AppClip){text->x, y[i], raster->width, 1}, clip);
       if (line.w > 0 && line.h > 0 &&
-          !windows_gpu_line(builder, (float)line.x, (float)line.y, (float)line.w,
-                            (float)line.h, text->decoration_color, scale)) {
+          !gpu_builder_line(builder, (float)line.x, (float)line.y, (float)line.w,
+                            (float)line.h, text->decoration_color)) {
         return 0;
       }
     }

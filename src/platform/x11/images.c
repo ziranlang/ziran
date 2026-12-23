@@ -296,6 +296,15 @@ unsigned char *x11_image_pixels(const AppImage *source, int *w, int *h) {
   return decode(source, w, h);
 }
 
+/* The picture with the pixels it covers, for whoever chooses how large to decode it.
+ * Only the UI thread knows the display's scale. */
+static AppImage on_display(const AppImage *source) {
+  AppImage image = *source;
+  image.w = (int)ceilf(image.w * x11_gpu_scale());
+  image.h = (int)ceilf(image.h * x11_gpu_scale());
+  return image;
+}
+
 /* Render whole pages near their actual size. Shared 128-pixel buckets keep
  * resizes from creating a pixmap per pixel and leave room for other pages in
  * the same cache. Sprite-sheet coordinates always refer to original pixels. */
@@ -328,7 +337,7 @@ static int matches(const Image *image, const AppImage *source) {
 
 static int scene_has_image(const App *app, const Image *image) {
   for (int i = 0; i < app->nimage; i++) {
-    AppImage source = app->image[i];
+    AppImage source = on_display(&app->image[i]);
     if (source.resource == image->resource && app_load_image(&source) &&
         (image->resource < 0 || matches(image, &source))) {
       return 1;
@@ -373,16 +382,16 @@ static void prune(const App *app) {
       cached = &image->next;
     }
     for (int i = 0; i < app->nimage; i++) {
-      const AppImage *image = &app->image[i];
-      if (!app_page_image(image)) {
+      AppImage image = on_display(&app->image[i]);
+      if (!app_page_image(&image)) {
         continue;
       }
       Image *found = images;
-      while (found && !matches(found, image)) {
+      while (found && !matches(found, &image)) {
         found = found->next;
       }
       if (!found) {
-        pending[pending_count++] = *image;
+        pending[pending_count++] = image;
       }
     }
   }
@@ -706,7 +715,8 @@ int x11_image_capture(GpuBuilder *builder, const AppImage *source) {
     return 1;
   }
   source = &resolved;
-  Image *image = load(source);
+  AppImage shown = on_display(source);
+  Image *image = load(&shown);
   if (!image && asynchronous(source)) {
     return 1;
   }
@@ -756,13 +766,18 @@ int x11_image_capture(GpuBuilder *builder, const AppImage *source) {
   float y = resolved.y + (resolved.frame_y - roundf(resolved.frame_y));
   float u0 = (float)(sx / image->w), v0 = (float)(sy / image->h);
   float u1 = (float)((sx + width) / image->w), v1 = (float)((sy + height) / image->h);
+  float at[] = {x, y, resolved.w, resolved.h};
+  if (x11_gpu_scale() != 1) {
+    int across, down;
+    gpu_builder_snap(builder, at, &across, &down);
+  }
   if (source->tinted) {
-    GpuImage *mask = coverage(image, source);
+    GpuImage *mask = coverage(image, &shown);
     return mask && gpu_builder_image(
-                       builder, mask, x, y, resolved.w, resolved.h, source->radius,
+                       builder, mask, at[0], at[1], at[2], at[3], source->radius,
                        (uint32_t)(source->tint & 0xffffff) << 8 | 255, u0, v0, u1, v1);
   }
-  return gpu_builder_image(builder, image->pixels, x, y, resolved.w, resolved.h,
+  return gpu_builder_image(builder, image->pixels, at[0], at[1], at[2], at[3],
                            source->radius, 0xffffffff, u0, v0, u1, v1);
 }
 

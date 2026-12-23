@@ -12,11 +12,26 @@ void x11_text_font_close(X11TextFont *font) {
   abort();
 }
 
+_Noreturn void x11_gpu_exit(void) {
+  abort();
+}
+
+static int captured_w, captured_h;
+
+int x11_gpu_capture_window(float scale, int width, int height) {
+  assert(scale == app.dpi / 96.f);
+  captured_w = width;
+  captured_h = height;
+  return 0;
+}
+
+/* W and H in layout units. */
 static void geometry(int w, int h) {
   XSync(x11.d, False);
   XWindowAttributes actual;
   assert(XGetWindowAttributes(x11.d, x11.win, &actual));
-  assert(actual.width == w && actual.height == h);
+  assert(actual.width == dpi_pixels(w, x11.dpi));
+  assert(actual.height == dpi_pixels(h, x11.dpi));
   assert(x11.w == w && x11.h == h);
 }
 
@@ -27,6 +42,7 @@ int main(void) {
   x11.visual = DefaultVisual(x11.d, DefaultScreen(x11.d));
   x11.win =
       XCreateSimpleWindow(x11.d, DefaultRootWindow(x11.d), 0, 0, 800, 600, 0, 0, 0);
+  x11.dpi = app.dpi = 96;
   x11.w = app.w = 800;
   x11.h = app.h = 600;
   app.title = strdup("Resize test");
@@ -64,6 +80,16 @@ int main(void) {
   run_commands();
   geometry(900, 650);
   assert(platform_apply(&scene) == 0 && !pump.head);
+
+  /* On a display of 150 % the app's sizes stay the same and the window has more pixels.
+   */
+  x11.dpi = app.dpi = 144;
+  scene.w = 801;
+  scene.h = 601;
+  assert(platform_apply(&scene) == 0);
+  run_commands();
+  geometry(801, 601);
+  assert(captured_w == 1201 && captured_h == 901);
 
   close(pump.commands_fd);
   free(app.title);

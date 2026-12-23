@@ -73,7 +73,39 @@ int x11_gpu_images_prepare(void) {
 int x11_gpu_capture_text(void *user, GpuBuilder *builder, const AppText *text) {
   (void)user;
   X11TextFont *font = host.font(text->font, text->size, text->weight, text->italic);
-  return font && x11_gpu_text(builder, font, text);
+  return font && x11_gpu_text(builder, font, text, host.capture.scale);
+}
+
+float x11_gpu_scale(void) {
+  return host.capture.scale > 0 ? host.capture.scale : 1;
+}
+
+int x11_gpu_capture_window(float scale, int width, int height) {
+  GpuCapture *capture = &host.capture;
+  /* At 100 % the scene has the window's size already. */
+  width = scale == 1 ? 0 : width;
+  height = scale == 1 ? 0 : height;
+  if (capture->scale != scale) {
+    x11_gpu_controls_forget();
+  }
+  int changed = capture->scale != scale || capture->output_width != width ||
+                capture->output_height != height;
+  capture->scale = scale;
+  capture->output_width = width;
+  capture->output_height = height;
+  return changed;
+}
+
+/* Where a box lands on the display and its pixels there. At 100 % it stays where the
+ * layout put it. */
+static void display_box(const GpuBuilder *builder, float box[4], int *width,
+                        int *height) {
+  if (x11_gpu_scale() == 1) {
+    *width = (int)box[2];
+    *height = (int)box[3];
+  } else {
+    gpu_builder_snap(builder, box, width, height);
+  }
 }
 
 static unsigned char *surface_pixels(cairo_surface_t *surface, GpuPixels *pixels) {
@@ -104,12 +136,12 @@ static unsigned char *surface_pixels(cairo_surface_t *surface, GpuPixels *pixels
   return rgba;
 }
 
-static int surface_texture(GpuBuilder *builder, cairo_surface_t *surface, float x,
-                           float y, float radius) {
+static int surface_texture(GpuBuilder *builder, cairo_surface_t *surface,
+                           const float at[4], float radius) {
   GpuPixels pixels;
   unsigned char *rgba = surface_pixels(surface, &pixels);
-  int result = rgba && gpu_builder_texture(builder, &pixels, x, y, pixels.width,
-                                           pixels.height, radius, 0xffffffff);
+  int result = rgba && gpu_builder_texture(builder, &pixels, at[0], at[1], at[2], at[3],
+                                           radius, 0xffffffff);
   free(rgba);
   return result;
 }
@@ -144,11 +176,12 @@ static void icon_drop(Icon *icon) {
   *icon = (Icon){0};
 }
 
-static int icon_matches(const Icon *icon, const AppImage *image) {
+static int icon_matches(const Icon *icon, const AppImage *image, int width,
+                        int height) {
   const SvgImage *svg = image->svg;
   if (!icon->image || icon->count != svg->count ||
-      gpu_image_width(icon->image) != image->w ||
-      gpu_image_height(icon->image) != image->h) {
+      gpu_image_width(icon->image) != width ||
+      gpu_image_height(icon->image) != height) {
     return 0;
   }
   for (size_t i = 0; i < svg->count; i++) {
@@ -181,11 +214,11 @@ static SvgPath *paths_copy(const SvgImage *svg) {
   return paths;
 }
 
-static Icon *icon_find(const AppImage *image) {
+static Icon *icon_find(const AppImage *image, int width, int height) {
   Icon *oldest = icons.icon;
   for (size_t i = 0; i < ICONS; i++) {
     Icon *icon = &icons.icon[i];
-    if (icon_matches(icon, image)) {
+    if (icon_matches(icon, image, width, height)) {
       return icon;
     }
     if (icon->used < oldest->used) {
@@ -256,11 +289,20 @@ static NativeBox *native_face(int w, int h, AppAppearance appearance,
   if (!box->image) {
     cairo_surface_t *surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, w, h);
     cairo_t *cr = cairo_create(surface);
+    /* As GTK itself does: its lines and corners grow only by whole factors. */
+    float whole = floorf(x11_gpu_scale());
+    int across = (int)lroundf(w / whole), down = (int)lroundf(h / whole);
+    if (whole > 1 && across && down) {
+      cairo_scale(cr, (double)w / across, (double)h / down);
+    } else {
+      across = w;
+      down = h;
+    }
     if (foreground) {
       box->foreground = *foreground;
     }
     if (host.appearance &&
-        host.appearance(host.appearance_state, cr, w, h, appearance,
+        host.appearance(host.appearance_state, cr, across, down, appearance,
                         foreground ? &box->foreground : NULL) &&
         !cairo_status(cr)) {
       box->image = surface_image(surface);
@@ -283,9 +325,12 @@ static int native_box(GpuBuilder *builder, int x, int y, int w, int h,
   if (w <= 0 || h <= 0) {
     return 1;
   }
-  const NativeBox *box = native_face(w, h, appearance, foreground);
-  return box &&
-         gpu_builder_image(builder, box->image, x, y, w, h, 0, 0xffffffff, 0, 0, 1, 1);
+  float at[] = {x, y, w, h};
+  int width, height;
+  display_box(builder, at, &width, &height);
+  const NativeBox *box = native_face(width, height, appearance, foreground);
+  return box && gpu_builder_image(builder, box->image, at[0], at[1], at[2], at[3], 0,
+                                  0xffffffff, 0, 0, 1, 1);
 }
 
 /* The color doesn't depend on the size, so one small face answers for all. */
@@ -328,7 +373,7 @@ static int capture_button(void *user, GpuBuilder *builder, const AppButton *butt
                    .italic = button->italic,
                    .letter_spacing = button->letter_spacing,
                    .color = foreground};
-  return x11_gpu_text(builder, font, &label);
+  return x11_gpu_text(builder, font, &label, host.capture.scale);
 }
 
 static int capture_editor(void *user, GpuBuilder *builder, const AppEditor *editor) {
@@ -341,17 +386,21 @@ static int capture_editor(void *user, GpuBuilder *builder, const AppEditor *edit
   if (!font) {
     return 0;
   }
+  float at[] = {editor->x, editor->y, editor->w, editor->h};
+  int width, height;
+  display_box(builder, at, &width, &height);
   cairo_surface_t *surface =
-      cairo_image_surface_create(CAIRO_FORMAT_ARGB32, editor->w, editor->h);
+      cairo_image_surface_create(CAIRO_FORMAT_ARGB32, width, height);
   cairo_t *cr = cairo_create(surface);
-  cairo_translate(cr, -editor->x, -editor->y);
+  float scale = x11_gpu_scale();
+  cairo_scale(cr, scale, scale);
+  cairo_translate(cr, -at[0], -at[1]);
   XftColor selected = {
       .color = {(unsigned short)(((editor->selection_color >> 16) & 255) * 257),
                 (unsigned short)(((editor->selection_color >> 8) & 255) * 257),
                 (unsigned short)((editor->selection_color & 255) * 257), 65535}};
-  x11_text_field_draw(cr, font, &selected, editor, host.font);
-  int result =
-      !cairo_status(cr) && surface_texture(builder, surface, editor->x, editor->y, 0);
+  x11_text_field_draw(cr, font, &selected, editor, host.font, scale);
+  int result = !cairo_status(cr) && surface_texture(builder, surface, at, 0);
   cairo_destroy(cr);
   cairo_surface_destroy(surface);
   return result;
@@ -369,12 +418,16 @@ static int capture_image(void *user, GpuBuilder *builder, const AppImage *image)
     return 0;
   }
   int small = image->w <= ICON_EDGE && image->h <= ICON_EDGE;
-  Icon *icon = small ? icon_find(image) : NULL;
+  float at[] = {image->x, image->y, image->w, image->h};
+  int width, height;
+  display_box(builder, at, &width, &height);
+  Icon *icon = small ? icon_find(image, width, height) : NULL;
   int result = icon && icon->image;
   if (!result) {
     cairo_surface_t *surface =
-        cairo_image_surface_create(CAIRO_FORMAT_ARGB32, image->w, image->h);
+        cairo_image_surface_create(CAIRO_FORMAT_ARGB32, width, height);
     cairo_t *cr = cairo_create(surface);
+    cairo_scale(cr, x11_gpu_scale(), x11_gpu_scale());
     result = host.svg(cr, image) && !cairo_status(cr);
     if (result && icon) {
       icon->count = image->svg->count;
@@ -382,7 +435,7 @@ static int capture_image(void *user, GpuBuilder *builder, const AppImage *image)
       icon->image = icon->paths ? surface_image(surface) : NULL;
       result = icon->image != NULL;
     } else if (result) {
-      result = surface_texture(builder, surface, image->x, image->y, image->radius);
+      result = surface_texture(builder, surface, at, image->radius);
     }
     cairo_destroy(cr);
     cairo_surface_destroy(surface);
@@ -391,7 +444,7 @@ static int capture_image(void *user, GpuBuilder *builder, const AppImage *image)
     return result;
   }
   icon->used = ++icons.clock;
-  return gpu_builder_image(builder, icon->image, image->x, image->y, image->w, image->h,
+  return gpu_builder_image(builder, icon->image, at[0], at[1], at[2], at[3],
                            image->radius, 0xffffffff, 0, 0, 1, 1);
 }
 
@@ -413,13 +466,13 @@ static int draw_three(void *user, void *frame, unsigned framebuffer, int width,
 
 const GpuCapture *x11_gpu_capture(X11TextFont *(*font)(int, int, int, int)) {
   host.font = font;
-  host.capture = (GpuCapture){.text = x11_gpu_capture_text,
-                              .image = capture_image,
-                              .box = capture_box,
-                              .button = capture_button,
-                              .editor = capture_editor,
-                              .retain_three = retain_three,
-                              .release_three = release_three};
+  host.capture.text = x11_gpu_capture_text;
+  host.capture.image = capture_image;
+  host.capture.box = capture_box;
+  host.capture.button = capture_button;
+  host.capture.editor = capture_editor;
+  host.capture.retain_three = retain_three;
+  host.capture.release_three = release_three;
   return &host.capture;
 }
 

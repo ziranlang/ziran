@@ -66,7 +66,9 @@ def start_display(options, folder):
         authority.write_bytes(authority_entry(number))
         with log.open('wb') as output:
             server = start(
-                ['Xvfb', f':{number}', *options, '-nolisten', 'tcp', '-auth', str(authority)],
+                # Without -noreset the server starts afresh whenever its last client leaves, and
+                # refuses who comes meanwhile: Mesa connects several times in a row.
+                ['Xvfb', f':{number}', *options, '-noreset', '-nolisten', 'tcp', '-auth', str(authority)],
                 server=True,
                 stdin=subprocess.DEVNULL,
                 stdout=output,

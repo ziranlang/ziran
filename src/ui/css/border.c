@@ -654,6 +654,101 @@ static uint32_t gradient_pixel(const CssBackgroundPaint *paint,
   return over(css_background_sample(paint, gradient, x, y), bg);
 }
 
+/* What the pixels at the edge of a box have in common. */
+typedef struct {
+  const AppRect *rect;
+  float clipped[8], inner[8];
+  int premultiplied;
+} Edge;
+
+/* One pixel from four samples. INTERIOR counts those that show the background alone. */
+static uint32_t edge_pixel(const Edge *e, int x, int y, uint32_t bg, int *interior) {
+  const AppRect *r = e->rect;
+  const CssBorderPaint *b = &r->css_box;
+  const CssBackgroundPaint *bgpaint = &b->background;
+  *interior = 0;
+  unsigned sums[4] = {0};
+  for (int sy = 0; sy < 2; sy++) {
+    for (int sx = 0; sx < 2; sx++) {
+      float px = x + (sx + .5f) / 2, py = y + (sy + .5f) / 2;
+      if (!inside(px, py, r->w, r->h, b->radius, b->shape)) {
+        continue;
+      }
+      int filled =
+          inside(px - bgpaint->clip[3], py - bgpaint->clip[0],
+                 r->w - bgpaint->clip[1] - bgpaint->clip[3],
+                 r->h - bgpaint->clip[0] - bgpaint->clip[2], e->clipped, b->shape);
+      uint32_t color = filled ? bg : 0;
+      if (!inside(px - b->width[3], py - b->width[0], r->w - b->width[1] - b->width[3],
+                  r->h - b->width[0] - b->width[2], e->inner, b->shape)) {
+        float distances[] = {py, r->w - px, r->h - py, px};
+        int side = -1;
+        float ratio = 1e30f;
+        for (int i = 0; i < 4; i++) {
+          if (b->width[i] > 0 && distances[i] / b->width[i] < ratio) {
+            side = i;
+            ratio = distances[i] / b->width[i];
+          }
+        }
+        if (side >= 0) {
+          float width = b->width[side], along = (side % 2 ? py : px),
+                d = distances[side];
+          int style = b->style[side], on = 1;
+          if (style == CSS_BORDER_DASHED) {
+            on = fmodf(along, 6 * width) < 3 * width;
+          }
+          if (style == CSS_BORDER_DOTTED) {
+            float dx = fmodf(along, 2 * width) - width / 2;
+            float dy = d - width / 2;
+            on = dx * dx + dy * dy <= width * width / 4;
+          }
+          if (style == CSS_BORDER_DOUBLE && width >= 3) {
+            on = ratio <= 1.0f / 3 || ratio >= 2.0f / 3;
+          }
+          if (on) {
+            uint32_t edge_color = b->color[side];
+            if (style >= CSS_BORDER_GROOVE) {
+              int light = side == 1 || side == 2;
+              if (style == CSS_BORDER_OUTSET || style == CSS_BORDER_RIDGE) {
+                light = !light;
+              }
+              if ((style == CSS_BORDER_GROOVE || style == CSS_BORDER_RIDGE) &&
+                  ratio > .5f) {
+                light = !light;
+              }
+              edge_color = shade(edge_color, light);
+            }
+            if (edge_color >> 24) {
+              color = over(edge_color, color);
+            }
+          }
+        }
+      } else {
+        *interior += filled;
+      }
+      unsigned alpha = color >> 24;
+      sums[3] += alpha;
+      for (int i = 0; i < 3; i++) {
+        sums[i] += ((color >> (8 * i)) & 255) * alpha;
+      }
+    }
+  }
+  unsigned alpha = (sums[3] + 2) / 4;
+  uint32_t value = alpha << 24;
+  for (int i = 0; i < 3; i++) {
+    value |= (e->premultiplied ? (sums[i] + 510) / 1020
+              : sums[3]        ? (sums[i] + sums[3] / 2) / sums[3]
+                               : 0)
+             << (8 * i);
+  }
+  return value;
+}
+
+/* Every pixel of a straight edge looks like the one before it, unless it has gaps. */
+static int even_edge(const CssBorderPaint *b, int side) {
+  return b->style[side] != CSS_BORDER_DASHED && b->style[side] != CSS_BORDER_DOTTED;
+}
+
 int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
                       uint32_t *pixels, unsigned stride, int premultiplied) {
   if (!r || !pixels || stride < w || w > 4096 || h > 4096 || r->w <= 0 || r->h <= 0) {
@@ -693,17 +788,18 @@ int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
   int vertical = has_gradient && !gradient.gradient->kind && gradient.axis_x == 0 &&
                  bgpaint->origin[0] == 0 && bgpaint->offset[0] == 0 &&
                  bgpaint->size[0] == r->w && bgpaint->area[0] == bgpaint->size[0];
-  float clipped[8];
+  Edge edge = {.rect = r, .premultiplied = premultiplied};
   for (int i = 0; i < 4; i++) {
-    clipped[2 * i] =
+    edge.clipped[2 * i] =
         fmaxf(0, b->radius[2 * i] - bgpaint->clip[i == 0 || i == 3 ? 3 : 1]);
-    clipped[2 * i + 1] = fmaxf(0, b->radius[2 * i + 1] - bgpaint->clip[i < 2 ? 0 : 2]);
+    edge.clipped[2 * i + 1] =
+        fmaxf(0, b->radius[2 * i + 1] - bgpaint->clip[i < 2 ? 0 : 2]);
   }
-  float inner[8];
   for (int i = 0; i < 4; i++) {
-    inner[2 * i] = fmaxf(0, b->radius[2 * i] - b->width[i == 0 || i == 3 ? 3 : 1]);
-    inner[2 * i + 1] = fmaxf(0, b->radius[2 * i + 1] - b->width[i < 2 ? 0 : 2]);
+    edge.inner[2 * i] = fmaxf(0, b->radius[2 * i] - b->width[i == 0 || i == 3 ? 3 : 1]);
+    edge.inner[2 * i + 1] = fmaxf(0, b->radius[2 * i + 1] - b->width[i < 2 ? 0 : 2]);
   }
+  int even = even_edge(b, 0) && even_edge(b, 2);
   for (unsigned row = 0; row < h; row++) {
     double top = (double)y + row, bottom = r->h - top - 1;
     unsigned begin = 0, end = 0;
@@ -724,102 +820,48 @@ int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
       begin = (unsigned)fmin(w, fmax(0, ceilf(left) - (double)x));
       end = (unsigned)fmin(w, fmax(0, r->w - (double)x - ceilf(right)));
     }
-    for (unsigned col = 0; col < w; col++) {
-      if (col == begin && begin < end && (!has_gradient || vertical)) {
-        uint32_t fill = solid;
-        if (vertical) {
-          uint32_t bg =
-              gradient_pixel(bgpaint, &gradient, background, x + col + .5, top + .5);
-          fill = covered_pixel(bg, premultiplied);
-        }
-        for (unsigned i = begin; i < end; i++) {
-          pixels[row * stride + i] = fill;
-        }
-        col = end - 1;
+    if (has_gradient && !vertical) {
+      for (unsigned col = 0; col < w; col++) {
+        uint32_t bg =
+            gradient_pixel(bgpaint, &gradient, background, x + col + .5, y + row + .5);
+        int interior = col >= begin && col < end;
+        pixels[row * stride + col] =
+            interior ? covered_pixel(bg, premultiplied)
+                     : edge_pixel(&edge, x + (int)col, y + (int)row, bg, &interior);
+      }
+      continue;
+    }
+    /* One color fills the row between its edges. Corners only recede toward the
+     * middle, so everything between two interior pixels is interior. */
+    uint32_t bg = background;
+    if (vertical) {
+      bg = gradient_pixel(bgpaint, &gradient, background, x + .5, top + .5);
+    }
+    uint32_t *line = pixels + row * stride;
+    unsigned left = 0, right = w;
+    for (int interior = 0; left < w && (begin >= end || left < begin); left++) {
+      double at = (double)x + left;
+      if (even && left && at - 1 >= margin && at + 1 <= r->w - margin) {
+        line[left] = line[left - 1];
         continue;
       }
-      uint32_t bg = has_gradient ? gradient_pixel(bgpaint, &gradient, background,
-                                                  x + col + .5, y + row + .5)
-                                 : background;
-      if (col >= begin && col < end) {
-        pixels[row * stride + col] = covered_pixel(bg, premultiplied);
-        continue;
+      uint32_t value = edge_pixel(&edge, x + (int)left, y + (int)row, bg, &interior);
+      if (interior == 4) {
+        break;
       }
-      unsigned sums[4] = {0};
-      for (int sy = 0; sy < 2; sy++) {
-        for (int sx = 0; sx < 2; sx++) {
-          float px = x + col + (sx + .5f) / 2, py = y + row + (sy + .5f) / 2;
-          if (!inside(px, py, r->w, r->h, b->radius, b->shape)) {
-            continue;
-          }
-          uint32_t color =
-              inside(px - bgpaint->clip[3], py - bgpaint->clip[0],
-                     r->w - bgpaint->clip[1] - bgpaint->clip[3],
-                     r->h - bgpaint->clip[0] - bgpaint->clip[2], clipped, b->shape)
-                  ? bg
-                  : 0;
-          if (!inside(px - b->width[3], py - b->width[0],
-                      r->w - b->width[1] - b->width[3],
-                      r->h - b->width[0] - b->width[2], inner, b->shape)) {
-            float distances[] = {py, r->w - px, r->h - py, px};
-            int side = -1;
-            float ratio = 1e30f;
-            for (int i = 0; i < 4; i++) {
-              if (b->width[i] > 0 && distances[i] / b->width[i] < ratio) {
-                side = i;
-                ratio = distances[i] / b->width[i];
-              }
-            }
-            if (side >= 0) {
-              float width = b->width[side], along = (side % 2 ? py : px),
-                    d = distances[side];
-              int style = b->style[side], on = 1;
-              if (style == CSS_BORDER_DASHED) {
-                on = fmodf(along, 6 * width) < 3 * width;
-              }
-              if (style == CSS_BORDER_DOTTED) {
-                float dx = fmodf(along, 2 * width) - width / 2;
-                float dy = d - width / 2;
-                on = dx * dx + dy * dy <= width * width / 4;
-              }
-              if (style == CSS_BORDER_DOUBLE && width >= 3) {
-                on = ratio <= 1.0f / 3 || ratio >= 2.0f / 3;
-              }
-              if (on) {
-                uint32_t edge_color = b->color[side];
-                if (style >= CSS_BORDER_GROOVE) {
-                  int light = side == 1 || side == 2;
-                  if (style == CSS_BORDER_OUTSET || style == CSS_BORDER_RIDGE) {
-                    light = !light;
-                  }
-                  if ((style == CSS_BORDER_GROOVE || style == CSS_BORDER_RIDGE) &&
-                      ratio > .5f) {
-                    light = !light;
-                  }
-                  edge_color = shade(edge_color, light);
-                }
-                if (edge_color >> 24) {
-                  color = over(edge_color, color);
-                }
-              }
-            }
-          }
-          unsigned alpha = color >> 24;
-          sums[3] += alpha;
-          for (int i = 0; i < 3; i++) {
-            sums[i] += ((color >> (8 * i)) & 255) * alpha;
-          }
-        }
+      line[left] = value;
+    }
+    for (int interior = 0; right > left && (begin >= end || right > end); right--) {
+      uint32_t value =
+          edge_pixel(&edge, x + (int)right - 1, y + (int)row, bg, &interior);
+      if (interior == 4) {
+        break;
       }
-      unsigned alpha = (sums[3] + 2) / 4;
-      uint32_t value = alpha << 24;
-      for (int i = 0; i < 3; i++) {
-        value |= (premultiplied ? (sums[i] + 510) / 1020
-                  : sums[3]     ? (sums[i] + sums[3] / 2) / sums[3]
-                                : 0)
-                 << (8 * i);
-      }
-      pixels[row * stride + col] = value;
+      line[right - 1] = value;
+    }
+    uint32_t fill = covered_pixel(bg, premultiplied);
+    for (unsigned col = left; col < right; col++) {
+      line[col] = fill;
     }
   }
   return 1;

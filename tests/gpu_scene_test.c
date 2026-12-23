@@ -2,8 +2,10 @@
 #include "platform/gpu/three_snapshot.h"
 #include "platform/gpu/internal.h"
 #include "platform/gpu/pace.h"
+#include "ui/css/border.h"
 #include "ui/css/border_types.h"
 #include "ui/css/gradient.h"
+#include "ui/masks.h"
 #include "ui/radial_gauge.h"
 #include <EGL/egl.h>
 #include <GLES3/gl3.h>
@@ -11,6 +13,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static int draws, uploads, textures, deleted, retained, released, three_draws,
     three_width;
@@ -1500,6 +1503,60 @@ static void queue_test(void) {
   assert(!queue_live);
 }
 
+/* The blur against its definition: the mean of a window that sees zero outside. */
+static void blur_test(void) {
+  enum { W = 300, H = 41 };
+
+  static unsigned char in[W * H], out[W * H];
+  for (int i = 0; i < W * H; i++) {
+    in[i] = i / W % 3 ? (unsigned char)(rand() >> 4) : 255;
+  }
+  for (int radius = 0; radius < 60; radius += 7) {
+    for (int vertical = 0; vertical < 2; vertical++) {
+      ui_mask_blur(in, out, W, H, radius, vertical);
+      for (int i = 0; i < W * H; i++) {
+        int x = i % W, y = i / W, sum = radius;
+        for (int d = -radius; d <= radius; d++) {
+          int at_x = vertical ? x : x + d, at_y = vertical ? y + d : y;
+          if (at_x >= 0 && at_y >= 0 && at_x < W && at_y < H) {
+            sum += in[at_y * W + at_x];
+          }
+        }
+        assert(out[i] == sum / (2 * radius + 1));
+      }
+    }
+  }
+}
+
+/* A box drawn at once has the pixels of the same box drawn in small tiles. */
+static void border_tile_test(void) {
+  enum { W = 90, H = 60 };
+
+  static uint32_t whole[W * H], tile[W * H];
+  for (int style = CSS_BORDER_DOTTED; style <= CSS_BORDER_OUTSET; style++) {
+    for (int n = 0; n < 12; n++) {
+      AppRect r = {.w = W, .h = H, .color = n % 3 ? 0x336699 : STYLE_TRANSPARENT};
+      r.css_box.active = 1;
+      for (int i = 0; i < 4; i++) {
+        r.css_box.radius[2 * i] = (float)(n * (i + 1));
+        r.css_box.radius[2 * i + 1] = (float)(n * 3);
+        r.css_box.shape[i] = n % 4 ? 1 : -.5f;
+        r.css_box.width[i] = (float)((n + i) % 5);
+        r.css_box.style[i] = (unsigned char)style;
+        r.css_box.color[i] = n % 2 ? 0x80cc4422u : 0xff22cc44u;
+      }
+      assert(css_border_raster(&r, 0, 0, W, H, whole, W, n % 2));
+      for (int y = 0; y < H; y += 7) {
+        for (int x = 0; x < W; x += 11) {
+          unsigned w = W - x < 11 ? W - x : 11, h = H - y < 7 ? H - y : 7;
+          assert(css_border_raster(&r, x, y, w, h, tile + y * W + x, W, n % 2));
+        }
+      }
+      assert(!memcmp(whole, tile, sizeof whole));
+    }
+  }
+}
+
 int main(void) {
   snapshot_test();
   failure_test();
@@ -1629,6 +1686,8 @@ int main(void) {
   clip_test(renderer);
   background_test(renderer);
   cover_test();
+  blur_test();
+  border_tile_test();
   figure_test(renderer);
   move_test(renderer);
   pace_test();

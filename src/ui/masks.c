@@ -2,6 +2,7 @@
 #include "../app.h"
 
 #include <math.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -65,8 +66,7 @@ int ui_shape_row(const AppShape *shape, int y, int x0, int x1, int *span_x,
   while (start < end && !app_shape_contains(shape, start + 0.5f, (float)py)) {
     start++;
   }
-  while (end > start &&
-         !app_shape_contains(shape, end - 1 + 0.5f, (float)py)) {
+  while (end > start && !app_shape_contains(shape, end - 1 + 0.5f, (float)py)) {
     end--;
   }
   if (end <= start) {
@@ -109,30 +109,65 @@ float ui_mask_coverage(float x, float y, float w, float h, float r,
   return (float)inside / (float)(per_side * per_side);
 }
 
+/* N / D for N up to 256 * D. Phones without a division instruction need this. */
+static unsigned divide(unsigned n, unsigned d, unsigned inverse) {
+  return inverse ? (unsigned)((uint64_t)n * inverse >> 32) : n / d;
+}
+
+/* The mirrored half of a symmetric line isn't there: read its twin. */
+static int twin(int at, int extent, int count) {
+  return at < count ? at : extent - 1 - at;
+}
+
 static void blur(const unsigned char *in, unsigned char *out, int w, int h, int radius,
                  int vertical, int symmetric) {
-  int rows = vertical ? w : h, extent = vertical ? h : w;
-  int columns = symmetric ? (extent + 1) / 2 : extent;
-  if (symmetric) {
-    rows = (rows + 1) / 2;
-  }
-  int step = vertical ? w : 1, row_step = vertical ? 1 : w, diameter = 2 * radius + 1;
-  for (int row = 0; row < rows; row++) {
-    int base = row * row_step, sum = 0;
-    for (int x = 0; x <= radius && x < columns; x++) {
-      sum += in[base + x * step];
-    }
-    for (int x = 0; x < columns; x++) {
-      out[base + x * step] = (unsigned char)((sum + diameter / 2) / diameter);
-      if (x - radius >= 0) {
-        sum -= in[base + (x - radius) * step];
+  enum { BAND = 256 };
+
+  int columns = symmetric ? (w + 1) / 2 : w, rows = symmetric ? (h + 1) / 2 : h;
+  unsigned diameter = 2 * radius + 1, half = diameter / 2;
+  unsigned inverse =
+      diameter > 1 && diameter < 4096 ? (unsigned)((1ull << 32) / diameter) + 1 : 0;
+  if (!vertical) {
+    for (int y = 0; y < rows; y++, in += w, out += w) {
+      if (y && !memcmp(in, in - w, columns)) {
+        memcpy(out, out - w, columns);
+        continue;
       }
-      int next = x + radius + 1;
-      if (next < extent) {
-        if (next >= columns) {
-          next = extent - 1 - next;
+      unsigned sum = 0;
+      for (int x = 0; x <= radius && x < columns; x++) {
+        sum += in[x];
+      }
+      for (int x = 0; x < columns; x++) {
+        out[x] = (unsigned char)divide(sum + half, diameter, inverse);
+        if (x >= radius) {
+          sum -= in[x - radius];
         }
-        sum += in[base + next * step];
+        if (x + radius + 1 < w) {
+          sum += in[twin(x + radius + 1, w, columns)];
+        }
+      }
+    }
+    return;
+  }
+  /* Row by row, as the memory lies, for a band of columns at a time. */
+  for (int left = 0; left < columns; left += BAND) {
+    unsigned sum[BAND] = {0};
+    int band = columns - left < BAND ? columns - left : BAND;
+    for (int y = 0; y <= radius && y < rows; y++) {
+      for (int x = 0; x < band; x++) {
+        sum[x] += in[(size_t)y * w + left + x];
+      }
+    }
+    for (int y = 0; y < rows; y++) {
+      unsigned char *to = out + (size_t)y * w + left;
+      int next = y + radius + 1;
+      const unsigned char *leave =
+          y >= radius ? in + (size_t)(y - radius) * w + left : NULL;
+      const unsigned char *enter =
+          next < h ? in + (size_t)twin(next, h, rows) * w + left : NULL;
+      for (int x = 0; x < band; x++) {
+        to[x] = (unsigned char)divide(sum[x] + half, diameter, inverse);
+        sum[x] += (enter ? enter[x] : 0) - (leave ? leave[x] : 0);
       }
     }
   }
@@ -281,13 +316,25 @@ static unsigned char *shadow(int w, int h, float radius, float spread, int box_r
      padding exceeds the filter radius, even on a one-pixel element. */
   int rows = symmetric ? (height + 1) / 2 : height;
   int columns = symmetric ? (width + 1) / 2 : width;
+  float box_w = (float)w + 2 * spread, box_h = (float)h + 2 * spread;
   for (int y = 0; y < rows; y++) {
+    unsigned char *row = alpha + (size_t)y * width;
+    float at_y = (float)(y - pad) + spread;
+    /* Between the corners, each row and each column equals the one before it. */
+    if (y && at_y - 1 >= outer && at_y + 1 <= box_h - outer) {
+      memcpy(row, row - width, columns);
+      continue;
+    }
     for (int x = 0; x < columns; x++) {
-      float cover = ui_mask_coverage((float)(x - pad) + spread,
-                                     (float)(y - pad) + spread, (float)w + 2 * spread,
-                                     (float)h + 2 * spread, outer, samples);
-      alpha[(size_t)y * (size_t)width + (size_t)x] =
-          (unsigned char)(cover * 255 + 0.5f);
+      float at_x = (float)(x - pad) + spread;
+      if (x && at_x - 1 >= outer && at_x + 1 <= box_w - outer) {
+        row[x] = row[x - 1];
+        continue;
+      }
+      row[x] =
+          (unsigned char)(ui_mask_coverage(at_x, at_y, box_w, box_h, outer, samples) *
+                              255 +
+                          0.5f);
     }
   }
   if (box_radius) {

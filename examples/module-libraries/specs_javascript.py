@@ -111,6 +111,7 @@ UNEXERCISED = {
         'operands': 'tests/compiler/operands.py',
         'operators': 'tests/compiler/operators.py',
         'arguments': 'tests/compiler/js_functions.py',
+        'date-locale': 'tests/compiler/js_library.py',
         'encoding': 'tests/compiler/js_library.py',
         'escape': 'tests/compiler/js_library.py',
     }.items()

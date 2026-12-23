@@ -1,6 +1,7 @@
 #ifndef ZIRAN_HOST_BINDINGS_H
 #define ZIRAN_HOST_BINDINGS_H
 #include "heap.h"
+#include "opcodes.h"
 #include <string.h>
 
 /* A graphical application can refer to these host operations behind a
@@ -29,6 +30,15 @@ static inline int zx_window_binding(const ZxHeap *name) {
 static inline int zx_html_binding(const ZxHeap *name) {
   return name->length == sizeof u"html.document" / 2 - 1 &&
          !memcmp(name->text, u"html.document", name->length * 2);
+}
+
+/* Whether the first of LENGTH instructions only asks if the program shows a page:
+ * html.document, called at once with an operand. That uses nothing of a document. */
+static inline int zx_page_question(const ZxProgram *p, const ZxInstruction *code,
+                                   uint32_t length) {
+  return length > 1 && code->op == ZX_OP_NATIVE && code[1].op == ZX_OP_CALL &&
+         code[1].count == 3 && code[1].args[1] == code->args[0] &&
+         zx_html_binding(p->strings[code->args[1]].heap);
 }
 
 static inline int zx_host_binding(const ZxHeap *name) {

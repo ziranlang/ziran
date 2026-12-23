@@ -29,6 +29,17 @@ interface WebBindings extends ZxBindings {
   memory: Set<number>;
 }
 
+// Whether an import is called at once with an operand: html.document(true) only asks
+// whether the program shows a page and uses nothing of it.
+function asksForPage(program: ZxProgram, load: number[], next?: number[]) {
+  return (
+    program.strings[load[2]] === "html.document" &&
+    next?.[0] === OP.CALL &&
+    next[2] === load[1] &&
+    next.length === 4
+  );
+}
+
 export function webBindings(program?: ZxProgram): WebBindings {
   const bindings: WebBindings = {
     natives: new Set(),
@@ -42,9 +53,14 @@ export function webBindings(program?: ZxProgram): WebBindings {
     return bindings;
   }
   for (const fn of program.functions) {
-    for (const instruction of fn.code) {
+    for (const [at, instruction] of fn.code.entries()) {
       bindings.operations.add(instruction[0]);
-      if (instruction[0] === OP.NATIVE) {
+      if (
+        instruction[0] === OP.NATIVE &&
+        asksForPage(program, instruction, fn.code[at + 1])
+      ) {
+        // Every engine knows whether it runs in a page.
+      } else if (instruction[0] === OP.NATIVE) {
         bindings.natives.add(program.strings[instruction[2]]);
       } else if (instruction[0] === OP.BUILTIN) {
         bindings.builtins.add(instruction[2]);

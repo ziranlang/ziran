@@ -807,6 +807,14 @@
     "unexercised": "Linked by the compiler for the language feature; tested by tests/compiler/js_functions.py."
   },
   {
+    "module": "javascript/date-locale",
+    "source": "javascript/date-locale.c",
+    "package": "ziran/javascript",
+    "entry": "date-locale",
+    "example": false,
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/compiler/js_library.py."
+  },
+  {
     "module": "javascript/encoding",
     "source": "javascript/encoding.c",
     "package": "ziran/javascript",

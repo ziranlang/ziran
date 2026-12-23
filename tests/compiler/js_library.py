@@ -3,7 +3,7 @@
 import js_functions
 
 NAMES = ('capture_stack', 'console_functions', 'console_shapes', 'console_values',
-         'encoding', 'json_errors', 'old_names', 'page_names')
+         'date_locales', 'encoding', 'json_errors', 'old_names')
 
 
 def main():

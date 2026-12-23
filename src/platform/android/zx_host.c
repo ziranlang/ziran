@@ -17,6 +17,7 @@
 #include <string.h>
 #include <sys/epoll.h>
 #include <unistd.h>
+#include "../../zx/html_missing.h"
 #include "../../zx/ui.h"
 #include "../../zx/image.h"
 #include "../../zx/picture_file.h"
@@ -594,6 +595,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_runtimeInitialize(
   playback_callback_root = (ZxRoots){&picture_callback_root, &playback_callback, 1};
   machine.roots = &playback_callback_root;
   zx_register_native(&machine, "window.tilt", window_tilt);
+  zx_register_native(&machine, "html.document", html_missing);
   zx_register_native(&machine, "window.accessibilityEnabled",
                      window_accessibility_enabled);
   zx_register_native(&machine, "window.pictureInPictureAvailable",

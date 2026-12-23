@@ -2,7 +2,8 @@
 """Check that the scripts of a page run as JavaScript."""
 from js_json_adapter import run
 
-EXPECTED = '''1
+EXPECTED = '''defined
+1
 2 true
 a undefined NaN undefined
 2

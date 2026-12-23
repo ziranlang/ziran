@@ -2,6 +2,7 @@
 #include "../../bundle_format.h"
 #include <cairo-ft.h>
 #include <cairo-xlib.h>
+#include <hb.h>
 #include <limits.h>
 #include <math.h>
 #include <stdint.h>
@@ -114,6 +115,19 @@ X11TextFont *x11_text_font_open(const char *families, float size, int weight,
   font->ascent = PANGO_PIXELS_CEIL(pango_font_metrics_get_ascent(metrics));
   font->descent = PANGO_PIXELS_CEIL(pango_font_metrics_get_descent(metrics));
   font->height = font->ascent + font->descent;
+  PangoFont *face = pango_context_load_font(context, description);
+  hb_font_extents_t line;
+  if (face && hb_font_get_h_extents(pango_font_get_hb_font(face), &line)) {
+    font->above = PANGO_PIXELS(line.ascender);
+    font->below = PANGO_PIXELS(-line.descender);
+    font->gap = PANGO_PIXELS(line.line_gap);
+  } else {
+    font->above = font->ascent;
+    font->below = font->descent;
+  }
+  if (face) {
+    g_object_unref(face);
+  }
   font->layout = pango_layout_new(context);
   pango_layout_set_single_paragraph_mode(font->layout, TRUE);
   pango_font_metrics_unref(metrics);

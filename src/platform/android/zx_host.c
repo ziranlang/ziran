@@ -121,7 +121,7 @@ static jclass activity_class;
 static const App *scene;
 // Bounds are paint indices, never pointers into a live image provider.
 static unsigned scene_generation;
-static jmethodID measure, height, invalidate, label, clipped_label;
+static jmethodID measure, font_metrics, invalidate, label, clipped_label;
 static jmethodID wake_decoder, decode_picture, draw_svg, draw_counter;
 static jmethodID picture_available, picture_configure, picture_enter;
 static jmethodID playback_configure, screen_on, accessibility_enabled, sample_tilt;
@@ -232,6 +232,7 @@ static Label labels[TEXT_SLOTS];
 static struct {
   float size;
   int valid, weight, italic, value;
+  PlatformFontMetrics metrics;
 } heights[FONT_SLOTS];
 
 static Label *short_label(const char *s) {
@@ -325,20 +326,35 @@ int platform_text_width(int font, float size, int weight, int italic, float spac
   return width + (int)lroundf(points * spacing);
 }
 
-int platform_text_height(int font, float size, int weight, int italic) {
-  (void)font;
+static size_t font_slot(float size, int weight, int italic) {
   size_t i = ((unsigned)(size * 8) * 31u + (unsigned)weight * 7u + (unsigned)italic) %
              FONT_SLOTS;
   if (!heights[i].valid || heights[i].size != size || heights[i].weight != weight ||
       heights[i].italic != italic) {
-    heights[i].value =
-        (*jni)->CallIntMethod(jni, activity, height, size, weight, italic);
+    jint got[4];
+    jintArray all =
+        (*jni)->CallObjectMethod(jni, activity, font_metrics, size, weight, italic);
+    (*jni)->GetIntArrayRegion(jni, all, 0, 4, got);
+    (*jni)->DeleteLocalRef(jni, all);
+    heights[i].value = got[0];
+    heights[i].metrics = (PlatformFontMetrics){got[1], got[1], got[2], got[3]};
     heights[i].size = size;
     heights[i].weight = weight;
     heights[i].italic = italic;
     heights[i].valid = 1;
   }
-  return heights[i].value;
+  return i;
+}
+
+int platform_text_height(int font, float size, int weight, int italic) {
+  (void)font;
+  return heights[font_slot(size, weight, italic)].value;
+}
+
+PlatformFontMetrics platform_font_metrics(int font, float size, int weight,
+                                          int italic) {
+  (void)font;
+  return heights[font_slot(size, weight, italic)].metrics;
 }
 
 void platform_window_options(const PlatformWindowOptions *options) {
@@ -819,7 +835,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStart(JNIEnv *env,
   activity_class = (*env)->NewGlobalRef(env, (*env)->GetObjectClass(env, self));
   measure =
       (*env)->GetMethodID(env, activity_class, "measure", "(Ljava/lang/String;FII)I");
-  height = (*env)->GetMethodID(env, activity_class, "textHeight", "(FII)I");
+  font_metrics = (*env)->GetMethodID(env, activity_class, "fontMetrics", "(FII)[I");
   find_word =
       (*env)->GetMethodID(env, activity_class, "word", "(Ljava/lang/String;I)[I");
   text_input_dictionary = dictionary_word;

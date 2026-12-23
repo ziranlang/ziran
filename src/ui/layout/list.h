@@ -112,14 +112,15 @@ static int disclosure_marker(Bundle *b, const Node *n, const Style *s,
   const float size = box->size * 1.6f;
   const int advance = (int)(box->size * 1.06f + 0.5f);
   const int inside = s->list_position == LIST_INSIDE;
-  const int height = platform_text_height(box->font, box->size, 40, 0);
-  const int larger = platform_text_height(box->font, size, 40, 0);
+  const TextFont font = {box->font, box->size, 40, 0, 0};
+  const int larger = platform_text_height(box->font, size, 40, 0) -
+                     platform_text_height(box->font, box->size, 40, 0);
   const int width = platform_text_width(box->font, size, 40, 0, 0, text);
   const int line =
       layout_line_height(s, box->size, box->font, box->weight, box->italic);
   const int left = inside ? box->content_x : box->content_x - advance;
   layout_append_line(b, left + (int)(box->size * 0.37f) - width / 2,
-                     box->content_y + (line - height) / 2 - (larger - height) * 7 / 10,
+                     box->content_y + layout_line(font, line).top - larger * 7 / 10,
                      size, box->font, 40, 0, box->color, text, 3);
   return inside ? advance : 0;
 }
@@ -145,9 +146,10 @@ int layout_list_marker(Bundle *b, int index, const LayoutBox *box) {
   int gap = platform_text_width(box->font, box->size, box->weight, box->italic, 0, " ");
   int inside = s->list_position == LIST_INSIDE;
   int x = inside ? box->content_x : box->content_x - gap - width;
-  int height = platform_text_height(box->font, box->size, box->weight, box->italic);
+  const TextFont font = {box->font, box->size, box->weight, box->italic, 0};
   int line = layout_line_height(s, box->size, box->font, box->weight, box->italic);
-  layout_append_line(b, x, box->content_y + (line - height) / 2, box->size, box->font,
-                     box->weight, box->italic, box->color, text, (int)strlen(text));
+  layout_append_line(b, x, box->content_y + layout_line(font, line).top, box->size,
+                     box->font, box->weight, box->italic, box->color, text,
+                     (int)strlen(text));
   return inside ? width + gap : 0;
 }

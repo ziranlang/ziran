@@ -11,7 +11,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-double web_measure(const char *, double, const char *, int);
+double web_measure(const char *, double, const char *);
+/* Writes how far a font goes above and below the baseline, and its line height. */
+void web_font_metrics(const char *, float *);
 void web_present_window(const char *, int, const char *);
 void web_open_url(const char *);
 void web_clipboard_write(const char *);
@@ -31,6 +33,7 @@ enum { FONT_STACKS = 64, FAMILY_LENGTH = 8 * 70, HEIGHTS = 64 };
 typedef struct {
   char font[FAMILY_LENGTH + 32];
   int height;
+  PlatformFontMetrics metrics;
 } Height;
 
 static struct {
@@ -128,10 +131,10 @@ int platform_text_width(int font, float size, int weight, int italic, float spac
                         const char *s) {
   char css[FAMILY_LENGTH + 32];
   web_gpu_font(css, sizeof css, family(NULL, font), size, weight, italic);
-  return (int)ceil(web_measure(css, spacing, s, 0));
+  return (int)ceil(web_measure(css, spacing, s));
 }
 
-int platform_text_height(int font, float size, int weight, int italic) {
+static const Height *font_height(int font, float size, int weight, int italic) {
   char css[FAMILY_LENGTH + 32];
   web_gpu_font(css, sizeof css, family(NULL, font), size, weight, italic);
   size_t slot = 0;
@@ -141,9 +144,23 @@ int platform_text_height(int font, float size, int weight, int italic) {
   Height *h = &web.heights[slot % HEIGHTS];
   if (strcmp(h->font, css) || !h->height) {
     snprintf(h->font, sizeof h->font, "%s", css);
-    h->height = (int)ceil(web_measure(css, 0, "", 1));
+    float measured[3];
+    web_font_metrics(css, measured);
+    int ascent = (int)lroundf(measured[0]), descent = (int)lroundf(measured[1]);
+    int gap = (int)lroundf(measured[2]) - ascent - descent;
+    h->height = (int)ceilf(measured[0] + measured[1]);
+    h->metrics = (PlatformFontMetrics){ascent, ascent, descent, gap > 0 ? gap : 0};
   }
-  return h->height;
+  return h;
+}
+
+int platform_text_height(int font, float size, int weight, int italic) {
+  return font_height(font, size, weight, italic)->height;
+}
+
+PlatformFontMetrics platform_font_metrics(int font, float size, int weight,
+                                          int italic) {
+  return font_height(font, size, weight, italic)->metrics;
 }
 
 void platform_window_options(const PlatformWindowOptions *options) {

@@ -15,6 +15,7 @@ typedef struct {
   int ascent;
   int descent;
   int height;
+  int above, below, gap; /* The font's own ascent, descent and line gap, rounded. */
   float spacing;
 } X11TextFont;
 

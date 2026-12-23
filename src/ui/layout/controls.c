@@ -76,11 +76,7 @@ static void field_text(Bundle *b, const Node *n, const Style *metrics,
   }
   TextLayout text;
   text_layout_init_runs(&text, value, width, multiline, face, rich.items, rich.count);
-  int line_height =
-      (metrics->flags & STYLE_LINE_HEIGHT) && metrics->line_height >= 0
-          ? (int)lroundf(metrics->line_height *
-                         (metrics->line_height_relative ? face.size : 1))
-          : platform_text_height(face.font, face.size, face.weight, face.italic);
+  int line_height = layout_field_line(metrics, face);
   const int top =
       y + layout_field_offset(field, multiline, height - (int)text.count * line_height);
   for (size_t i = 0; i < text.count && (int)i * line_height < height; i++) {
@@ -358,7 +354,8 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
   int text_h = line * lines;
   if (st->field_sizing && !((st->flags & STYLE_LINE_HEIGHT) && st->line_height >= 0)) {
     /* The lines stand as close as they are drawn. */
-    text_h = line + (lines - 1) * platform_text_height(font, size, weight, italic);
+    text_h = line + (lines - 1) * layout_field_line(
+                                      st, (TextFont){font, size, weight, italic, 0});
   }
   int ih = layout_limit_height(st, fixed_h ? fixed_h : text_h + pt + pb, edges_y);
   const SemAttr *val = NULL;
@@ -588,7 +585,7 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
     b->scene.button[b->scene.nbutton - 1].label = NULL;
     int align = (st->flags & STYLE_TEXT_ALIGN) ? st->text_align : 1;
     int y = by + pt + (bh - pt - pb - text_height) / 2 +
-            (line_height - platform_text_height(font, size, weight, italic)) / 2;
+            layout_line(face_font, line_height).top;
     for (size_t i = 0; i < text.count; i++) {
       TextLine line = text.lines[i];
       int spare = content_width - text_layout_width(&text, line.start, line.end);

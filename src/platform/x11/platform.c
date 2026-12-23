@@ -900,6 +900,12 @@ int platform_text_height(int font, float size, int weight, int italic) {
   return f->ascent + f->descent;
 }
 
+PlatformFontMetrics platform_font_metrics(int font, float size, int weight,
+                                          int italic) {
+  const X11TextFont *f = resolve_font(font, size, weight, italic);
+  return (PlatformFontMetrics){f->ascent, f->above, f->below, f->gap};
+}
+
 static unsigned long channel_pixel(unsigned long mask, unsigned long value) {
   unsigned long unit = mask & (0UL - mask);
   return unit ? ((value * (mask / unit) + 127) / 255) * unit : 0;

@@ -1706,7 +1706,10 @@ CSS_LIMITS = (
     ('margin', 'Only in windows: <p>, <ul> and <ol> have 8 pixels on all sides and <li> has 2, and margins do '
                'not collapse. HTML pages do both as Chromium.'),
     ('vertical-align', 'An inline box always stands on the bottom of its line.'),
-    ('line-height: normal', 'A line is 2 pixels higher than the letters of its font.'),
+    ('line-height', 'Only in windows: normal makes a line 2 pixels higher than the letters of its font, and '
+                    'letters of several sizes stand in the middle of a line instead of on it. Lines of '
+                    'parts of a pixel are rounded.'),
+    ('lh', 'Under line-height: normal it is 1.2 times the size of the text.'),
     ('letter-spacing', 'The last letter of a line has no space after it.'),
     ('text-decoration', 'Lines under and through a text are always 1 pixel thick.'),
     ('line-clamp', 'Lines in blocks inside the element are not counted, and the lines after the last one '

@@ -1009,3 +1009,10 @@ int platform_text_height(int font, float size, int weight, int italic) {
   WindowsTextFont *f = page_font(font, size, weight, italic);
   return f ? windows_text_height(f) : 0;
 }
+
+PlatformFontMetrics platform_font_metrics(int font, float size, int weight,
+                                          int italic) {
+  const WindowsTextFont *f = page_font(font, size, weight, italic);
+  return f ? (PlatformFontMetrics){f->ascent, f->ascent, f->descent, f->gap}
+           : (PlatformFontMetrics){0};
+}

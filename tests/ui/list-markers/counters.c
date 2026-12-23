@@ -30,6 +30,13 @@ int platform_text_height(int font, float size, int weight, int italic) {
   return 16;
 }
 
+LayoutLine layout_line(TextFont font, int height) {
+  const int letters =
+      platform_text_height(font.font, font.size, font.weight, font.italic);
+  return (LayoutLine){height, (height - letters) / 2, letters, (height - letters) / 2,
+                      -1};
+}
+
 int layout_line_height(const Style *style, float size, int font, int weight,
                        int italic) {
   (void)style;

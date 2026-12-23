@@ -114,7 +114,10 @@ def main():
         server, display, authority = start_display(shlex.split(options), folder)
         environment = dict(os.environ, DISPLAY=f':{display}', XAUTHORITY=str(authority))
         environment.pop('WAYLAND_DISPLAY', None)
+        # An end asked for in between would leave a program behind that nobody knows.
+        signal.pthread_sigmask(signal.SIG_BLOCK, ENDING)
         program = start(command, env=environment)
+        signal.pthread_sigmask(signal.SIG_UNBLOCK, ENDING)
         status = program.wait()
         return 128 - status if status < 0 else status
     finally:

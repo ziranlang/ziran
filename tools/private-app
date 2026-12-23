@@ -42,6 +42,7 @@ DISPLAY = Path(__file__).resolve().with_name('private-display')
 PR_SET_PDEATHSIG = 1
 PR_SET_CHILD_SUBREAPER = 36
 REFUSED = 97
+ENDING = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
 FOLDERS = {
     'HOME': 'home',
     'XDG_DATA_HOME': 'data',
@@ -67,7 +68,7 @@ WRITE = WRITE_FILE | TRUNCATE | CHANGE_FOLDER
 ON_FILE = WRITE_FILE | TRUNCATE | READ_FILE
 SCOPED = 1 | 2  # abstract sockets and signals stay inside too
 # What an app may read in the user's home: tools and downloads, never records or settings.
-READABLE = ('.cache/ziran', '.nix-profile')
+READABLE = ('.cache/ziran', '.nix-profile', 'emsdk')
 RECORDS = ('share', 'state')  # in ~/.local
 # Where the user's other disks and the session are.
 CLOSED = tuple(map(Path, ('/mnt', '/media', '/srv', '/run/media', '/run/user')))
@@ -255,7 +256,7 @@ def main():
     environment = {name: value for name, value in os.environ.items() if not DROPPED.match(name)}
     environment.update(HARMONY_DESKTOP_RECOVERY='0', TMPDIR='/tmp')
     display = None
-    for number in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+    for number in ENDING:
         signal.signal(number, stop)
     try:
         for name, part in FOLDERS.items():
@@ -276,13 +277,16 @@ def main():
         def prepare():
             libc.prctl(PR_SET_PDEATHSIG, signal.SIGTERM)
             restrict(homes, base)
+            signal.pthread_sigmask(signal.SIG_UNBLOCK, ENDING)
 
         libc.prctl(PR_SET_CHILD_SUBREAPER, 1)
+        signal.pthread_sigmask(signal.SIG_BLOCK, ENDING)  # until the display is known
         display = subprocess.Popen(
             [DISPLAY, '-s', screen, *command],
             env=environment,
             preexec_fn=prepare,
         )
+        signal.pthread_sigmask(signal.SIG_UNBLOCK, ENDING)
         return display.wait()
     finally:
         if display:

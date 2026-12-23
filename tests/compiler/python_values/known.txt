@@ -23,10 +23,6 @@ iteration: join
 iteration: star
 iteration: unpack
 itertools_floats: collections.Counter([w,2,x])
-itertools_floats: list(i.islice([1,2,3],w))
-itertools_floats: list(i.islice(i.count(1,w),3))
-itertools_floats: list(i.islice(i.count(1.0,0.5),4))
-itertools_floats: list(i.repeat(w,w))
 itertools_floats: o.index(w)
 math_functions: acos (-0.8788752656004879,)
 math_functions: asinh (163821628.29500258,)

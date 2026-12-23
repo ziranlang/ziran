@@ -54,6 +54,12 @@ counts once until no runner source names it any more. `zx_truth`, JavaScript's
 truth rule for untyped values, counts at its definition. `STORAGE` lists fields
 that only hold storage, such as a list's parent link.
 
+Names do not show every rule. `operations.txt` gives each operation of the runner, that is
+each builtin, method of plain values and instruction, a verdict with its reason: neutral,
+shared by several languages, shared with one language's edge cases, or one language's own.
+The verdicts are judgements from the specification's descriptions. The check prints their
+counts and fails for an operation that has none.
+
 The scanner rejects the retired `ZX_TABLE` value tag and the 17 former engine
 operations for tables, metatables, value packs, conversions and tail calls.
 It checks their exact C declarations and lowering names in the frontend.

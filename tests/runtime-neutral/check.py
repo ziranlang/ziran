@@ -356,6 +356,44 @@ def result(hits, baseline, strict):
     return not additions and not stale and not forbidden and (not strict or not hits), additions
 
 
+VERDICTS = ("neutral", "shared", "edges", "one")
+OPERATIONS = Path("tests/runtime-neutral/operations.txt")
+# Where the runner names its operations: values that are no operation, and how to read the names.
+OPERATION_SOURCES = {
+    "builtin": (FUNCTION_IDS, r"\bZX_BUILTIN_(\w+)", {"COUNT"}),
+    "method": ("src/zx/methods.h", r"\bCORE_(\w+)", {"KIND", "KINDS", "NUMBER", "TEXT", "TABLE"}),
+    "instruction": ("src/zx/instructions.def", r"\bZX_INSTRUCTION\(\s*(\w+)", set()),
+}
+
+
+def operation_verdicts(root):
+    """What each operation of the runner is, by group and verdict. The names themselves select no
+    rule, so a person judges the descriptions. Every operation needs exactly one verdict."""
+    given, group = {}, None
+    for number, line in enumerate((root / OPERATIONS).read_text().splitlines(), 1):
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("["):
+            group = given.setdefault(line.strip("[]"), {})
+            continue
+        verdict, reason, names = (part.strip() for part in line.split("|"))
+        if verdict not in VERDICTS or not reason or group is None:
+            raise ValueError(f"{OPERATIONS}:{number}: a line needs a group, a known verdict and a reason")
+        for name in names.split():
+            if name in group:
+                raise ValueError(f"{OPERATIONS}:{number}: {name} has two verdicts")
+            group[name] = verdict
+    if set(given) != set(OPERATION_SOURCES):
+        raise ValueError(f"{OPERATIONS}: groups must be {', '.join(OPERATION_SOURCES)}")
+    for group, (path, pattern, other) in OPERATION_SOURCES.items():
+        found = set(re.findall(pattern, without_comments((root / path).read_text()))) - other
+        for name in sorted(found - set(given[group])):
+            raise ValueError(f"{path}: {name} has no verdict in {OPERATIONS}")
+        for name in sorted(set(given[group]) - found):
+            raise ValueError(f"{OPERATIONS}: {name} is no operation of {path}")
+    return {group: Counter(names.values()) for group, names in given.items()}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--strict", action="store_true", help="fail until ALL observed language-policy debt is gone")
@@ -368,6 +406,7 @@ def main():
         hits.update(linked)
         locations.update(linked_locations)
         baseline = read_ledger(ROOT / LEDGER)
+        verdicts = operation_verdicts(ROOT)
         passed, additions = result(hits, baseline, args.strict)
     except (OSError, ValueError, manifest.PackageError, subprocess.CalledProcessError) as error:
         print(f"FAIL: cannot inspect runtime boundary: {error}", file=sys.stderr)
@@ -381,6 +420,8 @@ def main():
     print(f"INCOMPLETE: {sum(hits.values())} language-policy observations ({sum(additions.values())} new); {sum((baseline - hits).values())} prior observations resolved.")
     web = sum(count for key, count in hits.items() if key[1].startswith(WEB_RUNNER))
     print(f"Groups: {web} in {WEB_RUNNER} wait for the web runner decision; {sum(hits.values()) - web} elsewhere.")
+    for group, counts in verdicts.items():
+        print(f"Operations, {group}: " + ", ".join(f"{counts[verdict]} {verdict}" for verdict in VERDICTS) + f" of {sum(counts.values())}.")
     if passed:
         print("PASS: no new observed debt; this is NOT runtime conformance." if hits else "PASS: no observed debt; semantic review and behavioral checks are still required.")
     else:

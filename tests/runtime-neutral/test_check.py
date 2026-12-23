@@ -29,6 +29,27 @@ class PolicyGateTests(unittest.TestCase):
     def scan(self, inputs=None):
         return POLICY.inspect_sources(self.root, inputs or {})[0]
 
+    def test_every_operation_needs_one_verdict(self):
+        self.source("src/zx/builtin_ids.h", "enum { ZX_BUILTIN_FLOOR, /* ZX_BUILTIN_GONE */ ZX_BUILTIN_COUNT };\n")
+        self.source("src/zx/methods.h", "enum { CORE_KIND = 64, CORE_TEXT_TRIM };\n")
+        self.source("src/zx/instructions.def", "ZX_INSTRUCTION(MOVE, 6, 2, x)\nZX_INSTRUCTION(\n    GET, 22, 3, x)\n")
+        table = "[builtin]\nneutral | r | FLOOR\n[method]\nshared | r | TEXT_TRIM\n[instruction]\nneutral | r | MOVE\n"
+
+        def verdicts(text):
+            self.source(str(POLICY.OPERATIONS), text)
+            return POLICY.operation_verdicts(self.root)
+
+        counts = verdicts(table + "one | r | GET\n")
+        self.assertEqual(counts["instruction"], Counter(neutral=1, one=1))
+        self.assertEqual(counts["builtin"], Counter(neutral=1))
+        for text, message in ((table, "GET has no verdict"),
+                              (table + "one | r | GET SET\n", "SET is no operation"),
+                              (table + "one | r | GET MOVE\n", "MOVE has two verdicts"),
+                              (table + "maybe | r | GET\n", "known verdict"),
+                              (table + "one || GET\n", "a reason")):
+            with self.assertRaisesRegex(ValueError, message):
+                verdicts(text)
+
     def test_neutral_arithmetic_and_host_syntax_are_allowed(self):
         self.source("src/zx/scalar.h", "double add(double a, double b) { return a + b; }\n")
         self.source("src/platform/web/scalar.ts", "export function add(a: number, b: number) { return a + b; }\nconst storage = new Map();\nconst kind = typeof storage;\n")

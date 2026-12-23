@@ -5,7 +5,7 @@ untyped JavaScript, interpreted and as native binaries.
 Each program has many functions over 32-bit words, doubles, typed arrays and
 Math.imul, with the edges where a word proof or an unboxed double can go wrong:
 overflow, -0, NaN, Infinity, values past 2^53, unsigned shifts and negative
-indexes. Counters start and end around 2^31, 2^32 and 2^53, and expressions of
+indexes. Half of the functions only know numbers. Counters start and end around 2^31, 2^32 and 2^53, and expressions of
 integers use every operator. Every output line must equal Node's.
 
     python3 tests/zx-image/numeric_random.py [--seeds 4] [--functions 30] [--seed N]
@@ -123,6 +123,46 @@ def function(rng, index, typed):
 }}'''
 
 
+PURE_STEPS = [
+    's = (s + ((i / {k3}) | 0)) | 0;',
+    'h = (h + ((h / {k3}) >>> {k})) | 0;',
+    'if (i % {k3} === {j}) continue;',
+    'if (i % {k3} === {j}) { x = x + i / {k3}; } else { s = s - i % {k3}; }',
+    'x = 1 / ((i - {j}) % {k3});',
+    'u = u % 2 === 0 ? u / 2 : 3 * u + 1;',
+    'if (u > 4503599627370496) u = u % 1000003;',
+    's = (s * 16807) % 2147483647;',
+    's = s % {k3} + i;',
+    'x = (x + {j}) % 360;',
+    'h = (i / -{k3}) | 0;',
+    'u = i / {k3};',
+    'if (s > 1e15 || s < -1e15) break;',
+    's = s * {k3} - i;',
+    'for (let j = {j}; j < {k3} + 3; j++) { s = s + ((i * j) & 63); if (s % 11 === 5) break; }',
+    'for (let j = i; j > i - {k3}; j = j - 2) { x = j % {k3}; h = h ^ j; }',
+]
+
+
+def pure(rng, index, typed):
+    """A function that only knows numbers, so its loops have no element to reach."""
+    n = ': number' if typed else ''
+    steps = []
+    while len(steps) < rng.randrange(1, 6):
+        made = step(rng) if rng.random() < 0.4 else rng.choice(PURE_STEPS)
+        if '[' not in made:
+            for name, value in ('k3', rng.randrange(1, 9)), ('k', rng.randrange(0, 31)), ('j', rng.randrange(0, 5)):
+                made = made.replace('{' + name + '}', str(value))
+            steps.append(made)
+    body = '\n    '.join(steps)
+    return f'''function f{index}(a{n}, b{n}){n} {{
+  let h = a | 0, u = a >>> 0, x = b, s = 0;
+  {loop(rng)} {{
+    {body}
+  }}
+  return {rng.choice(['h', 'u', 'x', 's', 's', 'x + s', 'h - u'])};
+}}'''
+
+
 INPUTS = ['0, 0.5', '-7, 1e300', '2147483647, -0', '-2147483648, NaN', '4294967297, -Infinity',
           '9007199254740993, 2.5']
 
@@ -130,10 +170,13 @@ INPUTS = ['0, 0.5', '-7, 1e300', '2147483647, -0', '-2147483648, NaN', '42949672
 def program(seed, functions, typed):
     rng = random.Random(seed)
     parts = [function(rng, i, typed) for i in range(functions)]
+    parts += [pure(rng, functions + i, typed) for i in range(functions)]
     show = ('const show = (v: number): string => Object.is(v, -0) ? "-0" : String(v);'
             if typed else 'const show = (v) => Object.is(v, -0) ? "-0" : String(v);')
     calls = [f'console.log("f{i}", {inputs!r}, f{i}({inputs}).map(show).join(" "));'
              for i in range(functions) for inputs in INPUTS]
+    calls += [f'console.log("f{i}", {inputs!r}, show(f{i}({inputs})));'
+              for i in range(functions, 2 * functions) for inputs in INPUTS]
     return '\n'.join(parts + [show] + calls) + '\n'
 
 
@@ -175,7 +218,7 @@ def main():
                 native = subprocess.run([str(binary)], capture_output=True, text=True,
                                         check=True, timeout=120).stdout
                 compare(f'seed {seed} {source.suffix} native', expected, native)
-        print(f'PASS seed {seed}: {args.functions} functions, {len(expected.splitlines())} lines')
+        print(f'PASS seed {seed}: {2 * args.functions} functions, {len(expected.splitlines())} lines')
 
 
 if __name__ == '__main__':

@@ -2,6 +2,7 @@
 #include "../ui.h"
 #include <math.h>
 #include <string.h>
+#include <time.h>
 
 /* Timers and their clock for native windows without an HTML document. Programs reach
  * them through the window of the active document, as they do in a browser. */
@@ -16,7 +17,7 @@ enum {
   TIMER_FIELDS
 };
 
-enum { STATE_QUEUE, STATE_COUNTER, STATE_DOCUMENT, STATE_FIELDS };
+enum { STATE_QUEUE, STATE_COUNTER, STATE_DOCUMENT, STATE_START, STATE_FIELDS };
 
 enum { SET_TIMEOUT, SET_INTERVAL, REQUEST_FRAME, CLEAR_TIMER, CANCEL_FRAME, MICROTASK };
 
@@ -36,6 +37,12 @@ static void remove_timer(ZxValue queue, size_t index) {
   size_t tail = --queue.heap->length - index;
   memmove(queue.heap->items + index, queue.heap->items + index + 1,
           tail * sizeof(ZxValue));
+}
+
+/* The time that programs see starts at 0 with them, as in a browser and Node. */
+static double program_time(ZxRuntime *r, double now) {
+  ZxValue state = r->builtins[ZX_BUILTIN_DOCUMENT].heap->items[0];
+  return now - state.heap->items[STATE_START].number;
 }
 
 /* The time until the next timer, or -1 when there is none. With RUN, a timer that
@@ -65,7 +72,7 @@ static double run_timers(ZxRuntime *r, int run) {
     timer[TIMER_DUE] = zx_number(now + timer[TIMER_REPEAT].number);
     zx_set(r, queue, zx_number((double)queue.heap->length), record);
   }
-  ZxValue time = zx_number(now), error;
+  ZxValue time = zx_number(program_time(r, now)), error;
   ZxValue arguments = timer[TIMER_ARGUMENTS];
   int frame = zx_truth(timer[TIMER_FRAME]);
   if (!zx_context_call(r, timer[TIMER_CONTEXT], timer[TIMER_CALLBACK],
@@ -128,11 +135,10 @@ static ZxValue timer_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
 
 /* Frame callbacks receive the same clock. */
 static ZxValue timer_now(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
-  (void)r;
   (void)fn;
   (void)args;
   (void)count;
-  return zx_number(zx_async_time());
+  return zx_number(program_time(r, zx_async_time()));
 }
 
 void zx_ui_timers_install(ZxRuntime *r) {
@@ -163,12 +169,18 @@ void zx_ui_timers_install(ZxRuntime *r) {
   live[1] = zx_utf8(r, "now");
   live[2] = zx_native_closure(r, timer_now, NULL, 0);
   live[2] = zx_object(r, &live[1], &live[2], 1);
+  struct timespec start;
+  clock_gettime(CLOCK_REALTIME, &start);
+  live[1] = zx_utf8(r, "timeOrigin");
+  zx_set(r, live[2], live[1],
+         zx_number((double)start.tv_sec * 1000 + start.tv_nsec / 1000000.0));
   live[1] = zx_utf8(r, "performance");
   zx_set(r, live[0], live[1], live[2]);
   live[1] = zx_utf8(r, "defaultView");
   live[1] = zx_object(r, &live[1], &live[0], 1);
   live[2] = zx_array(r, NULL, 0);
-  ZxValue state[STATE_FIELDS] = {live[2], zx_number(0), live[1]};
+  ZxValue state[STATE_FIELDS] = {live[2], zx_number(0), live[1],
+                                 zx_number(zx_async_time())};
   live[3] = zx_array(r, state, STATE_FIELDS);
   r->builtins[ZX_BUILTIN_DOCUMENT] = zx_native_closure(r, timer_document, &live[3], 1);
   r->roots = roots.parent;

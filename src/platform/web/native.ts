@@ -1,4 +1,4 @@
-import { explained } from "./explained.ts";
+import { explained, ProgramEnd } from "./explained.ts";
 import { rgbaCanvas } from "./images.ts";
 import { collation, localeData } from "./locale.ts";
 import type { PageHost } from "./page-host.ts";
@@ -226,6 +226,8 @@ export async function prepareNatives(
   );
   const { readInput, writeError } = host();
   const output = new TextDecoder("utf-8", { ignoreBOM: true });
+  const errorOutput = new TextDecoder("utf-8", { ignoreBOM: true });
+  let errorLine = "";
   const wasm = await createModule({
     // The C library takes null as the end of the input.
     ...(readInput && {
@@ -417,7 +419,11 @@ export async function prepareNatives(
         current.refresh();
         return current.write(result);
       } catch (error) {
-        return -current.string(explained(error).message);
+        const failure = explained(error);
+        if (failure instanceof ProgramEnd) {
+          throw error;
+        }
+        return -current.string(failure.message);
       }
     },
     zxHostCompare(a: number, aLength: number, b: number, bLength: number) {
@@ -516,6 +522,23 @@ export async function prepareNatives(
         output.decode(wasm.HEAPU8.subarray(bytes, bytes + length), { stream: true })
       );
     },
+    // What C code writes to its own streams.
+    zxHostPrint(stream: number, bytes: number, length: number) {
+      if (stream === 1) {
+        this.zxHostWrite(bytes, length);
+        return;
+      }
+      const text = errorOutput.decode(wasm.HEAPU8.subarray(bytes, bytes + length), {
+        stream: true
+      });
+      if (writeError) {
+        writeError(text);
+        return;
+      }
+      const lines = (errorLine + text).split("\n");
+      errorLine = lines.pop()!;
+      lines.forEach((line) => console.error(line));
+    },
     zxHostRandom(bytes: number, length: number) {
       if (!globalThis.crypto) {
         return 0;
@@ -609,7 +632,10 @@ export async function prepareNatives(
     try {
       step();
     } catch (error) {
-      throw explained(error);
+      const failure = explained(error);
+      if (!ended(failure)) {
+        throw failure;
+      }
     } finally {
       entryActive = false;
       scheduleDisposal();
@@ -628,6 +654,33 @@ export async function prepareNatives(
         enter(() => wasm._zx_web_async_frame(time));
       }
     });
+  }
+
+  function close() {
+    if (closed) {
+      return;
+    }
+    // A picture that is still being decoded must not wake a closed engine.
+    mounted?.dispose();
+    closed = true;
+    clearTimeout(pumpTimer);
+    serviceAbort.abort(Error("native module runtime is closed"));
+    wasm._zx_web_services_close();
+    scheduleDisposal();
+  }
+
+  // Whether the program ended itself. Its start counts as finished then.
+  function ended(failure: Error) {
+    if (!(failure instanceof ProgramEnd)) {
+      return false;
+    }
+    if (!closed) {
+      close();
+      host().ended?.(failure.status);
+    }
+    entryCompletion?.resolve();
+    entryCompletion = undefined;
+    return true;
   }
 
   function scheduleDisposal() {
@@ -1343,8 +1396,11 @@ export async function prepareNatives(
         try {
           wasm._zx_web_start();
         } catch (error) {
-          entryCompletion = undefined;
-          reject(explained(error));
+          const failure = explained(error);
+          if (!ended(failure)) {
+            entryCompletion = undefined;
+            reject(failure);
+          }
         } finally {
           entryActive = false;
           schedulePump();
@@ -1364,7 +1420,11 @@ export async function prepareNatives(
         wasm as unknown as SceneModule,
         container,
         runtime.drops,
-        failure
+        (error) => {
+          if (!ended(explained(error))) {
+            failure(error);
+          }
+        }
       );
       runtime.onAsyncProgress = () => view.invalidate();
       resumed = view.resumed;
@@ -1573,17 +1633,6 @@ export async function prepareNatives(
         () => guest
       ) as Callable;
     },
-    dispose() {
-      if (closed) {
-        return;
-      }
-      // A picture that is still being decoded must not wake a closed engine.
-      mounted?.dispose();
-      closed = true;
-      clearTimeout(pumpTimer);
-      serviceAbort.abort(Error("native module runtime is closed"));
-      wasm._zx_web_services_close();
-      scheduleDisposal();
-    }
+    dispose: close
   };
 }

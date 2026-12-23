@@ -71,7 +71,7 @@
     "src/zx/typed_array.h": "c1d646791ecf50b818bf9cfb7256653b5ab6aa9859459a21a8f0541e622cc3d7",
     "src/zx/typed_encoding.h": "5894c94ec7961aac6bae0fb7596e58ea48b152de5b4fe9e24b534bc5ba4bc302",
     "src/zx/uri.h": "833315d04a1e22e25415de0f06d094267e0e89ad169e2f013ce5535f917d2969",
-    "src/zx/value.c": "4636ea3e760612e32c0f92d8cacdd403f38efbe5f558990f6fe501c88f0f1d9f",
+    "src/zx/value.c": "8b38c49f2af348033ad9bf0a5b15e254e8bd88e71062f9f21cbd47e62e291992",
     "src/zx/value_tree.h": "3c8a131c8a345a867c69668e36a6aebfce18e20d684144f2a82688ec2fb5cf98",
     "src/zx/wire.h": "7fe646361a1689d100f055f7259d820ecb768fa9e9dc307afec23dd4846cbac1",
     "src/zx/zone_name.h": "9157f0a691ab3f00b812c40466255ad88bc85d986bc22b9001104969ca1a09a2",

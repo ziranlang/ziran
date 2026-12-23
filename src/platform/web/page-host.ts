@@ -51,6 +51,7 @@ export interface PageOptions {
   write?: PageHost["write"];
   writeError?: PageHost["writeError"];
   readInput?: PageHost["readInput"];
+  ended?: PageHost["ended"];
   now?: PageHost["now"];
   readData?: PageHost["readData"];
   writeData?: PageHost["writeData"];
@@ -81,6 +82,8 @@ export class PageHost<Image extends Program = Program> {
   writeError?: (text: string) => void;
   // The next byte of standard input, or -1 at its end.
   readInput?: () => number;
+  // The program ended itself with this status; its engine is closed.
+  ended?: (status: number) => void;
   now: () => number;
   readData: (namespace: string, key: string, initial: Data) => Data;
   writeData: (namespace: string, key: string, value: Data) => void;
@@ -105,6 +108,7 @@ export class PageHost<Image extends Program = Program> {
       });
     this.writeError = host.writeError;
     this.readInput = host.readInput;
+    this.ended = host.ended;
     this.now = host.now ?? (() => Date.now() / 1000);
     this.readData =
       host.readData ??

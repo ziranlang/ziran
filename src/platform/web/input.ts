@@ -46,7 +46,8 @@ export function pageErrors() {
       lines.forEach((complete) => console.error(complete));
     },
     flush,
-    show(error: unknown) {
+    // Without an error, only what the program itself wrote.
+    show(error: unknown = "") {
       flush();
       // A program that ends itself, as Python does after an uncaught exception,
       // has already written its reason.

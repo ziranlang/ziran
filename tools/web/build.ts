@@ -205,7 +205,12 @@ export async function buildWeb(
     `const input=pageInput(),errors=pageErrors();\n` +
     `const write=(text,mode)=>{if(mode==="line")text+="\\n";input.wrote(text);stdout+=text;let at;\n` +
     `while((at=stdout.indexOf("\\n"))>=0){console.log(stdout.slice(0,at));stdout=stdout.slice(at+1);}};\n` +
-    `const runtime=new ${engineOnly ? "PageHost" : "Runtime"}(program,{callService:(name,request)=>{${cExecutor || nativeAudio ? "syncServiceResources?.(name);" : ""}${cExecutor ? "const reply=services.get(name)?.call?.(request);publishServiceResources?.();return reply;" : "return services.get(name)?.call?.(request);"}},callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id),write,writeError:errors.write,readInput:input.read});\n` +
+    `const flush=()=>{if(stdout){console.log(stdout);stdout="";}errors.flush();};\n` +
+    // A program can end itself at any time, also long after its start.
+    (hasNatives
+      ? `let over=false;\nconst ended=(status)=>{over=true;flush();${view ? "" : "if(status)errors.show();"}};\n`
+      : "") +
+    `const runtime=new ${engineOnly ? "PageHost" : "Runtime"}(program,{callService:(name,request)=>{${cExecutor || nativeAudio ? "syncServiceResources?.(name);" : ""}${cExecutor ? "const reply=services.get(name)?.call?.(request);publishServiceResources?.();return reply;" : "return services.get(name)?.call?.(request);"}},callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id),write,writeError:errors.write,readInput:input.read${hasNatives ? ",ended" : ""}});\n` +
     (documents ? `const detachDocument=runtime.attachDocument();\n` : "") +
     (factory ? `runtime.installCompiled(${factory});\n` : "") +
     (hasNatives
@@ -225,7 +230,7 @@ export async function buildWeb(
           )
           .join("")
       : "") +
-    `let disposed=false;\nreturn {runtime,errors,${view ? "ui:(container,failure)=>natives.ui(container,failure),exportAt:(module,index)=>natives.export(module,index)," : ""}dispose(){\n` +
+    `let disposed=false;\nreturn {runtime,errors,${view ? "ui:(container,failure)=>over?undefined:natives.ui(container,failure),exportAt:(module,index)=>natives.export(module,index)," : ""}dispose(){\n` +
     `if(disposed)return;disposed=true;\nfor(const s of services.values())s.dispose?.();\n` +
     (documents ? `detachDocument();\n` : "") +
     (hasNatives ? `natives.dispose();\n` : "") +
@@ -238,7 +243,7 @@ export async function buildWeb(
       ? `await natives.start(${view ? "document.body" : ""});\n`
       : "const startup=runtime.start();\nif(startup instanceof Promise)await startup;\n") +
     (command ? `}${hasNatives ? ",natives.commandFiles()" : ""});\n` : "") +
-    `if(stdout){console.log(stdout);stdout="";}\nerrors.flush();\n` +
+    `flush();\n` +
     `}};}\n` +
     (preview
       ? `await launchPreview(bytes,prepare${view ? ",(app,failure)=>app.ui(document.body,failure)" : ""}${hasLiveProvider ? ",attachMountedApp" : ""});\n`

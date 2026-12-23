@@ -50,11 +50,9 @@ static ZxValue html_stream_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   ZxValue promise = zx_promise_new(r);
   if (!current || zx_truth(state[STREAM_CLOSED])) {
-    ZxValue error = zx_object(r, NULL, NULL, 0);
-    put(r, error, "name", zx_utf8(r, "TypeError"));
-    put(r, error, "message",
-        zx_utf8(r, current ? "stream is closed" : "writer released"));
-    return zx_promise_reject(r, promise, error);
+    return zx_promise_reject(
+        r, promise,
+        dom_error(r, "TypeError", current ? "stream is closed" : "writer released"));
   }
   if (op == STREAM_WRITE) {
     push(r, state[STREAM_CHUNKS], zx_text(r, count ? args[0] : zx_void()));

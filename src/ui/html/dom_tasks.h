@@ -216,5 +216,9 @@ static void performance_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
   put(r, performance, "getEntriesByType",
       zx_native_closure(r, performance_entries, &timeline, 1));
   put(r, performance, "now", zx_native_closure(r, performance_now, &start, 1));
+  struct timespec origin;
+  clock_gettime(CLOCK_REALTIME, &origin);
+  put(r, performance, "timeOrigin",
+      zx_number((double)origin.tv_sec * 1000 + origin.tv_nsec / 1000000.0));
   put(r, fields, "performance", performance);
 }

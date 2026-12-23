@@ -27,9 +27,7 @@ static void fail_navigation(ZxRuntime *r, ZxValue operation, ZxValue reason) {
 }
 
 static void abort_navigation(ZxRuntime *r, ZxValue operation) {
-  ZxValue reason = zx_object(r, NULL, NULL, 0);
-  put(r, reason, "name", zx_utf8(r, "AbortError"));
-  fail_navigation(r, operation, reason);
+  fail_navigation(r, operation, dom_error(r, "AbortError", "Navigation was aborted"));
 }
 
 static ZxValue navigation_intercept(ZxRuntime *r, ZxValue fn, const ZxValue *args,

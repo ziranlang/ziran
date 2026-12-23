@@ -2,6 +2,8 @@
 """Records of one shape share their field names. A change of one record's names must
 not reach another: the programs here add, delete, replace and define fields of
 records that share theirs, collect in between and compare every record with Node.
+One program replaces values of all kinds and sizes at random and checks that each
+keeps what it holds.
 
     python3 tests/zx-image/shared_names.py [--seeds 3] [--seed N]
 """
@@ -31,6 +33,69 @@ const cases: any[] = [
   () => { const it = [two(1), two(2)][Symbol.iterator](), f: any = it.next(), g: any = it.next(); delete f.done; f.more = 1; return [f, g, it.next()]; }, () => { const m = "ab".match(/(?<x>a)(?<y>b)/) as any; delete m.groups.x; return [m.groups, ("ab".match(/(?<x>a)(?<y>b)/) as any).groups]; }, () => { const d = Object.getOwnPropertyDescriptor(two(1), "a") as any; delete d.writable; return [d, Object.getOwnPropertyDescriptor(two(1), "b")]; },
 ];
 for (let i = 0; i < cases.length; i++) { const run = cases[i]; console.log(i, attempt(run), attempt(run)); }
+'''
+
+CHURN = '''let seed = 7;
+const next = (n: any): any => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return (seed >> 8) % n; };
+class P { x: any; y: any; constructor(x: any, y: any) { this.x = x; this.y = y; } sum(): any { return this.x + this.y; } }
+const make = (kind: any, v: any): any => {
+  switch (kind) {
+    case 0: return { v };
+    case 1: return new P(v, 1);
+    case 2: return { v, a: 1, b: 2, c: v, d: "d" + v };
+    case 3: return [v];
+    case 4: return [v, 1, 2, 3, 4, 5, 6, v];
+    case 5: { const a: any = []; for (let i = 0; i < v % 40; i++) a.push(v + i); return a; }
+    case 6: return "text " + v;
+    case 7: { let t: any = ""; for (let i = 0; i < v % 90; i++) t += String.fromCharCode(97 + (v + i) % 26); return t; }
+    case 8: { const m: any = new Map(); for (let i = 0; i < v % 9; i++) m.set("k" + i, { i, v }); return m; }
+    case 9: return new Uint16Array(v % 700).fill(v % 60000);
+    case 10: return (k: any): any => [v, k];
+    case 11: { const o: any = {}; for (let i = 0; i < v % 24; i++) o["f" + i] = v - i; return o; }
+    case 12: { const o: any = { v, w: v }; if (v % 2) delete o.v; else o.u = [v]; return o; }
+    case 13: return [[v], [[v]], { v: { v: [v] } }];
+    default: return [];
+  }
+};
+const tell = (kind: any, x: any): any => kind === 8 ? [...x].map((e: any) => e[0] + e[1].i + e[1].v).join() : kind === 9 ? x.length + ":" + (x[0] ?? 0) + ":" + (x[x.length - 1] ?? 0) : kind === 10 ? x(3).join() : kind === 1 ? "P" + x.sum() : JSON.stringify(x);
+function churn(size: any, rounds: any, kinds: any): any {
+  const pool: any = [], notes: any = [];
+  for (let i = 0; i < size; i++) { const k = next(kinds), v = next(100000); pool.push(make(k, v)); notes.push([k, tell(k, make(k, v))]); }
+  let wrong = 0, h = 0;
+  for (let r = 0; r < rounds; r++) {
+    const i = next(size), n = notes[i];
+    if (tell(n[0], pool[i]) !== n[1]) wrong++;
+    const k = next(kinds), v = next(100000);
+    pool[i] = make(k, v); notes[i] = [k, tell(k, make(k, v))]; h = (Math.imul(h, 31) + n[1].length) | 0;
+    if (r % 977 === 0) for (let j = 0; j < 300; j++) make(next(kinds), j);
+  }
+  for (let i = 0; i < size; i++) { if (tell(notes[i][0], pool[i]) !== notes[i][1]) wrong++; h = (Math.imul(h, 31) + notes[i][1].length) | 0; }
+  return [wrong, h];
+}
+console.log(attempt(() => churn(50, 20000, 15)), attempt(() => churn(3000, 30000, 15)), attempt(() => churn(20000, 20000, 8)), attempt(() => churn(1, 9000, 5)));
+'''
+
+
+def crowd():
+    """More small functions that make lists and records of all lengths than the runner remembers at once."""
+    makers, uses = [], []
+    for i in range(200):
+        n = i * 7 % 13
+        if i % 3:
+            made = '[' + ', '.join(['x', '1', '"t"', 'x + 1'][k % 4] for k in range(n)) + ']'
+        else:
+            made = '{ ' + ', '.join(f'{"abcdefghijklm"[(k + i % 5) % 13]}: {["x", k, "x * 2"][k % 3]}' for k in range(n)) + ' }'
+            made = f'({made})'
+        makers.append(f'const f{i} = (x: any): any => {made};')
+        uses.append(f'f{i}')
+    return SHOW + '\n'.join(makers) + '''
+const all: any = [''' + ', '.join(uses) + '''];
+const kept: any = [];
+for (let round = 0; round < 9; round++) for (let i = 0; i < all.length; i++) { const f = all[(i * (round + 1)) % 200]; kept.push([f(i), f(round), f(1)]); }
+let total = 0;
+for (let i = 0; i < 90000; i++) total += Object.keys(all[i % 200](i)).length;
+console.log(total);
+for (let i = 0; i < kept.length; i++) console.log(show(kept[i]));
 '''
 
 
@@ -77,6 +142,8 @@ def main():
     args = parser.parse_args()
     if args.seed is None:
         check('shared-names', SHOW + CASES)
+        check('churn', SHOW + CHURN)
+        check('crowd', crowd())
     for seed in [args.seed] if args.seed is not None else range(1, args.seeds + 1):
         check(f'names-{seed}', Names(seed).program())
 

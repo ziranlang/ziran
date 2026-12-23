@@ -45,9 +45,10 @@ static inline uint32_t zx_module_switch(ZxModuleTrace *trace, uint32_t next) {
   if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &cpu)) {
     zx_error("cannot read module CPU clock");
   }
-  ZxModuleCost now = {
-      zx_profile_now(), (uint64_t)cpu.tv_sec * UINT64_C(1000000000) + cpu.tv_nsec,
-      heap->objects + r->heap_count - heap->live, heap->bytes + r->allocation_bytes};
+  ZxModuleCost now = {zx_profile_now(),
+                      (uint64_t)cpu.tv_sec * UINT64_C(1000000000) + cpu.tv_nsec,
+                      heap->objects + r->heap_count - zx_runs_unused(r) - heap->live,
+                      heap->bytes + r->allocation_bytes};
   uint32_t previous = trace->active;
   if (previous) {
     ZxModuleCost last = trace->last;

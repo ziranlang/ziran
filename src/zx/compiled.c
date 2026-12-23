@@ -540,15 +540,15 @@ const ZxHeap *zx_ir_method(ZxNativeContext *ctx, uint32_t type, uint64_t payload
  * ordinary operations can tell what the class does with such a field. The caller writes
  * the values. */
 const ZxHeap *zx_ir_record(ZxNativeContext *ctx, uint32_t kind, const uint32_t *names,
-                           uint32_t count) {
+                           uint32_t count, uint32_t slot) {
   return collection_due(ctx->runtime)
              ? NULL
-             : zx_new_record(ctx->runtime, (int)kind, names, count);
+             : zx_new_record(ctx->runtime, (int)kind, names, count, slot);
 }
 
-const ZxHeap *zx_ir_list(ZxNativeContext *ctx, const ZxValue *values, uint32_t count) {
-  return collection_due(ctx->runtime) ? NULL
-                                      : zx_array(ctx->runtime, values, count).heap;
+/* An array of COUNT values, which the caller writes, in the same way. */
+const ZxHeap *zx_ir_list(ZxNativeContext *ctx, uint32_t count, uint32_t slot) {
+  return collection_due(ctx->runtime) ? NULL : zx_new_list(ctx->runtime, count, slot);
 }
 
 /* See zx_list_room(). NULL too when a collection is due. */

@@ -91,13 +91,14 @@ static void write_heap_profile(const char *path, ZxHeapProfile *profile) {
   if (!out) {
     zx_error("cannot create ZX heap profile: %s", path);
   }
-  int n = fprintf(
-      out,
-      "{\"schema\":1,\"allocated_objects\":%" PRIu64 ",\"accounted_bytes\":%" PRIu64
-      ",\"peak_objects\":%" PRIu64 ",\"end_objects\":%zu,\"collections\":%" PRIu64
-      ",\"gc_ns\":%" PRIu64 ",\"longest_gc_ns\":%" PRIu64 "}\n",
-      profile->objects, profile->bytes, profile->peak, profile->runtime->heap_count,
-      profile->collections, profile->pause, profile->max_pause);
+  int n = fprintf(out,
+                  "{\"schema\":1,\"allocated_objects\":%" PRIu64
+                  ",\"accounted_bytes\":%" PRIu64 ",\"peak_objects\":%" PRIu64
+                  ",\"end_objects\":%zu,\"collections\":%" PRIu64 ",\"gc_ns\":%" PRIu64
+                  ",\"longest_gc_ns\":%" PRIu64 "}\n",
+                  profile->objects, profile->bytes, profile->peak,
+                  profile->runtime->heap_count - zx_runs_unused(profile->runtime),
+                  profile->collections, profile->pause, profile->max_pause);
   if (fclose(out) || n < 0) {
     zx_error("cannot finish ZX heap profile: %s", path);
   }

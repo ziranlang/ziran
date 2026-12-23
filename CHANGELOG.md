@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Making small objects and short arrays in TypeScript takes about half the time in native programs.
 - Before Android 12, apps without a theme of their own show their icon while they start, on a light or dark background as the phone is set. Before, the window was empty.
 - Web programs that open other apps can run apps that wait for something. The coverage suites use an engine with patterns and waiting for all their programs.
 - Font sizes keep their fraction, as in browsers: 13.33 px or `0.9em` are no longer rounded to whole pixels. On Linux, letters take the desktop's smoothing and hinting, as GTK's do.

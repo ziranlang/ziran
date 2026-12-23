@@ -16,6 +16,15 @@
 #define GL_ONE_MINUS_SRC1_ALPHA_EXT 0x88FB
 #endif
 
+/* WebGL can only answer glGetError once the graphics process has caught up, and
+ * the page waits meanwhile. A web build therefore only asks when it starts; its
+ * tests ask after each upload and picture as well. */
+#if defined(__EMSCRIPTEN__) && !defined(GPU_CHECK_ERRORS)
+enum { CHECK_ERRORS = 0 };
+#else
+enum { CHECK_ERRORS = 1 };
+#endif
+
 typedef struct {
   GLuint framebuffer, texture, depth;
   int w, h;
@@ -711,7 +720,7 @@ static int upload(GpuRenderer *r, const GpuScene *s, int w, int h) {
     glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
     glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
     glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
-    if (glGetError() != GL_NO_ERROR) {
+    if (CHECK_ERRORS && glGetError() != GL_NO_ERROR) {
       return fail(r, "GPU scene texture upload failed");
     }
     out->ready = 1;
@@ -1058,7 +1067,7 @@ int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force
   if (depth) {
     return fail(r, "GPU group unclosed");
   }
-  if (glGetError() != GL_NO_ERROR) {
+  if (CHECK_ERRORS && glGetError() != GL_NO_ERROR) {
     return fail(r, "GPU scene submission failed");
   }
   if (!remember(r, s, fbo, w, h)) {

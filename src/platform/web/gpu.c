@@ -121,11 +121,13 @@ int web_gpu_present(WebGpu *gpu, GpuScene *next, int width, int height, int forc
     return -1;
   }
   int result = gpu_renderer_draw(gpu->renderer, scene, 0, force);
+  int lost = result && emscripten_is_webgl_context_lost(gpu->context);
+  if (lost) {
+    result = -1;
+  }
   if (result < 0) {
     report(error, capacity,
-           emscripten_is_webgl_context_lost(gpu->context)
-               ? "WebGL 2 context was lost"
-               : gpu_renderer_error(gpu->renderer));
+           lost ? "WebGL 2 context was lost" : gpu_renderer_error(gpu->renderer));
     gpu_renderer_forget(gpu->renderer);
   }
   if (next) {

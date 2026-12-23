@@ -140,6 +140,7 @@ try {
       "-Wextra",
       "-Werror",
       "-Isrc",
+      "-DGPU_CHECK_ERRORS",
       "tests/gpu_web_test.c",
       "src/platform/web/gpu.c",
       "src/platform/web/gpu_capture.c",

@@ -444,7 +444,7 @@ static int frame_delay(int unchanged, int proved) {
   // Animations and ready tasks run at display cadence even when their last
   // sample didn't change a pixel. Only idle application polling can wait.
   if (zx_ui.page.snapping || zx_ui_panning() || ui_work_pending() ||
-      zx_ui.refresh_pending) {
+      zx_ui.refresh_pending || zx_ui_wheel_waits()) {
     return 0;
   }
   int unknown = !proved && unchanged > QUIET_FRAMES ? QUIET_INTERVAL : 0;
@@ -556,8 +556,10 @@ int zx_ui_frame(double time) {
     return ZX_UI_UNCHANGED;
   }
   zx_ui.frame_time = zx_ui.scene_time = time;
-  int glided = zx_ui_pan_frame(time), changed = advance(time);
-  return changed == ZX_UI_CHANGED || !glided ? changed : glided;
+  int turned = zx_ui_wheel_show(), glided = zx_ui_pan_frame(time);
+  int moved = turned == ZX_UI_CHANGED || !glided ? turned : glided;
+  int changed = advance(time);
+  return changed == ZX_UI_CHANGED || !moved ? changed : moved;
 }
 
 void zx_ui_close(void) {
@@ -673,6 +675,9 @@ int zx_ui_run(ZxRuntime *r) {
     if (service_change == 2) {
       platform_raise_window();
     }
+    if (event & ~PlatformScroll) {
+      zx_ui_wheel_show();
+    }
     if (event & PlatformQuit) {
       zx_ui.close_requested = 1;
     }
@@ -693,7 +698,7 @@ int zx_ui_run(ZxRuntime *r) {
       zx_ui_key(key, platform_text_input());
     }
     if (event & PlatformScroll) {
-      zx_ui_scroll(y);
+      zx_ui_wheel_step(y);
     }
     if (event & PlatformClick) {
       zx_ui_press_time(platform_event_time());

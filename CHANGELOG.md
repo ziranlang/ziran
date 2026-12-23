@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Turning the wheel fast calls `onScroll` and draws once per frame on Linux and Windows, no longer once per step.
 - Native TypeScript adds to arrays with `push` and takes from them with `pop` without a call: 100,000 numbers take 0.2 ms instead of 3.
 - Scrolling a page with still 3D figures no longer draws them anew for every picture.
 - An app brings the shared objects of plain values, such as `Array.prototype`, itself, and only those its code can ask for. A change to any runner header rebuilds the runner.

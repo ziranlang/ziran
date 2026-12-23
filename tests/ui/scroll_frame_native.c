@@ -500,10 +500,62 @@ static void stock_checks(const char *file) {
   assert(count && !failed);
 }
 
+/* Steps of the wheel within one frame: every step reaches onWheel and moves the box at
+ * once; onScroll and the picture come once, with the last place. */
+static void wheel_checks(void) {
+  zx_ui.pointer.valid = 1;
+  zx_ui.pointer.x = 10;
+  zx_ui.pointer.y = node("told")->y + 10;
+  double time = zx_frame_clock();
+  zx_ui_frame(time);
+  unsigned long updates = zx_ui_update_count();
+  for (int i = 0; i < 12; i++) {
+    zx_ui_wheel_step(48);
+    assert(node("told")->scroll->y == (i < 10 ? 48 * (i + 1) : 500));
+  }
+  /* The wheel's own box is full after 500; the page has nothing to scroll. */
+  assert(zx_ui_wheel_waits() && !zx_ui_frame_delay(100));
+  assert(zx_ui_update_count() == updates);
+  node("wheels 0 scrolls 0 at 0");
+  assert(zx_ui_frame(time += 16) == ZX_UI_CHANGED);
+  assert(zx_ui_update_count() == updates + 1);
+  node("wheels 12 scrolls 1 at 500");
+  assert(!zx_ui_wheel_waits() && zx_ui_frame(time += 16) == ZX_UI_UNCHANGED);
+
+  /* There and back within a frame is no scroll at all. */
+  updates = zx_ui_update_count();
+  zx_ui_wheel_step(-48);
+  zx_ui_wheel_step(48);
+  assert(zx_ui_frame(time += 16) == ZX_UI_UNCHANGED);
+  assert(zx_ui_update_count() == updates);
+
+  /* Without handlers the picture only moves. */
+  zx_ui.pointer.y = node("inside")->y + 10;
+  for (int i = 0; i < 3; i++) {
+    zx_ui_wheel_step(48);
+  }
+  assert(zx_ui_frame(time += 16) == ZX_UI_PIXELS);
+  assert(zx_ui_update_count() == updates);
+  /* The inner box ends at 150; the outer one takes the rest. */
+  assert(node("inside")->scroll->y == 144 && node("outside")->scroll->y == 0);
+  zx_ui_wheel_step(48);
+  zx_ui_wheel_step(48);
+  int inner = node("inside")->scroll->y, outer = node("outside")->scroll->y;
+  assert(inner == 150 && outer > 0);
+  assert(zx_ui_frame(time += 16) != ZX_UI_UNCHANGED);
+  assert(node("inside")->scroll->layout_y == inner);
+  assert(node("outside")->scroll->layout_y == outer);
+
+  /* A step is shown before the next event that is not one. */
+  zx_ui_wheel_step(-48);
+  assert(zx_ui_wheel_show() != ZX_UI_UNCHANGED && !zx_ui_wheel_waits());
+  assert(zx_ui_wheel_show() == ZX_UI_UNCHANGED);
+}
+
 int main(int argc, char **argv) {
   const char *mode = argc == 3 ? argv[2] : "";
   assert(argc == 2 || !strcmp(mode, "dialog") || !strcmp(mode, "field") ||
-         !strcmp(mode, "glide") || !strcmp(mode, "stock"));
+         !strcmp(mode, "glide") || !strcmp(mode, "stock") || !strcmp(mode, "wheel"));
   FILE *f = fopen(argv[1], "rb");
   assert(f);
   fseek(f, 0, SEEK_END);
@@ -529,6 +581,14 @@ int main(int argc, char **argv) {
       return 0;
     }
     puts("Native gliding: Android's distances, limits, a touch, nested and mirrored");
+    return 0;
+  }
+  if (!strcmp(mode, "wheel")) {
+    wheel_checks();
+    zx_ui_close();
+    zx_dispose(&runtime);
+    free(bytes);
+    puts("Native wheel: every step moves at once, told and drawn once a frame");
     return 0;
   }
   if (!strcmp(mode, "field")) {

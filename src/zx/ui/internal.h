@@ -117,6 +117,11 @@ int zx_ui_pan_takes(int index, int vertical);
 int zx_ui_pan_by(int x, int y, const ScrollBox *);
 /* Returns ZX_UI_UNCHANGED, ZX_UI_PIXELS or ZX_UI_CHANGED. */
 int zx_ui_scroll_target(int hit, int x, int y, int px, int py, int handled);
+/* A step of the wheel moves its box at once. The program hears of it, and it is drawn,
+ * with the next frame or by zx_ui_wheel_show. */
+void zx_ui_wheel_step(int pixels);
+int zx_ui_wheel_waits(void);
+int zx_ui_wheel_show(void);
 ZxValue zx_ui_scroll_payload(const ScrollBox *);
 /* Selecting text that user-select allows. */
 void zx_ui_text_press(int hit, int x, int y);

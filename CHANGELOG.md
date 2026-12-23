@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- HTML pages have `TreeWalker` and `NodeIterator`, `importNode`, `adoptNode`, processing instructions, `document.implementation` with `createDocument` and `createDocumentType`, `currentScript`, `scrollingElement` and the other plain properties of a document.
 - HTML pages have attribute objects (`attributes`, `getAttributeNode`, `toggleAttribute` and their namespace forms), all methods of texts and comments, and `aria…` properties. A `MutationObserver` gets old values, filters attributes and learns of one operation in one record, before later promises.
 - Windows with many `overflow: hidden` elements lay out faster: each is found again by a number instead of a text built from all its ancestors.
 - `URLSearchParams` and `FormData` can be iterated, with `keys`, `values`, `entries` and `forEach`; `URLSearchParams` sorts and takes any iterable of pairs.

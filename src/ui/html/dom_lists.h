@@ -25,8 +25,12 @@ enum {
   STRING_MAP,
   NAMED_NODE_MAP,
   ATTRIBUTE,
+  TREE_WALKER,
+  NODE_ITERATOR,
   LIST_CLASSES
 };
+
+static void free_iterator(void *);
 
 static const ZxClass list_classes[LIST_CLASSES] = {
     {"HTMLCollection", NULL, NULL},
@@ -39,7 +43,9 @@ static const ZxClass list_classes[LIST_CLASSES] = {
     {"DOMStringList", NULL, NULL},
     {"DOMStringMap", NULL, NULL},
     {"NamedNodeMap", NULL, NULL},
-    {"Attr", NULL, NULL}};
+    {"Attr", NULL, NULL},
+    {"TreeWalker", NULL, NULL},
+    {"NodeIterator", free_iterator, NULL}};
 
 /* The number of an object's class among list_classes, or -1. */
 static int list_class(ZxValue value) {

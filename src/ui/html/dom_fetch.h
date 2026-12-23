@@ -843,12 +843,14 @@ static void script_connected(ZxRuntime *r, Node *script) {
     return;
   }
   script->script_started = 1;
-  ZxValue result = zx_void();
+  ZxValue result = zx_void(), outer = doc->current_script;
+  doc->current_script = module ? zx_void() : script->self;
   int ok = source.type == ZX_STRING &&
            (module ? run_document_module(r, doc,
                                          src ? zx_utf8(r, src) : document_url(r, doc),
                                          source, &result)
                    : run_window_script(r, doc->window, source, 0, &result));
+  doc->current_script = outer;
   if (!ok && source.type == ZX_STRING) {
     script_error(r, doc, result);
   }

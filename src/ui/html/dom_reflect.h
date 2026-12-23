@@ -226,7 +226,7 @@ static int host_object_method(ZxRuntime *r, int operation, const ZxValue *args,
       return result->type != ZX_VOID;
     }
     int list = list_class(args[0]);
-    return list < 0 || list == ATTRIBUTE
+    return list < 0 || list >= ATTRIBUTE
                ? 0
                : (list == STRING_MAP ? dataset_operation
                   : list == NAMED_NODE_MAP

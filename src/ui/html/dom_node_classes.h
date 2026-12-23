@@ -108,12 +108,16 @@ static const struct {
     {"ProcessingInstruction", "CharacterData", "", ""},
     {"DocumentType", "Node", "", "after before remove replaceWith"},
     {"Document", "Node", "",
-     "append close createAttribute createAttributeNS createComment "
-     "createDocumentFragment createElement createElementNS "
-     "createEvent createRange createTextNode elementFromPoint evaluate exitFullscreen "
-     "getElementById getElementsByClassName getElementsByName getElementsByTagName "
-     "getElementsByTagNameNS moveBefore open prepend querySelector querySelectorAll "
-     "replaceChildren write writeln"},
+     "adoptNode append captureEvents clear close createAttribute "
+     "createAttributeNS createCDATASection createComment "
+     "createDocumentFragment createElement createElementNS createEvent "
+     "createNodeIterator createProcessingInstruction createRange "
+     "createTextNode createTreeWalker elementFromPoint evaluate execCommand "
+     "exitFullscreen getElementById getElementsByClassName getElementsByName "
+     "getElementsByTagName getElementsByTagNameNS hasFocus importNode "
+     "moveBefore open prepend queryCommandEnabled queryCommandIndeterm "
+     "queryCommandState queryCommandSupported querySelector querySelectorAll "
+     "releaseEvents replaceChildren write writeln"},
     {"HTMLDocument", "Document", "", ""},
     {"XMLDocument", "Document", "", ""},
     {"DocumentFragment", "Node", "",
@@ -135,7 +139,11 @@ static const struct {
     {"NamedNodeMap", "", "",
      "getNamedItem getNamedItemNS item removeNamedItem removeNamedItemNS setNamedItem "
      "setNamedItemNS"},
-    {"Attr", "Node", "", ""}};
+    {"Attr", "Node", "", ""},
+    {"TreeWalker", "", "",
+     "firstChild lastChild nextNode nextSibling parentNode previousNode "
+     "previousSibling"},
+    {"NodeIterator", "", "", "detach nextNode previousNode"}};
 
 enum { NODE_CLASSES = sizeof node_classes / sizeof *node_classes };
 
@@ -213,6 +221,7 @@ static ZxValue new_node(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t co
 }
 
 static ZxValue option_constructor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue node_filter(ZxRuntime *);
 
 static void node_constants(ZxRuntime *r, ZxValue object) {
   static const struct {
@@ -264,7 +273,7 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
     zx_call(r, zx_builtin(r, ZX_BUILTIN_PARENT_SET), pair, 2);
   }
   share_methods(r, proto, node_classes[number].methods);
-  if (!*parent && strcmp(name, "DOMStringMap")) {
+  if (!*parent && !token_in("DOMStringMap NodeIterator TreeWalker", name)) {
     /* All lists can be walked, those without a method `values` as well. */
     ZxValue values = own_function(r, proto, zx_utf8(r, "values"));
     ZxValue walk[] = {
@@ -334,6 +343,11 @@ static ZxValue window_class(ZxRuntime *r, Node *document, const char *name) {
     define_hidden(r, type, "name", zx_utf8(r, name), 0);
     define_hidden(r, document->window.heap->items[0].heap->items[1], name, type, 1);
     return type;
+  }
+  if (!strcmp(name, "NodeFilter")) {
+    ZxValue filter = node_filter(r);
+    define_hidden(r, document->window.heap->items[0].heap->items[1], name, filter, 1);
+    return filter;
   }
   int number = node_class_named(name);
   ZxValue proto = number < 0 ? zx_void() : node_prototype(r, document, number);

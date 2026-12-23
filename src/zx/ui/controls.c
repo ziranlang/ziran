@@ -84,20 +84,28 @@ static int dismiss_popup(void) {
   return 0;
 }
 
-static int dismiss_dialog(void) {
+/* What closes the dialog is up to its closedby, as in HTML: "any" also takes a press
+ * beside it, "none" nothing. An open dialog here is always modal, and a modal one
+ * without a valid value takes close requests only: Escape and Back. */
+int zx_ui_dismiss_dialog(int beside) {
   if (!zx_ui.bundle->modal_root) {
     return 0;
   }
-  int event = zx_ui.bundle->node[zx_ui.bundle->modal_root - 1].cancel_event;
-  if (event != 0xffff) {
-    zx_call(zx_ui.runtime, zx_ui.events.heap->items[event], NULL, 0);
+  const Node *dialog = &zx_ui.bundle->node[zx_ui.bundle->modal_root - 1];
+  const SemAttr *closed = ui_node_attribute(dialog, SEM_CLOSEDBY);
+  const char *by = closed && closed->str ? closed->str : "";
+  if (beside ? strcasecmp(by, "any") : !strcasecmp(by, "none")) {
+    return 0;
+  }
+  if (dialog->cancel_event != 0xffff) {
+    zx_call(zx_ui.runtime, zx_ui.events.heap->items[dialog->cancel_event], NULL, 0);
   }
   zx_ui_update();
   return 1;
 }
 
 int zx_ui_dismiss(void) {
-  return dismiss_popup() || dismiss_dialog();
+  return dismiss_popup() || zx_ui_dismiss_dialog(0);
 }
 
 int zx_ui_choice_activate(Node *node) {
@@ -447,7 +455,8 @@ static int key_event(unsigned long key, const char *text) {
   if (escape && (zx_ui.html_input ? dismiss_popup() : zx_ui_dismiss())) {
     return 1;
   }
-  return key_handlers(key, text) || (escape && zx_ui.html_input && dismiss_dialog());
+  return key_handlers(key, text) ||
+         (escape && zx_ui.html_input && zx_ui_dismiss_dialog(0));
 }
 
 /* A modifier alone belongs to a click as often as to a key. */

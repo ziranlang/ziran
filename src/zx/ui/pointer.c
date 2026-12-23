@@ -979,11 +979,7 @@ static void release_pointer(int x, int y, int cancelled, int published) {
     zx_ui.backdrop = BACKDROP_IDLE;
     zx_ui.pointer.consumed = 1;
     if (dismiss) {
-      int event = zx_ui.bundle->node[zx_ui.bundle->modal_root - 1].cancel_event;
-      if (event != 0xffff) {
-        zx_call(zx_ui.runtime, zx_ui.events.heap->items[event], NULL, 0);
-        zx_ui_update();
-      }
+      zx_ui_dismiss_dialog(1);
     }
     return;
   }

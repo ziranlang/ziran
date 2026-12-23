@@ -406,6 +406,8 @@ void zx_ui_semantics(Node *node, ZxValue props) {
       {"aria-description", SEM_ARIA_DESCRIPTION},
       {"aria-busy", SEM_ARIA_BUSY},
       {"accessible", SEM_ACCESSIBLE},
+      {"closedby", SEM_CLOSEDBY},
+      {"closedBy", SEM_CLOSEDBY},
   };
 
   enum { count = sizeof fields / sizeof *fields };

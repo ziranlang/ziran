@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Closed by</title>
+<!-- What dialog_closedby.tsx builds, for the browser's own dialogs. -->
+<style>
+  body {
+    margin: 0;
+  }
+  dialog {
+    box-sizing: border-box;
+    width: 200px;
+    height: 100px;
+  }
+  button {
+    display: block;
+    height: 40px;
+  }
+</style>
+<body></body>
+<script>
+  ["any", "closerequest", "none", "wrong", ""].forEach((mode, index) => {
+    const show = document.createElement("button"),
+      dialog = document.createElement("dialog"),
+      close = document.createElement("button");
+    show.textContent = "Show " + index;
+    close.textContent = "Close " + index;
+    if (mode) dialog.setAttribute("closedby", mode);
+    show.onclick = () => {
+      dialog.showModal();
+      console.log("open d" + index);
+    };
+    close.onclick = () => dialog.close();
+    dialog.oncancel = () => console.log("cancel");
+    dialog.onclose = () => console.log("closed");
+    dialog.append(close);
+    document.body.append(show, dialog);
+  });
+</script>

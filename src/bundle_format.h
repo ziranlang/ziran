@@ -108,6 +108,7 @@ enum {
   SEM_ARIA_BUSY,
   SEM_TEXT_SELECTION, /* "number start end all", see zx_ui_input_asked(). */
   SEM_ACCESSIBLE, /* One element to a screen reader, named by its contents. */
+  SEM_CLOSEDBY,
   SEM_KEY_COUNT
 };
 

@@ -398,6 +398,9 @@ def check(name, text):
     plain = untyped(text)
     expected = subprocess.run(['node', '--input-type=module'], input=plain, capture_output=True, text=True,
                               check=True, timeout=60).stdout
+    if name.startswith('seed') and 'RangeError' in expected:
+        print(f'SKIP {name}: a text in it doubles until Node gives up')
+        return
     for kind, program in ('ts', text), ('js', plain):
         source = ROOT / f'build/loop-shapes-{name}.{kind}'
         source.write_text(program)

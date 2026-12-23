@@ -51,8 +51,8 @@ static const struct {
 
 int css_writing_value(const char *p, const char *value, const Style *parent,
                       Style *out) {
-  int direction = !strcasecmp(p, "direction");
-  if (!direction && strcasecmp(p, "writing-mode")) {
+  int direction = css_same(p, "direction");
+  if (!direction && !css_same(p, "writing-mode")) {
     return 0;
   }
   unsigned result;
@@ -165,7 +165,7 @@ int css_logical_expand(const char *name, const char *value, const Style *style,
                        CssLogicalExpansion *out) {
   size_t index;
   for (index = 0; index < sizeof properties / sizeof *properties; index++) {
-    if (!strcasecmp(name, properties[index].name)) {
+    if (css_same(name, properties[index].name)) {
       break;
     }
   }

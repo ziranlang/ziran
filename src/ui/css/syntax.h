@@ -1,5 +1,6 @@
 #ifndef ZIRAN_CSS_SYNTAX_H
 #define ZIRAN_CSS_SYNTAX_H
+#include <strings.h>
 
 #include <stddef.h>
 
@@ -40,5 +41,11 @@ int css_number_read(const char **, double *);
 
 /* Split bounded declaration values while retaining functions and strings. */
 int css_value_parts(const char *, char[][512], unsigned, int);
+
+/* Whether two names are the same but for the case of letters. Most of them differ in
+ * the first letter, which saves the call. */
+static inline int css_same(const char *a, const char *b) {
+  return !((a[0] ^ b[0]) & ~0x20) && !strcasecmp(a, b);
+}
 
 #endif

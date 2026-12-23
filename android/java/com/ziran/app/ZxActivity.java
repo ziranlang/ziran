@@ -352,10 +352,10 @@ public class ZxActivity extends ResultActivity {
         });
     }
     private native boolean runtimeDismiss();
-    private native void runtimeScroll(int x, int y);
     private native boolean runtimePointerYield(int x, int y, int dx, int dy);
-    private native void runtimeGlide(float x, float y);
-    private native boolean runtimeGlideTouch(int x, int y);
+    private native void runtimePan(int dx, int dy);
+    private native void runtimePanEnd(float x, float y, int slowest, float density);
+    private native boolean runtimePanTouch(int x, int y);
     private native void runtimeEditorScroll(int dy);
     private native void runtimeViewport(int width, int height);
     private void nativeViewport(int width, int height) {
@@ -2979,24 +2979,25 @@ public class ZxActivity extends ResultActivity {
             // being rounded away in each one.
             private float leftX, leftY;
 
-            // A pressed row gives the finger to its list once it moves.
-            private void release(
-                int x, int y, float touchX, float touchY, float density, int slop) {
-                float dx = touchX - startX, dy = touchY - startY;
-                if (captured && (Math.abs(dx) > slop || Math.abs(dy) > slop))
-                    captured = !runtimePointerYield(
-                        x, y, (int) (dx / density), (int) (dy / density));
-            }
-
-            private void drag(float touchX, float touchY, float density, int slop) {
-                if (Math.abs(touchY - startY) > slop
-                    || Math.abs(touchX - startX) > slop)
-                    dragging = true;
+            // Where the finger went far enough to be a drag, or null before that. As in
+            // Android's ScrollView, the way up to there moves nothing.
+            private void drag(int x, int y, float touchX, float touchY, float density,
+                float[] from) {
+                if (from != null && !dragging) {
+                    float dx = from[0] - startX, dy = from[1] - startY;
+                    // A pressed row gives the finger to its list.
+                    if (captured)
+                        captured = !runtimePointerYield(
+                            x, y, (int) (dx / density), (int) (dy / density));
+                    dragging = !captured;
+                    lastX = from[0];
+                    lastY = from[1];
+                }
                 if (dragging) {
                     float dx = (lastX - touchX) / density + leftX;
                     float dy = (lastY - touchY) / density + leftY;
                     if ((int) dx != 0 || (int) dy != 0)
-                        runtimeScroll((int) dx, (int) dy);
+                        runtimePan((int) dx, (int) dy);
                     leftX = dx - (int) dx;
                     leftY = dy - (int) dy;
                 }
@@ -3005,8 +3006,8 @@ public class ZxActivity extends ResultActivity {
             }
 
             void touch(int action, int x, int y, int modifiers, int tool, int changed,
-                float[] contacts, float touchX, float touchY, float density, int slop,
-                float speedX, float speedY) {
+                float[] contacts, float touchX, float touchY, float density,
+                float[] from, float[] speed, int slowest) {
                 int count = contacts.length / 3;
                 if (action == MotionEvent.ACTION_DOWN)
                     multiple = false;
@@ -3026,32 +3027,30 @@ public class ZxActivity extends ResultActivity {
                     startY = lastY = touchY;
                     leftX = leftY = 0;
                     // A touch on gliding contents holds them and is no press.
-                    dragging = runtimeGlideTouch(x, y);
+                    dragging = runtimePanTouch(x, y);
                     captured = !dragging && runtimePointer(0, x, y, modifiers, tool);
                     if (captured)
                         frames.wake();
                 } else if (action == MotionEvent.ACTION_MOVE) {
-                    release(x, y, touchX, touchY, density, slop);
+                    drag(x, y, touchX, touchY, density, from);
                     if (captured)
                         runtimePointer(1, x, y, modifiers, tool);
-                    else
-                        drag(touchX, touchY, density, slop);
                 } else if (action == MotionEvent.ACTION_UP) {
-                    // The last move can be missing; far from its start it is no tap.
-                    release(x, y, touchX, touchY, density, slop);
-                    if (!captured)
-                        drag(touchX, touchY, density, slop);
+                    // The last move can be missing; after a drag it is no tap.
+                    drag(x, y, touchX, touchY, density, from);
                     if (!captured && !dragging)
                         runtimeTap(x, y, modifiers);
                     else {
-                        if (!captured && (speedX != 0 || speedY != 0)) {
-                            runtimeGlide(-speedX, -speedY);
+                        if (dragging) {
+                            runtimePanEnd(-speed[0], -speed[1], slowest, density);
                             frames.wake();
                         }
                         runtimePointer(2, x, y, modifiers, tool);
                     }
                     captured = false;
                 } else if (action == MotionEvent.ACTION_CANCEL) {
+                    if (dragging)
+                        runtimePanEnd(0, 0, slowest, density);
                     runtimePointer(3, x, y, modifiers, tool);
                     captured = false;
                 }
@@ -3099,15 +3098,23 @@ public class ZxActivity extends ResultActivity {
             }
             int changed = event.getActionIndex(), pointerTool = tool;
             float touchX = event.getX(), touchY = event.getY();
-            int slop = touchSlop;
-            float[] speed = speed(event, action, density);
+            float[] speed = speed(event, action);
+            if (action == MotionEvent.ACTION_DOWN) {
+                pressX = touchX;
+                pressY = touchY;
+                dragFrom = null;
+            } else if (dragFrom == null
+                && (Math.abs(touchX - pressX) > touchSlop
+                    || Math.abs(touchY - pressY) > touchSlop))
+                dragFrom = new float[] {touchX, touchY};
+            float[] from = dragFrom;
             long time = event.getEventTime();
             Runnable touch = () -> {
                 // A press meets moving views where they were visible.
                 if (action != MotionEvent.ACTION_MOVE)
                     runtimePressTime(time);
                 gesture.touch(action, x, y, modifiers, pointerTool, changed, contacts,
-                    touchX, touchY, density, slop, speed[0], speed[1]);
+                    touchX, touchY, density, from, speed, slowestFling);
             };
             if (InputTiming.ENABLED && action == MotionEvent.ACTION_UP)
                 touch = InputTiming.wrap(touch, event.getEventTime(),
@@ -3155,9 +3162,13 @@ public class ZxActivity extends ResultActivity {
             return true;
         }
         private VelocityTracker velocity;
-        // How fast the finger moves when it lifts, in scene pixels a second. Below the
-        // system's limit it rests.
-        private float[] speed(MotionEvent event, int action, float density) {
+        private float pressX, pressY;
+        private float[] dragFrom;
+        private final int slowestFling =
+            android.view.ViewConfiguration.get(ZxActivity.this)
+                .getScaledMinimumFlingVelocity();
+        // How fast the finger moves when it lifts, in display pixels a second.
+        private float[] speed(MotionEvent event, int action) {
             float[] speed = new float[2];
             if (action == MotionEvent.ACTION_DOWN) {
                 if (velocity != null)
@@ -3168,16 +3179,11 @@ public class ZxActivity extends ResultActivity {
                 return speed;
             velocity.addMovement(event);
             if (action == MotionEvent.ACTION_UP) {
-                android.view.ViewConfiguration limits =
-                    android.view.ViewConfiguration.get(ZxActivity.this);
-                velocity.computeCurrentVelocity(
-                    1000, limits.getScaledMaximumFlingVelocity());
-                float x = velocity.getXVelocity(), y = velocity.getYVelocity();
-                if (Math.max(Math.abs(x), Math.abs(y))
-                    > limits.getScaledMinimumFlingVelocity()) {
-                    speed[0] = x / density;
-                    speed[1] = y / density;
-                }
+                velocity.computeCurrentVelocity(1000,
+                    android.view.ViewConfiguration.get(ZxActivity.this)
+                        .getScaledMaximumFlingVelocity());
+                speed[0] = velocity.getXVelocity();
+                speed[1] = velocity.getYVelocity();
             }
             if (action == MotionEvent.ACTION_UP
                 || action == MotionEvent.ACTION_CANCEL) {

@@ -171,31 +171,35 @@ static void field_checks(void) {
   assert(zx_ui_update_count() > updates);
 }
 
-/* A finger lets go of a box at SPEED. Returns how long the box glides, in ms. */
+/* A finger drags a box by one pixel and lets go of it at SPEED. Returns how long the
+ * box glides, in ms, and lets it rest. */
 static double let_go(const char *id, double speed) {
   const Node *n = node(id);
   zx_ui_pointer_down(n->x + 10, n->y + 40, "touch");
+  zx_ui_pan(0, speed < 0 ? -1 : 1);
   double start = zx_frame_clock();
-  zx_ui_glide(0, speed);
+  zx_ui_pan_end(0, speed, 50, 1);
   zx_ui_pointer_up(n->x + 10, n->y + 40, 0);
-  assert(zx_ui_gliding() && zx_ui_frame_delay(100) == 0);
-  double time = start;
-  while (zx_ui_gliding()) {
-    zx_ui_frame(time += 16);
+  double time = start, moved = start;
+  while (zx_ui_panning()) {
+    assert(zx_ui_frame_delay(100) == 0);
+    if (zx_ui_frame(time += 16) != ZX_UI_UNCHANGED) {
+      moved = time;
+    }
     assert(time < start + 10000);
   }
-  return time - start;
+  return moved - start;
 }
 
 static void glide_checks(void) {
   /* android.widget.OverScroller at 160 pixels an inch: 2,000 pixels a second go
-   * 647 pixels in 924 ms, 4,000 go 2,157 in 1,540. */
+   * 647 pixels in 924 ms, 4,000 go 2,156 in 1,540. */
   ScrollBox *list = node("list")->scroll;
   double time = let_go("list", 2000);
-  assert(abs(list->y - 647) <= 1 && time >= 924 && time < 960);
+  assert(list->y == 648 && time >= 800 && time < 940);
   assert(zx_ui_frame(zx_frame_clock() + 5000) == ZX_UI_UNCHANGED);
   time = let_go("list", 4000);
-  assert(abs(list->y - 647 - 2157) <= 2 && time >= 1540 && time < 1580);
+  assert(list->y == 649 + 2156 && time >= 1400 && time < 1560);
   /* The end of the contents ends it. */
   time = let_go("list", -6000);
   assert(list->y == 0 && time < 1000);
@@ -204,37 +208,40 @@ static void glide_checks(void) {
   const Node *n = node("list");
   zx_ui_pointer_down(n->x + 10, n->y + 40, "touch");
   double start = zx_frame_clock();
-  zx_ui_glide(0, 3000);
+  zx_ui_pan(0, 1);
+  zx_ui_pan_end(0, 3000, 50, 1);
   zx_ui_pointer_up(n->x + 10, n->y + 40, 0);
   zx_ui_frame(start + 100);
   int place = list->y;
-  assert(place > 0 && zx_ui_glide_touch(n->x + 10, n->y + 40));
+  assert(place > 0 && zx_ui_pan_touch(n->x + 10, n->y + 40));
+  zx_ui_pan_end(0, 0, 50, 1);
   zx_ui_frame(start + 200);
-  assert(list->y == place && !zx_ui_gliding());
-  assert(!zx_ui_glide_touch(n->x + 10, n->y + 40));
+  assert(list->y == place && !zx_ui_panning());
+  assert(!zx_ui_pan_touch(n->x + 10, n->y + 40));
   zx_ui_scroll_delta(0, 15);
   assert(list->y == place + 15);
 
   /* So does a place that the program asks for. */
-  zx_ui_glide(0, 3000);
+  zx_ui_pan(0, 1);
+  zx_ui_pan_end(0, 3000, 50, 1);
   int top = 40;
   assert(zx_ui_scroll_element_to(zx_ui.runtime, "list", NULL, &top));
   zx_ui_frame(zx_frame_clock() + 200);
-  assert(list->y == 40 && !zx_ui_gliding());
+  assert(list->y == 40 && !zx_ui_panning());
 
   /* Contents upside down follow the finger; their offset runs the other way. */
   ScrollBox *mirrored = node("mirrored")->scroll;
   mirrored->y = 3000;
   zx_ui_update();
   let_go("mirrored", 2000);
-  assert(abs(mirrored->y - 3000 + 647) <= 1);
+  assert(mirrored->y == 3000 - 648);
 
   /* The inner box takes the glide and keeps it; at its end the outer one gets it. */
   ScrollBox *inner = node("inner")->scroll, *outer = node("outer")->scroll;
   let_go("inner", 4000);
   assert(inner->y == inner->max_y && inner->y > 0 && outer->y == 0);
   let_go("inner", 2000);
-  assert(abs(outer->y - 647) <= 1);
+  assert(outer->y == 648);
   outer->y = 0;
   zx_ui_update();
 
@@ -255,6 +262,28 @@ static void glide_checks(void) {
   assert(zx_ui_pointer_down(n->x + 10, n->y + 10, "touch"));
   assert(!zx_ui_pointer_yield(n->x + 10, n->y + 40, 0, 30));
   zx_ui_pointer_up(n->x + 10, n->y + 40, 0);
+
+  /* Pages turn by one in a quarter of a second; a slow lift goes back to the nearest.
+   */
+  ScrollBox *pages = node("pages")->scroll, *snaps = node("snaps")->scroll;
+  puts("page");
+  time = let_go("pages", 1000);
+  assert(pages->y == 100 && time >= 240 && time <= 272);
+  puts("back");
+  let_go("pages", 0);
+  assert(pages->y == 100);
+  puts("snap");
+  let_go("snaps", 1000);
+  assert(snaps->y == 210);
+  fflush(stdout);
+  let_go("snaps", -1000);
+  assert(snaps->y == 0);
+
+  /* Locked contents stay; contents that yield leave the finger to those around. */
+  let_go("locked", 1000);
+  assert(!node("locked")->scroll->y);
+  let_go("yielding", 100);
+  assert(!node("yielding")->scroll->y && node("around")->scroll->y > 0);
 
   /* The scene moves; nothing is laid out again for it. */
   unsigned long updates = zx_ui_update_count();

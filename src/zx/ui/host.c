@@ -443,7 +443,7 @@ static int frame_delay(int unchanged, int proved) {
   }
   // Animations and ready tasks run at display cadence even when their last
   // sample didn't change a pixel. Only idle application polling can wait.
-  if (zx_ui.page.snapping || zx_ui_gliding() || ui_work_pending() ||
+  if (zx_ui.page.snapping || zx_ui_panning() || ui_work_pending() ||
       zx_ui.refresh_pending) {
     return 0;
   }
@@ -552,7 +552,7 @@ int zx_ui_frame(double time) {
     return ZX_UI_UNCHANGED;
   }
   zx_ui.frame_time = zx_ui.scene_time = time;
-  int glided = zx_ui_glide_frame(time), changed = advance(time);
+  int glided = zx_ui_pan_frame(time), changed = advance(time);
   return changed == ZX_UI_CHANGED || !glided ? changed : glided;
 }
 
@@ -575,7 +575,7 @@ void zx_ui_close(void) {
   zx_ui.page = (PageGesture){0};
   ui_pointer_dispose(&zx_ui.pointer);
   zx_ui_scroll_pending(0);
-  zx_ui_glide_stop();
+  zx_ui_pan_reset();
   ui_scroll_dispose(&zx_ui.scrolling);
   zx_frames_dispose(&zx_ui.frames);
   zx_ui_motion_dispose();

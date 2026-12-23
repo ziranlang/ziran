@@ -373,16 +373,23 @@ void zx_ui_middle_release(int x, int y) {
   }
 }
 
-int zx_ui_pointer_yield(int x, int y, int dx, int dy) {
-  Node *held = pointer_capture();
-  if (!held || !held->pointer_yields) {
+/* PointerYields is true, or a function that answers now. */
+static int gives_way(const Node *node) {
+  if (node->pointer_yields == EVENT_ENTRY) {
     return 0;
   }
-  int vertical = abs(dy) >= abs(dx), at = (int)(held - zx_ui.bundle->node);
-  if (!ui_scroll_mover(zx_ui.bundle, at, vertical, 1) &&
-      !ui_scroll_mover(zx_ui.bundle, at, vertical, -1) &&
-      !(vertical &&
-        (zx_ui.scroll_max || zx_ui.dialogs.count || zx_ui.popovers.count))) {
+  ZxValue yields = zx_ui.events.heap->items[node->pointer_yields];
+  return yields.type != ZX_FUNCTION ||
+         zx_truth(zx_call(zx_ui.runtime, yields, NULL, 0));
+}
+
+int zx_ui_pointer_yield(int x, int y, int dx, int dy) {
+  Node *held = pointer_capture();
+  if (!held) {
+    return 0;
+  }
+  if (!zx_ui_pan_takes((int)(held - zx_ui.bundle->node), abs(dy) >= abs(dx)) ||
+      !gives_way(held)) {
     return 0;
   }
   zx_ui_pointer_up(x, y, 1);

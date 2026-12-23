@@ -87,6 +87,48 @@ cases.push(
   ],
   ["box-column-gap", "properties/column-gap", "column-gap:7px", { column_gap: 7 }],
   [
+    "box-line-clamp",
+    "properties/line-clamp",
+    "line-clamp:3",
+    { line_clamp: 3, clamp_kind: 0 }
+  ],
+  [
+    "box-line-clamp-bare",
+    "properties/line-clamp",
+    "line-clamp:2 no-ellipsis",
+    { line_clamp: 2, clamp_kind: 1 }
+  ],
+  [
+    "box-line-clamp-rollback",
+    "properties/line-clamp",
+    "line-clamp:3;line-clamp:0",
+    { line_clamp: 3 }
+  ],
+  [
+    "box-line-clamp-none",
+    "properties/line-clamp",
+    "-webkit-line-clamp:3;line-clamp:none",
+    { line_clamp: 0, clamp_kind: 0 }
+  ],
+  [
+    "box-webkit-line-clamp-rollback",
+    "properties/-webkit-line-clamp",
+    "-webkit-line-clamp:3;-webkit-line-clamp:2 no-ellipsis;-webkit-box-orient:vertical;-webkit-box-orient:none",
+    { line_clamp: 3, clamp_kind: 2, old_vertical: 1 }
+  ],
+  [
+    "box-webkit-line-clamp",
+    "properties/-webkit-line-clamp",
+    "display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3",
+    { line_clamp: 3, clamp_kind: 2, old_box: 1, old_vertical: 1 }
+  ],
+  [
+    "box-webkit-line-clamp-display",
+    "properties/-webkit-line-clamp",
+    "display:-webkit-box;-webkit-line-clamp:3;display:block",
+    { line_clamp: 3, old_box: 0 }
+  ],
+  [
     "box-text-overflow",
     "properties/text-overflow",
     "text-overflow:ellipsis",

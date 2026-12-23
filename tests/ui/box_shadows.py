@@ -3,6 +3,7 @@
 Run: python3 tests/ui/box_shadows.py [--shots DIRECTORY]. Set ZIRAN_RUN to use another runner.
 """
 import argparse
+import contextlib
 import os
 from pathlib import Path
 import re
@@ -20,6 +21,19 @@ AROUND = 30
 STRAIGHT, ROUND, MEAN = 12, 96, 2.5
 
 
+@contextlib.contextmanager
+def private_display():
+    """Give the name of a display that Xvfb picks itself."""
+    server = subprocess.Popen(['Xvfb', '-displayfd', '1', '-screen', '0', '1280x960x24',
+                               '-noreset', '-nolisten', 'tcp'], text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    try:
+        yield ':' + server.stdout.readline().strip()
+    finally:
+        server.terminate()
+        server.wait(10)
+
+
 def pixels(picture, scale):
     size = '%dx%d' % (SIZE[0] * scale, SIZE[1] * scale)
     raw = subprocess.run(['convert', picture, '-crop', size + '+0+0', '+repage', '-depth', '8',
@@ -35,12 +49,12 @@ def in_chromium(page, picture, directory, env, scale):
                     page.as_uri()], env=env, capture_output=True, check=True, timeout=60)
 
 
-def in_window(image, picture, env):
+def in_window(image, picture, env, title):
     window = subprocess.Popen(['timeout', '60', 'stdbuf', '-oL', RUNNER, image], env=env,
                               text=True, stdout=subprocess.PIPE)
     try:
         assert any(line == 'ready\n' for line in window.stdout), 'the page did not start'
-        found = subprocess.run(['xdotool', 'search', '--onlyvisible', '--name', 'Box shadows'],
+        found = subprocess.run(['xdotool', 'search', '--onlyvisible', '--name', title],
                                env=env, capture_output=True, text=True, check=True).stdout
         subprocess.run(['import', '-window', found.split()[-1], picture], env=env, check=True)
     finally:
@@ -84,23 +98,12 @@ def main():
         page.write_text('<!doctype html><body style="margin: 0">' + markup)
         subprocess.run([BUILD / 'ziran-compile', 'build', SOURCE, '-o', image], cwd=ROOT, env=env,
                        capture_output=True, check=True)
-        display = f':{90 + os.getpid() % 900}'
-        server = subprocess.Popen(['Xvfb', display, '-screen', '0', '1280x960x24', '-noreset',
-                                   '-nolisten', 'tcp'],
-                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        try:
-            env['DISPLAY'] = display
-            subprocess.run(['timeout', '10', 'sh', '-c',
-                            'until xdotool getmouselocation; do sleep .05; done'], env=env,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+        with private_display() as env['DISPLAY']:
             for scale in 1, 2:
                 ours, theirs = (pictures / f'{name}-{scale}.png' for name in ('window', 'chromium'))
                 in_chromium(page, theirs, directory, env, scale)
-                in_window(image, ours, {**env, 'GDK_DPI_SCALE': str(scale)})
+                in_window(image, ours, {**env, 'GDK_DPI_SCALE': str(scale)}, 'Box shadows')
                 wrong += compare(boxes, pixels(ours, scale), pixels(theirs, scale), scale)
-        finally:
-            server.terminate()
-            server.wait(10)
     assert not wrong, f'{wrong} of {2 * len(boxes)} boxes differ from Chromium'
     print(f'PASS {len(boxes)} boxes with shadows look like those in Chromium at two scales')
 

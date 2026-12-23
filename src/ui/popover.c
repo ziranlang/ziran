@@ -35,7 +35,7 @@ int ui_popover_sync(PopoverState *state, DialogState *focus, Bundle *b) {
     if (current < 0 || (root >= 0 && ui_node_contains(b, root, current))) {
       int restore = ui_node_find(b, layer->restore);
       if (ui_dialog_focusable(b, restore)) {
-        ui_dialog_focus(focus, b, restore, 1);
+        ui_dialog_focus(focus, b, restore, focus->keys);
         changed = 1;
       }
     }
@@ -64,7 +64,7 @@ int ui_popover_sync(PopoverState *state, DialogState *focus, Bundle *b) {
     for (int n = nodes[i]; n < b->nnode; n++) {
       if (ui_node_contains(b, nodes[i], n) &&
           ui_node_flag(&b->node[n], SEM_AUTOFOCUS) && ui_dialog_focusable(b, n)) {
-        ui_dialog_focus(focus, b, n, 1);
+        ui_dialog_focus(focus, b, n, focus->keys);
         changed = 1;
         break;
       }

@@ -18,6 +18,8 @@ typedef struct {
   size_t autofocus_count;
   char *focus;
   int keyboard;
+  /* The last input was a key, so focus that the program moves shows a ring. */
+  int keys;
   /* Whether the keyboard focus ring painted just past the overlay range on the
    * last full rebuild; the retained dialog scroll translates it too. */
   int ring_paint;

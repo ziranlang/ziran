@@ -440,8 +440,19 @@ int zx_ui_key_event(unsigned long key, const char *text) {
   return key_handlers(key, text) || (escape && zx_ui.html_input && dismiss_dialog());
 }
 
+/* A modifier alone belongs to a click as often as to a key. */
+static void keys_used(unsigned long key) {
+  zx_ui.dialogs.keys |= key < 0xffe1 || key > 0xffee;
+}
+
+int zx_ui_key_event(unsigned long key, const char *text) {
+  keys_used(key);
+  return key_event(key, text);
+}
+
+/* The Back of a phone is no key: focus that it moves shows no ring. */
 int zx_ui_back(void) {
-  return zx_ui_key_event(0xff1b, "");
+  return key_event(0xff1b, "");
 }
 
 int zx_ui_form_enter(void) {
@@ -467,13 +478,14 @@ int zx_ui_form_enter(void) {
 }
 
 void zx_ui_key(unsigned long key, const char *text) {
+  keys_used(key);
   /* Composition owns Enter and deletion before rich key handlers can split
    * or merge blocks. The IME publishes its committed text separately. */
   if (zx_ui.focused_input && *platform_composition_text() &&
       (key == 0xff0d || key == 0xff08 || key == 0xffff)) {
     return;
   }
-  if (zx_ui_key_event(key, text)) {
+  if (key_event(key, text) || zx_ui_text_key(key)) {
     return;
   }
   int current = ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle);

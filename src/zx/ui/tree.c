@@ -1560,7 +1560,7 @@ static ZxValue handle_focus(ZxRuntime *r, ZxValue self, const ZxValue *args,
     return zx_void();
   }
   const Node *node = &b->node[id];
-  ui_dialog_focus(&zx_ui.dialogs, b, id, 1);
+  ui_dialog_focus(&zx_ui.dialogs, b, id, zx_ui.dialogs.keys);
   if (node->tag == UI_TAG_textarea ||
       (node->tag == UI_TAG_input && !choice_kind(node) && !range_kind(node))) {
     zx_ui_input_focus(id);

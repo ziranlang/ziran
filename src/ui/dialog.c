@@ -223,7 +223,7 @@ int ui_dialog_sync(DialogState *state, Bundle *b) {
   state->autofocused = seen;
   state->autofocus_count = seen_count;
   if (auto_target >= 0 && !changed) {
-    ui_dialog_focus(state, b, auto_target, 1);
+    ui_dialog_focus(state, b, auto_target, state->keys);
     changed = 1;
   }
   return changed;

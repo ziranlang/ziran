@@ -59,7 +59,7 @@ def source_files(paths):
             continue
         if set(path.parts) & {'.git', 'vendor', 'upstream', 'build', 'node_modules', 'examples', 'test', 'tests', 'benchmarks'}:
             continue
-        if not path.name.endswith('.d.ts'):
+        if not path.name.endswith(('.d.ts', '.test.ts')):
             yield path
 
 

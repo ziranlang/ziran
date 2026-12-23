@@ -2014,6 +2014,24 @@ static int invert(const double *m, double *out) {
   return 1;
 }
 
+/* A group that is only shifted was recorded on whole pixels. Move it by whole pixels
+ * too, to where a scene of its new place records it. A group in a group can be one
+ * pixel off, as each is rounded on its own. */
+static void whole_step(const GpuScene *s, const GpuMotion *m, const AppPose *to,
+                       double *step) {
+  const float *o = m->outer, *a = m->now.transform, *b = to->transform;
+  double scale = s->capture.scale;
+  for (int i = 0; i < 4; i++) {
+    float same = i == 0 || i == 3;
+    if (o[i] != same || a[i] != same || b[i] != same) {
+      return;
+    }
+  }
+  for (int i = 4; i < 6; i++) {
+    step[i] = (round((o[i] + b[i]) * scale) - round((o[i] + a[i]) * scale)) / scale;
+  }
+}
+
 static int motion_apply(GpuScene *s, GpuMotion *m, const AppPose *to) {
   double from[6], next[6], outer[6], back[6], step[6], undo[6];
   for (int i = 0; i < 6; i++) {
@@ -2027,6 +2045,12 @@ static int motion_apply(GpuScene *s, GpuMotion *m, const AppPose *to) {
   compose(from, back, step);
   compose(next, step, step);
   compose(outer, step, step);
+  whole_step(s, m, to, step);
+  static const double rest[6] = {1, 0, 0, 1, 0, 0};
+  if (to->opacity == m->now.opacity && !memcmp(step, rest, sizeof rest)) {
+    m->now = *to; /* less than a pixel */
+    return 0;
+  }
   int flat = !invert(step, undo);
   for (int i = m->first; i < m->end; i++) {
     GpuBatch *g = &s->batches[i];

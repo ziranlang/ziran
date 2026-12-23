@@ -1110,6 +1110,50 @@ static void border_scale_test(GpuRenderer *renderer) {
   free(a);
 }
 
+/* Boxes of all sizes share the picture of their shadow. Its parts leave no cracks, also
+ * when the box is turned, and the box covers what they leave out. */
+static void shadow_parts_test(GpuRenderer *renderer) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 200;
+  a->bg = 0xffffff;
+  for (int i = 0; i < 2; i++) {
+    rect(a, 50, i ? 120 : 40, i ? 60 : 90, i ? 40 : 70, 0, 0);
+    a->rect[i].shadows = (BoxShadows){.count = 1, .layers = {{.y = 4, .blur = 6}}};
+    a->rect[i].shadows.layers[0].color = 0xff000000 | (unsigned)i;
+  }
+  assert(bitmaps(a) == 1);
+  for (int n = 0; n < 12; n++) {
+    const float scale = n % 2 ? 1.25f : 1, angle = (float)(n / 2) * .13f;
+    const int size = (int)(200 * scale), w = n % 4 < 2 ? 90 : 20;
+    a->w = a->h = (int)ceilf((float)size / scale);
+    a->nrect = 1;
+    a->npaint = 3;
+    a->rect[0].w = w;
+    a->rect[0].shadows.layers[0] =
+        (BoxShadow){.x = 5, .y = -3, .spread = 9, .color = 0xff000000};
+    const double c = cos(angle), t = sin(angle);
+    a->paint[0] = (AppPaint){
+        .kind = PaintTransformBegin,
+        .index = 1,
+        .transform = {c, t, -t, c, 100 - 100 * c + 100 * t, 100 - 100 * t - 100 * c}};
+    a->paint[1] = (AppPaint){.kind = PaintRect};
+    a->paint[2] = (AppPaint){.kind = PaintTransformEnd};
+    unsigned char *seen = draw_scaled(renderer, a, scale, size);
+    for (int i = 0; i < size * size; i++) {
+      double x = (i % size + .5) / scale - 100;
+      double y = (size - 1 - i / size + .5) / scale - 100;
+      double bx = c * x + t * y + 100, by = c * y - t * x + 100;
+      if (bx > 48 && bx < 57 + w && by > 30 && by < 114) {
+        assert(!seen[i * 4] && !seen[i * 4 + 1] && !seen[i * 4 + 2]);
+      }
+    }
+    free(seen);
+  }
+  gpu_renderer_forget(renderer);
+  free(a);
+}
+
 /* An outline keeps whole pixels around the box where that is drawn. The lines and
  * distances are those of Chromium. */
 static void outline_scale_test(GpuRenderer *renderer) {
@@ -2023,6 +2067,7 @@ int main(void) {
   large_css_test(renderer);
   border_scale_test(renderer);
   outline_scale_test(renderer);
+  shadow_parts_test(renderer);
   round_fill_test(renderer);
   gauge_test(renderer);
   button_test(renderer);

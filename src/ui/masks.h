@@ -30,6 +30,22 @@ void ui_mask_blur(const unsigned char *in, unsigned char *out, int w, int h, int
    wide. NULL only when memory is out. */
 unsigned char *ui_mask_shape(int w, int h, int radius, int line, float scale);
 
+/* The outer shadow of a box in pixels, without equal columns and rows in its middle, so
+   that boxes of all sizes with the same corners share its picture. */
+typedef struct {
+  int w, h; /* of the picture */
+  /* So many more columns like the one at w / 2 and rows like the one at h / 2 */
+  int across, down;
+  int box[4]; /* the left, top, right and bottom of the box in the whole shadow */
+} UiShadowFrame;
+
+UiShadowFrame ui_shadow_frame(const UiMaskBox *box, const BoxShadow *shadow,
+                              float scale);
+
+/* The alpha bytes of that picture, or NULL when it is too large or memory is out. */
+unsigned char *ui_shadow_pixels(const UiMaskBox *box, const BoxShadow *shadow,
+                                float scale);
+
 /* Alpha bytes of the outer shadow of BOX: the blurred, spread shape, without the part
    behind the box unless the box hides it. MW and MH receive the size with equal
    padding on all sides, even when the mask is too large. */

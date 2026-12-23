@@ -8,12 +8,12 @@
 enum { TEXT_SETS = 1024, TEXT_WAYS = 4, TEXT_BYTES = 32 << 20, LINE_PIXELS = 12000 };
 
 /* A mask holds device pixels. LEFT and TOP lead there from the start of the baseline;
- * WIDTH is the text's advance in layout units. */
+ * WIDTH is the text's advance in layout units. COLORS has the emoji, if any. */
 typedef struct {
   uint64_t hash, font, used;
   float spacing, scale;
   int password, left, top, w, h, width;
-  GpuImage *mask;
+  GpuImage *mask, *colors;
   char *text;
 } TextMask;
 
@@ -23,11 +23,15 @@ static struct {
   uint64_t clock;
 } cache;
 
+static size_t text_bytes(const TextMask *entry) {
+  size_t area = (size_t)entry->w * entry->h;
+  return (entry->mask ? area : 0) + (entry->colors ? area * 4 : 0);
+}
+
 static void text_discard(TextMask *entry) {
-  if (entry->mask) {
-    cache.bytes -= (size_t)entry->w * entry->h;
-  }
+  cache.bytes -= text_bytes(entry);
   gpu_image_release(entry->mask);
+  gpu_image_release(entry->colors);
   free(entry->text);
   memset(entry, 0, sizeof *entry);
 }
@@ -54,6 +58,85 @@ static uint64_t text_hash(const X11TextFont *font, const char *value, float spac
     hash = (hash ^ *p) * 1099511628211ull;
   }
   return hash;
+}
+
+typedef struct {
+  X11TextFont *font;
+  const char *text;
+  size_t length;
+  float spacing, scale;
+} Line;
+
+static cairo_surface_t *line_draw(const Line *line, const TextMask *entry,
+                                  cairo_format_t format, unsigned short ink) {
+  cairo_surface_t *surface = cairo_image_surface_create(format, entry->w, entry->h);
+  cairo_t *cr = cairo_create(surface);
+  XftColor color = {.color = {ink, ink, ink, 65535}};
+  cairo_translate(cr, -entry->left, -entry->top);
+  cairo_scale(cr, line->scale, line->scale);
+  x11_text_draw(cr, line->font, &color, 0, 0, line->text, line->length, line->spacing);
+  int failed = cairo_status(cr);
+  cairo_destroy(cr);
+  cairo_surface_flush(surface);
+  if (failed) {
+    cairo_surface_destroy(surface);
+    return NULL;
+  }
+  return surface;
+}
+
+static GpuImage *line_image(cairo_surface_t *surface, int mask) {
+  GpuPixels pixels = {cairo_image_surface_get_data(surface),
+                      cairo_image_surface_get_width(surface),
+                      cairo_image_surface_get_height(surface),
+                      (size_t)cairo_image_surface_get_stride(surface), mask};
+  return gpu_image_create(&pixels);
+}
+
+/* A line with emoji. What differs between black and white ink is the coverage of the
+ * text's own color; the rest keeps the colors it has. */
+static int line_colored(const Line *line, TextMask *entry) {
+  cairo_surface_t *black = line_draw(line, entry, CAIRO_FORMAT_ARGB32, 0);
+  cairo_surface_t *white = line_draw(line, entry, CAIRO_FORMAT_ARGB32, 65535);
+  cairo_surface_t *mask =
+      cairo_image_surface_create(CAIRO_FORMAT_A8, entry->w, entry->h);
+  unsigned char *coverage = cairo_image_surface_get_data(mask);
+  if (black && white && coverage) {
+    int stride = cairo_image_surface_get_stride(black);
+    int across = cairo_image_surface_get_stride(mask);
+    unsigned char *dark = cairo_image_surface_get_data(black);
+    const unsigned char *light = cairo_image_surface_get_data(white);
+    for (int y = 0; y < entry->h; y++) {
+      for (int x = 0; x < entry->w; x++) {
+        uint32_t with, without;
+        memcpy(&with, light + (size_t)y * stride + x * 4, sizeof with);
+        memcpy(&without, dark + (size_t)y * stride + x * 4, sizeof without);
+        int covered = (int)(with >> 8 & 255) - (int)(without >> 8 & 255);
+        int alpha = (int)(without >> 24) - covered;
+        unsigned char *out = dark + (size_t)y * stride + x * 4;
+        coverage[(size_t)y * across + x] = (unsigned char)covered;
+        out[0] = (unsigned char)(without >> 16);
+        out[1] = (unsigned char)(without >> 8);
+        out[2] = (unsigned char)without;
+        out[3] = (unsigned char)alpha;
+      }
+    }
+    entry->mask = line_image(mask, GPU_MASK);
+    entry->colors = line_image(black, GPU_COLOR);
+  }
+  cairo_surface_destroy(mask);
+  cairo_surface_destroy(white);
+  cairo_surface_destroy(black);
+  return entry->mask && entry->colors;
+}
+
+static int line_masked(const Line *line, TextMask *entry) {
+  cairo_surface_t *surface = line_draw(line, entry, CAIRO_FORMAT_A8, 65535);
+  if (surface) {
+    entry->mask = line_image(surface, GPU_MASK);
+    cairo_surface_destroy(surface);
+  }
+  return entry->mask != NULL;
 }
 
 static TextMask *text_raster(X11TextFont *font, const char *value, float spacing,
@@ -102,34 +185,23 @@ static TextMask *text_raster(X11TextFont *font, const char *value, float spacing
     return NULL;
   }
   if (length && entry.w > 0 && entry.h > 0) {
-    cairo_surface_t *surface =
-        cairo_image_surface_create(CAIRO_FORMAT_A8, entry.w, entry.h);
-    cairo_t *cr = cairo_create(surface);
-    XftColor white = {.color = {65535, 65535, 65535, 65535}};
-    cairo_translate(cr, -entry.left, -entry.top);
-    cairo_scale(cr, scale, scale);
-    x11_text_draw(cr, font, &white, 0, 0, shown, length, spacing);
-    cairo_surface_flush(surface);
-    if (!cairo_status(cr)) {
-      GpuPixels pixels = {cairo_image_surface_get_data(surface), entry.w, entry.h,
-                          (size_t)cairo_image_surface_get_stride(surface), 1};
-      entry.mask = gpu_image_create(&pixels);
-    }
-    cairo_destroy(cr);
-    cairo_surface_destroy(surface);
-    if (!entry.mask) {
+    Line line = {font, shown, length, spacing, scale};
+    if (x11_text_colored(font, shown, length, spacing) ? !line_colored(&line, &entry)
+                                                       : !line_masked(&line, &entry)) {
+      gpu_image_release(entry.mask);
+      gpu_image_release(entry.colors);
       free(entry.text);
       free(masked);
       return NULL;
     }
-    if (cache.bytes + (size_t)entry.w * entry.h > TEXT_BYTES) {
+    if (cache.bytes + text_bytes(&entry) > TEXT_BYTES) {
       for (int s = 0; s < TEXT_SETS; s++) {
         for (int way = 0; way < TEXT_WAYS; way++) {
           text_discard(&cache.entries[s][way]);
         }
       }
     }
-    cache.bytes += (size_t)entry.w * entry.h;
+    cache.bytes += text_bytes(&entry);
   }
   free(masked);
   entry.used = ++cache.clock;
@@ -190,13 +262,18 @@ int x11_gpu_text(GpuBuilder *builder, X11TextFont *font, const AppText *text,
     }
     x += raster->left / scale;
     y += raster->top / scale;
-    if (gpu_text_visible(raster->mask, text, scale, x, y, part) &&
-        !gpu_builder_glyph_image(builder, raster->mask, x + part[0] / scale,
-                                 y + part[1] / scale, (part[2] - part[0]) / scale,
-                                 (part[3] - part[1]) / scale, text->color,
-                                 part[0] / raster->w, part[1] / raster->h,
-                                 part[2] / raster->w, part[3] / raster->h)) {
-      return 0;
+    if (gpu_text_visible(raster->mask, text, scale, x, y, part)) {
+      float left = x + part[0] / scale, top = y + part[1] / scale;
+      float w = (part[2] - part[0]) / scale, h = (part[3] - part[1]) / scale;
+      float u0 = part[0] / raster->w, v0 = part[1] / raster->h;
+      float u1 = part[2] / raster->w, v1 = part[3] / raster->h;
+      if ((raster->colors &&
+           !gpu_builder_text_colors(builder, raster->colors, text->color, left, top, w,
+                                    h, u0, v0, u1, v1)) ||
+          !gpu_builder_glyph_image(builder, raster->mask, left, top, w, h, text->color,
+                                   u0, v0, u1, v1)) {
+        return 0;
+      }
     }
   }
   if (text->decoration) {

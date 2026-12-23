@@ -50,10 +50,47 @@ addToLibrary({
     context.setTransform(scale, 0, 0, scale, -left * scale, -top * scale);
     context.fillText(UTF8ToString(text), 0, 0);
     const data = context.getImageData(0, 0, width, height).data;
+    let colored = 0;
     for (let i = 0; i < width * height; i++) {
-      HEAPU8[out + i] = data[i * 4 + 3];
+      const at = i * 4;
+      HEAPU8[out + i] = data[at + 3];
+      colored |= data[at + 3] && (data[at] & data[at + 1] & data[at + 2]) ^ 255;
     }
     Module.zxTextRasters = (Module.zxTextRasters ?? 0) + 1;
+    return colored ? 1 : 0;
+  },
+  // For the line that web_text_draw has just drawn in white. What changes in black ink is
+  // the coverage of the text's own color; the rest, such as emoji, keeps the colors it has.
+  web_text_colors__deps: ["$UTF8ToString", "$zxContext"],
+  web_text_colors: (text, width, height, mask, colors) => {
+    const context = zxContext("text");
+    const white = context.getImageData(0, 0, width, height).data;
+    context.save();
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.clearRect(0, 0, width, height);
+    context.restore();
+    context.fillStyle = "#000";
+    context.fillText(UTF8ToString(text), 0, 0);
+    const black = context.getImageData(0, 0, width, height).data;
+    for (let i = 0; i < width * height; i++) {
+      const at = i * 4;
+      const alpha = black[at + 3];
+      const covered = Math.min(
+        alpha,
+        Math.max(
+          0,
+          Math.round((white[at + 1] * white[at + 3] - black[at + 1] * alpha) / 255)
+        )
+      );
+      HEAPU8[mask + i] = covered;
+      for (let c = 0; c < 3; c++) {
+        HEAPU8[colors + at + c] = Math.min(
+          alpha - covered,
+          Math.round((black[at + c] * alpha) / 255)
+        );
+      }
+      HEAPU8[colors + at + 3] = alpha - covered;
+    }
   },
   web_measure__deps: ["$UTF8ToString", "$zxContext"],
   web_measure: (font, spacing, text, height) => {

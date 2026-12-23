@@ -96,6 +96,11 @@ int gpu_builder_line(GpuBuilder *, float x, float y, float w, float h,
  * edges round like those of a filled rectangle, so text ends where its box does. */
 int gpu_text_visible(const GpuImage *mask, const AppText *, float scale, float x,
                      float y, float part[4]);
+/* The part of a line that brings its own colors, such as emoji, at the place of the
+ * line's mask. Of the text's color it takes only the opacity. */
+int gpu_builder_text_colors(GpuBuilder *, GpuImage *, unsigned long color, float x,
+                            float y, float w, float h, float u0, float v0, float u1,
+                            float v1);
 /* The kind text needs here. Coverage per stripe blends correctly only onto an opaque
  * target and on whole pixels: layers with opacity, rotated or resized text and views
  * the renderer moves by itself get gray. */

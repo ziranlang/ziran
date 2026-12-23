@@ -10,8 +10,9 @@
 #include <string.h>
 
 void web_text_measure(const char *, double, double, const char *, float *);
-void web_text_draw(const char *, double, double, const char *, double, double, int, int,
-                   unsigned char *);
+int web_text_draw(const char *, double, double, const char *, double, double, int, int,
+                  unsigned char *);
+void web_text_colors(const char *, int, int, unsigned char *, unsigned char *);
 
 enum { TEXT_ENTRIES = 1024, TEXT_BYTES = 16 << 20 };
 
@@ -19,7 +20,7 @@ typedef struct {
   char *key;
   size_t length;
   uint64_t hash, used;
-  GpuImage *mask;
+  GpuImage *mask, *colors; /* the text's own color, and emoji */
   float metrics[7];
   size_t bytes;
 } TextRaster;
@@ -51,8 +52,44 @@ static void evict(size_t bytes) {
     texts.bytes -= t->bytes;
     free(t->key);
     gpu_image_release(t->mask);
+    gpu_image_release(t->colors);
     *t = texts.entries[--texts.count];
   }
+}
+
+/* Draws one line into its mask and, where glyphs bring colors, a picture of those. */
+static int rasterize(TextRaster *t, const char *font, float spacing, float scale,
+                     const char *value) {
+  int width = (int)t->metrics[2], height = (int)t->metrics[3];
+  if (width <= 0 || height <= 0 || width > 16384 || height > 16384) {
+    return 0;
+  }
+  t->bytes = (size_t)width * (size_t)height;
+  unsigned char *mask = malloc(t->bytes), *colors = NULL;
+  int ok = mask != NULL;
+  if (ok && web_text_draw(font, spacing, scale, value, t->metrics[0], t->metrics[1],
+                          width, height, mask)) {
+    colors = malloc(t->bytes * 4);
+    ok = colors != NULL;
+    if (ok) {
+      web_text_colors(value, width, height, mask, colors);
+      t->colors = gpu_image_create(
+          &(GpuPixels){colors, width, height, (size_t)width * 4, GPU_COLOR});
+      ok = t->colors != NULL;
+      t->bytes *= 5;
+    }
+  }
+  if (ok) {
+    t->mask =
+        gpu_image_create(&(GpuPixels){mask, width, height, (size_t)width, GPU_MASK});
+  }
+  free(mask);
+  free(colors);
+  if (!t->mask) {
+    gpu_image_release(t->colors);
+    return 0;
+  }
+  return 1;
 }
 
 static const TextRaster *raster(const char *font, float spacing, float scale,
@@ -79,20 +116,7 @@ static const TextRaster *raster(const char *font, float spacing, float scale,
   }
   TextRaster entry = {.key = key, .length = length, .hash = h};
   web_text_measure(font, spacing, scale, value, entry.metrics);
-  int width = (int)entry.metrics[2], height = (int)entry.metrics[3];
-  entry.bytes = (size_t)width * (size_t)height;
-  unsigned char *pixels = width > 0 && height > 0 && width <= 16384 && height <= 16384
-                              ? malloc(entry.bytes)
-                              : NULL;
-  if (!pixels) {
-    free(key);
-    return NULL;
-  }
-  web_text_draw(font, spacing, scale, value, entry.metrics[0], entry.metrics[1], width,
-                height, pixels);
-  entry.mask = gpu_image_create(&(GpuPixels){pixels, width, height, (size_t)width, 1});
-  free(pixels);
-  if (!entry.mask) {
+  if (!rasterize(&entry, font, spacing, scale, value)) {
     free(key);
     return NULL;
   }
@@ -103,6 +127,7 @@ static const TextRaster *raster(const char *font, float spacing, float scale,
     if (!grown) {
       free(entry.key);
       gpu_image_release(entry.mask);
+      gpu_image_release(entry.colors);
       return NULL;
     }
     texts.entries = grown;
@@ -127,10 +152,12 @@ static int emit(GpuBuilder *b, const TextRaster *t, const AppText *text, float s
   if (right <= left || bottom <= top) {
     return 1;
   }
-  return gpu_builder_glyph_image(b, t->mask, x0 + left / scale, y0 + top / scale,
-                                 (right - left) / scale, (bottom - top) / scale,
-                                 text->color, left / width, top / height, right / width,
-                                 bottom / height);
+  float x = x0 + left / scale, y = y0 + top / scale;
+  float w = (right - left) / scale, h = (bottom - top) / scale;
+  float u0 = left / width, v0 = top / height, u1 = right / width, v1 = bottom / height;
+  return (!t->colors || gpu_builder_text_colors(b, t->colors, text->color, x, y, w, h,
+                                                u0, v0, u1, v1)) &&
+         gpu_builder_glyph_image(b, t->mask, x, y, w, h, text->color, u0, v0, u1, v1);
 }
 
 void web_gpu_font(char *out, size_t capacity, const char *family, int size, int weight,

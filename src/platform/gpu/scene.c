@@ -914,6 +914,14 @@ int gpu_builder_text_kind(const GpuBuilder *b) {
              : GPU_TEXT_GRAY;
 }
 
+int gpu_builder_text_colors(GpuBuilder *b, GpuImage *colors, unsigned long color,
+                            float x, float y, float w, float h, float u0, float v0,
+                            float u1, float v1) {
+  unsigned alpha = color == STYLE_TRANSPARENT ? 0 : style_background_alpha(color);
+  return gpu_builder_image(b, colors, x, y, w, h, 0, 0xffffff00u | alpha, u0, v0, u1,
+                           v1);
+}
+
 int gpu_builder_text_image(GpuBuilder *b, GpuImage *mask, float x, float y, float w,
                            float h, unsigned long color, float contrast, float u0,
                            float v0, float u1, float v1) {

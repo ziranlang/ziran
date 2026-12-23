@@ -48,9 +48,12 @@ int windows_text_kind(WindowsTextFont *, float scale, int allowed);
 float windows_text_contrast(const WindowsTextFont *, int kind, unsigned long color);
 /* Rasterizes a line at its real size, SCALE device pixels per layout unit,
  * into a freshly allocated mask of KIND; the caller owns pixels.pixels.
- * left/top are device pixels from the line's start on the baseline. */
+ * left/top are device pixels from the line's start on the baseline. Glyphs that bring
+ * their own colors, such as emoji, are missing there. COLORS has them, a picture of the
+ * same size that the caller owns too, or is empty. */
 int windows_text_mask(WindowsTextFont *, const char *text, size_t length, float spacing,
-                      float scale, int kind, GpuPixels *pixels, int *left, int *top);
+                      float scale, int kind, GpuPixels *pixels, GpuPixels *colors,
+                      int *left, int *top);
 void windows_fonts_close(void);
 
 #endif

@@ -357,7 +357,9 @@ mistake: `"off"` leaves everything interpreted, `"now"` translates each function
 soon as it is busy, and `"all"` translates every function first. `npm run
 check:live-code` compares these ways to run in Node, with random programs too, and
 `tests/zx-image/live_browsers.py` compares them in a page of Chromium, Firefox,
-WebKitGTK or Chrome on an attached phone.
+WebKitGTK or Chrome on an attached phone. `npm run check:web-files` builds every test
+program for the web and compares what its page prints in Chromium with the native
+program; `tests/zx-image/web_files.txt` lists those that differ, with the reason.
 
 ## Installed application services on Linux
 

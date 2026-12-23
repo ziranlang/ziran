@@ -21,6 +21,17 @@ The normal command reports mismatches and exits successfully after a completed m
 
 Each result belongs to one profile. Do not add these counts to the feature inventory or interpret a sample as a project-wide pass rate. For the site, run `python3 scripts/site_conformance.py /tmp/conformance.json`, format `site/coverage/conformance.html`, then run `python3 scripts/site_assets.py` and `python3 scripts/site_links.py`.
 
+## Test262 with its own harness
+
+The profile above only takes files that use one assertion. `test262.py` runs the others too, with the harness files that each test asks for, modules and expected errors included:
+
+```sh
+python3 tests/coverage/conformance/test262.py -n 8 -o /tmp/test262.json
+python3 tests/coverage/conformance/test262.py test/built-ins/Promise
+```
+
+`-n 8` takes every eighth file, chosen by the hash of its name. Each test runs once in the interpreter, as the body of a function, so a test about global variables of a script can fail for that reason alone. The assertions are Test262's own and no reference engine runs. A test that must be rejected passes when the compiler rejects it; which error it gives is not compared. The summary counts every file left out: `intl402`, `annexB`, `staging`, raw scripts, and tests that need a host with features such as `IsHTMLDDA`.
+
 ## Upstream data
 
 `sources.json` records the revisions and SHA-256 digests. Downloaded archives are streamed as test data without extracting repository trees. The cache uses `$XDG_CACHE_HOME/ziran/conformance` or `~/.cache/ziran/conformance`. A corrupted cache entry fails verification. Remove that entry and fetch it again. Review new pins and profile changes before running them. The execution timeouts are operational limits, not a sandbox for untrusted programs.

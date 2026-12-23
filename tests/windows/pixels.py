@@ -37,7 +37,7 @@ EDGE_BOUND = FRAME * FRAME // 100
 FIXTURE = "tests/windows/scene_pixels.c"
 SOURCES = [
     FIXTURE,
-    "src/platform/gpu/scene.c", "src/platform/gpu/pace.c",
+    "src/platform/gpu/scene.c", "src/platform/gpu/pace.c", "src/ui/glide.c",
     "src/platform/gpu/renderer.c",
     "src/platform/gpu/three_snapshot.c",
     "src/ui/masks.c",
@@ -88,7 +88,7 @@ def run_linux(work):
          *[f"-Wl,--wrap,{name}" for name in ("glDrawArrays", "glBufferData",
                                              "glTexImage2D", "glScissor",
                                              "glDeleteTextures")],
-         "tests/gpu_scene_test.c", "src/platform/gpu/scene.c", "src/platform/gpu/pace.c",
+         "tests/gpu_scene_test.c", "src/platform/gpu/scene.c", "src/platform/gpu/pace.c", "src/ui/glide.c",
          "src/platform/gpu/renderer.c", "src/platform/gpu/three_snapshot.c",
          "src/ui/masks.c", "src/ui/css/border.c", "src/ui/css/gradient.c",
          "src/ui/css/background.c", "src/ui/css/numeric.c",

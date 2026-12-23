@@ -92,7 +92,7 @@ static void render(WindowsGpuView *view, int late) {
     GpuScene *scene = next ? next : view->scene;
     int show = 1;
     if (next) {
-      show = gpu_pace_scene(&view->pace, next) || force;
+      show = gpu_pace_scene(&view->pace, next, &hold) || force;
     } else if (late) {
       show = gpu_pace_due(&view->pace, scene, zx_executor_clock(), &hold);
     }

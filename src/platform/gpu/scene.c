@@ -1,3 +1,4 @@
+#include "follow.h"
 #include "internal.h"
 #include "../../ui/css/border.h"
 #include "../../ui/css/gradient.h"
@@ -2100,7 +2101,7 @@ static int motion_begin(GpuBuilder *b, const App *a, const AppPaint *open,
 /* Contents that the renderer slides on, while they are open. */
 typedef struct {
   const AppSlide *slide;
-  int motion, depth, clip;
+  int motion, depth, clip, clips;
   float reach[4]; /* what comes into sight: left, top, right and bottom */
 } Slide;
 
@@ -2109,7 +2110,7 @@ static void slide_end(GpuBuilder *b, Slide *open) {
   b->split = 1;
   b->sliding = 0;
   b->slide = NULL;
-  b->state.clip_count--;
+  b->state.clip_count -= open->clips;
   open->slide = NULL;
 }
 
@@ -2117,15 +2118,20 @@ static void slide_end(GpuBuilder *b, Slide *open) {
 static int slide_begin(GpuBuilder *b, const App *a, int at, int depth, Slide *open) {
   for (int i = 0; a->ahead && i < a->ahead->slides && !open->slide; i++) {
     const AppSlide *s = &a->ahead->slide[i];
-    if (s->from != at || s->from >= s->to || s->count < 2 ||
+    if (s->from != at || s->from >= s->to || (s->count < 2 && !s->follow.gesture) ||
         (a->stretch.amount && a->stretch.from < s->to && s->from < a->stretch.to) ||
         !app_transform_determinant(b->state.matrix)) {
       continue;
     }
-    if (!clip(b, s->port.x, s->port.y, s->port.w, s->port.h, 0, 0)) {
+    const AppPaint frame = {.clipped = 1,
+                            .clip = s->port,
+                            .shape_count = s->shape.kind != 0,
+                            .shape = s->shape};
+    int clips = b->state.clip_count;
+    if (!command_clip(b, &frame)) {
       return 0;
     }
-    *open = (Slide){.slide = s, .depth = depth};
+    *open = (Slide){.slide = s, .depth = depth, .clips = b->state.clip_count - clips};
     open->motion = motion_add(b, s->pose, s->count, UINT64_C(1) << APP_GLIDE_OWNER,
                               b->state.matrix, 0);
     if (open->motion < 0) {
@@ -2134,6 +2140,15 @@ static int slide_begin(GpuBuilder *b, const App *a, int at, int depth, Slide *op
     b->sliding = 1;
     b->slide = s;
     float least[2] = {0, 0}, most[2] = {0, 0};
+    const AppFollow *f = &s->follow;
+    if (f->gesture) {
+      /* The next scene comes before the finger moves them farther than this. */
+      float far = 1.5f * (f->down ? s->port.h : s->port.w);
+      b->scene->motions[open->motion].follows = 1;
+      b->scene->follow = *f;
+      least[f->down] = fmaxf(-far, (float)(f->offset - f->most));
+      most[f->down] = fminf(far, (float)f->offset);
+    }
     for (int j = 1; j < s->count; j++) {
       for (int k = 0; k < 2; k++) {
         least[k] = fminf(least[k], s->pose[j].transform[4 + k]);
@@ -2162,6 +2177,12 @@ static int slide_paint(const App *a, int at, Slide *open, AppPaint *p) {
   const AppSlide *s = open->slide;
   while (open->clip < s->clip_count && s->clip[open->clip].index < at) {
     open->clip++;
+  }
+  const AppShape *own = &p->shape, *frame = &s->shape;
+  if (frame->kind && own->kind == frame->kind && own->x == frame->x &&
+      own->y == frame->y && own->w == frame->w && own->h == frame->h &&
+      own->radius == frame->radius) {
+    p->shape_count = 0;
   }
   p->clipped = open->clip < s->clip_count && s->clip[open->clip].index == at;
   if (p->clipped) {
@@ -2213,7 +2234,9 @@ double gpu_scene_moves_until(const GpuScene *s, const GpuHold *hold) {
   double until = 0;
   for (size_t i = 0; i < s->motion_count; i++) {
     const GpuMotion *m = &s->motions[i];
-    until = fmax(until, held(m, s->poses[m->pose + m->count - 1].time, hold));
+    until =
+        fmax(until, m->follows ? follow_until(&s->follow, hold)
+                               : held(m, s->poses[m->pose + m->count - 1].time, hold));
   }
   return until;
 }
@@ -2395,6 +2418,9 @@ int gpu_scene_move(GpuScene *s, double time, const GpuHold *hold) {
   for (size_t i = s->motion_count; i-- > 0;) {
     GpuMotion *m = &s->motions[i];
     AppPose to = app_motion_at(s->poses + m->pose, m->count, held(m, time, hold));
+    if (m->follows) {
+      to.transform[s->follow.down ? 5 : 4] = follow_shift(&s->follow, hold, time);
+    }
     if (to.opacity != m->now.opacity ||
         memcmp(to.transform, m->now.transform, sizeof to.transform)) {
       moved |= motion_apply(s, m, &to);

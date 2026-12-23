@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory(prefix="ziran-icons-") as temporary:
         "-fsanitize=address,undefined", "-g",
         "tests/gpu-ui/x11-icons.c", "src/platform/x11/gpu_text.c",
         "src/platform/x11/text.c", "src/platform/x11/text_field.c",
-        "src/platform/gpu/scene.c",
+        "src/platform/gpu/scene.c", "src/ui/glide.c",
         "src/ui/masks.c", "src/ui/text_input.c", "src/ui/css/gradient.c",
         "src/ui/css/border.c", "src/ui/css/background.c", "-o", executable, *flags, "-lm",
     ], cwd=ROOT, check=True)

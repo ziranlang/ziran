@@ -1053,6 +1053,23 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeTouchWaiting(JNIEnv *
   }
 }
 
+/* Callable by the UI thread: the window moves contents that the program gave to this
+ * finger while the program is busy. SPEED is that of the contents. */
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeFinger(
+    JNIEnv *env, jobject self, jint gesture, jboolean released, jfloat x, jfloat y,
+    jdouble time, jfloat speed_x, jfloat speed_y, jint slowest) {
+  (void)env;
+  (void)self;
+  android_gpu_finger(&(GpuFinger){.gesture = gesture,
+                                  .released = released,
+                                  .x = x,
+                                  .y = y,
+                                  .time = time,
+                                  .speed_x = speed_x,
+                                  .speed_y = speed_y,
+                                  .slowest = slowest});
+}
+
 /* The next press belongs to what was visible at TIME, in frame milliseconds. */
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimePressTime(JNIEnv *env,
                                                                       jobject self,
@@ -1224,10 +1241,12 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimePointerYield(
 
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimePan(JNIEnv *env,
                                                                 jobject self, jint dx,
-                                                                jint dy) {
+                                                                jint dy, jint gesture,
+                                                                jfloat x, jfloat y) {
   assert_runtime_owner();
   (void)self;
   jni = env;
+  zx_ui_pan_finger(gesture, x, y);
   zx_ui_pan(dx, dy);
 }
 

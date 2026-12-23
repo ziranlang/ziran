@@ -56,7 +56,7 @@ function Page() {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: "#ffffff" },
-  list: { marginTop: 20, height: 200, flexGrow: 0 },
+  list: { marginTop: 20, height: 200, flexGrow: 0, borderRadius: 16 },
   row: { height: 50, overflow: "hidden" },
   label: {
     position: "absolute",

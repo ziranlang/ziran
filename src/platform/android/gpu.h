@@ -17,6 +17,8 @@ double android_gpu_hold(int owner);
  */
 void android_gpu_hold_glide(double time);
 void android_gpu_touch_done(void);
+/* Where a finger is, on the thread that hears of it first. */
+void android_gpu_finger(const GpuFinger *);
 int android_gpu_presented(int width, int height);
 /* Asks for a new scene: pictures of the last one went with the graphics context.
  * Called on the render thread. */

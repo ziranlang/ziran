@@ -101,6 +101,9 @@ void zx_ui_pan_stop(const ScrollBox *);
  * picture will do. Returns 0 if not. The other one tells the program. */
 int zx_ui_scroll_first(ScrollBox *, int down, int place);
 int zx_ui_scroll_tell(void);
+/* Set to 1 around a movement to draw it before the program hears of it. Then it is 2,
+ * and zx_ui_scroll_tell has to follow. */
+extern int zx_ui_draw_first;
 void zx_ui_pan_reset(void);
 void zx_ui_pan_dispose(void);
 /* Moves BOX to GOAL in the time and the way of an animated scrollTo on Android. INT_MAX

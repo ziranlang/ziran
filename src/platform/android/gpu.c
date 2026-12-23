@@ -408,7 +408,7 @@ static void draw(void *unused) {
 #if ZIRAN_ANDROID_INPUT_TIMING
   gpu.current_input = next_input;
 #endif
-  if (gpu_pace_scene(&gpu.pace, next) && !present(0) && gpu.renderer) {
+  if (gpu_pace_scene(&gpu.pace, next, &hold) && !present(0) && gpu.renderer) {
     gpu_renderer_forget(gpu.renderer);
   }
   gpu_scene_destroy(old);
@@ -548,6 +548,34 @@ void android_gpu_hold_glide(double time) {
   gpu_hold_add(&gpu.hold, APP_GLIDE_OWNER, time);
   gpu.touched = 1;
   pthread_mutex_unlock(&gpu.lock);
+}
+
+static void finger_moved(void *unused) {
+  (void)unused;
+  pthread_mutex_lock(&gpu.lock);
+  GpuHold hold = gpu.hold;
+  pthread_mutex_unlock(&gpu.lock);
+  if (gpu.current) {
+    watch(&hold);
+  }
+}
+
+void android_gpu_finger(const GpuFinger *now) {
+  pthread_mutex_lock(&gpu.life);
+  pthread_mutex_lock(&gpu.lock);
+  GpuFinger *finger = gpu.hold.finger;
+  if (finger->gesture != now->gesture) {
+    finger[1] = finger[0];
+    finger[1].stopped = now->time;
+  }
+  if (finger->gesture != now->gesture || !finger->released) {
+    finger[0] = *now;
+  }
+  pthread_mutex_unlock(&gpu.lock);
+  if (gpu.executor) {
+    zx_executor_submit(gpu.executor, (ZxTask){.run = finger_moved});
+  }
+  pthread_mutex_unlock(&gpu.life);
 }
 
 void android_gpu_touch_done(void) {

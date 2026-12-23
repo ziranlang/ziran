@@ -186,6 +186,7 @@ try {
       "src/ui/text_input.c",
       "src/ui/text_layout.c",
       "src/platform/gpu/scene.c",
+      "src/ui/glide.c",
       "src/platform/gpu/pictures.c",
       "src/platform/gpu/renderer.c",
       "src/platform/gpu/three_snapshot.c",

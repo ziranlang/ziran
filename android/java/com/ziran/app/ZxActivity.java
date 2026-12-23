@@ -347,7 +347,9 @@ public class ZxActivity extends ResultActivity {
     }
     private native boolean runtimeDismiss();
     private native boolean runtimePointerYield(int x, int y, int dx, int dy);
-    private native void runtimePan(int dx, int dy);
+    private native void runtimePan(int dx, int dy, int gesture, float x, float y);
+    private native void nativeFinger(int gesture, boolean released, float x, float y,
+        double time, float speedX, float speedY, int slowest);
     private native void runtimePanEnd(float x, float y, int slowest, float density);
     private native boolean runtimePanTouch(int x, int y);
     // Text that a long press selects. The places are those of zx_ui_text_ends.
@@ -2712,6 +2714,7 @@ public class ZxActivity extends ResultActivity {
         }
         private final class Gesture {
             private boolean captured, watched, multiple, dragging, selecting;
+            private int finger;
             private float startX, lastX, startY, lastY;
             // Sub-pixel scroll motion carries across deliveries instead of
             // being rounded away in each one.
@@ -2738,7 +2741,9 @@ public class ZxActivity extends ResultActivity {
                     float dx = (lastX - touchX) / density + leftX;
                     float dy = (lastY - touchY) / density + leftY;
                     if ((int) dx != 0 || (int) dy != 0) {
-                        runtimePan((int) dx, (int) dy);
+                        runtimePan((int) dx, (int) dy, finger,
+                            touchX + (dx - (int) dx) * density,
+                            touchY + (dy - (int) dy) * density);
                         // Contents at their end show it without moving.
                         frames.wake();
                     }
@@ -2761,10 +2766,11 @@ public class ZxActivity extends ResultActivity {
                 });
             }
 
-            void touch(int action, int x, int y, int modifiers, int tool, int changed,
-                float[] contacts, float touchX, float touchY, float density,
-                float[] from, float[] speed, int slowest) {
+            void touch(int gesture, int action, int x, int y, int modifiers, int tool,
+                int changed, float[] contacts, float touchX, float touchY,
+                float density, float[] from, float[] speed, int slowest) {
                 int count = contacts.length / 3;
+                finger = gesture;
                 if (action == MotionEvent.ACTION_DOWN)
                     multiple = selecting = false;
                 else if (selecting
@@ -2880,12 +2886,20 @@ public class ZxActivity extends ResultActivity {
                 hold = null;
             }
             long time = event.getEventTime();
+            if (action == MotionEvent.ACTION_DOWN)
+                gestures++;
+            int number = gestures;
+            // With a second finger the program decides alone.
+            boolean released = count > 1 || action == MotionEvent.ACTION_UP
+                || action == MotionEvent.ACTION_CANCEL;
+            nativeFinger(number, released, touchX, touchY, time, -speed[0], -speed[1],
+                slowestFling);
             Runnable touch = () -> {
                 // A press meets moving views where they were visible.
                 if (action != MotionEvent.ACTION_MOVE)
                     runtimePressTime(time);
-                gesture.touch(action, x, y, modifiers, pointerTool, changed, contacts,
-                    touchX, touchY, density, from, speed, slowestFling);
+                gesture.touch(number, action, x, y, modifiers, pointerTool, changed,
+                    contacts, touchX, touchY, density, from, speed, slowestFling);
             };
             if (InputTiming.ENABLED && action == MotionEvent.ACTION_UP)
                 touch = InputTiming.wrap(touch, event.getEventTime(),
@@ -2967,5 +2981,6 @@ public class ZxActivity extends ResultActivity {
         private final int touchSlop =
             android.view.ViewConfiguration.get(ZxActivity.this).getScaledTouchSlop();
         private boolean nonPrimaryMouseGesture;
+        private int gestures;
     }
 }

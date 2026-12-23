@@ -41,11 +41,22 @@ void gpu_scene_destroy(GpuScene *);
 int gpu_scene_width(const GpuScene *);
 int gpu_scene_height(const GpuScene *);
 
+/* What the window knows of a finger before the program does. */
+typedef struct {
+  int gesture, released;
+  float x, y; /* in pixels of the display */
+  double time;
+  float speed_x, speed_y; /* of the contents when it let go, in pixels a second */
+  int slowest;            /* a glide is faster than this */
+  double stopped;         /* when the next finger came, or 0 */
+} GpuFinger;
+
 /* Values stopped while the scene of that change is still to come. Views they drive
  * go no further than the time of the stop. */
 typedef struct {
   uint64_t owners;
   double time[APP_GLIDE_OWNER + 1];
+  GpuFinger finger[2]; /* the last one and the one before */
 } GpuHold;
 
 void gpu_hold_add(GpuHold *, int owner, double time);

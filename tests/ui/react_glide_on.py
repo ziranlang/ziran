@@ -36,19 +36,20 @@ def inside(directory):
             time.sleep(0.01)
 
     wait('busy at')
-    # The frame of the list and the clips of the rows hold.
+    # The frame of the list, its round corners and the clips of the rows hold.
     shown = [GREEN] * 50 + [BLUE] * 50 + [RED] * 50 + [GREEN] * 50
     rows = [WHITE] * 20 + shown + [WHITE] * 80
     labels = [WHITE] * 20 + [BLACK] * 200 + [WHITE] * 80
     end = time.time() + 1
-    while (found := column(10)) != rows:
+    while (found := column(50)) != rows:
         assert time.time() < end, found
-    found = column(120)
+    found, corner = column(120), column(1)[20:23]
     assert 'free' not in log.read_text(), 'the program was free again too early'
     assert found == labels, found
+    assert corner == [WHITE] * 3, corner
     wait('free')
     time.sleep(0.3)
-    assert column(10) == rows and column(120) == labels
+    assert column(50) == rows and column(120) == labels
     page.terminate()
     page.wait(20)
     print('PASS the window goes on with a scroll while the program is busy')

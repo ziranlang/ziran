@@ -93,6 +93,18 @@ void ui_scroll_commit(UiScroll *state) {
   }
 }
 
+/* Whether an element shows its contents in the mirrored direction. */
+static int mirrored(const Bundle *b, int index, int vertical) {
+  int result = 0;
+  for (int at = index; at >= 0; at = b->node[at].parent) {
+    const Style *style = &b->style[b->node[at].style_id];
+    result ^= style->transform_set && style->transform[vertical ? 3 : 0] < 0;
+  }
+  return result;
+}
+
+/* The contents move the way the finger and the wheel ask for, also in a mirrored list,
+ * whose offset then runs against them. */
 void ui_scroll_wheel(Bundle *b, int index, int *x, int *y) {
   for (int i = index; i >= 0; i = b->node[i].parent) {
     Node *n = &b->node[i];
@@ -105,13 +117,15 @@ void ui_scroll_wheel(Bundle *b, int index, int *x, int *y) {
     }
     const Style *style = &b->style[n->style_id];
     if (style->overflow_x >= OVERFLOW_AUTO) {
-      int next = clamp((double)s->x + *x, s->max_x);
-      *x -= next - s->x;
+      int way = mirrored(b, i, 0) ? -1 : 1;
+      int next = clamp((double)s->x + way * *x, s->max_x);
+      *x -= way * (next - s->x);
       s->x = next;
     }
     if (style->overflow_y >= OVERFLOW_AUTO) {
-      int next = clamp((double)s->y + *y, s->max_y);
-      *y -= next - s->y;
+      int way = mirrored(b, i, 1) ? -1 : 1;
+      int next = clamp((double)s->y + way * *y, s->max_y);
+      *y -= way * (next - s->y);
       s->y = next;
     }
     if ((!*x && !*y) || n->dialog_open || n->popover_open) {

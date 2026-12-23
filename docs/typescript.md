@@ -324,6 +324,11 @@ host. `tabIndex={0}` includes ordinary elements in sequential focus;
 precede zero/default stops in ascending order. The optional Material tabs module
 uses this shared focus behavior without adding a component API to the runtime.
 
+A control without an `id` is known by its place: the children around it, also absent
+ones such as `{open && <input />}`, and the keys. It keeps its focus, text and choice
+when others appear or go. In a list that changes, give the elements a `key`, as in React.
+Without one the second row takes over the state of the first when the first goes.
+
 Button contents participate in layout and paint in document order, including
 image children. Their foreground and focused input colors follow their styles.
 

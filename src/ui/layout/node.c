@@ -1554,6 +1554,35 @@ static void rotate(void *items, size_t size, int from, int to, int end) {
   free(copy);
 }
 
+static const Node *next_sticky(const Bundle *b, int at) {
+  int parent = b->node[sticky[at].index].parent;
+  while (++at < nsticky) {
+    if (b->node[sticky[at].index].parent == parent) {
+      return &b->node[sticky[at].index];
+    }
+  }
+  return NULL;
+}
+
+/* React Native's ScrollViewStickyHeader.js with `inverted`. A header that is not in the
+ * first viewport stays at the bottom edge from where it comes in, and lets go one
+ * header before the next. */
+static int stick_below(const Bundle *b, int container, const Node *n,
+                       const Node *next) {
+  const ScrollBox *scroll = container < 0 ? NULL : b->node[container].scroll;
+  if (!scroll) {
+    return 0;
+  }
+  AppClip view = layout_content_clip(b, container);
+  int offset = scroll->layout_y, start = n->y + n->h - view.y - view.h + offset,
+      moved = offset - start,
+      limit = next ? next->y - next->stuck - n->y - 2 * n->h : 0;
+  if (start <= 0) {
+    return 0;
+  }
+  return limit > 0 && moved > limit ? limit : moved;
+}
+
 void layout_stick(Bundle *b, int container, int top, LayoutMark end) {
   if (container < 0) {
     end = root_end;
@@ -1571,13 +1600,12 @@ void layout_stick(Bundle *b, int container, int top, LayoutMark end) {
       int limit = parent->y + parent->h - (n->y + n->h);
       dy = dy < limit ? dy : limit;
     }
-    for (int j = i + 1; n->sticky_pushed && j < nsticky; j++) {
-      const Node *next = &b->node[sticky[j].index];
-      if (next->parent == n->parent) {
-        int limit = next->y - next->stuck - (n->y + n->h);
-        dy = dy < limit ? dy : limit;
-        break;
-      }
+    const Node *next = n->sticky_pushed ? next_sticky(b, i) : NULL;
+    if (n->sticky_pushed == 2) {
+      dy = stick_below(b, container, n, next);
+    } else if (next) {
+      int limit = next->y - next->stuck - (n->y + n->h);
+      dy = dy < limit ? dy : limit;
     }
     if (dy <= 0) {
       continue;

@@ -95,7 +95,8 @@ typedef struct {
   int focus_event, blur_event, error_event;
   /* Tells when this element or one inside it gets the focus. */
   int focus_within_event;
-  /* The next sticky sibling pushes this one away, and how far this one is moved. */
+  /* 1: the next sticky sibling pushes this one away. 2: as React Native's header in a
+   * mirrored list, which waits at the bottom edge. And how far this one is moved. */
   int sticky_pushed, stuck;
   const char *image_url;
   unsigned char image_failed, portal_body;

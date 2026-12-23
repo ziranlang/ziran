@@ -241,6 +241,40 @@ console.log(host.childNodes.length, side.childNodes.length);
     return browser.stderr[-1200:] if browser.returncode else ""
 
 
+def dom_classes(work):
+    """Classes whose instances find their prototype by kind, in a page with a DOM."""
+    page = work / "domclasses"
+    page.mkdir()
+    source = work / "domclasses.ts"
+    source.write_text('''class Counter {
+  count = 0;
+  label: string;
+  static made = 0;
+  static shared = new Counter("shared");
+  constructor(label: string) { this.label = label; Counter.made++; }
+  bump(): number { return ++this.count; }
+  get text(): string { return this.label + " " + this.count; }
+}
+class Labelled extends Counter { get text(): string { return "[" + super.text + "]"; } }
+const host = document.createElement("div");
+const a = new Counter("a"), b = new Labelled("b");
+const button = document.createElement("button");
+button.addEventListener("click", () => { a.bump(); b.bump(); b.bump(); });
+host.appendChild(button);
+button.click();
+host.title = a.text + "|" + b.text;
+console.log(host.title, Counter.made, Object.getPrototypeOf(a) === Counter.prototype,
+            b instanceof Counter, Object.keys(a).join(","));
+''')
+    built = run([tool("ziran-compile"), "build", source, "--target", "web", "-o",
+                 page / "client"])
+    if built.returncode:
+        return f"web build failed:\n{built.stderr[-600:]}"
+    (work / "domclasses.txt").write_text("a 1|[b 2] 3 true true count,label\n")
+    browser = run(["node", DRIVER, work, "domclasses"])
+    return browser.stderr[-1200:] if browser.returncode else ""
+
+
 def react_window(work):
     """A window of ziran/react in a page. Computed keys are bindings of the view."""
     page = work / "reactwindow"
@@ -473,6 +507,7 @@ def main():
                                    ("missing operations", missing_operations()),
                                    ("byte strings", byte_string_sources()),
                                    ("React DOM", react_dom(work)),
+                                   ("classes in a page with DOM", dom_classes(work)),
                                    ("React window", react_window(work)),
                                    ("window timers", window_timers(work)),
                                    ("awaitables", awaitables(work)),

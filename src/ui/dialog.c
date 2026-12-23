@@ -146,6 +146,73 @@ static int autofocus_seen(const DialogState *state, const char *id) {
   return 0;
 }
 
+/* A field that takes typed text. */
+static int text_field(const Node *n) {
+  if (ui_node_tag(n, "textarea")) {
+    return 1;
+  }
+  if (!ui_node_tag(n, "input")) {
+    return 0;
+  }
+  for (int i = 0; i < n->nsem; i++) {
+    if (n->sem[i].key == SEM_TYPE && n->sem[i].str) {
+      static const char *const others[] = {"button", "checkbox", "color",
+                                           "file",   "image",    "radio",
+                                           "range",  "reset",    "submit"};
+      for (size_t k = 0; k < sizeof others / sizeof *others; k++) {
+        if (!strcmp(n->sem[i].str, others[k])) {
+          return 0;
+        }
+      }
+    }
+  }
+  return 1;
+}
+
+static int types_on_screen(const DialogState *state) {
+#ifdef __ANDROID__
+  (void)state;
+  return 1;
+#else
+  return state->touch;
+#endif
+}
+
+/* An open dialog focuses the element that asks for it, else its first text field.
+   Without one, and where a field would open the keyboard on the screen, the dialog
+   itself has the focus: no button may answer to a key before anybody has read the
+   dialog. */
+static void focus_first(DialogState *state, const Bundle *b, int dialog, int visible) {
+  int first = -1;
+  for (int n = dialog + 1; n < b->nnode; n++) {
+    if (!ui_node_contains(b, dialog, n) || !ui_dialog_focusable(b, n)) {
+      continue;
+    }
+    if (ui_node_flag(&b->node[n], SEM_AUTOFOCUS)) {
+      first = n;
+      break;
+    }
+    if (first < 0 && !types_on_screen(state) && text_field(&b->node[n])) {
+      first = n;
+    }
+  }
+  ui_dialog_focus(state, b, first >= 0 ? first : dialog, first >= 0 && visible);
+}
+
+int ui_dialog_key_spent(DialogState *state, unsigned long key, double now) {
+  /* Longer than the usual delay before a held key repeats. */
+  enum { SAME_PRESS_MS = 700 };
+
+  int spent = state->moved && key == state->key && (key == 0xff0d || key == ' ') &&
+              now - state->key_at < SAME_PRESS_MS;
+  if (!spent) {
+    state->moved = 0;
+  }
+  state->key = key;
+  state->key_at = now;
+  return spent;
+}
+
 int ui_dialog_sync(DialogState *state, Bundle *b) {
   static int nodes[BUNDLE_MAX_NODE];
   int count = 0;
@@ -161,10 +228,12 @@ int ui_dialog_sync(DialogState *state, Bundle *b) {
     same++;
   }
   int changed = same != state->count || same != (size_t)count;
+  state->moved |= changed;
   while (state->count > same) {
     DialogLayer *layer = &state->layers[--state->count];
     free(state->focus);
     state->focus = layer->restore;
+    state->keyboard = state->keys;
     free(layer->id);
   }
   /* Focus that a dialog moves shows a ring only while the keyboard is in use. A dialog
@@ -179,19 +248,7 @@ int ui_dialog_sync(DialogState *state, Bundle *b) {
     b->modal_root = nodes[i] + 1;
     state->layers[state->count++] = (DialogLayer){
         .id = copy(ui_node_id(&b->node[nodes[i]])), .restore = copy(state->focus)};
-    int first = -1;
-    for (int n = nodes[i] + 1; n < b->nnode; n++) {
-      if (ui_node_contains(b, nodes[i], n) && ui_dialog_focusable(b, n)) {
-        if (first < 0) {
-          first = n;
-        }
-        if (ui_node_flag(&b->node[n], SEM_AUTOFOCUS)) {
-          first = n;
-          break;
-        }
-      }
-    }
-    ui_dialog_focus(state, b, first >= 0 ? first : nodes[i], visible);
+    focus_first(state, b, nodes[i], visible);
   }
   b->modal_root = count ? nodes[count - 1] + 1 : 0;
   char **seen = NULL;
@@ -227,6 +284,18 @@ int ui_dialog_sync(DialogState *state, Bundle *b) {
     changed = 1;
   }
   return changed;
+}
+
+int ui_dialog_refocus(DialogState *state, const Bundle *b) {
+  if (!b->modal_root || !state->focus || !*state->focus) {
+    return 0;
+  }
+  int focused = ui_dialog_focused(state, b);
+  if (focused >= 0 && ui_node_visible(b, focused)) {
+    return 0;
+  }
+  focus_first(state, b, b->modal_root - 1, state->keys);
+  return 1;
 }
 
 void ui_dialog_layout(DialogState *state, Bundle *b, int document_scroll, int reveal) {
@@ -343,5 +412,5 @@ void ui_dialog_dispose(DialogState *state) {
   }
   free(state->autofocused);
   free(state->focus);
-  *state = (DialogState){0};
+  *state = (DialogState){.touch = state->touch};
 }

@@ -686,6 +686,9 @@ EMSCRIPTEN_KEEPALIVE void zx_web_ui_hide(void) {
 
 /* A preference or device property of the browser, for CSS media queries. */
 EMSCRIPTEN_KEEPALIVE int zx_web_ui_media(const char *name, const char *value) {
+  if (!strcmp(name, "pointer")) {
+    zx_ui.dialogs.touch = !strcmp(value, "coarse");
+  }
   return css_media_feature(name, value);
 }
 

@@ -383,6 +383,9 @@ When a handler only forwards input and has no immediate visual change, set
 `event.refresh = false` before returning `true` to skip its view rebuild.
 The key stays consumed. Pending focus requests still take effect, and later
 updates such as an `onFrame` response render normally.
+A dialog that opens focuses its element with `autofocus`, else its first text field.
+Without one, and always on touch screens, the dialog itself has the focus. After a dialog
+opened or closed, a held Enter or Space, or a second press at once, does nothing.
 Android forwards hardware keys and touch modifiers through the same host;
 unconsumed text-editor keys retain the system editor behavior. These event
 objects are ordinary values created by the optional UI host.

@@ -21,6 +21,11 @@ jobs:
           ./update_version.sh
           git diff --exit-code -- VERSION
           python3 tools/zx-opcodes.py --check
+      - name: Refuse outdated or unpublished web engines
+        run: |
+          set -eu
+          git submodule update --init -- $(python3 scripts/check_web_engines.py --modules)
+          python3 scripts/check_web_engines.py
       - name: Build the compiler and ZX interpreter
         run: |
           set -eu

@@ -15,50 +15,13 @@ static int late_member(const char *name) {
          token_in(window_values, name) || token_in(window_functions, name);
 }
 
-static ZxValue scroll_event(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                            size_t count) {
-  (void)args;
-  (void)count;
-  Node *doc = unwrap(fn.heap->items[0]);
-  doc->scroll_pending = 0;
-  fire_event(r, doc, "onscroll", 0, 0);
-  return zx_void();
-}
-
-/* Shows the page from TOP on, as far as it goes. */
-static void scroll_page(ZxRuntime *r, Node *doc, double top) {
-  GeometryQuery query = {0};
-  double end = document_geometry(r, doc, &query) - viewport_size(r, doc, 0),
-         y = fmin(fmax(0, end), fmax(0, top));
-  if (y != doc->scroll_y) {
-    doc->scroll_y = y;
-    if (doc->scroll_pending) {
-      return;
-    }
-    doc->scroll_pending = 1;
-    document_task(r, doc->self, zx_native_closure(r, scroll_event, &doc->self, 1),
-                  zx_array(r, NULL, 0), 1000.0 / 60, 0, 1);
-  }
-}
-
-static double finite_number(ZxRuntime *r, ZxValue value) {
-  double number = zx_call(r, zx_builtin(r, ZX_BUILTIN_NUMBER), &value, 1).number;
-  return isfinite(number) ? number : 0;
-}
-
 /* scrollTo(x, y), scrollTo({ top }) and scrollBy */
-static void scroll_window(ZxRuntime *r, Node *doc, int adds, const ZxValue *args,
-                          size_t count) {
-  ZxValue top = count > 1                                 ? args[1]
-                : count == 1 && args[0].type == ZX_OBJECT ? field(r, args[0], "top")
-                                                          : zx_void();
-  if (count == 1 && args[0].type != ZX_OBJECT && args[0].type != ZX_VOID &&
-      args[0].type != ZX_NULL) {
-    failed(r, "TypeError", "Window", adds ? "scrollBy" : "scrollTo",
-           "The provided value is not of type 'ScrollToOptions'.");
-  }
-  if (top.type != ZX_VOID) {
-    scroll_page(r, doc, finite_number(r, top) + (adds ? doc->scroll_y : 0));
+static void scroll_window(ZxRuntime *r, Node *doc, const char *name,
+                          const ZxValue *args, size_t count) {
+  double x, y;
+  scroll_places(r, "Window", name, args, count, &x, &y);
+  if (isfinite(y)) {
+    scroll_page(r, doc, y + (!strcmp(name, "scrollBy") ? doc->scroll_y : 0));
   }
 }
 
@@ -86,7 +49,7 @@ static ZxValue window_function(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   char name[64];
   member_name(fn.heap->items[1], name);
   if (token_in("scroll scrollTo scrollBy", name)) {
-    scroll_window(r, doc, !strcmp(name, "scrollBy"), args, count);
+    scroll_window(r, doc, name, args, count);
   } else if (!strcmp(name, "requestIdleCallback")) {
     if (!count || args[0].type != ZX_FUNCTION) {
       failed(r, "TypeError", "Window", name,

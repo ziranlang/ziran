@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Native pages place and style elements as browsers do: margins, padding, borders, floats, flex, grid, tables, `position`, `@media`, `var()`, scrolling, and `element.style` and `getComputedStyle` with all their methods.
 - Android apps format dates, numbers, lists and relative times in every language the device knows.
 - An Android app hears that it goes to the background while that happens, and what it saves then is written before Android may end it. Android never waits longer than three seconds for that.
 - `direction: rtl` and `dir="rtl"` lay rows, columns, blocks, grids, tables, lists, text and scroll boxes out from the right, as in browsers.

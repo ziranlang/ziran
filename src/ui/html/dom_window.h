@@ -191,6 +191,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   audio_globals(r, fields);
   ZxValue css = zx_object(r, NULL, NULL, 0);
   put(r, css, "supports", zx_native_closure(r, supports_css, NULL, 0));
+  put(r, css, "escape", zx_native_closure(r, escape_css, NULL, 0));
   put(r, fields, "CSS", css);
   put(r, fields, "fetch", zx_native_closure(r, window_fetch, &doc->self, 1));
   put(r, fields, "opener", zx_null());

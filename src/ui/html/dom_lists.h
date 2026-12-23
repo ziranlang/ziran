@@ -27,6 +27,7 @@ enum {
   ATTRIBUTE,
   TREE_WALKER,
   NODE_ITERATOR,
+  STYLE_DECLARATION,
   LIST_CLASSES
 };
 
@@ -45,7 +46,8 @@ static const ZxClass list_classes[LIST_CLASSES] = {
     {"NamedNodeMap", NULL, NULL},
     {"Attr", NULL, NULL},
     {"TreeWalker", NULL, NULL},
-    {"NodeIterator", free_iterator, NULL}};
+    {"NodeIterator", free_iterator, NULL},
+    {"CSSStyleDeclaration", NULL, NULL}};
 
 /* The number of an object's class among list_classes, or -1. */
 static int list_class(ZxValue value) {

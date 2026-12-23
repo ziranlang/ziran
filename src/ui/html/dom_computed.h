@@ -63,6 +63,12 @@ static size_t computed_token(const char *s, size_t *start) {
   return end - at;
 }
 
+/* The opacity of a color: two digits if they give the same ALPHA of 255. */
+static double opacity_of(unsigned alpha) {
+  double two = round(alpha / 2.55) / 100;
+  return round(two * 255) == alpha ? two : alpha / 255.0;
+}
+
 static int computed_color_token(const char *token, size_t length, char *rgb,
                                 size_t size) {
   char copy[128];
@@ -80,7 +86,7 @@ static int computed_color_token(const char *token, size_t length, char *rgb,
     snprintf(rgb, size, "rgb(%u, %u, %u)", color >> 16, color >> 8 & 255, color & 255);
   } else {
     ascii_snprintf(rgb, size, "rgba(%u, %u, %u, %.3g)", color >> 16, color >> 8 & 255,
-                   color & 255, alpha / 255.0);
+                   color & 255, opacity_of(alpha));
   }
   return 1;
 }
@@ -707,7 +713,7 @@ static void computed_serialize(const char *key, char *value, size_t size,
   } else if ((!strcmp(key, "column-rule") || !strcmp(key, "row-rule") ||
               !strcmp(key, "rule")) &&
              !strcmp(value, "none") && box->current_color) {
-    snprintf(value, size, "3px %s", box->current_color);
+    snprintf(value, size, "3px %.100s", box->current_color);
   } else if (computed_color_property(key)) {
     computed_rewrite(value, size, COMPUTED_COLORS | COMPUTED_WIDTHS, box);
   } else if (computed_ends_with(key, "-width") && strcmp(key, "scrollbar-width")) {

@@ -9,14 +9,17 @@ static const struct {
      "insertBefore isDefaultNamespace isEqualNode isSameNode lookupNamespaceURI "
      "lookupPrefix normalize removeChild replaceChild"},
     {"Element", "Node", "",
-     "after append attachShadow before closest getAttribute getAttributeNS "
-     "getAttributeNames getAttributeNode getAttributeNodeNS getBoundingClientRect "
-     "getElementsByClassName getElementsByTagName getElementsByTagNameNS hasAttribute "
-     "hasAttributeNS hasAttributes insertAdjacentElement insertAdjacentHTML "
-     "insertAdjacentText matches moveBefore prepend querySelector querySelectorAll "
-     "remove removeAttribute removeAttributeNS removeAttributeNode replaceChildren "
-     "replaceWith requestFullscreen setAttribute setAttributeNS setAttributeNode "
-     "setAttributeNodeNS setHTML setHTMLUnsafe toggleAttribute"},
+     "after append attachShadow before checkVisibility closest getAttribute "
+     "getAttributeNS getAttributeNames getAttributeNode getAttributeNodeNS "
+     "getBoundingClientRect getClientRects getElementsByClassName "
+     "getElementsByTagName getElementsByTagNameNS getHTML hasAttribute "
+     "hasAttributeNS hasAttributes hasPointerCapture insertAdjacentElement "
+     "insertAdjacentHTML insertAdjacentText matches moveBefore prepend querySelector "
+     "querySelectorAll releasePointerCapture remove removeAttribute "
+     "removeAttributeNS removeAttributeNode replaceChildren replaceWith "
+     "requestFullscreen scroll scrollBy scrollIntoView scrollIntoViewIfNeeded "
+     "scrollTo setAttribute setAttributeNS setAttributeNode setAttributeNodeNS "
+     "setHTML setHTMLUnsafe setPointerCapture toggleAttribute"},
     {"HTMLElement", "Element",
      "abbr acronym address article aside b basefont bdi bdo big center cite code dd "
      "dfn dt em figcaption figure footer header hgroup i kbd main mark nav nobr "
@@ -112,7 +115,8 @@ static const struct {
      "createAttributeNS createCDATASection createComment "
      "createDocumentFragment createElement createElementNS createEvent "
      "createNodeIterator createProcessingInstruction createRange "
-     "createTextNode createTreeWalker elementFromPoint evaluate execCommand "
+     "createTextNode createTreeWalker elementFromPoint elementsFromPoint "
+     "evaluate execCommand "
      "exitFullscreen getElementById getElementsByClassName getElementsByName "
      "getElementsByTagName getElementsByTagNameNS hasFocus importNode "
      "moveBefore open prepend queryCommandEnabled queryCommandIndeterm "
@@ -143,7 +147,9 @@ static const struct {
     {"TreeWalker", "", "",
      "firstChild lastChild nextNode nextSibling parentNode previousNode "
      "previousSibling"},
-    {"NodeIterator", "", "", "detach nextNode previousNode"}};
+    {"NodeIterator", "", "", "detach nextNode previousNode"},
+    {"CSSStyleDeclaration", "", "",
+     "getPropertyPriority getPropertyValue item removeProperty setProperty"}};
 
 enum { NODE_CLASSES = sizeof node_classes / sizeof *node_classes };
 
@@ -201,6 +207,10 @@ static int node_class_of(Node *node) {
     node->class_number = node_class_named(name) + 1;
   }
   return node->class_number - 1;
+}
+
+static const char *class_name_of(Node *node) {
+  return node_classes[node_class_of(node)].name;
 }
 
 /* `new Text(data)` and the other nodes that a script constructs. */

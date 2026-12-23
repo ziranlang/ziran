@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Native loops that count to 2147483647 or down to -2147483648 end, although LLVM makes them endless.
 - Apps in a browser can choose files again, such as a key, a photo or a backup: since December 18 the page cancelled the click that opens the file chooser.
 - A list with absolutely placed parts in its rows scrolls without a new layout of the page, and a pending timer no longer holds up scrolling with the wheel.
 - Margins of blocks in an HTML page join as in Chromium, and headings, paragraphs and lists have its margins. `display: flow-root` works, and an empty list item keeps its line.

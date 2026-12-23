@@ -1,9 +1,11 @@
-/* A 3D frame that is drawn again comes from its last picture. */
+/* A 3D frame that is drawn again comes from its last picture, and a texture that is
+ * uploaded in parts looks like one uploaded at once. */
 #include "../modules/three/surface.h"
 #include <EGL/egl.h>
 #include <GLES3/gl3.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static GLuint target, color;
 
@@ -34,6 +36,85 @@ static int shown(ThreeSurface *surface, uint64_t serial, float red, int size) {
 static void expect(int got, int wanted, const char *what) {
   if (abs(got - wanted) > 1) {
     fprintf(stderr, "%s: red %d instead of %d\n", what, got, wanted);
+    exit(1);
+  }
+}
+
+enum { TEXTURE_W = 1024, TEXTURE_H = 517, VIEW = 200 };
+
+/* Every row and column has colors of its own. */
+static unsigned char *gradient(const AppImage *image, int *w, int *h) {
+  (void)image;
+  unsigned char *rgba = malloc(TEXTURE_W * TEXTURE_H * 4);
+  for (int y = 0; y < TEXTURE_H; y++) {
+    for (int x = 0; x < TEXTURE_W; x++) {
+      unsigned char *p = rgba + ((size_t)y * TEXTURE_W + x) * 4;
+      p[0] = (unsigned char)(x / 4);
+      p[1] = (unsigned char)(y / 3);
+      p[2] = (unsigned char)(x * y);
+      p[3] = 255;
+    }
+  }
+  *w = TEXTURE_W;
+  *h = TEXTURE_H;
+  return rgba;
+}
+
+static void textured(unsigned char *pixels, int in_parts, int srgb) {
+  static const float identity[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+  float positions[] = {-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0};
+  float uvs[] = {0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1};
+  Scene3dGeometry quad = {
+      .positions = positions, .uvs = uvs, .vertex_count = 6, .key = 1};
+  Scene3dMaterial material = {.kind = Scene3dMaterialBasic,
+                              .color = {1, 1, 1},
+                              .opacity = 1,
+                              .side = 2,
+                              .has_map = 1};
+  material.map.resource = -7;
+  material.map.bytes = (const unsigned char *)"picture";
+  material.map.length = 7;
+  Scene3dDraw draw = {.geometry = &quad, .material = &material, .tint = {1, 1, 1}};
+  draw.primitive = Scene3dTriangles;
+  Scene3d scene = {.width = VIEW, .height = VIEW, .draws = &draw, .draw_count = 1};
+  scene.output_srgb = srgb;
+  scene.orthographic = 1;
+  memcpy(draw.world, identity, sizeof identity);
+  memcpy(scene.view, identity, sizeof identity);
+  memcpy(scene.projection, identity, sizeof identity);
+  memcpy(scene.camera_world, identity, sizeof identity);
+  ThreeSurface *surface = three_surface_create(gradient);
+  if (in_parts) {
+    int steps = 0;
+    while (!three_surface_ready(surface, &scene)) {
+      steps += three_surface_step(surface);
+    }
+    /* 517 rows of 4 KB in strips of 512 KB, then the smaller sizes. */
+    if (steps != 6 || three_surface_step(surface)) {
+      fprintf(stderr, "texture in %d parts instead of 6\n", steps);
+      exit(1);
+    }
+  }
+  three_surface_draw(surface, &scene);
+  memcpy(pixels, three_surface_pixels(surface), VIEW * VIEW * 4);
+  three_surface_destroy(surface);
+}
+
+static void check_parts(int srgb) {
+  static unsigned char once[VIEW * VIEW * 4], parts[VIEW * VIEW * 4];
+  textured(once, 0, srgb);
+  textured(parts, 1, srgb);
+  if (memcmp(once, parts, sizeof once) || glGetError()) {
+    fprintf(stderr, "a texture in parts looks different\n");
+    exit(1);
+  }
+  /* Bottom row first, and the picture is not upside down. */
+  const unsigned char *low = once + (VIEW * 10 + 100) * 4;
+  const unsigned char *high = once + (VIEW * 90 + 100) * 4;
+  if (once[(VIEW * 100 + 190) * 4] < once[(VIEW * 100 + 10) * 4] + 100 ||
+      low[1] < high[1] + 30) {
+    fprintf(stderr, "a texture is drawn wrongly: %d %d, %d %d\n",
+            once[(VIEW * 100 + 10) * 4], once[(VIEW * 100 + 190) * 4], low[1], high[1]);
     exit(1);
   }
 }
@@ -78,6 +159,8 @@ int main(void) {
   expect(shown(surface, 200, 0, 1400) + shown(surface, 200, 1, 1400), 255,
          "a frame too large to keep");
   three_surface_destroy(surface);
-  puts("still 3D frames: passed");
+  check_parts(0);
+  check_parts(1);
+  puts("still 3D frames and textures in parts: passed");
   return 0;
 }

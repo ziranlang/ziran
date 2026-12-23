@@ -40,6 +40,7 @@ static void picture_drop(void *picture) {
 
 void (*android_gpu_ask)(void);
 int android_scene3d_gpu(void *, void *, unsigned, int, int) __attribute__((weak));
+int android_scene3d_gpu_step(void) __attribute__((weak));
 void android_scene3d_gpu_close(void) __attribute__((weak));
 void android_scene3d_gpu_trim(void) __attribute__((weak));
 
@@ -63,6 +64,7 @@ static struct {
   GpuRenderer *renderer;
   int ages, width, height;
   int asked; /* a new scene is on its way */
+  int stepping;
   int presented_width, presented_height;
   PFNEGLSWAPBUFFERSWITHDAMAGEKHRPROC swap_damage;
   PFNEGLSETDAMAGEREGIONKHRPROC set_damage;
@@ -325,6 +327,37 @@ static int present(int force) {
   return 1;
 }
 
+enum { STEP_TIME = 8 };
+
+/* Uploads for a while, or one part only when the next scene waits. */
+static void step(void *unused) {
+  (void)unused;
+  double end = zx_executor_clock() + STEP_TIME;
+  int more, queued;
+  do {
+    more = android_scene3d_gpu_step();
+    glFlush();
+    pthread_mutex_lock(&gpu.lock);
+    queued = gpu.queued;
+    pthread_mutex_unlock(&gpu.lock);
+  } while (more && !queued && zx_executor_clock() < end);
+  gpu.stepping = 0;
+  if (more) {
+    android_gpu_unfinished();
+  } else if (gpu.context != EGL_NO_CONTEXT) {
+    present(1);
+  }
+}
+
+void android_gpu_unfinished(void) {
+  if (!gpu.stepping) {
+    gpu.stepping = 1;
+    if (zx_executor_submit(gpu.executor, (ZxTask){.run = step})) {
+      fail("render executor rejected the textures of a scene");
+    }
+  }
+}
+
 static void late(void *unused);
 
 /* Look again when the next scene is late while views move. */
@@ -432,7 +465,7 @@ static void close_all(void *unused) {
 
 static ZxExecutor *executor(void) {
   if (!gpu.executor) {
-    ZxExecutorConfig config = {.workers = 1, .capacity = 4, .name = "zx-gpu"};
+    ZxExecutorConfig config = {.workers = 1, .capacity = 5, .name = "zx-gpu"};
     gpu.executor = zx_executor_create(&config);
     if (!gpu.executor) {
       fail("cannot start the render executor");

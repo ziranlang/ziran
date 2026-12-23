@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- A web page whose Content-Security-Policy forbids WebAssembly says so in the page, with the rule to add, instead of staying empty.
 - Scrolling a page with a sticky header keeps every button, slider and label as it was. Before, boxes lost their color or turned black.
 - `assetReady(path)` from `ziran/assets` reads a large app file beside the program and tells when `asset(path)` answers at once.
 - TypeScript takes a list where a type asks for some of its methods, such as `{ map(...) }`.

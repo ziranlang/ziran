@@ -3,7 +3,19 @@
 let reader: WebAssembly.Module | undefined;
 
 export function installReader(bytes: Uint8Array<ArrayBuffer>) {
-  reader = new WebAssembly.Module(bytes);
+  try {
+    reader = new WebAssembly.Module(bytes);
+  } catch (error) {
+    // The bytes are the SDK's own, so it is the page that refuses to compile them.
+    if (error instanceof WebAssembly.CompileError || error instanceof EvalError) {
+      throw Error(
+        "This page's security rules (Content-Security-Policy) do not allow WebAssembly. " +
+          "Add 'wasm-unsafe-eval' to script-src.",
+        { cause: error }
+      );
+    }
+    throw error;
+  }
 }
 
 function readerPath() {
@@ -25,10 +37,12 @@ function readerPath() {
 }
 
 // Shared by browser hosts, benchmark pages and frozen Node workers. The
-// caller bundles from the project root with esbuild's binary Wasm loader.
-export function readerSetup() {
+// caller bundles from the project root with esbuild's binary Wasm loader. FAILED
+// is code that shows the error, for a page that has nothing else to show it.
+export function readerSetup(failed = "") {
   return `import {installReader} from './src/zx/reader.ts';
-    import reader from ${JSON.stringify(readerPath())}; installReader(reader);\n`;
+    import reader from ${JSON.stringify(readerPath())};
+    try{installReader(reader);}catch(error){${failed}throw error;}\n`;
 }
 
 interface GraphReader {

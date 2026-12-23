@@ -2,6 +2,7 @@
 
 The program scrolls itself from timers and effects and prints where it ends up: twenty
 rows of 24 pixels in a view of 100, 500 pixels in a view of 300, and fifty columns of 60.
+A scroll view starts at the top again when it is mounted anew, and only then.
 """
 import os
 from pathlib import Path
@@ -29,20 +30,29 @@ list at 2700
 list end: 0 439 | 200 0
 done
 """
+MOUNTED = """moved: 10 20 30 40
+redrawn: 10 20 30 40
+another above: 10 20 30 40
+new key: 0 20 30 40
+other component: 0 0 30 40
+done
+"""
 
 env = {key: value for key, value in os.environ.items()
        if key not in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS')}
 env.update(HARMONY_DESKTOP_RECOVERY='0', ZIRAN_ROOT=str(ROOT))
-window = subprocess.Popen(
-    [ROOT / 'tools/private-display', 'timeout', '120', 'stdbuf', '-oL',
-     ROOT / 'build/ziran-compile', 'run', 'modules/react/tests/scrolling.tsx'],
-    cwd=ROOT, env=env, text=True, stdout=subprocess.PIPE)
-found = ''
-for line in window.stdout:
-    found += line
-    if line == 'done\n':
-        break
-window.terminate()
-window.wait(20)
-assert found == WANTED, found
-print('PASS scroll commands: both axes, twice in a row, past the end and from an effect')
+for program, wanted in (('scrolling', WANTED), ('remount', MOUNTED)):
+    window = subprocess.Popen(
+        [ROOT / 'tools/private-display', 'timeout', '120', 'stdbuf', '-oL',
+         ROOT / 'build/ziran-compile', 'run', f'modules/react/tests/{program}.tsx'],
+        cwd=ROOT, env=env, text=True, stdout=subprocess.PIPE)
+    found = ''
+    for line in window.stdout:
+        found += line
+        if line == 'done\n':
+            break
+    window.terminate()
+    window.wait(20)
+    assert found == wanted, found
+print('PASS scroll commands: both axes, twice in a row, past the end and from an effect; '
+      'a new start for a new scroll view')

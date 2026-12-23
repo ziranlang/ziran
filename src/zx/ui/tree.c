@@ -1208,6 +1208,8 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   } else if (*css_id) {
     node->key = css_id;
   }
+  ZxValue mount = zx_ui_get(value, "mount");
+  node->mount = mount.type == ZX_NUMBER ? mount.number : 0;
   ZxValue class_prop = zx_ui_evaluate(zx_ui_get(props, "className"));
   const char *classes = class_prop.type == ZX_VOID
                             ? ""

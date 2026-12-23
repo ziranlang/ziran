@@ -23,8 +23,9 @@ function wrong(what: string): void {
 function frame(): boolean {
   if (phase === 0) {
     wrong("text");
-    if (modelReady(triangle)) {
-      throw "The first question found a model that nobody had read";
+    // A page in a browser has no thread for it and says yes at once.
+    if (!modelReady(triangle)) {
+      print("read beside the program");
     }
     phase = 1;
   } else if (phase === 1) {

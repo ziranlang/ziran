@@ -22,6 +22,6 @@ with tempfile.TemporaryDirectory(prefix='ziran-model-ready-') as directory:
         except subprocess.TimeoutExpired:
             window.terminate()
     text = output.read_text(errors='replace')
-if 'PASS model ready' not in text:
+if 'read beside the program' not in text or 'PASS model ready' not in text:
     raise SystemExit('The model was not read beside the program:\n' + text[-2000:])
 print('PASS model ready')

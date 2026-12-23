@@ -73,6 +73,9 @@ def read():
                     harness[name[8:]] = archive.extractfile(entry).read().decode()
                 elif name.startswith('test/'):
                     files[name] = archive.extractfile(entry).read().decode('utf-8', 'surrogatepass')
+    # These subclasses come from `new Function`, whose text no compiler sees in advance.
+    file = 'resizableArrayBufferUtils.js'
+    harness[file] = re.sub(r"= subClass\('(\w+)'\)", r'= class My\1 extends \1 {}', harness[file])
     return files, harness
 
 
@@ -112,14 +115,16 @@ def program(source, data, harness):
     names = ['sta.js', 'assert.js', *data['includes']]
     # globalThis brings the page's window along, so only the files that ask get it.
     host = SETUP
-    if '$262.global' in source:
+    if '$262.global' in source or 'fnGlobalObject.js' in names:
         host += '$262.global = globalThis;\n'
     if 'asyncHelpers.js' in names:
         host += 'globalThis.$DONE = $DONE;\n'
     host += '\n'.join(harness[name] for name in dict.fromkeys(names)) + '\n'
     if module:
         return HOST + host + source + '\n;print("Test262:End");\n'
-    return HOST + 'function test() {\n' + strict + host + source + '\n}\n' + MAIN
+    # Outside functions, `this` is the global object of a script.
+    main = MAIN.replace('test()', 'test.call(globalThis)') if re.search(r'\bthis\b', source) else MAIN
+    return HOST + 'function test() {\n' + strict + host + source + '\n}\n' + main
 
 
 def helpers(name, source, files):
@@ -186,14 +191,19 @@ def main():
     parser.add_argument('-n', type=int, default=1, help='take every Nth file')
     parser.add_argument('-j', type=int, default=4)
     parser.add_argument('-o', type=Path, help='write every failure as JSON')
+    parser.add_argument('--negative', action='store_true', help='only the files that must be rejected')
+    parser.add_argument('--again', type=Path, help='only the failures of an earlier report')
     parser.add_argument('paths', nargs='*')
     options = parser.parse_args()
+    again = options.again and {row['id'] for row in json.loads(options.again.read_text())['failures']}
     files, harness = read()
     chosen, out = [], Counter()
     for name, source in files.items():
         if options.paths and not name.startswith(tuple(options.paths)):
             continue
         data = metadata(source)
+        if again and name not in again or options.negative and not data['negative']:
+            continue
         reason = left_out(name, data)
         if reason:
             out[reason] += 1

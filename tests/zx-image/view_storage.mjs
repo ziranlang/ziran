@@ -36,6 +36,8 @@ try {
   while (lines.length < wanted.length && !failures.length && Date.now() < deadline) {
     await page.waitForTimeout(20);
   }
+  // Later frames must tell nothing again.
+  await page.waitForTimeout(200);
   assert.deepEqual(failures, []);
   assert.deepEqual(lines, wanted);
   console.log("PASS view-storage: text and values from one service");

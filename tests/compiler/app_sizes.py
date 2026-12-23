@@ -10,6 +10,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 # Bytes of the image, and whether it can need the shared objects of plain values.
 APPS = {'tests/compiler/app_sizes/counter.tsx': (11_500, False),
+        # The counter that docs/python.md compares: it mounts its component itself.
+        'tests/compiler/app_sizes/root.tsx': (53_000, True),
         'tests/compiler/app_sizes/counter.py': (165_000, True),
         'examples/react/main.tsx': (165_000, False)}
 

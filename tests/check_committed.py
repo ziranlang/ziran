@@ -72,8 +72,29 @@ def main():
         check(1, 'step.h', args=['--pin', f'zx-runtime={tip}'])
         commit(sdk, 'src/step.h', 'zx-runtime')
         check(0, 'has too: src/old.c')
+
+        # The interface's sources are named in the Makefile and in the compiler.
+        (runtime / 'driver').mkdir()
+        (runtime / 'driver/build.c').write_text('/* "src/ui/pan.c" */\n')
+        tip = commit(runtime, 'driver/build.c')
+        git(sdk, 'submodule', 'add', '-q', str(runtime), 'src/compiler')
+        (sdk / 'src/ui').mkdir()
+        (sdk / 'src/ui/pan.c').write_text('int pan(void) { return 1; }\n')
+        (sdk / 'Makefile').write_text('UI := src/ui/pan.c\n')
+        base = commit(sdk, 'src', 'Makefile', '.gitmodules')
+        (sdk / 'src/ui/glide.c').write_text('int glide(void) { return 1; }\n')
+        (sdk / 'Makefile').write_text('UI := src/ui/pan.c src/ui/glide.c\n')
+        commit(sdk, 'src/ui/glide.c', 'Makefile')
+        check(1, 'src/compiler/driver/build.c: src/ui/glide.c is missing')
+        (runtime / 'driver/build.c').write_text('/* "src/ui/pan.c" "src/ui/glide.c" */\n')
+        tip = commit(runtime, 'driver/build.c')
+        git(sdk / 'src/compiler', 'pull', '-q', '--ff-only')
+        check(0, 'PASS', args=['--pin', f'src/compiler={tip}'])
+        (sdk / 'Makefile').write_text('UI := src/ui/pan.c src/ui/pan.c src/ui/old.c\n')
+        commit(sdk, 'Makefile', 'src/compiler')
+        check(1, 'pan.c is listed twice', 'old.c does not exist', 'Makefile: src/ui/glide.c')
         assert not git(sdk, 'status', '--porcelain'), 'the check left something behind'
-    print('PASS committed sources: open header, missing link, moved pin, older errors')
+    print('PASS committed sources: open header, missing link, moved pin, source lists, older errors')
 
 
 if __name__ == '__main__':

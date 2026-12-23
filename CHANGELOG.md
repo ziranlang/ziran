@@ -12,6 +12,7 @@ Short notes only. Older entries are in the git history.
 - Native programs run number loops and typed arrays much faster, also in functions that use objects: a sieve over a `Uint8Array` takes 30 ms instead of 186.
 - Pages in the browser runner make functions up to 20 times faster and objects with methods 7 times: 300,000 closures took 9.5 s and take 0.45 s.
 - On Linux with Clang, `ziran run` compiles the busiest functions of a program after a second of computing, a few at a time, and starts with them the next time. Shovey's hint test takes 14 s the first time and 9 s after that, instead of 160 s. `ZIRAN_HOT_CODE=0` turns it off.
+- Lua games and other programs that fill tables take about a quarter less time as native programs: appending to an array and reading an empty slot no longer leave the direct path.
 - Borders and outlines can be half transparent, and text fields fill their column. React Native's fields draw no fill or frame of their own.
 - Android's start picture stays until an app or game shows its first real one (tested on Android 9, 12 and 15).
 - Android answers a touch without waiting for the next display period, and pages with large pictures come back sooner: the pictures stay on the graphics chip, up to the size of two windows.

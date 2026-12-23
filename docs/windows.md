@@ -101,11 +101,11 @@ call zx2exe . || pause
 Double-click `build.bat`, or type `zx2exe` in the project folder. The result is
 in `build`:
 
-| File | What it is |
-| --- | --- |
-| `hello.exe` | Your app. It opens its window without a console. |
-| `av_libglesv2.dll` | ANGLE, which draws through Direct3D. |
-| `licenses\av_libglesv2.txt` | The licence of ANGLE. Pass it on with the DLL. |
+| File                        | What it is                                       |
+| --------------------------- | ------------------------------------------------ |
+| `hello.exe`                 | Your app. It opens its window without a console. |
+| `av_libglesv2.dll`          | ANGLE, which draws through Direct3D.             |
+| `licenses\av_libglesv2.txt` | The licence of ANGLE. Pass it on with the DLL.   |
 
 An app that uses `readData` or `writeData` also gets `sqlite3.dll`. To give your
 app to someone, give them the whole `build` folder.
@@ -164,6 +164,82 @@ version of Ziran or GCC, another setting or a changed file makes the build compi
 what depends on it. To see what a build reused, run `set ZIRAN_BUILD_TIMINGS=1`
 before it. `ZIRAN_BUILD_JOBS` lowers the number of sources compiled at a time.
 
+## Help with Windows
+
+Merge requests for Windows are welcome. Hello-world windows, text, fonts, storage of
+files, the clipboard, HTTP, web sockets and the parts that React Native needs are in
+Ziran. The parts below still lack Windows code. A program that imports one stops while
+it builds, with a message that ends in “has no windows provider”.
+
+### What is missing, in this order
+
+Take the first free one. One part per merge request is best.
+
+|     | Part                                                | What it needs                                                                                                                                                                                                                                                               |
+| --- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Cryptography for `crypto`, `storage` and `graphics` | They call OpenSSL's `libcrypto`, which `make compiler-windows` doesn't fetch yet. First look at which functions they call. If Windows' own CNG (`bcrypt.dll`) covers them with the same results, use it. Otherwise pin OpenSSL in `tools/windows/libraries.txt`, like curl. |
+| 2   | `process`                                           | Start programs with `CreateProcessW`, read their output, stop them. `src/platform/windows/process.c` does this for the compiler.                                                                                                                                            |
+| 3   | `namespace`                                         | `posix.c` works with folder handles. `src/platform/windows/files.c` has the Windows equivalents. Locks and links are the difficult part.                                                                                                                                    |
+| 4   | `qr`                                                | The scanner is shared. Missing are choosing a file, as in the `files` module, and reading a picture, as in `src/platform/windows/images.c`.                                                                                                                                 |
+| 5   | `assets`, `migrate`, `place`                        | Small: the program's own folder, opening files below a folder, and the time zone and region from Windows.                                                                                                                                                                   |
+| 6   | `desktop`, `image-folders`, `tray`                  | Windows shell calls: icons, the program for a file, drives, idle time, `Shell_NotifyIcon`.                                                                                                                                                                                  |
+| 7   | `terminal`                                          | ConPTY, and text through Ziran's own drawing instead of Pango.                                                                                                                                                                                                              |
+| 8   | `camera`                                            | Media Foundation.                                                                                                                                                                                                                                                           |
+| 9   | `pdf`, `print`, `paint`, `raster`                   | They use Cairo and Pango today. Please ask before you start.                                                                                                                                                                                                                |
+| 10  | `ocr`, `server`                                     | `ocr` needs `process`; `server` needs Winsock.                                                                                                                                                                                                                              |
+
+### How to add a part
+
+A part belongs to a module, and each module in `modules/` is a repository of its own.
+`websocket` is the smallest example, `device-secret` one with a file only for Windows.
+
+1. Open `service.json` or `native.json` in the module. Add a `windows` block beside
+   `native`:
+
+   ```json
+   "windows": {"sources": ["windows.c"], "libraries": ["advapi32"]}
+   ```
+
+   If the Linux file also compiles for Windows, name that file. Write a `windows.c`
+   only for what really differs, and move the code that both need into a shared file.
+
+2. Use the wide Windows functions (`CreateFileW`, not `CreateFileA`), and convert text
+   between UTF-8 and UTF-16 at that border.
+3. A few C functions, such as `strndup`, are missing in MinGW. Put a replacement into
+   `src/platform/compat.h` instead of into the module.
+4. Keep keys and passwords in Windows' own protected storage, as `device-secret` does.
+   Never write them to a plain file.
+5. If Windows can't do something, return an error that says so. Don't pretend that it
+   worked.
+6. Add a small program or test that uses the part, and run it on Linux too, where the
+   result has to stay the same.
+
+### Test it
+
+On your Windows computer, after `make windows` in `C:\ziran`:
+
+```bat
+python tests\windows\react_native.py
+python tests\windows\run.py --cc C:\w64devkit\bin\gcc.exe --clang C:\llvm-mingw\bin\clang.exe
+```
+
+The first command opens one page with a text field, lists and a dialog, and uses it with
+mouse and keyboard messages. The second one runs the compiler and the runner. With
+`toolchain.py`, both programs are in the folder it names. Then start a program that uses
+your part. Changes to drawing or text also need `tests\windows\text.py`.
+
+### Send it
+
+- Open the merge request on [git.waozi.xyz](https://git.waozi.xyz/ziran) in the
+  repository you changed, against `master`. If you changed a module and Ziran itself, open
+  one in each and link them. You don't have to update version pins; we do that when we
+  merge.
+- Write what works now, which Windows version and display scale you tested, and what you
+  could not test. A screenshot helps for everything you can see.
+- Keep other changes out, and add one line to `CHANGELOG.md` under “Unreleased”.
+- GitHub builds and tests Windows after we merge, not for the open merge request. Your own
+  test is the one that counts before that.
+
 ## Build the Windows tools on Linux
 
 Cross-compile the Windows SDK on Linux with MinGW-w64, curl and unzip.
@@ -176,11 +252,11 @@ Keep `ziran-compile.exe`, `ziran-run.exe` and the provider DLL import library
 `libziran-run.a` in the SDK’s `build/` directory. Set `ZIRAN_ROOT` to select
 another SDK root.
 
-| Variable | Tool |
-| --- | --- |
-| `ZIRAN_CLANG` | Clang on the build host compiles LLVM IR to Windows COFF objects. |
-| `ZIRAN_WINDOWS_CC` | MinGW-w64 on Linux, by default `x86_64-w64-mingw32-gcc`. |
-| `CC` | Windows-native GCC, by default `gcc.exe`, when building on Windows. |
+| Variable           | Tool                                                                |
+| ------------------ | ------------------------------------------------------------------- |
+| `ZIRAN_CLANG`      | Clang on the build host compiles LLVM IR to Windows COFF objects.   |
+| `ZIRAN_WINDOWS_CC` | MinGW-w64 on Linux, by default `x86_64-w64-mingw32-gcc`.            |
+| `CC`               | Windows-native GCC, by default `gcc.exe`, when building on Windows. |
 
 `--target native` selects the current host. `--target windows` selects Windows providers.
 
@@ -253,11 +329,11 @@ and compares against the same Linux baseline.
 DirectWrite turns text into glyphs, and the shared renderer draws them. The
 Windows settings decide how the edges of letters look:
 
-| Setting | Edges |
-| --- | --- |
-| ClearType on | The red, green and blue stripes of a pixel each get their own share of the text color, in the order the display has them. |
-| ClearType off | Gray. |
-| “Smooth edges of screen fonts” off | Hard. |
+| Setting                            | Edges                                                                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| ClearType on                       | The red, green and blue stripes of a pixel each get their own share of the text color, in the order the display has them. |
+| ClearType off                      | Gray.                                                                                                                     |
+| “Smooth edges of screen fonts” off | Hard.                                                                                                                     |
 
 Gamma and contrast also come from Windows, for the display the window is on. A
 change in the settings reaches open windows at once.
@@ -269,15 +345,15 @@ another installed font.
 A font list means its first font that is installed. These names stand for fonts of
 Windows, as in a browser:
 
-| Name | Font |
-| --- | --- |
+| Name                                       | Font                                                                                     |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | `system-ui`, `ui-sans-serif`, `ui-rounded` | The font of Windows' own controls: Segoe UI, or another one where the language needs it. |
-| `sans-serif` | Arial |
-| `serif`, `ui-serif` | Times New Roman |
-| `monospace`, `ui-monospace` | Consolas |
-| `cursive` | Comic Sans MS |
-| `fantasy` | Impact |
-| `math` | Cambria Math |
+| `sans-serif`                               | Arial                                                                                    |
+| `serif`, `ui-serif`                        | Times New Roman                                                                          |
+| `monospace`, `ui-monospace`                | Consolas                                                                                 |
+| `cursive`                                  | Comic Sans MS                                                                            |
+| `fantasy`                                  | Impact                                                                                   |
+| `math`                                     | Cambria Math                                                                             |
 
 Text without a font name, or with a list of fonts that are all missing, also gets
 the font of Windows' own controls.

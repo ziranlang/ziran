@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- A program that waits for something that can no longer happen ends with its error again when a library asks whether there is a page.
 - `Array.from(map.keys())` and typed arrays from iterators give every item in small programs too; they were empty.
 - `ziran/formula/calculate` calculates spreadsheet formulas with 278 functions, from every language.
 - Pictures that come after their place is in sight appear smoothly in windows on Linux and Android, for React's `fadeDuration`. The window does it by itself, also while a list glides.

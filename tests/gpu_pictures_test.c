@@ -341,6 +341,72 @@ static void nearest(void) {
   assert(take() == 255 && !take() && !gpu_pictures_collect() && !queued);
 }
 
+/* Photos of phones. Those in rounds, which decoders keep whole, wait for each other. */
+static unsigned char photos[4][32];
+
+static const unsigned char *photo(int id, int w, int h, int kind, int parts) {
+  const unsigned char head[] = {
+      0xff, 0xd8, 0xff, 0xe0, 0,    4,      1, 2, /* something else first */
+      0xff, kind, 0,    11,   8,    h >> 8, h, w >> 8, w,
+      3,    1,    1,    1,    0xff, 0xda,   0, 3,      parts};
+  assert(sizeof head <= sizeof photos[id]);
+  memcpy(photos[id], head, sizeof head);
+  return photos[id];
+}
+
+static int next(void) {
+  unsigned char *bytes;
+  size_t length;
+  int job = gpu_picture_next(&bytes, &length, NULL);
+  if (job) {
+    gpu_picture_bytes_free(bytes, length);
+  }
+  return job;
+}
+
+static void photographs(void) {
+  enum { Plain = 0xc0, Rounds = 0xc2 };
+
+  restart(1 << 20);
+  gpu_pictures_open(&(GpuPictureHost){.decode = start, .wake = wake, .idle = 1 << 20});
+
+  static const struct {
+    int w, h, kind, parts;
+  } kinds[4] = {{8160, 6120, Rounds, 1},
+                {8160, 6120, Plain, 1}, /* its colors come one after the other */
+                {16320, 12240, Plain, 3},
+                {4000, 3000, Rounds, 1}};
+
+  for (int i = 0; i < 4; i++) {
+    AppImage *image = add(-1 - i, &red, 0, i * 32, 32);
+    image->mime = "image/jpeg";
+    image->bytes = photo(i, kinds[i].w, kinds[i].h, kinds[i].kind, kinds[i].parts);
+    image->length = sizeof photos[i];
+  }
+  woken = 0;
+  show(1, 1);
+  int first = next(), plain = next(), small = next();
+  assert(woken == 4 && first && plain && small && !next());
+  unsigned char pixel[4] = {255, 0, 0, 255};
+  const GpuPixels one = {pixel, 1, 1, 4, 0};
+  /* 200 megapixels go down to a thumbnail; a header that claims more is refused. */
+  assert(gpu_picture_reduce(plain, 16320, 12240) == 256);
+  assert(gpu_picture_reduce(small, 65500, 65500) == 0);
+  assert(gpu_picture_reduce(first, 8160, 6120) == 128);
+  assert(gpu_picture_reduce(first, 16320, 12240) == 0);
+  gpu_picture_done(plain, &one);
+  gpu_picture_done(small, &one);
+  gpu_pictures_collect();
+  assert(woken == 5 && !next()); /* the second one waits for the first */
+  gpu_picture_done(first, &one);
+  gpu_pictures_collect();
+  assert(woken == 6);
+  int second = next();
+  assert(second);
+  gpu_picture_done(second, NULL);
+  assert(!next() && gpu_pictures_collect());
+}
+
 /* Pages of a program: prepared, shown, left and back; the margin isn't kept. */
 static AppImage *page(int id, const File *file) {
   AppImage *image = add(id, file, 0, 0, 128);
@@ -632,6 +698,7 @@ int main(void) {
   failures();
   far();
   nearest();
+  photographs();
   pages();
   icons();
   canvas();
@@ -643,9 +710,8 @@ int main(void) {
   gpu_pictures_close();
   close_context();
   free(app);
-  puts("gpu_pictures_test: passed sizes, failures, far and nearest pictures, pages, "
-       "icons, "
-       "canvas frames, low memory, a lost context, a host that waits and a worker "
-       "that is late");
+  puts("gpu_pictures_test: passed sizes, failures, far and nearest pictures, photos of "
+       "phones, pages, icons, canvas frames, low memory, a lost context, a host that "
+       "waits and a worker that is late");
   return 0;
 }

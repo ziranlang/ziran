@@ -301,12 +301,12 @@ COMPILER_WINDOWS_SRCS := $(filter-out $(HOST_POSIX),$(COMPILER_SRCS)) $(HOST_WIN
 # LLVM IR to COFF. tests/windows/toolchain.py fetches both, pinned by version
 # and SHA-256, outside the checkout; see docs/windows.md.
 WINDOWS_TOOLCHAIN ?= $(CACHE_HOME)/ziran/windows-toolchain
-# Graphical Windows programs load ANGLE and SQLite. The compiler copies the DLLs
-# from the build folder beside each program that needs them, and links with the
+# Windows programs load ANGLE for windows, SQLite and curl. The compiler copies the
+# DLLs from the build folder beside each program that needs them, and links with the
 # headers and import libraries in build/windows. tools/windows/libraries.txt
 # pins every file.
 WINDOWS_DLLTOOL := $(or $(ZIRAN_WINDOWS_DLLTOOL),x86_64-w64-mingw32-dlltool)
-WINDOWS_LIBRARIES := $(addprefix $(BUILD_DIR)/,av_libglesv2.dll sqlite3.dll windows/lib/libangle.a windows/lib/libsqlite3.a)
+WINDOWS_LIBRARIES := $(addprefix $(BUILD_DIR)/,av_libglesv2.dll sqlite3.dll libcurl-x64.dll windows/lib/libangle.a windows/lib/libsqlite3.a windows/lib/libcurl.a)
 .PHONY: windows compiler-windows runner-windows windows-toolchain test-windows test-windows-pixels test-windows-text test-windows-gui test-host test-android-presentation
 windows: $(BUILD_DIR)/ziran-compile.exe $(BUILD_DIR)/ziran-run.exe
 compiler-windows: $(BUILD_DIR)/ziran-compile.exe $(WINDOWS_LIBRARIES)

@@ -20,6 +20,10 @@ const TABLES = 4 * BLOCK;
 const TABLE_SIZE = TABLES + 6;
 const TABLE_FILL = TABLES + 14;
 const BYTES = 51;
+const FUNCTIONS = 3;
+// The iterators over lists, texts, maps and sets.
+const ITERATORS = 19;
+const BUFFERS = 49;
 // The classes with each operation of tables: maps 5, sets 10, both 3 or 15 with the
 // weak ones, references 16 and registries 32.
 const CLASSES = [5, 5, 10, 15, 15, 3, 3, 3, 3, 3, 3, 16, 32, 32];
@@ -69,6 +73,24 @@ export class Methods {
       throw Error("METHODS takes a kind of value");
     }
     const found: unknown[] = [];
+    if (own && kind > ITERATORS && kind <= ITERATORS + 4) {
+      const open = {
+        *open(this: Iterable<unknown>) {
+          yield* this;
+        }
+      }.open;
+      found.push("next", 0, (own as Iterator<unknown>).next, "open", 0, open);
+    } else if (kind === FUNCTIONS) {
+      const inherits = {
+        inherits(this: Function, value: unknown) {
+          return typeof this === "function" && value instanceof this;
+        }
+      }.inherits;
+      found.push("inherits", 0, inherits);
+    } else if (own && kind >= BUFFERS && kind < BUFFERS + 15) {
+      const Own = own.constructor as new (...args: unknown[]) => object;
+      found.push("construct", 0, class extends Own {});
+    }
     for (const { name, core, other } of this.entries.values()) {
       const owner =
         core >= VIEW_OF_BYTES && core < TABLES

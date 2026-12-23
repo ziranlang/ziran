@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Letters, codes, comparisons and templates of texts give what Node gives, native and
+"""Letters, codes, comparisons, templates and numbers of texts give what Node gives, native and
 interpreted, also after a program replaced or removed methods of String.prototype.
 The .txt files hold the output of Node."""
 import subprocess
@@ -16,7 +16,7 @@ def run(*command: object) -> str:
 
 
 with tempfile.TemporaryDirectory(prefix='text-reads-') as temp:
-    for source in ('reads.ts', 'replaced.js'):
+    for source in ('reads.ts', 'numbers.ts', 'replaced.js'):
         program = PROGRAMS / source
         expected = program.with_suffix('.txt').read_text()
         assert run(ROOT / 'build/ziran-compile', 'run', program) == expected, f'{source}, native'

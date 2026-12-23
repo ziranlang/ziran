@@ -19,6 +19,8 @@ const forms: [string, (n: number) => number][] = [
   ["template", (n) => { let s = ""; for (let i = 0; i < n; i += 2) s = `${s}${i % 10},`; return s.length; }],
   ["field", (n) => { box.s = ""; for (let i = 0; i < n; i++) box.s += "x"; return box.s.length; }],
   ["any", (n) => { any.s = ""; for (let i = 0; i < n; i++) any.s += "x"; return any.s.length; }],
+  ["in front", (n) => { let s = ""; for (let i = 0; i < n; i++) s = letters[i % 10] + s; return s.length; }],
+  ["any in front", (n) => { any.s = ""; for (let i = 0; i < n; i++) any.s = "x" + any.s; return any.s.length; }],
   ["concat", (n) => { let s = ""; for (let i = 0; i < n; i++) s = s.concat("x"); return s.length; }],
   ["read", (n) => { let s = "", c = 0; for (let i = 0; i < n; i++) { s += "x"; c += s.charCodeAt(i) - 119; } return c; }],
 ];
@@ -35,8 +37,14 @@ for (const [name, form] of forms) console.log(name + "|" + best(() => form(25000
 '''
 LUA = '''
 local function build(n) local s = "" for i = 1, n do s = s .. "x" end return #s end
-local function best(n) local least = 1e9 for i = 1, 5 do local t = os.clock() assert(build(n) == n) least = math.min(least, os.clock() - t) end return least * 1000 end
-print("Lua|" .. best(25000) .. "|" .. best(100000))
+local function front(n) local s = "" for i = 1, n do s = "x" .. s end return #s end
+local function best(build, n)
+  local least = 1e9
+  for i = 1, 5 do local t = os.clock() assert(build(n) == n) least = math.min(least, os.clock() - t) end
+  return least * 1000
+end
+print("Lua|" .. best(build, 25000) .. "|" .. best(build, 100000))
+print("Lua in front|" .. best(front, 25000) .. "|" .. best(front, 100000))
 '''
 PYTHON = '''
 import time
@@ -64,9 +72,9 @@ let sum = 0;
 for (let step = 0; step < 30000; step++) {
   const from = draw(12), to = draw(3) ? from : draw(12), part = draw(40) ? parts[draw(9)] : held[draw(12)], key = draw(2) ? "s" : "t";
   if (held[from].length + part.length > 5000) { held[from] = ""; continue; }
-  const form = draw(5);
+  const form = draw(6);
   held[to] = form === 0 ? held[from] + part : form === 1 ? `${held[from]}${part}!` : form === 2 ? held[from].concat(part, "?")
-    : form === 3 ? held[from] + part + step : [held[from], part].join("");
+    : form === 3 ? held[from] + part + step : form === 4 ? part + held[from] : [held[from], part].join("");
   fields[key] = fields[key].length > 3000 ? "" : fields[key] + part;
   if (step % 50 === 0) { for (const text of held) sum = (sum + hash(text)) | 0; sum = (sum + hash(fields.s) + hash(fields.t)) | 0; }
 }

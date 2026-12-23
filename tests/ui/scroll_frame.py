@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory(prefix='ziran-scroll-frame-') as directory:
             assert result.returncode == 0, output
             print(output.strip())
         print(name + ': passed')
-    for mode in ('dialog', 'field', 'glide'):
+    for mode in ('dialog', 'field', 'glide', 'stock'):
         path = Path(directory) / (mode + '.tsx')
         path.write_text((root / f'tests/ui/scroll_frame_{mode}.tsx').read_text())
         image = path.with_suffix('.zx')

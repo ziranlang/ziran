@@ -2,7 +2,10 @@
 #include "../../src/platform/gpu/scene.h"
 #include "../../src/ui/tree.h"
 #include "../../src/accessibility.h"
+#include "../../src/ui/glide.h"
 #include <assert.h>
+#include <limits.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -356,6 +359,10 @@ static void glide_checks(void) {
   puts("back");
   let_go("pages", 0);
   assert(pages->y == 100);
+  zx_ui_motion_scale(0);
+  time = let_go("pages", 1000);
+  assert(pages->y == 200 && time <= 16);
+  zx_ui_motion_scale(1);
   puts("snap");
   let_go("snaps", 1000);
   assert(snaps->y == 210);
@@ -376,10 +383,88 @@ static void glide_checks(void) {
   reader_checks();
 }
 
+/* Speed in display pixels a second at which plain contents glide by WAY of them. */
+static int speed_for(double way) {
+  int least = 50, most = 30000;
+  while (least < most) {
+    int speed = (least + most) / 2;
+    if (ui_glide_end(1.75, GLIDE_FRICTION, 0, speed, 0, INT_MAX, 0) < way) {
+      least = speed + 1;
+    } else {
+      most = speed;
+    }
+  }
+  return least;
+}
+
+/* glide/stock.txt has what stock React Native did on a phone of 1.75 pixels a point:
+ * the view, how long the finger took for 300 points, where it let go, where the
+ * contents came to rest and after how many milliseconds they last moved. */
+static void stock_checks(const char *file) {
+  enum { SWIPES = 5 };
+
+  static const int swipes[SWIPES] = {1200, 600, 300, 120, 60};
+  int speed[SWIPES] = {0}, count = 0, failed = 0, duration, moved;
+  double from, to, furthest = 0, latest = 0;
+  char name[16];
+  FILE *in = fopen(file, "r");
+  assert(in);
+  /* That phone plays animations in half the time. Gliding is none. */
+  zx_ui_motion_scale(0.5f);
+  for (int pass = 0; pass < 2; pass++) {
+    rewind(in);
+    while (fscanf(in, "%15s %d %lf %lf %d", name, &duration, &from, &to, &moved) == 5) {
+      int swipe = 0;
+      while (swipe < SWIPES - 1 && swipes[swipe] != duration) {
+        swipe++;
+      }
+      if (!pass) {
+        if (!strcmp(name, "plain") && !speed[swipe]) {
+          speed[swipe] = speed_for((to - from) * 1.75);
+        }
+        continue;
+      }
+      int across = !strcmp(name, "across");
+      const Node *n = node(strcmp(name, "nested") ? name : "plain");
+      ScrollBox *box = n->scroll;
+      *(across ? &box->x : &box->y) = (int)lround(from) - 1;
+      zx_ui_update();
+      double start = zx_frame_clock(), time = start, last = start;
+      zx_ui_pointer_down(n->x + 10, n->y + 40, "touch");
+      zx_ui_pan(across, !across);
+      zx_ui_pan_end(across ? speed[swipe] : 0, across ? 0 : speed[swipe], 87, 1.75);
+      zx_ui_pointer_up(n->x + 10, n->y + 40, 0);
+      int at = across ? box->x : box->y;
+      while (zx_ui_panning() && time < start + 10000) {
+        zx_ui_frame(time += 16);
+        int now = across ? box->x : box->y;
+        last = now == at ? last : time;
+        at = now;
+      }
+      double off = fabs(at - to), late = fabs(last - start - moved);
+      /* Two points or 2 % of the way, and six pictures. */
+      int good = off <= fmax(2, fabs(to - from) * 0.02) && late <= 100;
+      if (!good) {
+        printf("%s %d: from %g to %d in %g ms, stock to %g in %d\n", name, duration,
+               from, at, last - start, to, moved);
+      }
+      furthest = fmax(furthest, off);
+      latest = fmax(latest, late);
+      failed += !good;
+      count++;
+    }
+  }
+  fclose(in);
+  printf("Stock: %d swipes, at most %g points and %g ms apart, %d wrong\n", count,
+         furthest, latest, failed);
+  fflush(stdout);
+  assert(count && !failed);
+}
+
 int main(int argc, char **argv) {
   const char *mode = argc == 3 ? argv[2] : "";
   assert(argc == 2 || !strcmp(mode, "dialog") || !strcmp(mode, "field") ||
-         !strcmp(mode, "glide"));
+         !strcmp(mode, "glide") || !strcmp(mode, "stock"));
   FILE *f = fopen(argv[1], "rb");
   assert(f);
   fseek(f, 0, SEEK_END);
@@ -392,11 +477,18 @@ int main(int argc, char **argv) {
   zx_load(&runtime, bytes, n);
   zx_start(&runtime);
   zx_ui_open(&runtime);
-  if (!strcmp(mode, "glide")) {
-    glide_checks();
+  if (!strcmp(mode, "glide") || !strcmp(mode, "stock")) {
+    if (!strcmp(mode, "stock")) {
+      stock_checks("tests/ui/glide/stock.txt");
+    } else {
+      glide_checks();
+    }
     zx_ui_close();
     zx_dispose(&runtime);
     free(bytes);
+    if (!strcmp(mode, "stock")) {
+      return 0;
+    }
     puts("Native gliding: Android's distances, limits, a touch, nested and mirrored");
     return 0;
   }

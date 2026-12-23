@@ -4,17 +4,14 @@ programs then compute, against Node.
 
     python3 tests/compiler/any_values.py
 """
-import re
-import subprocess
 import sys
-import tempfile
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'tests/zx-image'))
+sys.path[:0] = [str(ROOT / 'tests/zx-image'), str(ROOT / 'tests/compiler')]
 
-from loop_shapes import SHOW, compare  # noqa: E402
+from loop_shapes import SHOW  # noqa: E402
+from type_comparison import as_node, as_tsc  # noqa: E402
 
 GIVEN = 'declare const a: any, all: any[], n: number, s: string;\n'
 
@@ -178,54 +175,9 @@ def sources():
         yield whole, f'{GIVEN}{whole}\n'
 
 
-def computes(text):
-    source = ROOT / 'build/any-values.ts'
-    image, binary = source.with_suffix('.zx'), source.with_suffix('.bin')
-    source.write_text(text)
-
-    def output(*command):
-        return subprocess.run(command, cwd=ROOT, check=True, stdout=subprocess.PIPE, text=True,
-                              timeout=600).stdout
-
-    expected = output('node', '--no-warnings', source)
-    output('build/ziran-compile', 'build', source, '-o', image)
-    compare('any values interpreted', expected, output('build/ziran-run', image))
-    output('build/ziran-compile', 'build', source, '--target', 'native', '-o', binary)
-    compare('any values native', expected, output(binary))
-    for file in source, image, binary:
-        file.unlink()
-    print(f'PASS any values: {len(expected.splitlines())} programs as in Node')
-
-
 def main():
-    cases = list(sources())
-    with tempfile.TemporaryDirectory() as folder:
-        files = []
-        for i, (_, text) in enumerate(cases):
-            files.append(Path(folder, f'case{i}.ts'))
-            files[-1].write_text(text)
-        output = subprocess.run(
-            [ROOT / 'node_modules/.bin/tsc', '--noEmit', '--strict', '--target', 'esnext', '--lib',
-             'esnext', '--pretty', 'false', '--ignoreConfig', *files],
-            capture_output=True, text=True, cwd=folder).stdout
-        refused = {int(i) for i in re.findall(r'case(\d+)\.ts\(\d+,\d+\): error', output)}
-        assert 0 < len(refused) < len(cases) / 2, output[:2000]
-
-        def ours(file):
-            return subprocess.run([ROOT / 'build/ziran-compile', 'check', file],
-                                  capture_output=True, text=True)
-
-        with ThreadPoolExecutor(4) as pool:
-            results = list(pool.map(ours, files))
-    wrong = []
-    for i, ((text, _), result) in enumerate(zip(cases, results)):
-        assert result.returncode in (0, 1), (text, result.returncode, result.stderr)
-        if (result.returncode != 0) != (i in refused):
-            wrong.append(f'{text}\n  tsc {"refuses" if i in refused else "accepts"} it, '
-                         f'ours: {result.stderr.strip()[-160:] or "accepted"}')
-    assert not wrong, '\n'.join(wrong)
-    print(f'PASS any values: {len(cases)} cases as in tsc, {len(refused)} of them refused')
-    computes(SHOW + RUNS)
+    as_tsc('any values', list(sources()))
+    as_node('any values', SHOW + RUNS)
 
 
 if __name__ == '__main__':

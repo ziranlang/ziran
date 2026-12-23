@@ -30,6 +30,7 @@ Short notes only. Older entries are in the git history.
 - `const [a, b] = value` takes about half the time when the type of `value` is unknown.
 - LÖVE games run in browsers from TypeScript, JavaScript, Python, C and Java as they do from Lua.
 - Functions, classes, methods and getters have the same `name` as in JavaScript, also in TypeScript and under computed keys.
+- `const [first, ...rest] = list` is fast for long lists.
 - Spread arguments work in every built-in call that TypeScript accepts, such as `new Date(...parts)`.
 - Class fields without a type, such as `items = new Set([1, 2])`, get the type TypeScript gives them; an empty `new Map()` holds anything.
 - A page opens faster the first time: rules that cannot apply to an element are left out early.

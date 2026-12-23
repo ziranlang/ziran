@@ -19,7 +19,7 @@ const asyncBuiltins = new Set([
   58, 59, 60, 61, 62, 63, 98, 99, 100, 101, 102, 113, 192, 194, 195, 196
 ]);
 const documentBuiltin = 56;
-const timers = ["setTimeout", "setInterval", "queueMicrotask"];
+const timers = ["setTimeout", "setInterval", "requestAnimationFrame", "queueMicrotask"];
 
 interface WebBindings extends ZxBindings {
   operations: Set<number>;

@@ -478,6 +478,7 @@ export async function prepareNatives(
         activeHost().onAsyncProgress?.();
       }
     },
+    zxHostRequestFrame: requestFrame,
     zxHostRelease(id: number) {
       callbacks.delete(id);
     },
@@ -562,13 +563,31 @@ export async function prepareNatives(
     if (closed || entryActive || hostSuspensions) {
       return;
     }
+    enter(() => wasm._zx_web_async_step());
+  }
+
+  function enter(step: () => void) {
     entryActive = true;
     try {
-      wasm._zx_web_async_step();
+      step();
     } finally {
       entryActive = false;
       scheduleDisposal();
     }
+  }
+
+  // An engine that waits for the page takes the next picture instead.
+  function requestFrame() {
+    requestAnimationFrame((time) => {
+      if (closed) {
+        return;
+      }
+      if (entryActive || hostSuspensions) {
+        requestFrame();
+      } else {
+        enter(() => wasm._zx_web_async_frame(time));
+      }
+    });
   }
 
   function scheduleDisposal() {

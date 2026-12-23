@@ -382,12 +382,12 @@ int zx_ir_units(Invocation *ctx, ZxValue *out, const ZxValue *text, const ZxValu
 }
 
 /* The place in a text of LENGTH units that an argument of slice or substring means. */
-static double text_place(double at, double length, int from_end) {
-  at = trunc(at);
-  if (from_end && at < 0) {
-    at += length;
+static size_t text_place(double at, size_t length, int from_end) {
+  /* Compares before the conversion, which NaN and large numbers do not have. */
+  if (at >= 0) {
+    return at < (double)length ? (size_t)at : length;
   }
-  return at > 0 ? at < length ? at : length : 0;
+  return from_end && at <= -1 && at + (double)length > 0 ? length - (size_t)-at : 0;
 }
 
 /* The part of BASE that slice or substring takes, by BIT, while the method is the
@@ -399,16 +399,49 @@ int zx_ir_text_part(Invocation *ctx, ZxValue *out, const ZxValue *base,
       from->type != ZX_NUMBER || (to && to->type != ZX_NUMBER) || collection_due(r)) {
     return 0;
   }
-  double length = (double)base->heap->length;
-  double start = text_place(from->number, length, bit == ZX_TEXT_SLICE);
-  double end = to ? text_place(to->number, length, bit == ZX_TEXT_SLICE) : length;
+  size_t length = base->heap->length;
+  size_t start = text_place(from->number, length, bit == ZX_TEXT_SLICE);
+  size_t end = to ? text_place(to->number, length, bit == ZX_TEXT_SLICE) : length;
   if (end < start && bit == ZX_TEXT_SPAN) {
-    double first = end;
+    size_t first = end;
     end = start;
     start = first;
   }
-  *out = zx_string_units(r, *base, start, end > start ? end - start : 0);
+  *out = start == 0 && end == length
+             ? zx_value_at(base)
+             : zx_text_part(r, zx_value_at(base), start, end > start ? end - start : 0);
   return 1;
+}
+
+/* An operation of a Map or Set. It refuses where the method can be another one. */
+int zx_ir_table(Invocation *ctx, ZxValue *out, const ZxValue *table, const ZxValue *key,
+                const ZxValue *value, uint32_t operation) {
+  return zx_table_call(ctx->runtime, operation, out, table, key, value, NULL);
+}
+
+/* The function of an operation of a Map or Set, under the same condition. */
+int zx_ir_table_method(Invocation *ctx, ZxValue *out, const ZxValue *table,
+                       uint32_t operation) {
+  ZxHeap *method = zx_table_method(ctx->runtime, operation, table);
+  if (method) {
+    *out = (ZxValue){.type = ZX_FUNCTION, .heap = method};
+  }
+  return method != NULL;
+}
+
+/* The operation itself while CALLEE is that function. */
+int zx_ir_table_apply(Invocation *ctx, ZxValue *out, const ZxValue *callee,
+                      const ZxValue *table, const ZxValue *key, const ZxValue *value,
+                      uint32_t operation) {
+  return zx_table_call(ctx->runtime, operation, out, table, key, value, callee);
+}
+
+/* BASE and COUNT more texts or numbers as one text, while concat is the runner's own.
+ * It refuses as zx_ir_units does. */
+int zx_ir_text_concat(Invocation *ctx, ZxValue *out, const ZxValue *base,
+                      const ZxValue *registers, const uint32_t *words, uint32_t count) {
+  return !collection_due(ctx->runtime) &&
+         zx_text_concat(ctx->runtime, out, zx_value_at(base), registers, words, count);
 }
 
 /* The order of two texts by their units. */
@@ -455,6 +488,11 @@ static ZxHeap *text_room(ZxHeap *text) {
              : NULL;
 }
 
+/* Apart, so that adding a few units needs no stack. */
+static __attribute__((noinline)) void text_copy(uint16_t *to, const ZxHeap *from) {
+  memcpy(to, from->text, from->length * sizeof *to);
+}
+
 /* Extends a text in place, for a caller that knows that nothing else can see it. */
 static int text_extend(ZxHeap *text, const ZxHeap *more) {
   ZxTextRoom *room = text->room;
@@ -464,10 +502,12 @@ static int text_extend(ZxHeap *text, const ZxHeap *more) {
     return 0;
   }
   uint16_t *end = text->text + text->length;
-  if (added == 1) {
-    *end = *more->text;
+  if (added <= 4) {
+    for (size_t i = 0; i < added; i++) {
+      end[i] = more->text[i];
+    }
   } else {
-    memcpy(end, more->text, added * sizeof *end);
+    text_copy(end, more);
   }
   room->end += added;
   text->length += added;
@@ -480,7 +520,7 @@ static int text_extend(ZxHeap *text, const ZxHeap *more) {
 int zx_ir_text_append(ZxHeap *own, const ZxValue *left, const ZxValue *right,
                       ZxValue *result) {
   return own && own == left->heap && right->type == ZX_STRING &&
-         text_extend(own, right->heap) && (*result = *left, 1);
+         text_extend(own, right->heap) && (*result = zx_value_at(left), 1);
 }
 
 /* The text of RESULT if adding RIGHT to LEFT made it with room for more, else NULL. */
@@ -745,6 +785,10 @@ const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_leaf),
                                           SYMBOL(zx_ir_digits),
                                           SYMBOL(zx_ir_number_text),
                                           SYMBOL(zx_ir_text_part),
+                                          SYMBOL(zx_ir_table),
+                                          SYMBOL(zx_ir_text_concat),
+                                          SYMBOL(zx_ir_table_method),
+                                          SYMBOL(zx_ir_table_apply),
                                           SYMBOL(zx_ir_text_append),
                                           SYMBOL(zx_ir_text_made),
                                           SYMBOL(zx_ir_method),

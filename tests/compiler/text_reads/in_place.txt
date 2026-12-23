@@ -1,0 +1,39 @@
+a=2,b=2,ab=2,a much longer word than most=2
+2,2,1,1,1,1,2,2 true 1 true true
+12 true false true false false
+true 0,t0,1,t1,2,t2,3,t3,4,5,6,last
+0,t0,1,t1,t2,3,t3,4,5,6,last,late
+x!=101,y!=101
+1,true,true
+own,true,true ,false,true
+1,1,changed k1,changed k1
+3,true,true
+5 new
+3 true false true false
+true
+true
+true
+record k,k1,3
+300 299 hij true true
+301 !wxy 600 true
+600 ij0123 600 300
+0
+1715
+[abc] [abc]
+[abcdef] [abcdef]
+[] [bcdef]
+[de] []
+[bc] [bc]
+[ab] [ab]
+[cdef] [cdef]
+1.5|0|1e+21|4294967295|4294967296|-7|NaN|null|undefined|true
+0:1
+9:10
+10:11
+99:100
+100:101
+999999999:1000000000
+1000000000:1000000001
+4294967295:4294967296
+601 1201 0
+x1 x1nullo

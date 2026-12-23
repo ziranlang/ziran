@@ -1,7 +1,9 @@
 #include "gpu_view.h"
 #include "../../runtime/threading.h"
 #include "../gpu/pace.h"
+#include "../gpu/raster.h"
 #include "../../ui/damage.h"
+#include <inttypes.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,6 +18,8 @@ struct WindowsGpuView {
   HWND window;
   WindowsGpu *context;
   GpuRenderer *renderer;
+  int cpu;           /* raster.c draws, and GDI shows its frame */
+  GpuRaster *raster; /* instead of CONTEXT and RENDERER */
   GpuScene *scene;
   GpuPace pace;
   int moving; /* the last scene had moving views */
@@ -24,9 +28,19 @@ struct WindowsGpuView {
   GpuScene *pending, **discard;
   size_t discards, discard_capacity;
   GpuHold hold;
-  int queued, force, failed;
+  int queued, force, failed, timing;
   char error[256];
 };
+
+/* Nanoseconds, for ZIRAN_FRAME_TIMING=1: lines as the X11 view prints them. */
+static uint64_t timing_now(void) {
+  LARGE_INTEGER count, frequency;
+  QueryPerformanceCounter(&count);
+  QueryPerformanceFrequency(&frequency);
+  return (uint64_t)(count.QuadPart / frequency.QuadPart * 1000000000 +
+                    count.QuadPart % frequency.QuadPart * 1000000000 /
+                        frequency.QuadPart);
+}
 
 static void take_discards(WindowsGpuView *view, GpuScene ***scenes, size_t *count) {
   *scenes = view->discard;
@@ -49,6 +63,10 @@ static int buffer_age(void *user) {
 
 static void open_render(void *payload) {
   WindowsGpuView *view = payload;
+  if (view->cpu) {
+    view->raster = gpu_raster_create(view->failure, sizeof view->failure);
+    return;
+  }
   view->context = windows_gpu_open(view->window, view->failure, sizeof view->failure);
   if (!view->context) {
     return;
@@ -65,6 +83,42 @@ static void open_render(void *payload) {
 
 static void late_render(void *payload);
 
+/* Copies the rows of RECT (left, top, width, height; NULL: all) of the CPU's frame to
+ * the window. */
+static int present_cpu(WindowsGpuView *view, const int *rect, char *error,
+                       size_t capacity) {
+  int w, h;
+  const uint32_t *pixels = gpu_raster_pixels(view->raster, &w, &h);
+  if (!pixels) {
+    return 1;
+  }
+  int r[4] = {0, 0, w, h};
+  if (rect) {
+    memcpy(r, rect, sizeof r);
+  }
+  if (r[2] <= 0 || r[3] <= 0) {
+    return 1;
+  }
+  /* A top-down picture of just those rows, so that no source origin is in doubt. */
+  BITMAPINFO info = {.bmiHeader = {.biSize = sizeof info.bmiHeader,
+                                   .biWidth = w,
+                                   .biHeight = -r[3],
+                                   .biPlanes = 1,
+                                   .biBitCount = 32,
+                                   .biCompression = BI_RGB}};
+  HDC dc = GetDC(view->window);
+  int shown = dc && SetDIBitsToDevice(dc, r[0], r[1], (DWORD)r[2], (DWORD)r[3], r[0], 0,
+                                      0, (UINT)r[3], pixels + (size_t)r[1] * w, &info,
+                                      DIB_RGB_COLORS) != 0;
+  if (dc) {
+    ReleaseDC(view->window, dc);
+  }
+  if (!shown) {
+    snprintf(error, capacity, "cannot show the CPU frame (error %lu)", GetLastError());
+  }
+  return shown;
+}
+
 static void render(WindowsGpuView *view, int late) {
   GpuScene **discard;
   size_t discards;
@@ -79,11 +133,12 @@ static void render(WindowsGpuView *view, int late) {
   destroy_scenes(discard, discards);
   char error[256] = "";
   int result = 0;
+  uint64_t started = view->timing ? timing_now() : 0;
   if (failed) {
     gpu_scene_destroy(next);
     return;
   }
-  if (!view->renderer) {
+  if (!view->renderer && !view->raster) {
     result = -1;
     snprintf(error, sizeof error, "%s",
              view->failure[0] ? view->failure : "GPU renderer is unavailable");
@@ -97,11 +152,18 @@ static void render(WindowsGpuView *view, int late) {
       show = gpu_pace_due(&view->pace, scene, zx_executor_clock(), &hold);
     }
     if (scene && show) {
-      result = gpu_renderer_draw(view->renderer, scene, 0, force);
+      /* The CPU's frame outlives a present: an expose only shows it again. */
+      result = view->raster ? gpu_raster_draw(view->raster, scene, 0)
+                            : gpu_renderer_draw(view->renderer, scene, 0, force);
     }
     if (result < 0) {
-      snprintf(error, sizeof error, "%s", gpu_renderer_error(view->renderer));
-      gpu_renderer_forget(view->renderer);
+      if (view->raster) {
+        snprintf(error, sizeof error, "%s", gpu_raster_error(view->raster));
+        gpu_raster_forget(view->raster);
+      } else {
+        snprintf(error, sizeof error, "%s", gpu_renderer_error(view->renderer));
+        gpu_renderer_forget(view->renderer);
+      }
     }
     if (next) {
       gpu_scene_destroy(view->scene);
@@ -110,10 +172,17 @@ static void render(WindowsGpuView *view, int late) {
     zx_executor_alarm(view->executor, gpu_pace_next(&view->pace, view->scene, &hold),
                       late_render, view);
     int damage[4];
-    if (result > 0 &&
-        !windows_gpu_present_region(
-            view->context, gpu_renderer_damage(view->renderer, damage) ? damage : NULL,
-            error, sizeof error)) {
+    if (view->raster) {
+      int partial = result > 0 && !force && gpu_raster_damage(view->raster, damage);
+      if (result >= 0 && (result > 0 || force) &&
+          !present_cpu(view, partial ? damage : NULL, error, sizeof error)) {
+        result = -1;
+      }
+    } else if (result > 0 &&
+               !windows_gpu_present_region(
+                   view->context,
+                   gpu_renderer_damage(view->renderer, damage) ? damage : NULL, error,
+                   sizeof error)) {
       result = -1;
     }
   }
@@ -122,6 +191,10 @@ static void render(WindowsGpuView *view, int late) {
     view->failed = 1;
     snprintf(view->error, sizeof view->error, "%s", error);
     pthread_mutex_unlock(&view->lock);
+  }
+  if (view->timing && result) {
+    fprintf(stderr, "ZX_FRAME\t%" PRIu64 "\t%" PRIu64 "\t%d\n", started, timing_now(),
+            result);
   }
 }
 
@@ -146,6 +219,7 @@ static void close_render(void *payload) {
     view->render_close();
   }
   gpu_renderer_destroy(view->renderer);
+  gpu_raster_destroy(view->raster);
   gpu_scene_destroy(view->scene);
   gpu_scene_destroy(pending);
   destroy_scenes(discard, discards);
@@ -170,6 +244,18 @@ static void copy_error(char *error, size_t capacity, const char *message) {
   }
 }
 
+/* Whether the CPU draws: ZIRAN_RENDERER=cpu or gpu decides, else the GPU does. */
+static int cpu_renderer(void) {
+  const char *chosen = getenv("ZIRAN_RENDERER");
+  if (chosen && *chosen) {
+    if (!strcmp(chosen, "cpu") || !strcmp(chosen, "gpu")) {
+      return chosen[0] == 'c';
+    }
+    fprintf(stderr, "windows: ZIRAN_RENDERER is gpu or cpu, not %s\n", chosen);
+  }
+  return 0;
+}
+
 WindowsGpuView *windows_gpu_view_open(HWND window, const GpuCapture *capture,
                                       const GpuRenderHost *host,
                                       void (*render_close)(void), char *error,
@@ -185,6 +271,9 @@ WindowsGpuView *windows_gpu_view_open(HWND window, const GpuCapture *capture,
   }
   view->render_close = render_close;
   view->window = window;
+  view->cpu = cpu_renderer();
+  const char *timing = getenv("ZIRAN_FRAME_TIMING");
+  view->timing = timing && !strcmp(timing, "1");
   pthread_mutex_init(&view->lock, NULL);
   view->pace.interval = 1000.0 / 60;
   ZxExecutorConfig config = {.workers = 1, .capacity = 2, .name = "zx-render"};

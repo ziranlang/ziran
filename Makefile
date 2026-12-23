@@ -238,6 +238,7 @@ WINDOWS_UI_HOST += src/platform/windows/fonts.c src/platform/windows/gpu_text.c
 WINDOWS_UI_HOST += src/platform/windows/gpu_capture.c src/platform/windows/images.c
 WINDOWS_UI_HOST += src/platform/windows/runner.c
 WINDOWS_UI_HOST += src/platform/gpu/scene.c src/platform/gpu/pace.c src/platform/gpu/renderer.c
+WINDOWS_UI_HOST += src/platform/gpu/raster.c
 WINDOWS_UI_HOST += src/platform/gpu/three_snapshot.c src/runtime/threading.c
 WINDOWS_UI_HEADERS := src/zx/ui.h src/zx/ui/*.h src/ui/*.h src/ui/layout/*.h
 WINDOWS_UI_HEADERS += src/ui/css/*.h src/ui/html/*.h src/accessibility.h
@@ -346,7 +347,7 @@ $(BUILD_DIR)/ziran-compile.exe: $(COMPILER_WINDOWS_SRCS) $(COMPILER_HEADERS) $(Z
 
 $(BUILD_DIR)/ziran-run.exe: $(ZX_PACK_INPUTS) $(ZX_LAUNCH) src/zx/runner.c src/zx/runner.h modules/host/c_service.c src/zx/launch.h $(ZX_HEADERS) $(HOST_COMMON) $(HOST_WINDOWS) $(HOST_HEADERS) $(WINDOWS_UI_HOST) src/platform/posix/data.c src/data.h $(WINDOWS_UI_HEADERS) src/platform/windows/entry.h src/platform/windows/providers.h src/zx/run_config.h $(WINDOWS_LIBRARIES) Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_UI -Imodules/host -I$(BUILD_DIR)/windows/include -L$(BUILD_DIR)/windows/lib -Wl,--export-all-symbols,--out-implib,$(BUILD_DIR)/libziran-run.a -o $@ $(ZX_LAUNCH) src/zx/runner.c modules/host/c_service.c $(HOST_COMMON) $(HOST_WINDOWS) $(WINDOWS_UI_HOST) src/platform/posix/data.c tools/runner/register.c $(filter-out $(ZX_JSON_HOST),$(shell python3 tools/runner/sources.py windows $(addsuffix /native.json,$(ZX_PACK_MODULES)))) -lbcrypt -ladvapi32 -langle -lshell32 -limm32 -lsqlite3 -ld2d1 -lwindowscodecs -lole32 -lwinpthread -lm
+	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_UI -Imodules/host -I$(BUILD_DIR)/windows/include -L$(BUILD_DIR)/windows/lib -Wl,--export-all-symbols,--out-implib,$(BUILD_DIR)/libziran-run.a -o $@ $(ZX_LAUNCH) src/zx/runner.c modules/host/c_service.c $(HOST_COMMON) $(HOST_WINDOWS) $(WINDOWS_UI_HOST) src/platform/posix/data.c tools/runner/register.c $(filter-out $(ZX_JSON_HOST),$(shell python3 tools/runner/sources.py windows $(addsuffix /native.json,$(ZX_PACK_MODULES)))) -lbcrypt -ladvapi32 -langle -lshell32 -limm32 -lsqlite3 -ld2d1 -lwindowscodecs -lole32 -lgdi32 -lwinpthread -lm
 
 # Small, statically selected host for headless machines without a plugin loader.
 # Only the interpreter is built for speed; everything else is built for size.

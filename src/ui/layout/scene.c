@@ -334,7 +334,10 @@ void layout_clip_contents(Bundle *b, int index, int first_paint) {
   int rounded = radius > 0 && clip.w > 0 && clip.h > 0 && clip.x > INT_MIN / 8 &&
                 clip.y > INT_MIN / 8;
   if (port && (port->retained == SCROLL_PAN || port->slides)) {
-    if (rounded || first_paint > port->content.from.paint ||
+    if (rounded && port->retained == SCROLL_PAN) {
+      port->retained = SCROLL_STATIC;
+    }
+    if (first_paint > port->content.from.paint ||
         port->content.to.paint != b->scene.npaint) {
       port->retained = port->retained == SCROLL_PAN ? SCROLL_STATIC : port->retained;
       port->slides = 0;
@@ -376,6 +379,7 @@ void layout_clip_contents(Bundle *b, int index, int first_paint) {
   }
   if (port) {
     port->paint_clips = port->clip_count;
+    port->shape = (AppShape){0};
   }
   AppShape inherit = {0};
   if (rounded) {
@@ -385,6 +389,9 @@ void layout_clip_contents(Bundle *b, int index, int first_paint) {
                          .w = clip.w,
                          .h = clip.h,
                          .radius = radius};
+    if (port) {
+      port->shape = inherit;
+    }
     if (!n->shape_count) {
       n->shape = inherit;
       n->shape_count = 1;

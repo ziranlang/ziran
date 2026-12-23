@@ -8,6 +8,7 @@ Short notes only. Older entries are in the git history.
 - More npm packages run as in Node, among them Prettier, Babel and marked: text encoders, `console.log`, JSON errors and large patterns do what Node does.
 - A damaged JPEG that claims a huge size is refused before it takes memory, and progressive photos over 16 megapixels are decoded one at a time.
 - Large photos no longer hold up scrolling on Linux: the window reads their size from the file's start and decodes them beside the program, the nearest first. JPEG photos over 16 megapixels show, too.
+- A list on Android stays at the finger while the program is busy, and glides on at once when the finger lets go. Lists with round corners glide by themselves, too.
 - A list keeps gliding while the program is busy: the window moves its contents on by itself, and a touch stops them at once.
 - Photos in a list on Android fill in sooner while it glides: the nearest picture is decoded first, and what has gone past isn't decoded any more.
 - Native loops that count to 2147483647 or down to -2147483648 end, although LLVM makes them endless.

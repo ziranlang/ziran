@@ -407,17 +407,29 @@ typedef struct {
   AppClip clip;
 } AppSlideClip;
 
+/* How contents go on with a finger that holds them. OFFSET is how far they are scrolled
+ * in the scene, with the finger at FINGER, in pixels of the display. */
+typedef struct {
+  int gesture; /* the finger's, or 0 without one */
+  int down;    /* along the height */
+  float finger, density;
+  int offset, most, way; /* WAY is -1 where contents are mirrored */
+  float friction;        /* of the glide when it lets go, or 0 for none */
+} AppFollow;
+
 /* Contents that glide on in a frame that stays where it is, such as the rows of a list.
  * The way from the first to the last pose says where they are going and how fast. */
 typedef struct {
-  int from, to; /* the paints of the contents */
-  AppClip port; /* where they show */
+  int from, to;   /* the paints of the contents */
+  AppClip port;   /* where they show */
+  AppShape shape; /* its round corners, which the paints without their own have, too */
   /* Clips inside the contents, by rising index and from CLIP_X and CLIP_Y. They move
    * along. The clips of the paints themselves are already cut to PORT. */
   const AppSlideClip *clip;
   int clip_count, clip_x, clip_y;
   int count;
   const AppPose *pose; /* shifts, the first one is none */
+  AppFollow follow;
 } AppSlide;
 
 typedef struct {

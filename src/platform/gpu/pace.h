@@ -14,7 +14,7 @@ typedef struct {
 } GpuPace;
 
 /* A new SCENE arrived. Returns whether to show it now. */
-int gpu_pace_scene(GpuPace *, GpuScene *scene);
+int gpu_pace_scene(GpuPace *, GpuScene *scene, const GpuHold *);
 /* When to call gpu_pace_due, or 0 for not at all. */
 double gpu_pace_next(const GpuPace *, const GpuScene *scene, const GpuHold *);
 /* Move SCENE on to the display frame of NOW. Returns whether to show it. */

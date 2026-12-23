@@ -15,6 +15,7 @@ typedef struct ScrollBox {
   int asked, asked_y; /* A frame callback asked for this place, within any limit. */
   LayoutContents content;
   int retained;
+  AppShape shape; /* The round corners of a box that slides. */
   int slides; /* CONTENT and CLIPS tell all that it takes to move the contents alone. */
   int placed; /* A list box has moved to its first choice. */
   ScrollClip *clips;

@@ -1,3 +1,4 @@
+#include "ui/glide.h"
 #include "platform/gpu/renderer.h"
 #include "platform/gpu/three_snapshot.h"
 #include "platform/gpu/internal.h"
@@ -10,6 +11,7 @@
 #include <EGL/egl.h>
 #include <GLES3/gl3.h>
 #include <assert.h>
+#include <limits.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -1499,18 +1501,23 @@ static int list_place(double time) {
   return 5 + (int)lround(time * .7);
 }
 
-static GpuScene *list_scene(double time, float scale, int gliding) {
+static int rounded;
+
+static GpuScene *list_at(double time, int start, float scale, int gliding,
+                         const AppFollow *follow) {
   enum { ROWS = 24, HIGH = 23, STEPS = 40 };
 
   AppPose poses[STEPS + 1];
   AppSlideClip clips[ROWS];
   const AppClip port = {9, 14, 90, 80};
+  const AppShape round = {
+      .kind = APP_SHAPE_ROUND, .x = 9, .y = 14, .w = 90, .h = 80, .radius = 12};
   App *a = calloc(1, sizeof *a);
   assert(a);
   a->w = a->h = 128;
   a->bg = 0x102030;
   rect(a, 4, 9, 100, 90, 8, 0x808000);
-  int from = a->npaint, count = 0, start = list_place(time);
+  int from = a->npaint, count = 0;
   for (int i = 0; i < ROWS; i++) {
     int y = port.y + i * HIGH - start, first = a->npaint;
     if (i % 3 == 2) {
@@ -1530,22 +1537,26 @@ static GpuScene *list_scene(double time, float scale, int gliding) {
       a->paint[first].clip = port;
     }
     a->paint[first].clipped = 1;
+    a->paint[first].shape = round;
+    a->paint[first].shape_count = rounded;
   }
   int to = a->npaint;
   rect(a, 100, 0, 6, 128, 0, 0x00ffff);
   for (int i = 0; i <= STEPS; i++) {
     double at = time + 8 * i;
     poses[i] = (AppPose){.time = at, .transform = {1, 0, 0, 1, 0, 0}, .opacity = 1};
-    poses[i].transform[5] = (float)(start - list_place(at));
+    poses[i].transform[5] = (float)(list_place(time) - list_place(at));
   }
   AppSlide slide = {.from = from,
                     .to = to,
                     .port = port,
+                    .shape = rounded ? round : (AppShape){0},
                     .clip = clips,
                     .clip_count = count,
                     .clip_y = port.y - start,
-                    .count = STEPS + 1,
-                    .pose = poses};
+                    .count = follow ? 1 : STEPS + 1,
+                    .pose = poses,
+                    .follow = follow ? *follow : (AppFollow){0}};
   AppAhead ahead = {.time = time, .slides = gliding, .slide = &slide};
   a->ahead = &ahead;
   char error[256] = "";
@@ -1554,6 +1565,77 @@ static GpuScene *list_scene(double time, float scale, int gliding) {
   free(a);
   assert(s && !*error);
   return s;
+}
+
+static GpuScene *list_scene(double time, float scale, int gliding) {
+  return list_at(time, list_place(time), scale, gliding, NULL);
+}
+
+static void same_list(GpuRenderer *renderer, GpuScene *s, int start) {
+  GpuScene *fresh = list_at(0, start, 1, 0, NULL);
+  unsigned char *moved = drawn(renderer, s), *want = drawn(renderer, fresh);
+  int wrong = differences(moved, want);
+  if (wrong) {
+    fprintf(stderr, "list held at %d: %d values differ\n", start, wrong);
+    abort();
+  }
+  free(moved);
+  free(want);
+  gpu_scene_destroy(fresh);
+}
+
+/* The window lets a list go with the finger, and glide when the finger lets go. */
+static void follow_test(GpuRenderer *renderer) {
+  AppFollow follow = {.gesture = 7,
+                      .down = 1,
+                      .finger = 300,
+                      .density = 2,
+                      .offset = 100,
+                      .most = 190,
+                      .way = 1,
+                      .friction = GLIDE_FRICTION};
+  GpuScene *s = list_at(1000, 100, 1, 1, &follow);
+  GpuHold hold = {.finger = {{.gesture = 6, .y = 0, .time = 1010}}};
+  assert(!gpu_scene_moves_until(s, &hold) && !gpu_scene_move(s, 1016, &hold));
+  GpuFinger *finger = hold.finger;
+  *finger = (GpuFinger){.gesture = 7, .y = 261, .time = 1010};
+  assert(gpu_scene_moves_until(s, &hold) == 1010);
+  assert(gpu_scene_move(s, 1016, &hold));
+  same_list(renderer, s, 119);
+  finger->y = 341;
+  assert(gpu_scene_move(s, 1016, &hold));
+  same_list(renderer, s, 80);
+  /* The end of the list holds it. */
+  finger->y = 60;
+  gpu_scene_move(s, 1016, &hold);
+  same_list(renderer, s, 190);
+  /* It stands where the program's own glide stands. */
+  *finger = (GpuFinger){.gesture = 7, .released = 1, .y = 290, .time = 1020};
+  finger->speed_y = 800;
+  finger->slowest = 100;
+  Glide g;
+  ui_glide_start(&g, 1020, 2, GLIDE_FRICTION, 210, 800, INT_MIN, INT_MAX, 0);
+  assert(gpu_scene_moves_until(s, &hold) > 1200);
+  for (double time = 1030; time < 1200; time += 17) {
+    ui_glide_move(&g, time);
+    gpu_scene_move(s, time, &hold);
+    same_list(renderer, s, (int)lround(g.place / 2.0));
+  }
+  /* The next finger stops it, until the program has a scene for that one. */
+  hold.finger[1] = hold.finger[0];
+  hold.finger[1].stopped = 1100;
+  hold.finger[0] = (GpuFinger){.gesture = 8, .y = 10, .time = 1100};
+  ui_glide_start(&g, 1020, 2, GLIDE_FRICTION, 210, 800, INT_MIN, INT_MAX, 0);
+  ui_glide_move(&g, 1100);
+  assert(gpu_scene_moves_until(s, &hold) == 1100);
+  gpu_scene_move(s, 1300, &hold);
+  same_list(renderer, s, (int)lround(g.place / 2.0));
+  /* A slow one stays, and so does a pager's page. */
+  *finger = (GpuFinger){.gesture = 7, .released = 1, .y = 290, .time = 1400};
+  finger->speed_y = finger->slowest = 100;
+  gpu_scene_move(s, 1500, &hold);
+  same_list(renderer, s, 105);
+  gpu_scene_destroy(s);
 }
 
 /* The window slides a list on to where the program would draw it: rows come into sight
@@ -1595,18 +1677,18 @@ static void list_test(GpuRenderer *renderer) {
 static void pace_test(void) {
   GpuPace p = {.interval = 16};
   GpuScene *s = moving_scene(100);
-  assert(gpu_pace_scene(&p, s) && gpu_pace_next(&p, s, NULL) == 124);
+  assert(gpu_pace_scene(&p, s, NULL) && gpu_pace_next(&p, s, NULL) == 124);
   /* Late: the views move on to the display frame. */
   assert(gpu_pace_due(&p, s, 124, NULL) && p.shown == 116);
   /* A wakeup that comes late itself skips the frames it missed. */
   assert(gpu_pace_due(&p, s, 160, NULL) && p.shown == 148);
   /* The late scene waits and is not shown behind what was visible. */
   GpuScene *late = moving_scene(116);
-  assert(!gpu_pace_scene(&p, late) && gpu_pace_next(&p, late, NULL) == 172);
+  assert(!gpu_pace_scene(&p, late, NULL) && gpu_pace_next(&p, late, NULL) == 172);
   assert(gpu_pace_due(&p, late, 172, NULL) && p.shown == 164);
   /* A scene in time is shown at once. */
   GpuScene *next = moving_scene(180);
-  assert(gpu_pace_scene(&p, next));
+  assert(gpu_pace_scene(&p, next, NULL));
   /* Another value goes on when one is stopped. */
   GpuHold one = {0}, both = {0};
   gpu_hold_add(&one, 3, 186);
@@ -1621,7 +1703,7 @@ static void pace_test(void) {
   /* The last places are reached, then it is quiet. */
   gpu_scene_destroy(next);
   next = moving_scene(300);
-  assert(gpu_pace_scene(&p, next));
+  assert(gpu_pace_scene(&p, next, NULL));
   int wakes = 0;
   for (double due; (due = gpu_pace_next(&p, next, NULL)); wakes++) {
     gpu_pace_due(&p, next, due, NULL);
@@ -2179,7 +2261,10 @@ int main(void) {
   figure_test(renderer);
   move_test(renderer);
   slide_test(renderer);
-  list_test(renderer);
+  for (rounded = 0; rounded < 2; rounded++) {
+    list_test(renderer);
+    follow_test(renderer);
+  }
   stretch_test(renderer);
   pace_test();
   queue_test();

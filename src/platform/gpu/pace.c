@@ -1,21 +1,29 @@
 #include "pace.h"
 #include <math.h>
+#include <string.h>
 
 /* A scene that misses this part of its display frame counts as late. The rest is
  * left for drawing. */
 #define LATE 0.5
 
-int gpu_pace_scene(GpuPace *p, GpuScene *scene) {
+int gpu_pace_scene(GpuPace *p, GpuScene *scene, const GpuHold *hold) {
+  /* The finger may be farther than the program knew. What the hold stopped is at rest
+   * in the new scene, or began anew. */
+  GpuHold finger = {0};
+  if (hold) {
+    memcpy(finger.finger, hold->finger, sizeof finger.finger);
+  }
   double time = gpu_scene_time(scene);
   p->held = p->ahead && time <= p->shown;
   if (p->held) {
     /* It describes a moment that has passed. Never move a view back, and never
      * show two pictures in one display frame. */
-    gpu_scene_move(scene, p->shown, NULL);
+    gpu_scene_move(scene, p->shown, &finger);
     return 0;
   }
   p->ahead = 0;
   p->shown = time;
+  gpu_scene_move(scene, time, &finger);
   return 1;
 }
 

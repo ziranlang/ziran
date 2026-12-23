@@ -30,7 +30,7 @@ def main():
                 else:
                     sources.append("src/platform/gpu/pictures.c")
                 sources.extend([
-                    "src/platform/gpu/scene.c", "src/platform/gpu/pace.c",
+                    "src/platform/gpu/scene.c", "src/ui/glide.c", "src/platform/gpu/pace.c",
                     "src/platform/gpu/three_snapshot.c",
                     "src/ui/masks.c", "src/ui/css/border.c", "src/ui/css/gradient.c",
                     "src/ui/css/background.c", "src/ui/css/numeric.c",

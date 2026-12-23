@@ -977,7 +977,13 @@ static struct {
 } wheel;
 
 /* Tells of boxes that moved and draws them, with the old picture if RETAIN allows. */
+int zx_ui_draw_first;
+
 static int show_scrolled(int handled, int retain) {
+  if (zx_ui_draw_first && !handled && retain && retain_scrollport()) {
+    zx_ui_draw_first = 2;
+    return ZX_UI_PIXELS;
+  }
   if (wheel.turning) {
     wheel.retain = retain && (!wheel.waiting || wheel.retain);
     wheel.handled |= handled;
@@ -1052,7 +1058,7 @@ int zx_ui_scroll_first(ScrollBox *box, int down, int place) {
 }
 
 int zx_ui_scroll_tell(void) {
-  int used = 0;
+  int used = publish_focus();
   for (ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
     used |= publish_scroll(box, 0);
   }

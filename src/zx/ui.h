@@ -77,6 +77,9 @@ void zx_ui_edge_stretch(int on);
 void zx_ui_scrollbars(int shown, int dark);
 /* The number of display pixels in one pixel of the layout, 1 unless a host says so. */
 void zx_ui_pan_density(float);
+/* The next movement is that of the finger GESTURE, which then is at X and Y, in pixels
+ * of the display. The window can go on with it while the program is busy. */
+void zx_ui_pan_finger(int gesture, float x, float y);
 /* How long turning a page and scrolling for the program take, as a part of the usual
  * time. Android has a setting for it. */
 void zx_ui_motion_scale(float);

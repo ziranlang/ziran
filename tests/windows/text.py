@@ -37,7 +37,7 @@ HOST = [
     "src/platform/windows/gpu_text.c",
     "src/platform/windows/gpu_capture.c",
     "src/platform/windows/images.c",
-    "src/platform/gpu/scene.c",
+    "src/platform/gpu/scene.c", "src/ui/glide.c",
     "src/platform/gpu/renderer.c",
     "src/platform/gpu/three_snapshot.c",
     "src/ui/masks.c",

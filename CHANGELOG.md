@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Native TypeScript reads letters (`s[i]`, `charCodeAt`, `charAt`, `at`) 5 to 8 times as fast and template texts 6 times, and programs that make many short values spend far less time collecting memory.
 - A web page whose Content-Security-Policy forbids WebAssembly says so in the page, with the rule to add, instead of staying empty.
 - Scrolling a page with a sticky header keeps every button, slider and label as it was. Before, boxes lost their color or turned black.
 - `assetReady(path)` from `ziran/assets` reads a large app file beside the program and tells when `asset(path)` answers at once.

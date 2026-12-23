@@ -1,5 +1,5 @@
 """An exception that a handler of a Python window raises ends the program with CPython's
-words for it, and names the function. The browser shows the same words. Needs Xvfb.
+words for it, and names the function and its line. The browser shows the same words. Needs Xvfb.
 
 Run: python3 tests/ui/python_errors.py
 """
@@ -14,10 +14,10 @@ import time
 from snackbar import BUILD, ROOT, RUNNER
 
 COMPILER = os.environ.get('ZIRAN_COMPILER', str(BUILD / 'ziran-compile'))
-# What each button gives: status, the first line, and the function in the trace.
-ENDS = [(1, 'ziran: ValueError: no 0', 'value'), (1, "ziran: Own: ('mine', 2)", 'own'),
-        (1, 'ziran: Odd: <exception str() failed>', 'odd'),
-        (1, 'ziran: IndexError: list index out of range', 'index'), (3, 'bye', None)]
+# What each button gives: status, the first line, and its place in the trace.
+ENDS = [(1, 'ziran: ValueError: no 0', 'main.py:21: in value'), (1, "ziran: Own: ('mine', 2)", 'main.py:24: in own'),
+        (1, 'ziran: Odd: <exception str() failed>', 'main.py:27: in odd'),
+        (1, 'ziran: IndexError: list index out of range', 'main.py:30: in index'), (3, 'bye', None)]
 
 
 def click(image, button):
@@ -56,7 +56,7 @@ if __name__ == '__main__':
         for button, (status, first, function) in enumerate(ENDS):
             code, text = click(image, button)
             assert code == status and text.splitlines()[0] == first, (button, code, text)
-            assert function is None or f'in {function} (' in text, (button, text)
+            assert function is None or f'\t{function}\n' in text, (button, text)
         subprocess.run([COMPILER, 'build', source, '--target', 'web', '-o', Path(folder) / 'page/index'], **options)
         browser = {**os.environ, 'CHROMIUM': os.environ.get('CHROMIUM') or shutil.which('chromium')}
         for button, (_, first, function) in enumerate(ENDS):

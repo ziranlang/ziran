@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Android apps format dates, numbers, lists and relative times in every language the device knows.
 - An Android app hears that it goes to the background while that happens, and what it saves then is written before Android may end it. Android never waits longer than three seconds for that.
 - `direction: rtl` and `dir="rtl"` lay rows, columns, blocks, grids, tables, lists, text and scroll boxes out from the right, as in browsers.
 - A positioned box without a place of its own stands where `justify-content` and `align-items` put it, so it is in the middle of a centered box. Margins count for the items at the end and in the middle of a column.

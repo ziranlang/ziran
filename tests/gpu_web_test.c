@@ -1,6 +1,7 @@
 #include "platform/web/gpu.h"
 #include "platform/web/gpu_capture.h"
 #include "platform/gpu/internal.h"
+#include "platform/gpu/pictures.h"
 #include "platform/gpu/three_snapshot.h"
 #include "bundle_internal.h"
 #include "ui/scene3d_internal.h"
@@ -19,7 +20,8 @@ static GpuImage *photo;
 static char error[512];
 static int three_draws, three_width;
 static float scale = 1;
-static int ready, real_draws;
+static int ready, real_draws, restored;
+static int (*measure)(const AppImage *, int *, int *);
 static Bundle *bundle;
 static GpuThreeCache *frames;
 static ThreeSurface *surface;
@@ -133,9 +135,9 @@ static int text(void *u, GpuBuilder *b, const AppText *t) {
   return gpu_builder_glyph(b, &p, t->x, t->y, 0xffffff);
 }
 
-/* The view lays out pictures; this test only draws them. */
-void layout_image_measure_host(int (*measure)(const AppImage *, int *, int *)) {
-  (void)measure;
+/* The view lays out pictures; this test draws them and asks for their sizes. */
+void layout_image_measure_host(int (*host)(const AppImage *, int *, int *)) {
+  measure = host;
 }
 
 static int image(void *u, GpuBuilder *b, const AppImage *im) {
@@ -239,6 +241,7 @@ static GpuScene *capture(void) {
                            .y = 100,
                            .w = 12,
                            .h = 12,
+                           .resource = 1,
                            .bytes = raw,
                            .length = sizeof raw,
                            .mime = "image/x-ziran-rgba"};
@@ -278,7 +281,9 @@ static GpuScene *capture(void) {
                         .retain_three = retain,
                         .release_three = release,
                         .scale = scale};
+  gpu_pictures_begin(a, scale, 1);
   GpuScene *s = gpu_scene_capture(a, &capture, error, sizeof error);
+  gpu_pictures_end(a);
   free(a);
   return s;
 }
@@ -303,6 +308,29 @@ EMSCRIPTEN_KEEPALIVE int test_three_width(void) {
   return three_width;
 }
 
+EMSCRIPTEN_KEEPALIVE int test_restored(void) {
+  return restored;
+}
+
+/* The width of the picture, or of data that is none; below zero while it's unknown. */
+EMSCRIPTEN_KEEPALIVE int test_width(int damaged) {
+  AppImage picture = {.bytes = damaged ? raw : png,
+                      .length = damaged ? sizeof raw : sizeof png,
+                      .resource = damaged ? 3 : 2,
+                      .mime = "image/png"};
+  int width = 0, height = 0, known = measure(&picture, &width, &height);
+  return known < 0 ? -1 : known ? width : 0;
+}
+
+static void context_changed(int there) {
+  if (there) {
+    restored++;
+  } else {
+    three_surface_destroy(surface);
+    surface = NULL;
+  }
+}
+
 EMSCRIPTEN_KEEPALIVE int test_open(void) {
   unsigned char pixels[16];
   for (int i = 0; i < 4; i++) {
@@ -315,7 +343,7 @@ EMSCRIPTEN_KEEPALIVE int test_open(void) {
     raw[8 + i * 4 + 2] = raw[8 + i * 4 + 3] = 255;
   }
   GpuRenderHost host = {.three = three};
-  gpu = web_gpu_open("#canvas", &host, error, sizeof error);
+  gpu = web_gpu_open("#canvas", &host, context_changed, error, sizeof error);
   return photo && gpu;
 }
 

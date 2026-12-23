@@ -808,6 +808,15 @@ GpuImage *gpu_image_create(const GpuPixels *p) {
   return pixels_ok(p) ? image_wrap(pixels_copy(p), p->width, p->height, p->mask) : NULL;
 }
 
+GpuImage *gpu_image_take(unsigned char *pixels, int width, int height, int mask) {
+  GpuPixels p = {pixels, width, height, (size_t)width * gpu_pixel_bytes(mask), mask};
+  if (!pixels_ok(&p)) {
+    free(pixels);
+    return NULL;
+  }
+  return image_wrap(pixels, width, height, mask);
+}
+
 void gpu_image_renewable(GpuImage *image) {
   if (image) {
     image->renewable = 1;

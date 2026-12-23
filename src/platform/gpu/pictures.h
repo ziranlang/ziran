@@ -12,6 +12,7 @@ typedef struct {
    * and its bytes are only valid during the call. Returns 0 if it can't start. */
   int (*decode)(int job, const AppImage *source, int now);
   size_t idle; /* bytes for packaged pictures that no scene shows any more */
+  int waits;   /* DECODE only works later: no scene can have a picture at once */
 } GpuPictureHost;
 
 void gpu_pictures_open(const GpuPictureHost *);
@@ -44,4 +45,6 @@ int gpu_picture_wanted(int job);
 int gpu_picture_reduce(int job, int w, int h);
 /* Premultiplied RGBA, or NULL for a picture that can't be decoded. */
 void gpu_picture_done(int job, const GpuPixels *);
+/* The same for pixels from malloc without gaps, which then belong to the picture. */
+void gpu_picture_take(int job, unsigned char *rgba, int w, int h);
 #endif

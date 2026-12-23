@@ -1,11 +1,17 @@
 addToLibrary({
   $zxPremultiply: (pixels, out) => {
-    for (let i = 0; i < pixels.length; i += 4) {
-      const alpha = pixels[i + 3];
-      HEAPU8[out + i] = (pixels[i] * alpha + 127) / 255;
-      HEAPU8[out + i + 1] = (pixels[i + 1] * alpha + 127) / 255;
-      HEAPU8[out + i + 2] = (pixels[i + 2] * alpha + 127) / 255;
-      HEAPU8[out + i + 3] = alpha;
+    const from = new Uint32Array(pixels.buffer);
+    const to = HEAPU32.subarray(out >> 2, (out >> 2) + from.length);
+    // Pictures without transparency only need the copy.
+    to.set(from);
+    for (let i = 0; i < from.length; i++) {
+      const alpha = from[i] >>> 24;
+      if (alpha !== 255) {
+        const at = i * 4;
+        HEAPU8[out + at] = (pixels[at] * alpha + 127) / 255;
+        HEAPU8[out + at + 1] = (pixels[at + 1] * alpha + 127) / 255;
+        HEAPU8[out + at + 2] = (pixels[at + 2] * alpha + 127) / 255;
+      }
     }
   },
   $zxContext: (name) => {
@@ -102,54 +108,101 @@ addToLibrary({
       ? metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent
       : metrics.width;
   },
-  web_image_decode__deps: [
-    "$UTF8ToString",
+  // An <img> knows its size before it is decoded, and is the only one to open SVG.
+  $zxImage: async (blob) => {
+    const url = URL.createObjectURL(blob);
+    try {
+      const image = new Image();
+      await new Promise((loaded, failed) => {
+        image.onload = loaded;
+        image.onerror = failed;
+        image.src = url;
+      });
+      return image;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  },
+  $zxBlob__deps: ["$UTF8ToString"],
+  $zxBlob: (bytes, length, mime) =>
+    new Blob([HEAPU8.slice(bytes, bytes + length)], {
+      type: mime ? UTF8ToString(mime) : ""
+    }),
+  web_image_measure__deps: ["$zxBlob", "$zxImage", "zx_web_gpu_image_size"],
+  web_image_measure: (bytes, length, resource, mime) => {
+    const blob = zxBlob(bytes, length, mime);
+    zxImage(blob)
+      .then(
+        (image) => [image.naturalWidth, image.naturalHeight],
+        // The page's security rules may forbid an <img> of the page's own data.
+        async () => {
+          const bitmap = await createImageBitmap(blob);
+          const size = [bitmap.width, bitmap.height];
+          bitmap.close();
+          return size;
+        }
+      )
+      .then(
+        ([width, height]) =>
+          _zx_web_gpu_image_size(bytes, length, resource, width, height),
+        () => _zx_web_gpu_image_size(bytes, length, resource, 0, 0)
+      );
+  },
+  $zxPictures: { waiting: [], running: 0 },
+  // The browser decodes a few pictures at a time beside the page. Those that are no longer
+  // wanted when their turn comes are left out.
+  $zxDecode__deps: [
+    "$zxImage",
+    "$zxPictures",
     "$zxPremultiply",
+    "zx_web_gpu_image_wanted",
+    "zx_web_gpu_image_reduce",
     "zx_web_gpu_image_buffer",
     "zx_web_gpu_image_ready"
   ],
-  web_image_decode: (token, bytes, length, mime, edge) => {
-    const data = HEAPU8.slice(bytes, bytes + length);
-    const type = mime ? UTF8ToString(mime) : "";
-    const blob = new Blob([data], { type });
-    // Browsers do not open SVG with createImageBitmap directly.
-    const open = async () => {
-      if (type !== "image/svg+xml") {
-        return createImageBitmap(blob);
+  $zxDecode: () => {
+    while (zxPictures.running < 4 && zxPictures.waiting.length) {
+      const [job, blob] = zxPictures.waiting.shift();
+      if (!_zx_web_gpu_image_wanted(job)) {
+        continue;
       }
-      const url = URL.createObjectURL(blob);
-      try {
-        const image = new Image();
-        image.src = url;
-        await image.decode();
-        return await createImageBitmap(image);
-      } finally {
-        URL.revokeObjectURL(url);
-      }
-    };
-    open()
-      .then((bitmap) => {
-        let width = bitmap.width;
-        let height = bitmap.height;
-        const natural = [width, height];
-        const longest = Math.max(width, height);
-        if (edge > 0 && longest > edge) {
-          width = Math.max(1, Math.round((width * edge) / longest));
-          height = Math.max(1, Math.round((height * edge) / longest));
+      zxPictures.running++;
+      const open = async () => {
+        const svg = blob.type === "image/svg+xml";
+        const bitmap = await createImageBitmap(svg ? await zxImage(blob) : blob);
+        const reduction = _zx_web_gpu_image_reduce(job, bitmap.width, bitmap.height);
+        if (!reduction) {
+          bitmap.close();
+          return [0, 0, 0];
         }
+        const width = Math.ceil(bitmap.width / reduction);
+        const height = Math.ceil(bitmap.height / reduction);
         const canvas = new OffscreenCanvas(width, height);
         const context = canvas.getContext("2d", { willReadFrequently: true });
+        context.imageSmoothingQuality = "medium";
         context.drawImage(bitmap, 0, 0, width, height);
         bitmap.close();
-        const out = _zx_web_gpu_image_buffer(width * height * 4);
-        if (!out) {
-          _zx_web_gpu_image_ready(token, 0, 0, 0, 0, 0);
-          return;
+        const pixels = context.getImageData(0, 0, width, height).data;
+        const out = _zx_web_gpu_image_buffer(pixels.length);
+        if (out) {
+          zxPremultiply(pixels, out);
         }
-        zxPremultiply(context.getImageData(0, 0, width, height).data, out);
-        _zx_web_gpu_image_ready(token, out, width, height, natural[0], natural[1]);
-      })
-      .catch(() => _zx_web_gpu_image_ready(token, 0, 0, 0, 0, 0));
+        return [out, width, height];
+      };
+      open()
+        .catch(() => [0, 0, 0])
+        .then(([out, width, height]) => {
+          zxPictures.running--;
+          _zx_web_gpu_image_ready(job, out, width, height);
+          zxDecode();
+        });
+    }
+  },
+  web_image_decode__deps: ["$zxBlob", "$zxDecode", "$zxPictures"],
+  web_image_decode: (job, bytes, length, mime) => {
+    zxPictures.waiting.push([job, zxBlob(bytes, length, mime)]);
+    // After the call: the scene that asks for the picture is still being made.
+    queueMicrotask(zxDecode);
   },
   web_svg_draw__deps: ["$zxContext", "$zxPremultiply"],
   web_svg_draw: (data, count, width, height, scale, out) => {

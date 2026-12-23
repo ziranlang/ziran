@@ -70,6 +70,9 @@ EM_JS(void, zx_web_service_complete,
       { Module.zxServiceComplete(ticket, reply, length); });
 
 void zx_web_register(ZxRuntime *r);
+#ifdef ZX_LIVE_CODE
+void zx_live_release(void);
+#endif
 
 static void *allocate(size_t bytes) {
   void *result = malloc(bytes ? bytes : 1);
@@ -1338,6 +1341,9 @@ EMSCRIPTEN_KEEPALIVE int zx_web_init(int has_view) {
 
 EMSCRIPTEN_KEEPALIVE void zx_web_dispose(void) {
   dispose_web_services();
+#ifdef ZX_LIVE_CODE
+  zx_live_release();
+#endif
   zx_dispose(&runtime);
   free(transient.roots.values);
   free(retained.roots.values);

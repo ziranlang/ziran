@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Regular expressions take lookbehinds of any length, such as `(?<=\w+)c`, with the same groups as Node.
 - Native pages have all event classes, listener options, inline handlers and errors of listeners as browsers do
 - Typed arrays take spread arguments (`new Uint8Array(...values)`) and give the errors the standard asks for; a page's window keeps getters and deleted names.
 - A value that a function, callback, getter or `await` changes after a test is computed as in Node; before, `x = 1; load(); x + 1` could give a wrong result or a TypeError.

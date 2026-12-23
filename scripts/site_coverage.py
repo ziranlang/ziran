@@ -1670,9 +1670,6 @@ def performance(name):
 
 # tests/zx-image/js_regexp_limits.js pins every one of these answers.
 REGEXP_LIMITS = (
-    ('(?<=a*)b', 'A lookbehind needs a longest length. Without one it is a SyntaxError.'),
-    (r'(?<=\1(\w))d', 'In a lookbehind, a reference before its own group can pick the wrong letter case '
-                      'with the i flag: “abcCd” gives “c”, Node gives “C”.'),
     (r'(.)\1', 'With the u flag, a reference treats two different lone surrogates as equal.'),
     ('(a??){1,3}', 'A counted loop stops early when its body prefers to match nothing: “aaaa” gives '
                    'an empty match, Node gives “aa”.'),

@@ -136,6 +136,7 @@ static void render(X11GpuView *view, int late) {
     if (next) {
       gpu_scene_destroy(view->scene);
       view->scene = next;
+      gpu_renderer_sweep(view->renderer);
     }
     zx_executor_alarm(view->executor, gpu_pace_next(&view->pace, view->scene, &hold),
                       late_render, view);

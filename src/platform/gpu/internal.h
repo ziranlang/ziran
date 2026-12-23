@@ -1,6 +1,7 @@
 #ifndef ZIRAN_GPU_INTERNAL_H
 #define ZIRAN_GPU_INTERNAL_H
 #include "scene.h"
+#include <stdlib.h>
 #define GPU_MAX_CLIPS 16
 #define GPU_MAX_GROUPS 32
 #define GPU_ATLAS_EDGE 1024
@@ -31,8 +32,9 @@ typedef struct {
 } GpuQuad;
 
 struct GpuImage {
-  unsigned char *pixels;
+  unsigned char *pixels; /* NULL once a texture has replaced them */
   int width, height, mask, references;
+  int renewable, lost;
   uint64_t id;
   int seen[4]; /* the pixels that aren't empty: left, top, right and bottom */
 };
@@ -78,6 +80,23 @@ struct GpuScene {
   size_t glyph_keys_capacity;
   GpuCapture capture;
 };
+
+/* Only for the thread that draws: the texture of IMAGE is ready. */
+static inline void gpu_image_uploaded(GpuImage *image) {
+  free(image->pixels);
+  image->pixels = NULL;
+}
+
+/* Only for the thread that draws: the texture of IMAGE is gone. */
+static inline void gpu_image_lost(GpuImage *image) {
+  if (!image->pixels) {
+    __atomic_store_n(&image->lost, 1, __ATOMIC_RELEASE);
+  }
+}
+
+static inline int gpu_image_shared(const GpuImage *image) {
+  return __atomic_load_n(&image->references, __ATOMIC_ACQUIRE) > 1;
+}
 
 static inline size_t gpu_pixel_bytes(int mask) {
   return mask == GPU_MASK ? 1 : 4;

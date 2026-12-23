@@ -17,14 +17,20 @@
 
 /* Encoded resources belong to the program; decoded images belong to this
  * cache and the scenes that retain them. A source sheet is decoded once,
- * regardless of its crops. */
+ * regardless of its crops. Only images near the visible part keep their pixels,
+ * which lie in a texture once drawn; the others are decoded again on their way back. */
 typedef struct Image {
   const unsigned char *bytes;
   GpuImage *pixels, *mask;
-  int w, h, resource, paged, displayed;
+  int w, h, resource, paged, displayed, failed;
   int original_w, original_h, edge;
+  unsigned pass;  /* the scene that showed it last */
+  float distance; /* there, from the visible part in windows */
   struct Image *next;
 } Image;
+
+/* In windows: decode images this near ahead of time, and drop them beyond. */
+static const float AHEAD = 1, BEYOND = 1.5f;
 
 static Image *images;
 static Image *dynamic_images;
@@ -33,14 +39,18 @@ static int prepare_page(void);
 static AppImage pending[MAX_IMAGE];
 static int pending_count;
 static unsigned scene_count;
+static unsigned pass = 1;
+static int pass_images; /* this pass has shown images */
 
 static int measure(const AppImage *, int *, int *);
 
 typedef struct Job {
   AppImage source;
   char mime[64];
+  unsigned char *copy; /* encoded bytes that may go before the worker reads them */
   GpuImage *pixels;
   int w, h, original_w, original_h, edge, failed;
+  int awaited; /* the scene changes when it is done */
   struct Job *next;
 } Job;
 
@@ -50,6 +60,7 @@ static struct {
   pthread_mutex_t lock;
   Job *done;
   Job *running;
+  int refused; /* the queue was full */
 } decoder = {.wake = -1, .lock = PTHREAD_MUTEX_INITIALIZER};
 
 static int collect(void);
@@ -70,25 +81,62 @@ static int dimensions(unsigned w, unsigned h) {
   return w && h && w <= 16384 && h <= 16384 && (uint64_t)w * h <= 16777216;
 }
 
+static int raster_edge(const AppImage *, int, int);
+
+/* The size of an image whose longer side is at most EDGE, if that isn't 0. */
+static void limited(int *w, int *h, int edge) {
+  int longest = *w > *h ? *w : *h;
+  if (edge <= 0 || longest <= edge) {
+    return;
+  }
+  *w = (*w * edge + longest / 2) / longest;
+  *h = (*h * edge + longest / 2) / longest;
+  *w = *w > 0 ? *w : 1;
+  *h = *h > 0 ? *h : 1;
+}
+
+typedef struct {
+  const AppImage *source;
+  int w, h; /* of the encoded image, or 0 for one that is too large */
+  int reduce;
+} Loading;
+
 static void sized(GdkPixbufLoader *loader, int w, int h, void *data) {
+  Loading *loading = data;
   if (!dimensions((unsigned)w, (unsigned)h)) {
-    *(int *)data = 0;
     gdk_pixbuf_loader_set_size(loader, 1, 1);
+    return;
+  }
+  loading->w = w;
+  loading->h = h;
+  /* A JPEG image can be decoded smaller for a fraction of the time and memory. */
+  if (loading->reduce && !strcmp(loading->source->mime, "image/jpeg")) {
+    limited(&w, &h, loading->source->decode_edge);
+    limited(&w, &h, raster_edge(loading->source, w, h));
+    if (w != loading->w) {
+      gdk_pixbuf_loader_set_size(loader, w, h);
+    }
   }
 }
 
-static unsigned char *load_gdk(const AppImage *source, int *w, int *h) {
+/* With WHOLE, which gets the size of the encoded image, the result may already be as
+ * small as the source is shown. */
+static unsigned char *load_gdk(const AppImage *source, int *w, int *h, int whole[2]) {
   GdkPixbufLoader *loader = gdk_pixbuf_loader_new_with_mime_type(source->mime, NULL);
   if (!loader) {
     return NULL;
   }
-  int bounded = 1;
-  g_signal_connect(loader, "size-prepared", G_CALLBACK(sized), &bounded);
+  Loading loading = {.source = source, .reduce = whole != NULL};
+  g_signal_connect(loader, "size-prepared", G_CALLBACK(sized), &loading);
   int read = gdk_pixbuf_loader_write(loader, source->bytes, source->length, NULL);
   int closed = gdk_pixbuf_loader_close(loader, NULL);
   GdkPixbuf *pixels = gdk_pixbuf_loader_get_pixbuf(loader);
   unsigned char *rgba = NULL;
-  if (read && closed && bounded && pixels) {
+  if (read && closed && loading.w && pixels) {
+    if (whole) {
+      whole[0] = loading.w;
+      whole[1] = loading.h;
+    }
     *w = gdk_pixbuf_get_width(pixels);
     *h = gdk_pixbuf_get_height(pixels);
     int channels = gdk_pixbuf_get_n_channels(pixels);
@@ -161,7 +209,7 @@ static unsigned char *decode_rgba(const AppImage *source, int *w, int *h) {
   return rgba;
 }
 
-static unsigned char *decode(const AppImage *source, int *w, int *h) {
+static unsigned char *decode(const AppImage *source, int *w, int *h, int whole[2]) {
   if (!strcmp(source->mime, "image/x-ziran-rgba")) {
     return decode_rgba(source, w, h);
   }
@@ -204,7 +252,7 @@ static unsigned char *decode(const AppImage *source, int *w, int *h) {
   }
   if (!strcmp(source->mime, "image/svg+xml") || !strcmp(source->mime, "image/jpeg") ||
       !strcmp(source->mime, "image/gif") || source->resource < 0) {
-    return load_gdk(source, w, h);
+    return load_gdk(source, w, h, whole);
   }
   return NULL;
 }
@@ -282,7 +330,7 @@ static int measure(const AppImage *source, int *w, int *h) {
         g_object_unref(loader);
       } else {
         /* Optional format decoders retain ownership of their format. */
-        unsigned char *rgba = decode(source, &entry->w, &entry->h);
+        unsigned char *rgba = decode(source, &entry->w, &entry->h, NULL);
         free(rgba);
       }
     }
@@ -293,51 +341,77 @@ static int measure(const AppImage *source, int *w, int *h) {
 }
 
 unsigned char *x11_image_pixels(const AppImage *source, int *w, int *h) {
-  return decode(source, w, h);
+  return decode(source, w, h, NULL);
 }
 
 /* The picture with the pixels it covers, for whoever chooses how large to decode it.
- * Only the UI thread knows the display's scale. */
-static AppImage on_display(const AppImage *source) {
+ * Only the UI thread knows the display's scale. ZOOM is that of the views around it. */
+static AppImage on_display(const AppImage *source, float zoom) {
   AppImage image = *source;
-  image.w = (int)ceilf(image.w * x11_gpu_scale());
-  image.h = (int)ceilf(image.h * x11_gpu_scale());
+  float scale = x11_gpu_scale() * (app_page_image(source) ? 1 : fmaxf(1, zoom));
+  image.w = (int)ceilf(image.w * scale);
+  image.h = (int)ceilf(image.h * scale);
   return image;
 }
 
-/* Render whole pages near their actual size. Shared 128-pixel buckets keep
- * resizes from creating a pixmap per pixel and leave room for other pages in
- * the same cache. Sprite-sheet coordinates always refer to original pixels. */
+static int cropped(const AppImage *source) {
+  return source->sx || source->sy || source->sw || source->sh;
+}
+
+/* The longer side to decode an image of W by H pixels with, or 0 for all of it.
+ * Sprite-sheet coordinates always refer to original pixels. */
 static int raster_edge(const AppImage *source, int w, int h) {
-  if (source->sx || source->sy || source->sw || source->sh || source->w <= 0 ||
-      source->h <= 0 || source->w >= w || source->h >= h) {
+  if (cropped(source) || source->w <= 0 || source->h <= 0) {
     return 0;
   }
   int longest = w > h ? w : h;
+  /* Render whole pages near their actual size. Shared 128-pixel buckets keep resizes
+   * from creating a pixmap per pixel and leave room for other pages in the cache. */
   if (app_page_image(source)) {
+    if (source->w >= w || source->h >= h) {
+      return 0;
+    }
     int horizontal = (source->w * longest + w - 1) / w;
     int vertical = (source->h * longest + h - 1) / h;
     int edge = ((horizontal > vertical ? horizontal : vertical) + 127) & ~127;
     return edge < longest ? edge : 0;
   }
-  /* HTML uses whole powers of two to prefilter bilinear sampling. */
-  int scale = 1;
-  if (source->html) {
-    while (w / (scale * 2) >= source->w && h / (scale * 2) >= source->h) {
-      scale *= 2;
-    }
+  /* A mask is drawn with the pixels of its source, and a canvas changes too often. */
+  if ((source->tinted && !source->html) ||
+      !strcmp(source->mime, "image/x-ziran-rgba")) {
+    return 0;
   }
-  return scale > 1 ? (longest + scale / 2) / scale : 0;
+  /* The others lose half their size as long as what is shown keeps all of its pixels.
+   * Whole powers of two also prefilter bilinear sampling. */
+  int whole = source->object_fit == OBJECT_CONTAIN ||
+              (source->resource < 0 && source->object_fit != OBJECT_COVER);
+  int scale = 1;
+  for (;;) {
+    int wide = w / (scale * 2) >= source->w, high = h / (scale * 2) >= source->h;
+    if (whole ? !wide && !high : !wide || !high) {
+      return scale > 1 ? (longest + scale / 2) / scale : 0;
+    }
+    scale *= 2;
+  }
+}
+
+static int wanted_edge(const Image *image, const AppImage *source) {
+  return raster_edge(source, image->original_w, image->original_h);
 }
 
 static int matches(const Image *image, const AppImage *source) {
-  return image->bytes == source->bytes &&
-         image->edge == raster_edge(source, image->original_w, image->original_h);
+  return image->bytes == source->bytes && image->edge == wanted_edge(image, source);
+}
+
+/* Whether decoding SOURCE again would show more. */
+static int detailed(const Image *image, const AppImage *source) {
+  int edge = image->edge ? wanted_edge(image, source) : 0;
+  return !image->edge || (edge && edge <= image->edge);
 }
 
 static int scene_has_image(const App *app, const Image *image) {
   for (int i = 0; i < app->nimage; i++) {
-    AppImage source = on_display(&app->image[i]);
+    AppImage source = on_display(&app->image[i], 1);
     if (source.resource == image->resource && app_load_image(&source) &&
         (image->resource < 0 || matches(image, &source))) {
       return 1;
@@ -346,10 +420,25 @@ static int scene_has_image(const App *app, const Image *image) {
   return 0;
 }
 
-static void drop(Image *image) {
+static void drop_pixels(Image *image) {
   gpu_image_release(image->pixels);
   gpu_image_release(image->mask);
+  image->pixels = image->mask = NULL;
+}
+
+static void drop(Image *image) {
+  drop_pixels(image);
   free(image);
+}
+
+/* Page images have a cache of their own size below. */
+static void drop_far(Image *list) {
+  for (Image *image = list; image; image = image->next) {
+    if (image->pass == pass && image->distance > BEYOND &&
+        (image->resource < 0 || !image->paged)) {
+      drop_pixels(image);
+    }
+  }
 }
 
 static void prune(const App *app) {
@@ -358,6 +447,12 @@ static void prune(const App *app) {
     scene_count++;
   }
   pending_count = 0;
+  if (pass_images) {
+    drop_far(images);
+    drop_far(dynamic_images);
+    pass++;
+    pass_images = 0;
+  }
   if (!app->pan) {
     // Keep recently drawn packaged pages decoded. Leaving a paged view for
     // another screen puts all of its layers outside the scene at once:
@@ -382,7 +477,7 @@ static void prune(const App *app) {
       cached = &image->next;
     }
     for (int i = 0; i < app->nimage; i++) {
-      AppImage image = on_display(&app->image[i]);
+      AppImage image = on_display(&app->image[i], 1);
       if (!app_page_image(&image)) {
         continue;
       }
@@ -407,15 +502,12 @@ static void prune(const App *app) {
   }
 }
 
-static unsigned char *thumbnail(unsigned char *rgba, int *w, int *h, int edge) {
-  int longest = *w > *h ? *w : *h;
-  if (edge <= 0 || longest <= edge) {
+/* Takes RGBA of *W by *H pixels. */
+static unsigned char *resized(unsigned char *rgba, int *w, int *h, int width,
+                              int height) {
+  if (!rgba || (*w == width && *h == height)) {
     return rgba;
   }
-  int width = (*w * edge + longest / 2) / longest;
-  int height = (*h * edge + longest / 2) / longest;
-  width = width > 0 ? width : 1;
-  height = height > 0 ? height : 1;
   GdkPixbuf *original = gdk_pixbuf_new_from_data(rgba, GDK_COLORSPACE_RGB, 1, 8, *w, *h,
                                                  *w * 4, NULL, NULL);
   GdkPixbuf *scaled =
@@ -445,17 +537,19 @@ static unsigned char *thumbnail(unsigned char *rgba, int *w, int *h, int edge) {
 
 static unsigned char *decoded(const AppImage *source, int *w, int *h, int *original_w,
                               int *original_h, int *edge) {
-  unsigned char *rgba = decode(source, w, h);
-  *original_w = *w;
-  *original_h = *h;
-  *edge = rgba ? raster_edge(source, *w, *h) : 0;
-  if (*edge) {
-    rgba = thumbnail(rgba, w, h, *edge);
+  int whole[2] = {0};
+  unsigned char *rgba = decode(source, w, h, whole);
+  *original_w = whole[0] ? whole[0] : *w;
+  *original_h = whole[0] ? whole[1] : *h;
+  *edge = 0;
+  if (!rgba) {
+    return NULL;
   }
-  if (rgba && source->decode_edge > 0) {
-    rgba = thumbnail(rgba, w, h, source->decode_edge);
-  }
-  return rgba;
+  limited(original_w, original_h, source->decode_edge);
+  *edge = raster_edge(source, *original_w, *original_h);
+  int width = *original_w, height = *original_h;
+  limited(&width, &height, *edge);
+  return resized(rgba, w, h, width, height);
 }
 
 static GpuImage *premultiplied(unsigned char *rgba, int w, int h) {
@@ -473,6 +567,7 @@ static GpuImage *premultiplied(unsigned char *rgba, int w, int h) {
   return image;
 }
 
+/* Takes PIXELS, which are NULL for an image that cannot be decoded. */
 static Image *insert(const AppImage *source, GpuImage *pixels, int w, int h,
                      int original_w, int original_h, int edge) {
   Image *image = calloc(1, sizeof *image);
@@ -480,6 +575,7 @@ static Image *insert(const AppImage *source, GpuImage *pixels, int w, int h,
     gpu_image_release(pixels);
     return NULL;
   }
+  gpu_image_renewable(pixels);
   image->original_w = original_w;
   image->original_h = original_h;
   image->edge = edge;
@@ -489,6 +585,7 @@ static Image *insert(const AppImage *source, GpuImage *pixels, int w, int h,
   image->w = w;
   image->h = h;
   image->pixels = pixels;
+  image->failed = !pixels;
   Image **cache = source->resource < 0 ? &dynamic_images : &images;
   image->next = *cache;
   *cache = image;
@@ -512,16 +609,42 @@ static Image *cached(const AppImage *source) {
   return NULL;
 }
 
+static int resident(const Image *image) {
+  return image->pixels && gpu_image_usable(image->pixels);
+}
+
+/* The entry of SOURCE with PIXELS, which it takes. */
+static Image *store(const AppImage *source, GpuImage *pixels, int w, int h,
+                    int original_w, int original_h, int edge) {
+  Image *image = pixels ? cached(source) : NULL;
+  if (!image) {
+    image = insert(source, pixels, w, h, original_w, original_h, edge);
+    if (!image) {
+      fail("out of memory");
+    }
+    return image;
+  }
+  if (resident(image) && (!image->edge || (edge && edge <= image->edge))) {
+    gpu_image_release(pixels);
+    return image;
+  }
+  drop_pixels(image);
+  gpu_image_renewable(pixels);
+  image->pixels = pixels;
+  image->edge = edge;
+  image->w = w;
+  image->h = h;
+  return image;
+}
+
 static Image *load_now(const AppImage *source) {
   int w = 0, h = 0, original_w = 0, original_h = 0, edge = 0;
   unsigned char *rgba = decoded(source, &w, &h, &original_w, &original_h, &edge);
   GpuImage *pixels = rgba ? premultiplied(rgba, w, h) : NULL;
-  Image *image =
-      pixels ? insert(source, pixels, w, h, original_w, original_h, edge) : NULL;
-  if (!image && source->resource >= 0) {
+  if (!pixels && source->resource >= 0) {
     fail(rgba ? "out of memory" : "cannot decode imported image resource");
   }
-  return image;
+  return store(source, pixels, w, h, original_w, original_h, edge);
 }
 
 static void decode_job(void *payload) {
@@ -562,22 +685,29 @@ static int decode_start(void) {
   return decoder.pool != NULL;
 }
 
-static int running(const AppImage *source) {
-  for (Job *job = decoder.running; job; job = job->next) {
-    const AppImage *other = &job->source;
-    if (other->bytes == source->bytes && other->w == source->w &&
-        other->h == source->h && other->decode_edge == source->decode_edge &&
-        other->sx == source->sx && other->sy == source->sy && other->sw == source->sw &&
-        other->sh == source->sh && other->html == source->html &&
-        other->paged == source->paged) {
-      return 1;
-    }
-  }
-  return 0;
+static int same_job(const AppImage *a, const AppImage *b) {
+  return a->resource == b->resource && (a->resource < 0 || a->bytes == b->bytes);
 }
 
-static void decode_later(const AppImage *source) {
-  if (running(source)) {
+static Job *running(const AppImage *source) {
+  Job *job = decoder.running;
+  while (job && !same_job(&job->source, source)) {
+    job = job->next;
+  }
+  return job;
+}
+
+static void job_free(Job *job) {
+  free(job->copy);
+  free(job);
+}
+
+/* AWAITED asks for a new scene when the image is there, which also asks again for a
+ * size that a worker was not told of. */
+static void decode_later(const AppImage *source, int awaited) {
+  Job *tracked = running(source);
+  if (tracked) {
+    tracked->awaited |= awaited;
     return;
   }
   if (!decode_start()) {
@@ -585,7 +715,8 @@ static void decode_later(const AppImage *source) {
     return;
   }
   Job *job = calloc(1, sizeof *job);
-  if (!job) {
+  tracked = calloc(1, sizeof *tracked);
+  if (!job || !tracked) {
     fail("out of memory");
   }
   job->source = *source;
@@ -594,35 +725,42 @@ static void decode_later(const AppImage *source) {
   job->source.load = NULL;
   job->source.result = NULL;
   job->source.source = NULL;
+  tracked->source = job->source;
+  tracked->awaited = awaited;
+  if (source->resource < 0) {
+    job->copy = malloc(source->length);
+    if (!job->copy) {
+      fail("out of memory");
+    }
+    memcpy(job->copy, source->bytes, source->length);
+    job->source.bytes = job->copy;
+  }
   if (zx_executor_submit(
           decoder.pool,
           (ZxTask){.run = decode_job, .finish = decode_done, .payload = job})) {
-    free(job);
+    decoder.refused = 1;
+    job_free(job);
+    free(tracked);
     return;
   }
-  Job *tracked = calloc(1, sizeof *tracked);
-  if (!tracked) {
-    fail("out of memory");
-  }
-  tracked->source = job->source;
   tracked->next = decoder.running;
   decoder.running = tracked;
 }
 
-static void forget_running(const AppImage *source) {
-  for (Job **slot = &decoder.running; *slot; slot = &(*slot)->next) {
-    const AppImage *other = &(*slot)->source;
-    if (other->bytes == source->bytes && other->w == source->w &&
-        other->h == source->h && other->decode_edge == source->decode_edge &&
-        other->sx == source->sx && other->sy == source->sy && other->sw == source->sw &&
-        other->sh == source->sh && other->html == source->html &&
-        other->paged == source->paged) {
-      Job *job = *slot;
-      *slot = job->next;
-      free(job);
-      return;
-    }
+/* Whether a scene waits for SOURCE. */
+static int forget_running(const AppImage *source) {
+  Job **slot = &decoder.running;
+  while (*slot && !same_job(&(*slot)->source, source)) {
+    slot = &(*slot)->next;
   }
+  Job *job = *slot;
+  if (!job) {
+    return 0;
+  }
+  int awaited = job->awaited;
+  *slot = job->next;
+  free(job);
+  return awaited;
 }
 
 static int collect(void) {
@@ -636,24 +774,18 @@ static int collect(void) {
   Job *done = decoder.done;
   decoder.done = NULL;
   pthread_mutex_unlock(&decoder.lock);
-  int ready = 0;
+  int ready = decoder.refused && done;
+  decoder.refused = 0;
   while (done) {
     Job *job = done;
     done = job->next;
-    forget_running(&job->source);
-    if (job->failed) {
+    ready |= forget_running(&job->source);
+    if (job->failed && job->source.resource >= 0) {
       fail("cannot decode imported image resource");
     }
-    if (!cached(&job->source)) {
-      if (!insert(&job->source, job->pixels, job->w, job->h, job->original_w,
-                  job->original_h, job->edge)) {
-        fail("out of memory");
-      }
-      ready++;
-    } else {
-      gpu_image_release(job->pixels);
-    }
-    free(job);
+    store(&job->source, job->pixels, job->w, job->h, job->original_w, job->original_h,
+          job->edge);
+    job_free(job);
   }
   return ready;
 }
@@ -666,16 +798,38 @@ static int asynchronous(const AppImage *source) {
   return source->resource >= 0 && !source->load && source->bytes;
 }
 
-static Image *load(const AppImage *source) {
+static int shows(const Image *image, const AppImage *source) {
+  return resident(image) && (!image->edge || !cropped(source));
+}
+
+/* A packaged image in another size than SOURCE needs. */
+static Image *other_size(const AppImage *source) {
+  Image *image = source->resource < 0 ? NULL : images;
+  while (image && !(image->bytes == source->bytes && shows(image, source))) {
+    image = image->next;
+  }
+  return image;
+}
+
+/* The image, decoded if a scene can show it where it is, or NULL while a worker is at
+ * it. DISTANCE is the way to the visible part. */
+static Image *load(const AppImage *source, float distance) {
   Image *image = cached(source);
-  if (image) {
+  if (image && (image->failed || (shows(image, source) && detailed(image, source)))) {
     return image;
   }
-  /* The first captured scene must already contain its visible artwork.
-   * Later scenes keep decoding new packaged images on the worker queue. */
-  if (scene_count > 1 && asynchronous(source)) {
-    decode_later(source);
-    return NULL;
+  if (distance > AHEAD && (image || !source->result)) {
+    return image;
+  }
+  /* Something to show until the right size is there. */
+  Image *meanwhile = image && shows(image, source) ? image : other_size(source);
+  /* The first captured scene must already contain its visible artwork, and an image
+   * that was there before doesn't go blank. Later scenes decode new packaged images
+   * on the worker queue, like everything on its way into sight. */
+  if (distance > 0 || meanwhile ||
+      (!image && scene_count > 1 && asynchronous(source))) {
+    decode_later(source, distance <= 0 || source->result);
+    return meanwhile ? meanwhile : image;
   }
   return load_now(source);
 }
@@ -684,7 +838,7 @@ static int prepare_page(void) {
   while (pending_count) {
     const AppImage *page = &pending[--pending_count];
     if (!cached(page)) {
-      decode_later(page);
+      decode_later(page, 1);
     }
   }
   return 0;
@@ -694,10 +848,10 @@ static GpuImage *coverage(Image *image, const AppImage *source) {
   if (image->mask) {
     return image->mask;
   }
-  int w = 0, h = 0, original_w, original_h, edge;
-  unsigned char *rgba = decoded(source, &w, &h, &original_w, &original_h, &edge);
-  if (!rgba || w != image->w || h != image->h) {
-    free(rgba);
+  int w = 0, h = 0;
+  unsigned char *rgba = decode(source, &w, &h, NULL);
+  rgba = resized(rgba, &w, &h, image->w, image->h);
+  if (!rgba) {
     return NULL;
   }
   for (size_t i = 0; i < (size_t)w * h; i++) {
@@ -705,6 +859,7 @@ static GpuImage *coverage(Image *image, const AppImage *source) {
   }
   GpuPixels pixels = {rgba, w, h, (size_t)w, 1};
   image->mask = gpu_image_create(&pixels);
+  gpu_image_renewable(image->mask);
   free(rgba);
   return image->mask;
 }
@@ -715,19 +870,27 @@ int x11_image_capture(GpuBuilder *builder, const AppImage *source) {
     return 1;
   }
   source = &resolved;
-  AppImage shown = on_display(source);
-  Image *image = load(&shown);
-  if (!image && asynchronous(source)) {
+  AppImage shown = on_display(source, gpu_builder_scale(builder));
+  float distance =
+      gpu_builder_distance(builder, source->x, source->y, source->w, source->h);
+  Image *image = load(&shown, distance);
+  if (!image) {
     return 1;
   }
-  app_image_result(source, image != NULL);
-  if (!image) {
+  image->distance = image->pass == pass ? fminf(image->distance, distance) : distance;
+  image->pass = pass;
+  pass_images = 1;
+  app_image_result(source, !image->failed);
+  if (distance > 0 && !gpu_builder_moving(builder)) {
     return 1;
   }
   // Speculative neighbours and live provider images cannot displace artwork
   // the user actually saw when a carousel unmounts.
   if (app_page_image(source)) {
     image->displayed = 1;
+  }
+  if (!shows(image, source)) {
+    return 1;
   }
   int sw = source->sw ? source->sw : image->w;
   int sh = source->sh ? source->sh : image->h;
@@ -790,7 +953,7 @@ void x11_images_close(void) {
     Job *job = decoder.done;
     decoder.done = job->next;
     gpu_image_release(job->pixels);
-    free(job);
+    job_free(job);
   }
   while (decoder.running) {
     Job *job = decoder.running;
@@ -805,6 +968,7 @@ void x11_images_close(void) {
   metadata_next = 0;
   pending_count = 0;
   scene_count = 0;
+  pass_images = 0;
   while (images) {
     Image *next = images->next;
     drop(images);

@@ -794,14 +794,37 @@ static GpuImage *image_wrap(unsigned char *pixels, int w, int h, int mask) {
     free(pixels);
     return NULL;
   }
-  *image = (GpuImage){
-      pixels, w, h, mask, 1, __atomic_add_fetch(&image_ids, 1, __ATOMIC_RELAXED), {0}};
+  *image = (GpuImage){.pixels = pixels,
+                      .width = w,
+                      .height = h,
+                      .mask = mask,
+                      .references = 1,
+                      .id = __atomic_add_fetch(&image_ids, 1, __ATOMIC_RELAXED)};
   find_seen(image);
   return image;
 }
 
 GpuImage *gpu_image_create(const GpuPixels *p) {
   return pixels_ok(p) ? image_wrap(pixels_copy(p), p->width, p->height, p->mask) : NULL;
+}
+
+void gpu_image_renewable(GpuImage *image) {
+  if (image) {
+    image->renewable = 1;
+  }
+}
+
+int gpu_image_usable(const GpuImage *image) {
+  return image && !__atomic_load_n(&image->lost, __ATOMIC_ACQUIRE);
+}
+
+int gpu_scene_usable(const GpuScene *s) {
+  for (size_t i = 0; s && i < s->texture_count; i++) {
+    if (s->textures[i].image && !gpu_image_usable(s->textures[i].image)) {
+      return 0;
+    }
+  }
+  return s != NULL;
 }
 
 int gpu_image_width(const GpuImage *image) {
@@ -906,6 +929,62 @@ int gpu_builder_align(const GpuBuilder *b, float *x, float *y) {
   *x = roundf((*x + m[4]) * scale) / scale - m[4];
   *y = roundf((*y + m[5]) * scale) / scale - m[5];
   return 1;
+}
+
+/* How far BOX, left, top, right and bottom, lies from a box with these corners. */
+static float gap(const float *box, const float corners[4][2], float w, float h) {
+  float lo[2] = {INFINITY, INFINITY}, hi[2] = {-INFINITY, -INFINITY};
+  for (int i = 0; i < 4; i++) {
+    for (int k = 0; k < 2; k++) {
+      lo[k] = fminf(lo[k], corners[i][k]);
+      hi[k] = fmaxf(hi[k], corners[i][k]);
+    }
+  }
+  return fmaxf(fmaxf(box[0] - hi[0], lo[0] - box[2]) / w,
+               fmaxf(box[1] - hi[1], lo[1] - box[3]) / h);
+}
+
+float gpu_builder_distance(const GpuBuilder *b, float x, float y, float w, float h) {
+  const GpuScene *s = b->scene;
+  const float *m = b->state.matrix;
+  float box[4] = {INFINITY, INFINITY, -INFINITY, -INFINITY};
+  for (int i = 0; i < 4; i++) {
+    float px = i & 1 ? x + w : x, py = i & 2 ? y + h : y;
+    float at[2] = {m[0] * px + m[2] * py + m[4], m[1] * px + m[3] * py + m[5]};
+    for (int k = 0; k < 2; k++) {
+      box[k] = fminf(box[k], at[k]);
+      box[k + 2] = fmaxf(box[k + 2], at[k]);
+    }
+  }
+  float sw = (float)s->width, sh = (float)s->height;
+  const float window[4][2] = {{0, 0}, {sw, 0}, {0, sh}, {sw, sh}};
+  float distance = fmaxf(0, gap(box, window, sw, sh));
+  for (int i = 0; i < b->state.clip_count; i++) {
+    const GpuClip *c = &b->state.clips[i];
+    float d = c->inverse[0] * c->inverse[3] - c->inverse[1] * c->inverse[2];
+    if (!d || c->box[2] <= 0 || c->box[3] <= 0) {
+      distance = fmaxf(distance, .001f); /* nothing shows, wherever it lies */
+      continue;
+    }
+    float corners[4][2];
+    for (int k = 0; k < 4; k++) {
+      float px = c->box[0] + (k & 1 ? c->box[2] : 0) - c->inverse[4];
+      float py = c->box[1] + (k & 2 ? c->box[3] : 0) - c->inverse[5];
+      corners[k][0] = (c->inverse[3] * px - c->inverse[2] * py) / d;
+      corners[k][1] = (c->inverse[0] * py - c->inverse[1] * px) / d;
+    }
+    distance = fmaxf(distance, gap(box, corners, sw, sh));
+  }
+  return distance;
+}
+
+int gpu_builder_moving(const GpuBuilder *b) {
+  return b->moving > 0;
+}
+
+float gpu_builder_scale(const GpuBuilder *b) {
+  const float *m = b->state.matrix;
+  return fmaxf(hypotf(m[0], m[1]), hypotf(m[2], m[3]));
 }
 
 int gpu_builder_text_kind(const GpuBuilder *b) {

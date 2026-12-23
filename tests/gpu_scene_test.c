@@ -308,6 +308,173 @@ static void image_test(GpuRenderer *renderer) {
   gpu_renderer_forget(renderer);
 }
 
+static GpuImage *plain(int r, int g, int b) {
+  unsigned char pixels[8 * 8 * 4];
+  for (int i = 0; i < 64; i++) {
+    unsigned char p[4] = {(unsigned char)r, (unsigned char)g, (unsigned char)b, 255};
+    memcpy(pixels + i * 4, p, 4);
+  }
+  GpuImage *made = gpu_image_create(&(GpuPixels){pixels, 8, 8, 32, 0});
+  assert(made && gpu_image_usable(made));
+  return made;
+}
+
+static GpuImage *strip[4];
+static float distances[4];
+
+static int strip_image(void *u, GpuBuilder *b, const AppImage *im) {
+  (void)u;
+  int i = im->resource;
+  distances[i] = gpu_builder_distance(b, im->x, im->y, im->w, im->h);
+  return !strip[i] || gpu_builder_image(b, strip[i], im->x, im->y, im->w, im->h, 0,
+                                        0xffffffff, 0, 0, 1, 1);
+}
+
+/* COUNT places for the pictures of WHICH, side by side. */
+static GpuScene *strip_scene(const int *which, int count) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 128;
+  for (int i = 0; i < count; i++) {
+    a->image[i] = (AppImage){.bytes = encoded,
+                             .resource = which[i],
+                             .x = 10 + 30 * i,
+                             .y = 10,
+                             .w = 20,
+                             .h = 20};
+    a->paint[a->npaint++] = (AppPaint){.kind = PaintImage, .index = i};
+  }
+  a->nimage = count;
+  char error[128];
+  GpuScene *s =
+      gpu_scene_capture(a, &(GpuCapture){.image = strip_image}, error, sizeof error);
+  free(a);
+  assert(s);
+  return s;
+}
+
+/* The pixels of images that can be made again go once the GPU has them, and the texture
+ * lives as long as anyone holds the image. */
+static void renewable_test(void) {
+  char error[128];
+  GpuRenderer *renderer = gpu_renderer_create(NULL, error, sizeof error);
+  assert(renderer);
+  strip[0] = plain(255, 0, 0);
+  strip[1] = plain(0, 255, 0);
+  strip[2] = plain(0, 0, 255);
+  gpu_image_renewable(strip[0]);
+  gpu_image_renewable(strip[1]);
+  int before = textures, removed = deleted;
+  GpuScene *twice = strip_scene((int[]){0, 1, 0, 2}, 4);
+  assert(twice->texture_count == 3 && gpu_scene_usable(twice));
+  assert(strip[0]->pixels && strip[1]->pixels);
+  assert(gpu_renderer_draw(renderer, twice, 0, 0) == 1);
+  assert(textures == before + 3);
+  assert(!strip[0]->pixels && !strip[1]->pixels && strip[2]->pixels);
+  assert(gpu_image_usable(strip[0]) && gpu_scene_usable(twice));
+  pixel(20, 20, 255, 0, 0);
+  pixel(50, 20, 0, 255, 0);
+  pixel(80, 20, 255, 0, 0);
+  pixel(110, 20, 0, 0, 255);
+  /* Out of the scene, but the host still holds both. */
+  GpuScene *other = strip_scene((int[]){2}, 1);
+  assert(gpu_renderer_draw(renderer, other, 0, 0) == 1);
+  gpu_scene_destroy(twice);
+  gpu_renderer_sweep(renderer);
+  gpu_renderer_trim(renderer);
+  assert(deleted == removed);
+  GpuScene *back = strip_scene((int[]){1, 0}, 2);
+  assert(gpu_renderer_draw(renderer, back, 0, 0) == 1);
+  assert(textures == before + 3);
+  pixel(20, 20, 0, 255, 0);
+  pixel(50, 20, 255, 0, 0);
+  /* A scene still holds the second when the host lets go of it. */
+  GpuImage *red = strip[0];
+  gpu_image_release(red);
+  strip[0] = NULL;
+  gpu_scene_destroy(other);
+  other = strip_scene((int[]){2, 1}, 2);
+  assert(gpu_renderer_draw(renderer, other, 0, 0) == 1);
+  gpu_renderer_sweep(renderer);
+  assert(deleted == removed);
+  gpu_scene_destroy(back);
+  gpu_renderer_sweep(renderer);
+  assert(deleted == removed + 1);
+  /* The context goes: an image whose pixels are in memory is still good. */
+  strip[0] = plain(255, 255, 0);
+  gpu_image_renewable(strip[0]);
+  gpu_renderer_destroy(renderer);
+  assert(!gpu_image_usable(strip[1]) && !gpu_scene_usable(other));
+  assert(gpu_image_usable(strip[0]) && gpu_image_usable(strip[2]));
+  renderer = gpu_renderer_create(NULL, error, sizeof error);
+  assert(renderer && gpu_renderer_draw(renderer, other, 0, 0) == -1);
+  assert(strstr(gpu_renderer_error(renderer), "went with the context"));
+  gpu_scene_destroy(other);
+  gpu_image_release(strip[1]);
+  strip[1] = plain(0, 255, 0);
+  gpu_image_renewable(strip[1]);
+  other = strip_scene((int[]){0, 1, 2}, 3);
+  gpu_renderer_forget(renderer);
+  assert(gpu_scene_usable(other) && gpu_renderer_draw(renderer, other, 0, 0) == 1);
+  pixel(20, 20, 255, 255, 0);
+  pixel(50, 20, 0, 255, 0);
+  pixel(80, 20, 0, 0, 255);
+  gpu_scene_destroy(other);
+  gpu_renderer_destroy(renderer);
+  for (int i = 0; i < 3; i++) {
+    gpu_image_release(strip[i]);
+    strip[i] = NULL;
+  }
+}
+
+static float distance_in(float x, float y, const AppClip *clip, const float *turn) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = 200;
+  a->h = 100;
+  if (turn) {
+    AppPaint *open = &a->paint[a->npaint++];
+    *open = (AppPaint){.kind = PaintTransformBegin, .index = 1};
+    memcpy(open->transform, turn, sizeof open->transform);
+  }
+  a->image[0] =
+      (AppImage){.bytes = encoded, .x = (int)x, .y = (int)y, .w = 20, .h = 10};
+  AppPaint *p = &a->paint[a->npaint++];
+  *p = (AppPaint){.kind = PaintImage};
+  if (clip) {
+    p->clipped = 1;
+    p->clip = *clip;
+  }
+  if (turn) {
+    a->paint[a->npaint++] = (AppPaint){.kind = PaintTransformEnd};
+  }
+  a->nimage = 1;
+  char error[128];
+  GpuScene *s =
+      gpu_scene_capture(a, &(GpuCapture){.image = strip_image}, error, sizeof error);
+  free(a);
+  assert(s);
+  gpu_scene_destroy(s);
+  return distances[0];
+}
+
+static void distance_test(void) {
+  AppClip list = {50, 20, 100, 60}, nothing = {60, 200, 40, 0};
+  static const float half[6] = {.5f, 0, 0, .5f, 0, 0};
+  assert(distance_in(0, 0, NULL, NULL) == 0);
+  assert(distance_in(190, 95, NULL, NULL) == 0);
+  assert(distance_in(300, 0, NULL, NULL) == .5f);
+  assert(distance_in(-120, 0, NULL, NULL) == .5f);
+  assert(distance_in(0, 350, NULL, NULL) == 2.5f);
+  /* Inside the window, but outside the list it lies in. */
+  assert(distance_in(60, 30, &list, NULL) == 0);
+  assert(fabsf(distance_in(60, 90, &list, NULL) - .1f) < 1e-5f);
+  assert(distance_in(60, 30, &nothing, NULL) > 0);
+  /* At half the size it lies half as far away. */
+  assert(distance_in(300, 0, NULL, half) == 0);
+  assert(distance_in(600, 0, NULL, half) == .5f);
+}
+
 static int buffer_age(void *u) {
   (void)u;
   return age;
@@ -1693,6 +1860,8 @@ int main(void) {
   pace_test();
   queue_test();
   gpu_renderer_destroy(renderer);
+  renewable_test();
+  distance_test();
   damage_test();
   eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
   eglDestroySurface(display, surface);

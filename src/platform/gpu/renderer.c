@@ -41,6 +41,7 @@ typedef struct {
   int ready;
   uint64_t hash, image;
   int width, height, mask;
+  GpuImage *owner; /* a renewable image, whose pixels are only here */
 } Texture;
 
 typedef struct {
@@ -67,6 +68,8 @@ struct GpuRenderer {
   size_t texture_count;
   Texture kept[KEPT]; /* images of earlier scenes, latest first */
   size_t kept_count;
+  Texture *held; /* renewable images outside the scene that someone still holds */
+  size_t held_count, held_capacity;
   Target layers[GPU_MAX_GROUPS], three;
   GpuQuad *previous;
   size_t previous_count, previous_capacity;
@@ -563,6 +566,10 @@ static void texture_free(Texture *t) {
     glDeleteTextures(1, &t->tiles[i].id);
   }
   free(t->tiles);
+  if (t->owner) {
+    gpu_image_lost(t->owner);
+    gpu_image_release(t->owner);
+  }
   memset(t, 0, sizeof *t);
 }
 
@@ -586,6 +593,35 @@ static int texture_take(Texture *out, Texture *from, size_t n, const GpuTexture 
   return 0;
 }
 
+static void hold(GpuRenderer *r, Texture *t) {
+  if (r->held_count == r->held_capacity) {
+    size_t capacity = r->held_capacity ? r->held_capacity * 2 : 16;
+    Texture *grown = realloc(r->held, capacity * sizeof *grown);
+    if (!grown) {
+      texture_free(t);
+      return;
+    }
+    r->held = grown;
+    r->held_capacity = capacity;
+  }
+  r->held[r->held_count++] = *t;
+  memset(t, 0, sizeof *t);
+}
+
+void gpu_renderer_sweep(GpuRenderer *r) {
+  size_t count = 0;
+  for (size_t i = 0; r && i < r->held_count; i++) {
+    if (r->held[i].owner && gpu_image_shared(r->held[i].owner)) {
+      r->held[count++] = r->held[i];
+    } else {
+      texture_free(&r->held[i]);
+    }
+  }
+  if (r) {
+    r->held_count = count;
+  }
+}
+
 /* Sending a large image again takes longer than a frame on a phone. Those that leave
  * the scene stay for a return to their page, up to the pixels of two windows. */
 static void keep_images(GpuRenderer *r, double room) {
@@ -595,6 +631,10 @@ static void keep_images(GpuRenderer *r, double room) {
     Texture *from = pass ? r->kept : r->textures;
     size_t n = pass ? r->kept_count : r->texture_count;
     for (size_t i = 0; i < n; i++) {
+      if (from[i].owner) {
+        hold(r, &from[i]);
+        continue;
+      }
       double bytes =
           (double)from[i].width * from[i].height * gpu_pixel_bytes(from[i].mask);
       if (from[i].ready && from[i].image && count < KEPT && bytes <= room) {
@@ -608,12 +648,14 @@ static void keep_images(GpuRenderer *r, double room) {
   free(r->textures);
   memcpy(r->kept, next, sizeof next);
   r->kept_count = count;
+  gpu_renderer_sweep(r);
 }
 
 void gpu_renderer_trim(GpuRenderer *r) {
   while (r && r->kept_count) {
     texture_free(&r->kept[--r->kept_count]);
   }
+  gpu_renderer_sweep(r);
 }
 
 void gpu_renderer_destroy(GpuRenderer *r) {
@@ -622,6 +664,7 @@ void gpu_renderer_destroy(GpuRenderer *r) {
   }
   textures_free(r->textures, r->texture_count);
   gpu_renderer_trim(r);
+  textures_free(r->held, r->held_count);
   for (int i = 0; i < GPU_MAX_GROUPS; i++) {
     target_free(&r->layers[i]);
   }
@@ -648,8 +691,9 @@ static int upload(GpuRenderer *r, const GpuScene *s, int w, int h) {
                         .width = t->width,
                         .height = t->height,
                         .mask = t->mask};
-    if (!texture_take(&next[i], r->textures, r->texture_count, t)) {
-      texture_take(&next[i], r->kept, r->kept_count, t);
+    if (!texture_take(&next[i], r->textures, r->texture_count, t) &&
+        !texture_take(&next[i], r->kept, r->kept_count, t)) {
+      texture_take(&next[i], r->held, r->held_count, t);
     }
   }
   keep_images(r, 2.0 * 4 * w * h);
@@ -686,6 +730,9 @@ static int upload(GpuRenderer *r, const GpuScene *s, int w, int h) {
     }
     out->count = cols * rows;
     const unsigned char *pixels = t->image ? t->image->pixels : t->pixels;
+    if (!pixels) {
+      return fail(r, "an image of the scene went with the context it was drawn in");
+    }
     glPixelStorei(GL_UNPACK_ROW_LENGTH, t->width);
     /* A one-texel halo on each interior edge preserves linear filtering. */
     for (size_t row = 0; row < rows; row++) {
@@ -724,6 +771,11 @@ static int upload(GpuRenderer *r, const GpuScene *s, int w, int h) {
       return fail(r, "GPU scene texture upload failed");
     }
     out->ready = 1;
+    if (t->image && t->image->renewable) {
+      gpu_image_retain(t->image);
+      out->owner = t->image;
+      gpu_image_uploaded(t->image);
+    }
   }
   glBindBuffer(GL_ARRAY_BUFFER, r->buffer);
   glBufferData(GL_ARRAY_BUFFER, s->vertex_count * sizeof(GpuVertex), s->vertices,

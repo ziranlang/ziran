@@ -74,6 +74,13 @@ void gpu_builder_pop(GpuBuilder *);
 GpuImage *gpu_image_create(const GpuPixels *);
 void gpu_image_retain(GpuImage *);
 void gpu_image_release(GpuImage *);
+/* The host can make this image again and never reads its pixels itself. They are freed
+ * once the GPU has them, and the texture stays as long as anyone holds the image. */
+void gpu_image_renewable(GpuImage *);
+/* Whether the image can still be drawn. One whose texture went with its context can't
+ * and has to be made again. */
+int gpu_image_usable(const GpuImage *);
+int gpu_scene_usable(const GpuScene *);
 int gpu_image_width(const GpuImage *);
 int gpu_image_height(const GpuImage *);
 int gpu_builder_image(GpuBuilder *, GpuImage *, float x, float y, float w, float h,
@@ -82,6 +89,12 @@ int gpu_builder_image(GpuBuilder *, GpuImage *, float x, float y, float w, float
 int gpu_builder_glyph_image(GpuBuilder *, GpuImage *mask, float x, float y, float w,
                             float h, unsigned long color, float u0, float v0, float u1,
                             float v1);
+/* How far a box lies outside what can be seen, in windows; 0 for one in sight. Views
+ * that the renderer moves by itself may come into sight without a new scene. */
+float gpu_builder_distance(const GpuBuilder *, float x, float y, float w, float h);
+int gpu_builder_moving(const GpuBuilder *);
+/* How much the views around the next command enlarge it. */
+float gpu_builder_scale(const GpuBuilder *);
 /* Moves a point onto whole device pixels. Returns 0 and leaves it alone where the
  * transform does more than shift, since no pixel grid applies there. */
 int gpu_builder_align(const GpuBuilder *, float *x, float *y);

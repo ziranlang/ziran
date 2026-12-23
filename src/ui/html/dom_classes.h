@@ -144,7 +144,38 @@ static ZxValue derived_object(ZxRuntime *r, ZxValue target, ZxValue list,
   return object;
 }
 
+/* The names at the top of a script that starts, each with the functions that read and
+ * write a let, const or class. If another script has one of these already, the script
+ * does not start. */
+static ZxValue declare_names(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  ZxValue names = fn.heap->items[0];
+  for (size_t i = 0; i + 2 < count; i += 3) {
+    if (zx_has(r, names, args[i])) {
+      char *name = zx_to_utf8(r, args[i]), message[256];
+      snprintf(message, sizeof message, "Identifier '%s' has already been declared",
+               name);
+      free(name);
+      dom_exception(r, "SyntaxError", message);
+    }
+  }
+  for (size_t i = 0; i + 2 < count; i += 3) {
+    if (args[i + 1].type != ZX_VOID) {
+      ZxValue desc = zx_object(r, NULL, NULL, 0), define[] = {names, args[i], desc};
+      put(r, desc, "get", args[i + 1]);
+      put(r, desc, "set", args[i + 2]);
+      zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_DEFINE), define, 3);
+    }
+  }
+  return zx_void();
+}
+
 static void init_classes(ZxRuntime *r, ZxValue fields) {
+  ZxValue shared =
+      zx_call(r, zx_builtin(r, ZX_BUILTIN_OBJECT_CREATE), (ZxValue[]){zx_null()}, 1);
+  define_hidden(r, fields, "[[Names]]", shared, 0);
+  define_hidden(r, fields, "[[Declare]]",
+                zx_native_closure(r, declare_names, &shared, 1), 0);
   ZxValue parser = zx_builtin(r, ZX_BUILTIN_DOM_PARSER);
   if (field(r, parser, "prototype").type == ZX_VOID) {
     give_prototype(r, parser, zx_utf8(r, "DOMParser"));

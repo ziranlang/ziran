@@ -20,6 +20,18 @@ const SCRIPTS = [
   // Variables and functions at the top belong to the window, for later scripts too.
   "var count = 1; function up() { return ++count; } let own = 1;",
   "out(up(), count, window.count, typeof own); fresh = 3; out(window.fresh);",
+  // Later scripts see the other names too, but the window does not have them.
+  "own += 1; out(own, 'own' in window, window.own);",
+  "const fixed = [1]; let { p, q: [r] } = { p: 2, q: [3] }; const plus = () => ++p;" +
+    "class Shape { area() { return p * r; } } function peek() { return late; }",
+  "out(fixed[0], p, r, new Shape().area(), plus(), p);" +
+    "try { fixed = 2; } catch (e) { out(e.name, fixed); }",
+  "try { peek(); } catch (e) { out(e.name); } let late = 1; out(peek());",
+  // A name that a script has already stops the next one before it starts.
+  "out('never'); let fine = 1, own = 5;",
+  "var own;",
+  "function own() {}",
+  "out(own, typeof fine); { let own = 6; out(own); } (own) => own;",
   "window.kept = null;",
   "var kept, fresh2; out(kept, fresh2, 'fresh2' in window);",
   "try { nowhere; } catch (e) { out(e.name); }",
@@ -32,7 +44,8 @@ export function main() {
   const page: any = window;
   page.out = (...values: any[]) => print(values.map(String).join(" "));
   window.addEventListener("error", (event: any) => {
-    print("error event " + event.message);
+    // Browsers put different words before the message.
+    print("error event " + /(Identifier|lost).*$/.exec(event.message)![0]);
     event.preventDefault();
   });
   for (const text of SCRIPTS) {

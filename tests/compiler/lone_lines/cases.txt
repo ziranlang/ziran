@@ -169,3 +169,12 @@ ts: const w = typeof window === "undefined" ? undefined : window; console.log(w 
 ts: const r = /r/g; console.log([r], String(r), r);
 console.log(typeof isSecureContext, typeof localStorage === "undefined" ? "none" : localStorage.length);
 ts: console.log(typeof HTMLElement !== "undefined" && ({} as any) instanceof HTMLElement);
+for (const [k, v] of new URLSearchParams("b=2&a=1&b=3")) console.log(k, v);
+console.log([...new URLSearchParams("b=2&a=1").keys()], [...new URLSearchParams("b=2&a=1").values()]);
+new URLSearchParams("a=1&b=2").forEach((v, k, all) => console.log(k, v, all.size));
+const p = new URLSearchParams("b=2&a=1&b=1"); p.sort(); p.delete("b", "2"); console.log(String(p), p.has("b", "2"));
+console.log(String(new URLSearchParams(new Map([["x", 1], ["y", "z w"]]))));
+const p = new URLSearchParams("a=1&b=2"); for (const [k] of p) { console.log(k); if (k === "a") p.append("c", 3); }
+const f = new FormData(); f.append("n", "1"); f.append("n", "2"); console.log([...f], Object.fromEntries(f));
+const f = new FormData(); f.set("a", 1); console.log(new URLSearchParams(f).toString()); for (const [k, v] of f) console.log(k, v);
+ts: for (const [k, v] of new URLSearchParams({ q: "1", r: "ä" })) console.log(k, v);

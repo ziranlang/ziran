@@ -374,6 +374,23 @@ void zx_ui_middle_release(int x, int y) {
 }
 
 /* The right button opens the context menu when pressed; its release reaches the
+int zx_ui_pointer_yield(int x, int y, int dx, int dy) {
+  Node *held = pointer_capture();
+  if (!held || !held->pointer_yields) {
+    return 0;
+  }
+  int vertical = abs(dy) >= abs(dx), at = (int)(held - zx_ui.bundle->node);
+  if (!ui_scroll_mover(zx_ui.bundle, at, vertical, 1) &&
+      !ui_scroll_mover(zx_ui.bundle, at, vertical, -1) &&
+      !(vertical &&
+        (zx_ui.scroll_max || zx_ui.dialogs.count || zx_ui.popovers.count))) {
+    return 0;
+  }
+  zx_ui_pointer_up(x, y, 1);
+  zx_ui.pointer.valid = zx_ui.pointer.down = 1;
+  return 1;
+}
+
  * nearest onPointerUp. */
 void zx_ui_secondary_release(int x, int y) {
   int button = zx_ui.pointer_button, invoked = 0;

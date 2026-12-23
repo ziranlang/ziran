@@ -37,4 +37,19 @@ void ui_scroll_wheel(Bundle *, int index, int *x, int *y);
 ScrollBox *ui_scroll_pan(Bundle *, UiScroll *);
 int ui_scroll_reposition(Bundle *, UiScroll *, AppScrollPaint *);
 void ui_scroll_dispose(UiScroll *);
+
+/* Contents glide on when a finger lets go of them: Android's curve, in pixels,
+ * milliseconds and pixels a second. */
+typedef struct {
+  double start, duration, distance;
+} ScrollGlide;
+
+#define SCROLL_FRICTION 0.015
+
+ScrollGlide ui_glide(double speed, double friction, double start);
+double ui_glide_place(const ScrollGlide *, double time);
+/* The nearest box from INDEX up that moves by PIXELS along one axis, or NULL. */
+ScrollBox *ui_scroll_mover(Bundle *, int index, int vertical, int pixels);
+/* Shortens PIXELS to the way left in the box. */
+int ui_scroll_room(Bundle *, const ScrollBox *, int vertical, int pixels);
 #endif

@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Lists glide on after a swipe on Android and on web pages with a touch screen, as far as in React Native, and a touch holds them. They also scroll from rows that react to a press, and quick swipes are no longer lost or taken for a press.
 - Windows on web pages have `requestAnimationFrame` and `cancelAnimationFrame`, and `performance.now()` works there without a timer beside it.
 - Pages drawn with WebGL no longer wait for the graphics process after each picture and upload, which took 6 to 8 % of a React page's time.
 - Native programs run number loops and typed arrays much faster, also in functions that use objects: a sieve over a `Uint8Array` takes 30 ms instead of 186.

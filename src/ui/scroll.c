@@ -1,4 +1,5 @@
 #include "scroll.h"
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -132,6 +133,62 @@ void ui_scroll_wheel(Bundle *b, int index, int *x, int *y) {
       break;
     }
   }
+}
+
+int ui_scroll_room(Bundle *b, const ScrollBox *s, int vertical, int pixels) {
+  int way = mirrored(b, s->index, vertical) ? -1 : 1;
+  int at = vertical ? s->y : s->x;
+  return way * (clamp((double)at + way * pixels, vertical ? s->max_y : s->max_x) - at);
+}
+
+ScrollBox *ui_scroll_mover(Bundle *b, int index, int vertical, int pixels) {
+  for (int i = index; i >= 0; i = b->node[i].parent) {
+    const Node *n = &b->node[i];
+    const Style *style = &b->style[n->style_id];
+    if (n->scroll &&
+        (vertical ? style->overflow_y : style->overflow_x) >= OVERFLOW_AUTO &&
+        ui_scroll_room(b, n->scroll, vertical, pixels)) {
+      return n->scroll;
+    }
+    if (n->dialog_open || n->popover_open) {
+      break;
+    }
+  }
+  return NULL;
+}
+
+/* android.widget.OverScroller: gravity in inches of 160 pixels, times a factor that
+ * its authors tuned by hand. */
+#define GLIDE_PULL (9.80665 * 39.37 * 160 * 0.84)
+#define GLIDE_BEND 0.35
+
+ScrollGlide ui_glide(double speed, double friction, double start) {
+  double rate = log(0.78) / log(0.9), pull = friction * GLIDE_PULL;
+  double level = log(GLIDE_BEND * fabs(speed) / pull);
+  return (ScrollGlide){start, 1000 * exp(level / (rate - 1)),
+                       copysign(pull * exp(rate / (rate - 1) * level), speed)};
+}
+
+/* The curve is a spline: both the time and the place depend on X. */
+double ui_glide_place(const ScrollGlide *g, double time) {
+  double part = (time - g->start) / g->duration, low = 0, high = 1;
+  if (part <= 0) {
+    return 0;
+  }
+  if (part >= 1) {
+    return g->distance;
+  }
+  double x = 0, bend = 0;
+  for (int i = 0; i < 40; i++) {
+    x = (low + high) / 2;
+    bend = 3 * x * (1 - x);
+    if (bend * ((1 - x) * 0.5 * GLIDE_BEND + x * GLIDE_BEND) + x * x * x < part) {
+      low = x;
+    } else {
+      high = x;
+    }
+  }
+  return g->distance * (bend * ((1 - x) * 0.5 + x) + x * x * x);
 }
 
 void ui_scroll_dispose(UiScroll *state) {

@@ -83,7 +83,7 @@ typedef struct {
   int popover_point, popover_x, popover_y;
   int popover_persistent;
   int pointer_event[6];
-  int pointer_middle, swipe_threshold;
+  int pointer_middle, pointer_yields, swipe_threshold;
   int pinch_event, wheel_event, scroll_event, scroll_layout_event, layout_event;
   int context_event;
   struct RangeModel *range;

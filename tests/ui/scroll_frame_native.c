@@ -171,9 +171,101 @@ static void field_checks(void) {
   assert(zx_ui_update_count() > updates);
 }
 
+/* A finger lets go of a box at SPEED. Returns how long the box glides, in ms. */
+static double let_go(const char *id, double speed) {
+  const Node *n = node(id);
+  zx_ui_pointer_down(n->x + 10, n->y + 40, "touch");
+  double start = zx_frame_clock();
+  zx_ui_glide(0, speed);
+  zx_ui_pointer_up(n->x + 10, n->y + 40, 0);
+  assert(zx_ui_gliding() && zx_ui_frame_delay(100) == 0);
+  double time = start;
+  while (zx_ui_gliding()) {
+    zx_ui_frame(time += 16);
+    assert(time < start + 10000);
+  }
+  return time - start;
+}
+
+static void glide_checks(void) {
+  /* android.widget.OverScroller at 160 pixels an inch: 2,000 pixels a second go
+   * 647 pixels in 924 ms, 4,000 go 2,157 in 1,540. */
+  ScrollBox *list = node("list")->scroll;
+  double time = let_go("list", 2000);
+  assert(abs(list->y - 647) <= 1 && time >= 924 && time < 960);
+  assert(zx_ui_frame(zx_frame_clock() + 5000) == ZX_UI_UNCHANGED);
+  time = let_go("list", 4000);
+  assert(abs(list->y - 647 - 2157) <= 2 && time >= 1540 && time < 1580);
+  /* The end of the contents ends it. */
+  time = let_go("list", -6000);
+  assert(list->y == 0 && time < 1000);
+
+  /* A touch holds the contents and is no press; without a glide it is one. */
+  const Node *n = node("list");
+  zx_ui_pointer_down(n->x + 10, n->y + 40, "touch");
+  double start = zx_frame_clock();
+  zx_ui_glide(0, 3000);
+  zx_ui_pointer_up(n->x + 10, n->y + 40, 0);
+  zx_ui_frame(start + 100);
+  int place = list->y;
+  assert(place > 0 && zx_ui_glide_touch(n->x + 10, n->y + 40));
+  zx_ui_frame(start + 200);
+  assert(list->y == place && !zx_ui_gliding());
+  assert(!zx_ui_glide_touch(n->x + 10, n->y + 40));
+  zx_ui_scroll_delta(0, 15);
+  assert(list->y == place + 15);
+
+  /* So does a place that the program asks for. */
+  zx_ui_glide(0, 3000);
+  int top = 40;
+  assert(zx_ui_scroll_element_to(zx_ui.runtime, "list", NULL, &top));
+  zx_ui_frame(zx_frame_clock() + 200);
+  assert(list->y == 40 && !zx_ui_gliding());
+
+  /* Contents upside down follow the finger; their offset runs the other way. */
+  ScrollBox *mirrored = node("mirrored")->scroll;
+  mirrored->y = 3000;
+  zx_ui_update();
+  let_go("mirrored", 2000);
+  assert(abs(mirrored->y - 3000 + 647) <= 1);
+
+  /* The inner box takes the glide and keeps it; at its end the outer one gets it. */
+  ScrollBox *inner = node("inner")->scroll, *outer = node("outer")->scroll;
+  let_go("inner", 4000);
+  assert(inner->y == inner->max_y && inner->y > 0 && outer->y == 0);
+  let_go("inner", 2000);
+  assert(abs(outer->y - 647) <= 1);
+  outer->y = 0;
+  zx_ui_update();
+
+  /* An element that holds the finger gives it to the list only when it says so and the
+   * list moves that way. */
+  assert(inner->y == inner->max_y);
+  n = node("yields");
+  assert(zx_ui_pointer_down(n->x + 10, n->y + 150, "touch"));
+  assert(!zx_ui_pointer_yield(n->x + 40, n->y + 150, 30, 0));
+  assert(zx_ui_pointer_yield(n->x + 10, n->y + 180, 0, 30));
+  assert(!zx_ui.pointer.capture && !zx_ui_pointer_yield(n->x + 10, n->y + 180, 0, 30));
+  zx_ui_scroll_delta(0, -300);
+  assert(inner->y < inner->max_y);
+  zx_ui_pointer_up(n->x + 10, n->y + 180, 0);
+  inner->y = 0;
+  zx_ui_update();
+  n = node("keeps");
+  assert(zx_ui_pointer_down(n->x + 10, n->y + 10, "touch"));
+  assert(!zx_ui_pointer_yield(n->x + 10, n->y + 40, 0, 30));
+  zx_ui_pointer_up(n->x + 10, n->y + 40, 0);
+
+  /* The scene moves; nothing is laid out again for it. */
+  unsigned long updates = zx_ui_update_count();
+  let_go("list", 1000);
+  assert(zx_ui_update_count() - updates <= 2);
+}
+
 int main(int argc, char **argv) {
-  assert(argc == 2 ||
-         (argc == 3 && (!strcmp(argv[2], "dialog") || !strcmp(argv[2], "field"))));
+  const char *mode = argc == 3 ? argv[2] : "";
+  assert(argc == 2 || !strcmp(mode, "dialog") || !strcmp(mode, "field") ||
+         !strcmp(mode, "glide"));
   FILE *f = fopen(argv[1], "rb");
   assert(f);
   fseek(f, 0, SEEK_END);
@@ -186,7 +278,15 @@ int main(int argc, char **argv) {
   zx_load(&runtime, bytes, n);
   zx_start(&runtime);
   zx_ui_open(&runtime);
-  if (argc == 3 && !strcmp(argv[2], "field")) {
+  if (!strcmp(mode, "glide")) {
+    glide_checks();
+    zx_ui_close();
+    zx_dispose(&runtime);
+    free(bytes);
+    puts("Native gliding: Android's distances, limits, a touch, nested and mirrored");
+    return 0;
+  }
+  if (!strcmp(mode, "field")) {
     field_checks();
     zx_ui_close();
     zx_dispose(&runtime);

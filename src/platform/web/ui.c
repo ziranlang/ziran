@@ -591,6 +591,41 @@ EMSCRIPTEN_KEEPALIVE int zx_web_ui_scroll(int dx, int dy) {
   return web_ui_call(scroll, args, 2, NULL);
 }
 
+static ZxValue yield(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  (void)r;
+  (void)self;
+  (void)count;
+  return zx_number(zx_ui_pointer_yield((int)args[0].number, (int)args[1].number,
+                                       (int)args[2].number, (int)args[3].number));
+}
+
+/* Returns -1 for an error, otherwise whether the pressed element lets go of the
+ * finger. */
+EMSCRIPTEN_KEEPALIVE int zx_web_ui_yield(int x, int y, int dx, int dy) {
+  ZxValue args[] = {zx_number(x), zx_number(y), zx_number(dx), zx_number(dy)};
+  double yields = 0;
+  int ok = web_ui_call(yield, args, 4, &yields);
+  return status = ok ? yields != 0 : -1;
+}
+
+static ZxValue glide(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  (void)r;
+  (void)self;
+  (void)count;
+  zx_ui_glide(args[0].number, args[1].number);
+  return zx_void();
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_ui_glide(double x, double y) {
+  ZxValue args[] = {zx_number(x), zx_number(y)};
+  return web_ui_call(glide, args, 2, NULL);
+}
+
+/* Whether the touch stopped gliding contents and so is no press. */
+EMSCRIPTEN_KEEPALIVE int zx_web_ui_glide_touch(int x, int y) {
+  return zx_ui_glide_touch(x, y);
+}
+
 static ZxValue resize(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
   (void)r;
   (void)self;

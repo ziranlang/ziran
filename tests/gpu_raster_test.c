@@ -1,0 +1,369 @@
+/* The CPU compositor against the GPU renderer, pixel for pixel. Every scene that
+ * gpu_scene_test.c draws whole is drawn again by raster.c and compared with what
+ * the GPU drew (gpu_renderer_draw and gpu_renderer_viewport are wrapped for that).
+ * Then come scenes that test lacks: the text kinds with their gamma, a long list at
+ * 125 %, and partial redraws, which must leave what a whole redraw leaves.
+ * Build: gpu_scene_test.c's sources plus src/platform/gpu/raster.c and
+ * -Wl,--wrap,gpu_renderer_draw -Wl,--wrap,gpu_renderer_viewport. */
+#define main gpu_scene_main
+#include "gpu_scene_test.c"
+#undef main
+#include "platform/gpu/raster.h"
+
+/* A channel may differ by this much where the two round or filter differently, and
+ * one pixel in RARE by more: where a corner meets the GPU's 2 x 2 derivatives in a
+ * way the CPU's emulation of them misses. */
+enum { TOLERANCE = 3, RARE = 2000 };
+
+static int compared, mismatched;
+
+typedef struct {
+  const GpuRenderer *renderer;
+  int w, h;
+} Viewport;
+
+static Viewport viewports[16];
+
+void __real_gpu_renderer_viewport(GpuRenderer *, int, int);
+int __real_gpu_renderer_draw(GpuRenderer *, const GpuScene *, unsigned, int);
+
+void __wrap_gpu_renderer_viewport(GpuRenderer *r, int w, int h) {
+  __real_gpu_renderer_viewport(r, w, h);
+  for (int i = 0; i < 16; i++) {
+    if (viewports[i].renderer == r || !viewports[i].renderer) {
+      viewports[i] = (Viewport){r, w, h};
+      return;
+    }
+  }
+}
+
+static void output_size(const GpuRenderer *r, const GpuScene *s, int *w, int *h) {
+  *w = *h = 0;
+  for (int i = 0; i < 16 && viewports[i].renderer; i++) {
+    if (viewports[i].renderer == r) {
+      *w = viewports[i].w;
+      *h = viewports[i].h;
+    }
+  }
+  int sized = s->capture.output_width > 0 && s->capture.output_height > 0;
+  if (!*w) {
+    *w = sized ? s->capture.output_width : s->width;
+    *h = sized ? s->capture.output_height : s->height;
+  }
+}
+
+/* Compares the GPU's frame, W x H at the bottom left of the surface, with the CPU's.
+ * Returns the number of pixels that differ by more than TOLERANCE. */
+static long compare(const char *what, const uint32_t *cpu, int w, int h, int strict) {
+  unsigned char *gl = malloc((size_t)w * h * 4);
+  assert(gl);
+  glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, gl);
+  long off = 0;
+  int worst = 0, wx = 0, wy = 0;
+  for (int y = 0; y < h; y++) {
+    for (int x = 0; x < w; x++) {
+      const unsigned char *g = gl + ((size_t)(h - 1 - y) * w + x) * 4;
+      uint32_t p = cpu[(size_t)y * w + x];
+      int d[4] = {abs(g[0] - (int)(p >> 16 & 255)), abs(g[1] - (int)(p >> 8 & 255)),
+                  abs(g[2] - (int)(p & 255)), abs(g[3] - (int)(p >> 24))};
+      int m = d[0] > d[1] ? d[0] : d[1];
+      m = m > d[2] ? m : d[2];
+      m = m > d[3] ? m : d[3];
+      off += m > TOLERANCE;
+      if (m > worst) {
+        worst = m, wx = x, wy = y;
+      }
+    }
+  }
+  compared++;
+  if (off && getenv("RASTER_DUMP")) {
+    /* GPU, CPU and their difference times eight, side by side. */
+    char name[64];
+    snprintf(name, sizeof name, "raster-%02d.ppm", compared);
+    FILE *f = fopen(name, "wb");
+    assert(f);
+    fprintf(f, "P6 %d %d 255\n", w * 3, h);
+    for (int y = 0; y < h; y++) {
+      for (int part = 0; part < 3; part++) {
+        for (int x = 0; x < w; x++) {
+          const unsigned char *g = gl + ((size_t)(h - 1 - y) * w + x) * 4;
+          uint32_t p = cpu[(size_t)y * w + x];
+          int c[3] = {p >> 16 & 255, p >> 8 & 255, p & 255};
+          for (int k = 0; k < 3; k++) {
+            int v = part == 0 ? g[k] : part == 1 ? c[k] : abs(g[k] - c[k]) * 8;
+            fputc(v > 255 ? 255 : v, f);
+          }
+        }
+      }
+    }
+    fclose(f);
+  }
+  if (off || getenv("RASTER_VERBOSE")) {
+    const unsigned char *g = gl + ((size_t)(h - 1 - wy) * w + wx) * 4;
+    uint32_t p = cpu[(size_t)wy * w + wx];
+    fprintf(off * RARE > (long)w * h && strict ? stderr : stdout,
+            "raster %s %dx%d: %ld pixels off by more than %d, worst %d at %d,%d "
+            "(gpu %u %u %u %u, cpu %u %u %u %u)\n",
+            what, w, h, off, TOLERANCE, worst, wx, wy, g[0], g[1], g[2], g[3],
+            p >> 16 & 255, p >> 8 & 255, p & 255, p >> 24);
+  }
+  free(gl);
+  if (off * RARE > (long)w * h && strict) {
+    mismatched++;
+  }
+  return off;
+}
+
+int __wrap_gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo,
+                             int force) {
+  int result = __real_gpu_renderer_draw(r, s, fbo, force);
+  int rect[4];
+  /* Partial GPU frames hold what earlier scenes left; the CPU's are tested below. */
+  if (result != 1 || fbo || gpu_renderer_damage(r, rect)) {
+    return result;
+  }
+  for (size_t i = 0; i < s->batch_count; i++) {
+    if (s->batches[i].kind == GPU_THREE) {
+      return result; /* the CPU draws no Three views */
+    }
+  }
+  int w, h;
+  output_size(r, s, &w, &h);
+  char error[128];
+  GpuRaster *raster = gpu_raster_create(error, sizeof error);
+  assert(raster);
+  gpu_raster_viewport(raster, w, h);
+  if (gpu_raster_draw(raster, s, 1) != 1) {
+    fprintf(stderr, "raster: %s\n", gpu_raster_error(raster));
+    abort();
+  }
+  int fw, fh;
+  const uint32_t *pixels = gpu_raster_pixels(raster, &fw, &fh);
+  assert(pixels && fw == w && fh == h);
+  compare("gpu_scene_test", pixels, w, h, 1);
+  gpu_raster_destroy(raster);
+  return result;
+}
+
+/* ---- Scenes of our own ------------------------------------------------------------
+ */
+
+#define SCALE 1.25f
+
+enum { MASKS = 24, MASK_W = 150, MASK_H = 20 };
+
+static GpuImage *gray[MASKS], *stripes[MASKS], *alpha_masks[MASKS];
+static App *list;
+static int list_kind;
+
+/* Line masks like DirectWrite's: stems of full and partial coverage, unequal stripes
+ * for the subpixel kind. Placed on whole device pixels, as the Windows host does. */
+static void make_masks(void) {
+  static unsigned char one[MASK_W * MASK_H], four[MASK_W * MASK_H * 4],
+      sub[MASK_W * MASK_H * 4];
+  for (int m = 0; m < MASKS; m++) {
+    for (int y = 0; y < MASK_H; y++) {
+      for (int x = 0; x < MASK_W; x++) {
+        int stem = (x * 7 + m * 13) % 11 < 3 && y > 3 && y < 16;
+        int c = stem ? ((x + y + m) % 3 ? 255 : 96 + m) : (x + y) % 17 == 0 ? 40 : 0;
+        size_t i = (size_t)y * MASK_W + x;
+        one[i] = (unsigned char)c;
+        four[i * 4] = four[i * 4 + 1] = four[i * 4 + 2] = four[i * 4 + 3] =
+            (unsigned char)c;
+        sub[i * 4] = (unsigned char)(c * (x % 3 == 0 ? 1 : .6f));
+        sub[i * 4 + 1] = (unsigned char)c;
+        sub[i * 4 + 2] = (unsigned char)(c * (x % 3 == 2 ? 1 : .7f));
+        sub[i * 4 + 3] = sub[i * 4 + 1];
+      }
+    }
+    alpha_masks[m] =
+        gpu_image_create(&(GpuPixels){one, MASK_W, MASK_H, MASK_W, GPU_MASK});
+    gray[m] =
+        gpu_image_create(&(GpuPixels){four, MASK_W, MASK_H, MASK_W * 4, GPU_TEXT_GRAY});
+    stripes[m] = gpu_image_create(
+        &(GpuPixels){sub, MASK_W, MASK_H, MASK_W * 4, GPU_TEXT_SUBPIXEL});
+  }
+}
+
+static int list_text(void *u, GpuBuilder *b, const AppText *t) {
+  (void)u;
+  float x = t->x, y = t->y, w = MASK_W / SCALE, h = MASK_H / SCALE;
+  gpu_builder_align(b, &x, &y);
+  int m = t->font % MASKS;
+  if (list_kind == 0) {
+    return gpu_builder_glyph_image(b, alpha_masks[m], x, y, w, h, t->color, 0, 0, 1, 1);
+  }
+  int kind = gpu_builder_text_kind(b);
+  GpuImage *mask = kind == GPU_TEXT_SUBPIXEL && list_kind == 2 ? stripes[m] : gray[m];
+  return gpu_builder_text_image(b, mask, x, y, w, h, t->color, (float)(m % 5), 0, 0, 1,
+                                1);
+}
+
+static void list_rect(int x, int y, int w, int h, int radius, int border,
+                      unsigned long color, unsigned long edge, int clipped) {
+  int n = list->nrect++;
+  list->rect[n] = (AppRect){.x = x,
+                            .y = y,
+                            .w = w,
+                            .h = h,
+                            .radius = radius,
+                            .border = border,
+                            .color = color,
+                            .border_color = edge};
+  list->paint[list->npaint++] = (AppPaint){
+      .kind = PaintRect, .index = n, .clipped = clipped, .clip = {0, 36, 400, 264}};
+}
+
+static void list_label(int x, int y, int font, unsigned long color, int clipped) {
+  int n = list->ntext++;
+  list->text[n] =
+      (AppText){.text = "row", .x = x, .y = y, .font = font, .color = color};
+  list->paint[list->npaint++] = (AppPaint){
+      .kind = PaintText, .index = n, .clipped = clipped, .clip = {0, 36, 400, 264}};
+}
+
+/* A header, rows of cards with a border, a badge and three text columns, a faded
+ * and a turned card, and a scrollbar: 400 x 300 layout units at 125 %. */
+static GpuScene *list_scene(int offset, const float *gamma) {
+  memset(list, 0, sizeof *list);
+  list->w = 400;
+  list->h = 300;
+  list->bg = 0xffffff;
+  list_rect(0, 0, 400, 36, 0, 0, 0x20242c, 0, 0);
+  list_label(16, 8, 7, 0xffffff, 0);
+  for (int k = offset / 24; k < offset / 24 + 12; k++) {
+    int y = 40 + k * 24 - offset;
+    list_rect(8, y, 384, 22, 4, 1, k & 1 ? 0xf4f6fa : 0xffffff, 0xd0d5dd, 1);
+    list_rect(336, y + 3, 44, 16, 8, 0, 0x3a7bd5, 0, 1);
+    for (int c = 0; c < 3; c++) {
+      list_label(20 + c * 104, y + 4, k * 3 + c, c == 1 ? 0x2060c0 : 0x1c1e21, 1);
+    }
+  }
+  list->paint[list->npaint++] = (AppPaint){.kind = PaintOpacityBegin, .index = 40000};
+  list_rect(40, 200, 120, 40, 10, 2, 0xffe0a0, 0x806020, 0);
+  list_label(50, 210, 3, 0x402000, 0);
+  list->paint[list->npaint++] = (AppPaint){.kind = PaintOpacityEnd};
+  AppPaint *turn = &list->paint[list->npaint++];
+  *turn = (AppPaint){.kind = PaintTransformBegin, .index = 1};
+  float c = cosf(.3f), s = sinf(.3f), m[6] = {c, s, -s, c, 260, 210};
+  memcpy(turn->transform, m, sizeof m);
+  list_rect(-50, -15, 100, 30, 8, 1, 0xd0f0d0, 0x308030, 0);
+  list_label(-40, -8, 5, 0x103010, 0);
+  list->paint[list->npaint++] = (AppPaint){.kind = PaintTransformEnd, .index = 1};
+  list_rect(392, 40 + offset % 200, 6, 60, 3, 0, 0x9aa0a6, 0, 0);
+  GpuCapture capture = {
+      .text = list_text, .scale = SCALE, .output_width = 500, .output_height = 375};
+  if (gamma) {
+    memcpy(capture.text_gamma, gamma, sizeof capture.text_gamma);
+  }
+  char error[256];
+  GpuScene *scene = gpu_scene_capture(list, &capture, error, sizeof error);
+  if (!scene) {
+    fprintf(stderr, "list capture: %s\n", error);
+    abort();
+  }
+  return scene;
+}
+
+static void list_test(GpuRenderer *renderer) {
+  /* Factors of the kind DirectWrite's gamma 1.8 gives (dwrite_helpers.hlsl). */
+  static const float gamma[4] = {.1494f, -.1166f, -.0337f, .0322f};
+  char error[128];
+  GpuRaster *raster = gpu_raster_create(error, sizeof error);
+  assert(raster);
+  static const char *names[] = {"list masks", "list gray text", "list subpixel text"};
+  for (list_kind = 0; list_kind < 3; list_kind++) {
+    GpuScene *s = list_scene(100, list_kind ? gamma : NULL);
+    gpu_renderer_viewport(renderer, 500, 375);
+    gpu_raster_viewport(raster, 500, 375);
+    assert(__real_gpu_renderer_draw(renderer, s, 0, 1) == 1);
+    assert(gpu_raster_draw(raster, s, 1) == 1);
+    int w, h;
+    compare(names[list_kind], gpu_raster_pixels(raster, &w, &h), 500, 375, 1);
+    gpu_scene_destroy(s);
+  }
+  /* Scrolling: each frame redraws what changed, onto what the last one left. It
+   * must leave the same pixels as a whole redraw. */
+  GpuRaster *whole = gpu_raster_create(error, sizeof error);
+  assert(whole);
+  gpu_raster_viewport(whole, 500, 375);
+  list_kind = 2;
+  int partial = 0;
+  for (int step = 0; step < 6; step++) {
+    GpuScene *s = list_scene(107 + step * 7, gamma);
+    assert(gpu_raster_draw(raster, s, 0) == 1);
+    int rect[4];
+    partial += gpu_raster_damage(raster, rect);
+    assert(gpu_raster_draw(whole, s, 1) == 1);
+    int w, h;
+    const uint32_t *a = gpu_raster_pixels(raster, &w, &h),
+                   *b = gpu_raster_pixels(whole, &w, &h);
+    assert(!memcmp(a, b, (size_t)w * h * 4));
+    gpu_scene_destroy(s);
+  }
+  assert(partial == 6);
+  /* The same scene again draws nothing. */
+  GpuScene *s = list_scene(135, gamma);
+  assert(gpu_raster_draw(raster, s, 0) == 1);
+  assert(gpu_raster_draw(raster, s, 0) == 0);
+  gpu_scene_destroy(s);
+  gpu_raster_destroy(whole);
+  gpu_raster_destroy(raster);
+}
+
+int main(void) {
+  list = calloc(1, sizeof *list);
+  assert(list);
+  make_masks();
+  int status = gpu_scene_main();
+  if (status) {
+    return status;
+  }
+  /* gpu_scene_main closed its display: open one with the text kinds. */
+  EGLDisplay display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+  assert(eglInitialize(display, NULL, NULL) && eglBindAPI(EGL_OPENGL_ES_API));
+  EGLint attrs[] = {EGL_SURFACE_TYPE,
+                    EGL_PBUFFER_BIT,
+                    EGL_RENDERABLE_TYPE,
+                    EGL_OPENGL_ES3_BIT,
+                    EGL_RED_SIZE,
+                    8,
+                    EGL_GREEN_SIZE,
+                    8,
+                    EGL_BLUE_SIZE,
+                    8,
+                    EGL_ALPHA_SIZE,
+                    8,
+                    EGL_NONE};
+  EGLConfig config;
+  EGLint count;
+  assert(eglChooseConfig(display, attrs, &config, 1, &count) && count);
+  EGLint context_attrs[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE},
+         surface_attrs[] = {EGL_WIDTH, 512, EGL_HEIGHT, 512, EGL_NONE};
+  EGLContext context = eglCreateContext(display, config, EGL_NO_CONTEXT, context_attrs);
+  EGLSurface surface = eglCreatePbufferSurface(display, config, surface_attrs);
+  assert(eglMakeCurrent(display, surface, surface, context));
+  char error[512];
+  GpuRenderer *renderer =
+      gpu_renderer_create(&(GpuRenderHost){.text_kinds = 1}, error, sizeof error);
+  if (!renderer) {
+    fprintf(stderr, "create: %s\n", error);
+    abort();
+  }
+  list_test(renderer);
+  gpu_renderer_destroy(renderer);
+  eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+  eglDestroySurface(display, surface);
+  eglDestroyContext(display, context);
+  eglTerminate(display);
+  for (int m = 0; m < MASKS; m++) {
+    gpu_image_release(gray[m]);
+    gpu_image_release(stripes[m]);
+    gpu_image_release(alpha_masks[m]);
+  }
+  free(list);
+  printf("gpu_raster_test: %d frames compared, %d with more than one pixel in %d off "
+         "by more than %d\n",
+         compared, mismatched, RARE, TOLERANCE);
+  return mismatched != 0;
+}

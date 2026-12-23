@@ -915,8 +915,19 @@ int zx_ui_present_scroll_frame(void) {
   return ZX_UI_CHANGED;
 }
 
+/* Steps of the wheel that moved a box and wait for their frame. */
+static struct {
+  int turning, waiting, handled, retain;
+} wheel;
+
 /* Tells of boxes that moved and draws them, with the old picture if RETAIN allows. */
 static int show_scrolled(int handled, int retain) {
+  if (wheel.turning) {
+    wheel.retain = retain && (!wheel.waiting || wheel.retain);
+    wheel.handled |= handled;
+    wheel.waiting = 1;
+    return ZX_UI_UNCHANGED;
+  }
   handled |= publish_focus();
   for (ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
     handled |= publish_scroll(box, 0);
@@ -938,6 +949,27 @@ static int show_scrolled(int handled, int retain) {
   return ZX_UI_CHANGED;
 }
 
+int zx_ui_wheel_waits(void) {
+  return wheel.waiting;
+}
+
+int zx_ui_wheel_show(void) {
+  if (!wheel.waiting) {
+    return ZX_UI_UNCHANGED;
+  }
+  int handled = wheel.handled, retain = wheel.retain, moved = handled;
+  wheel.turning = wheel.waiting = wheel.handled = wheel.retain = 0;
+  if (!zx_ui.bundle) {
+    return ZX_UI_UNCHANGED;
+  }
+  /* Something else may have drawn the new places by now. */
+  for (const ScrollBox *box = zx_ui.scrolling.first; box && !moved; box = box->next) {
+    moved = box->layout_x != box->x || box->layout_y != box->y ||
+            box->reported_x != box->x || box->reported_y != box->y;
+  }
+  return moved ? show_scrolled(handled, retain) : ZX_UI_UNCHANGED;
+}
+
 int zx_ui_scroll_box(ScrollBox *box, int down, int place) {
   int *at = down ? &box->y : &box->x;
   place = limit_scroll(place, down ? box->max_y : box->max_x);
@@ -954,6 +986,12 @@ int zx_ui_scroll_target(int hit, int x, int y, int px, int py, int handled) {
       zx_ui.dialogs.count ? &zx_ui.dialogs.layers[zx_ui.dialogs.count - 1] : NULL;
   int before = layer ? layer->scroll : 0;
   ui_scroll_wheel(zx_ui.bundle, hit, &x, &y);
+  if (x == input_x && y == input_y &&
+      (layer || zx_ui.popovers.count || zx_ui.scroll_max > 0)) {
+    /* The page, a popover or a dialog moves instead, and is drawn from its last
+     * picture. */
+    zx_ui_wheel_show();
+  }
   if (y && !ui_popover_scroll(&zx_ui.popovers, zx_ui.bundle, px, py, y) &&
       !ui_dialog_scroll(&zx_ui.dialogs, y)) {
     zx_ui_scroll_by(zx_ui.runtime, y);
@@ -1083,6 +1121,12 @@ void zx_ui_scroll(int pixels) {
   } else {
     zx_ui_scroll_delta(0, pixels);
   }
+}
+
+void zx_ui_wheel_step(int pixels) {
+  wheel.turning = 1;
+  zx_ui_scroll(pixels);
+  wheel.turning = 0;
 }
 
 void zx_ui_resize(int width, int height) {

@@ -220,6 +220,9 @@ view rebuild. Use `{handled:true, changed:false}` when a later frame will apply
 the model's scroll position. Legacy boolean wheel results keep their behavior:
 `true` consumes and rebuilds, while `false` permits default scrolling and refresh.
 
+On Linux and Windows each step of the wheel calls `onWheel` and moves the contents at
+once. `onScroll` is called once per frame, with the last position.
+
 `loading` describes the remaining pages. `error` and `watchError` distinguish
 an unreadable directory from a failed subscription. File jobs can run across
 frames in the same way. Call `stepFileJob` with a small budget and read

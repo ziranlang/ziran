@@ -4,7 +4,7 @@ import fs from "node:fs";
 import { decode } from "../../src/zx/format.ts";
 import { Runtime } from "../../src/platform/web/runtime.ts";
 import { browserBuiltin } from "../../src/platform/web/operations.ts";
-import { LinearMemory, Memory } from "../../src/platform/web/typed.ts";
+import { Memory } from "../../src/platform/web/typed.ts";
 
 const [image, ids] = process.argv.slice(2);
 const runtime = new Runtime(decode(fs.readFileSync(image)), { write() {} });
@@ -41,10 +41,9 @@ const missing = (JSON.parse(ids) as number[]).filter(
 const memory = Object.entries(Memory)
   .filter(([, id]) => id !== Memory.Bytes)
   .filter(([, id]) => {
-    const linear = new LinearMemory();
-    const address = linear.alloc(16);
+    const address = runtime.memory.alloc(16);
     return ["", address].every((value) =>
-      message(() => linear.operation(id, address, value as never, 1 as never)).includes(
+      message(() => runtime.memoryOperation(id, address, value, 1)).includes(
         "invalid memory operation"
       )
     );

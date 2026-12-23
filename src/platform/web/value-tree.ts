@@ -22,6 +22,9 @@ export interface Realm {
   list: object;
   delegates: WeakSet<object>;
   boxed(value: object): boolean;
+  parent(value: object): object | null;
+  adopt(value: object, parent: object): void;
+  keys(value: object): (string | symbol)[];
 }
 
 interface Open {
@@ -37,17 +40,14 @@ const halves = new Uint32Array(word);
 
 // The names of a record of ordinary fields under the realm's record parent.
 function plainNames(value: object, realm: Realm): string[] | undefined {
-  if (
-    Object.getPrototypeOf(value) !== realm.record ||
-    brand.call(value) !== "[object Object]"
-  ) {
+  if (realm.parent(value) !== realm.record || brand.call(value) !== "[object Object]") {
     return undefined;
   }
   // A boxed BigInt or symbol given the record parent still brands as an object.
   if (realm.boxed(value)) {
     return undefined;
   }
-  const names = Reflect.ownKeys(value);
+  const names = realm.keys(value);
   for (const name of names) {
     if (typeof name !== "string") {
       return undefined;
@@ -154,8 +154,8 @@ export function writeTree(
         // Holes, further fields and changed items all show in the own names.
         if (
           count > COUNT ||
-          Object.getPrototypeOf(value) !== realm.list ||
-          Reflect.ownKeys(value).length !== count + 1
+          realm.parent(value) !== realm.list ||
+          realm.keys(value).length !== count + 1
         ) {
           return -1;
         }
@@ -288,7 +288,7 @@ export function readTree(
           open.push({ value, name: "", left: count });
           opened = true;
         } else {
-          Object.setPrototypeOf(value, list ? realm.list : realm.record);
+          realm.adopt(value, list ? realm.list : realm.record);
         }
         break;
       }
@@ -312,7 +312,7 @@ export function readTree(
         break;
       }
       value = parent.value;
-      Object.setPrototypeOf(value, Array.isArray(value) ? realm.list : realm.record);
+      realm.adopt(value, Array.isArray(value) ? realm.list : realm.record);
       open.pop();
     }
   }

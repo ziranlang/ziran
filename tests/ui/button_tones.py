@@ -15,8 +15,8 @@ from snackbar import BUILD, ROOT
 SIZE = 300, 520
 # The main colors of Material UI's light and dark palettes.
 FILLS = (
-    {'secondary': '9C27B0', 'error': 'D32F2F', 'warning': 'ED6C02', 'success': '2E7D32'},
-    {'secondary': 'CE93D8', 'error': 'F44336', 'warning': 'FFA726', 'success': '66BB6A'},
+    {'secondary': '9C27B0', 'warning': 'ED6C02', 'success': '2E7D32'},
+    {'secondary': 'CE93D8', 'warning': 'FFA726', 'success': '66BB6A'},
 )
 OWN = {'inline': '123456', 'own': '6A1B9A'}
 
@@ -43,15 +43,17 @@ def check(image, display, dark, shots):
                 # Beside the label, where only the button itself is drawn.
                 return {name: pixels(window, state[name][0] + 6,
                                      state[name][1] + state[name][3] / 2, 1, 1)[0]
-                        for name in [*expected, 'primary', 'disabled']}
+                        for name in [*expected, 'primary', 'error', 'disabled']}
 
-            window.until(lambda: fills()['error'] == expected['error'])
+            window.until(lambda: fills()['warning'] == expected['warning'])
             window.shot(shots, f'tones-{dark}.png')
             seen = fills()
             assert expected.items() <= seen.items(), (dark, seen, expected)
-            # The theme still draws the accent, and a disabled button has no tone.
+            # The theme draws the accent and its own red. A disabled button has no tone.
             assert seen['primary'] not in expected.values(), seen
-            assert seen['disabled'] != expected['error'], seen
+            red, green, blue = (int(seen['error'][at:at + 2], 16) for at in (0, 2, 4))
+            assert red > 2.5 * max(green, blue), seen
+            assert seen['disabled'] != seen['error'], seen
             for name, ink in {'error': 'FFFFFF', 'warning': ('FFFFFF', '211605')[dark]}.items():
                 x, y, width, height = state[name]
                 label = pixels(window, x + 6, y + 6, width - 12, height - 12)

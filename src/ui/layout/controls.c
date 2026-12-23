@@ -4,10 +4,12 @@
 #include "../range.h"
 #include "../rich_text.h"
 #include "../select.h"
+#include "../tree.h"
 #include <math.h>
 #include <string.h>
 #include <strings.h>
 #include <stdlib.h>
+#include "../css/css.h"
 
 static const char *placeholder_text(const Node *n) {
   const char *text = "";
@@ -89,12 +91,19 @@ static int layout_gauge(Bundle *b, Node *n, const LayoutBox *box, GaugeKind kind
     return n->y + box->margin_bottom;
   }
 
+  const int native =
+      style->native_appearance && app_theme_parts && kind == GAUGE_PROGRESS;
   int radius = style->flags & STYLE_RADIUS ? box->radius : n->h / 2;
   unsigned long track = style->flags & STYLE_BG ? style->bg : 0x596472;
   unsigned long fill = style->flags & STYLE_ACCENT ? style->accent : 0x40aa88;
   int rect = layout_add_rect(b, n->x, n->y, n->w, n->h, track, radius, box->border,
                              box->border_color);
   b->scene.rect[rect].shadows = style->shadows;
+  if (native) {
+    b->scene.rect[rect].appearance =
+        (AppAppearance){AppNativeProgressTrack, n->control_state};
+  }
+  const int fills = b->scene.nrect;
 
   GaugeModel gauge = ui_gauge_model(n, kind);
   int inset = box->border, width = n->w - 2 * inset, height = n->h - 2 * inset;
@@ -123,6 +132,10 @@ static int layout_gauge(Bundle *b, Node *n, const LayoutBox *box, GaugeKind kind
       }
     }
   }
+  for (int i = fills; native && i < b->scene.nrect; i++) {
+    b->scene.rect[i].appearance =
+        (AppAppearance){AppNativeProgressFill, n->control_state};
+  }
   if (n->event != 0xffff || n->context_event != 0xffff) {
     layout_add_button(b, n->x, n->y, n->w, n->h, 0, NULL, n->event, n->arg, 1, 0, 0, 0,
                       0, 0, 0, 0);
@@ -132,10 +145,14 @@ static int layout_gauge(Bundle *b, Node *n, const LayoutBox *box, GaugeKind kind
 }
 
 unsigned long (*app_theme_text)(AppAppearance, unsigned long);
+int app_theme_parts;
 
 /* The appearance that the platform draws. In a browser, a control with a background or
  * a border of its own keeps them, even with `appearance: auto`. */
 static int native_appearance(const Style *style) {
+  if (style->native_appearance >= STYLE_NATIVE_DANGER && !app_theme_parts) {
+    return STYLE_NATIVE_NONE;
+  }
 #ifdef __EMSCRIPTEN__
   if (style->native_appearance == STYLE_NATIVE_AUTO &&
       (style->flags & (STYLE_BG | STYLE_BORDER))) {
@@ -223,9 +240,16 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
     int rect = layout_add_rect(
         b, bx, by, iw, ih, (st->flags & STYLE_BG) ? st->bg : STYLE_TRANSPARENT, corner,
         border ? border : 2, (checked || mixed) ? accent : border_color);
-    if (st->native_appearance) {
-      b->scene.rect[rect].appearance = (AppAppearance){
-          choice == 2 ? AppNativeRadio : AppNativeCheck, n->control_state};
+    /* A browser keeps these two faces even with a background of the page's own. */
+    const int native = st->native_appearance == STYLE_NATIVE_SWITCH
+                           ? native_appearance(st)
+                           : st->native_appearance;
+    if (native) {
+      b->scene.rect[rect].appearance =
+          (AppAppearance){native == STYLE_NATIVE_SWITCH ? AppNativeSwitch
+                          : choice == 2                 ? AppNativeRadio
+                                                        : AppNativeCheck,
+                          n->control_state};
     } else if (checked && choice == 2) {
       int inset = (iw < ih ? iw : ih) / 4;
       layout_add_rect(b, bx + inset, by + inset, iw - 2 * inset, ih - 2 * inset, accent,
@@ -381,6 +405,11 @@ static int has_letters(const Node *n) {
   return 0;
 }
 
+static int switched_on(const Node *n) {
+  const SemAttr *a = ui_node_attribute(n, SEM_ARIA_CHECKED);
+  return a && (a->type == SEM_STRING ? !strcmp(a->str, "true") : a->int_value != 0);
+}
+
 int layout_button(Bundle *b, int idx, const LayoutBox *box) {
   Node *n = &b->node[idx];
   Style *st = &b->style[n->style_id];
@@ -472,8 +501,13 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
   if (native) {
     appearance = (AppAppearance){native == STYLE_NATIVE_PRIMARY ? AppNativePrimaryButton
                                  : native == STYLE_NATIVE_FLAT  ? AppNativeFlatButton
-                                                                : AppNativeButton,
+                                 : native == STYLE_NATIVE_DANGER ? AppNativeDangerButton
+                                 : native == STYLE_NATIVE_SWITCH ? AppNativeSwitch
+                                                                 : AppNativeButton,
                                  n->control_state};
+    if (native == STYLE_NATIVE_SWITCH && switched_on(n)) {
+      appearance.state |= CSS_CHECKED;
+    }
     color = control_text(appearance, color);
   }
   layout_add_button(b, bx, by, bwidth, bh, bb, label, n->event, arg, 0, size, font,

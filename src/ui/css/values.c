@@ -4386,6 +4386,10 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       style->native_appearance = STYLE_NATIVE_PRIMARY;
     } else if (!strcmp(v, "-ziran-flat-button")) {
       style->native_appearance = STYLE_NATIVE_FLAT;
+    } else if (!strcmp(v, "-ziran-danger-button")) {
+      style->native_appearance = STYLE_NATIVE_DANGER;
+    } else if (!strcmp(v, "-ziran-switch")) {
+      style->native_appearance = STYLE_NATIVE_SWITCH;
     } else {
       goto bad;
     }

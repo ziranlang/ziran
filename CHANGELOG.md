@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- With `ziran/mui` on a Linux desktop, the GTK theme now also draws switches, sliders, progress bars and red buttons, and text in buttons and fields has the desktop's size.
 - Building a text letter by letter is six times faster in native programs: 100,000 letters take 0.8 ms instead of 5.
 - Loops over arrays run faster in native programs, and their code is a third shorter: the sum of a list takes a quarter less time.
 - An SVG shape such as `<text>` outside an `<svg>` gives a warning with its place and shows nothing, instead of ending the app.

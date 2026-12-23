@@ -112,6 +112,7 @@ field without a background gets one that suits its text.
   white text on dark gray. `light dark` follows `prefers-color-scheme`.
 - The theme of the desktop alone changes nothing on the page. Controls with
   `appearance: auto` are drawn by the desktop, with its text color on its background.
+  A GTK theme also draws range inputs and progress bars that have it.
 
 ## Style and package the view
 

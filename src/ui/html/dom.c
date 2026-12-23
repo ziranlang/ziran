@@ -158,7 +158,6 @@ static Node *allocate_node(ZxRuntime *r, HtmlNodeType type) {
 static void options_changed(Node *, Node *);
 static void detach_overlays(Node *, Node *);
 static void remove_overlay(Node *, Node *);
-static int toggle_event(ZxRuntime *, Node *, Node *, int, int);
 static void mutation_attribute(ZxRuntime *, Node *, const char *);
 static void mutation_children(ZxRuntime *, Node *, Node *, int, Node *, Node *);
 
@@ -249,12 +248,16 @@ static Node *import_node(ZxRuntime *r, const HtmlNode *source, ZxValue storage,
   return node;
 }
 
+static void details_parsed(ZxRuntime *, Node *);
+
 static Node *import_tree(ZxRuntime *r, HtmlDocument *document) {
   if (!document) {
     zx_error("cannot allocate HTML document");
   }
   ZxValue storage = zx_userdata(r, &storage_class, document, zx_void());
-  return import_node(r, html_document_root(document), storage, 0);
+  Node *root = import_node(r, html_document_root(document), storage, 0);
+  details_parsed(r, root);
+  return root;
 }
 
 static Node *text_node(ZxRuntime *r, ZxValue value) {

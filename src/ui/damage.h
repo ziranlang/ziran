@@ -14,6 +14,7 @@ typedef struct {
   AppClip editor;
   AppGlow glow[2];
   AppScrollbar bar[APP_SCROLLBARS];
+  AppStretch stretch;
   unsigned long background;
   uint64_t fonts;
   int capacity, space_capacity, position_capacity;

@@ -1659,6 +1659,50 @@ static double queue_clock(void) {
   return queue_now;
 }
 
+/* Lines of 4 pixels every 16 stand where app_stretch_source finds them, at both ends
+ * and along both axes. What lies outside the box stays, and the last frame has no
+ * trace. */
+static void stretch_test(GpuRenderer *renderer) {
+  App *a = calloc(1, sizeof *a);
+  char error[256];
+  for (int turn = 0; turn < 5; turn++) {
+    int down = turn < 2;
+    memset(a, 0, sizeof *a);
+    a->w = a->h = 128;
+    a->bg = 0x102030;
+    rect(a, 0, 0, 128, 8, 0, 0x00ff00);
+    for (int i = 0; i < 7; i++) {
+      rect(a, down ? 8 : 8 + 16 * i, down ? 8 + 16 * i : 8, down ? 112 : 4,
+           down ? 4 : 112, 0, 0xff0000);
+    }
+    AppClip box = {8, 8, 112, 112};
+    float amount = turn == 4 ? 0 : turn % 2 ? -0.03f : 0.03f;
+    a->stretch = (AppStretch){
+        .from = 1, .to = 8, .down = down, .amount = amount, .box = box, .clip = box};
+    GpuScene *s = gpu_scene_capture(a, NULL, error, sizeof error);
+    assert(s && gpu_renderer_draw(renderer, s, 0, 0) == 1);
+    pixel(4, 4, 0, 255, 0);
+    pixel(4, 60, 16, 32, 48);
+    int lines = 0, moved = 0;
+    for (int at = 0; at < 112; at++) {
+      float from = amount ? app_stretch_source(amount, at + .5f, 112) : at + .5f;
+      float in = fmodf(from, 16);
+      if (from < 0 || from > 112 || fabsf(in - 4) < 1 || in < 1 || in > 15) {
+        continue;
+      }
+      int red = in < 4;
+      lines += red;
+      moved += red != (at % 16 < 4);
+      pixel(down ? 60 : 8 + at, down ? 8 + at : 60, red ? 255 : 16, red ? 0 : 32,
+            red ? 0 : 48);
+    }
+    assert(lines > 10 && (moved > 0) == (amount != 0));
+    gpu_scene_destroy(s);
+  }
+  free(a);
+  gpu_renderer_forget(renderer);
+}
+
 static int queue_done(void *picture, double wait) {
   double end = *(double *)picture;
   if (end > queue_now + wait) {
@@ -1914,6 +1958,7 @@ int main(void) {
   figure_test(renderer);
   move_test(renderer);
   slide_test(renderer);
+  stretch_test(renderer);
   pace_test();
   queue_test();
   gpu_renderer_destroy(renderer);

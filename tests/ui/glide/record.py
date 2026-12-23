@@ -1,8 +1,12 @@
-"""Write curves.txt: how Android's own OverScroller moves, taken from the SDK's sources.
+"""Write curves.txt and stretch.txt: how Android's own OverScroller moves and how far its
+EdgeEffect stretches contents, taken from the SDK's sources.
 
 Run: python3 tests/ui/glide/record.py ANDROID-SDK/sources/android-36.1
 The numbers of a line: density, friction, start, speed, least, most and over, then the
-place every 16 ms until it rests.
+place every 16 ms until it rests. A line of stretch.txt is the length of the box and what
+happens: p and a pull, r for letting go, a and the speed of a glide that runs into the
+end, and f for a frame of 16 ms. After each of them the stretch follows, as the distance
+and as what the picture gets.
 """
 from pathlib import Path
 import re
@@ -46,6 +50,65 @@ public class Curves {
 }
 '''
 
+STRETCHES = [(length, *steps) for length in (400, 1365) for steps in (
+    ['p0.02'] * 12 + ['f', 'r'] + ['f'] * 60,
+    ['a4000'] + ['f'] * 60, ['a300'] + ['f'] * 50, ['a20000'] + ['f'] * 60,
+    ['p0.3', 'p-0.1', 'f', 'p-0.5', 'f', 'p0.1', 'a900'] + ['f'] * 50,
+    ['p0.4', 'a-700'] + ['f'] * 50, ['p0.7', 'p0.7', 'f', 'r', 'f', 'f', 'f', 'p0', 'f', 'p-0.05', 'r'] + ['f'] * 60)]
+STRETCH_HARNESS = '''
+class AnimationUtils { static long now; static long currentAnimationTimeMillis() { return now; } }
+class Bounds { float height() { return 1; } }
+public class Stretches {
+%s
+  Bounds mBounds = new Bounds();
+  int getCurrentEdgeEffectBehavior() { return TYPE_STRETCH; }
+  public static void main(String[] args) {
+    for (String line : args) {
+      AnimationUtils.now = 1000;
+      Stretches s = new Stretches();
+      StringBuilder out = new StringBuilder();
+      for (String step : line.split(" ")) {
+        char what = step.charAt(0);
+        String number = step.substring(1);
+        if (s.mHeight == 0) {
+          s.mHeight = Float.parseFloat(step);
+          out.append(step);
+          continue;
+        }
+        if (what == 'p') s.onPullDistance(Float.parseFloat(number), 0.5f);
+        if (what == 'r') s.onRelease();
+        if (what == 'a') s.onAbsorb(Integer.parseInt(number));
+        if (what == 'f') {
+          AnimationUtils.now += 16;
+          if (s.mState == STATE_RECEDE) s.updateSpring();
+          if (s.mState == STATE_RECEDE && s.mDistance == 0 && s.mVelocity == 0) s.mState = STATE_IDLE;
+        }
+        out.append(' ').append(step).append(' ').append(s.mDistance).append(' ')
+            .append(s.dampStretchVector(Math.min(1f, s.mDistance)));
+      }
+      System.out.println(out);
+    }
+  }
+}
+'''
+
+
+def stretch_class(source):
+    """The part of EdgeEffect that computes, without drawing and resources."""
+    source = re.sub(r'/\*.*?\*/', '', source, flags=re.S)
+    source = re.sub(r'//.*|@\w+(\([^)]*\))?', '', source)
+    parts = re.findall(r'^    private (?:static final )?(?:int|float|long|double)\s[^(){}]*?;$', source, re.M)
+    for name in ('onPull', 'onPullDistance', 'onRelease', 'onAbsorb', 'finish', 'updateSpring', 'isAtEquilibrium',
+                 'dampStretchVector'):
+        parts += re.findall(r'^    (?:public|private) \w+ %s\([^)]*\) \{\n.*?^    \}\n' % name, source, re.M | re.S)
+    return '\n'.join(parts)
+
+
+def run(directory, name, code, lines):
+    (Path(directory) / (name + '.java')).write_text(code)
+    subprocess.run(['javac', '-nowarn', name + '.java'], cwd=directory, check=True)
+    return subprocess.run(['java', name, *lines], cwd=directory, check=True, capture_output=True, text=True).stdout
+
 
 def main():
     source = (Path(sys.argv[1]) / 'android/widget/OverScroller.java').read_text()
@@ -55,13 +118,12 @@ def main():
     body = body.replace('context.getResources().getDisplayMetrics().density', 'density')
     body = re.sub(r'mFlingFriction = Flags.*?;', '', body, flags=re.S)
     with tempfile.TemporaryDirectory(prefix='glide-') as directory:
-        path = Path(directory) / 'Curves.java'
-        path.write_text(HARNESS % body)
-        subprocess.run(['javac', '-nowarn', path.name], cwd=directory, check=True)
-        lines = [' '.join(map(str, case)) for case in CASES]
-        output = subprocess.run(['java', 'Curves', *lines], cwd=directory, check=True,
-                                capture_output=True, text=True).stdout
-    (HERE / 'curves.txt').write_text(output)
+        curves = run(directory, 'Curves', HARNESS % body, [' '.join(map(str, case)) for case in CASES])
+        edge = stretch_class((Path(sys.argv[1]) / 'android/widget/EdgeEffect.java').read_text())
+        stretches = run(directory, 'Stretches', STRETCH_HARNESS % edge,
+                        [' '.join(map(str, case)) for case in STRETCHES])
+    (HERE / 'curves.txt').write_text(curves)
+    (HERE / 'stretch.txt').write_text(stretches)
 
 
 main()

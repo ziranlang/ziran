@@ -975,8 +975,9 @@ int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force
   float sx = w / span[0], sy = h / span[1];
   float changed[4], repair[4];
   int age = r->host.buffer_age ? r->host.buffer_age(r->host.user) : 0;
-  int partial = !force && changes(r, s, fbo, w, h, changed) && age > 0 &&
-                age - 1 <= r->history_count;
+  /* A stretched box shows its contents elsewhere than they were drawn. */
+  int partial = !force && !s->stretched && changes(r, s, fbo, w, h, changed) &&
+                age > 0 && age - 1 <= r->history_count;
   if (partial) {
     memcpy(repair, changed, sizeof repair);
     for (int k = 0; k < age - 1; k++) {

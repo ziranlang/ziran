@@ -3190,7 +3190,8 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeGpuCapture(JNIEnv *en
   if (!level) {
     level = android_get_device_api_level();
   }
-  zx_ui_edge_glow(level < 31 ? capture.sx : 0);
+  zx_ui_edge_glow(capture.sx);
+  zx_ui_edge_stretch(level >= 31);
   zx_ui_pan_density(capture.sx);
   capture.stamp++;
   GpuCapture provider = {.text = capture_text,

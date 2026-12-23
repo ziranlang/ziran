@@ -285,7 +285,7 @@ if [ "$RUNNER" != 1 ] && ! grep -q '^#define ZIRAN_APP_PATTERNS 1$' "$BUILD/serv
     RUNTIME_SOURCES=$(printf '%s\n' "$RUNTIME_SOURCES" |
         sed 's@src/zx/pattern\.c src/pcre2\.c@src/zx/pattern_missing.c@')
 fi
-SOURCES="src/platform/android/zx_host.c src/platform/android/svg.c src/platform/android/gpu.c src/platform/gpu/scene.c src/platform/gpu/pace.c src/platform/gpu/renderer.c src/platform/gpu/pictures.c src/platform/gpu/three_snapshot.c src/runtime/threading.c $RUNTIME_SOURCES"
+SOURCES="src/platform/android/zx_host.c src/platform/android/svg.c src/platform/android/tiny_png.c src/platform/android/gpu.c src/platform/gpu/scene.c src/platform/gpu/pace.c src/platform/gpu/renderer.c src/platform/gpu/pictures.c src/platform/gpu/three_snapshot.c src/runtime/threading.c $RUNTIME_SOURCES"
 LDFLAGS="${LDFLAGS:-} -lEGL -lGLESv3"
 ACTIVITY=com.ziran.app.ZxActivity
 if [ "$RUNNER" = 1 ]; then
@@ -335,7 +335,7 @@ if grep -q '/love/window_android.c$' "$BUILD/services.sources"; then
     # love.ui paints Ziran views in the game's own surface and provides
     # the UI platform that the Java canvas host provides elsewhere.
     if grep -q '/love/ui_platform.c$' "$BUILD/services.sources"; then
-        SOURCES=$(printf '%s\n' $SOURCES | grep -v '^src/platform/android/zx_host.c$' | tr '\n' ' ')
+        SOURCES=$(printf '%s\n' $SOURCES | grep -v '^src/platform/android/\(zx_host\|tiny_png\).c$' | tr '\n' ' ')
     fi
 else
     GLUE=
@@ -344,6 +344,9 @@ fi
 # Canvas writes live RGBA frames into Android bitmaps. Three reads texture pixels.
 case " $SOURCES " in
     *' src/platform/android/zx_host.c '*|*' modules/three/android.c '*) LDFLAGS="$LDFLAGS -ljnigraphics" ;;
+esac
+case " $SOURCES " in
+    *' src/platform/android/tiny_png.c '*) LDFLAGS="$LDFLAGS -lz" ;;
 esac
 
 # Scalar data builtins and the SQLite provider are explicit requests for SQLite.

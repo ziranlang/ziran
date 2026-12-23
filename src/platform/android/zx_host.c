@@ -29,6 +29,7 @@
 #include "../../ui/scroll.h"
 #include "../../ui/css/border.h"
 #include "svg.h"
+#include "tiny_png.h"
 #include "gpu.h"
 #include "../gpu/pictures.h"
 #include "../../ui/svg.h"
@@ -210,6 +211,8 @@ static ZxValue from_java(jstring s) {
   (*jni)->ReleaseStringChars(jni, s, text);
   return value;
 }
+
+#include "locale.h"
 
 /* Layout measures the same short labels on several passes, then Canvas draws
  * them. Keep bounded copies, never pointers into a previous layout's pool. */
@@ -602,6 +605,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_runtimeInitialize(
 #endif
   zx_host_prepare(&machine);
   machine.write = log_write;
+  machine.locale_data = locale_data;
   zx_ui_timers_install(&machine);
   picture_callback = picture_action = zx_void();
   playback_callback = zx_void();
@@ -1674,9 +1678,26 @@ static jbyteArray java_picture(JNIEnv *env, const unsigned char *bytes, size_t l
               : java_bytes(env, bytes, length);
 }
 
-/* Java decodes the pictures, right now on this thread or on its workers. */
+static int picture_tiny(int job, const AppImage *source) {
+  unsigned char rgba[TINY_PNG_PIXELS * 4];
+  int w, h;
+  if ((source->mime && !strcmp(source->mime, ZX_PICTURE_FILE)) ||
+      !tiny_png(source->bytes, source->length, rgba, &w, &h) ||
+      !gpu_picture_wanted(job)) {
+    return 0;
+  }
+  const int shown = gpu_picture_reduce(job, w, h);
+  gpu_picture_done(job, shown ? &(GpuPixels){rgba, w, h, w * 4, 0} : NULL);
+  return 1;
+}
+
+/* Java decodes all but the tiny pictures, right now on this thread or on its workers.
+ */
 static int picture_decode(int job, const AppImage *source, int now) {
   (void)now;
+  if (picture_tiny(job, source)) {
+    return 1;
+  }
   jint file;
   jbyteArray bytes =
       java_picture(jni, source->bytes, source->length, source->mime, &file);

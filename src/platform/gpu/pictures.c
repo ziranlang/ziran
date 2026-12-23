@@ -68,7 +68,7 @@ enum {
   NEAR_JOBS = 6,
   QUEUED_JOBS = 96,
   QUEUED_BYTES = 16 << 20,
-  TINY_TIME = 6 /* milliseconds that a scene may spend on the tiny ones near it */
+  TINY_TIME = 12 /* milliseconds that a scene may spend on the tiny ones near it */
 };
 
 /* JPEGs in rounds that have more pixels than this wait for each other. */

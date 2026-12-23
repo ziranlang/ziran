@@ -142,10 +142,18 @@ static inline void count_frameless(ZxRuntime *r, uint32_t id) {
 #endif
 }
 
-/* Typed native bodies share the executor's call depth limit. They never
-   allocate or call user code, so they need no frame or safepoint. */
-unsigned *zx_ir_typed_depth(Invocation *ctx) {
-  return &ctx->runtime->depth;
+/* How many calls typed native bodies may nest from here. They share the
+   executor's limit but count only among themselves: each call may take 1 KiB of
+   the stack. They never allocate or call user code, so they need no frame or
+   safepoint. */
+uint32_t zx_ir_typed_calls(Invocation *ctx) {
+  ZxRuntime *r = ctx->runtime;
+  if (r->depth >= ZX_CALL_DEPTH || (!zx_stack_fits(r, ctx) && !zx_stack_measure(r))) {
+    return 0;
+  }
+  uintptr_t left = ((uintptr_t)ctx - r->stack_floor) >> 10;
+  uint32_t calls = ZX_CALL_DEPTH - r->depth;
+  return left < calls ? (uint32_t)left : calls;
 }
 
 /* Compiled loads and stores carry no range check. On a guarded host their
@@ -366,7 +374,7 @@ int zx_ir_units(Invocation *ctx, ZxValue *out, const ZxValue *text, const ZxValu
 int zx_ir_scalar_leaf(Invocation *parent, uint32_t id, uint32_t height) {
   ZxRuntime *r = parent->runtime;
   (void)id; /* Only profiling and guest builds count entries. */
-  if (r->depth + height > 512 || collection_due(r)) {
+  if (r->depth + height > ZX_CALL_DEPTH || collection_due(r)) {
     return 0;
   }
 #if defined(ZIRAN_POSIX_RUNNER) || defined(ZIRAN_AOT)
@@ -579,7 +587,7 @@ const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_leaf),
                                           SYMBOL(zx_ir_byte_get),
                                           SYMBOL(zx_ir_truth),
                                           SYMBOL(zx_ir_poll),
-                                          SYMBOL(zx_ir_typed_depth),
+                                          SYMBOL(zx_ir_typed_calls),
                                           SYMBOL(zx_ir_typed_memory),
                                           SYMBOL(zx_ir_typed_enter),
                                           SYMBOL(zx_ir_call_checked),

@@ -174,7 +174,7 @@ create runtime layers or handle the full module resolution and reflection APIs.
   `ByteArrayOutputStream` and restore the console. Other stream APIs are limited.
 - `throw`, a single `catch` and `finally` use ZX exceptions. Selected runtime
   exceptions are distinguished by name, among them `StackOverflowError` after
-  512 nested calls. Catch clauses do not implement the
+  4,000 nested calls. Catch clauses do not implement the
   full Java subtype hierarchy. Try-with-resources closes initialized resources
   in reverse order. Suppressed exceptions are unsupported.
 - A `Thread` created with a no-argument lambda runs as a cooperative ZX

@@ -1,7 +1,6 @@
 package com.ziran.app;
 
 import android.os.Handler;
-import android.os.HandlerThread;
 import android.os.Looper;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.Callable;
@@ -112,13 +111,24 @@ final class ZxRuntimeThread {
         }
     }
 
-    private final HandlerThread thread = new HandlerThread("zx-runtime");
+    /** Deep recursion needs more than the 1 MB of an ordinary thread. Only pages in use
+     *  take memory. */
+    private static final long STACK_BYTES = 8L << 20;
+
+    private final FutureTask<Looper> started = new FutureTask<>(() -> {
+        Looper.prepare();
+        return Looper.myLooper();
+    });
+    private final Thread thread = new Thread(null, () -> {
+        started.run();
+        Looper.loop();
+    }, "zx-runtime", STACK_BYTES);
     private final Handler handler;
     private final Semaphore slots = new Semaphore(128);
 
     ZxRuntimeThread() {
         thread.start();
-        handler = new Handler(thread.getLooper());
+        handler = new Handler(await(started));
     }
 
     boolean isOwner() {
@@ -161,7 +171,7 @@ final class ZxRuntimeThread {
     void close() {
         if (isOwner())
             throw new IllegalStateException("ZX runtime cannot join itself");
-        thread.quitSafely();
+        handler.getLooper().quitSafely();
         boolean onUi = Looper.myLooper() == Looper.getMainLooper();
         boolean interrupted = false;
         while (thread.isAlive()) {

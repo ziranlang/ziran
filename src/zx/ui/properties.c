@@ -646,6 +646,7 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
     page_preloads(props);
   }
   node->pointer_middle = zx_truth(zx_ui_get(props, "pointerMiddle"));
+  node->sticky_pushed = zx_truth(zx_ui_get(props, "stickyPushed"));
   node->dismiss_event = EVENT_ENTRY;
   // Each new node starts with EVENT_ENTRY in every slot. Probe only handler
   // names present in this record, preserving event registration order and
@@ -674,6 +675,7 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
       {"onInput", offsetof(Node, input_event)},
       {"onSelectionChange", offsetof(Node, selection_event)},
       {"onFocus", offsetof(Node, focus_event)},
+      {"onFocusCapture", offsetof(Node, focus_within_event)},
       {"onBlur", offsetof(Node, blur_event)},
       {"onChange", offsetof(Node, change_event)},
       {"onError", offsetof(Node, error_event)},

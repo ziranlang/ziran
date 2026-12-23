@@ -329,8 +329,8 @@ int gpu_builder_rect(GpuBuilder *b, float x, float y, float w, float h, float r,
 int gpu_builder_round_fill(GpuBuilder *b, float x, float y, float w, float h, float r,
                            unsigned long color) {
   /* The smoothed edge reaches half a pixel past the shape, which a quad ending at
-   * the bounds would cut off where the edge runs along them. */
-  b->pad = 1;
+   * the bounds would cut off where the edge runs along them. A square box has none. */
+  b->pad = r > 0;
   int ok = gpu_builder_rect(b, x, y, w, h, r, 0, color, 0);
   b->pad = 0;
   return ok;

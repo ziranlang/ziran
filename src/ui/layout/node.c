@@ -1571,9 +1571,18 @@ void layout_stick(Bundle *b, int container, int top, LayoutMark end) {
       int limit = parent->y + parent->h - (n->y + n->h);
       dy = dy < limit ? dy : limit;
     }
+    for (int j = i + 1; n->sticky_pushed && j < nsticky; j++) {
+      const Node *next = &b->node[sticky[j].index];
+      if (next->parent == n->parent) {
+        int limit = next->y - next->stuck - (n->y + n->h);
+        dy = dy < limit ? dy : limit;
+        break;
+      }
+    }
     if (dy <= 0) {
       continue;
     }
+    n->stuck = dy;
     layout_scene_shift(b, range.from, range.to, 0, dy);
     layout_shift_nodes(b, range.index, 0, dy);
     rotate(b->scene.paint, sizeof *b->scene.paint, range.from.paint, range.to.paint,
@@ -1611,6 +1620,7 @@ void bundle_layout_all(Bundle *b) {
     }
   }
   for (int i = 0; i < b->nnode; i++) {
+    b->node[i].stuck = 0;
     b->node[i].clipped = 0;
     b->node[i].shape_count = 0;
     b->node[i].transformed = 0;

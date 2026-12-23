@@ -33,7 +33,8 @@ The build leaves out of the engine what the program can never reach, so a small 
 is a small download. The build stops and names the function if something that is left
 still leads to one that is not. If a page ever stops with "this engine was made without
 part ..." or "without function ...", that is a fault of the build; please report it.
-Pages that open other `.zx` files, such as the runner page, keep the whole engine.
+Pages that open other `.zx` files, such as the runner page, keep the whole engine. A
+build with `ZIRAN_WEB_NAMES=1` keeps the names of the engine's functions for a profile.
 
 What a program prints appears in the browser's console. The page itself shows why a
 program stopped: an error that nothing catches, or after `os.exit(3)`, `sys.exit(3)`,

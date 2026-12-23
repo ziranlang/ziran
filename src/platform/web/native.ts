@@ -176,10 +176,20 @@ export async function prepareNatives(
       }
     }
     let text = "";
-    for (let offset = start; offset < end; offset += 4096) {
+    for (; end - start >= 8; start += 8) {
       text += String.fromCharCode(
-        ...units.subarray(offset, Math.min(end, offset + 4096))
+        units[start],
+        units[start + 1],
+        units[start + 2],
+        units[start + 3],
+        units[start + 4],
+        units[start + 5],
+        units[start + 6],
+        units[start + 7]
       );
+    }
+    for (; start < end; start++) {
+      text += String.fromCharCode(units[start]);
     }
     return text;
   }

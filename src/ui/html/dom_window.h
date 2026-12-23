@@ -115,6 +115,13 @@ static ZxValue window_array(ZxRuntime *r, Node *doc) {
   return ctor;
 }
 
+/* The constructor of functions in the program's own realm. */
+static ZxValue realm_function_constructor(ZxRuntime *r) {
+  ZxValue name = zx_utf8(r, "Function");
+  ZxValue parent = zx_call(r, zx_builtin(r, ZX_BUILTIN_PROTOTYPE), &name, 1);
+  return zx_get(r, parent, zx_utf8(r, "constructor"));
+}
+
 static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   static const ZxClass cls = {"Window", NULL, NULL};
   ZxValue fields = zx_object(r, NULL, NULL, 0);
@@ -190,7 +197,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   put(r, fields, "eval", zx_native_closure(r, window_eval, &doc->self, 1));
   put(r, fields, "Function",
       doc->self.heap == host_state(r).heap->items[0].heap
-          ? zx_function_constructor(r)
+          ? realm_function_constructor(r)
           : zx_native_closure(r, function_constructor, &doc->self, 1));
   init_host_constructors(r, fields, doc->window);
   init_storage(r, doc, fields, "localStorage");

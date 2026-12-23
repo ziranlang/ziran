@@ -88,12 +88,17 @@ def name_parents(image, table):
     image.write_bytes(head + data[16:] + added)
 
 
-def main():
+def browser_driver():
     driver = ROOT / 'build/parents.mjs'
     reader = run('node', 'tools/web/reader.mjs').strip()
     run('node_modules/.bin/esbuild', '--bundle', '--platform=node', '--format=esm',
         '--target=es2022', '--loader:.wasm=binary', '--outfile=' + str(driver),
         input=DRIVER.replace('READER', repr(reader)))
+    return str(driver)
+
+
+def main():
+    driver = browser_driver()
     for program, table in PROGRAMS.items():
         image = ROOT / f'build/{program}.zx'
         suffix = SUFFIXES.get(program, 'c')
@@ -103,8 +108,8 @@ def main():
         expected = (ROOT / f'tests/zx-image/{program}.txt').read_text()
         error = ERRORS.get(program)
         commands = {'native': ['build/ziran-run', str(image)],
-                    'browser': ['node', str(driver), str(image)],
-                    'browser compiled': ['node', str(driver), str(image), 'c']}
+                    'browser': ['node', driver, str(image)],
+                    'browser compiled': ['node', driver, str(image), 'c']}
         for name, command in commands.items():
             if name != 'native' and program in NATIVE:
                 continue

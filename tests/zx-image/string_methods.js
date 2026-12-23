@@ -37,3 +37,5 @@ const o = { toString: () => "o", valueOf: () => 1 };
 show(() => `${o}|${1.5}|${null}|${undefined}|${true}|${[1, [2, 3]]}|${5n}|${new Number(7)}|${new String("s")}|${{}}`);
 show(() => `${Symbol("s")}`); show(() => `a${`b${o}`}c`); show(() => `${new Date(NaN)}`); show(() => `${/x/g}`);
 show(() => String(o) + o + `${o}`); show(() => `${Object.create(null)}`); show(() => `${new Error("e")}`); show(() => [o, 1].join("-"));
+show(() => "I".toLocaleLowerCase(new Intl.Locale("tr")) + "i".toLocaleUpperCase([new Intl.Locale("tr")]) + "I".toLocaleLowerCase({}) + "I".toLocaleLowerCase({ length: 1, 0: "tr" }));
+show(() => [undefined, NaN, -NaN].map((n) => new Intl.NumberFormat("en").format(n)).join() + new Intl.NumberFormat("en").formatToParts()[0].type);

@@ -3,6 +3,7 @@
 #include "../events.h"
 #include "../../ui/labels.h"
 #include "../../ui/svg.h"
+#include "../../ui/selection.h"
 #include "../../ui/scene3d.h"
 #include <math.h>
 #include <stdlib.h>
@@ -515,6 +516,9 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
   zx_ui_popover_outside(x, y);
   int popup = ui_popover_hit(&zx_ui.popovers, zx_ui.bundle, x, y);
   int hit = ui_pointer_hit(zx_ui.bundle, x, y);
+  if (!strcmp(pointer_type, "mouse")) {
+    zx_ui_text_press(hit, x, y);
+  }
   free(zx_ui.pointer.pressed);
   zx_ui.pointer.pressed = hit >= 0 ? ui_capture_name(zx_ui.bundle, hit) : NULL;
   int invoked;
@@ -755,6 +759,7 @@ void zx_ui_pointer_move(int x, int y) {
     }
     return;
   }
+  zx_ui_text_drag(x, y);
   Node *captured = pointer_capture();
   PageGesture *page = &zx_ui.page;
   if (page->active && captured && captured->swipe_threshold && captured->scroll) {
@@ -838,6 +843,7 @@ void zx_ui_pointer_move(int x, int y) {
 }
 
 static void release_pointer(int x, int y, int cancelled, int published) {
+  zx_ui_text_release();
   pinch = (UiPinch){0};
   Node *captured = pointer_capture();
   PageGesture *page = &zx_ui.page;

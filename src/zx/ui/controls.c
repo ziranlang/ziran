@@ -485,7 +485,7 @@ void zx_ui_key(unsigned long key, const char *text) {
       (key == 0xff0d || key == 0xff08 || key == 0xffff)) {
     return;
   }
-  if (key_event(key, text)) {
+  if (key_event(key, text) || zx_ui_text_key(key)) {
     return;
   }
   int current = ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle);

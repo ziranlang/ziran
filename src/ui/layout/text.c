@@ -1,6 +1,7 @@
 #include "internal.h"
 #include "../tree.h"
 #include "../labels.h"
+#include "../selection.h"
 #include <stdint.h>
 #include "../../../modules/text/case.h"
 #include <math.h>
@@ -133,6 +134,7 @@ typedef struct {
   unsigned long background;
   unsigned decoration;
   int owner, object, height, placed;
+  int select; /* 0, 1, or 2 and the element that is selected as a whole. */
   LayoutMark from, to;
 } InlineMeta;
 
@@ -153,6 +155,7 @@ static void append_run(InlineRuns *runs, size_t end, TextFont font, unsigned lon
         !runs->meta[runs->count - 1].object &&
         previous->decoration == meta.decoration &&
         runs->meta[runs->count - 1].owner == meta.owner &&
+        runs->meta[runs->count - 1].select == meta.select &&
         runs->meta[runs->count - 1].background == meta.background) {
       previous->end = end;
       return;
@@ -170,6 +173,14 @@ static void append_run(InlineRuns *runs, size_t end, TextFont font, unsigned lon
   }
   runs->meta[runs->count] = meta;
   runs->items[runs->count++] = (TextRun){end, font, color, meta.decoration, 0};
+}
+
+static int run_select(const Bundle *b, int index, int outer) {
+  int value = b->style[b->node[index].style_id].user_select;
+  return value == USER_SELECT_NONE  ? 0
+         : value != USER_SELECT_ALL ? 1
+         : outer > 1                ? outer
+                                    : index + 2;
 }
 
 static void collect_runs(Bundle *b, const Node *node, InlineRuns *runs, size_t start,
@@ -197,8 +208,9 @@ static void collect_runs(Bundle *b, const Node *node, InlineRuns *runs, size_t s
       next.background = style->bg;
     }
     next.decoration |= style->decoration;
-    if (child->event != 0xffff || ui_node_web_link(child) ||
-        label_target(b, node->kids[i]) >= 0) {
+    next.select = run_select(b, node->kids[i], meta.select);
+    if (next.select != meta.select || child->event != 0xffff ||
+        ui_node_web_link(child) || label_target(b, node->kids[i]) >= 0) {
       next.owner = node->kids[i];
     }
     if (child->inline_object) {
@@ -420,6 +432,7 @@ static char *flow_text(Bundle *b, const Node *node, size_t start, size_t end,
       collect_runs(b, node, runs, 0, font, color,
                    (InlineMeta){.background = STYLE_TRANSPARENT,
                                 .owner = -1,
+                                .select = run_select(b, (int)(node - b->node), 0),
                                 .decoration = style->decoration});
       break;
     }
@@ -444,6 +457,38 @@ static char *flow_text(Bundle *b, const Node *node, size_t start, size_t end,
     collapse_spaces(text, runs);
   }
   return text;
+}
+
+void layout_text_runs(Bundle *b, int index, size_t start, size_t end,
+                      void (*take)(void *, const LayoutTextRun *), void *context) {
+  const Node *node = &b->node[index];
+  if (!node->text || start >= end || end > node->text_length) {
+    return;
+  }
+  InlineRuns runs = {0};
+  char *text = flow_text(b, node, start, end, (TextFont){0}, 0, &runs);
+  LayoutTextRun run = {
+      .owner = index, .object = -1, .part = start, .to = strlen(text), .text = text};
+  if (!runs.count) {
+    int select = run_select(b, index, 0);
+    run.select = select != 0;
+    run.whole = select > 1 ? select - 2 : -1;
+    take(context, &run);
+  }
+  for (size_t i = 0; i < runs.count; i++) {
+    int select = runs.meta[i].select;
+    run.object = runs.meta[i].object - 1;
+    run.select = select != 0;
+    run.whole = select > 1 ? select - 2 : -1;
+    run.to = runs.items[i].end;
+    take(context, &run);
+    run.from = run.to;
+  }
+  free(runs.meta);
+  free(runs.items);
+  if (text != node->text) {
+    free(text);
+  }
 }
 
 /* Whether a child ends the line before it: it is a block in the flow. */
@@ -515,6 +560,7 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
   if (start > end || end > node->text_length) {
     bundle_fatal("invalid flow text range");
   }
+  const size_t part = start;
   const Style *style = &b->style[node->style_id];
   TextFont font = {box->font, box->size, box->weight, box->italic,
                    style->letter_spacing};
@@ -597,6 +643,8 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
     }
     int marker_x = x + text_width;
     if (!runs.count) {
+      ui_selection_piece(b, (int)(node - b->node), start, text, line.start,
+                         line.end - line.start, x, y, height, font);
       paint_run(b, x, y, height, text + line.start, line.end - line.start, font,
                 box->color, style);
     } else if (line.start < line.end) {
@@ -629,6 +677,8 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
         if (advance > 0 && background != STYLE_TRANSPARENT) {
           layout_add_rect(b, x, y, advance, height, background, 0, 0, 0);
         }
+        ui_selection_piece(b, (int)(node - b->node), part, text, start, end - start, x,
+                           y, height, run->font);
         Style decoration = {.decoration_set = 1, .decoration = run->decoration};
         paint_run(b, x, y, height, text + start, end - start, run->font, run->color,
                   &decoration);

@@ -95,6 +95,16 @@ char *layout_text_piece(const Bundle *, const Node *, int, size_t *);
 int layout_text_minimum(const Node *, const Style *, TextFont);
 /* Where the style lets lines end. */
 TextBreakMode layout_break_mode(const Style *);
+/* A stretch of the text between FROM and TO in the lines of element OWNER that begin
+ * at byte PART of its own text. OBJECT is the element in place of it, or -1. WHOLE is
+ * the element with user-select: all around it, or -1. */
+typedef struct {
+  int owner, object, whole, select;
+  size_t part, from, to;
+  const char *text;
+} LayoutTextRun;
+void layout_text_runs(Bundle *b, int index, size_t start, size_t end,
+                      void (*take)(void *, const LayoutTextRun *), void *context);
 int layout_line_height(const Style *style, int size, int font, int weight, int italic);
 int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box);
 int layout_list_marker(Bundle *b, int index, const LayoutBox *box);

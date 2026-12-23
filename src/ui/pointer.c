@@ -2,6 +2,7 @@
 #include "scene3d.h"
 #include "dialog.h"
 #include "select.h"
+#include "selection.h"
 #include "tree.h"
 #include <math.h>
 #include <stdio.h>
@@ -105,23 +106,26 @@ int ui_pointer_sync(UiPointer *p, const Bundle *b, int focused, int keyboard) {
 }
 
 int ui_pointer_cursor(const UiPointer *p, const Bundle *b) {
+  int deepest = -1;
   for (int i = b->nnode - 1; i >= 0; i--) {
     if (p->state[i] & CSS_HOVER) {
       const Style *s = &b->style[b->node[i].style_id];
+      deepest = deepest < 0 ? i : deepest;
       if (s->flags & STYLE_CURSOR) {
         return s->cursor;
       }
     }
   }
-  return CURSOR_AUTO;
+  return deepest >= 0 && ui_selectable(b, deepest) && b->node[deepest].text_length
+             ? CURSOR_TEXT
+             : CURSOR_AUTO;
 }
 
 int ui_pointer_repeat(const UiPointer *p, const Bundle *b, int index, int x, int y,
                       double time, int slop) {
   return p->click_count && time >= p->click_time && time - p->click_time <= 500 &&
-         x - p->click_x >= -slop && x - p->click_x <= slop &&
-         y - p->click_y >= -slop && y - p->click_y <= slop &&
-         ui_capture_find(b, p->click_target) == index;
+         x - p->click_x >= -slop && x - p->click_x <= slop && y - p->click_y >= -slop &&
+         y - p->click_y <= slop && ui_capture_find(b, p->click_target) == index;
 }
 
 int ui_pointer_click(UiPointer *p, const Bundle *b, int index, int x, int y,

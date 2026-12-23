@@ -308,7 +308,8 @@ static uint32_t snapshot_body(Job *job, ZxGuest *g, const ZxRuntime *r, uint32_t
   job->ids[ordinal] = id;
   ZxFunction *copy = job->functions + ordinal;
   *copy = *f;
-  copy->native = copy->numeric = NULL;
+  copy->native = NULL;
+  copy->leaf = NULL;
   copy->packed_operands = 0;
   copy->parameters = job->parameters + job->parameters_used;
   if (f->arity) {
@@ -520,7 +521,7 @@ void zx_guest_boundary(ZxGuest *g, ZxRuntime *r, int interacted) {
     code->base = NULL;
     ZxFunction *f = r->program.functions + job->id;
     f->native = zx_guest_enter;
-    f->numeric = NULL;
+    f->leaf = NULL;
     LOG("publish id=%u module=%u ns=%" PRIu64 " bytes=%zu bodies=%u", job->id,
         f->module, job->elapsed, code->text, job->count);
     drop(job);

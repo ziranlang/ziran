@@ -225,7 +225,7 @@ static void live_install(ZxRuntime *r, const ZxWasmRequest *request, uint32_t sl
     }
   }
   zx_steps_replace(r, id, live_enter);
-  r->program.functions[id].numeric = NULL;
+  r->program.functions[id].leaf = NULL;
 }
 
 /* One body at once. */

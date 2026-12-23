@@ -4,13 +4,15 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- In native programs `map`, `filter`, `sort`, `forEach` and the like are up to six times as fast with small functions: sorting texts takes 0.2 µs per item instead of 0.8.
+- Sorting or comparing by a `string | null` field no longer ends in a TypeError.
 - Chrome before version 115 translates running programs too, as long as nothing holds up the page.
 - Programs in the browser turn their busy functions and loops into WebAssembly while they run, a little between pictures, and so do `.zx` files opened in the web runner.
 - An error in an async function that nobody catches no longer disappears: a program without a window prints it with its trace and ends with code 1, as in Node; an app reports it, on Android in the log, and keeps running. Python names tasks whose error was never retrieved when `asyncio.run` ends.
 - A comparison such as `v > 3` in a native loop gives the right answer again when `v` comes from a function that writes something and gives numbers and other values.
 - With `ziran/mui` on a Linux desktop, the GTK theme now also draws switches, sliders, progress bars and red buttons, and text in buttons and fields has the desktop's size.
 - Building a text letter by letter is six times faster in native programs: 100,000 letters take 0.8 ms instead of 5.
-- Loops over arrays run faster in native programs, and their code is a third shorter: the sum of a list takes a quarter less time.
+- Loops over arrays run faster in native programs, and add 30 % less code: the sum of a list takes a quarter less time.
 - An SVG shape such as `<text>` outside an `<svg>` gives a warning with its place and shows nothing, instead of ending the app.
 - `ziran/mui/platform.css` is gone: apps remove its import. Each style file holds its own platform rules, and their order no longer matters.
 - Small Python apps are half the size or less: a window with a counter is 203 KB instead of 370, with a list 234 KB instead of 708. A program brings only the operators, methods and dictionary code that it uses.

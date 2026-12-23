@@ -135,6 +135,19 @@ static size_t word_next(const char *s, size_t at) {
   return at;
 }
 
+int (*text_input_dictionary)(const char *, size_t, size_t *, size_t *);
+
+/* Thai, Lao, Burmese and Khmer, whose words only a dictionary knows. */
+static int word_unspaced(uint32_t c) {
+  return (c >= 0xe00 && c <= 0xeff) || (c >= 0x1000 && c <= 0x109f) ||
+         (c >= 0x1780 && c <= 0x17ff);
+}
+
+static int word_ideograph(uint32_t c) {
+  return (c >= 0x3040 && c <= 0x30ff) || (c >= 0x3400 && c <= 0x9fff) ||
+         (c >= 0x20000 && c <= 0x3ffff);
+}
+
 static int word_boundary(const char *s, size_t at, unsigned regional, int selection) {
   if (!at || !s[at]) {
     return 1;
@@ -160,7 +173,9 @@ static int word_boundary(const char *s, size_t at, unsigned regional, int select
     raw = word_property(s, left);
     a = raw & 31;
   }
-  if (selection && (raw & right & WORD_PICTOGRAPHIC)) {
+  if (selection &&
+      ((raw & right & WORD_PICTOGRAPHIC) ||
+       (word_unspaced(text_point(s, left)) && word_unspaced(text_point(s, at))))) {
     return 0;
   }
   size_t before = word_previous(s, left), after = word_next(s, at);
@@ -226,6 +241,11 @@ void text_input_unit(const TextInput *input, size_t cursor, int unit, size_t *st
   } else if (unit == TEXT_INPUT_WORD && length) {
     if (cursor == length) {
       cursor = previous(s, cursor);
+    }
+    uint32_t c = text_point(s, cursor);
+    if (text_input_dictionary && (word_unspaced(c) || word_ideograph(c)) &&
+        text_input_dictionary(s, cursor, start, end)) {
+      return;
     }
     *start = 0;
     unsigned regional = 0;

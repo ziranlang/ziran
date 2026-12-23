@@ -1,6 +1,8 @@
 import { useState } from "../../modules/react/index.c";
 import {
   AppRegistry,
+  FlatList,
+  ImageBackground,
   renderApplication,
   ScrollView,
   Text,
@@ -53,6 +55,22 @@ const App = () => {
         <Text selectable style={big}>
           {"👩🏽‍🚀 e\u0301tude 한국어 ไทยแลนด์"}
         </Text>
+        <FlatList
+          scrollEnabled={false}
+          data={["first row here", "second row there"]}
+          renderItem={({ item }) => (
+            <Text selectable style={big}>
+              {item}
+            </Text>
+          )}
+        />
+        <ImageBackground
+          source={{ uri: "none" }}
+          style={{ marginTop: 7, marginLeft: 9, width: 40, height: 20 }}
+          onLayout={({ nativeEvent: { layout } }) =>
+            note("at" + layout.x + "," + layout.y)
+          }
+        />
         <View style={{ height: 800, backgroundColor: "#eeeeee" }} />
       </ScrollView>
     </View>

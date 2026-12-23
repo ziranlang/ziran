@@ -51,9 +51,21 @@ void zx_ui_text_grip(int last, int x, int y, int taken) {
   }
 }
 
-void zx_ui_text_tap(void) {
-  if (touched() && !kept) {
-    zx_ui_text_clear();
+static int in_native_page(int hit) {
+  for (; hit >= 0; hit = zx_ui.bundle->node[hit].parent) {
+    if (zx_ui.bundle->node[hit].scroll_rules != EVENT_ENTRY) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+void zx_ui_text_tap(int x, int y) {
+  if (touched() && !kept && ui_selection_active()) {
+    int hit = ui_pointer_hit(zx_ui.bundle, x, y);
+    if (!in_native_page(hit) || ui_selectable(zx_ui.bundle, hit)) {
+      zx_ui_text_clear();
+    }
   }
   kept = 0;
 }

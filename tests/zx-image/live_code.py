@@ -38,7 +38,8 @@ def run(command, limit=120, **more):
                           env=ENVIRONMENT, stdin=subprocess.DEVNULL, **more)
 
 
-def engine(work):
+def engine(work, page=False):
+    """The script that starts the engine in Node, or with PAGE the one a page loads."""
     emcc = os.environ.get("EMCC") or shutil.which("emcc")
     if not emcc:
         raise SystemExit("live_code.py needs emcc in PATH or EMCC")
@@ -60,14 +61,19 @@ def engine(work):
 
     with ThreadPoolExecutor(int(os.environ.get("ZIRAN_BUILD_JOBS", "4"))) as pool:
         objects = list(pool.map(build, sources))
-    output = work / "engine.cjs"
+    output = work / ("engine.js" if page else "engine.cjs")
+    place = (["-sENVIRONMENT=web", "-sMODULARIZE=1", "-sEXPORT_NAME=startEngine",
+              "-sFORCE_FILESYSTEM=1", "-sINCOMING_MODULE_JS_API=arguments,preRun,print,"
+              "printErr,stdout,onExit,onAbort", "-sEXPORTED_RUNTIME_METHODS=FS"]
+             if page else ["-sENVIRONMENT=node", "-sNODERAWFS=1"])
     linked = run([emcc, *flags, "-sASYNCIFY=1", "-sASYNCIFY_STACK_SIZE=65536",
                   "-sBINARYEN_EXTRA_PASSES=--pass-arg=asyncify-export-globals",
                   "-sALLOW_MEMORY_GROWTH=1", "-sALLOW_TABLE_GROWTH=1", "-sSTACK_SIZE=2097152",
-                  "-sNODERAWFS=1", "-sEXIT_RUNTIME=1", "-sENVIRONMENT=node", *objects,
-                  "-o", output], 600)
+                  "-sEXIT_RUNTIME=1", *place, *objects, "-o", output], 600)
     if linked.returncode:
         raise SystemExit(linked.stderr.decode()[-3000:])
+    if page:
+        return output
     # The mode stands before the engine's own arguments.
     start = work / "run.cjs"
     start.write_text("globalThis.zxLiveCode = process.argv.splice(2, 1)[0];\n"

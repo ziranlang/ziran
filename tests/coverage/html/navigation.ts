@@ -376,7 +376,12 @@ resources.check(
   true,
   frame
 );
-resources.check("secure-contexts", "typeof isSecureContext", "boolean");
+resources.check(
+  "secure-contexts",
+  "typeof isSecureContext",
+  "boolean",
+  "document.title='page';"
+);
 resources.check(
   "events event-firing idl-definitions",
   "target.dispatchEvent(new Event('go',{cancelable:true}))",

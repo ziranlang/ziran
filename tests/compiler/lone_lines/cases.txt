@@ -167,3 +167,5 @@ ts: console.log(typeof window, typeof document);
 ts: if (typeof window !== "undefined") window.scrollTo(0, 0); else console.log("none");
 ts: const w = typeof window === "undefined" ? undefined : window; console.log(w === undefined);
 ts: const r = /r/g; console.log([r], String(r), r);
+console.log(typeof isSecureContext, typeof localStorage === "undefined" ? "none" : localStorage.length);
+ts: console.log(typeof HTMLElement !== "undefined" && ({} as any) instanceof HTMLElement);

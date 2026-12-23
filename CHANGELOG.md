@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- `list = undefined`, `list = null` and the end of a block free a big list at once in JavaScript and TypeScript, interpreted and native.
 - Pages and their workers: `window.Math`, `window.Map` and the other names of the language, `crypto`, `screen`, `scrollTo`, `scrollBy`, `requestIdleCallback`, `reportError` and `visualViewport` work, and a worker starts from a `Blob` without a type.
 - HTML pages have `TreeWalker` and `NodeIterator`, `importNode`, `adoptNode`, processing instructions, `document.implementation` with `createDocument` and `createDocumentType`, `currentScript`, `scrollingElement` and the other plain properties of a document.
 - HTML pages have attribute objects (`attributes`, `getAttributeNode`, `toggleAttribute` and their namespace forms), all methods of texts and comments, and `aria…` properties. A `MutationObserver` gets old values, filters attributes and learns of one operation in one record, before later promises.

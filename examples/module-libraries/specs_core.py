@@ -10,6 +10,14 @@ CASES = {
         ('m.plan(6, 0).ok', False), ('m.plan(-1, 1).ok', False), ('m.plan(3, 1.5).ok', False),
     ],
     'color/rgb': [('m.rgb(255, 0, 128)', '#ff0080')],
+    'formula/calculate': [
+        ('m.calculate("=1+2*3")', 7),
+        ('m.calculate("=SUM(A1:B3)", add)', 9),
+        ('m.calculate("=TEXT(1234.5,\\"#,##0.00\\")")', '1,234.50'),
+        ('m.calculate("=1/0").error', '#DIV/0!'),
+        ('m.calculate("=SUM(Jan:Mar!A1)").error', '#REF!'),
+        ('m.calculateArray("=TRANSPOSE({1,2;3,4})")[0][1]', 3),
+    ],
     'formula/integer': [('result = m.evaluate("price * count + 2", {"price": 8, "count": 5}, 1000)', None), ('result.ok', True), ('result.value', 42)],
     'formula/number': [('m.numberText(42.125)', '42.125')],
     'formula/reference': [

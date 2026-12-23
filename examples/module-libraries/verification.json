@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 303,
+  "library_entries": 304,
   "spec_groups": [
     "adapters",
     "app_node",
@@ -39,26 +39,26 @@
     "runtime_ui",
     "services"
   ],
-  "example_entries": 278,
+  "example_entries": 279,
   "unexercised_entries": 25,
   "matrix": {
     "python": {
-      "passed": 278
+      "passed": 279
     },
     "ts": {
-      "passed": 278
+      "passed": 279
     },
     "js": {
-      "passed": 278
+      "passed": 279
     },
     "lua": {
-      "passed": 278
+      "passed": 279
     },
     "c99": {
-      "passed": 278
+      "passed": 279
     },
     "java": {
-      "passed": 278
+      "passed": 279
     }
   },
   "modules": [
@@ -17064,6 +17064,210 @@
         "reader.close()",
         "workspace.remove(\"bytes.txt\")",
         "workspace.close()"
+      ]
+    },
+    {
+      "module": "formula/calculate",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/formula_calculate/main.c",
+      "source_sha256": "6ac95e8aa997aebb0ffcd5bafc29595970c5623068edf206d80eb9fa47609606",
+      "runner_entry": "examples/module-libraries/entries/formula_calculate/main.c",
+      "module_sha256": "b5f5fbdc6eb6a44838edb218c89e8861525f37af28f985b55ba41069639450d6",
+      "inputs": {
+        "examples/module-libraries/entries/formula_calculate/main.c": "6ac95e8aa997aebb0ffcd5bafc29595970c5623068edf206d80eb9fa47609606",
+        "examples/module-libraries/entries/formula_calculate/binding.c": "756a77d08c88b1fdbdd542dfcbb5bdd9ef1730b73b343d33bb8a226636cd6175",
+        "examples/module-libraries/entries/formula_calculate/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "d71ad1e7c1b9feb609b6c195b2d0f137fb3d388725606440f5845d400557d4e2",
+      "runner_sha256": "883c2b4953a54141339b875a6ff5143abdcf971f022517a46eaaaa091ba33f8e",
+      "prepared_fixture": {},
+      "seconds": 0.876,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T16:30:14.129783+00:00",
+      "package": "ziran/formula",
+      "entry": "calculate",
+      "module_source": "modules/formula/calculate.c",
+      "assertions": 6,
+      "operations": [
+        "m.calculate(\"=1+2*3\")",
+        "m.calculate(\"=SUM(A1:B3)\", add)",
+        "m.calculate(\"=TEXT(1234.5,\\\"#,##0.00\\\")\")",
+        "m.calculate(\"=1/0\").error",
+        "m.calculate(\"=SUM(Jan:Mar!A1)\").error",
+        "m.calculateArray(\"=TRANSPOSE({1,2;3,4})\")[0][1]"
+      ]
+    },
+    {
+      "module": "formula/calculate",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/formula_calculate/Main.java",
+      "source_sha256": "706212ebe498b134f73141c6843884a91fa59e76896373f1e73db3cc74e9fcdf",
+      "runner_entry": "examples/module-libraries/entries/formula_calculate/Main.java",
+      "module_sha256": "b5f5fbdc6eb6a44838edb218c89e8861525f37af28f985b55ba41069639450d6",
+      "inputs": {
+        "examples/module-libraries/entries/formula_calculate/Main.java": "706212ebe498b134f73141c6843884a91fa59e76896373f1e73db3cc74e9fcdf",
+        "examples/module-libraries/entries/formula_calculate/binding.c": "756a77d08c88b1fdbdd542dfcbb5bdd9ef1730b73b343d33bb8a226636cd6175",
+        "examples/module-libraries/entries/formula_calculate/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "d71ad1e7c1b9feb609b6c195b2d0f137fb3d388725606440f5845d400557d4e2",
+      "runner_sha256": "883c2b4953a54141339b875a6ff5143abdcf971f022517a46eaaaa091ba33f8e",
+      "prepared_fixture": {},
+      "seconds": 1.137,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T16:30:14.130199+00:00",
+      "package": "ziran/formula",
+      "entry": "calculate",
+      "module_source": "modules/formula/calculate.c",
+      "assertions": 6,
+      "operations": [
+        "m.calculate(\"=1+2*3\")",
+        "m.calculate(\"=SUM(A1:B3)\", add)",
+        "m.calculate(\"=TEXT(1234.5,\\\"#,##0.00\\\")\")",
+        "m.calculate(\"=1/0\").error",
+        "m.calculate(\"=SUM(Jan:Mar!A1)\").error",
+        "m.calculateArray(\"=TRANSPOSE({1,2;3,4})\")[0][1]"
+      ]
+    },
+    {
+      "module": "formula/calculate",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/formula_calculate/main.js",
+      "source_sha256": "327389e74c302fed44dbf9aa1a55dd38f37473c8f1010f7d516de8c02953e6c1",
+      "runner_entry": "examples/module-libraries/entries/formula_calculate/main.js",
+      "module_sha256": "b5f5fbdc6eb6a44838edb218c89e8861525f37af28f985b55ba41069639450d6",
+      "inputs": {
+        "examples/module-libraries/entries/formula_calculate/main.js": "327389e74c302fed44dbf9aa1a55dd38f37473c8f1010f7d516de8c02953e6c1",
+        "examples/module-libraries/entries/formula_calculate/binding.c": "756a77d08c88b1fdbdd542dfcbb5bdd9ef1730b73b343d33bb8a226636cd6175",
+        "examples/module-libraries/entries/formula_calculate/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "d71ad1e7c1b9feb609b6c195b2d0f137fb3d388725606440f5845d400557d4e2",
+      "runner_sha256": "883c2b4953a54141339b875a6ff5143abdcf971f022517a46eaaaa091ba33f8e",
+      "prepared_fixture": {},
+      "seconds": 0.723,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T16:30:14.130292+00:00",
+      "package": "ziran/formula",
+      "entry": "calculate",
+      "module_source": "modules/formula/calculate.c",
+      "assertions": 6,
+      "operations": [
+        "m.calculate(\"=1+2*3\")",
+        "m.calculate(\"=SUM(A1:B3)\", add)",
+        "m.calculate(\"=TEXT(1234.5,\\\"#,##0.00\\\")\")",
+        "m.calculate(\"=1/0\").error",
+        "m.calculate(\"=SUM(Jan:Mar!A1)\").error",
+        "m.calculateArray(\"=TRANSPOSE({1,2;3,4})\")[0][1]"
+      ]
+    },
+    {
+      "module": "formula/calculate",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/formula_calculate/main.lua",
+      "source_sha256": "952340596a0cc9230ce0b8eb00ab39a1d0119d9d42a202938c69b99eea33c5ae",
+      "runner_entry": "examples/module-libraries/entries/formula_calculate/main.lua",
+      "module_sha256": "b5f5fbdc6eb6a44838edb218c89e8861525f37af28f985b55ba41069639450d6",
+      "inputs": {
+        "examples/module-libraries/entries/formula_calculate/main.lua": "952340596a0cc9230ce0b8eb00ab39a1d0119d9d42a202938c69b99eea33c5ae",
+        "examples/module-libraries/entries/formula_calculate/binding.c": "756a77d08c88b1fdbdd542dfcbb5bdd9ef1730b73b343d33bb8a226636cd6175",
+        "examples/module-libraries/entries/formula_calculate/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "d71ad1e7c1b9feb609b6c195b2d0f137fb3d388725606440f5845d400557d4e2",
+      "runner_sha256": "883c2b4953a54141339b875a6ff5143abdcf971f022517a46eaaaa091ba33f8e",
+      "prepared_fixture": {},
+      "seconds": 1.781,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T16:30:14.130360+00:00",
+      "package": "ziran/formula",
+      "entry": "calculate",
+      "module_source": "modules/formula/calculate.c",
+      "assertions": 6,
+      "operations": [
+        "m.calculate(\"=1+2*3\")",
+        "m.calculate(\"=SUM(A1:B3)\", add)",
+        "m.calculate(\"=TEXT(1234.5,\\\"#,##0.00\\\")\")",
+        "m.calculate(\"=1/0\").error",
+        "m.calculate(\"=SUM(Jan:Mar!A1)\").error",
+        "m.calculateArray(\"=TRANSPOSE({1,2;3,4})\")[0][1]"
+      ]
+    },
+    {
+      "module": "formula/calculate",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/formula_calculate/main.py",
+      "source_sha256": "1f37b5a407a7fb176b3adaf56b7650a74127b4209cb906b0116bfd438c53639c",
+      "runner_entry": "examples/module-libraries/entries/formula_calculate/main.py",
+      "module_sha256": "b5f5fbdc6eb6a44838edb218c89e8861525f37af28f985b55ba41069639450d6",
+      "inputs": {
+        "examples/module-libraries/entries/formula_calculate/main.py": "1f37b5a407a7fb176b3adaf56b7650a74127b4209cb906b0116bfd438c53639c",
+        "examples/module-libraries/entries/formula_calculate/binding.c": "756a77d08c88b1fdbdd542dfcbb5bdd9ef1730b73b343d33bb8a226636cd6175",
+        "examples/module-libraries/entries/formula_calculate/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "d71ad1e7c1b9feb609b6c195b2d0f137fb3d388725606440f5845d400557d4e2",
+      "runner_sha256": "883c2b4953a54141339b875a6ff5143abdcf971f022517a46eaaaa091ba33f8e",
+      "prepared_fixture": {},
+      "seconds": 8.096,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T16:30:14.130428+00:00",
+      "package": "ziran/formula",
+      "entry": "calculate",
+      "module_source": "modules/formula/calculate.c",
+      "assertions": 6,
+      "operations": [
+        "m.calculate(\"=1+2*3\")",
+        "m.calculate(\"=SUM(A1:B3)\", add)",
+        "m.calculate(\"=TEXT(1234.5,\\\"#,##0.00\\\")\")",
+        "m.calculate(\"=1/0\").error",
+        "m.calculate(\"=SUM(Jan:Mar!A1)\").error",
+        "m.calculateArray(\"=TRANSPOSE({1,2;3,4})\")[0][1]"
+      ]
+    },
+    {
+      "module": "formula/calculate",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/formula_calculate/main.ts",
+      "source_sha256": "d1d1e0d60f9e55a98d4d3e1488dabe7c4cb803bf219237a8d10421f9083fd568",
+      "runner_entry": "examples/module-libraries/entries/formula_calculate/main.ts",
+      "module_sha256": "b5f5fbdc6eb6a44838edb218c89e8861525f37af28f985b55ba41069639450d6",
+      "inputs": {
+        "examples/module-libraries/entries/formula_calculate/main.ts": "d1d1e0d60f9e55a98d4d3e1488dabe7c4cb803bf219237a8d10421f9083fd568",
+        "examples/module-libraries/entries/formula_calculate/binding.c": "756a77d08c88b1fdbdd542dfcbb5bdd9ef1730b73b343d33bb8a226636cd6175",
+        "examples/module-libraries/entries/formula_calculate/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "d71ad1e7c1b9feb609b6c195b2d0f137fb3d388725606440f5845d400557d4e2",
+      "runner_sha256": "883c2b4953a54141339b875a6ff5143abdcf971f022517a46eaaaa091ba33f8e",
+      "prepared_fixture": {},
+      "seconds": 0.671,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T16:30:14.130491+00:00",
+      "package": "ziran/formula",
+      "entry": "calculate",
+      "module_source": "modules/formula/calculate.c",
+      "assertions": 6,
+      "operations": [
+        "m.calculate(\"=1+2*3\")",
+        "m.calculate(\"=SUM(A1:B3)\", add)",
+        "m.calculate(\"=TEXT(1234.5,\\\"#,##0.00\\\")\")",
+        "m.calculate(\"=1/0\").error",
+        "m.calculate(\"=SUM(Jan:Mar!A1)\").error",
+        "m.calculateArray(\"=TRANSPOSE({1,2;3,4})\")[0][1]"
       ]
     },
     {
@@ -66106,13 +66310,9 @@
     }
   ],
   "pending_evidence": [],
-  "updated_at": "2026-12-23T02:41:54.062118+00:00",
+  "updated_at": "2026-12-23T16:30:14.140263+00:00",
   "refreshed_modules": [
-    "javascript/array-async",
-    "javascript/async-disposable",
-    "javascript/disposable",
-    "javascript/promise",
-    "mui/styles"
+    "formula/calculate"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-278 example entries / 300 manifest library entries outside the Python compatibility inventory.
+279 example entries / 308 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -60,6 +60,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/files:transfer` | [files/transfer.ts](../../modules/files/transfer.ts) | P | P | P | P | P | P |
 | `ziran/files:photos` | [files/photos.ts](../../modules/files/photos.ts) | U | U | U | U | U | U |
 | `ziran/files:workspace` | [files/workspace.ts](../../modules/files/workspace.ts) | P | P | P | P | P | P |
+| `ziran/formula:calculate` | [formula/calculate.c](../../modules/formula/calculate.c) | P | P | P | P | P | P |
 | `ziran/formula:integer` | [formula/integer.ts](../../modules/formula/integer.ts) | P | P | P | P | P | P |
 | `ziran/formula:number` | [formula/number.ts](../../modules/formula/number.ts) | P | P | P | P | P | P |
 | `ziran/formula:reference` | [formula/reference.c](../../modules/formula/reference.c) | P | P | P | P | P | P |
@@ -307,6 +308,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 278}; ts {'passed': 278}; js {'passed': 278}; lua {'passed': 278}; c99 {'passed': 278}; java {'passed': 278}.
+Per frontend: python {'passed': 279}; ts {'passed': 279}; js {'passed': 279}; lua {'passed': 279}; c99 {'passed': 279}; java {'passed': 279}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

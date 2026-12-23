@@ -1,0 +1,38 @@
+1atruenullundefined O|2 xy   u 1.5e01e+210.1NaN
+TypeError
+0022 text,after,s
+0-0-0-0-0-0-0-0-0-0 1-2-3-4-5-6-7-8-9-0.3333333333333333 2-4-6-8-10-12-14-16-18-0.6666666666666666
+a1nullbundefinedcfalse78910 z 
+NaN undefined "" "o" undefined
+104 104 "h" "h" "h"
+233 233 "é" "é" "é"
+108 108 "l" "l" "l"
+108 108 "l" "l" "l"
+104 104 "h" "h" undefined
+NaN undefined "" undefined undefined
+104 104 "h" "h" undefined
+NaN undefined "" "b" undefined
+97 97 "a" "a" "a"
+55357 128512 "\ud83d" "\ud83d" "\ud83d"
+56832 56832 "\ude00" "\ude00" "\ude00"
+98 98 "b" "b" "b"
+97 97 "a" "a" undefined
+NaN undefined "" undefined undefined
+97 97 "a" "a" undefined
+NaN undefined "" undefined undefined
+NaN undefined "" undefined undefined
+NaN undefined "" undefined undefined
+NaN undefined "" undefined undefined
+NaN undefined "" undefined undefined
+NaN undefined "" undefined undefined
+NaN undefined "" undefined undefined
+NaN undefined "" undefined undefined
+0101101 1100010 1100010 1100010 1100010 0011010 1100010 0011010
+0011010 0101101 0011010 0011010 0011010 0011010 1100010 0011010
+0011010 1100010 0101101 1100010 1100010 0011010 1100010 0011010
+0011010 1100010 0011010 0101101 1100010 0011010 1100010 0011010
+0011010 1100010 0011010 0011010 0101101 0011010 1100010 0011010
+1100010 1100010 1100010 1100010 1100010 0101101 1100010 1100010
+0011010 0011010 0011010 0011010 0011010 0011010 0101101 0011010
+1100010 1100010 1100010 1100010 1100010 0011010 1100010 0101101
+4321!1!2!3!4

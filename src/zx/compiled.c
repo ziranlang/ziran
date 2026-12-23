@@ -365,6 +365,11 @@ int zx_ir_units(Invocation *ctx, ZxValue *out, const ZxValue *text, const ZxValu
   return 1;
 }
 
+/* The order of two texts by their units. */
+int zx_ir_text_order(const ZxValue *left, const ZxValue *right) {
+  return zx_string_order(*left, *right);
+}
+
 /* Admission for a call that runs without a frame. No runtime state can be
  * observed inside it. HEIGHT counts it and the calls it makes the same way, so
  * the depth limit holds as if each had a frame. Depth errors, collection debt
@@ -429,6 +434,7 @@ static inline void invocation_start(Invocation *ctx, ZxRuntime *r,
                                     const ZxValue *arguments, size_t length) {
   ctx->native.strings = r->program.strings;
   ctx->native.modules = r->program.modules;
+  ctx->native.texts = &r->texts;
   ctx->runtime = r;
   ctx->arguments = arguments;
   ctx->length = length;
@@ -610,6 +616,7 @@ ZxValue zx_guest_enter(ZxRuntime *r, ZxValue closure, const ZxValue *args,
 #define SYMBOL(name) {#name, (void (*)(void))name}
 const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_leaf),
                                           SYMBOL(zx_ir_units),
+                                          SYMBOL(zx_ir_text_order),
                                           SYMBOL(zx_ir_method),
                                           SYMBOL(zx_ir_record),
                                           SYMBOL(zx_ir_list),

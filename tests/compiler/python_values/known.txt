@@ -21,7 +21,6 @@ iteration: in
 iteration: join
 iteration: star
 iteration: unpack
-itertools_floats: collections.Counter([w,2,x])
 math_functions: acos (-0.8788752656004879,)
 math_functions: asinh (163821628.29500258,)
 math_functions: atan2 (-5838467.406650524, -33914.846459547116)

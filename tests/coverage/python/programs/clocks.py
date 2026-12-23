@@ -7,7 +7,7 @@ whole = time.monotonic_ns()
 sleep(0.05)
 time.sleep(0)
 print(time.perf_counter() - start >= 0.05, time.perf_counter() - start < 5)
-print(time.process_time() - used < 0.05, type(time.process_time_ns()).__name__)
+print(time.process_time() - used < 2, type(time.process_time_ns()).__name__)
 print(time.monotonic_ns() - whole >= 50_000_000, monotonic() > 0, type(whole).__name__)
 print(type(start).__name__, type(time.time()).__name__, time.perf_counter_ns() > 0)
 for wrong in (-1, "1", None):

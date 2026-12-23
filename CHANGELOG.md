@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Custom elements of a page are ordinary classes: they can extend each other and mixins, and override members of `HTMLElement`, `Event` and `EventTarget` with `super`.
 - Pages look more like in a browser: `<details>` closes and opens with a click, Enter or Space, a `<textarea>` is as high as its `rows` (2 without them), and the numbers of a list are no longer cut off.
 - Texts and tables are faster in native programs: counting words in a Map takes 1.7 ms instead of 2.9 for 45,000 words, a short `slice` 10 ns instead of 18, a template 19 ns instead of 32, and adding a letter 3 ns instead of 5. A long `slice` no longer copies.
 - `Event`, `URL`, `Blob` and the other classes of an HTML page have prototypes: `instanceof`, `constructor` and `class A extends Event` work, in workers too.
@@ -39,7 +40,8 @@ Short notes only. Older entries are in the git history.
 - Console programs on the web run in the C engine too, which translates them while they run: number and text work is several times faster, the page loads about 250 KB more. Only programs that use `document` stay in the browser runner.
 - In native programs `map`, `filter`, `sort`, `forEach` and the like are up to six times as fast with small functions: sorting texts takes 0.2 µs per item instead of 0.8.
 - Sorting or comparing by a `string | null` field no longer ends in a TypeError.
-- Chrome before version 115 translates running programs too, as long as nothing holds up the page.
+- Chrome before version 115 translates running programs too, and small functions also while a computation holds up the page.
+- Web pages translate a busy computation after 8 ms instead of 50 and load about 20 KB less: the engine no longer brings its loop traces.
 - Programs in the browser turn their busy functions and loops into WebAssembly while they run, a little between pictures, and so do `.zx` files opened in the web runner.
 - `Number(text)` with plain digits takes a quarter of the time in native programs, and `slice`, `substring`, `<` between texts and `String(number)` a third less.
 - `window.Error` and the other error classes are the real ones, also in workers.

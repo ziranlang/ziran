@@ -1,3 +1,7 @@
+static ZxValue read_node(ZxRuntime *, Node *, const char *, ZxValue);
+static ZxValue listener_method(ZxRuntime *, ZxValue, ZxValue, const char *);
+static ZxValue stop_propagation(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+
 /* The prototypes of the classes that a page or a worker constructs with `new`. A
  * subclass inherits from them, and what the host makes itself has them too. */
 static ZxValue class_fields(ZxRuntime *r) {
@@ -27,6 +31,9 @@ static void define_hidden(ZxRuntime *r, ZxValue object, const char *name, ZxValu
 
 static const char *class_parent(const char *name) {
   size_t length = strlen(name);
+  if (!strcmp(name, "HTMLButtonElement")) {
+    return "HTMLElement";
+  }
   if (token_in("PointerEvent DragEvent", name)) {
     return "MouseEvent";
   }
@@ -45,6 +52,96 @@ static void give_prototype(ZxRuntime *r, ZxValue constructor, ZxValue name) {
   define_hidden(r, proto, "constructor", constructor, 1);
   define_hidden(r, constructor, "prototype", proto, 0);
   define_hidden(r, constructor, "name", name, 0);
+}
+
+static ZxValue own_function(ZxRuntime *r, ZxValue object, ZxValue key) {
+  ZxValue pair[] = {object, key};
+  ZxValue found = zx_call(r, zx_builtin(r, ZX_BUILTIN_OBJECT_DESCRIPTOR), pair, 2);
+  return found.type == ZX_OBJECT ? field(r, found, "value") : zx_void();
+}
+
+/* A method of a prototype. The host's objects bring their own functions, which work
+ * without a receiver; a class that overrides one reaches the original here. */
+static ZxValue shared_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue key = args[0], object = args[1].heap->items[0], method = zx_void();
+  Node *node = zx_userdata_data(object, &node_class);
+  char name[64];
+  member_name(key, name);
+  if (node) {
+    method = read_node(r, node, name, key);
+  } else if (object.type == ZX_OBJECT &&
+             token_in("preventDefault stopPropagation", name)) {
+    method = zx_native_closure(
+        r, !strcmp(name, "preventDefault") ? cancel_event : stop_propagation, &object,
+        1);
+  } else if (object.type == ZX_OBJECT) {
+    ZxValue listeners = field(r, object, "[[listeners]]");
+    method = listeners.type == ZX_OBJECT ? listener_method(r, object, listeners, name)
+                                         : own_function(r, object, key);
+  } else if (object.type == ZX_USERDATA) {
+    method = field(r, object, name);
+  }
+  if (method.type != ZX_FUNCTION) {
+    dom_exception(r, "TypeError", "this method needs an object of its class");
+  }
+  return zx_call(r, method, args[1].heap->items + 1, args[1].heap->length - 1);
+}
+
+static void share_methods(ZxRuntime *r, ZxValue proto, const char *names) {
+  /* A worklet has no events. */
+  while (proto.type == ZX_OBJECT && *names) {
+    size_t length = strcspn(names, " ");
+    char name[64];
+    snprintf(name, sizeof name, "%.*s", (int)length, names);
+    ZxValue data[] = {zx_native_closure(r, shared_method, NULL, 0), zx_utf8(r, name),
+                      zx_utf8(r, name), zx_number(0)};
+    define_hidden(r, proto, name,
+                  zx_call(r, zx_builtin(r, ZX_BUILTIN_RECEIVER_FUNCTION), data, 4), 1);
+    names += length + (names[length] == ' ');
+  }
+}
+
+/* The attributes of KEY in the first class that has it between PROTO and the host's
+ * own prototype END, or nothing. */
+static ZxValue class_descriptor(ZxRuntime *r, ZxValue proto, ZxValue end, ZxValue key) {
+  while (proto.type == ZX_OBJECT && proto.heap != end.heap && zx_has(r, proto, key)) {
+    ZxValue pair[] = {proto, key};
+    ZxValue found = zx_call(r, zx_builtin(r, ZX_BUILTIN_OBJECT_DESCRIPTOR), pair, 2);
+    if (found.type == ZX_OBJECT) {
+      return found;
+    }
+    proto = zx_call(r, zx_builtin(r, ZX_BUILTIN_GET_PROTOTYPE_OF), &proto, 1);
+  }
+  return zx_void();
+}
+
+/* An object of a class that extends one of the host's: the functions that the class has
+ * itself replace those of the object. */
+static ZxValue derived_object(ZxRuntime *r, ZxValue target, ZxValue list,
+                              ZxValue type) {
+  ZxValue object = zx_call(r, target, list.heap->items, list.heap->length);
+  if (object.type != ZX_OBJECT) {
+    return object;
+  }
+  ZxRoots roots = {r->roots, &object, 1};
+  r->roots = &roots;
+  ZxValue proto = field(r, type, "prototype"), end = field(r, target, "prototype");
+  ZxValue names = zx_call(r, zx_builtin(r, ZX_BUILTIN_OBJECT_KEYS), &object, 1);
+  ZxValue listen = field(r, object, "addEventListener");
+  if (listen.type == ZX_FUNCTION) {
+    define_hidden(r, object, "[[listeners]]", listen.heap->items[0], 0);
+  }
+  for (size_t i = 0; i < names.heap->length; i++) {
+    ZxValue key = names.heap->items[i];
+    if (class_descriptor(r, proto, end, key).type != ZX_VOID) {
+      zx_object_delete(r, object, key);
+    }
+  }
+  r->roots = roots.parent;
+  return object;
 }
 
 static void init_classes(ZxRuntime *r, ZxValue fields) {
@@ -74,4 +171,8 @@ static void init_classes(ZxRuntime *r, ZxValue fields) {
       }
     }
   }
+  share_methods(r, class_prototype(r, fields, "Event"),
+                "preventDefault stopPropagation");
+  share_methods(r, class_prototype(r, fields, "EventTarget"),
+                "addEventListener removeEventListener dispatchEvent");
 }

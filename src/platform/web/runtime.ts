@@ -304,6 +304,7 @@ if (
   });
 }
 const tooDeepText = "stack overflow (function call depth exceeded)";
+const tracedFrames = 12;
 const engineTooDeepText = "Maximum call stack size exceeded";
 // Node installs undici's fetch classes lazily. Evaluating them after program
 // code has poisoned the shared Array.prototype breaks the lazy loader, so
@@ -479,6 +480,62 @@ export class Runtime extends PageHost<ZxProgram> {
       ? RangeError(tooDeepText)
       : error;
   }
+
+  // The way of the last error through the program, the innermost function first: the
+  // number of each function and the line. It becomes text only outside the program.
+  private way?: { error: unknown; frames: number[]; more: number };
+
+  passed(error: unknown, id: number, line: number) {
+    let way = this.way;
+    if (!way || !Object.is(way.error, error)) {
+      way = this.way = { error, frames: [], more: 0 };
+    }
+    if (way.frames.length < 2 * tracedFrames) {
+      way.frames.push(id, line);
+    } else {
+      way.more++;
+    }
+    // The depth still counts this function. The host calls only the outermost one.
+    if (this.depth <= 1) {
+      this.showWay(error);
+    }
+    return error;
+  }
+
+  // Gives an error that leaves the program the trace that the runner would write.
+  private showWay(error: unknown) {
+    const way = this.way;
+    if (!way || !Object.is(way.error, error) || !isError(error)) {
+      return;
+    }
+    let text = "Error";
+    try {
+      text = String(error);
+    } catch {
+      // The program's own words for this error failed as well.
+    }
+    Reflect.defineProperty(error as object, "stack", {
+      value: this.traced(text, way.frames, way.more),
+      configurable: true,
+      writable: true
+    });
+  }
+
+  // The text of a trace. Browsers and their tools read this form of its lines.
+  private traced(text: string, frames: number[], more: number) {
+    const { strings, modules, functions } = this.program;
+    for (let i = 0; i < frames.length; i += 2) {
+      const [id, line] = [frames[i], frames[i + 1]];
+      const { name, module } = functions[id];
+      const file = strings[modules[module].source ?? modules[module].id];
+      text += i ? "\n    at " : "\nstack traceback:\n    at ";
+      text += line
+        ? `${strings[name]} (${file}:${line})`
+        : `${strings[name]} (${file}, ZX function ${id})`;
+    }
+    return more ? `${text}\n    ... ${more} more` : text;
+  }
+
   jsxGeneration = 0;
   initialized = false;
   builtins: any[] = storage();
@@ -2417,8 +2474,8 @@ export class Runtime extends PageHost<ZxProgram> {
   private describers: Function[] = [];
 
   // An error that nothing catches, in the program's own words if it has any.
-  private described(error: unknown) {
-    error = this.caught(error);
+  private described(thrown: unknown) {
+    const error = this.caught(thrown);
     const describers = this.describers;
     this.describers = [];
     try {
@@ -2426,7 +2483,12 @@ export class Runtime extends PageHost<ZxProgram> {
         try {
           const text = describe(error);
           if (typeof text === "string") {
-            return Error(text);
+            const shown = Error(text);
+            const way = this.way;
+            if (way && Object.is(way.error, thrown)) {
+              shown.stack = this.traced(text, way.frames, way.more);
+            }
+            return shown;
           }
         } catch {
           // An error in the function means that it does not know the value.
@@ -2435,6 +2497,7 @@ export class Runtime extends PageHost<ZxProgram> {
     } finally {
       this.describers = describers;
     }
+    this.showWay(thrown);
     return error;
   }
 
@@ -2643,390 +2706,395 @@ export class Runtime extends PageHost<ZxProgram> {
       return this.globals[m];
     };
     const code = fn.code;
-    for (let pc = 0; pc < code.length; pc++) {
-      const a = code[pc],
-        op = a[0];
-      switch (op) {
-        case OP.LINE:
-          // Source-location metadata does not change the program's values.
-          break;
-        case OP.CLEAR:
-          for (let index = a[1]; index < a[1] + a[2]; index++) {
-            write(index, undefined);
-          }
-          break;
-        case OP.UNDEFINED:
-          write(a[1], undefined);
-          break;
-        case OP.NULL:
-          write(a[1], null);
-          break;
-        case OP.NUMBER: {
-          this.numberBits.setUint32(0, a[2], true);
-          this.numberBits.setUint32(4, a[3], true);
-          write(a[1], this.numberBits.getFloat64(0, true));
-          break;
-        }
-        case OP.BOOLEAN:
-          write(a[1], !!a[2]);
-          break;
-        case OP.STRING:
-          if (a[2] >= this.program.strings.length) {
-            throw Error("bad string reference");
-          }
-          write(a[1], this.program.strings[a[2]]);
-          break;
-        case OP.NATIVE: {
-          const name = this.program.strings[a[2]];
-          if (typeof name !== "string") {
-            throw Error("invalid native reference");
-          }
-          if (name === "html.document") {
-            // The page's own document is the platform's html.document.
-            write(a[1], () => (this.documentLookup ? document : undefined));
+    let pc = 0;
+    try {
+      for (; pc < code.length; pc++) {
+        const a = code[pc],
+          op = a[0];
+        switch (op) {
+          case OP.LINE:
+            // Source-location metadata does not change the program's values.
+            break;
+          case OP.CLEAR:
+            for (let index = a[1]; index < a[1] + a[2]; index++) {
+              write(index, undefined);
+            }
+            break;
+          case OP.UNDEFINED:
+            write(a[1], undefined);
+            break;
+          case OP.NULL:
+            write(a[1], null);
+            break;
+          case OP.NUMBER: {
+            this.numberBits.setUint32(0, a[2], true);
+            this.numberBits.setUint32(4, a[3], true);
+            write(a[1], this.numberBits.getFloat64(0, true));
             break;
           }
-          if (!this.native) {
-            throw new CompatibilityModuleUnavailable(name);
+          case OP.BOOLEAN:
+            write(a[1], !!a[2]);
+            break;
+          case OP.STRING:
+            if (a[2] >= this.program.strings.length) {
+              throw Error("bad string reference");
+            }
+            write(a[1], this.program.strings[a[2]]);
+            break;
+          case OP.NATIVE: {
+            const name = this.program.strings[a[2]];
+            if (typeof name !== "string") {
+              throw Error("invalid native reference");
+            }
+            if (name === "html.document") {
+              // The page's own document is the platform's html.document.
+              write(a[1], () => (this.documentLookup ? document : undefined));
+              break;
+            }
+            if (!this.native) {
+              throw new CompatibilityModuleUnavailable(name);
+            }
+            write(a[1], this.native(name));
+            break;
           }
-          write(a[1], this.native(name));
-          break;
-        }
-        case OP.VALUE_SERVICE:
-        case OP.SERVICE: {
-          const name = this.program.strings[a[2]];
-          if (typeof name !== "string" || !/^[a-z][a-z0-9-]{0,62}$/.test(name)) {
-            throw Error("invalid service reference");
-          }
-          write(a[1], (...args) => {
-            if (op === OP.VALUE_SERVICE) {
-              if (args.length !== 1) {
-                throw Error("value service requires one request");
+          case OP.VALUE_SERVICE:
+          case OP.SERVICE: {
+            const name = this.program.strings[a[2]];
+            if (typeof name !== "string" || !/^[a-z][a-z0-9-]{0,62}$/.test(name)) {
+              throw Error("invalid service reference");
+            }
+            write(a[1], (...args) => {
+              if (op === OP.VALUE_SERVICE) {
+                if (args.length !== 1) {
+                  throw Error("value service requires one request");
+                }
+                return this.callValueService?.(name, args[0]);
               }
-              return this.callValueService?.(name, args[0]);
+              if (args.length !== 1 || typeof args[0] !== "string") {
+                throw Error("service requires one string request");
+              }
+              const result = this.callService?.(name, args[0]);
+              if (this.hostPaused(result)) {
+                const runtime = this;
+                return this.runHostFrame(
+                  (function* (): Execution {
+                    const value = yield* runtime.resumeHost(result);
+                    if (value !== undefined && typeof value !== "string") {
+                      throw Error("service returned a non-string response");
+                    }
+                    return value;
+                  })()
+                );
+              }
+              if (result !== undefined && typeof result !== "string") {
+                throw Error("service returned a non-string response");
+              }
+              return result;
+            });
+            break;
+          }
+          case OP.MOVE:
+            write(a[1], read(a[2]));
+            break;
+          case OP.RESOURCE: {
+            const resource = this.program.resources?.[a[2]];
+            if (!resource) {
+              throw Error("invalid resource reference");
             }
-            if (args.length !== 1 || typeof args[0] !== "string") {
-              throw Error("service requires one string request");
+            write(a[1], this.resourceObject(a[2], resource.mime));
+            break;
+          }
+          case OP.LOCAL_GET: {
+            const index = a[2];
+            if (index >= fn.locals) {
+              throw Error("bad local");
             }
-            const result = this.callService?.(name, args[0]);
+            const cell = localCells?.[index];
+            write(a[1], cell ? cell.value : locals[index]);
+            break;
+          }
+          case OP.LOCAL_NEW:
+          case OP.LOCAL_SET: {
+            const index = a[1];
+            if (index >= fn.locals) {
+              throw Error("bad local");
+            }
+            const cell = localCells?.[index];
+            const value = read(a[2]);
+            if (cell && op === OP.LOCAL_SET) {
+              cell.value = value;
+            } else {
+              if (cell) {
+                localCells[index] = undefined;
+              }
+              locals[index] = value;
+            }
+            break;
+          }
+          case OP.GLOBAL_GET:
+            write(a[1], global(a[2], a[3])[a[3]]);
+            break;
+          case OP.GLOBAL_SET:
+            global(a[1], a[2])[a[2]] = read(a[3]);
+            break;
+          case OP.CELL_CAPTURE:
+          case OP.CAPTURE_GET: {
+            const cell = captures[a[2]];
+            if (!cell) {
+              throw Error("bad capture");
+            }
+            write(a[1], op === OP.CELL_CAPTURE ? cell : cell.value);
+            break;
+          }
+          case OP.CAPTURE_SET:
+            if (!captures[a[1]]) {
+              throw Error("bad capture");
+            }
+            captures[a[1]].value = read(a[2]);
+            break;
+          case OP.CELL_LOCAL: {
+            const index = a[2];
+            if (index >= fn.locals) {
+              throw Error("bad local capture");
+            }
+            localCells ??= storage();
+            write(a[1], (localCells[index] ??= { value: locals[index] }));
+            locals[index] = undefined;
+            break;
+          }
+          case OP.ARITH:
+            write(
+              a[1],
+              arith(
+                this,
+                a[2],
+                read(a[3]),
+                read(a[4]),
+                a[5],
+                ...(a.length > 6 ? operands(read, a, 6) : [])
+              )
+            );
+            break;
+          case OP.UNARY:
+            write(
+              a[1],
+              unary(
+                this,
+                a[2],
+                read(a[3]),
+                a[4],
+                ...(a.length > 5 ? operands(read, a, 5) : [])
+              )
+            );
+            break;
+          case OP.JUMP:
+            pc = a[1] - 1;
+            break;
+          case OP.BRANCH:
+            if (!read(a[1])) {
+              pc = a[2] - 1;
+            }
+            break;
+          case OP.RETURN:
+            return read(a[1]);
+          case OP.GUARDED: {
+            const value = this.guarded(a[2], read(a[3]), operands(read, a, 4));
+            write(
+              a[1],
+              this.normalizeArray(
+                this.hostPaused(value) ? yield* this.resumeHost(value) : value
+              )
+            );
+            break;
+          }
+          case OP.DIRECT:
+          case OP.CALL:
+          case OP.CALL_SPREAD: {
+            const callee = op === OP.DIRECT ? this.direct(a[2]) : read(a[2]);
+            if (typeof callee !== "function") {
+              throw new TypeError("value is not callable");
+            }
+            // The common zero- and one-argument calls need no argument array.
+            let result;
+            if (op === OP.CALL_SPREAD) {
+              result = callee(...spreadArguments(read, a, 3));
+            } else if (a.length === 3) {
+              result = callee();
+            } else if (a.length === 4) {
+              result = callee(read(a[3]));
+            } else {
+              result = callee(...operands(read, a, 3));
+            }
             if (this.hostPaused(result)) {
-              const runtime = this;
-              return this.runHostFrame(
-                (function* (): Execution {
-                  const value = yield* runtime.resumeHost(result);
-                  if (value !== undefined && typeof value !== "string") {
-                    throw Error("service returned a non-string response");
-                  }
-                  return value;
-                })()
-              );
+              result = yield* this.resumeHost(result);
             }
-            if (result !== undefined && typeof result !== "string") {
-              throw Error("service returned a non-string response");
+            if (this.onSignal && callee.builtin === 1) {
+              this.onSignal(fn, result);
             }
-            return result;
-          });
-          break;
-        }
-        case OP.MOVE:
-          write(a[1], read(a[2]));
-          break;
-        case OP.RESOURCE: {
-          const resource = this.program.resources?.[a[2]];
-          if (!resource) {
-            throw Error("invalid resource reference");
-          }
-          write(a[1], this.resourceObject(a[2], resource.mime));
-          break;
-        }
-        case OP.LOCAL_GET: {
-          const index = a[2];
-          if (index >= fn.locals) {
-            throw Error("bad local");
-          }
-          const cell = localCells?.[index];
-          write(a[1], cell ? cell.value : locals[index]);
-          break;
-        }
-        case OP.LOCAL_NEW:
-        case OP.LOCAL_SET: {
-          const index = a[1];
-          if (index >= fn.locals) {
-            throw Error("bad local");
-          }
-          const cell = localCells?.[index];
-          const value = read(a[2]);
-          if (cell && op === OP.LOCAL_SET) {
-            cell.value = value;
-          } else {
-            if (cell) {
-              localCells[index] = undefined;
-            }
-            locals[index] = value;
-          }
-          break;
-        }
-        case OP.GLOBAL_GET:
-          write(a[1], global(a[2], a[3])[a[3]]);
-          break;
-        case OP.GLOBAL_SET:
-          global(a[1], a[2])[a[2]] = read(a[3]);
-          break;
-        case OP.CELL_CAPTURE:
-        case OP.CAPTURE_GET: {
-          const cell = captures[a[2]];
-          if (!cell) {
-            throw Error("bad capture");
-          }
-          write(a[1], op === OP.CELL_CAPTURE ? cell : cell.value);
-          break;
-        }
-        case OP.CAPTURE_SET:
-          if (!captures[a[1]]) {
-            throw Error("bad capture");
-          }
-          captures[a[1]].value = read(a[2]);
-          break;
-        case OP.CELL_LOCAL: {
-          const index = a[2];
-          if (index >= fn.locals) {
-            throw Error("bad local capture");
-          }
-          localCells ??= storage();
-          write(a[1], (localCells[index] ??= { value: locals[index] }));
-          locals[index] = undefined;
-          break;
-        }
-        case OP.ARITH:
-          write(
-            a[1],
-            arith(
-              this,
-              a[2],
-              read(a[3]),
-              read(a[4]),
-              a[5],
-              ...(a.length > 6 ? operands(read, a, 6) : [])
-            )
-          );
-          break;
-        case OP.UNARY:
-          write(
-            a[1],
-            unary(
-              this,
-              a[2],
-              read(a[3]),
-              a[4],
-              ...(a.length > 5 ? operands(read, a, 5) : [])
-            )
-          );
-          break;
-        case OP.JUMP:
-          pc = a[1] - 1;
-          break;
-        case OP.BRANCH:
-          if (!read(a[1])) {
-            pc = a[2] - 1;
-          }
-          break;
-        case OP.RETURN:
-          return read(a[1]);
-        case OP.GUARDED: {
-          const value = this.guarded(a[2], read(a[3]), operands(read, a, 4));
-          write(
-            a[1],
-            this.normalizeArray(
-              this.hostPaused(value) ? yield* this.resumeHost(value) : value
-            )
-          );
-          break;
-        }
-        case OP.DIRECT:
-        case OP.CALL:
-        case OP.CALL_SPREAD: {
-          const callee = op === OP.DIRECT ? this.direct(a[2]) : read(a[2]);
-          if (typeof callee !== "function") {
-            throw new TypeError("value is not callable");
-          }
-          // The common zero- and one-argument calls need no argument array.
-          let result;
-          if (op === OP.CALL_SPREAD) {
-            result = callee(...spreadArguments(read, a, 3));
-          } else if (a.length === 3) {
-            result = callee();
-          } else if (a.length === 4) {
-            result = callee(read(a[3]));
-          } else {
-            result = callee(...operands(read, a, 3));
-          }
-          if (this.hostPaused(result)) {
-            result = yield* this.resumeHost(result);
-          }
-          if (this.onSignal && callee.builtin === 1) {
-            this.onSignal(fn, result);
-          }
-          write(a[1], this.normalizeArray(result));
-          break;
-        }
-        case OP.CLOSURE:
-          write(a[1], this.closure(a[2], operands(read, a, 3)));
-          break;
-        case OP.BUILTIN:
-          write(a[1], this.builtin(a[2]));
-          break;
-        case OP.ARRAY: {
-          const array = operands(read, a, 2);
-          Object.setPrototypeOf(array, this.arrayPrototype);
-          write(a[1], array);
-          break;
-        }
-        case OP.OBJECT: {
-          const obj = Object.create(this.objectPrototype);
-          for (let i = 2; i < a.length; i += 2) {
-            defineField(obj, this.program.strings[a[i]], read(a[i + 1]));
-          }
-          write(a[1], obj);
-          break;
-        }
-        case OP.GET:
-          write(a[1], this.readProperty(read(a[2]), read(a[3])));
-          break;
-        case OP.SET:
-          this.writeProperty(read(a[1]), read(a[2]), read(a[3]));
-          break;
-        case OP.METHOD:
-        case OP.METHOD_SPREAD: {
-          const values = op === OP.METHOD ? operands : spreadArguments;
-          const value = this.invokeMethod(
-            read(a[2]),
-            this.program.strings[a[3]],
-            values(read, a, 4)
-          );
-          write(
-            a[1],
-            this.normalizeArray(
-              this.hostPaused(value) ? yield* this.resumeHost(value) : value
-            )
-          );
-          break;
-        }
-        case OP.I32_ARGUMENT:
-          write(a[1], this.i32Argument(args[a[2]]));
-          break;
-        case OP.I32:
-          write(a[1], this.i32(a[2], a[3], read(a[4]), read(a[5])));
-          break;
-        case OP.TYPED:
-          write(a[1], this.typed(a[2], a[3], read(a[4]), read(a[5])));
-          break;
-        case OP.TYPED_COMPARE:
-          write(a[1], typedCompare(a[2], a[3], read(a[4]), read(a[5])));
-          break;
-        case OP.TYPED_CONVERT:
-          write(a[1], typedConvert(a[2], a[3], a[4], read(a[5])));
-          break;
-        case OP.TYPED_CONST:
-          write(a[1], typedConst(a[2], a[3], a[4]));
-          break;
-        case OP.TYPED_SELECT:
-          write(a[1], read(a[2]) ? read(a[3]) : read(a[4]));
-          break;
-        case OP.TYPED_UNBOX:
-          write(a[1], typedUnbox(a[2], read(a[3])));
-          break;
-        case OP.TYPED_ARGUMENT:
-          write(a[1], typedArgument(a[3], args[a[2]]));
-          break;
-        case OP.TYPED_LOAD:
-          write(a[1], this.memory.load(a[2], read(a[3])));
-          break;
-        case OP.TYPED_STORE:
-          this.memory.store(a[1], read(a[2]), read(a[3]));
-          break;
-        case OP.TYPED_MEMORY:
-          write(a[1], this.memoryOperation(a[2], read(a[3]), read(a[4]), read(a[5])));
-          break;
-        case OP.ARGUMENT:
-          write(a[1], args[a[2]]);
-          break;
-        case OP.VARARGS: {
-          const rest = new Array(args.length - a[2]);
-          for (let i = a[2]; i < args.length; i++) {
-            defineElement(rest, i - a[2], args[i]);
-          }
-          Object.setPrototypeOf(rest, this.arrayPrototype);
-          write(a[1], rest);
-          break;
-        }
-        case OP.THROW:
-          throw read(a[1]);
-        case OP.AWAIT: {
-          const value = fromHost(read(a[2]), this.promises.ZxPromise);
-          const isPromise = isZxPromise(value);
-          let awaited: ZxPromise;
-          if (!suspend && !isPromise) {
-            write(a[1], value);
+            write(a[1], this.normalizeArray(result));
             break;
           }
-          if (
-            isPromise &&
-            (this.awaitableParent !== undefined ||
-              value.constructor === this.promises.promiseConstructor)
-          ) {
-            awaited = value;
-          } else {
-            awaited = new this.promises.ZxPromise();
-            promiseState(awaited).settle({ ok: true, value });
+          case OP.CLOSURE:
+            write(a[1], this.closure(a[2], operands(read, a, 3)));
+            break;
+          case OP.BUILTIN:
+            write(a[1], this.builtin(a[2]));
+            break;
+          case OP.ARRAY: {
+            const array = operands(read, a, 2);
+            Object.setPrototypeOf(array, this.arrayPrototype);
+            write(a[1], array);
+            break;
           }
-          if (!suspend && !promiseState(awaited).result) {
-            throw Error("await requires a pending promise inside an async function");
+          case OP.OBJECT: {
+            const obj = Object.create(this.objectPrototype);
+            for (let i = 2; i < a.length; i += 2) {
+              defineField(obj, this.program.strings[a[i]], read(a[i + 1]));
+            }
+            write(a[1], obj);
+            break;
           }
-          const result = suspend ? yield awaited : promiseState(awaited).result!;
-          if (!result.ok) {
-            throw result.value;
+          case OP.GET:
+            write(a[1], this.readProperty(read(a[2]), read(a[3])));
+            break;
+          case OP.SET:
+            this.writeProperty(read(a[1]), read(a[2]), read(a[3]));
+            break;
+          case OP.METHOD:
+          case OP.METHOD_SPREAD: {
+            const values = op === OP.METHOD ? operands : spreadArguments;
+            const value = this.invokeMethod(
+              read(a[2]),
+              this.program.strings[a[3]],
+              values(read, a, 4)
+            );
+            write(
+              a[1],
+              this.normalizeArray(
+                this.hostPaused(value) ? yield* this.resumeHost(value) : value
+              )
+            );
+            break;
           }
-          write(a[1], result.value);
-          break;
-        }
-        case OP.SPREAD_ARRAY: {
-          const array = spreadArguments(read, a, 2);
-          Object.setPrototypeOf(array, this.arrayPrototype);
-          write(a[1], array);
-          break;
-        }
-        case OP.SPREAD_OBJECT: {
-          const obj = {};
-          for (let i = 2; i < a.length; i += 3) {
-            const spread = read(a[i]),
-              keyOrObject = read(a[i + 1]);
-            if (spread) {
-              // CopyDataProperties skips null and undefined and boxes primitives.
-              if (keyOrObject == null) {
-                continue;
-              }
-              for (const key of Reflect.ownKeys(Object(keyOrObject))) {
-                if (!Object.prototype.propertyIsEnumerable.call(keyOrObject, key)) {
+          case OP.I32_ARGUMENT:
+            write(a[1], this.i32Argument(args[a[2]]));
+            break;
+          case OP.I32:
+            write(a[1], this.i32(a[2], a[3], read(a[4]), read(a[5])));
+            break;
+          case OP.TYPED:
+            write(a[1], this.typed(a[2], a[3], read(a[4]), read(a[5])));
+            break;
+          case OP.TYPED_COMPARE:
+            write(a[1], typedCompare(a[2], a[3], read(a[4]), read(a[5])));
+            break;
+          case OP.TYPED_CONVERT:
+            write(a[1], typedConvert(a[2], a[3], a[4], read(a[5])));
+            break;
+          case OP.TYPED_CONST:
+            write(a[1], typedConst(a[2], a[3], a[4]));
+            break;
+          case OP.TYPED_SELECT:
+            write(a[1], read(a[2]) ? read(a[3]) : read(a[4]));
+            break;
+          case OP.TYPED_UNBOX:
+            write(a[1], typedUnbox(a[2], read(a[3])));
+            break;
+          case OP.TYPED_ARGUMENT:
+            write(a[1], typedArgument(a[3], args[a[2]]));
+            break;
+          case OP.TYPED_LOAD:
+            write(a[1], this.memory.load(a[2], read(a[3])));
+            break;
+          case OP.TYPED_STORE:
+            this.memory.store(a[1], read(a[2]), read(a[3]));
+            break;
+          case OP.TYPED_MEMORY:
+            write(a[1], this.memoryOperation(a[2], read(a[3]), read(a[4]), read(a[5])));
+            break;
+          case OP.ARGUMENT:
+            write(a[1], args[a[2]]);
+            break;
+          case OP.VARARGS: {
+            const rest = new Array(args.length - a[2]);
+            for (let i = a[2]; i < args.length; i++) {
+              defineElement(rest, i - a[2], args[i]);
+            }
+            Object.setPrototypeOf(rest, this.arrayPrototype);
+            write(a[1], rest);
+            break;
+          }
+          case OP.THROW:
+            throw read(a[1]);
+          case OP.AWAIT: {
+            const value = fromHost(read(a[2]), this.promises.ZxPromise);
+            const isPromise = isZxPromise(value);
+            let awaited: ZxPromise;
+            if (!suspend && !isPromise) {
+              write(a[1], value);
+              break;
+            }
+            if (
+              isPromise &&
+              (this.awaitableParent !== undefined ||
+                value.constructor === this.promises.promiseConstructor)
+            ) {
+              awaited = value;
+            } else {
+              awaited = new this.promises.ZxPromise();
+              promiseState(awaited).settle({ ok: true, value });
+            }
+            if (!suspend && !promiseState(awaited).result) {
+              throw Error("await requires a pending promise inside an async function");
+            }
+            const result = suspend ? yield awaited : promiseState(awaited).result!;
+            if (!result.ok) {
+              throw result.value;
+            }
+            write(a[1], result.value);
+            break;
+          }
+          case OP.SPREAD_ARRAY: {
+            const array = spreadArguments(read, a, 2);
+            Object.setPrototypeOf(array, this.arrayPrototype);
+            write(a[1], array);
+            break;
+          }
+          case OP.SPREAD_OBJECT: {
+            const obj = {};
+            for (let i = 2; i < a.length; i += 3) {
+              const spread = read(a[i]),
+                keyOrObject = read(a[i + 1]);
+              if (spread) {
+                // CopyDataProperties skips null and undefined and boxes primitives.
+                if (keyOrObject == null) {
                   continue;
                 }
-                defineField(obj, key, keyOrObject[key]);
+                for (const key of Reflect.ownKeys(Object(keyOrObject))) {
+                  if (!Object.prototype.propertyIsEnumerable.call(keyOrObject, key)) {
+                    continue;
+                  }
+                  defineField(obj, key, keyOrObject[key]);
+                }
+              } else {
+                defineField(obj, keyOrObject, read(a[i + 2]));
               }
-            } else {
-              defineField(obj, keyOrObject, read(a[i + 2]));
             }
+            write(a[1], obj);
+            break;
           }
-          write(a[1], obj);
-          break;
+          case OP.TRY:
+            write(
+              a[1],
+              yield* this.tryBlock(read(a[2]), read(a[3]), read(a[4]), suspend)
+            );
+            break;
+          default:
+            throw Error("unknown ZX instruction");
         }
-        case OP.TRY:
-          write(
-            a[1],
-            yield* this.tryBlock(read(a[2]), read(a[3]), read(a[4]), suspend)
-          );
-          break;
-        default:
-          throw Error("unknown ZX instruction");
       }
+    } catch (error) {
+      throw this.passed(error, id, fn.lines?.[pc] ?? 0);
     }
     throw Error("function has no return");
   }

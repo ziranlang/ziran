@@ -539,18 +539,27 @@ export async function prepareNatives(
   }
 
   function retainedError(error: number) {
-    const [value, text] = scope((current) => [
+    const [value, text, trace] = scope((current) => [
       current.read(wasm._zx_web_retained(error)),
-      current.read(wasm._zx_web_error_text(error)) as string | undefined
+      current.read(wasm._zx_web_error_text(error)) as string | undefined,
+      current.read(wasm._zx_web_error_trace()) as string | undefined
     ]);
     if (!value || typeof value !== "object" || !("message" in value)) {
-      return Error(String(value));
+      const words = String(value);
+      const failure = Error(words);
+      if (trace) {
+        failure.stack = `${words}\n${trace}`;
+      }
+      return failure;
     }
     const message = String((value as Error).message);
     const failure = Error(message);
     const end = message && `: ${message}`;
     if (text?.endsWith(end)) {
       failure.name = text.slice(0, text.length - end.length);
+    }
+    if (trace) {
+      failure.stack = `${failure}\n${trace}`;
     }
     return failure;
   }

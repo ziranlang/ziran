@@ -4,6 +4,7 @@
 The lines are in a table at the end of the image. It holds no path, so two builds
 in different folders are the same, and an image without it has the same code.
 """
+import json
 import os
 from pathlib import Path
 import re
@@ -26,6 +27,31 @@ CASES = {
     'lines.c': ['divide 4', 'main 10'],
     'lines.lua': ['depth 3', 'depth 5', 'depth 5', 'main chunk 10'],
 }
+
+# Runs the images named by its arguments in the browser's runner, interpreted and compiled.
+BROWSER = """
+import fs from "node:fs";
+import { decode } from "./src/zx/format.ts";
+import { Runtime } from "./src/platform/web/runtime.ts";
+import { compileSource } from "./src/platform/web/compile.ts";
+const traces = [];
+for (const file of process.argv.slice(2)) {
+  for (const compiled of [false, true]) {
+    const program = decode(fs.readFileSync(file));
+    const runtime = new Runtime(program, { write() {}, writeError() {} });
+    if (compiled) {
+      runtime.installCompiled((0, eval)(`(${compileSource(program)})`));
+    }
+    try {
+      await runtime.start();
+      traces.push("");
+    } catch (error) {
+      traces.push(error.stack);
+    }
+  }
+}
+console.log(JSON.stringify(traces));
+"""
 
 
 def run(*command, cwd=ROOT):
@@ -72,11 +98,22 @@ def main():
                 assert part.encode() not in image.read_bytes(), f'{name}: names a private folder'
             # Lua has instructions for its lines, as its programs can ask for them.
             assert bool(table(image)) == (name != 'lines.lua'), name
+        # Lua always runs in the engine written in C.
+        names = [name for name in CASES if name != 'lines.lua']
+        driver = ROOT / 'build/source-lines-browser.mts'
+        driver.write_text(BROWSER.replace('"./src', f'"{ROOT}/src'))
+        done = run('node', driver, *(one / f'{name}.zx' for name in names))
+        assert not done.returncode, done.stderr
+        traces = json.loads(done.stdout)
+        for index, trace in enumerate(traces):
+            name = names[index // 2]
+            shown = re.findall(r'^    at (.*) \((\S+):(\d+)\)$', trace, re.M)
+            assert [f'{function} {line}' for function, _, line in shown] == CASES[name], (name, 'compiled' if index % 2 else 'browser', trace)
         # Lines of packages in C are for `ziran run` only, their functions always have a name.
         lua = run(RUNNER, one / 'lines.lua.zx').stderr, run(COMPILER, 'run', one / 'lines.lua').stderr
         assert not re.search(r'package://\S+\.c:\d+: in', lua[0]) and 'package://ziran/lua/' in lua[0], lua[0]
         assert re.search(r'package://ziran/lua/\S+\.c:\d+: in \w+', lua[1]), lua[1]
-    print('PASS source lines: seven programs in an image, native and with ziran run')
+    print('PASS source lines: seven programs in an image, native, with ziran run and in the browser runner')
 
 
 if __name__ == '__main__':

@@ -27,6 +27,7 @@ export interface ZxExport {
 
 export interface ZxModule {
   id: number;
+  source?: number; // The text that names its file.
   init: number;
   slots: number;
   types?: number[]; // Wire type of each slot; absent when every slot is dyn.
@@ -43,6 +44,7 @@ export interface ZxFunction {
   locals: number;
   registers: number;
   code: number[][];
+  lines?: Uint32Array; // The source line of each instruction, 0 if unknown.
 }
 
 // The function that makes the parent of one kind of value, the kind where a
@@ -170,6 +172,7 @@ export function decode(
   );
   const modules = Array.from({ length: moduleCount }, () => ({
     id: word(),
+    source: word(),
     init: word(),
     ...slotTypes(word(), word()),
     exports: Array.from({ length: word() }, () => ({
@@ -194,7 +197,8 @@ export function decode(
       registers: word()
     };
     const length = word(),
-      first = word() / 4;
+      first = word() / 4,
+      lines = word() / 4;
     let size = 2 * length;
     for (let i = 0; i < length; i++) {
       size += words[first + 3 * i + 1];
@@ -226,7 +230,11 @@ export function decode(
         bindings?.services.add(name);
       }
     }
-    return unpackOnDemand(fields, length, code);
+    return unpackOnDemand(
+      lines ? { ...fields, lines: words.slice(lines, lines + length) } : fields,
+      length,
+      code
+    );
   });
   const decoder = new TextDecoder();
   const resources = Array.from({ length: resourceCount }, () => {

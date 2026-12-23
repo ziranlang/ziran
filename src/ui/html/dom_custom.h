@@ -54,12 +54,6 @@ static void custom_callback(ZxRuntime *r, Node *node, const char *name,
   }
   ZxValue callback = field(r, node->custom_fields, name);
   if (callback.type == ZX_FUNCTION) {
-    if (callback.heap->builtin == ZX_HEAP_CLOSURE) {
-      size_t arity = r->program.functions[callback.heap->function].arity;
-      if (arity < count) {
-        count = arity;
-      }
-    }
     zx_call(r, callback, args, count);
   }
 }

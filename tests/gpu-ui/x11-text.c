@@ -7,10 +7,41 @@
 #include <string.h>
 
 static X11TextFont *font;
+static float scale = 1;
 
 static int text(void *user, GpuBuilder *builder, const AppText *run) {
   (void)user;
-  return x11_gpu_text(builder, font, run);
+  return x11_gpu_text(builder, font, run, scale);
+}
+
+/* At 200 % the wide line is more than one image can hold. Its two halves together are
+ * as wide as the line, and the masks have twice the pixels for the same place. */
+static void check_enlarged(App *app, int height) {
+  char error[256];
+  AppText *line = &app->text[0];
+  int width = x11_text_width(font, line->text, strlen(line->text), 0);
+  app->w = line->clip_w = line->x + width + 9;
+  scale = 2;
+  const GpuCapture capture = {.text = text,
+                              .scale = scale,
+                              .output_width = 2 * app->w,
+                              .output_height = 2 * app->h};
+  GpuScene *scene = gpu_scene_capture(app, &capture, error, sizeof error);
+  assert(scene);
+  int masks = 0, tallest = 0;
+  for (size_t i = 0; i < scene->texture_count; i++) {
+    const GpuTexture *texture = &scene->textures[i];
+    assert(texture->image && texture->image->mask && texture->width <= 16384);
+    masks++;
+    tallest = texture->height > tallest ? texture->height : tallest;
+  }
+  float right = 0;
+  for (size_t i = 0; i < scene->vertex_count; i++) {
+    right = fmaxf(right, scene->vertices[i].position[0]);
+  }
+  assert(masks == 3 && fabsf(right - (float)(line->x + width)) < 3);
+  assert(tallest > 2 * height - 6 && tallest < 2 * height + 6);
+  gpu_scene_destroy(scene);
 }
 
 int main(void) {
@@ -78,6 +109,11 @@ int main(void) {
     GpuTexture *a = &scene->textures[i], *b = &again->textures[i];
     assert(a->image && a->image == b->image && !b->pixels);
   }
+  int height = 0;
+  for (size_t i = 0; i < scene->texture_count; i++) {
+    height = scene->textures[i].height > height ? scene->textures[i].height : height;
+  }
+  check_enlarged(app, height);
   gpu_scene_destroy(again);
   memset(value, 0, sizeof value);
   free(app);

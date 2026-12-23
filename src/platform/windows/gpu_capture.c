@@ -45,12 +45,11 @@ static int border(GpuBuilder *builder, int x, int y, int w, int h, int width,
   if (width <= 0 || w <= 0 || h <= 0) {
     return 1;
   }
-  float scale = host.capture.scale;
-  return windows_gpu_line(builder, x, y, w, width, color, scale) &&
-         windows_gpu_line(builder, x, y + h - width, w, width, color, scale) &&
-         windows_gpu_line(builder, x, y + width, width, h - 2 * width, color, scale) &&
-         windows_gpu_line(builder, x + w - width, y + width, width, h - 2 * width,
-                          color, scale);
+  return gpu_builder_line(builder, x, y, w, width, color) &&
+         gpu_builder_line(builder, x, y + h - width, w, width, color) &&
+         gpu_builder_line(builder, x, y + width, width, h - 2 * width, color) &&
+         gpu_builder_line(builder, x + w - width, y + width, width, h - 2 * width,
+                          color);
 }
 
 /* Only native-appearance boxes arrive here: the scene code paints plain
@@ -239,8 +238,8 @@ static int capture_editor(void *user, GpuBuilder *builder, const AppEditor *edit
       int top = y + (int)row * line_height +
                 (editor->multiline ? (line_height - font_height) / 2 : 0);
       int underline = top + font->ascent + font->descent / 2 + 1;
-      ok = windows_gpu_line(builder, x + left, underline, right - left, 1,
-                            editor->color, host.capture.scale);
+      ok = gpu_builder_line(builder, x + left, underline, right - left, 1,
+                            editor->color);
     }
   }
   if (ok && layout.count) {
@@ -249,8 +248,7 @@ static int capture_editor(void *user, GpuBuilder *builder, const AppEditor *edit
     int caret = text_layout_width(&layout, line.start, editor->cursor);
     int top = y + (int)row * line_height +
               (editor->multiline ? (line_height - font_height) / 2 : 0);
-    ok = windows_gpu_line(builder, x + caret, top, 1, font_height, editor->color,
-                          host.capture.scale);
+    ok = gpu_builder_line(builder, x + caret, top, 1, font_height, editor->color);
   }
   text_layout_dispose(&layout);
   gpu_builder_pop(builder);

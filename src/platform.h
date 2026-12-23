@@ -31,6 +31,10 @@ typedef struct {
 void platform_window_options(const PlatformWindowOptions *);
 /* Return zero when monitor discovery or desktop placement is unavailable. */
 int platform_monitor_bounds(int *x, int *y, int *width, int *height);
+#if !defined(__ANDROID__) && !defined(__EMSCRIPTEN__)
+/* Display pixels per layout unit, also before a window opens. */
+double platform_display_scale(void);
+#endif
 int platform_window_bounds(int x, int y, int width, int height);
 int platform_open(const App *a);
 #ifndef __ANDROID__

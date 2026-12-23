@@ -274,8 +274,8 @@ int x11_text_ink_y(X11TextFont *font, const char *text, float spacing, int basel
   return 1;
 }
 
-void x11_text_draw(cairo_t *draw, X11TextFont *font, const XftColor *color, int x,
-                   int baseline, const char *text, size_t length, float spacing) {
+void x11_text_draw(cairo_t *draw, X11TextFont *font, const XftColor *color, double x,
+                   double baseline, const char *text, size_t length, float spacing) {
   PangoLayout *layout = prepare(font, text, length, spacing);
   cairo_surface_t *surface = cairo_get_target(draw);
   cairo_surface_mark_dirty(surface);

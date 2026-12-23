@@ -103,16 +103,21 @@ static int click(int pixel_x, int pixel_y, int *x, int *y) {
   return 0;
 }
 
+/* An edge in the middle of a pixel is drawn after it, so the unit before owns it. */
+static int drawn(int pixel, int dpi) {
+  return (int)ceil((pixel + .5) * 96 / dpi) - 1;
+}
+
 static void check_pointer(int dpi) {
   SIZE size = client();
   int right = 1, x = 0, y = 0;
   for (int pixel = 0; pixel < size.cx; pixel++) {
-    right &= click(pixel, 0, &x, &y) && x == (int)((pixel + .5) * 96 / dpi) && !y;
+    right &= click(pixel, 0, &x, &y) && x == drawn(pixel, dpi) && !y;
   }
   check(right && x == WIDTH - 1, "every pixel of a row gives its layout unit", dpi);
   right = 1;
   for (int pixel = 0; pixel < size.cy; pixel++) {
-    right &= click(0, pixel, &x, &y) && y == (int)((pixel + .5) * 96 / dpi) && !x;
+    right &= click(0, pixel, &x, &y) && y == drawn(pixel, dpi) && !x;
   }
   check(right && y == HEIGHT - 1, "every pixel of a column gives its layout unit", dpi);
 }

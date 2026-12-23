@@ -35,6 +35,14 @@ void x11_image_host(int (*capture)(GpuBuilder *, const AppImage *),
   collect_images = collect;
 }
 
+_Noreturn void x11_gpu_exit(void) {
+  abort();
+}
+
+float x11_gpu_scale(void) {
+  return 1;
+}
+
 static unsigned char *later(const AppImage *source, int *w, int *h) {
   (void)source;
   assert(!pthread_equal(pthread_self(), main_thread));

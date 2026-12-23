@@ -1004,6 +1004,9 @@ int gpu_builder_glyph(GpuBuilder *b, const GpuPixels *p, float x, float y,
   return atlas_quad(b, p, x, y, p->width, p->height, 0, c, uv);
 }
 
+static void snap_box(const GpuBuilder *b, float x, float y, float w, float h,
+                     float at[4], int *pw, int *ph);
+
 static int clip(GpuBuilder *b, float x, float y, float w, float h, float r, int kind) {
   if (b->state.clip_count == GPU_MAX_CLIPS) {
     return fail(b, "clip nesting exceeds GPU_MAX_CLIPS");
@@ -1026,6 +1029,10 @@ static int clip(GpuBuilder *b, float x, float y, float w, float h, float r, int 
   c->box[1] = y;
   c->box[2] = w;
   c->box[3] = h;
+  if (kind != 2 && b->scene->capture.scale != 1) {
+    int across, down;
+    snap_box(b, x, y, w, h, c->box, &across, &down); /* where the clipping box is */
+  }
   c->radius = fmaxf(0, fminf(r, fminf(w, h) * .5f));
   c->kind = kind;
   return 1;
@@ -1361,6 +1368,40 @@ static void snap_box(const GpuBuilder *b, float x, float y, float w, float h,
   at[3] = (float)((y1 - y0) / s);
   *pw = (int)(x1 - x0);
   *ph = (int)(y1 - y0);
+}
+
+void gpu_builder_snap(const GpuBuilder *b, float box[4], int *width, int *height) {
+  snap_box(b, box[0], box[1], box[2], box[3], box, width, height);
+  if (!*width) {
+    float scale = b->scene->capture.scale;
+    *width = (int)ceilf(box[2] * scale);
+    *height = (int)ceilf(box[3] * scale);
+    box[2] = *width / scale;
+    box[3] = *height / scale;
+  }
+}
+
+int gpu_builder_line(GpuBuilder *b, float x, float y, float w, float h,
+                     unsigned long color) {
+  float scale = b->scene->capture.scale;
+  gpu_builder_align(b, &x, &y);
+  w = fmaxf(1, roundf(w * scale)) / scale;
+  h = fmaxf(1, roundf(h * scale)) / scale;
+  return gpu_builder_rect(b, x, y, w, h, 0, 0, color, 0);
+}
+
+int gpu_text_visible(const GpuImage *mask, const AppText *text, float scale, float x,
+                     float y, float part[4]) {
+  part[0] = part[1] = 0;
+  part[2] = (float)mask->width;
+  part[3] = (float)mask->height;
+  if (text->clip_w > 0) {
+    part[0] = fmaxf(0, roundf((text->clip_x - x) * scale));
+    part[1] = fmaxf(0, roundf((text->clip_y - y) * scale));
+    part[2] = fminf(part[2], roundf((text->clip_x + text->clip_w - x) * scale));
+    part[3] = fminf(part[3], roundf((text->clip_y + text->clip_h - y) * scale));
+  }
+  return part[2] > part[0] && part[3] > part[1];
 }
 
 /* An outline goes around the box where that landed on the display. Its line and its

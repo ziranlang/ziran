@@ -17,7 +17,7 @@
 
 struct X11GpuView {
   ZxExecutor *executor;
-  GpuCapture capture;
+  const GpuCapture *capture;
   GpuRenderHost host;
   void (*render_close)(void);
   UiDamage damage;
@@ -223,9 +223,7 @@ X11GpuView *x11_gpu_view_open(const char *display, Window window,
     copy_error(error, capacity, "cannot allocate GPU view");
     return NULL;
   }
-  if (capture) {
-    view->capture = *capture;
-  }
+  view->capture = capture;
   if (host) {
     view->host = *host;
   }
@@ -288,7 +286,7 @@ int x11_gpu_view_draw(X11GpuView *view, const App *app, int exposed, char *error
   view->moving = moving;
   GpuScene *next = NULL;
   if (changed) {
-    next = gpu_scene_capture(app, &view->capture, error, capacity);
+    next = gpu_scene_capture(app, view->capture, error, capacity);
     if (!next) {
       view->damage.valid = 0;
       return -1;

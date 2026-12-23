@@ -1,4 +1,5 @@
 #include "../../platform.h"
+#include "../dpi.h"
 #include "../../runtime/threading.h"
 #include "../../ui/text_layout.h"
 #include "fonts.h"
@@ -98,21 +99,6 @@ static void emit(int mask, int x, int y, unsigned long keysym, const char *text)
       .text = copy_text(text ? text : ""),
       .time = zx_executor_clock() - (GetTickCount() - (DWORD)GetMessageTime())};
   win.count++;
-}
-
-/* Layout units and device pixels. A size rounds down to pixels and up to units, so
- * a size goes to pixels and back unchanged and the content covers the last pixel. */
-static int size_to_pixels(int units, unsigned dpi) {
-  return (int)((long long)units * dpi / 96);
-}
-
-static int size_to_units(int pixels, unsigned dpi) {
-  return (int)((pixels * 96LL + dpi - 1) / dpi);
-}
-
-/* The unit under a pixel's center, also left of or above the window. */
-static int point_to_units(int pixel) {
-  return (int)floor((pixel + .5) * 96 / win.dpi);
 }
 
 static void modifiers(void) {
@@ -313,8 +299,8 @@ static void measure_window(void) {
   if (redraw) {
     windows_gpu_view_invalidate(win.gpu);
   }
-  int width = size_to_units(client.right, win.dpi);
-  int height = size_to_units(client.bottom, win.dpi);
+  int width = dpi_units(client.right, win.dpi);
+  int height = dpi_units(client.bottom, win.dpi);
   if (width != win.w || height != win.h) {
     win.w = width;
     win.h = height;
@@ -328,8 +314,8 @@ static void measure_window(void) {
 /* The outer size of a window whose client area is WIDTH by HEIGHT layout units. */
 static SIZE window_size(int width, int height, DWORD style, DWORD extended,
                         unsigned dpi) {
-  RECT frame = {0, 0, size_to_pixels(width > 0 ? width : 1, dpi),
-                size_to_pixels(height > 0 ? height : 1, dpi)};
+  RECT frame = {0, 0, dpi_pixels(width > 0 ? width : 1, dpi),
+                dpi_pixels(height > 0 ? height : 1, dpi)};
   AdjustWindowRectExForDpi(&frame, style, FALSE, extended, dpi);
   return (SIZE){frame.right - frame.left, frame.bottom - frame.top};
 }
@@ -411,8 +397,8 @@ static void composition(unsigned flags) {
 }
 
 static void emit_at(int mask, LPARAM place) {
-  emit(mask, point_to_units((short)LOWORD(place)), point_to_units((short)HIWORD(place)),
-       0, NULL);
+  emit(mask, dpi_point((short)LOWORD(place), win.dpi),
+       dpi_point((short)HIWORD(place), win.dpi), 0, NULL);
 }
 
 static void track_mouse(void) {
@@ -673,6 +659,10 @@ int platform_open(const App *a) {
   return 1;
 }
 
+double platform_display_scale(void) {
+  return (win.window ? win.dpi : GetDpiForSystem()) / 96.;
+}
+
 int platform_monitor_bounds(int *x, int *y, int *width, int *height) {
   MONITORINFO monitor = {.cbSize = sizeof monitor};
   HMONITOR handle = win.window ? MonitorFromWindow(win.window, MONITOR_DEFAULTTOPRIMARY)
@@ -680,18 +670,18 @@ int platform_monitor_bounds(int *x, int *y, int *width, int *height) {
   if (!handle || !GetMonitorInfoW(handle, &monitor)) {
     return 0;
   }
-  int dpi = (int)(win.window ? win.dpi : GetDpiForSystem());
+  unsigned dpi = win.window ? win.dpi : GetDpiForSystem();
   if (x) {
-    *x = MulDiv(monitor.rcMonitor.left, 96, dpi);
+    *x = dpi_place_units(monitor.rcMonitor.left, dpi);
   }
   if (y) {
-    *y = MulDiv(monitor.rcMonitor.top, 96, dpi);
+    *y = dpi_place_units(monitor.rcMonitor.top, dpi);
   }
   if (width) {
-    *width = MulDiv(monitor.rcMonitor.right - monitor.rcMonitor.left, 96, dpi);
+    *width = dpi_place_units(monitor.rcMonitor.right - monitor.rcMonitor.left, dpi);
   }
   if (height) {
-    *height = MulDiv(monitor.rcMonitor.bottom - monitor.rcMonitor.top, 96, dpi);
+    *height = dpi_place_units(monitor.rcMonitor.bottom - monitor.rcMonitor.top, dpi);
   }
   return 1;
 }
@@ -707,7 +697,7 @@ int platform_window_bounds(int x, int y, int width, int height) {
   if (!win.opened || !IsWindow(win.window)) {
     return 0;
   }
-  return place_window(MulDiv(x, (int)win.dpi, 96), MulDiv(y, (int)win.dpi, 96), width,
+  return place_window(dpi_place_pixels(x, win.dpi), dpi_place_pixels(y, win.dpi), width,
                       height);
 }
 

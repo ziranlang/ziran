@@ -341,6 +341,45 @@ static void nearest(void) {
   assert(take() == 255 && !take() && !gpu_pictures_collect() && !queued);
 }
 
+/* While contents glide, workers go by what the window shows by then: the program's
+ * scene has the first two rows in sight, the window the sixth and seventh. */
+static void gliding(void) {
+  enum { Rows = 12 };
+
+  static File files[Rows];
+  restart(1 << 20);
+  gpu_pictures_open(&(GpuPictureHost){.decode = start, .wake = wake, .idle = 1 << 20});
+  for (int i = 0; i < Rows; i++) {
+    files[i] = green;
+    files[i].color[0] = (unsigned char)(i + 1);
+    add(-1 - i, &files[i], 0, i * 64 + 2, 56)->result = NULL;
+  }
+  AppPose pose[3] = {{5000, {1, 0, 0, 1, 0, 0}, 1},
+                     {5010, {1, 0, 0, 1, 0, -320}, 1},
+                     {500000, {1, 0, 0, 1, 0, -640}, 1}};
+  AppSlide slide = {.to = Rows, .port = {0, 0, 128, 128}, .count = 3, .pose = pose};
+  AppAhead ahead = {.time = 5000, .slides = 1, .slide = &slide};
+  app->ahead = &ahead;
+  show(1, 1);
+  static const int turns[Rows] = {7, 6, 8, 9, 10, 11, 12, 5, 4, 3, 2, 1};
+  for (int i = 0; i < Rows; i++) {
+    assert(take() == turns[i]);
+    /* A new scene shows those in sight, wherever the program had them. */
+    assert(gpu_pictures_collect() == (i < 2 || i > 9));
+  }
+  assert(!take());
+  /* Where it comes to rest, only what is close by stays. */
+  show(1, 1);
+  clear();
+  for (int i = 0; i < Rows; i++) {
+    add(-1 - i, &files[i], 0, (i - 10) * 64 + 2, 56)->result = NULL;
+  }
+  show(1, 1);
+  pixel(20, 30, 11, 255, 0);
+  pixel(20, 90, 12, 255, 0);
+  assert(!take());
+}
+
 /* Photos of phones. Those in rounds, which decoders keep whole, wait for each other. */
 static unsigned char photos[4][32];
 
@@ -698,6 +737,7 @@ int main(void) {
   failures();
   far();
   nearest();
+  gliding();
   photographs();
   pages();
   icons();
@@ -710,7 +750,8 @@ int main(void) {
   gpu_pictures_close();
   close_context();
   free(app);
-  puts("gpu_pictures_test: passed sizes, failures, far and nearest pictures, photos of "
+  puts("gpu_pictures_test: passed sizes, failures, far, nearest and gliding pictures, "
+       "photos of "
        "phones, pages, icons, canvas frames, low memory, a lost context, a host that "
        "waits and a worker that is late");
   return 0;

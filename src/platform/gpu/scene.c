@@ -112,6 +112,7 @@ struct GpuBuilder {
   int split;      /* the next command starts a new batch */
   int moving;     /* open transforms the renderer moves on by itself */
   int sliding;    /* the same for contents that it moves by whole pixels */
+  const AppSlide *slide;
   int group_count;
   int groups[GPU_MAX_GROUPS];
   float alpha[GPU_MAX_GROUPS];
@@ -1010,6 +1011,10 @@ float gpu_builder_distance(const GpuBuilder *b, float x, float y, float w, float
 
 int gpu_builder_moving(const GpuBuilder *b) {
   return b->moving > 0 || b->sliding;
+}
+
+const AppSlide *gpu_builder_slide(const GpuBuilder *b) {
+  return b->slide;
 }
 
 float gpu_builder_scale(const GpuBuilder *b) {
@@ -2103,6 +2108,7 @@ static void slide_end(GpuBuilder *b, Slide *open) {
   b->scene->motions[open->motion].end = (int)b->scene->batch_count;
   b->split = 1;
   b->sliding = 0;
+  b->slide = NULL;
   b->state.clip_count--;
   open->slide = NULL;
 }
@@ -2126,6 +2132,7 @@ static int slide_begin(GpuBuilder *b, const App *a, int at, int depth, Slide *op
       return 0;
     }
     b->sliding = 1;
+    b->slide = s;
     float least[2] = {0, 0}, most[2] = {0, 0};
     for (int j = 1; j < s->count; j++) {
       for (int k = 0; k < 2; k++) {
@@ -2567,6 +2574,7 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
   b.sweep = 0;
   b.source = 0;
   b.split = b.moving = b.sliding = 0;
+  b.slide = NULL;
   b.group_count = 0;
   State stack[GPU_MAX_GROUPS];
   int motion[GPU_MAX_GROUPS];

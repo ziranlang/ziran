@@ -434,6 +434,12 @@ const ZxHeap *zx_ir_list(Invocation *ctx, const ZxValue *values, uint32_t count)
                                       : zx_array(ctx->runtime, values, count).heap;
 }
 
+/* See zx_list_room(). NULL too when a collection is due. */
+ZxValue *zx_ir_room(Invocation *ctx, ZxHeap *list, ZxHeap *name, uint32_t bit) {
+  return collection_due(ctx->runtime) ? NULL
+                                      : zx_list_room(ctx->runtime, list, name, bit);
+}
+
 /* Set the fields a body reads besides its frame. Each entry writes the frame
    whole, so zero-initializing the complete invocation on every call, frame
    included, only adds a block clear to the call path. */
@@ -627,6 +633,7 @@ const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_leaf),
                                           SYMBOL(zx_ir_method),
                                           SYMBOL(zx_ir_record),
                                           SYMBOL(zx_ir_list),
+                                          SYMBOL(zx_ir_room),
                                           SYMBOL(zx_ir_scalar_enter),
                                           SYMBOL(zx_ir_scalar_leave),
                                           SYMBOL(zx_ir_rest_array),

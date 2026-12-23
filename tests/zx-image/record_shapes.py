@@ -7,12 +7,15 @@ making another one. The programs here keep such records in other variables, arra
 fields and closures, compare them, add fields to them, change the length of arrays, and
 leave their loops in the middle of a turn.
 
-    python3 tests/zx-image/record_shapes.py [--seeds 3] [--seed N]
+    python3 tests/zx-image/record_shapes.py [--seeds 3] [--seed N] [--spoil]
 """
 import argparse
 import random
+import subprocess
 import sys
 
+import loop_shapes
+from js_json_adapter import ROOT
 from loop_shapes import SHOW, check
 
 SHARED = '''const waste = (n: any): any => { let k: any = 0; for (let i = 0; i < n; i++) k += [i, { i }].length; return k; };
@@ -199,7 +202,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--seeds', type=int, default=3)
     parser.add_argument('--seed', type=int, help='run only this seed')
+    parser.add_argument('--spoil', action='store_true',
+                        help='overwrite what would be used again, to see whether anything still reads it')
     args = parser.parse_args()
+    if args.spoil:
+        spoiling = ROOT / 'build/ziran-compile-spoil'
+        subprocess.run(['make', '-s', str(spoiling.relative_to(ROOT))], cwd=ROOT, check=True)
+        loop_shapes.COMPILER = str(spoiling)
     if args.seed is None:
         check('record-cases', SHOW + SHARED + CASES)
     for seed in [args.seed] if args.seed is not None else range(1, args.seeds + 1):

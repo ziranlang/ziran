@@ -89,6 +89,7 @@ const Op = {
   I32Eqz: 0x45,
   I32Eq: 0x46,
   I32Ne: 0x47,
+  I32Add: 0x6a,
   I32And: 0x71,
   I32Or: 0x72,
   RefNull: 0xd0,
@@ -369,6 +370,8 @@ export class Engine {
     // Blocks inside code that is left out, while DEAD.
     let dead = false;
     let inside = 0;
+    // Whether it computes addresses from the first one, as position-independent code does.
+    let relative = false;
     // What is known of the values on the stack, the last one on top.
     let stack: Entry[] = [];
     const push = (at: number, value?: number) => stack.push({ at, value, pure: true });
@@ -609,11 +612,21 @@ export class Engine {
             } else {
               makes.push(address(target));
               calls.push(target);
+              relative ||= value === TABLE_BASE;
             }
             push(out.at);
             out.byte(Op.I32Const);
             out.signed(value - TABLE_BASE + 1);
             continue;
+          }
+          if (
+            relative &&
+            value > 0 &&
+            value < elements &&
+            bytes[reader.at] === Op.I32Add
+          ) {
+            makes.push(address(this.elements[value]));
+            calls.push(this.elements[value]);
           }
           push(out.at, value);
           break;

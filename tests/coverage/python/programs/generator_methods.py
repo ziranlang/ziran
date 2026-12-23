@@ -1,4 +1,4 @@
-# Covers: Yield YieldFrom builtin.set
+# Covers: Yield YieldFrom builtin.frozenset
 def t(f, *a):
     try: print(f(*a))
     except BaseException as e: print(type(e).__name__, e, e.args)

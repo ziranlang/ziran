@@ -38,9 +38,12 @@ def main():
     env = {key: value for key, value in os.environ.items()
            if key not in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS')}
     env.update(HARMONY_DESKTOP_RECOVERY='0', ZIRAN_ROOT=str(ROOT))
+    # As in JSX, a line break with the spaces around it only separates words.
     markup = re.search(r'<main.*</main>', SOURCE.read_text(), re.S)[0]
-    boxes = re.findall(r'^ {6}<div style="position: absolute; left: (\d+)px; top: (\d+)px;'
-                       r' width: 170px;? ?(.*)$', markup, re.M)
+    markup = re.sub(r'(?<=>)\s*\n\s*|\s*\n\s*(?=<)', '', markup)
+    markup = re.sub(r'\s*\n\s*', ' ', markup).replace('{" "}', ' ')
+    boxes = re.findall(r'<div style="position: absolute; left: (\d+)px; top: (\d+)px;'
+                       r' width: 170px;? ?([^"]*)"', markup)
     with tempfile.TemporaryDirectory(prefix='clamp-') as directory:
         pictures = Path(options.shots or directory)
         page, image = Path(directory) / 'page.html', Path(directory) / 'page.zx'

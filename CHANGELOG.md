@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Native loops use the memory of records and short arrays again that nothing can reach any more.
 - Shadows of round boxes have no gap to their box, smoother edges, and the shape of boxes with different corners. A list of 200 cards with shadows scrolls at 50 pictures a second on a Moto e6 play instead of one every two seconds.
 - Custom elements of a page are ordinary classes: they can extend each other and mixins, and override members of `HTMLElement`, `Event` and `EventTarget` with `super`.
 - Pages look more like in a browser: `<details>` closes and opens with a click, Enter or Space, a `<textarea>` is as high as its `rows` (2 without them), and the numbers of a list are no longer cut off.

@@ -1,0 +1,11 @@
+own 2 none 0 0
+base base 1 0
+derived derived Derived Base 1 1
+parents 1 1 null
+change seen seen
+one other base
+all other
+throws false not yet
+again true now
+cycle false TypeError: a parent is needed while it is made
+counts 1 1 2 1

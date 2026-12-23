@@ -5,6 +5,7 @@
 #include "../../platform/compat.h"
 #include "../svg.h"
 #include "../scroll.h"
+#include "../selection.h"
 #include "../tree.h"
 #include "../scene3d.h"
 #include <math.h>
@@ -810,6 +811,7 @@ static void flex_text_items(Bundle *b, Node *parent, const Style *style,
   size_t start = 0;
   parent->nkids = 0;
   for (int i = 0; i <= count; i++) {
+    size_t from = start;
     char *text = layout_text_piece(b, parent, i < count ? children[i] : -1, &start);
     if (text) {
       if (b->nnode >= BUNDLE_MAX_NODE || b->nstyle >= BUNDLE_MAX_STYLE) {
@@ -829,6 +831,7 @@ static void flex_text_items(Bundle *b, Node *parent, const Style *style,
                      .drag_event = 0xffff,
                      .drop_event = 0xffff,
                      .text = text,
+                     .parent_text_offset = from,
                      .text_length = strlen(text)};
       b->style[item->style_id] =
           (Style){.html = 1,
@@ -1481,7 +1484,8 @@ static int layout_in_flow(Bundle *b, int index, int x, int y, int avail,
                           unsigned long color, int size, int font, int weight,
                           int italic) {
   Node *node = &b->node[index];
-  if (!node->retained_end || b->overlay_root || b->modal_root || node->sticky_within) {
+  if (!node->retained_end || ui_selection_touches(b, index) || b->overlay_root ||
+      b->modal_root || node->sticky_within) {
     return layout_node_uncached(b, index, x, y, avail, color, size, font, weight,
                                 italic);
   }
@@ -1636,6 +1640,7 @@ void bundle_layout_all(Bundle *b) {
            (size_t)b->fontstack_len[i] * sizeof *b->fontstacks[i]);
   }
   b->nlines = 0;
+  ui_selection_begin(b);
   a11y_layout_changed();
   for (int i = 0; i < b->nnode; i++) {
     b->node[i].sticky_within = 0;

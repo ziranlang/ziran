@@ -106,6 +106,11 @@ int zx_ui_pan_by(int x, int y, const ScrollBox *);
 /* Returns ZX_UI_UNCHANGED, ZX_UI_PIXELS or ZX_UI_CHANGED. */
 int zx_ui_scroll_target(int hit, int x, int y, int px, int py, int handled);
 ZxValue zx_ui_scroll_payload(const ScrollBox *);
+/* Selecting text that user-select allows. */
+void zx_ui_text_press(int hit, int x, int y);
+void zx_ui_text_drag(int x, int y);
+void zx_ui_text_release(void);
+int zx_ui_text_key(unsigned long key);
 int zx_ui_dispatch_click(int index, int x, int y, int detail);
 int zx_ui_dispatch_context_menu(int index, int x, int y);
 ZxValue zx_ui_pointer_packet(int x, int y, int button, const char *type);

@@ -1703,6 +1703,10 @@ static void *x_main(void *unused) {
       wait = (int)remaining;
     }
     XFlush(x11.d);
+    /* Sending can also read events. They no longer wake the poll. */
+    if (room && XEventsQueued(x11.d, QueuedAfterReading)) {
+      continue;
+    }
     struct pollfd watch[2] = {{.fd = pump.commands_fd, .events = POLLIN},
                               {.fd = ConnectionNumber(x11.d), .events = POLLIN}};
     if (poll(watch, room ? 2 : 1, wait) > 0 && watch[0].revents) {

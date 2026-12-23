@@ -2296,6 +2296,7 @@ void css_compute(const CssNode *node, Style *style) {
   int count = scoped_variables(path, depth, matches, inline_style);
   memset(style, 0, sizeof *style);
   style->pointer_events = 2;
+  style->user_select = USER_SELECT_INHERIT;
   const Style *parent = node->pseudo_element ? node->computed
                         : node->parent       ? node->parent->computed
                                              : NULL;
@@ -2422,6 +2423,11 @@ void css_compute(const CssNode *node, Style *style) {
   if (style->pointer_events == 2) {
     style->pointer_events = parent ? parent->pointer_events : 0;
   }
+  if (style->user_select == USER_SELECT_INHERIT) {
+    /* What is inside a contained selection is ordinary text. */
+    int outer = parent ? parent->user_select : USER_SELECT_NONE;
+    style->user_select = outer == USER_SELECT_CONTAIN ? USER_SELECT_TEXT : outer;
+  }
   overflow_compute(style, parent ? parent->overflow_x : 0,
                    parent ? parent->overflow_y : 0);
   style->text_size = (style->flags & STYLE_SIZE) && style->size ? style->size
@@ -2457,6 +2463,7 @@ void css_apply_inline(const char *text, Style *style) {
   for (int important = 0; important <= 1; important++) {
     variables(decls, important);
   }
+  unsigned char select = style->user_select;
   unsigned char inherited = style->pointer_events, x = style->overflow_x,
                 y = style->overflow_y;
   for (int important = 0; important <= 1; important++) {
@@ -2469,6 +2476,9 @@ void css_apply_inline(const char *text, Style *style) {
   free_declarations(decls);
   if (style->pointer_events == 2) {
     style->pointer_events = inherited;
+  }
+  if (style->user_select == USER_SELECT_INHERIT) {
+    style->user_select = select;
   }
   overflow_compute(style, x, y);
 }

@@ -136,6 +136,14 @@ enum {
 };
 
 enum {
+  USER_SELECT_NONE,
+  USER_SELECT_TEXT,
+  USER_SELECT_ALL,
+  USER_SELECT_CONTAIN,
+  USER_SELECT_INHERIT /* While cascading. */
+};
+
+enum {
   CURSOR_AUTO,
   CURSOR_POINTER,
   CURSOR_TEXT,
@@ -255,6 +263,7 @@ typedef struct {
   short min_width, max_width;
   unsigned char min_width_mode, max_width_mode, cursor;
   unsigned char pointer_events; /* auto=0, none=1; inherit=2 while cascading */
+  unsigned char user_select;    /* USER_SELECT_*; inherited. */
   unsigned char writing_mode, text_direction; /* Computed logical axes. */
   unsigned char overflow_x, overflow_y;
   short outline, outline_offset;

@@ -1,0 +1,371 @@
+#include "selection.h"
+#include "layout/internal.h"
+#include "pointer.h"
+#include "text_input.h"
+#include "tree.h"
+#include <limits.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* The color that text fields use for theirs. */
+#define SELECTION_COLOR 0xb4d5fe
+
+/* A stretch of an element's text as the lines show it, and its place in the whole. */
+typedef struct {
+  int owner;
+  size_t part, from, to, at;
+  int whole; /* The element with user-select: all around it, or -1. */
+} Span;
+
+/* What a line paints of a span. LINE is its place in the scene. */
+typedef struct {
+  int owner, line, inset, height;
+  size_t at, length;
+} Piece;
+
+static struct {
+  const Bundle *bundle;
+  char *name; /* Finds the element after a change of the tree. */
+  int root, end, nodes;
+  int all; /* Select everything as soon as the text is known. */
+  TextInput text;
+  Span *spans;
+  size_t span_count, span_room;
+  Piece *pieces;
+  size_t piece_count, piece_room;
+  char *gathered;
+  size_t length, room;
+  int gap; /* A line break comes before the next text. */
+} selection;
+
+static void *grown(void *items, size_t count, size_t *room, size_t size) {
+  if (count < *room) {
+    return items;
+  }
+  *room = *room ? *room * 2 : 16;
+  items = realloc(items, *room * size);
+  if (!items) {
+    bundle_fatal("cannot allocate the selection");
+  }
+  return items;
+}
+
+int ui_selectable(const Bundle *b, int index) {
+  return b->style[b->node[index].style_id].user_select != USER_SELECT_NONE;
+}
+
+int ui_selection_active(void) {
+  return selection.name != NULL;
+}
+
+void ui_selection_close(void) {
+  free(selection.name);
+  selection.name = NULL;
+  selection.span_count = selection.piece_count = 0;
+  selection.all = 0;
+  text_input_dispose(&selection.text);
+}
+
+int ui_selection_open(const Bundle *b, int index) {
+  ui_selection_close();
+  if (index < 0 || !ui_selectable(b, index)) {
+    return 0;
+  }
+  while (b->style[b->node[index].style_id].user_select != USER_SELECT_CONTAIN &&
+         b->node[index].parent >= 0 && ui_selectable(b, b->node[index].parent)) {
+    index = b->node[index].parent;
+  }
+  selection.bundle = b;
+  selection.name = ui_capture_name(b, index);
+  return 1;
+}
+
+static void append(const char *text, size_t length) {
+  while (selection.length + length + 2 > selection.room) {
+    selection.room = selection.room ? selection.room * 2 : 256;
+    selection.gathered = realloc(selection.gathered, selection.room);
+    if (!selection.gathered) {
+      bundle_fatal("cannot allocate the selected text");
+    }
+  }
+  if (selection.gap && selection.length) {
+    selection.gathered[selection.length++] = '\n';
+  }
+  selection.gap = 0;
+  memcpy(selection.gathered + selection.length, text, length);
+  selection.length += length;
+  selection.gathered[selection.length] = 0;
+}
+
+static void gather(Bundle *b, int index);
+
+static void take(void *context, const LayoutTextRun *run) {
+  Bundle *b = context;
+  if (run->object >= 0) {
+    gather(b, run->object);
+    return;
+  }
+  if (!run->select || run->from == run->to) {
+    return;
+  }
+  append(run->text + run->from, run->to - run->from);
+  selection.spans = grown(selection.spans, selection.span_count, &selection.span_room,
+                          sizeof *selection.spans);
+  selection.spans[selection.span_count++] =
+      (Span){run->owner,
+             run->part,
+             run->from,
+             run->to,
+             selection.length - (run->to - run->from),
+             run->whole};
+}
+
+/* Appends the text of element INDEX in the order of the document. Controls keep
+ * theirs. */
+static void gather(Bundle *b, int index) {
+  Node *n = &b->node[index];
+  int kind = layout_node_kind(b, n);
+  if (!layout_node_visible(b, index) || kind == ELEM_NONE || kind == ELEM_BUTTON ||
+      kind == ELEM_INPUT || kind == ELEM_SVG || kind == ELEM_SCENE3D) {
+    return;
+  }
+  int parted = layout_text_parted(n, &b->style[n->style_id]);
+  size_t start = 0;
+  for (int i = 0; i < n->nkids; i++) {
+    int child = n->kids[i];
+    const Node *kid = &b->node[child];
+    int breaks = parted || layout_breaks_line(b, child);
+    if (!breaks && kid->inline_offset) {
+      continue; /* The text of this element contains it. */
+    }
+    if (breaks) {
+      layout_text_runs(b, index, start, kid->parent_text_offset, take, b);
+      start = kid->parent_text_offset;
+      selection.gap = 1;
+    }
+    gather(b, child);
+    selection.gap |= breaks;
+  }
+  layout_text_runs(b, index, start, n->text_length, take, b);
+}
+
+void ui_selection_begin(Bundle *b) {
+  if (!selection.name || b != selection.bundle) {
+    return;
+  }
+  selection.root = ui_capture_find(b, selection.name);
+  if (selection.root < 0 || !ui_selectable(b, selection.root)) {
+    ui_selection_close();
+    return;
+  }
+  selection.end = selection.root + 1;
+  while (selection.end < b->nnode &&
+         ui_node_contains(b, selection.root, selection.end)) {
+    selection.end++;
+  }
+  selection.nodes = b->nnode;
+  selection.span_count = selection.piece_count = selection.length = 0;
+  selection.gap = 0;
+  append("", 0);
+  gather(b, selection.root);
+  TextInput *text = &selection.text;
+  if (text->value) {
+    /* Text can come after what is selected, but not change before its end. */
+    size_t kept = text->cursor > text->anchor ? text->cursor : text->anchor;
+    if (strncmp(text->value, selection.gathered, kept)) {
+      ui_selection_close();
+      return;
+    }
+  }
+  text_input_sync(text, selection.gathered);
+  if (selection.all) {
+    text->anchor = 0;
+    text->cursor = selection.length;
+    selection.all = 0;
+  }
+}
+
+int ui_selection_touches(const Bundle *b, int index) {
+  return selection.name && b == selection.bundle && index < selection.end &&
+         (index >= selection.root || ui_node_contains(b, index, selection.root));
+}
+
+static void bounds(size_t *low, size_t *high) {
+  const TextInput *text = &selection.text;
+  *low = text->cursor < text->anchor ? text->cursor : text->anchor;
+  *high = text->cursor < text->anchor ? text->anchor : text->cursor;
+}
+
+/* The width of LENGTH bytes from TEXT. */
+static int width(TextFont font, const char *text, size_t length) {
+  char room[256], *part = length < sizeof room ? room : malloc(length + 1);
+  if (!part) {
+    bundle_fatal("cannot measure the selection");
+  }
+  memcpy(part, text, length);
+  part[length] = 0;
+  int result = text_font_width(font, part);
+  if (part != room) {
+    free(part);
+  }
+  return result;
+}
+
+void ui_selection_piece(Bundle *b, int owner, size_t part, const char *text,
+                        size_t from, size_t length, int x, int y, int height,
+                        TextFont font) {
+  if (!selection.name || b != selection.bundle || !length) {
+    return;
+  }
+  if (owner >= selection.nodes) {
+    /* The direct text of a flex box beside elements is laid out as an own item. */
+    part = b->node[owner].parent_text_offset;
+    owner = b->node[owner].parent;
+  }
+  if (owner < selection.root || owner >= selection.end) {
+    return;
+  }
+  const Span *span = selection.spans;
+  const Span *end = span + selection.span_count;
+  while (span < end && !(span->owner == owner && span->part == part &&
+                         from >= span->from && from + length <= span->to)) {
+    span++;
+  }
+  if (span == end) {
+    return;
+  }
+  size_t at = span->at + from - span->from, low, high;
+  bounds(&low, &high);
+  low = low > at ? low - at : 0;
+  high = high > at ? high - at : 0;
+  high = high < length ? high : length;
+  if (low < high) {
+    int left = width(font, text + from, low);
+    layout_add_rect(b, x + left, y, width(font, text + from, high) - left, height,
+                    SELECTION_COLOR, 0, 0, 0);
+  }
+  selection.pieces = grown(selection.pieces, selection.piece_count,
+                           &selection.piece_room, sizeof *selection.pieces);
+  int text_height =
+      platform_text_height(font.font, font.size, font.weight, font.italic);
+  selection.pieces[selection.piece_count++] =
+      (Piece){owner, b->scene.ntext, (height - text_height) / 2, height, at, length};
+}
+
+static size_t after(const char *s, size_t at) {
+  do {
+    at++;
+  } while (((unsigned char)s[at] & 0xc0) == 0x80 || (s[at] && text_joins(s, at)));
+  return at;
+}
+
+/* The place between two characters nearest to X and Y, on a line at that height if
+ * there is one. INSIDE receives the start of the character that the point is on. */
+static size_t nearest(const Bundle *b, int x, int y, size_t *inside) {
+  long best = LONG_MAX;
+  const Piece *found = NULL;
+  int found_x = 0;
+  for (size_t i = 0; i < selection.piece_count; i++) {
+    const Piece *piece = &selection.pieces[i];
+    if (piece->line >= b->scene.ntext) {
+      continue;
+    }
+    const AppText *line = &b->scene.text[piece->line];
+    int lx, ly;
+    if (!ui_node_local_point(b, piece->owner, x, y, &lx, &ly)) {
+      continue;
+    }
+    int top = line->y - piece->inset, bottom = top + piece->height;
+    int right =
+        line->x + text_font_width((TextFont){line->font, line->size, line->weight,
+                                             line->italic, line->letter_spacing},
+                                  line->text);
+    long down = ly < top ? top - ly : ly >= bottom ? ly - bottom + 1 : 0;
+    long aside = lx < line->x ? line->x - lx : lx > right ? lx - right : 0;
+    long far = down * 100000 + aside;
+    if (far < best) {
+      best = far;
+      found = piece;
+      found_x = lx;
+    }
+  }
+  if (!found) {
+    *inside = 0;
+    return 0;
+  }
+  const AppText *line = &b->scene.text[found->line];
+  TextFont font = {line->font, line->size, line->weight, line->italic,
+                   line->letter_spacing};
+  size_t at = 0;
+  int left = line->x;
+  *inside = found->at;
+  while (at < found->length) {
+    size_t next = after(line->text, at);
+    int right = line->x + width(font, line->text, next);
+    *inside = found->at + at;
+    if (found_x < left + (right - left) / 2) {
+      break;
+    }
+    at = next;
+    if (found_x < right) {
+      break;
+    }
+    left = right;
+  }
+  return found->at + at;
+}
+
+/* What user-select: all marks is selected as a whole. */
+static void widen(void) {
+  TextInput *text = &selection.text;
+  size_t low, high;
+  bounds(&low, &high);
+  int backwards = text->cursor < text->anchor;
+  for (size_t i = 0; i < selection.span_count;) {
+    int whole = selection.spans[i].whole;
+    size_t from = selection.spans[i].at, to = from;
+    for (; i < selection.span_count && selection.spans[i].whole == whole; i++) {
+      to = selection.spans[i].at + selection.spans[i].to - selection.spans[i].from;
+    }
+    int touched = low == high ? low >= from && low <= to : low < to && high > from;
+    if (whole >= 0 && touched) {
+      low = low < from ? low : from;
+      high = high > to ? high : to;
+      text->anchor = backwards ? high : low;
+      text->cursor = backwards ? low : high;
+    }
+  }
+}
+
+void ui_selection_point(const Bundle *b, int x, int y, int extend, int unit) {
+  if (!selection.name || !selection.text.value) {
+    return;
+  }
+  size_t inside, at = nearest(b, x, y, &inside);
+  text_input_point(&selection.text, unit == TEXT_INPUT_CHARACTER ? at : inside, extend,
+                   unit);
+  widen();
+}
+
+int ui_selection_drag(const Bundle *b, int x, int y) {
+  if (!selection.name || !selection.text.value) {
+    return 0;
+  }
+  size_t cursor = selection.text.cursor, anchor = selection.text.anchor;
+  size_t inside, at = nearest(b, x, y, &inside);
+  text_input_drag(&selection.text, selection.text.drag_unit ? inside : at);
+  widen();
+  return cursor != selection.text.cursor || anchor != selection.text.anchor;
+}
+
+void ui_selection_all(void) {
+  selection.all = 1;
+}
+
+char *ui_selection_text(void) {
+  if (!selection.name || !selection.text.value ||
+      selection.text.cursor == selection.text.anchor) {
+    return NULL;
+  }
+  return text_input_selected(&selection.text);
+}

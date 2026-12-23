@@ -393,6 +393,35 @@ int zx_ir_scalar_leaf(Invocation *parent, uint32_t id, uint32_t height) {
   return 1;
 }
 
+/* The function that the method NAME of a class's instance runs, its receiver first, or
+ * NULL where only the ordinary call can tell. The first call of a name remembers it. */
+const ZxHeap *zx_ir_method(Invocation *ctx, uint32_t type, uint64_t payload,
+                           ZxHeap *name) {
+  if (type != ZX_OBJECT) {
+    return NULL;
+  }
+  ZxValue record = {.type = ZX_OBJECT, .heap = (ZxHeap *)(uintptr_t)payload};
+  ZxValue body =
+      zx_known_method(ctx->runtime, record, (ZxValue){.type = ZX_STRING, .heap = name});
+  return body.type == ZX_FUNCTION && body.heap->builtin == ZX_HEAP_CLOSURE ? body.heap
+                                                                           : NULL;
+}
+
+/* A record of a class, or a plain one for kind 0, whose fields NAMES are text numbers.
+ * NULL when a collection is due, because the caller has no safepoint, or when only the
+ * ordinary operations can tell what the class does with such a field. */
+const ZxHeap *zx_ir_record(Invocation *ctx, uint32_t kind, const uint32_t *names,
+                           const ZxValue *values, uint32_t count) {
+  return collection_due(ctx->runtime)
+             ? NULL
+             : zx_new_record(ctx->runtime, (int)kind, names, values, count);
+}
+
+const ZxHeap *zx_ir_list(Invocation *ctx, const ZxValue *values, uint32_t count) {
+  return collection_due(ctx->runtime) ? NULL
+                                      : zx_array(ctx->runtime, values, count).heap;
+}
+
 /* Set the fields a body reads besides its frame. Each entry writes the frame
    whole, so zero-initializing the complete invocation on every call, frame
    included, only adds a block clear to the call path. */
@@ -581,6 +610,9 @@ ZxValue zx_guest_enter(ZxRuntime *r, ZxValue closure, const ZxValue *args,
 #define SYMBOL(name) {#name, (void (*)(void))name}
 const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_leaf),
                                           SYMBOL(zx_ir_units),
+                                          SYMBOL(zx_ir_method),
+                                          SYMBOL(zx_ir_record),
+                                          SYMBOL(zx_ir_list),
                                           SYMBOL(zx_ir_scalar_enter),
                                           SYMBOL(zx_ir_scalar_leave),
                                           SYMBOL(zx_ir_rest_array),

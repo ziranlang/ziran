@@ -11,6 +11,7 @@
 #include <strings.h>
 #include <stdlib.h>
 #include "../css/border.h"
+#include "../bidi.h"
 #include "../css/css.h"
 
 static const char *placeholder_text(const Node *n) {
@@ -63,47 +64,24 @@ static void field_text(Bundle *b, const Node *n, const Style *metrics,
   RichTextRuns rich = rich_text_runs(b, n, value, face, color);
   const Style *field = &b->style[n->style_id];
   const int multiline = select_tag(n, "textarea");
-  if (!multiline && !rich.count) {
-    int left = x + app_editor_align_offset(css_text_align(field), width,
-                                           text_font_width(face, value));
-    int text_height =
-        platform_text_height(face.font, face.size, face.weight, face.italic);
-    int spare = height - text_height;
-    layout_add_text(b, left,
-                    y + (spare < 0 ? spare / 2 : layout_field_offset(field, 0, spare)),
-                    face.size, face.font, face.weight, face.italic, color, value);
-    return;
-  }
   TextLayout text;
   text_layout_init_runs(&text, value, width, multiline, face, rich.items, rich.count);
-  int line_height = layout_field_line(metrics, face);
+  text_layout_direct(&text, css_text_base(field), NULL, 0);
+  const int letters =
+      platform_text_height(face.font, face.size, face.weight, face.italic);
+  const int line_height =
+      multiline || rich.count ? layout_field_line(metrics, face) : letters;
+  const int spare = height - (int)text.count * line_height;
   const int top =
-      y + layout_field_offset(field, multiline, height - (int)text.count * line_height);
+      y + (line_height - letters) / 2 +
+      (!multiline && spare < 0 ? spare / 2
+                               : layout_field_offset(field, multiline, spare));
   for (size_t i = 0; i < text.count && (int)i * line_height < height; i++) {
-    TextLine line = text.lines[i];
-    int left = x;
-    for (size_t at = line.start; at < line.end;) {
-      size_t run = text_layout_run(&text, at);
-      TextRun part =
-          run < rich.count ? rich.items[run] : (TextRun){line.end, face, color, 0, 0};
-      size_t end = part.end < line.end ? part.end : line.end;
-      layout_append_line(b, left, top + (int)i * line_height, part.font.size,
-                         part.font.font, part.font.weight, part.font.italic, part.color,
-                         value + at, (int)(end - at));
-      int span_width = text_layout_width(&text, at, end);
-      int text_height = platform_text_height(part.font.font, part.font.size,
-                                             part.font.weight, part.font.italic);
-      if (part.decoration & 1) {
-        layout_add_rect(b, left, top + (int)i * line_height + text_height - 1,
-                        span_width, 1, part.color, 0, 0, 0);
-      }
-      if (part.decoration & 2) {
-        layout_add_rect(b, left, top + (int)i * line_height + text_height / 2,
-                        span_width, 1, part.color, 0, 0, 0);
-      }
-      left += span_width;
-      at = end;
-    }
+    const int rtl = text_layout_rtl(&text, i);
+    const int left =
+        app_editor_align_offset(text_align_side(field->text_align, rtl), rtl, width,
+                                text_layout_row_width(&text, i));
+    layout_paint_row(b, &text, i, x + left, top + (int)i * line_height, color);
   }
   text_layout_dispose(&text);
   free(rich.items);
@@ -384,21 +362,16 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
 #endif
   if (n->select_prepared) {
     int text_y = by + (ih - platform_text_height(font, size, weight, italic)) / 2;
-    layout_add_text(b, bx + pl, text_y, size, font, weight, italic, color,
-                    select_label(b, n));
-    if (b->scene.ntext > first_text) {
-      AppText *line = &b->scene.text[b->scene.ntext - 1];
-      line->clip_x = bx + pl;
-      line->clip_y = by + 1;
-      line->clip_w = iw - pl - pr - 20;
-      line->clip_h = ih - 2;
-      if (line->clip_w < 1) {
-        line->clip_w = 1;
-      }
-    }
+    const int mirrored = st->text_direction, arrow = 20;
+    const int room = iw - pl - pr - arrow;
+    layout_label(b, st, select_label(b, n),
+                 (TextFont){font, size, weight, italic, spacing},
+                 (AppClip){bx + pl + (mirrored ? arrow : 0), by + 1,
+                           room < 1 ? 1 : room, ih - 2},
+                 0, text_y, color);
     if (!native) {
-      layout_add_text(b, bx + iw - pr - 12, text_y, size, font, weight, italic, color,
-                      "▾");
+      layout_add_text(b, mirrored ? bx + pl : bx + iw - pr - 12, text_y, size, font,
+                      weight, italic, color, "▾");
     }
   } else if (val && val->type == SEM_STRING) {
     /* The active editor draws the text over the scene-drawn field. */
@@ -539,12 +512,16 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
   if (content_width < 1) {
     content_width = 1;
   }
-  int wrapped = !visual_children && mode != TEXT_SINGLE_LINE &&
-                (tw > content_width || strchr(label, '\n'));
+  const int base = css_text_base(st);
+  int wrapped =
+      !visual_children &&
+      ((mode != TEXT_SINGLE_LINE && (tw > content_width || strchr(label, '\n'))) ||
+       base != BIDI_LTR || !text_layout_plain(label, strlen(label)));
   int line_height = layout_line_height(st, size, font, weight, italic);
   TextLayout text = {0};
   if (wrapped) {
     text_layout_init_cached(&text, label, content_width, mode, face_font, NULL, 0);
+    text_layout_direct(&text, base, NULL, 0);
   }
   int text_height = line_height * (wrapped ? (int)text.count : 1);
   int intrinsic = visual_children &&
@@ -583,17 +560,19 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
   b->scene.button[b->scene.nbutton - 1].appearance = appearance;
   if (wrapped) {
     b->scene.button[b->scene.nbutton - 1].label = NULL;
-    int align = (st->flags & STYLE_TEXT_ALIGN) ? css_text_align(st) : 1;
     int y = by + pt + (bh - pt - pb - text_height) / 2 +
             layout_line(face_font, line_height).top;
+    const int first = b->scene.ntext;
     for (size_t i = 0; i < text.count; i++) {
-      TextLine line = text.lines[i];
-      int spare = content_width - text_layout_width(&text, line.start, line.end);
-      int x = bx + pl + (align == 1 ? spare / 2 : align == 2 ? spare : 0);
-      layout_append_line(b, x, y + (int)i * line_height, size, font, weight, italic,
-                         color, label + line.start, (int)(line.end - line.start));
-      AppText *paint = &b->scene.text[b->scene.ntext - 1];
-      paint->letter_spacing = st->letter_spacing;
+      const int side = (st->flags & STYLE_TEXT_ALIGN)
+                           ? text_align_side(st->text_align, text_layout_rtl(&text, i))
+                           : 1;
+      const int spare = content_width - text_layout_row_width(&text, i);
+      const int x = bx + pl + (side == 1 ? spare / 2 : side == 2 ? spare : 0);
+      layout_paint_row(b, &text, i, x, y + (int)i * line_height, color);
+    }
+    for (int i = first; i < b->scene.ntext; i++) {
+      AppText *paint = &b->scene.text[i];
       paint->clip_x = bx + pl;
       paint->clip_y = by + pt;
       paint->clip_w = content_width;

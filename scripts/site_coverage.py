@@ -1703,8 +1703,8 @@ CSS_LIMITS = (
     ('a, span and other inline elements', 'They have no padding, border or margin of their own. Text beside '
                                           'one that holds a block starts a line of its own.'),
     ('display', 'contents leaves the box.'),
-    ('direction: rtl', 'Several boxes, numbers or words of another script within one line keep their order from '
-                       'left to right, and dir="auto" has no effect.'),
+    ('select', 'With a line-height of its own, the rows of a list are that high. Chromium leaves them as '
+               'high as the letters need.'),
     ('margin', 'Only in windows: <p>, <ul> and <ol> have 8 pixels on all sides and <li> has 2, and margins do '
                'not collapse. HTML pages do both as Chromium.'),
     ('vertical-align', 'An inline box always stands on the bottom of its line.'),

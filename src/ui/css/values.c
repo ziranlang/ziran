@@ -1616,6 +1616,8 @@ static int inherit_property(const char *p, Style *style, const Style *parent) {
   } else if (!strcasecmp(p, "text-align")) {
     inherit_fields(style, from, STYLE_TEXT_ALIGN);
     style->text_align = from->text_align;
+  } else if (!strcasecmp(p, "unicode-bidi")) {
+    style->unicode_bidi = from->unicode_bidi;
   } else if (!strcasecmp(p, "white-space")) {
     style->white_space = from->white_space;
   } else if (!strcasecmp(p, "overflow-wrap") || !strcasecmp(p, "word-wrap")) {
@@ -3650,6 +3652,7 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       }
     }
     reset.text_direction = style->text_direction;
+    reset.unicode_bidi = style->unicode_bidi;
     reset.writing_mode = style->writing_mode;
     reset.color = style->color;
     inherit_fields(&reset, style, STYLE_COLOR);
@@ -4301,6 +4304,25 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     }
   } else if (!strcasecmp(p, "scrollbar-width")) {
     style->no_scrollbar = !strcasecmp(v, "none");
+  } else if (!strcasecmp(p, "unicode-bidi")) {
+    static const char *const names[] = {
+        "normal", "embed", "isolate", "bidi-override", "isolate-override", "plaintext"};
+    int value = 0;
+    while (value < 6 && strcasecmp(v, names[value])) {
+      value++;
+    }
+    if (value == 6) {
+      goto bad;
+    }
+    style->unicode_bidi = (unsigned char)value;
+  } else if (!strcasecmp(p, "text-align") && !strcasecmp(v, "match-parent")) {
+    inherit_property(p, style, parent);
+    if (style->text_align == TEXT_ALIGN_START || style->text_align == TEXT_ALIGN_END) {
+      const int side =
+          text_align_side(style->text_align, parent ? parent->text_direction : 0);
+      style->text_align = side ? TEXT_ALIGN_RIGHT : TEXT_ALIGN_LEFT;
+    }
+    style->flags |= STYLE_TEXT_ALIGN;
   } else if (!strcasecmp(p, "user-select")) {
     static const char *const names[] = {"none", "text", "all", "contain", "inherit"};
     int value = 0;

@@ -4,7 +4,9 @@ Every line of tests/ui/page_look.html stands in a row of its own. In each row th
 begin and end where Chromium's does, be as high and have the same average color, which also
 tells a bold or marked text from a plain one. In tests/ui/page_flow.html every block has a
 color of its own and must have its place and size, and in tests/ui/page_inline.html blocks
-in links and spans and blocks that are inline. At last come lines in several fonts and sizes.
+in links and spans and blocks that are inline. In tests/ui/page_bidi.html every word has a
+color, to see the order of words from left to right and from right to left. At last come lines
+in several fonts and sizes.
 Run: python3 tests/ui/page_look.py [--shots DIRECTORY]. Set ZIRAN_RUN to use another runner.
 """
 import argparse
@@ -124,6 +126,12 @@ def places(raw):
     return found
 
 
+def moved(place, ours):
+    """Letters keep to whole pixels here, so words in a line move by a few of them."""
+    return max(abs(a - b) for a, b in zip(place, ours)) > 5 or abs(
+        place[2] - place[0] - ours[2] + ours[0]) > 3
+
+
 def differs(place, ours, texts):
     """Heights and sides must agree within a pixel. Margins of parts of a pixel are rounded
     here and add up in Chromium, so a block may stand two pixels higher or lower. Blocks as
@@ -134,7 +142,7 @@ def differs(place, ours, texts):
     return sides[0] > 1 or sides[1] > 1 + wide or abs(bottom - top) > 1 or abs(top) > 2
 
 
-def flow(env, shots, name, height, texts=False):
+def flow(env, shots, name, height, texts=False, words=None):
     names = []
 
     def colored(match):
@@ -144,15 +152,17 @@ def flow(env, shots, name, height, texts=False):
             return f'<{match[1]}' + rest.replace('style="', f'style="{style}; ') + '>'
         return f'<{match[1]} style="{style}"{rest}>'
 
-    page = re.sub(rf'<({BLOCKS})( [^>]*)?>', colored, (PAGES / f'page_{name}.html').read_text())
+    page = re.sub(rf'<({words or BLOCKS})( [^>]*)?>', colored, (PAGES / f'page_{name}.html').read_text())
     wanted, got = map(places, pictures(name, page, (WIDTH, height), env, shots))
     wrong = []
     for number, tag in enumerate(names, 1):
         place, ours = wanted.get(ink(number)), got.get(ink(number))
-        if place != ours and (not place or not ours or differs(place, ours, texts)):
+        if place != ours and (not place or not ours or (
+                moved(place, ours) if words else differs(place, ours, texts))):
             wrong.append(f'{number} {tag}: {ours}, Chromium {place}')
     assert not wrong, f'{len(wrong)} of {len(names)} blocks differ\n' + '\n'.join(wrong)
-    print(f'PASS {name}: {len(names)} blocks of a page stand where Chromium puts them')
+    print(f'PASS {name}: {len(names)} {"words" if words else "blocks"} of a page stand where '
+          'Chromium puts them')
 
 
 def line_boxes(raw, size, column):
@@ -204,6 +214,7 @@ def main():
         flow(env, options.shots, 'inline', 700, texts=True)
         flow(env, options.shots, 'rtl', 700, texts=True)
         flow(env, options.shots, 'placed', 760)
+        flow(env, options.shots, 'bidi', 900, words='b|i|bdi')
         lines(env, options.shots)
 
 

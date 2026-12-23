@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "../bidi.h"
 #include <limits.h>
 #include <math.h>
 #include <stdlib.h>
@@ -147,11 +148,12 @@ int css_text_property(const char *p, const char *v, Style *s) {
   return 1;
 }
 
+int css_text_base(const Style *s) {
+  return s->unicode_bidi == UNICODE_BIDI_PLAINTEXT ? BIDI_AUTO
+         : s->text_direction                       ? BIDI_RTL
+                                                   : BIDI_LTR;
+}
+
 int css_text_align(const Style *s) {
-  const int align = s->text_align;
-  return align == TEXT_ALIGN_CENTER                       ? 1
-         : align == TEXT_ALIGN_LEFT                       ? 0
-         : align == TEXT_ALIGN_RIGHT                      ? 2
-         : (align == TEXT_ALIGN_END) != s->text_direction ? 2
-                                                          : 0;
+  return text_align_side(s->text_align, s->text_direction);
 }

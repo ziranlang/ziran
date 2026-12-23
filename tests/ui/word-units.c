@@ -1,4 +1,5 @@
-/* Compile with src/ui/text_layout.c and src/ui/text_input.c, run from the root.
+/* Compile with src/ui/text_layout.c, src/ui/bidi.c and src/ui/text_input.c, run from
+ * the root.
  * The word around a place, with and without a dictionary of the system. */
 #include "ui/text_input.h"
 #include <assert.h>

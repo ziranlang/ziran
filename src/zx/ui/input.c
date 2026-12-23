@@ -1,6 +1,7 @@
 #include "internal.h"
 #include "../events.h"
-#include "../../ui/text_layout.h"
+#include "../../ui/bidi.h"
+#include "../../ui/text_field.h"
 #include "../../ui/rich_text.h"
 #include "../../ui/css/border.h"
 #include "../../ui/layout/internal.h"
@@ -389,13 +390,18 @@ void zx_ui_input_insert(const char *typed) {
 }
 
 static void input_layout(TextLayout *layout) {
-  AppEditor *view = &zx_ui.bundle->scene.editor;
-  text_layout_init_runs(layout, zx_ui.editor.value,
-                        view->w - view->padding_left - view->padding_right,
-                        view->multiline,
-                        (TextFont){view->font, view->size, view->weight, view->italic,
-                                   view->letter_spacing},
-                        view->runs, view->run_count);
+  text_field_layout(&zx_ui.bundle->scene.editor, zx_ui.editor.value, layout);
+}
+
+/* Arrow keys follow the text in the direction of its paragraph, as in Chromium. */
+static void input_beside(int left, int word, int extend) {
+  TextLayout layout;
+  input_layout(&layout);
+  const int rtl = text_layout_rtl(
+      &layout, text_layout_row(&layout, zx_ui.editor.cursor, zx_ui.editor_upstream));
+  text_layout_dispose(&layout);
+  text_input_move(&zx_ui.editor, left != rtl ? -1 : 1, word, extend);
+  zx_ui.editor_upstream = 0;
 }
 
 /* Returns 1 when the change is already on screen and needs no build now. */
@@ -452,8 +458,7 @@ int zx_ui_input_key(unsigned long key, const char *typed) {
     zx_ui.editor_upstream = 0;
     input_publish(node);
   } else if (key == 0xff51 || key == 0xff53) {
-    text_input_move(&zx_ui.editor, key == 0xff51 ? -1 : 1, control, shift);
-    zx_ui.editor_upstream = 0;
+    input_beside(key == 0xff51, control, shift);
   } else if (key == 0xff50 || key == 0xff57 || key == 0xff52 || key == 0xff54) {
     TextLayout layout;
     input_layout(&layout);
@@ -468,13 +473,16 @@ int zx_ui_input_key(unsigned long key, const char *typed) {
       zx_ui.editor_upstream =
           !control && key == 0xff57 && row + 1 < layout.count && line.next == line.end;
     } else if (zx_ui.bundle->scene.editor.multiline) {
+      const AppEditor *view = &zx_ui.bundle->scene.editor;
       if (zx_ui.editor_preferred_x < 0) {
-        zx_ui.editor_preferred_x =
-            text_layout_width(&layout, line.start, zx_ui.editor.cursor);
+        zx_ui.editor_preferred_x = text_field_left(view, &layout, row) +
+                                   text_layout_caret(&layout, row, zx_ui.editor.cursor);
       }
       size_t target = key == 0xff52 ? (row ? row - 1 : 0)
                                     : (row + 1 < layout.count ? row + 1 : row);
-      size_t offset = text_layout_hit(&layout, target, zx_ui.editor_preferred_x,
+      size_t offset = text_layout_hit(&layout, target,
+                                      zx_ui.editor_preferred_x -
+                                          text_field_left(view, &layout, target),
                                       &zx_ui.editor_upstream);
       text_input_select(&zx_ui.editor, offset, shift);
     }
@@ -539,7 +547,8 @@ static void input_metrics(AppEditor *view, const AppButton *button, const Node *
   view->line_height = layout_field_line(
       style, (TextFont){view->font, view->size, view->weight, view->italic, 0});
   view->multiline = node->tag == UI_TAG_textarea;
-  view->align = view->multiline ? 0 : css_text_align(style);
+  view->align = style->text_align;
+  view->direction = css_text_base(style);
   free(zx_ui.editor_runs);
   RichTextRuns rich =
       rich_text_runs(zx_ui.bundle, node, zx_ui_node_string(node, SEM_VALUE),
@@ -572,11 +581,7 @@ static void input_metrics(AppEditor *view, const AppButton *button, const Node *
     if (view->multiline) {
       TextLayout layout;
       const char *text = zx_ui.editor.value ? zx_ui.editor.value : "";
-      text_layout_init_runs(&layout, text,
-                            view->w - view->padding_left - view->padding_right, 1,
-                            (TextFont){view->font, view->size, view->weight,
-                                       view->italic, view->letter_spacing},
-                            view->runs, view->run_count);
+      text_field_layout(view, text, &layout);
       spare -= (layout.count ? (int)layout.count : 1) * view->line_height;
       text_layout_dispose(&layout);
     } else {
@@ -613,12 +618,7 @@ void zx_ui_input_position(const AppButton *button, int x, int y, int extend,
   int password = !strcmp(zx_ui_node_string(zx_ui_input_node(), SEM_TYPE), "password");
   char *masked = password ? text_input_mask(zx_ui.editor.value) : NULL;
   TextLayout layout;
-  text_layout_init_runs(&layout, masked ? masked : zx_ui.editor.value,
-                        view->w - view->padding_left - view->padding_right,
-                        view->multiline,
-                        (TextFont){view->font, view->size, view->weight, view->italic,
-                                   view->letter_spacing},
-                        masked ? NULL : view->runs, masked ? 0 : view->run_count);
+  text_field_layout(view, masked ? masked : zx_ui.editor.value, &layout);
   int height = view->line_height > 0 ? view->line_height : 1;
   int row = view->multiline
                 ? (y - button->y - view->padding_top + zx_ui.editor_scroll_y) / height
@@ -626,14 +626,12 @@ void zx_ui_input_position(const AppButton *button, int x, int y, int extend,
   if (row < 0) {
     row = 0;
   }
-  int left = button->x + view->padding_left;
-  if (!view->multiline && layout.count) {
-    left += app_editor_align_offset(
-        view->align, view->w - view->padding_left - view->padding_right,
-        text_layout_width(&layout, layout.lines[0].start, layout.lines[0].end));
+  if ((size_t)row >= layout.count) {
+    row = (int)layout.count - 1;
   }
-  size_t best = text_layout_hit(&layout, (size_t)row, x - left + zx_ui.editor_scroll,
-                                &zx_ui.editor_upstream);
+  x += zx_ui.editor_scroll - button->x - view->padding_left -
+       text_field_left(view, &layout, (size_t)row);
+  size_t best = text_layout_hit(&layout, (size_t)row, x, &zx_ui.editor_upstream);
   int unit = clicks >= 3   ? TEXT_INPUT_LINE
              : clicks == 2 ? TEXT_INPUT_WORD
                            : TEXT_INPUT_CHARACTER;
@@ -642,12 +640,15 @@ void zx_ui_input_position(const AppButton *button, int x, int y, int extend,
   }
   if (unit != TEXT_INPUT_CHARACTER || (!clicks && zx_ui.editor.drag_unit)) {
     size_t line = text_layout_row(&layout, best, zx_ui.editor_upstream);
-    if (best > layout.lines[line].start &&
-        x - left + zx_ui.editor_scroll <
-            text_layout_width(&layout, layout.lines[line].start, best)) {
+    if (best > layout.lines[line].start) {
+      size_t before = best;
       do {
-        best--;
-      } while (best && ((unsigned char)layout.text[best] & 0xc0) == 0x80);
+        before--;
+      } while (before && ((unsigned char)layout.text[before] & 0xc0) == 0x80);
+      const int caret = text_layout_caret(&layout, line, best);
+      if (text_layout_turns(&layout, before) ? x > caret : x < caret) {
+        best = before;
+      }
     }
   }
   text_layout_dispose(&layout);
@@ -770,12 +771,10 @@ void zx_ui_input_paint(void) {
       if (space < 1) {
         space = 1;
       }
-      text_layout_init_runs(&layout, view->text, space, view->multiline,
-                            (TextFont){view->font, view->size, view->weight,
-                                       view->italic, view->letter_spacing},
-                            view->runs, view->run_count);
+      text_field_layout(view, NULL, &layout);
       size_t row = text_layout_row(&layout, view->cursor, zx_ui.editor_upstream);
-      int caret = text_layout_width(&layout, layout.lines[row].start, view->cursor);
+      const int caret = text_field_left(view, &layout, row) +
+                        text_layout_caret(&layout, row, view->cursor);
       if (view->multiline) {
         zx_ui.editor_scroll_y = editor_vertical_offset(view, &layout, row);
         zx_ui.editor_scroll = 0;
@@ -786,9 +785,7 @@ void zx_ui_input_paint(void) {
       if (!view->multiline && caret >= zx_ui.editor_scroll + space) {
         zx_ui.editor_scroll = caret - space + 1;
       }
-      if (!view->multiline && view->align && layout.count &&
-          text_layout_width(&layout, layout.lines[0].start, layout.lines[0].end) <
-              space) {
+      if (!view->multiline && text_layout_row_width(&layout, 0) < space) {
         zx_ui.editor_scroll = 0;
       }
       zx_ui.bundle->scene.editor.scroll = zx_ui.editor_scroll;

@@ -1655,7 +1655,8 @@ Java_com_ziran_app_ZxActivity_runtimeInput(JNIEnv *env, jobject self) {
                            : selection_caret);
       }
       if (j == 38) {
-        snprintf(number, sizeof number, "%d", scene->editor.align);
+        snprintf(number, sizeof number, "%d %d", scene->editor.align,
+                 scene->editor.direction);
       }
       if (j >= 8 && j < 15) {
         static const int keys[] = {SEM_READONLY,  SEM_DISABLED,     SEM_MAXLENGTH, -1,

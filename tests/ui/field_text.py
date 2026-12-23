@@ -70,10 +70,11 @@ def main():
                     subprocess.run(['xdotool', 'mousemove', '190', str(top + height // 2), 'click', '1'],
                                    env=env, check=True)
                     subprocess.run(['xdotool', 'key', 'Home'], env=env, check=True)
-                    # The caret stands in front of the first letter and is as high as its line.
+                    # The caret stands in front of the first letter and is as high as its font,
+                    # which goes 5 pixels above the small letters.
                     subprocess.run(['import', '-window', 'root', picture], env=env, check=True)
                     got = fields(pixels(picture, 1, SIZE))[number]
-                    assert abs(got[1] - before[number][1]) <= 4 and abs(got[4] - before[number][4]) <= 2, (
+                    assert abs(got[1] - before[number][1]) <= 5 and abs(got[4] - before[number][4]) <= 2, (
                         number, got, before[number])
             finally:
                 window.terminate()

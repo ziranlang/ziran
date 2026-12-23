@@ -504,7 +504,9 @@ static void list_scroll_mark(Bundle *b, const Node *n) {
     return;
   }
   layout_add_rect(
-      b, n->x + n->w - css_border_width(style, 1) - 11,
+      b,
+      style->text_direction ? n->x + css_border_width(style, 3) + 4
+                            : n->x + n->w - css_border_width(style, 1) - 11,
       n->y + top +
           (int)((long long)(track - thumb) * n->scroll->layout_y / n->scroll->max_y),
       7, thumb, 0x909090, 3, 0, 0);
@@ -1011,7 +1013,7 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
                      parent->display == STYLE_DISPLAY_GRID))) {
       avail = layout_fitted_width(b, idx, avail, size, font, weight, italic);
     }
-    style->padding[1] += LIST_GUTTER;
+    style->padding[style->text_direction ? 3 : 1] += LIST_GUTTER;
   }
   /* The layout routines use padding as the distance from the outer box
    * to its content. Include used borders while resolving this box. */

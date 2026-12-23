@@ -793,12 +793,12 @@ static void paint_texts(Bundle *b, const Node *parent) {
         memcpy(b->scene.paint[b->scene.npaint - 1].transform, shape->text_turn,
                sizeof shape->text_turn);
       }
-      layout_add_text(
-          b, shape->text_x, shape->text_y, shape->text_size, style->font, style->weight,
-          style->italic,
-          style_background_color(shape->text_fill & 0xffffffu, shape->text_fill >> 24),
-          node->text);
-      b->scene.text[b->scene.ntext - 1].letter_spacing = shape->text_spacing;
+      layout_label(
+          b, style, node->text ? node->text : "",
+          (TextFont){style->font, shape->text_size, style->weight, style->italic,
+                     shape->text_spacing},
+          (AppClip){.x = shape->text_x}, 0, shape->text_y,
+          style_background_color(shape->text_fill & 0xffffffu, shape->text_fill >> 24));
       if (shape->turned) {
         layout_paint(b, PaintTransformEnd, 1);
       }

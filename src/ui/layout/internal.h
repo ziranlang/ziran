@@ -88,6 +88,13 @@ void layout_compose_scene(Bundle *parent, Bundle *child, int x, int y);
 char *layout_styled_text(const Node *, const Style *);
 void layout_append_line(Bundle *b, int x, int y, float size, int font, int weight,
                         int italic, unsigned long color, const char *line, int length);
+/* Paints a line of a text without boxes. X is where its words begin on the left. */
+void layout_paint_row(Bundle *, TextLayout *, size_t row, int x, int y,
+                      unsigned long color);
+/* Paints a text in a single line, INSET from the side of ROOM where it starts, and
+ * clips it to ROOM unless that is empty. */
+void layout_label(Bundle *, const Style *, const char *text, TextFont, AppClip room,
+                  int inset, int y, unsigned long color);
 int layout_text_width(const Node *, const Style *, TextFont);
 int layout_breaks_line(Bundle *, int);
 int layout_lines_width(Bundle *, const Node *, int, TextFont, int);

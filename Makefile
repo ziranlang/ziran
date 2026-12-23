@@ -25,7 +25,7 @@ LAYOUT_SRCS := src/ui/layout/box.c src/ui/layout/scene.c src/ui/layout/text.c sr
 SCENE3D_SRCS := src/ui/scene3d.c src/ui/scene3d_layout.c src/ui/scene3d_geometry.c src/ui/scene3d_math.c src/ui/scene3d_color.c
 HDRS := src/app.h src/platform.h src/bundle_internal.h src/bundle_format.h src/elements.h src/accessibility.h src/ui/text_input.h src/platform/x11/clipboard.h
 HDRS += src/zx/picture_file.h src/zx/styles.h src/ui/labels.h src/ui/choice.h src/ui/range.h src/ui/select.h src/ui/pointer.h src/ui/damage.h src/ui/css/css.h src/ui/css/internal.h
-HDRS += src/platform/x11/images.h src/platform/x11/text.h src/platform/x11/text_field.h src/ui/text_layout.h
+HDRS += src/platform/x11/images.h src/platform/x11/text.h src/platform/x11/text_field.h src/ui/text_layout.h src/ui/text_field.h src/ui/bidi.h src/ui/bidi_data.h
 HDRS += src/platform/dpi.h src/platform/x11/scale.h
 HDRS += src/ui/masks.h src/ui/text_words.h src/numeric_text.h src/ui/svg_path.h src/ui/layout/internal.h src/ui/layout/images.h src/ui/layout/list.h src/ui/layout/margins.h src/zx/ui/internal.h
 CSS_MOTION_SRCS := src/ui/css/motion.c src/ui/css/motion_spec.c src/ui/css/motion_values.c
@@ -213,7 +213,7 @@ ZX_UI_ADAPTER := src/zx/scene3d_values.c src/zx/ui/host.c src/zx/ui/properties.c
 
 # The Canvas and X11 hosts run the same VM, tree, layout and CSS sources.
 ZX_VIEW_CORE := $(ZX_UI_ADAPTER) src/zx/ui/hover.c src/zx/frames.c src/zx/events.c src/zx/styles.c
-ZX_VIEW_CORE += src/ui/text_input.c src/ui/text_layout.c src/ui/masks.c src/ui/select.c src/ui/choice.c src/ui/selection.c src/ui/range.c src/ui/range_values.c src/ui/fields.c src/ui/labels.c
+ZX_VIEW_CORE += src/ui/text_input.c src/ui/text_layout.c src/ui/text_field.c src/ui/bidi.c src/ui/masks.c src/ui/select.c src/ui/choice.c src/ui/selection.c src/ui/range.c src/ui/range_values.c src/ui/fields.c src/ui/labels.c
 ZX_VIEW_CORE += src/ui/bounds.c src/ui/scroll.c src/ui/glide.c src/ui/popover.c src/ui/tree.c src/ui/dialog.c src/ui/pointer.c src/ui/gauge.c src/ui/damage.c
 ZX_VIEW_CORE += $(LAYOUT_SRCS) src/ui/svg.c src/ui/svg_path.c $(SCENE3D_SRCS) src/accessibility.c
 ZX_VIEW_CORE += $(ZX_DOM_CSS) src/platform/posix/zx_data.c $(ZX_POSIX_HOST)

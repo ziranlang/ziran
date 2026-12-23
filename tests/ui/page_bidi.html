@@ -1,0 +1,115 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Page bidi</title>
+    <style>
+      html {
+        font: 18px/24px "DejaVu Sans";
+      }
+      p {
+        margin: 0 0 4px;
+        width: 440px;
+      }
+      b,
+      i {
+        font: inherit;
+      }
+      .override {
+        unicode-bidi: bidi-override;
+        direction: rtl;
+      }
+      .embed {
+        unicode-bidi: embed;
+        direction: rtl;
+      }
+      .isolate {
+        unicode-bidi: isolate;
+        direction: rtl;
+      }
+      .plain {
+        unicode-bidi: plaintext;
+        white-space: pre-line;
+      }
+      .narrow {
+        width: 190px;
+      }
+      .cut {
+        width: 170px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .clamp {
+        width: 170px;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+      }
+    </style>
+  </head>
+  <body>
+    <p><b>Hello</b> <b>שלום</b> <b>123</b> <b>עולם</b> <b>(abc)</b><b>!</b></p>
+    <p dir="rtl">
+      <b>Version</b> <b>2.5</b> <b>של</b> <b>האפליקציה</b> <b>(beta)</b><b>.</b>
+    </p>
+    <p dir="rtl">
+      <b>السعر</b> <b>12.50</b> <b>دولار</b> <b>فقط</b> <b>(USD)</b><b>!</b>
+    </p>
+    <p><b>السعر</b> <b>١٢٫٥٠</b> <b>دولار</b> <b>-</b> <b>10%</b> <b>+</b> <b>5</b></p>
+    <p dir="auto"><b>שלום</b> <b>world,</b> <b>3</b> <b>files</b><b>!</b></p>
+    <p dir="auto"><b>world</b> <b>שלום,</b> <b>3</b> <b>files</b><b>!</b></p>
+    <p dir="auto">
+      <i dir="rtl">שלום</i> <b>world</b> <bdi>שלום</bdi> <b>files</b><b>!</b>
+    </p>
+    <p>
+      <b>User</b> <bdi><b>إيان</b></bdi
+      ><b>:</b> <b>3</b> <b>posts</b>
+    </p>
+    <p><b>User</b> <i>إيان</i><b>:</b> <b>3</b> <b>posts</b></p>
+    <p>
+      <b>One</b> <bdo dir="rtl"><b>two</b> <b>three</b> <b>(four)</b></bdo> <b>five</b>
+    </p>
+    <p>
+      <b>One</b> <span class="override"><b>two</b> <b>three</b> <b>(four)</b></span>
+      <b>five</b>
+    </p>
+    <p>
+      <b>One</b> <span class="embed"><b>two</b> <b>שלוש</b> <b>four</b></span> <b>5</b>
+      <b>six</b>
+    </p>
+    <p>
+      <b>One</b> <span class="isolate"><b>two</b> <b>שלוש</b> <b>four</b></span>
+      <b>5</b>
+      <b>six</b>
+    </p>
+    <p class="override"><b>Turned</b> <b>round</b> <b>(1)</b></p>
+    <p class="plain">
+      <b>שלום,</b> <b>abc</b><b>!</b><br /><b>English,</b> <b>שלום</b><b>!</b><br /><b
+        >123</b
+      >
+      <b>שלום</b><b>.</b>
+    </p>
+    <p class="narrow" dir="rtl">
+      <b>שלום</b> <b>world</b> <b>123</b> <b>ועוד</b> <b>מילים</b> <b>באנגלית</b>
+      <b>like</b> <b>these</b> <b>(and</b> <b>more)</b> <b>סוף.</b>
+    </p>
+    <p class="narrow">
+      <b>مرحبا</b> <b>بالعالم</b> <b>and</b> <b>some</b> <b>words,</b> <b>ثم</b>
+      <b>نص</b> <b>عربي</b> <b>42</b> <b>end.</b>
+    </p>
+    <p><i>كتـ</i><b>اب</b><i>ة</i> <b>مت</b><i>صل</i><b>ة</b></p>
+    <p class="cut"><b>Hello</b> <b>שלום</b> <b>עולם</b> <b>one</b></p>
+    <p class="cut" dir="rtl"><b>שלום</b> <b>one</b> <b>two</b> <b>three</b></p>
+    <p class="clamp" dir="rtl">
+      <b>שלום</b> <b>עולם</b> <b>one</b> <b>two</b> <b>three</b> <b>ארבע</b> <b>five</b>
+      <b>six</b>
+    </p>
+    <p style="text-align: right"><b>שלום</b> <b>right</b><b>!</b></p>
+    <p style="text-align: end" dir="rtl"><b>שלום</b> <b>end</b><b>!</b></p>
+    <ul dir="rtl" style="width: 400px; margin: 0">
+      <li><b>one</b> <b>שתיים</b> <b>3</b><b>!</b></li>
+    </ul>
+  </body>
+</html>

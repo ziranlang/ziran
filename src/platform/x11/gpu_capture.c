@@ -385,8 +385,7 @@ static int capture_editor(void *user, GpuBuilder *builder, const AppEditor *edit
   float scale = x11_gpu_scale();
   cairo_scale(cr, scale, scale);
   cairo_translate(cr, -at[0], -at[1]);
-  XftColor selected = x11_text_ink(editor->selection_color);
-  x11_text_field_draw(cr, font, &selected, editor, host.font, scale);
+  x11_text_field_draw(cr, font, editor, host.font, scale);
   int result = !cairo_status(cr) && surface_texture(builder, surface, at, 0);
   cairo_destroy(cr);
   cairo_surface_destroy(surface);

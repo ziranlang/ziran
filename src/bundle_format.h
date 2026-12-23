@@ -25,7 +25,6 @@ static inline uint32_t style_argb(unsigned long color) {
 
 /* NORMAL is the scheme of a page that names none: the platform draws its controls as
  * everywhere on the desktop. */
-/* Start and end depend on the direction: css_text_align() says which side it is. */
 enum {
   TEXT_ALIGN_START,
   TEXT_ALIGN_CENTER,
@@ -33,6 +32,24 @@ enum {
   TEXT_ALIGN_LEFT,
   TEXT_ALIGN_END
 };
+
+enum {
+  UNICODE_BIDI_NORMAL,
+  UNICODE_BIDI_EMBED,
+  UNICODE_BIDI_ISOLATE,
+  UNICODE_BIDI_OVERRIDE,
+  UNICODE_BIDI_ISOLATE_OVERRIDE,
+  UNICODE_BIDI_PLAINTEXT
+};
+
+/* The side that text is aligned to: 0 left, 1 center, 2 right. */
+static inline int text_align_side(int align, int rtl) {
+  return align == TEXT_ALIGN_CENTER           ? 1
+         : align == TEXT_ALIGN_LEFT           ? 0
+         : align == TEXT_ALIGN_RIGHT          ? 2
+         : (align == TEXT_ALIGN_END) != !!rtl ? 2
+                                              : 0;
+}
 
 enum { COLOR_SCHEME_NORMAL, COLOR_SCHEME_LIGHT, COLOR_SCHEME_DARK };
 
@@ -282,6 +299,7 @@ typedef struct {
   unsigned char pointer_events; /* auto=0, none=1; inherit=2 while cascading */
   unsigned char user_select;    /* USER_SELECT_*; inherited. */
   unsigned char writing_mode, text_direction; /* Computed logical axes. */
+  unsigned char unicode_bidi;                 /* UNICODE_BIDI_* */
   unsigned char overflow_x, overflow_y;
   unsigned char no_scrollbar; /* scrollbar-width: none */
   short outline, outline_offset;

@@ -28,6 +28,8 @@ typedef struct CssNode {
   int type_index, type_count;
   const struct CssNode *previous_sibling, *next_sibling, *first_child;
   const char *text;
+  /* Whether the text of an element with dir="auto" runs from right to left. */
+  unsigned char text_rtl;
   /* The font size that this kind of element has without a style, or 0. */
   float font_size;
 } CssNode;
@@ -67,8 +69,12 @@ void css_document_text(const char *text);
  * margins of blocks in a page join: see layout_flow. */
 void css_page(void);
 int css_is_page(void);
+/* Whether the text of an element decides its direction. */
+int css_direction_auto(const CssNode *);
 /* The side of the lines of a box: 0 left, 1 center, 2 right. */
 int css_text_align(const Style *);
+/* The direction of the paragraphs in an element: BIDI_LTR, BIDI_RTL or BIDI_AUTO. */
+int css_text_base(const Style *);
 void css_reset(void);
 /* Override a media feature with its CSS value. NULL restores the default. */
 int css_media_feature(const char *name, const char *value);

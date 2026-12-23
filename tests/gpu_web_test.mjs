@@ -185,6 +185,8 @@ try {
       "src/platform/web/gpu_images.c",
       "src/ui/text_input.c",
       "src/ui/text_layout.c",
+      "src/ui/text_field.c",
+      "src/ui/bidi.c",
       "src/platform/gpu/scene.c",
       "src/ui/glide.c",
       "src/platform/gpu/pictures.c",

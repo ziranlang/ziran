@@ -36,20 +36,12 @@ static ZxValue stream_event(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   if (name.type == ZX_VOID) {
     put(r, source, "readyState", zx_number(SSE_OPEN));
-    notify_handler(r, source, "onopen", event);
+    dispatch_event(r, source, event);
   } else if (name.type == ZX_NULL) {
     put(r, source, "readyState", zx_number(SSE_CLOSED));
-    notify_handler(r, source, "onerror", event);
+    dispatch_event(r, source, event);
   } else {
-    ZxValue key = zx_join_strings(r, zx_utf8(r, "on"), name);
-    ZxValue callback = zx_get(r, source, key);
-    if (callback.type == ZX_FUNCTION) {
-      put(r, event, "target", source);
-      put(r, event, "currentTarget", source);
-      put(r, event, "type", name);
-      zx_call(r, callback, &event, 1);
-      put(r, event, "currentTarget", zx_null());
-    }
+    dispatch_event(r, source, event);
   }
   return zx_void();
 }
@@ -81,13 +73,13 @@ static void parse_stream(ZxRuntime *r, ZxValue source, const char *p, size_t len
     }
     if (line == limit) {
       if (data.type != ZX_VOID) {
-        ZxValue event = zx_object(r, NULL, NULL, 0);
-        put(r, event, "data", data);
-        put(r, event, "lastEventId", id);
-        put(r, event, "origin", zx_utf8(r, "null"));
-        put(r, event, "source", zx_null());
-        queue_stream_event(r, source, name.heap->length ? name : zx_utf8(r, "message"),
-                           event);
+        name = name.heap->length ? name : zx_utf8(r, "message");
+        ZxValue event =
+            make_event(r, event_class_named("MessageEvent"), name, zx_void(), 1);
+        set_part(r, event, "data", data);
+        set_part(r, event, "lastEventId", id);
+        set_part(r, event, "origin", zx_utf8(r, "null"));
+        queue_stream_event(r, source, name, event);
       }
       name = empty;
       data = zx_void();
@@ -129,7 +121,7 @@ static ZxValue event_source(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     dom_exception(r, "TypeError", "EventSource requires a URL");
   }
   ZxValue url = resolve_url(r, args[0], document_base(r, unwrap(fn.heap->items[0])));
-  ZxValue source = zx_object(r, NULL, NULL, 0);
+  ZxValue source = target_object(r, "EventSource");
   put(r, source, "url", url);
   put(r, source, "withCredentials",
       zx_boolean(count > 1 && args[1].type == ZX_OBJECT &&
@@ -142,7 +134,7 @@ static ZxValue event_source(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   char *body = strchr(text, ',');
   if (!strncasecmp(text, mime, size) && body &&
       (body == text + size || !strncasecmp(text + size, ";charset=utf-8,", 15))) {
-    queue_stream_event(r, source, zx_void(), zx_object(r, NULL, NULL, 0));
+    queue_stream_event(r, source, zx_void(), new_event(r, "Event", "open"));
     body++;
     body[strcspn(body, "#")] = 0;
     size_t bytes = decode_percent(body);
@@ -152,6 +144,6 @@ static ZxValue event_source(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     zx_error("unsupported EventSource transport");
   }
   free(text);
-  queue_stream_event(r, source, zx_null(), zx_object(r, NULL, NULL, 0));
+  queue_stream_event(r, source, zx_null(), new_event(r, "Event", "error"));
   return source;
 }

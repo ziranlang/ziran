@@ -186,8 +186,7 @@ static ZxValue fullscreen_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 /* A display-independent window can run the print lifecycle but has no
  * printer UI. Sandbox restrictions apply before either event fires. */
 static void print_event(ZxRuntime *r, Node *doc, const char *type) {
-  ZxValue event = new_event(r, "Event", zx_utf8(r, type), zx_void());
-  dispatch_event(r, doc->window, doc->window_listeners, event);
+  dispatch_event(r, doc->window, new_event(r, "Event", type));
 }
 
 static ZxValue print_lifecycle(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -231,10 +230,6 @@ static ZxValue print_window(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 
 static void window_events(ZxRuntime *r, Node *doc, ZxValue fields) {
   doc->window_listeners = zx_object(r, NULL, NULL, 0);
-  const char *methods[] = {"addEventListener", "removeEventListener", "dispatchEvent"};
-  for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
-    put(r, fields, methods[i],
-        listener_method(r, doc->window, doc->window_listeners, methods[i]));
-  }
+  own_listener_methods(r, doc->window, fields);
   put(r, fields, "print", zx_native_closure(r, print_window, &doc->self, 1));
 }

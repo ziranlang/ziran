@@ -53,7 +53,7 @@ static void socket_release(void *data) {
 static const ZxClass socket_handle_class = {"WebSocketHandle", socket_release, NULL};
 
 static void socket_emit(ZxRuntime *r, ZxValue socket, ZxValue event) {
-  zx_call(r, field(r, socket, "dispatchEvent"), &event, 1);
+  dispatch_event(r, socket, event);
 }
 
 static void socket_closed(ZxRuntime *r, ZxValue socket, int code, int clean) {
@@ -61,16 +61,15 @@ static void socket_closed(ZxRuntime *r, ZxValue socket, int code, int clean) {
     return;
   }
   put(r, socket, "readyState", zx_number(3));
-  ZxValue event = new_event(r, "Event", zx_utf8(r, "close"), zx_void());
-  put(r, event, "code", zx_number(code));
-  put(r, event, "wasClean", zx_boolean(clean));
-  put(r, event, "reason", zx_utf8(r, ""));
+  ZxValue event = new_event(r, "CloseEvent", "close");
+  set_part(r, event, "code", zx_number(code));
+  set_part(r, event, "wasClean", zx_boolean(clean));
   socket_emit(r, socket, event);
 }
 
 /* An abnormal transport failure reports error, then close 1006. */
 static void socket_broken(ZxRuntime *r, ZxValue socket) {
-  ZxValue error = new_event(r, "Event", zx_utf8(r, "error"), zx_void());
+  ZxValue error = new_event(r, "Event", "error");
   socket_emit(r, socket, error);
   socket_closed(r, socket, 1006, 0);
 }
@@ -80,7 +79,7 @@ static void socket_drain(ZxRuntime *r, ZxValue socket, SocketState *state) {
     return;
   }
   put(r, socket, "readyState", zx_number(1));
-  ZxValue open = new_event(r, "Event", zx_utf8(r, "open"), zx_void());
+  ZxValue open = new_event(r, "Event", "open");
   socket_emit(r, socket, open);
   double deadline = monotonic_ms() + 4000;
   while (monotonic_ms() < deadline && (int)field(r, socket, "readyState").number == 1) {
@@ -120,9 +119,8 @@ static void socket_drain(ZxRuntime *r, ZxValue socket, SocketState *state) {
                                         : 1005;
         socket_closed(r, socket, status, 1);
       } else if (state->flags & WS_TEXT) {
-        ZxValue init = zx_object(r, NULL, NULL, 0);
-        put(r, init, "data", zx_utf8_bytes(r, state->buffer, state->length));
-        ZxValue message = new_event(r, "MessageEvent", zx_utf8(r, "message"), init);
+        ZxValue message = new_event(r, "MessageEvent", "message");
+        set_part(r, message, "data", zx_utf8_bytes(r, state->buffer, state->length));
         socket_emit(r, socket, message);
       }
       state->length = 0;
@@ -213,7 +211,7 @@ static ZxValue websocket_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *ar
     free(url);
     dom_exception(r, "SyntaxError", "invalid WebSocket URL");
   }
-  ZxValue socket = event_target(r, zx_void(), NULL, 0);
+  ZxValue socket = target_object(r, "WebSocket");
   put(r, socket, "url", address);
   put(r, socket, "readyState", zx_number(0));
   put(r, socket, "bufferedAmount", zx_number(0));

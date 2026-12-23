@@ -140,21 +140,6 @@ static ZxValue history_entry(ZxRuntime *r, Node *doc, ZxValue url, ZxValue state
   return entry;
 }
 
-static void notify_handler(ZxRuntime *r, ZxValue target, const char *key,
-                           ZxValue event) {
-  ZxValue callback = field(r, target, key);
-  if (callback.type == ZX_FUNCTION) {
-    put(r, event, "target", target);
-    put(r, event, "currentTarget", target);
-    put(r, event, "type", zx_utf8(r, key + 2));
-    ZxRoots roots = {r->roots, &event, 1};
-    r->roots = &roots;
-    zx_call(r, callback, &event, 1);
-    put(r, event, "currentTarget", zx_null());
-    r->roots = roots.parent;
-  }
-}
-
 static void check_same_document(ZxRuntime *r, Node *doc, ZxValue url) {
   char *old = zx_to_utf8(r, doc->address), *next = zx_to_utf8(r, url);
   old[strcspn(old, "#")] = 0;
@@ -171,10 +156,10 @@ static void hash_change(ZxRuntime *r, Node *doc, ZxValue old, ZxValue url) {
   if (zx_same_value(old, url)) {
     return;
   }
-  ZxValue event = zx_object(r, NULL, NULL, 0);
-  put(r, event, "oldURL", old);
-  put(r, event, "newURL", url);
-  notify_handler(r, doc->window, "onhashchange", event);
+  ZxValue event = new_event(r, "HashChangeEvent", "hashchange");
+  set_part(r, event, "oldURL", old);
+  set_part(r, event, "newURL", url);
+  dispatch_event(r, doc->window, event);
 }
 
 static void navigate_fragment(ZxRuntime *r, Node *doc, ZxValue url) {
@@ -240,11 +225,11 @@ static ZxValue history_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     set_current_entry(r, doc, record[0]);
     ZxValue state = clone_value(r, record[1]);
     put(r, doc->history, "state", state);
-    ZxValue event = zx_object(r, NULL, NULL, 0);
-    put(r, event, "state", state);
+    ZxValue event = new_event(r, "PopStateEvent", "popstate");
+    set_part(r, event, "state", state);
     ZxRoots roots = {r->roots, &old, 1};
     r->roots = &roots;
-    notify_handler(r, doc->window, "onpopstate", event);
+    dispatch_event(r, doc->window, event);
     hash_change(r, doc, old, doc->address);
     r->roots = roots.parent;
   }
@@ -253,7 +238,7 @@ static ZxValue history_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 
 static void init_history(ZxRuntime *r, Node *doc, ZxValue fields) {
   doc->history = zx_object(r, NULL, NULL, 0);
-  doc->navigation = zx_object(r, NULL, NULL, 0);
+  doc->navigation = target_object(r, "Navigation");
   doc->entries = zx_array(r, NULL, 0);
   ZxValue entry = history_entry(r, doc, document_url(r, doc), zx_null(), 0);
   ZxValue activation = zx_object(r, NULL, NULL, 0);

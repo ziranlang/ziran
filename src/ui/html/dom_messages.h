@@ -1,6 +1,6 @@
 /* A port's endpoint owns its queue. Transferring a port moves the endpoint
  * to a new wrapper, so the old wrapper can no longer send or receive. */
-enum { PORT_OWNER, PORT_PEER, PORT_PENDING, PORT_STARTED, PORT_HANDLER };
+enum { PORT_OWNER, PORT_PEER, PORT_PENDING, PORT_STARTED, PORT_SLOTS };
 
 static const ZxClass port_class = {"MessagePort", NULL, NULL};
 static ZxValue wrap_port(ZxRuntime *r, ZxValue endpoint);
@@ -21,7 +21,7 @@ static ZxValue deliver_message(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     }
     target = state[PORT_OWNER];
   }
-  notify_handler(r, target, "onmessage", event);
+  dispatch_event(r, target, event);
   return zx_void();
 }
 
@@ -110,12 +110,11 @@ static ZxValue post_message(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       transfer = args[1];
     }
   }
-  ZxValue event = zx_object(r, NULL, NULL, 0);
-  put(r, event, "data", clone_value(r, args[0]));
-  put(r, event, "ports", transfer_ports(r, transfer, sender));
-  put(r, event, "origin", origin);
-  put(r, event, "source", source);
-  put(r, event, "lastEventId", zx_utf8(r, ""));
+  ZxValue event = new_event(r, "MessageEvent", "message");
+  set_part(r, event, "data", clone_value(r, args[0]));
+  set_part(r, event, "ports", frozen_list(r, transfer_ports(r, transfer, sender)));
+  set_part(r, event, "origin", origin);
+  set_part(r, event, "source", source);
   if (doc) {
     ZxValue pair[] = {target, event};
     document_task(r, doc->self, zx_native_closure(r, deliver_message, pair, 2),
@@ -156,20 +155,21 @@ static ZxValue port_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 
 static ZxValue port_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
-  ZxValue endpoint = fn.heap->items[0], *state = endpoint.heap->items;
+  ZxValue endpoint = fn.heap->items[0], store = fn.heap->items[1];
   char name[64];
   member_name(args[1], name);
-  if (!strcmp(name, "onmessage")) {
-    if (state[PORT_OWNER].heap != args[0].heap) {
-      return zx_null();
-    }
+  if (token_in("onmessage onmessageerror", name)) {
     if (count == 3) {
-      state[PORT_HANDLER] = args[2].type == ZX_FUNCTION ? args[2] : zx_null();
-      if (args[2].type == ZX_FUNCTION) {
+      zx_set(r, store, args[1], handler_value(args[2]));
+      if (args[2].type == ZX_FUNCTION && name[9] == 0 &&
+          endpoint.heap->items[PORT_OWNER].heap == args[0].heap) {
         start_port(r, endpoint);
       }
     }
-    return state[PORT_HANDLER];
+    return handler_value(zx_get(r, store, args[1]));
+  }
+  if (token_in("addEventListener removeEventListener dispatchEvent", name)) {
+    return listener_method(r, args[0], name);
   }
   ZxValue captures[] = {args[0], endpoint, zx_boolean(!strcmp(name, "start"))};
   if (!strcmp(name, "postMessage")) {
@@ -182,10 +182,10 @@ static ZxValue port_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 }
 
 static ZxValue wrap_port(ZxRuntime *r, ZxValue endpoint) {
-  ZxValue port = zx_userdata(r, &port_class, NULL,
-                             zx_native_closure(r, port_access, &endpoint, 1));
+  ZxValue kept[] = {endpoint, target_object(r, "MessagePort")};
+  ZxValue port =
+      zx_userdata(r, &port_class, NULL, zx_native_closure(r, port_access, kept, 2));
   endpoint.heap->items[PORT_OWNER] = port;
-  endpoint.heap->items[PORT_HANDLER] = zx_null();
   endpoint.heap->items[PORT_STARTED] = zx_boolean(0);
   return port;
 }
@@ -196,12 +196,12 @@ static ZxValue message_channel(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   (void)args;
   (void)count;
   ZxValue channel = zx_object(r, NULL, NULL, 0);
-  ZxValue state[] = {zx_void(), zx_null(), zx_array(r, NULL, 0), zx_boolean(0),
-                     zx_null()};
-  ZxValue first = zx_array(r, state, 5);
+  ZxValue state[PORT_SLOTS] = {zx_void(), zx_null(), zx_array(r, NULL, 0),
+                               zx_boolean(0)};
+  ZxValue first = zx_array(r, state, PORT_SLOTS);
   state[PORT_PEER] = first;
   state[PORT_PENDING] = zx_array(r, NULL, 0);
-  ZxValue second = zx_array(r, state, 5);
+  ZxValue second = zx_array(r, state, PORT_SLOTS);
   first.heap->items[PORT_PEER] = second;
   put(r, channel, "port1", wrap_port(r, first));
   put(r, channel, "port2", wrap_port(r, second));

@@ -23,8 +23,12 @@ static double monotonic_ms(void) {
 }
 
 /* Where the state keeps the object with the global names of a worker, and the custom
- * elements whose class is running: pairs of the class and its element. */
-enum { HOST_SCOPE = 6, HOST_UPGRADES };
+ * elements whose class is running: pairs of the class and its element. Then come what
+ * the classes of events share, the event that listeners run for, and whether the page
+ * is hearing of an error. */
+enum { HOST_SCOPE = 6, HOST_UPGRADES, HOST_EVENTS, HOST_EVENT, HOST_REPORTING };
+
+static int error_taken(ZxRuntime *, Node *, ZxValue);
 
 static ZxValue host_state(ZxRuntime *r) {
   return r->builtins[ZX_BUILTIN_DOCUMENT].heap->items[0];
@@ -101,18 +105,7 @@ double html_dom_timers(ZxRuntime *r, int run) {
   if (!zx_context_call(r, task[TASK_CONTEXT], task[TASK_CALLBACK],
                        arguments.heap->items, arguments.heap->length, &error)) {
     Node *doc = zx_userdata_data(state[0], &node_class);
-    ZxValue handler = doc && doc->window.type != ZX_VOID
-                          ? field(r, doc->window, "onerror")
-                          : zx_void();
-    if (handler.type != ZX_FUNCTION) {
-      zx_throw(r, error);
-    }
-    ZxValue message =
-        error.type == ZX_OBJECT ? field(r, error, "message") : zx_text(r, error);
-    ZxValue event[] = {message, field(r, doc->self, "URL"), zx_number(0), zx_number(0),
-                       error};
-    ZxValue prevent = zx_call(r, handler, event, 5);
-    if (prevent.type != ZX_BOOLEAN || !zx_truth(prevent)) {
+    if (!doc || doc->window.type != ZX_USERDATA || !error_taken(r, doc, error)) {
       zx_throw(r, error);
     }
   }
@@ -200,6 +193,9 @@ static void performance_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
   ZxValue performance = zx_object(r, NULL, NULL, 0);
   ZxValue timeline = zx_object(r, NULL, NULL, 0);
   ZxValue start = zx_number(monotonic_ms());
+  if (doc->self.heap == host_state(r).heap->items[0].heap) {
+    host_state(r).heap->items[3] = start; /* Events and frames count from there too. */
+  }
   for (int i = 0; i < 2; i++) {
     const char *type = i ? "visibility-state" : "navigation";
     ZxValue entry = zx_object(r, NULL, NULL, 0);

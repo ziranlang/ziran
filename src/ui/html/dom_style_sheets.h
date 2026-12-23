@@ -1414,7 +1414,7 @@ static ZxValue match_media(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
   need_arguments(r, "Window", "matchMedia", count, 1);
   char *media = zx_to_utf8(r, zx_text(r, args[0]));
-  ZxValue query = event_target(r, zx_void(), NULL, 0),
+  ZxValue query = target_object(r, "MediaQueryList"),
           desc = zx_object(r, NULL, NULL, 0);
   ZxValue state[] = {fn.heap->items[0], media_form(r, media)};
   ZxValue matches[] = {query, zx_utf8(r, "matches"), desc};
@@ -1428,7 +1428,7 @@ static ZxValue match_media(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   static const char *const names[][2] = {{"addListener", "addEventListener"},
                                          {"removeListener", "removeEventListener"}};
   for (int i = 0; i < 2; i++) {
-    ZxValue method = field(r, query, names[i][1]);
+    ZxValue method = listener_method(r, query, names[i][1]);
     put(r, query, names[i][0], zx_native_closure(r, query_listener, &method, 1));
   }
   link_parent(

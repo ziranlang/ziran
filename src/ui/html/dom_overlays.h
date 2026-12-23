@@ -62,7 +62,7 @@ static ZxValue overlay_event_task(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     fire_event(r, node, "onclose", 0, 0);
   } else if (node->toggle_event.heap == event.heap) {
     node->toggle_event = zx_void();
-    dispatch_event(r, node->self, node->listeners, event);
+    dispatch_event(r, node->self, event);
   }
   return zx_void();
 }
@@ -77,17 +77,16 @@ static void queue_overlay_event(ZxRuntime *r, Node *node, ZxValue event) {
 }
 
 static int toggle_event(ZxRuntime *r, Node *node, Node *source, int open, int before) {
-  ZxValue event = new_event(r, "ToggleEvent",
-                            zx_utf8(r, before ? "beforetoggle" : "toggle"), zx_void());
-  put(r, event, "source", handle(source));
-  put(r, event, "oldState",
-      !before && node->toggle_event.type == ZX_OBJECT
-          ? field(r, node->toggle_event, "oldState")
-          : zx_utf8(r, open ? "closed" : "open"));
-  put(r, event, "newState", zx_utf8(r, open ? "open" : "closed"));
+  ZxValue event = new_event(r, "ToggleEvent", before ? "beforetoggle" : "toggle");
+  set_part(r, event, "source", handle(source));
+  set_part(r, event, "oldState",
+           !before && node->toggle_event.type == ZX_OBJECT
+               ? field(r, node->toggle_event, "oldState")
+               : zx_utf8(r, open ? "closed" : "open"));
+  set_part(r, event, "newState", zx_utf8(r, open ? "open" : "closed"));
   if (before) {
-    put(r, event, "cancelable", zx_boolean(open));
-    return dispatch_event(r, node->self, node->listeners, event);
+    set_part(r, event, "cancelable", zx_boolean(open));
+    return dispatch_event(r, node->self, event);
   }
   node->toggle_event = event;
   queue_overlay_event(r, node, event);

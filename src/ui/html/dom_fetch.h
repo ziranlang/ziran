@@ -378,7 +378,7 @@ static ZxValue response_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *arg
 }
 
 static ZxValue abort_signal(ZxRuntime *r) {
-  ZxValue signal = event_target(r, zx_void(), NULL, 0);
+  ZxValue signal = target_object(r, "AbortSignal");
   put(r, signal, "aborted", zx_boolean(0));
   put(r, signal, "reason", zx_null());
   return signal;
@@ -396,8 +396,7 @@ static ZxValue signal_abort(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     reason = dom_error(r, "AbortError", "signal is aborted without reason");
   }
   put(r, signal, "reason", reason);
-  ZxValue event = new_event(r, "Event", zx_utf8(r, "abort"), zx_void());
-  zx_call(r, field(r, signal, "dispatchEvent"), &event, 1);
+  dispatch_event(r, signal, new_event(r, "Event", "abort"));
   return zx_void();
 }
 
@@ -781,23 +780,38 @@ static ZxValue script_supports(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_boolean(supported);
 }
 
-/* An error that a script does not catch goes to the window, and is reported unless a
- * listener takes it. The page goes on. */
-static void script_error(ZxRuntime *r, Node *doc, ZxValue error) {
+/* Tells the window of an error that nothing has caught. Whether a listener takes it. */
+static int error_taken(ZxRuntime *r, Node *doc, ZxValue error) {
+  ZxValue *reporting = &host_state(r).heap->items[HOST_REPORTING];
+  if (zx_truth(*reporting)) {
+    return 0; /* The error of a listener for errors. */
+  }
   ZxRoots roots = {r->roots, &error, 1};
   r->roots = &roots;
-  ZxValue event = new_event(r, "ErrorEvent", zx_utf8(r, "error"), zx_void());
-  put(r, event, "error", error);
+  ZxValue event = new_event(r, "ErrorEvent", "error");
+  set_part(r, event, "error", error);
+  set_part(r, event, "filename", document_url(r, doc));
   ZxValue text = zx_utf8(r, "Uncaught "), said = error;
   if (error.type == ZX_OBJECT && zx_has(r, error, zx_utf8(r, "message"))) {
     text = zx_join_strings(r, text, zx_text(r, field(r, error, "name")));
     text = zx_join_strings(r, text, zx_utf8(r, ": "));
     said = field(r, error, "message");
   }
-  put(r, event, "message", zx_join_strings(r, text, zx_text(r, said)));
-  put(r, event, "cancelable", zx_boolean(1));
-  put(r, event, "isTrusted", zx_boolean(1));
-  if (dispatch_event(r, doc->window, doc->window_listeners, event)) {
+  set_part(r, event, "message", zx_join_strings(r, text, zx_text(r, said)));
+  set_part(r, event, "cancelable", zx_boolean(1));
+  *reporting = zx_boolean(1);
+  int taken = !dispatch_event(r, doc->window, event);
+  host_state(r).heap->items[HOST_REPORTING] = zx_boolean(0);
+  r->roots = roots.parent;
+  return taken;
+}
+
+/* An error that a script does not catch is reported unless a listener takes it. The
+ * page goes on. */
+static void script_error(ZxRuntime *r, Node *doc, ZxValue error) {
+  ZxRoots roots = {r->roots, &error, 1};
+  r->roots = &roots;
+  if (!error_taken(r, doc, error)) {
     zx_report_lost(r, error, NULL, 0);
   }
   r->roots = roots.parent;

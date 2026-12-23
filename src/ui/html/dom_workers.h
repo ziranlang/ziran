@@ -110,7 +110,7 @@ static ZxValue worker_event(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   WorkerRealm *w = zx_userdata_data(fn.heap->items[0], &worker_class);
   ZxValue target = fn.heap->items[1];
   if (!w->terminated) {
-    zx_call(r, field(r, target, "dispatchEvent"), fn.heap->items + 2, 1);
+    dispatch_event(r, target, fn.heap->items[2]);
   }
   return zx_void();
 }
@@ -125,10 +125,10 @@ static void send_worker_event(WorkerRealm *w, ZxValue target, ZxValue event) {
 static void report_worker_error(WorkerRealm *w, ZxValue message) {
   ZxRuntime *r = w->owner;
   for (size_t i = 0; i < w->clients.heap->length; i++) {
-    ZxValue e = new_event(r, "ErrorEvent", zx_utf8(r, "error"), zx_void());
-    put(r, e, "cancelable", zx_boolean(1));
-    put(r, e, "filename", w->url);
-    put(r, e, "message", message);
+    ZxValue e = new_event(r, "ErrorEvent", "error");
+    set_part(r, e, "cancelable", zx_boolean(1));
+    set_part(r, e, "filename", w->url);
+    set_part(r, e, "message", message);
     send_worker_event(w, w->clients.heap->items[i], e);
   }
 }
@@ -146,8 +146,8 @@ static ZxValue worker_send(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   /* Validate in the sending realm, where DataCloneError must be thrown. */
   ZxValue data = clone_value(r, args[0]);
   ZxRuntime *owner = w->owner;
-  ZxValue e = new_event(owner, "MessageEvent", zx_utf8(owner, "message"), zx_void());
-  put(owner, e, "data", worker_copy(owner, data));
+  ZxValue e = new_event(owner, "MessageEvent", "message");
+  set_part(owner, e, "data", worker_copy(owner, data));
   send_worker_event(w, w->clients.heap->items[0], e);
   return zx_void();
 }
@@ -166,10 +166,9 @@ static ZxValue worker_post(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     push(r, w->endpoints, message);
   } else {
     ZxRuntime *child = &w->runtime;
-    ZxValue e = new_event(child, "MessageEvent", zx_utf8(child, "message"), zx_void());
-    put(child, e, "data", worker_copy(child, message));
-    queue_task(child, field(child, w->scope, "dispatchEvent"), zx_array(child, &e, 1),
-               0, 0, 0);
+    ZxValue e = new_event(child, "MessageEvent", "message");
+    set_part(child, e, "data", worker_copy(child, message));
+    queue_event(child, w->scope, e);
     schedule_worker(w, 0);
   }
   return zx_void();
@@ -208,10 +207,10 @@ static ZxValue connect_worker(WorkerRealm *w, size_t i, ZxValue local) {
   put(w->owner, local, "onmessage",
       zx_native_closure(w->owner, relay_port, captures, 2));
   if (w->shared) {
-    ZxValue event = new_event(r, "MessageEvent", zx_utf8(r, "connect"), zx_void());
-    put(r, event, "ports", zx_array(r, &port, 1));
-    put(r, event, "source", port);
-    queue_task(r, field(r, w->scope, "dispatchEvent"), zx_array(r, &event, 1), 0, 0, 0);
+    ZxValue event = new_event(r, "MessageEvent", "connect");
+    set_part(r, event, "ports", frozen_list(r, zx_array(r, &port, 1)));
+    set_part(r, event, "source", port);
+    queue_event(r, w->scope, event);
   }
   return port;
 }
@@ -230,7 +229,7 @@ static int load_worker(WorkerRealm *w, int worklet) {
   /* Web globals use the host's defaultView ABI. Only the worker scope is
    * observable in this realm, with no Window or HTML document. */
   ZxValue env = zx_object(r, NULL, NULL, 0),
-          scope = event_target(r, zx_void(), NULL, 0);
+          scope = target_object(r, "WorkerGlobalScope");
   host_state(r).heap->items[0] = env;
   put(r, env, "defaultView", scope);
   w->scope = scope;
@@ -277,9 +276,9 @@ static ZxValue run_worker(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
     if (!w->shared) {
       ZxValue pending = w->endpoints;
       for (size_t i = 0; i < pending.heap->length; i++) {
-        ZxValue e = new_event(r, "MessageEvent", zx_utf8(r, "message"), zx_void());
-        put(r, e, "data", worker_copy(r, pending.heap->items[i]));
-        queue_task(r, field(r, w->scope, "dispatchEvent"), zx_array(r, &e, 1), 0, 0, 0);
+        ZxValue e = new_event(r, "MessageEvent", "message");
+        set_part(r, e, "data", worker_copy(r, pending.heap->items[i]));
+        queue_event(r, w->scope, e);
       }
       pending.heap->length = 0;
     }
@@ -372,7 +371,7 @@ static ZxValue worker_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       push(r, registry, w->handle);
     }
   }
-  ZxValue client = event_target(r, zx_void(), NULL, 0);
+  ZxValue client = target_object(r, shared ? "SharedWorker" : "Worker");
   push(r, w->clients, client);
   if (shared) {
     ZxValue channel = message_channel(r, zx_void(), NULL, 0);

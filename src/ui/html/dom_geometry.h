@@ -351,7 +351,10 @@ static ZxValue scroll_event(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 static void scrolled(ZxRuntime *r, Node *node) {
   if (!node->scroll_pending) {
     node->scroll_pending = 1;
-    document_task(r, node->self, zx_native_closure(r, scroll_event, &node->self, 1),
+    Node *doc = tree_root(node);
+    ZxValue document =
+        doc->html.type == HTML_DOCUMENT ? doc->self : host_state(r).heap->items[0];
+    document_task(r, document, zx_native_closure(r, scroll_event, &node->self, 1),
                   zx_array(r, NULL, 0), 1000.0 / 60, 0, 1);
   }
 }
@@ -572,4 +575,18 @@ static void scroll_fragment(ZxRuntime *r, Node *doc) {
     doc->scroll_y = 0;
   }
   free(hash);
+}
+
+/* Where the inside of the border of NODE starts in the window. */
+static void element_place(ZxRuntime *r, Node *node, double *x, double *y) {
+  page_open();
+  const LayoutBox *found = layout(r, node);
+  if (found) {
+    ClientBox box = {found->x + found->border[LEFT], found->y + found->border[TOP], 0,
+                     0};
+    transform_box(r, node, &box);
+    *x = box.x;
+    *y = box.y - tree_root(node)->scroll_y;
+  }
+  page_close();
 }

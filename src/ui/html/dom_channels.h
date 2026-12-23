@@ -8,7 +8,7 @@ static ZxValue broadcast_delivery(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   (void)count;
   ZxValue *state = fn.heap->items[0].heap->items;
   if (!zx_truth(state[BC_CLOSED]) && !unwrap(state[BC_DOCUMENT])->closed) {
-    notify_handler(r, state[BC_FIELDS], "onmessage", fn.heap->items[1]);
+    dispatch_event(r, state[BC_FIELDS], fn.heap->items[1]);
   }
   return zx_void();
 }
@@ -45,9 +45,9 @@ static ZxValue broadcast_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
         (doc != owner && (doc->opaque_origin || owner->opaque_origin))) {
       continue;
     }
-    ZxValue event = new_event(r, "MessageEvent", zx_utf8(r, "message"), zx_void());
-    put(r, event, "origin", state[BC_ORIGIN]);
-    put(r, event, "data", clone_value(r, data));
+    ZxValue event = new_event(r, "MessageEvent", "message");
+    set_part(r, event, "origin", state[BC_ORIGIN]);
+    set_part(r, event, "data", clone_value(r, data));
     ZxValue pair[] = {recipient, event};
     document_task(r, to[BC_DOCUMENT], zx_native_closure(r, broadcast_delivery, pair, 2),
                   zx_array(r, NULL, 0), 0, 0, 0);
@@ -61,7 +61,7 @@ static ZxValue broadcast_channel(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     dom_exception(r, "TypeError", "channel name required");
   }
   Node *doc = unwrap(fn.heap->items[0]);
-  ZxValue fields = zx_object(r, NULL, NULL, 0), name = zx_text(r, args[0]);
+  ZxValue fields = target_object(r, "BroadcastChannel"), name = zx_text(r, args[0]);
   ZxValue initial[] = {doc->self, name, url_part(r, document_url(r, doc), "origin"),
                        fields, zx_boolean(0)};
   ZxValue channel = zx_array(r, initial, 5);

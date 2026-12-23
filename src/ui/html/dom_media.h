@@ -5,7 +5,8 @@ static ZxValue vtt_cue(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t cou
       isnan(args[0].number) || isnan(args[1].number)) {
     dom_exception(r, "TypeError", "invalid cue times");
   }
-  ZxValue cue = event_target(r, fn, args, count);
+  (void)fn;
+  ZxValue cue = target_object(r, "VTTCue");
   put(r, cue, "startTime", args[0]);
   put(r, cue, "endTime", args[1]);
   put(r, cue, "text", zx_text(r, args[2]));
@@ -82,7 +83,7 @@ static ZxValue edit_cue(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t co
 
 static ZxValue create_track(ZxRuntime *r, Node *node, ZxValue kind, ZxValue label,
                             ZxValue language, int scripted) {
-  ZxValue track = event_target(r, zx_void(), NULL, 0);
+  ZxValue track = target_object(r, "TextTrack");
   put(r, track, "kind", kind);
   put(r, track, "label", label);
   put(r, track, "language", language);

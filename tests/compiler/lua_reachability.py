@@ -36,7 +36,9 @@ CASES = {
     "print-same-merge": ('local n=1;if n>0 then n=4 else n=4 end;print(n)', "4\n", False, False),
     "print-signed-zero": ('local n=1;if n>0 then n=-0 else n=0 end;print(n)', "-0\n", False, False),
     "print-mixed-merge": ('local n=1;if n==1 then n="7" else n=2 end;print(n+1)', "8\n", True, False),
-    "print-boolean-merge": ('local n=false;if 1>0 then n=true else n=false end;print(n)', "true\n", True, False),
+    "print-boolean-merge": ('local n=false;if 1>0 then n=true else n=false end;print(n)', "true\n", False, False),
+    "print-boolean-false": ('local n=true;if 1<0 then n=true else n=false end;print(n,"tail",n)', "false\ttail\tfalse\n", False, False),
+    "print-boolean-loop": ('local n=true;for i=1,2 do print(n);if i==1 then n=false else n=true end end;print(n)', "true\nfalse\ntrue\n", False, False),
     "print-block-shadow": ('local n=2;do local n=3;print(n) end;print(n)', "3\n2\n", False, False),
     "print-block-update": ('local n=2;do n=3 end;print(n)', "3\n", False, False),
     "print-conditions": ('local n=3;if not (n<2) and (n>1 or n==0) then print("yes") else print("no") end', "yes\n", False, False),
@@ -159,7 +161,8 @@ def check(name, source, expected, base=None, math=None):
                    for module in graph['modules']), name
     if name in ("loop", "nested-loop", "reverse-loop", "zero-loop", "assigned-loop", "scalar-while",
                 "scalar-branch", "branch-number-merge", "branch-nested-merge", "block-number", "block-shadow",
-                "print-branches", "print-same-merge", "print-block-shadow", "print-block-update", "print-conditions"):
+                "print-branches", "print-same-merge", "print-block-shadow", "print-block-update", "print-conditions",
+                "print-boolean-merge", "print-boolean-false", "print-boolean-loop"):
         assert not any(module['identity'].startswith('package://ziran/lua/')
                        for module in graph['modules']), (name, names)
         assert image.stat().st_size < 1024, (name, image.stat().st_size)

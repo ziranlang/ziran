@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory(prefix='python-linking-') as temp:
         program.write_text(view.replace(old, new))
         assert size(program) > WINDOW, new
     # Real windows, as bytes. A smaller number belongs here as soon as it is reached.
-    for name, limit in (('counter', 215_000), ('field', 300_000), ('list', 245_000)):
+    for name, limit in (('counter', 200_000), ('field', 290_000), ('list', 232_000)):
         actual = size(f'tests/compiler/python_linking/window/{name}.py')
         assert actual < limit, f'{name}.py is {actual} bytes'
 print(f'PASS Python links what a program reaches; hello-window.py is {hello} bytes')

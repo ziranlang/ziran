@@ -2,6 +2,7 @@
 
 import os
 import pwd
+import re
 import shutil
 import signal
 import socket
@@ -103,12 +104,16 @@ def closed():
         assert os.getuid() == 0 or 'PermissionError' in run('python3', '-c', probe % folder).stderr
         os.chmod(folder, 0o700)
 
-    # Whoever asks for the keyring gets a new one without the user's collections.
+    # Whoever asks for the keyring gets a new, open one without the user's collections.
     if shutil.which('gnome-keyring-daemon') and shutil.which('gdbus'):
         done = run('gdbus', 'call', '--session', '--dest', 'org.freedesktop.secrets',
                    '--object-path', '/org/freedesktop/secrets', '--method',
                    'org.freedesktop.DBus.Properties.Get', 'org.freedesktop.Secret.Service', 'Collections')
-        assert done.stdout.count('/secrets/collection/') == 1 and 'collection/session' in done.stdout, done
+        assert set(re.findall(r'collection/(\w+)', done.stdout)) == {'login', 'session'}, done
+        done = run('gdbus', 'call', '--session', '--dest', 'org.freedesktop.secrets',
+                   '--object-path', '/org/freedesktop/secrets/collection/login', '--method',
+                   'org.freedesktop.DBus.Properties.GetAll', 'org.freedesktop.Secret.Collection')
+        assert "'Locked': <false>" in done.stdout and "'Items': <@ao []>" in done.stdout, done
 
 
 def main():
@@ -141,8 +146,8 @@ def main():
 
     assert '320x240 pixels' in run('-s', '-screen 0 320x240x24', 'xdpyinfo').stdout
 
-    # The folders are empty and the network has loopback, which works, and nothing else.
-    done = run('sh', '-c', 'find "$HOME/.." -type f | wc -l; ip -o link | wc -l; ip route | wc -l')
+    # The folders hold only the new keyring, and the network has loopback, which works, and nothing else.
+    done = run('sh', '-c', 'find "$HOME/.." -type f ! -path "*/keyrings/*" | wc -l; ip -o link | wc -l; ip route | wc -l')
     assert done.stdout.split() == ['0', '1', '0'], done
     script = "import socket as s; o = s.create_server(('127.0.0.1', 0)); s.create_connection(o.getsockname())"
     assert run('python3', '-c', script).returncode == 0

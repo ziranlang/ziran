@@ -173,7 +173,9 @@ def run(name, source, data, harness, files, tools, folder):
         if ran.returncode < 0:
             return 'crash', error
         if negative:
-            return None if ran.returncode and negative['type'] in error else ('accepted', error)
+            # Test262Error is no Error, so the runner cannot name it when a module throws it.
+            named = negative['type'] in error or 'uncaught object value' in error
+            return None if ran.returncode and named else ('accepted', error)
         # A promise that nobody handles fails the program after the test ended well.
         if 'async' not in data['flags']:
             return None if b'Test262:End' in ran.stdout else ('run', error)

@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 // The console adapter targets this Node release independently of Test262's engines.
-const version = "22.23.5";
+const version = "22.24.0";
 const root = path.resolve(import.meta.dirname, "../..");
 const cases = {
   console: `if (globalThis.console !== console) throw new Error("console identity");

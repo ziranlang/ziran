@@ -273,6 +273,10 @@ WindowsGpuView *windows_gpu_view_open(HWND window, const GpuCapture *capture,
   view->render_close = render_close;
   view->window = window;
   view->cpu = cpu_renderer();
+  if (!view->cpu && !windows_gpu_library()) {
+    fprintf(stderr, "windows: av_libglesv2.dll is missing, so the CPU draws\n");
+    view->cpu = 1;
+  }
   const char *timing = getenv("ZIRAN_FRAME_TIMING");
   view->timing = timing && !strcmp(timing, "1");
   pthread_mutex_init(&view->lock, NULL);

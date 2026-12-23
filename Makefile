@@ -305,7 +305,7 @@ WINDOWS_TOOLCHAIN ?= $(CACHE_HOME)/ziran/windows-toolchain
 # headers and import libraries in build/windows. tools/windows/libraries.txt
 # pins every file.
 WINDOWS_DLLTOOL := $(or $(ZIRAN_WINDOWS_DLLTOOL),x86_64-w64-mingw32-dlltool)
-WINDOWS_LIBRARIES := $(addprefix $(BUILD_DIR)/,av_libglesv2.dll sqlite3.dll libcurl-x64.dll windows/lib/libangle.a windows/lib/libsqlite3.a windows/lib/libcurl.a)
+WINDOWS_LIBRARIES := $(addprefix $(BUILD_DIR)/,av_libglesv2.dll sqlite3.dll libcurl-x64.dll windows/lib/libangle.a windows/lib/libangle_delay.a windows/lib/libsqlite3.a windows/lib/libcurl.a)
 .PHONY: windows compiler-windows runner-windows windows-toolchain test-windows test-windows-pixels test-windows-text test-windows-gui test-windows-rows test-host test-android-presentation
 windows: $(BUILD_DIR)/ziran-compile.exe $(BUILD_DIR)/ziran-run.exe
 compiler-windows: $(BUILD_DIR)/ziran-compile.exe $(WINDOWS_LIBRARIES)

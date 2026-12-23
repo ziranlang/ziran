@@ -6,10 +6,14 @@ native runner and in the browser runner, interpreted and compiled."""
 import json
 import struct
 import subprocess
+import sys
 
 from js_json_adapter import ROOT, run
 
-FEATURE = 16
+sys.path.insert(0, str(ROOT / 'spec/zx-spec/tests'))
+import canonical
+
+FEATURE, LINES = 16, 32
 PROGRAMS = {
     'parents': ((128, 'make_base', 0, ('constructor', 'shared')),
                 (129, 'make_derived', 128, ('constructor', 'own')),
@@ -74,8 +78,32 @@ def texts(data):
     return found
 
 
+def without_lines(data):
+    """The image without its table of source lines, which comes last when there is one."""
+    features, = struct.unpack_from('<I', data, 12)
+    if not features & LINES:
+        return data
+    count = len(canonical.Image(data).functions)
+    for start in range(len(data) - 4, 20, -4):
+        size, = struct.unpack_from('<I', data, start)
+        if size < count or start + 4 + size + -size % 4 != len(data):
+            continue
+        at = start + 4
+        for _ in range(count):
+            shift = length = 0
+            while at < len(data) and data[at] & 128:
+                length, shift, at = length | (data[at] & 127) << shift, shift + 7, at + 1
+            if at < len(data):
+                length |= data[at] << shift
+            at += 1 + length
+        if at == start + 4 + size:
+            return data[:8] + words(start, features & ~LINES) + data[16:start]
+    raise AssertionError('no table of lines')
+
+
 def split_parents(data):
-    """The image without its table of parents, which comes last, and the table's entries."""
+    """The image without its tables of parents and lines, and the entries of the first."""
+    data = without_lines(data)
     if not struct.unpack_from('<I', data, 12)[0] & FEATURE:
         return data, []
     for start in range(20, len(data), 4):

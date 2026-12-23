@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""A program that keeps computing gets compiled functions while it runs, and starts
-with them the next time. The output stays the same."""
+"""A program that keeps computing gets compiled functions while it runs, in small
+libraries that become one, and starts with them the next time. A library that does not
+fit is replaced. The output stays the same."""
+import hashlib
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import time
@@ -51,19 +54,36 @@ def main():
             return output, time.monotonic() - start
 
         def libraries():
-            return list((cache / 'ziran/native').glob('aot-*.so'))
+            """The finished libraries. A program may end before its compiler does."""
+            native = cache / 'ziran/native'
+            for _ in range(240):
+                names = [path.name for path in native.glob('aot-*')]
+                if not any(name.endswith(('.zx', '.profile')) for name in names):
+                    break
+                time.sleep(0.5)
+            assert all(re.fullmatch(r'aot-\w+\.so(\.\d+)?', name) for name in names), names
+            return [native / name for name in names]
 
         expected, plain = run('0')
         assert not libraries(), 'ZIRAN_HOT_CODE=0 must not compile'
-        assert run('1')[0] == expected
-        # A program may end before its compiler does.
-        for _ in range(240):
-            if libraries() and not list((cache / 'ziran/native').glob('*.profile')):
-                break
-            time.sleep(0.5)
-        assert len(libraries()) == 1, libraries()
+        assert run('0.2')[0] == expected
+        assert libraries()
+        # What the first run left in several libraries is joined.
+        assert run('0.2')[0] == expected
+        assert run('0.2')[0] == expected
+        made = libraries()
+        assert len(made) == 1 and made[0].suffix == '.so', made
         output, compiled = run('100')
         assert output == expected
+        digest = hashlib.sha256(image.read_bytes()).hexdigest().encode()
+        library = made[0].read_bytes()
+        assert digest in library
+        for broken in (b'', b'no library', library.replace(digest, digest[::-1])):
+            made[0].write_bytes(broken)
+            assert run('100')[0] == expected
+            assert not libraries(), 'a library that does not fit must go'
+        assert run('0.2')[0] == expected
+        assert libraries()
         print(f'PASS compiled while running; {plain:.1f} s interpreted, {compiled:.1f} s compiled')
 
 

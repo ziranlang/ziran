@@ -86,7 +86,8 @@ static int dismiss_popup(void) {
 
 /* What closes the dialog is up to its closedby, as in HTML: "any" also takes a press
  * beside it, "none" nothing. An open dialog here is always modal, and a modal one
- * without a valid value takes close requests only: Escape and Back. */
+ * without a valid value takes close requests only: Escape and Back. A dialog that has
+ * to know which of the two it was hears of the press through onDismiss instead. */
 int zx_ui_dismiss_dialog(int beside) {
   if (!zx_ui.bundle->modal_root) {
     return 0;
@@ -97,8 +98,10 @@ int zx_ui_dismiss_dialog(int beside) {
   if (beside ? strcasecmp(by, "any") : !strcasecmp(by, "none")) {
     return 0;
   }
-  if (dialog->cancel_event != 0xffff) {
-    zx_call(zx_ui.runtime, zx_ui.events.heap->items[dialog->cancel_event], NULL, 0);
+  int event = beside && dialog->dismiss_event != 0xffff ? dialog->dismiss_event
+                                                        : dialog->cancel_event;
+  if (event != 0xffff) {
+    zx_call(zx_ui.runtime, zx_ui.events.heap->items[event], NULL, 0);
   }
   zx_ui_update();
   return 1;

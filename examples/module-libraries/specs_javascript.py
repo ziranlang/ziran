@@ -120,5 +120,9 @@ UNEXERCISED['python/asyncio_sync'] = ('Python only, linked for locks, events and
                                       'tested by tests/compiler/program_end/waiting.py.')
 UNEXERCISED['python/format'] = ("Linked for format(), f-strings and %; "
                                 'tested by the programs in tests/coverage/python.')
+UNEXERCISED['python/strings'] = ('Linked for texts in a Python program; '
+                                 'tested by tests/compiler/python_values.py.')
+UNEXERCISED['python/json_errors'] = ("Linked for the errors of Python's json; "
+                                     'tested by the programs in tests/coverage/python.')
 UNEXERCISED['lua/json'] = ('Lua only; reading a value is tested by '
                            'tests/compiler/lua_number_sharing.py.')

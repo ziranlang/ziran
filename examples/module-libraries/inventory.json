@@ -1543,6 +1543,22 @@
     "unexercised": "Linked for format(), f-strings and %; tested by the programs in tests/coverage/python."
   },
   {
+    "module": "python/json_errors",
+    "source": "python/json_errors.c",
+    "package": "ziran/python",
+    "entry": "json_errors",
+    "example": false,
+    "unexercised": "Linked for the errors of Python's json; tested by the programs in tests/coverage/python."
+  },
+  {
+    "module": "python/strings",
+    "source": "python/strings.c",
+    "package": "ziran/python",
+    "entry": "strings",
+    "example": false,
+    "unexercised": "Linked for texts in a Python program; tested by tests/compiler/python_values.py."
+  },
+  {
     "module": "qr/qr",
     "source": "qr/qr.ts",
     "package": "ziran/qr",

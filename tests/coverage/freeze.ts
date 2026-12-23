@@ -3,9 +3,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { buildSync } from "esbuild";
-import { useCExecutor, webBindings } from "../../src/platform/web/execution.ts";
-import { decode } from "../../src/zx/format.ts";
+import {
+  useCExecutor,
+  usesAsync,
+  webBindings
+} from "../../src/platform/web/execution.ts";
+import { decode, type ZxProgram } from "../../src/zx/format.ts";
 import { readerSetup } from "../../src/zx/reader.ts";
+import { buildNatives } from "../../tools/web/natives.ts";
+import { Engine, engineUses } from "../../tools/web/parts.ts";
 import { freezeNativeRuntime, nativeLinker } from "./native.ts";
 
 type Run = (command: string, args: string[]) => string;
@@ -102,19 +108,69 @@ export function freezeWebEngine(
   run(compiler, ["source", output + ".ts", "-o", image]);
   run(compiler, ["build", image, "--target", "web", "-o", output]);
   freezeWorker(root, path.join(root, "tests/coverage/web-engine.ts"), worker);
-  return { worker, module: output + "-native-module.mjs", wasm: output + ".wasm" };
+  const whole: string[] = [];
+  if (process.env.ZIRAN_COVERAGE_CUT === "1") {
+    for (const features of [["c-executor"], ["c-executor", "async"]]) {
+      const folder = path.join(dir, `web-${features.at(-1)}`);
+      fs.mkdirSync(folder);
+      buildNatives(root, folder, {
+        initializers: [],
+        sources: [],
+        includes: [],
+        ports: [],
+        libraries: [],
+        features
+      });
+      whole.push(path.join(folder, "native-module"));
+    }
+  }
+  return {
+    worker,
+    module: output + "-native-module.mjs",
+    wasm: output + ".wasm",
+    whole
+  };
 }
 
-// Node arguments that run an image on the engine its web build picks.
+// The engine with only what this image needs, as its web build has it.
+function cutEngine(
+  image: string,
+  program: ZxProgram,
+  bindings: ReturnType<typeof webBindings>,
+  whole: string[]
+) {
+  const from = whole[usesAsync(program, bindings) ? 1 : 0];
+  const uses = engineUses(program, bindings, { hosted: false, live: true });
+  const folder = path.join(path.dirname(image), "cut");
+  fs.mkdirSync(folder, { recursive: true });
+  const module = path.join(folder, "native-module.mjs");
+  fs.copyFileSync(from + ".mjs", module);
+  engines.set(from, engines.get(from) ?? new Engine(fs.readFileSync(from + ".wasm")));
+  fs.writeFileSync(
+    path.join(folder, "native-module.wasm"),
+    engines.get(from)!.cutFor(uses).bytes
+  );
+  return module;
+}
+const engines = new Map<string, Engine>();
+
+// Node arguments that run an image on the engine its web build picks. With
+// ZIRAN_COVERAGE_CUT=1 each image gets an engine of its own.
 export function webArguments(
   image: string,
   worker: string[],
-  engine: { worker: string; module: string }
+  engine: { worker: string; module: string; whole: string[] }
 ) {
   const program = decode(fs.readFileSync(image));
-  return useCExecutor(webBindings(program))
-    ? [engine.worker, image, engine.module]
-    : [...worker, image];
+  const bindings = webBindings(program);
+  if (!useCExecutor(bindings)) {
+    return [...worker, image];
+  }
+  const { whole } = engine;
+  const module = whole.length
+    ? cutEngine(image, program, bindings, whole)
+    : engine.module;
+  return [engine.worker, image, module];
 }
 
 // The native DOM host executes inside the compiler. Freeze only the artifact

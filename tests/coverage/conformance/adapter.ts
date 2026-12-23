@@ -35,7 +35,7 @@ type Adapter = {
   compiler: string;
   runner: string;
   worker: string;
-  engine: { worker: string; module: string };
+  engine: { worker: string; module: string; whole: string[] };
   references: References;
   corpus: { harness: Record<string, string> };
   build: (image: string) => string;

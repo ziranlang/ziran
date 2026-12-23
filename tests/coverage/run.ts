@@ -907,23 +907,35 @@ type WebEnvironment = {
   prepareNatives: typeof prepareNatives;
 };
 
-/* Lua cases share a production C/Wasm module. Each case starts a new instance
-   with its own image and filesystem. */
-async function webEnvironment(directory: string): Promise<WebEnvironment> {
-  const output = path.join(directory, "web-lua");
-  const source = path.join(directory, "web-bootstrap.lua");
-  // Reach io, os and coroutines so the shared web module carries their host
-  // natives and stack switching.
-  fs.writeFileSync(source, 'print("ok", io ~= nil, os ~= nil, coroutine.running())\n');
-  const image = path.join(directory, "web-bootstrap.zx");
-  fs.writeFileSync(image, compileImage(source));
+// The engine that the web build of an image has.
+async function webModule(image: string): Promise<WebEnvironment["createModule"]> {
+  const output = image.replace(/\.zx$/, "-web");
   requireCommand(
     path.join(compilerBuild, "ziran-compile"),
     ["build", image, "--target", "web", "-o", output],
     root,
     600000
   );
-  const module = await import(pathToFileURL(output + "-native-module.mjs").href);
+  return (await import(pathToFileURL(output + "-native-module.mjs").href)).default;
+}
+
+/* Lua cases share a production C/Wasm module. Each case starts a new instance
+   with its own image and filesystem. With ZIRAN_COVERAGE_CUT=1 each has the module of
+   its own web build, which holds only what the case needs. */
+async function webEnvironment(directory: string): Promise<WebEnvironment> {
+  // Reach io, os and coroutines so the shared web module carries their host natives
+  // and stack switching. A program that opens others gets every part of the engine.
+  fs.writeFileSync(
+    path.join(directory, "standard.lua"),
+    'print("ok", io ~= nil, os ~= nil, coroutine.running())\n'
+  );
+  const source = path.join(directory, "web-bootstrap.ts");
+  fs.writeFileSync(
+    source,
+    'import "./standard.lua";\nimport { service } from "ziran";\nservice("apps");\n'
+  );
+  const image = path.join(directory, "web-bootstrap.zx");
+  fs.writeFileSync(image, compileImage(source));
   // The production bridge contains const enums. Use the web packager's pinned
   // bundler so Node's strip-only TS loader does not have to interpret them.
   const bridge = path.join(directory, "web-bridge.mjs");
@@ -935,7 +947,7 @@ async function webEnvironment(directory: string): Promise<WebEnvironment> {
   });
   const { prepareNatives } = await import(pathToFileURL(bridge).href);
   return {
-    createModule: module.default as WebEnvironment["createModule"],
+    createModule: await webModule(image),
     prepareNatives
   };
 }
@@ -1104,7 +1116,15 @@ async function lua(reference: Inventory): Promise<Result[]> {
         ),
       native: () =>
         command(binary, [String(index)], test.directory, 60000, "", caseEnvironment),
-      portable: () => webRun(environment, bytes, test.directory, variables)
+      portable: async () =>
+        webRun(
+          process.env.ZIRAN_COVERAGE_CUT === "1"
+            ? { ...environment, createModule: await webModule(image) }
+            : environment,
+          bytes,
+          test.directory,
+          variables
+        )
     };
     const details: string[] = [];
     for (const [backend, observe] of Object.entries(checks)) {

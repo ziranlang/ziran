@@ -408,6 +408,11 @@ unresolved, never a Ziran failure or pass. Such files stay untested in the
 inventory. A file may complete without reaching an assertion. It passes when
 the reference and all three backends complete with that same zero count.
 
+The Python, JavaScript, TypeScript and Lua suites run their web programs on one engine
+with every part. `ZIRAN_COVERAGE_CUT=1` gives each program the engine of its own web
+build instead, with only the parts that it needs. That takes a little longer and shows
+parts that a build leaves out by mistake.
+
 The denominator includes **all 54,293 pinned Test262 files** and **13,313
 ECMAScript and DOM entries**. Of the files, 6,633 are eligible for strict SameValue
 execution. The remaining 47,660 retain searchable rows with no passing credit.

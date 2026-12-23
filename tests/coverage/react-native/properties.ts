@@ -38,7 +38,7 @@ const base: Record<string, string> = {
   ActivityIndicator: "",
   ProgressBarAndroid: "",
   Modal: "visible: true, children: child()",
-  RefreshControl: "refreshing: false",
+  RefreshControl: "refreshing: true",
   StatusBar: "",
   KeyboardAvoidingView: "children: child()",
   DrawerLayoutAndroid: "children: child(), renderNavigationView: () => child('drawer')"
@@ -52,6 +52,7 @@ const needs: Record<string, string> = {
   columnWrapperStyle: "numColumns: 2",
   onRefresh: "refreshing: false",
   refreshing: "onRefresh: () => {}",
+  enabled: "refreshing: false",
   ellipsizeMode: "numberOfLines: 1",
   numberOfLines: "multiline: true",
   rows: "multiline: true",
@@ -146,14 +147,7 @@ const elsewhere: [string[], string[]][] = [
   // The host loads the picture and tells of it: tests/ui/react_images.py.
   [
     ["Image", "ImageBackground"],
-    [
-      "defaultSource",
-      "loadingIndicatorSource",
-      "onLoad",
-      "onLoadEnd",
-      "source",
-      "src"
-    ]
+    ["defaultSource", "loadingIndicatorSource", "onLoad", "onLoadEnd", "source", "src"]
   ],
   // They count once the system's texts have another size.
   [

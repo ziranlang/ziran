@@ -25,12 +25,7 @@ const plain = (node: any, handlers: any[]): any => {
     return node === undefined ? null : String(node);
   const props: string[] = [];
   for (const name of Object.keys(node.props ?? {}).sort()) {
-    let value = node.props[name];
-    if (name === "refreshOptions") {
-      // The scroll view gets all properties of its control, and reads these.
-      const { colors, enabled, refreshing, size, tintColor } = value;
-      value = { colors, enabled, refreshing, size, tintColor };
-    }
+    const value = node.props[name];
     if (typeof value === "function") {
       props.push(name);
       if (/^on/.test(name)) handlers.push([name, value]);

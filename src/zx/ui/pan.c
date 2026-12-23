@@ -9,13 +9,15 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { UNDECIDED, ACROSS, DOWN, TAKEN };
+/* PULLS is a finger that goes down from the start of contents with something to
+ * refresh. They stay, and the program shows how far it came. */
+enum { UNDECIDED, ACROSS, DOWN, TAKEN, PULLS };
 
 /* React Native looks every 20 ms whether the contents rest, three times. */
 enum { LOOK_EVERY = 20, LOOKS = 3, PAGE_TIME = 250 };
 
 static struct {
-  int held, axis, x, y, sum_x, sum_y;
+  int held, axis, x, y, sum_x, sum_y, pulled;
   /* What moves. Without a box it is the page, a dialog or a popover. */
   ScrollBox *box;
   int gliding, turning, last;
@@ -123,7 +125,8 @@ static int tell_of(ScrollBox *box, const char *phase, double speed_x, double spe
     ZxValue value;
   } fields[] = {{"phase", zx_utf8(zx_ui.runtime, phase)},
                 {"velocityX", zx_number(speed_x)},
-                {"velocityY", zx_number(speed_y)}};
+                {"velocityY", zx_number(speed_y)},
+                {"distance", zx_number(pan.pulled)}};
 
   for (size_t i = 0; i < sizeof fields / sizeof *fields; i++) {
     values[1] = fields[i].value;
@@ -575,7 +578,10 @@ static void hold(int axis, ScrollBox *box, int x, int y) {
   ui_glide_end(density(), GLIDE_FRICTION, 0, 0, INT_MIN, INT_MAX, 0);
   zx_ui_respond(TOUCH_CANCEL, x, y);
   zx_ui_touch(TOUCH_CANCEL, x, y);
-  tell_now("drag", 0, 0);
+  pan.pulled = 0;
+  if (axis != PULLS) {
+    tell_now("drag", 0, 0);
+  }
   if (box && lives(box)) {
     end_moves(box, NULL);
   }
@@ -627,7 +633,9 @@ static void choose(int dx, int dy) {
       if (box != pan.box) {
         pan.page_cut = pan.waiting = 0;
       }
-      hold(down ? DOWN : ACROSS, box, pan.at_x - dx, pan.at_y - dy);
+      int pulls = down && box && pan.sum_y < 0 && box->y <= 0 &&
+                  zx_ui.bundle->node[box->index].scroll_pulls;
+      hold(pulls ? PULLS : down ? DOWN : ACROSS, box, pan.at_x - dx, pan.at_y - dy);
       return;
     }
   }
@@ -658,6 +666,11 @@ void zx_ui_pan(int dx, int dy) {
   pan.moved = 1;
   pan.at_x -= dx;
   pan.at_y -= dy;
+  if (pan.axis == PULLS) {
+    pan.pulled = pan.pulled > dy ? pan.pulled - dy : 0;
+    tell_now("pull", 0, 0);
+    return;
+  }
   int down = pan.axis == DOWN;
   if (down || pan.axis == ACROSS) {
     int taken = relax(down ? dy : dx, 1);
@@ -855,6 +868,10 @@ void zx_ui_pan_end(double speed_x, double speed_y, double slowest, double densit
     /* It hears of the last movement before the release. */
     pan.untold = 0;
     zx_ui_scroll_tell();
+  }
+  if (zx_ui.bundle && axis == PULLS && box_lives()) {
+    tell_now("pulled", 0, 0);
+    return;
   }
   if (!zx_ui.bundle || (axis != ACROSS && axis != DOWN) || !box_lives()) {
     return;

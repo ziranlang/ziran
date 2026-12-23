@@ -57,16 +57,17 @@ def engine(work, page=False, turns=2, parts=False, waits=False):
     if parts:
         flags += ["-DZX_PARTS", "-DZX_RESUMABLE" if waits else "-DZX_NO_ASYNC",
                   "-fwasm-exceptions", "-sSUPPORT_LONGJMP=wasm"]
-        linking = ["-Wl,--table-base=1281301"]
+        linking = []
     else:
         flags += ["-DZX_WASM_ASYNCIFY", "-sSUPPORT_LONGJMP=emscripten"]
         linking = ["-sASYNCIFY=1", "-sASYNCIFY_STACK_SIZE=65536",
                    "-sBINARYEN_EXTRA_PASSES=--pass-arg=asyncify-export-globals"]
     without = () if not parts else ("context",) if waits else WAITING
-    sources = [ROOT / f"src/zx/{name}.c" for name in SOURCES if name not in without]
+    names = ["wasm/table"] * parts + [name for name in SOURCES if name not in without]
+    sources = [ROOT / f"src/zx/{name}.c" for name in names]
     sources += [ROOT / "src/pcre2.c", ROOT / "modules/json/host.c",
                 ROOT / "tests/zx-image/live_host.c"]
-    own = {"compiled", "translate", "no_bodies", "live_host"}
+    own = {"compiled", "translate", "no_bodies", "live_host", "table"}
 
     def build(source):
         output = work / f"{source.parent.name}-{source.stem}.o"
@@ -83,8 +84,14 @@ def engine(work, page=False, turns=2, parts=False, waits=False):
               "-sFORCE_FILESYSTEM=1", "-sINCOMING_MODULE_JS_API=arguments,preRun,stdout,"
               "printErr,onExit,onAbort,instantiateWasm", "-sEXPORTED_RUNTIME_METHODS=FS"]
              if page else ["-sENVIRONMENT=node", "-sNODERAWFS=1"])
-    linked = run([emcc, *flags, *linking, "-sALLOW_MEMORY_GROWTH=1", "-sALLOW_TABLE_GROWTH=1",
-                  "-sSTACK_SIZE=2097152", "-sEXIT_RUNTIME=1", *place, *objects, "-o", output], 600)
+    options = [emcc, *flags, *linking, "-sALLOW_MEMORY_GROWTH=1", "-sALLOW_TABLE_GROWTH=1",
+               "-sSTACK_SIZE=2097152", "-sEXIT_RUNTIME=1", *place, *objects]
+    if parts:
+        (work / "second").mkdir(exist_ok=True)
+        linked = run(["node", ROOT / "tests/zx-image/cut_engine.ts", "--link", output,
+                      work / "second", *options], 600)
+    else:
+        linked = run([*options, "-o", output], 600)
     if linked.returncode:
         raise SystemExit(linked.stderr.decode()[-3000:])
     if page:

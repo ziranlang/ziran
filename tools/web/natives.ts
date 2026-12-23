@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { transformSync } from "esbuild";
 import { finishedEngine } from "./engines.ts";
 import { hostCache } from "./host-cache.ts";
-import { TABLE_BASE } from "./parts.ts";
+import { join, TABLE_BASES } from "./parts.ts";
 
 export interface PreparedNative {
   identity: string;
@@ -188,6 +188,24 @@ export function emscriptenCompiler(reason = ""): {
   );
 }
 
+/** Links an engine that can be cut. SCRIPT is the output, and its .wasm lies beside it. */
+export function linkParts(
+  run: (...list: string[]) => void,
+  options: string[],
+  script: string,
+  scratch: string
+) {
+  const wasm = script.replace(/\.\w+$/, ".wasm");
+  const [first, second] = TABLE_BASES.map((base, i) => {
+    const output = i ? path.join(scratch, path.basename(script)) : script;
+    run(...options, "--emit-symbol-map", `-Wl,--table-base=${base}`, "-o", output);
+    return fs.readFileSync(i ? path.join(scratch, path.basename(wasm)) : wasm);
+  });
+  const symbols = script + ".symbols";
+  fs.writeFileSync(wasm, join(first, second, fs.readFileSync(symbols, "utf8")));
+  fs.rmSync(symbols);
+}
+
 export function buildNatives(
   root: string,
   output: string,
@@ -352,6 +370,7 @@ export function buildNatives(
         "}\n"
     );
     const core = [
+      ...(parts ? ["wasm/table"] : []),
       "value",
       "native",
       "protect",
@@ -391,16 +410,41 @@ export function buildNatives(
       natives.features?.includes("command-files");
     // Keep on-demand Play builds fast. SDK preparation can spend more time
     // optimizing the host because every matching project shares the result.
-    const arguments_ = [
+    const includes = [
+      "-I",
+      path.join(root, "src"),
+      ...natives.includes.flatMap((directory) => ["-iquote", directory]),
+      ...(theora ? ["-I", path.join(theora, "include")] : []),
+      ...(avif ? ["-isystem", path.join(avif, "include")] : []),
+      ...(cairo ? ["-isystem", path.join(cairo, "include", "cairo")] : []),
+      ...(openssl ? ["-isystem", path.join(openssl, "include")] : [])
+    ];
+    const compiling = [
       "-std=gnu11",
-      // Ask the actual SDK compile which headers it used. Keep depfiles out
-      // of the checkout and collect each translation unit on stdout.
-      ...["-MMD", "-MF", "-", "-MT", "zx"],
       // Asyncify can expand unoptimized functions past WebKit’s 50,000-local limit.
       mode === "1" ? (asyncify ? "-O1" : "-O0") : "-O2",
-      ...(preview ? ["-sASSERTIONS=0", "-DZIRAN_WEB_PREVIEW"] : []),
+      ...(preview ? ["-DZIRAN_WEB_PREVIEW"] : []),
       "-Wall",
       "-Wextra",
+      ...(asyncify
+        ? ["-sSUPPORT_LONGJMP=emscripten", ...(live ? ["-DZX_WASM_ASYNCIFY"] : [])]
+        : ["-fwasm-exceptions", "-sSUPPORT_LONGJMP=wasm"]),
+      ...(asyncTasks && !asyncify ? ["-DZX_RESUMABLE"] : []),
+      ...(hostSuspension ? ["-DZIRAN_WEB_HOST_SUSPENSION"] : []),
+      ...(live ? ["-DZX_LIVE_CODE=512"] : []),
+      ...(parts ? ["-DZX_PARTS"] : []),
+      ...(asyncTasks ? [] : ["-DZX_NO_ASYNC"]),
+      ...includes,
+      ...ports
+    ];
+    const sources = [
+      ...core,
+      path.join(root, "src/platform/web/native.c"),
+      register,
+      ...new Set(natives.sources)
+    ];
+    const linking = [
+      ...(preview ? ["-sASSERTIONS=0"] : []),
       "--no-entry",
       // Both execution modes run the same interpreter and C callbacks. The
       // default 64 KiB Wasm stack cannot hold large guest call/array operands.
@@ -408,23 +452,15 @@ export function buildNatives(
       ...(asyncify
         ? [
             "-sASYNCIFY=1",
-            "-sSUPPORT_LONGJMP=emscripten",
             // Browser image decoding can suspend inside a guest call.
             "-sASYNCIFY_STACK_SIZE=65536",
             // Translated functions suspend with the engine.
             ...(live
-              ? [
-                  "-DZX_WASM_ASYNCIFY",
-                  "-sBINARYEN_EXTRA_PASSES=--pass-arg=asyncify-export-globals"
-                ]
+              ? ["-sBINARYEN_EXTRA_PASSES=--pass-arg=asyncify-export-globals"]
               : [])
           ]
-        : ["-fwasm-exceptions", "-sSUPPORT_LONGJMP=wasm"]),
-      ...(asyncTasks && !asyncify ? ["-DZX_RESUMABLE"] : []),
-      ...(hostSuspension ? ["-DZIRAN_WEB_HOST_SUSPENSION"] : []),
-      ...(live ? ["-DZX_LIVE_CODE=512", "-sALLOW_TABLE_GROWTH=1"] : []),
-      ...(parts ? ["-DZX_PARTS", `-Wl,--table-base=${TABLE_BASE}`] : []),
-      ...(asyncTasks ? [] : ["-DZX_NO_ASYNC"]),
+        : []),
+      ...(live ? ["-sALLOW_TABLE_GROWTH=1"] : []),
       ...(natives.features?.includes("view") ? ["-sSTACK_SIZE=8388608"] : []),
       "-sMODULARIZE=1",
       "-sEXPORT_ES6=1",
@@ -439,37 +475,17 @@ export function buildNatives(
       "-sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPU16,HEAPU32" +
         (natives.features?.includes("command-files") ? ",FS,IDBFS" : ""),
       "-sINCOMING_MODULE_JS_API=wasmBinary,stdin,printErr",
-      "-I",
-      path.join(root, "src"),
-      ...natives.includes.flatMap((directory) => ["-iquote", directory]),
-      ...core,
-      path.join(root, "src/platform/web/native.c"),
-      register,
       ...(compiled.length ? [compiledObject] : []),
-      ...new Set(natives.sources),
       ...[...new Set(natives.libraries ?? [])].flatMap((file) => [
         "--js-library",
         file
       ]),
-      ...ports,
-      ...(theora
-        ? ["-I", path.join(theora, "include"), path.join(theora, "lib/libtheoradec.a")]
-        : []),
+      ...(theora ? [path.join(theora, "lib/libtheoradec.a")] : []),
       ...(avif
-        ? [
-            "-isystem",
-            path.join(avif, "include"),
-            path.join(avif, "lib/libavif.a"),
-            path.join(avif, "lib/libdav1d.a")
-          ]
+        ? [path.join(avif, "lib/libavif.a"), path.join(avif, "lib/libdav1d.a")]
         : []),
       ...(cairo
-        ? [
-            "-isystem",
-            path.join(cairo, "include", "cairo"),
-            path.join(cairo, "lib", "libcairo.a"),
-            path.join(cairo, "lib", "libpixman-1.a")
-          ]
+        ? [path.join(cairo, "lib/libcairo.a"), path.join(cairo, "lib/libpixman-1.a")]
         : []),
       ...(assets === undefined
         ? []
@@ -478,12 +494,12 @@ export function buildNatives(
         assets === undefined ? "--embed-file" : "--preload-file",
         `${source.replaceAll("@", "@@")}@${target.replaceAll("@", "@@")}`
       ]),
-      ...(openssl
-        ? ["-isystem", path.join(openssl, "include"), path.join(openssl, "libcrypto.a")]
-        : []),
-      "-o",
-      path.join(output, "native-module.mjs")
+      ...(openssl ? [path.join(openssl, "libcrypto.a")] : [])
     ];
+    // Ask the actual SDK compile which headers it used. Keep depfiles out
+    // of the checkout and collect each translation unit on stdout.
+    const noting = ["-MMD", "-MF", "-", "-MT", "zx"];
+    const arguments_ = [...noting, ...compiling, ...sources, ...linking];
     // A first SDK build may have just produced these files. Snapshot them
     // before hashing and linking, so a later edit still prevents reuse.
     const libraryFiles = [
@@ -534,7 +550,9 @@ export function buildNatives(
         path.join(root, "src/platform/web/native.c"),
         ...(fileSystem ? [] : [inputLibrary]),
         fileURLToPath(import.meta.url),
-        fileURLToPath(new URL("./host-cache.ts", import.meta.url)),
+        ...["host-cache.ts", "parts.ts"].map((name) =>
+          fileURLToPath(new URL(`./${name}`, import.meta.url))
+        ),
         ...natives.sources,
         ...(natives.libraries ?? []),
         ...(usesDeriveWorker
@@ -558,12 +576,21 @@ export function buildNatives(
         { stdio: "inherit" }
       );
     }
-    const dependencies = execFileSync(compiler, arguments_, {
-      stdio: ["ignore", "pipe", "inherit"],
-      encoding: "utf8",
-      maxBuffer: 16 * 1024 * 1024
-    });
     const script = path.join(output, "native-module.mjs");
+    const run = (...list: string[]) =>
+      execFileSync(compiler, list, {
+        stdio: ["ignore", "pipe", "inherit"],
+        encoding: "utf8",
+        maxBuffer: 16 * 1024 * 1024
+      });
+    let dependencies: string;
+    if (parts) {
+      const objects = path.join(scratch, "engine.o");
+      dependencies = run(...noting, ...compiling, ...sources, "-r", "-o", objects);
+      linkParts(run, [...compiling, objects, ...linking], script, scratch);
+    } else {
+      dependencies = run(...arguments_, "-o", script);
+    }
     const { code } = transformSync(fs.readFileSync(script, "utf8"), {
       format: "esm",
       minify: true

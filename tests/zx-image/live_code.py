@@ -5,9 +5,11 @@ usage: live_code.py [--damage ROUNDS] [SOURCE...]
 
 Each program runs natively, then in the engine: interpreted, with functions translated
 after two calls or loop turns, with these translated between the program's turns as in
-a page, and with every function translated before it starts. Programs that never wait also
-run in an engine cut to what they need. All must print the same and end the same way. --damage also changes random bytes of the images and compares the
-interpreted with the translated run."""
+a page, and with every function translated before it starts. That engine keeps the C stack
+of a call that waits with Asyncify. Each program also runs in one without Asyncify that
+is cut to what the program needs. All must print the same and end the same way. --damage
+also changes random bytes of the images and compares the interpreted with the translated
+run."""
 import argparse
 import collections
 from concurrent.futures import ThreadPoolExecutor
@@ -32,6 +34,8 @@ WAITING = ("async", "fiber", "context")
 MODES = ("off", "now", "live", "all")
 # Uses io, which only a host with files has.
 ELSEWHERE = {"output"}
+# More calls wait at once than there is memory for their C stacks, which Asyncify keeps.
+DEEP = {"waiting_deep.js"}
 
 
 def run(command, limit=120, **more):
@@ -39,10 +43,11 @@ def run(command, limit=120, **more):
                           env=ENVIRONMENT, stdin=subprocess.DEVNULL, **more)
 
 
-def engine(work, page=False, turns=2, parts=False):
+def engine(work, page=False, turns=2, parts=False, waits=False):
     """The script that starts the engine in Node, or with PAGE the one a page loads. It
     looks for busy functions every TURNS calls and loop turns. PARTS: the engine to cut
-    for each program, as tools/web/natives.ts compiles it."""
+    for each program, or with WAITS for each that waits, as tools/web/natives.ts compiles
+    it."""
     work.mkdir(exist_ok=True)
     emcc = os.environ.get("EMCC") or shutil.which("emcc")
     if not emcc:
@@ -50,14 +55,15 @@ def engine(work, page=False, turns=2, parts=False):
     flags = ["-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-Wno-error=deprecated",
              f"-DZX_LIVE_CODE={turns}", "-I", ROOT / "src"]
     if parts:
-        flags += ["-DZX_PARTS", "-DZX_NO_ASYNC", "-fwasm-exceptions", "-sSUPPORT_LONGJMP=wasm"]
-        waits = ["-Wl,--table-base=1281301"]
+        flags += ["-DZX_PARTS", "-DZX_RESUMABLE" if waits else "-DZX_NO_ASYNC",
+                  "-fwasm-exceptions", "-sSUPPORT_LONGJMP=wasm"]
+        linking = ["-Wl,--table-base=1281301"]
     else:
         flags += ["-DZX_WASM_ASYNCIFY", "-sSUPPORT_LONGJMP=emscripten"]
-        waits = ["-sASYNCIFY=1", "-sASYNCIFY_STACK_SIZE=65536",
-                 "-sBINARYEN_EXTRA_PASSES=--pass-arg=asyncify-export-globals"]
-    sources = [ROOT / f"src/zx/{name}.c" for name in SOURCES
-               if not (parts and name in WAITING)]
+        linking = ["-sASYNCIFY=1", "-sASYNCIFY_STACK_SIZE=65536",
+                   "-sBINARYEN_EXTRA_PASSES=--pass-arg=asyncify-export-globals"]
+    without = () if not parts else ("context",) if waits else WAITING
+    sources = [ROOT / f"src/zx/{name}.c" for name in SOURCES if name not in without]
     sources += [ROOT / "src/pcre2.c", ROOT / "modules/json/host.c",
                 ROOT / "tests/zx-image/live_host.c"]
     own = {"compiled", "translate", "no_bodies", "live_host"}
@@ -77,8 +83,8 @@ def engine(work, page=False, turns=2, parts=False):
               "-sFORCE_FILESYSTEM=1", "-sINCOMING_MODULE_JS_API=arguments,preRun,stdout,"
               "printErr,onExit,onAbort,instantiateWasm", "-sEXPORTED_RUNTIME_METHODS=FS"]
              if page else ["-sENVIRONMENT=node", "-sNODERAWFS=1"])
-    linked = run([emcc, *flags, *waits, "-sALLOW_MEMORY_GROWTH=1", "-sALLOW_TABLE_GROWTH=1", "-sSTACK_SIZE=2097152",
-                  "-sEXIT_RUNTIME=1", *place, *objects, "-o", output], 600)
+    linked = run([emcc, *flags, *linking, "-sALLOW_MEMORY_GROWTH=1", "-sALLOW_TABLE_GROWTH=1",
+                  "-sSTACK_SIZE=2097152", "-sEXIT_RUNTIME=1", *place, *objects, "-o", output], 600)
     if linked.returncode:
         raise SystemExit(linked.stderr.decode()[-3000:])
     if page:
@@ -98,14 +104,13 @@ def engine(work, page=False, turns=2, parts=False):
 
 
 def cut(work, image):
-    """The engine for only this image, or None if the program can wait."""
+    """The folder with the script for this image, and the engine for only it."""
     output = image.with_suffix(".wasm")
-    output.unlink(missing_ok=True)
     done = run(["node", ROOT / "tests/zx-image/cut_engine.ts", work / "parts/engine.wasm",
-                output, image])
+                work / "waits/engine.wasm", output, image])
     if done.returncode:
         raise SystemExit(done.stderr.decode()[-3000:])
-    return output if output.exists() else None
+    return work / done.stdout.decode().strip(), output
 
 
 def outcome(command, limit=60):
@@ -147,19 +152,19 @@ def compare(start, work, name, source):
     if built.returncode:
         return name, None, "not built: " + built.stderr.decode()[-300:], 0
     native = outcome([ROOT / "build/ziran-run", image])
-    results = {mode: outcome(["node", start, mode, image]) for mode in MODES}
-    own = cut(work, image)
-    if own:
-        for mode in ("off", "now"):
-            results[f"cut, {mode}"] = outcome(["node", work / "parts/run.cjs", f"{mode}@{own}",
-                                               image])
+    folder, own = cut(work, image)
+    results = {f"cut, {mode}": outcome(["node", folder / "run.cjs", f"{mode}@{own}", image])
+               for mode in MODES}
+    if Path(name).name not in DEEP:
+        results.update((mode, outcome(["node", start, mode, image])) for mode in MODES)
     wrong = [f"{mode}: {got[:3]}" for mode, got in results.items() if got[:2] != native[:2]]
-    if results["off"][2] != results["all"][2]:
-        wrong.append(f"other error: {results['off'][2]} | {results['all'][2]}")
-    if not results["all"][3]:
+    errors = {got[2] for got in results.values()}
+    if len(errors) > 1:
+        wrong.append(f"other errors: {errors}")
+    if not results["cut, all"][3]:
         wrong.append("nothing was translated")
     text = f"expected {native[:3]}\n  " + "\n  ".join(wrong) if wrong else ""
-    return name, image, text, results["now"][3]
+    return name, image, text, results["cut, now"][3]
 
 
 def damage(start, work, job):
@@ -186,6 +191,7 @@ def main():
         work = Path(folder).resolve()
         start = engine(work)
         engine(work / "parts", parts=True)
+        engine(work / "waits", parts=True, waits=True)
         with ThreadPoolExecutor(4) as pool:
             done = list(pool.map(lambda item: compare(start, work, *item),
                                  programs(work, options.source).items()))

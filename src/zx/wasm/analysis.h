@@ -363,7 +363,7 @@ static Result effect(Work *w) {
 static int may_suspend(Work *w) {
   const ZxInstruction *i = w->f->code + *w->now;
   const uint32_t *a = i->args;
-  if (!w->suspends) {
+  if (!w->suspends && !w->leaves) {
     return 0;
   }
   switch (i->op) {
@@ -639,10 +639,9 @@ static int find_forms(Work *w) {
   /* Record every read once more with the final forms. */
   w->read_count = 0;
   uint32_t *defines = malloc(((size_t)f->length + 1) * sizeof *defines);
-  unsigned char *calls = calloc((size_t)f->length + 1, 1);
+  unsigned char *calls = w->calls = calloc((size_t)f->length + 1, 1);
   if (!defines || !calls) {
     free(defines);
-    free(calls);
     free(pending);
     return 0;
   }
@@ -702,7 +701,7 @@ static int find_forms(Work *w) {
           }
           w->written[pc] = used;
         }
-        /* A suspended call continues from the frame alone. */
+        /* A call that waits continues from the frame alone. */
         for (uint32_t reg = 0; calls[pc] && reg < registers; reg++) {
           now[reg] |= now[reg] ? BIT(ANY) : 0;
         }
@@ -723,7 +722,6 @@ static int find_forms(Work *w) {
     }
   }
   free(defines);
-  free(calls);
   free(pending);
   return !w->failed;
 }

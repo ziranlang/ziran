@@ -7,7 +7,7 @@
    whose registers already hold every value. */
 typedef struct {
   uint32_t function, entry;
-  /* Continues a call that was suspended at ENTRY. */
+  /* Continues a call that Asyncify suspended at ENTRY. */
   unsigned char resumes;
   /* Set for a function that cannot be translated. Its body must not run. */
   unsigned char refused;
@@ -20,10 +20,22 @@ typedef struct {
 
 extern ZxWasmRefusal zx_wasm_refusal;
 
-/* Set when the engine is built with Asyncify. Bodies then return when a call below
-   them suspends. They go on in the body of zx_wasm_continuation, or in a second one
-   made for that place. */
-extern int zx_wasm_suspends;
+/* Whether the engine is built with Asyncify. Bodies then return when a call below them
+   suspends. They go on in the body of zx_wasm_continuation, or in a second one made for
+   that place. */
+#ifdef ZX_WASM_ASYNCIFY
+enum { ZX_WASM_SUSPENDS = 1 };
+#else
+enum { ZX_WASM_SUSPENDS = 0 };
+#endif
+
+/* Whether bodies are left while a call below them waits (ZX_RESUMABLE). All that such a
+   call needs is in its frame then, and a body that begins after it goes on. */
+#ifdef ZX_RESUMABLE
+enum { ZX_WASM_LEAVES = 1 };
+#else
+enum { ZX_WASM_LEAVES = 0 };
+#endif
 
 typedef struct {
   unsigned char *bytes;

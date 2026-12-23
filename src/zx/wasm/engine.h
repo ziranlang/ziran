@@ -7,6 +7,10 @@
 
 /* Offsets in the invocation: the line being run and the running closure. */
 extern const uint32_t zx_wasm_line_offset, zx_wasm_closure_offset;
+#ifdef ZX_RESUMABLE
+/* And the instruction whose call may wait. */
+extern const uint32_t zx_wasm_at_offset;
+#endif
 /* The function that carries out instruction OP, as a table index. */
 uint32_t zx_wasm_operation(uint32_t op);
 void zx_wasm_call(void *ctx, const uint32_t *operands, uint32_t count);

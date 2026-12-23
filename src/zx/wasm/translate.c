@@ -12,8 +12,6 @@
 #include "flow.h"
 #include <stdio.h>
 
-int zx_wasm_suspends;
-
 static void work_free(Work *w) {
   free(w->blocks);
   free(w->block_at);
@@ -26,6 +24,7 @@ static void work_free(Work *w) {
   free(w->written);
   free(w->touched);
   free(w->names);
+  free(w->calls);
   free(w->captured);
   free(w->context);
   free(w->locals);
@@ -48,7 +47,8 @@ static int function(Module *m, uint32_t id, uint32_t entry, int typed, int resum
   }
   Bytes body = {0};
   Work w = {.m = m, .f = f, .id = id, .entry = entry, .typed = typed, .out = out};
-  w.suspends = zx_wasm_suspends && !typed;
+  w.suspends = ZX_WASM_SUSPENDS && !typed;
+  w.leaves = ZX_WASM_LEAVES && !typed;
   w.resumes = resumes;
   w.slots = f->registers + (typed ? 0 : f->locals);
   w.parameters = typed ? 1 + f->arity : BODY_PARAMETERS;
@@ -95,6 +95,7 @@ static int function(Module *m, uint32_t id, uint32_t entry, int typed, int resum
       op(&w, 0x0b);
     }
     uint32_t start = w.orders[0];
+#ifdef ZX_WASM_ASYNCIFY
     if (w.suspends && !resumes) {
       op1(&w, 0x23, STATE);
       op(&w, 0x04);
@@ -115,6 +116,7 @@ static int function(Module *m, uint32_t id, uint32_t entry, int typed, int resum
       op(&w, I32);
       enter(&w, UNWIND, 0);
     }
+#endif
     if (w.memory) {
       load_memory(&w);
     }
@@ -137,6 +139,7 @@ static int function(Module *m, uint32_t id, uint32_t entry, int typed, int resum
     tree(&w, start);
     op(&w, 0x00);
     op(&w, 0x0b);
+#ifdef ZX_WASM_ASYNCIFY
     if (w.suspends) {
       uint32_t place = scratch(&w, I32);
       w.depth--;
@@ -148,6 +151,7 @@ static int function(Module *m, uint32_t id, uint32_t entry, int typed, int resum
       constant(&w, 0);
       op(&w, 0x0b);
     }
+#endif
     good = !w.failed && !out->code.failed && w.local_count < 50000;
   }
   if (good) {
@@ -179,6 +183,7 @@ static int function(Module *m, uint32_t id, uint32_t entry, int typed, int resum
   return good;
 }
 
+#ifdef ZX_WASM_ASYNCIFY
 /* Pushes a field of the call that is being built again. */
 static void going(Work *w, size_t field) {
   constant(w, (uint32_t)(uintptr_t)&zx_wasm_going + (uint32_t)field);
@@ -242,6 +247,7 @@ static int continuation(Module *m, Body *out) {
   free(w.context);
   return good;
 }
+#endif
 
 /* The ordinary body around a typed function. */
 static int adapter(Module *m, uint32_t id, uint32_t target, Body *out) {
@@ -331,8 +337,8 @@ static void assemble(Module *m, Body *bodies, uint32_t body_count, uint32_t requ
     }
   }
   section(out, 1, &b);
-  u32(&b, m->import_count + 2 + (zx_wasm_suspends ? 2 : 0));
-  if (zx_wasm_suspends) {
+  u32(&b, m->import_count + 2 + (ZX_WASM_SUSPENDS ? 2 : 0));
+  if (ZX_WASM_SUSPENDS) {
     for (uint32_t i = STATE; i <= STATE_DATA; i++) {
       name(&b, "a");
       name(&b, i == STATE ? "s" : "d");
@@ -436,6 +442,7 @@ static int finish_module(Module *m, Body *bodies, uint32_t body_count,
   return !bytes.failed && out->imports;
 }
 
+#ifdef ZX_WASM_ASYNCIFY
 int zx_wasm_continuation(ZxRuntime *r, uint32_t slot, ZxWasmModule *out) {
   Module m = {.r = r};
   Body body = {0};
@@ -450,6 +457,7 @@ int zx_wasm_continuation(ZxRuntime *r, uint32_t slot, ZxWasmModule *out) {
   }
   return good;
 }
+#endif
 
 int zx_wasm_translate(ZxRuntime *r, ZxWasmRequest *requests, uint32_t count,
                       uint32_t first, ZxWasmModule *out) {

@@ -1,14 +1,16 @@
-// usage: node cut_engine.ts ENGINE OUTPUT IMAGE
-// Writes the engine without what the image cannot reach, if its program never waits.
+// usage: node cut_engine.ts ENGINE WAITING OUTPUT IMAGE
+// Writes the engine, or WAITING for a program that can wait, without what the image cannot
+// reach. Prints the name of the folder it took the engine from.
 import fs from "node:fs";
+import path from "node:path";
 import { usesAsync, webBindings } from "../../src/platform/web/execution.ts";
 import { decode } from "../../src/zx/format.ts";
 import { Engine, engineUses } from "../../tools/web/parts.ts";
 
-const [engine, output, image] = process.argv.slice(2);
+const [engine, waiting, output, image] = process.argv.slice(2);
 const bindings = webBindings();
 const program = decode(fs.readFileSync(image), bindings);
-if (!usesAsync(program, bindings)) {
-  const uses = engineUses(program, bindings, { hosted: false, live: true });
-  fs.writeFileSync(output, new Engine(fs.readFileSync(engine)).cutFor(uses).bytes);
-}
+const from = usesAsync(program, bindings) ? waiting : engine;
+const uses = engineUses(program, bindings, { hosted: false, live: true });
+fs.writeFileSync(output, new Engine(fs.readFileSync(from)).cutFor(uses).bytes);
+console.log(path.basename(path.dirname(from)));

@@ -38,12 +38,13 @@ typedef struct {
 typedef struct LiveLoop LiveLoop;
 
 /* A second body of a function that begins at ENTRY: a loop taken over from the
-   interpreter, or the place where a suspended call goes on. BODY is NULL until
+   interpreter, or the place where a call goes on that has waited. BODY is NULL until
    it is ready. */
 struct LiveLoop {
   LiveLoop *next;
   uint32_t function, entry;
   unsigned char resumes, wanted, refused;
+  unsigned char waits; /* How often a call has gone on here without a body. */
   Body body;
 };
 
@@ -69,14 +70,18 @@ static struct {
   /* Whether the browser compiles more than LIVE_SMALL at once, and whether every body
      has to be made so, as tests need it. */
   int large, at_once;
+#ifdef ZX_WASM_ASYNCIFY
   /* The body that goes on with any suspended call. */
   uint32_t continuation;
+#endif
   /* Milliseconds spent on so many instructions. Begins as if the engine were as
      slow as a browser that has only just loaded it. */
   double took, instructions;
+#ifdef ZX_WASM_ASYNCIFY
   /* Places of suspended calls, noted while the stack unwinds. */
   ZxWasmRequest suspended[32];
   uint32_t suspended_count;
+#endif
 } live = {.took = 4, .instructions = 300};
 
 EM_JS_DEPS(zx_live, "$wasmTable,$wasmMemory");
@@ -95,6 +100,15 @@ EM_JS(int, live_large, (void), {
     return 0;
   }
 });
+#ifdef ZX_WASM_ASYNCIFY
+/* Asyncify's own variables, for the modules that live_link makes. */
+EM_JS(void, live_asyncify, (void), {
+  wasmTable.asyncify = {
+    s : wasmExports['__asyncify_state'],
+    d : wasmExports['__asyncify_data']
+  };
+});
+#endif
 /* The module now, or later for BATCH. */
 EM_JS(void, live_link,
       (const unsigned char *bytes, int size, const unsigned *imports, int count,
@@ -104,12 +118,8 @@ EM_JS(void, live_link,
         for (let i = 0; i < count; i++) {
           engine[i] = wasmTable.get(HEAPU32[(imports >> 2) + i]);
         }
-        const state = {
-          s : wasmExports['__asyncify_state'],
-          d : wasmExports['__asyncify_data']
-        };
         const shared = {m : wasmMemory, t : wasmTable};
-        const all = {e : shared, f : engine, a : state};
+        const all = {e : shared, f : engine, a : wasmTable.asyncify};
         const code = HEAPU8.slice(bytes, bytes + size);
         const done = globalThis.zxLiveStatistics;
         if (done) {
@@ -171,7 +181,7 @@ static LiveLoop *live_find(uint32_t id, uint32_t entry, int resumes) {
 static LiveLoop *live_place(uint32_t id, uint32_t entry, int resumes) {
   LiveLoop *loop = live_find(id, entry, resumes);
   if (!loop && (loop = malloc(sizeof *loop))) {
-    *loop = (LiveLoop){live.loops, id, entry, (unsigned char)resumes, 0, 0, NULL};
+    *loop = (LiveLoop){live.loops, id, entry, (unsigned char)resumes, 0, 0, 0, NULL};
     live.loops = loop;
   }
   return loop;
@@ -309,12 +319,14 @@ EMSCRIPTEN_KEEPALIVE void zx_live_turn(void) {
   if (!live.runtime) {
     return;
   }
+#ifdef ZX_WASM_ASYNCIFY
   uint32_t count = live.suspended_count;
   live.suspended_count = 0;
   for (uint32_t i = 0; i < count; i++) {
     const ZxWasmRequest *at = live.suspended + i;
     live_ask(live.runtime, at->function, at->entry, 1, live.at_once);
   }
+#endif
   live_schedule();
 }
 
@@ -379,6 +391,38 @@ void zx_live_busy(ZxRuntime *r, uint32_t id) {
   live_ask(r, id, 0, 0, live_long_turn());
 }
 
+/* Runs a body that takes over the call of RUNNING. Returns the register of its result.
+ */
+static uint32_t live_over(Body body, ZxRuntime *r, ZxFrame *running,
+                          const ZxValue *arguments, size_t count) {
+#ifdef ZX_RESUMABLE
+  /* A call that goes on again and again keeps the one record it has. */
+  Invocation *ctx = (Invocation *)(void *)running;
+  ZxStackChunk *stack = r->stack;
+  size_t used = stack->used;
+  if (!running->hosted) {
+    ctx = zx_stack_record(r, sizeof *ctx, &stack, &used);
+    ctx->native.frame = *running;
+    ctx->native.frame.hosted = 1;
+    ctx->native.frame.top = r->stack->values + r->stack->used;
+  }
+  ctx->native.frame.plan = NULL;
+#else
+  Invocation own, *ctx = &own;
+  ctx->native.frame = *running;
+#endif
+  invocation_start(ctx, r, arguments, count);
+  r->frame = &ctx->native.frame;
+  uint32_t result =
+      body(ctx, running->registers, arguments, running->locals, (uint32_t)count);
+  r->frame = running;
+#ifdef ZX_RESUMABLE
+  r->stack = stack;
+  stack->used = used;
+#endif
+  return result;
+}
+
 int zx_live_loop(ZxRuntime *r, ZxFrame *running, uint32_t id, uint32_t entry,
                  const ZxValue *arguments, size_t count) {
   LiveLoop *loop = r == live.runtime ? live_find(id, entry, 0) : NULL;
@@ -404,16 +448,40 @@ int zx_live_loop(ZxRuntime *r, ZxFrame *running, uint32_t id, uint32_t entry,
       return -1;
     }
   }
-  Invocation ctx;
-  invocation_start(&ctx, r, arguments, count);
-  ctx.native.frame = *running;
-  r->frame = &ctx.native.frame;
-  uint32_t result =
-      loop->body(&ctx, running->registers, arguments, running->locals, (uint32_t)count);
-  r->frame = running;
-  return (int)result;
+  return (int)live_over(loop->body, r, running, arguments, count);
 }
 
+#ifdef ZX_RESUMABLE
+/* A place that a call has to reach so often is worth a body of its own. */
+enum { LIVE_WAITED = 8 };
+
+int zx_live_on(ZxRuntime *r, ZxFrame *frame, uint32_t id, uint32_t entry,
+               ZxValue *result) {
+  if (r != live.runtime || live.sites[id].refused) {
+    return 0;
+  }
+  LiveLoop *place = live_place(id, entry, 0);
+  if (!place || place->refused) {
+    return 0;
+  }
+  if (!place->body) {
+    if (live_full() || (!live.at_once && ++place->waits < LIVE_WAITED)) {
+      return 0;
+    }
+    place->waits = 0;
+    live_ask(r, id, entry, 0, live_long_turn());
+    if (!place->body) {
+      return 0;
+    }
+  }
+  uint32_t slot = live_over(place->body, r, frame, frame->args, frame->argc);
+  *result = zx_read_value(zx_frame_register(frame, slot));
+  zx_leave_frame(r, frame);
+  return 1;
+}
+#endif
+
+#ifdef ZX_WASM_ASYNCIFY
 /* Calls that were suspended. While the stack is built again nothing of the engine may
    run, so one body is ready for every place that has none of its own yet. */
 ZxWasmGoing zx_wasm_going;
@@ -456,7 +524,6 @@ uint32_t zx_wasm_rest(void *context, const ZxValue *arguments, uint32_t count,
   return 0;
 }
 
-#ifdef ZX_WASM_ASYNCIFY
 /* Links the body for suspended calls. Returns its table slot. */
 static uint32_t live_continuation(ZxRuntime *r) {
   ZxWasmModule module;
@@ -508,7 +575,7 @@ void zx_live_bind(ZxRuntime *r) {
   live.large = live_large();
   live.at_once = live.large && mode > 0;
 #ifdef ZX_WASM_ASYNCIFY
-  zx_wasm_suspends = 1;
+  live_asyncify();
   live.continuation = live_continuation(r);
 #endif
   if (live.at_once && mode == 1) {
@@ -529,7 +596,7 @@ void zx_live_release(void) {
   live.loops = NULL;
   live.sites = NULL;
   live.waiting = NULL;
-  live.waiting_count = live.waiting_size = live.suspended_count = 0;
+  live.waiting_count = live.waiting_size = 0;
 }
 
 /* Runs the translated body of the closure FN with COUNT arguments: RECEIVER, if
@@ -545,8 +612,15 @@ static int live_call(Invocation *ctx, ZxValue fn, const ZxValue *receiver,
   uint32_t self = receiver != NULL;
   uint32_t apart = site->own_arguments || count != f->arity ? count : 0;
   size_t slots = (size_t)f->registers + f->locals;
+#ifdef ZX_RESUMABLE
+  /* The record of the call comes first; see invoke(). */
+  const size_t record = (sizeof(Invocation) + sizeof(ZxValue) - 1) / sizeof(ZxValue);
+#else
+  const size_t record = 0;
+#endif
   if (!site->body || f->result == ZX_RESULT_ASYNC || count < f->arity || !stack ||
-      slots + apart > stack->capacity - stack->used || r->depth >= ZX_CALL_DEPTH) {
+      record + slots + apart > stack->capacity - stack->used ||
+      r->depth >= ZX_CALL_DEPTH) {
     return 0;
   }
   const ZxValue *registers = ctx->native.frame.registers;
@@ -558,10 +632,14 @@ static int live_call(Invocation *ctx, ZxValue fn, const ZxValue *receiver,
   }
   /* The frame zx_native_frame builds, without its second copy of the
      arguments. */
-  Invocation next;
-  ZxFrame *frame = &next.native.frame;
   size_t used = stack->used;
-  ZxValue *own = stack->values + used, *locals = own + f->registers;
+#ifdef ZX_RESUMABLE
+  Invocation *next = (Invocation *)(void *)(stack->values + used);
+#else
+  Invocation there, *next = &there;
+#endif
+  ZxFrame *frame = &next->native.frame;
+  ZxValue *own = stack->values + used + record, *locals = own + f->registers;
   ZxValue *arguments = apart ? locals + f->locals : locals;
   r->depth++;
   zx_raise_runtime(r);
@@ -577,7 +655,12 @@ static int live_call(Invocation *ctx, ZxValue fn, const ZxValue *receiver,
   frame->native = 0;
   frame->debug_scope = f->debug_scope;
   frame->debug_count = f->debug_scope_len;
-  stack->used = used + slots + apart;
+  stack->used = used + record + slots + apart;
+#ifdef ZX_RESUMABLE
+  zx_frame_begin(r, frame, arguments, count);
+  frame->entered = ZX_ENTERED_LAST;
+  frame->hosted = 1;
+#endif
   for (uint32_t i = 0; i < f->registers; i++) {
     own[i].type = 0;
     own[i].word = 0;
@@ -593,9 +676,9 @@ static int live_call(Invocation *ctx, ZxValue fn, const ZxValue *receiver,
     arguments[i] = zx_read_value(ARGUMENT(i));
   }
 #undef ARGUMENT
-  invocation_start(&next, r, arguments, count);
+  invocation_start(next, r, arguments, count);
   r->frame = frame;
-  uint32_t slot = site->body(&next, own, arguments, locals, count);
+  uint32_t slot = site->body(next, own, arguments, locals, count);
   int type = own[slot].type;
   uint64_t word = own[slot].word;
   to->type = type;
@@ -624,7 +707,7 @@ void zx_wasm_call(void *context, const uint32_t *a, uint32_t count) {
   for (uint32_t i = 0; i < n; i++) {
     values[i] = zx_read_value(registers + a[i + 2]);
   }
-  ZxValue result = zx_call_values(r, fn, values, n);
+  ZxValue result = zx_call_values(zx_last_call(r), fn, values, n);
   registers[a[0]] = result;
 }
 

@@ -724,26 +724,41 @@ void zx_ir_direct_leave(Invocation *ctx, ZxValue *result) {
 static ZxValue invoke(Body body, ZxRuntime *r, ZxValue closure, const ZxValue *args,
                       size_t argc, int guest_entry) {
   uint32_t id = closure.heap->function;
+#ifdef ZX_RESUMABLE
+  /* The call can wait while this function is left, so its record is on the value stack
+     below the registers. */
+  const int last = zx_was_last(r);
+  ZxStackChunk *stack;
+  size_t used;
+  Invocation *ctx = zx_stack_record(r, sizeof *ctx, &stack, &used);
+#else
+  Invocation own, *ctx = &own;
+#endif
   const ZxFunction *fn = entered_function(r, id);
-  Invocation ctx;
-  invocation_start(&ctx, r, args, argc);
+  invocation_start(ctx, r, args, argc);
 #ifdef ZIRAN_GUEST_LLVM
   if (guest_entry) {
-    ctx.guest = zx_guest_state(r);
-    ctx.guest_owner = id;
+    ctx->guest = zx_guest_state(r);
+    ctx->guest_owner = id;
   }
 #else
   (void)guest_entry;
 #endif
-  ZxFrame *f = &ctx.native.frame;
+  ZxFrame *f = &ctx->native.frame;
   if (zx_untyped_signature(fn)) {
     zx_enter_untyped(r, f, closure, args, argc, fn->registers, fn->locals, fn->arity);
   } else {
     *f = zx_native_frame(r, closure, args, argc, fn->registers);
   }
+#ifdef ZX_RESUMABLE
+  f->stack = stack;
+  f->stack_used = used;
+  f->entered = (unsigned char)last;
+  f->hosted = 1;
+#endif
   r->frame = f;
   zx_heap_safepoint(r);
-  uint32_t result = body(&ctx, f->registers, args, f->locals,
+  uint32_t result = body(ctx, f->registers, args, f->locals,
                          argc > UINT32_MAX ? UINT32_MAX : (uint32_t)argc);
   ZxValue value = zx_read_value(zx_frame_register(f, result));
   zx_leave_frame(r, f);

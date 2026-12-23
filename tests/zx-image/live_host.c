@@ -35,6 +35,39 @@ static int random_bytes(void *host, unsigned char *bytes, size_t length) {
   return 1;
 }
 
+static ZxRuntime program;
+
+/* What was still planned must not touch the closed program. */
+static void check_closed(void *before) {
+  if (modules() != (int)(intptr_t)before) {
+    fputs("translated a closed program\n", stderr);
+    emscripten_force_exit(3);
+  }
+  emscripten_force_exit(0);
+}
+
+/* One turn of the program after another. Bodies that are made beside the page need the
+   event loop between them. */
+static void go_on(void *state) {
+  ZxRuntime *r = state;
+#ifndef ZX_NO_ASYNC
+  while (zx_async_pending(r)) {
+    zx_async_pump(r);
+    if (beside_the_page()) {
+      emscripten_async_call(go_on, r, 0);
+      return;
+    }
+  }
+#endif
+  zx_live_release();
+  zx_dispose(r);
+  if (beside_the_page()) {
+    emscripten_async_call(check_closed, (void *)(intptr_t)modules(), 20);
+    return;
+  }
+  emscripten_force_exit(0);
+}
+
 int main(int argc, char **argv) {
   FILE *file = argc > 1 ? fopen(argv[1], "rb") : NULL;
   if (!file || fseek(file, 0, SEEK_END)) {
@@ -46,40 +79,17 @@ int main(int argc, char **argv) {
   if (!bytes || fread(bytes, 1, (size_t)size, file) != (size_t)size) {
     return 2;
   }
-  static ZxRuntime r;
-  zx_load(&r, bytes, (size_t)size);
-  r.random_bytes = random_bytes;
+  ZxRuntime *r = &program;
+  zx_load(r, bytes, (size_t)size);
+  r->random_bytes = random_bytes;
   uint32_t seed = (uint32_t)changes();
   if (seed) {
-    change_program(&r, seed);
+    change_program(r, seed);
   }
   if (ZX_EXISTS(ZX_PART_LIVE)) {
-    zx_live_bind(&r);
+    zx_live_bind(r);
   }
-  zx_start(&r);
-#ifndef ZX_NO_ASYNC
-  while (zx_async_pending(&r)) {
-    zx_async_pump(&r);
-    /* Bodies that are made beside the page need the event loop. */
-    if (beside_the_page()) {
-      emscripten_sleep(0);
-    }
-  }
-#endif
-  zx_live_release();
-  zx_dispose(&r);
-#ifndef ZX_NO_ASYNC
-  /* What was still planned must not touch the closed program. */
-  int before = modules();
-  if (beside_the_page()) {
-    emscripten_sleep(20);
-  }
-  if (modules() != before) {
-    fputs("translated a closed program\n", stderr);
-    emscripten_force_exit(3);
-  }
-#endif
-  /* After a suspended call nothing waits for what main returns, and the runtime
-     counts as in use. */
-  emscripten_force_exit(0);
+  zx_start(r);
+  go_on(r);
+  return 0;
 }

@@ -159,7 +159,8 @@ export const VALUE_BUILTIN = {
   STATE_NAME: 286,
   METHOD_DEFINE: 287,
   LOCALE: 288,
-  INSTANCE: 289
+  INSTANCE: 289,
+  METHODS: 290
 } as const;
 
 export const ZX01 = {

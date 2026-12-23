@@ -24,12 +24,15 @@ PROGRAMS = {
                       (134, 'shape_parent', 0, ('area', 'name')),
                       (135, 'shape_parent', 0, ('area', 'name')),
                       (136, 'shape_parent', 0, ('area', 'name'))),
+    'parents_methods': ((2, 'method_parent', 0, ('join', 'slice')),
+                        (9, 'method_parent', 0, ('slice',))),
     'parents_few': ((7, 'truth_parent', 0, ('tag',)),),
     'parents_values': ((1, 'named_parent', 0, ('shared', 'tag')),
                        *((kind, 'named_parent', 1, ('tag',))
                          for kind in (2, 3, 4, 7, 8, 9, 10, 11, 12, 20, 32, 51, *range(64, 73))))}
 # The browser runner reads the parents of classes only.
-NATIVE = {'parents_few', 'parents_values'}
+NATIVE = {'parents_few', 'parents_methods', 'parents_values'}
+TYPESCRIPT = {'parents_methods'}
 # The error that ends a program.
 ERRORS = {'parents_order': 'a parent has a key that its image does not name'}
 DRIVER = """
@@ -88,7 +91,9 @@ def main():
         input=DRIVER.replace('READER', repr(reader)))
     for program, table in PROGRAMS.items():
         image = ROOT / f'build/{program}.zx'
-        run('build/ziran-compile', 'build', f'tests/zx-image/{program}.c', '-o', str(image))
+        suffix = 'ts' if program in TYPESCRIPT else 'c'
+        run('build/ziran-compile', 'build', f'tests/zx-image/{program}.{suffix}',
+            '-o', str(image))
         name_parents(image, table)
         expected = (ROOT / f'tests/zx-image/{program}.txt').read_text()
         error = ERRORS.get(program)

@@ -28,8 +28,12 @@ def main():
             modules = json.loads(run('build/ziran-compile', 'inspect', image, '--details'))['modules']
             makes = any(m['id'].endswith('javascript/parents.c') for m in modules)
             print(app, size, 'bytes')
-            if size > limit or makes and not shared:
-                raise AssertionError((app, size, limit, 'shared objects' if makes else ''))
+            if size > limit:
+                raise AssertionError(f'{app} is over {limit} bytes')
+            # A library that reads a field with the name of a method of lists or texts,
+            # such as "at", brings them: another name for the field avoids it.
+            if makes and not shared:
+                raise AssertionError(f'{app} brings the shared objects of plain values')
 
 
 if __name__ == '__main__':

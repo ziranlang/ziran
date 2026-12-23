@@ -158,6 +158,8 @@ const ZxUiField *zx_ui_next_field(ZxUiFields *cursor, ZxValue props,
                                   ZxUiFieldIndex *index, const ZxUiField *fields,
                                   size_t count);
 ZxValue zx_ui_get(ZxValue value, const char *key);
+/* Counts what a build reads that its elements do not hold themselves. */
+extern unsigned long zx_ui_reads;
 ZxValue zx_ui_evaluate(ZxValue value);
 void zx_ui_evaluations_open(void);
 void zx_ui_evaluations_close(void);

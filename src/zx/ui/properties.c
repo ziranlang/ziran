@@ -101,10 +101,13 @@ ZxValue zx_ui_get(ZxValue value, const char *key) {
   return zx_get(zx_ui.runtime, value, zx_utf8(zx_ui.runtime, key));
 }
 
+unsigned long zx_ui_reads;
+
 ZxValue zx_ui_evaluate(ZxValue value) {
   if (value.type != ZX_FUNCTION) {
     return value;
   }
+  zx_ui_reads++;
   if (!evaluating) {
     return zx_call(zx_ui.runtime, value, NULL, 0);
   }

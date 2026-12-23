@@ -25,8 +25,6 @@
 #include "../../ui/tree.h"
 #include "../../ui/select.h"
 #include "../../ui/scroll.h"
-#include "../../ui/masks.h"
-#include "../../ui/css/gradient.h"
 #include "../../ui/css/border.h"
 #include "svg.h"
 #include "gpu.h"
@@ -77,7 +75,6 @@ void android_scene3d_window(int open) __attribute__((weak));
 void android_scene3d_trim(void) __attribute__((weak));
 int android_scene3d_page(int canvases) __attribute__((weak));
 
-static jmethodID shadow;
 static ZxRuntime machine;
 static pthread_t runtime_owner;
 #if ZIRAN_ANDROID_INPUT_TIMING
@@ -122,13 +119,8 @@ static jclass activity_class;
 static const App *scene;
 // Bounds are paint indices, never pointers into a live image provider.
 static unsigned scene_generation;
-static jmethodID measure, height, invalidate, box, label, clipped_label;
-static jmethodID queue_picture, decode_picture, draw_svg, draw_gauge;
-static jmethodID backdrop, gradient_tile, gradient_strip;
-static jmethodID begin_frame;
-static jmethodID paint_clip;
-static jmethodID paint_layer;
-static jmethodID paint_transform;
+static jmethodID measure, height, invalidate, label, clipped_label;
+static jmethodID queue_picture, decode_picture, draw_svg, draw_counter;
 static jmethodID picture_available, picture_configure, picture_enter;
 static jmethodID playback_configure, screen_on, accessibility_enabled, sample_tilt;
 static ZxValue picture_callback, picture_action;
@@ -842,14 +834,6 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStart(JNIEnv *env,
   playback_configure = (*env)->GetMethodID(
       env, activity_class, "configureBackgroundPlayback", "(ZLjava/lang/String;)Z");
   screen_on = (*env)->GetMethodID(env, activity_class, "keepScreenOn", "(Z)Z");
-  shadow = (*env)->GetMethodID(env, activity_class, "drawShadow",
-                               "(Landroid/graphics/Canvas;IIIIIIIIII)V");
-  box = (*env)->GetMethodID(env, activity_class, "drawBox",
-                            "(Landroid/graphics/Canvas;IIIIIIII)V");
-  gradient_tile = (*env)->GetMethodID(env, activity_class, "drawGradientTile",
-                                      "(Landroid/graphics/Canvas;[IIIIIIIIII)V");
-  gradient_strip = (*env)->GetMethodID(env, activity_class, "drawGradientStrip",
-                                       "(Landroid/graphics/Canvas;[IIIIIZ)V");
   label = (*env)->GetMethodID(env, activity_class, "drawLabel",
                               "(Landroid/graphics/Canvas;Ljava/lang/String;IIFIIIF)V");
   clipped_label = (*env)->GetMethodID(
@@ -858,24 +842,10 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStart(JNIEnv *env,
   queue_picture = (*env)->GetMethodID(env, activity_class, "queuePicture", "(I[B)V");
   decode_picture =
       (*env)->GetStaticMethodID(env, activity_class, "decodePicture", "(I[B)Z");
-  draw_gauge = (*env)->GetMethodID(env, activity_class, "drawGauge",
-                                   "(Landroid/graphics/Canvas;IIIIFFIIIIFIZ)V");
+  draw_counter = (*env)->GetMethodID(env, activity_class, "drawCounter",
+                                     "(Landroid/graphics/Canvas;IIIIIFI)V");
   draw_svg = (*env)->GetMethodID(env, activity_class, "drawSvg",
                                  "(Landroid/graphics/Canvas;[F[IIIII)V");
-  backdrop = (*env)->GetMethodID(env, activity_class, "drawBackdrop",
-                                 "(Landroid/graphics/Canvas;I)V");
-  begin_frame = (*env)->GetMethodID(env, activity_class, "beginFrame",
-                                    "(Landroid/graphics/Canvas;IZ)V");
-  paint_clip = (*env)->GetMethodID(env, activity_class, "paintClip",
-                                   "(Landroid/graphics/Canvas;IIIIZIIIIII)V");
-  paint_transform = (*env)->GetMethodID(env, activity_class, "paintTransform",
-                                        "(Landroid/graphics/Canvas;FFFFFF)V");
-  paint_layer = (*env)->GetMethodID(env, activity_class, "paintLayer",
-                                    "(Landroid/graphics/Canvas;I)V");
-  if (!begin_frame || !paint_clip || !paint_transform || !paint_layer ||
-      !gradient_tile || !gradient_strip) {
-    return;
-  }
   input_modifiers = 0;
   open_pictures(env);
   if (!started_view) {
@@ -1643,241 +1613,6 @@ Java_com_ziran_app_ZxActivity_runtimeInput(JNIEnv *env, jobject self) {
   return NULL;
 }
 
-/* Canvas can record a uniform CSS box directly. Avoid rasterizing and
- * uploading tiles on every frame for solid cards, round buttons and dots. */
-static int canvas_box(const AppRect *rect) {
-  const CssBorderPaint *css = &rect->css_box;
-  if (!css->active || rect->background_gradient || css->inset.count) {
-    return 0;
-  }
-  float radius = css->radius[0], width = css->width[0];
-  if (radius != floorf(radius) || width != floorf(width) || 2 * width > rect->w ||
-      2 * width > rect->h) {
-    return 0;
-  }
-  for (int i = 0; i < 4; i++) {
-    if (css->background.clip[i] || css->shape[i] != 1 || css->radius[2 * i] != radius ||
-        css->radius[2 * i + 1] != radius || css->width[i] != width ||
-        (width && (css->style[i] != CSS_BORDER_SOLID ||
-                   css->color[i] != css->color[0] || (css->color[i] >> 24) != 255))) {
-      return 0;
-    }
-  }
-  return 1;
-}
-
-/* A single straight rule needs a fill and one strip, independent of the
- * size of the container. Leave joins and complex edges to the CSS painter. */
-static int canvas_rule(const AppRect *rect) {
-  const CssBorderPaint *css = &rect->css_box;
-  if (!css->active || rect->background_gradient || css->inset.count) {
-    return -1;
-  }
-  int side = -1;
-  for (int i = 0; i < 4; i++) {
-    if (css->background.clip[i] || css->radius[2 * i] || css->radius[2 * i + 1]) {
-      return -1;
-    }
-    float width = css->width[i];
-    if (width) {
-      if (side >= 0 || css->style[i] != CSS_BORDER_SOLID ||
-          (css->color[i] >> 24) != 255 || width != floorf(width) ||
-          width > (i % 2 ? rect->w : rect->h)) {
-        return -1;
-      }
-      side = i;
-    }
-  }
-  return side;
-}
-
-// Rectangular, axis-aligned fades are identical along one dimension. Sample
-// the original CSS painter down one column or across one row, including its
-// alpha composition, and let Canvas replicate it over the clipped rectangle.
-static int gradient_strip_axis(const AppRect *rect) {
-  const CssGradient *g = rect->background_gradient;
-  const CssBorderPaint *css = &rect->css_box;
-  if (!g || g->kind || !css->active || css->inset.count ||
-      (g->direction_x && g->direction_y)) {
-    return -1;
-  }
-  int vertical = g->direction_y != 0;
-  // A numeric angle uses sin/cos in the CSS painter. Even multiples of
-  // 90 degrees can have a nonzero cross-axis component after rounding.
-  if (!vertical && !g->direction_x) {
-    return -1;
-  }
-  for (int i = 0; i < 4; i++) {
-    if (css->width[i] || css->radius[2 * i] || css->radius[2 * i + 1] ||
-        css->background.clip[i]) {
-      return -1;
-    }
-  }
-  const CssBackgroundPaint *bg = &css->background;
-  int cross = !vertical;
-  if (bg->origin[cross] || bg->offset[cross] ||
-      bg->size[cross] != (vertical ? rect->w : rect->h) ||
-      bg->area[cross] != bg->size[cross]) {
-    return -1;
-  }
-  return vertical;
-}
-
-static int draw_gradient(JNIEnv *env, jobject canvas, const AppRect *rect,
-                         AppClip clip) {
-  if (rect->w <= 0 || rect->h <= 0) {
-    return 1;
-  }
-  if (canvas_box(rect)) {
-    const CssBorderPaint *css = &rect->css_box;
-    if (rect->color != STYLE_TRANSPARENT || css->width[0]) {
-      (*env)->CallVoidMethod(env, activity, box, canvas, rect->x, rect->y, rect->w,
-                             rect->h, (jint)rect->color, (jint)css->radius[0],
-                             (jint)css->width[0], (jint)css->color[0]);
-    }
-    return !(*env)->ExceptionCheck(env);
-  }
-  int side = canvas_rule(rect);
-  if (side >= 0) {
-    if (rect->color != STYLE_TRANSPARENT) {
-      (*env)->CallVoidMethod(env, activity, box, canvas, rect->x, rect->y, rect->w,
-                             rect->h, (jint)rect->color, 0, 0, 0);
-      if ((*env)->ExceptionCheck(env)) {
-        return 0;
-      }
-    }
-    int width = (int)rect->css_box.width[side];
-    int x = rect->x + (side == 1 ? rect->w - width : 0);
-    int y = rect->y + (side == 2 ? rect->h - width : 0);
-    (*env)->CallVoidMethod(env, activity, box, canvas, x, y, side % 2 ? width : rect->w,
-                           side % 2 ? rect->h : width,
-                           (jint)(rect->css_box.color[side] & 0xffffff), 0, 0, 0);
-    return !(*env)->ExceptionCheck(env);
-  }
-  CssGradientPaint paint;
-  if (!rect->css_box.active &&
-      !css_gradient_prepare(rect->background_gradient, rect->w, rect->h, &paint)) {
-    return 0;
-  }
-  int left = rect->x > clip.x ? rect->x : clip.x;
-  int top = rect->y > clip.y ? rect->y : clip.y;
-  int right = rect->x + rect->w, bottom = rect->y + rect->h;
-  if (right > clip.x + clip.w) {
-    right = clip.x + clip.w;
-  }
-  if (bottom > clip.y + clip.h) {
-    bottom = clip.y + clip.h;
-  }
-  if (right <= left || bottom <= top) {
-    return 1;
-  }
-  uint32_t pixels[64 * 64];
-  int axis = gradient_strip_axis(rect);
-  int samples = axis ? bottom - top : right - left;
-  if (axis >= 0 && samples <= 64 * 64) {
-    int w = axis ? 1 : samples, h = axis ? samples : 1;
-    if (!css_border_raster(rect, left - rect->x, top - rect->y, w, h, pixels, w, 0)) {
-      return 0;
-    }
-    jintArray strip = (*env)->NewIntArray(env, samples);
-    if (!strip) {
-      return 0;
-    }
-    (*env)->SetIntArrayRegion(env, strip, 0, samples, (const jint *)pixels);
-    if (!(*env)->ExceptionCheck(env)) {
-      (*env)->CallVoidMethod(env, activity, gradient_strip, canvas, strip, left, top,
-                             right - left, bottom - top, (jboolean)axis);
-    }
-    (*env)->DeleteLocalRef(env, strip);
-    return !(*env)->ExceptionCheck(env);
-  }
-  jintArray data = (*env)->NewIntArray(env, 64 * 64);
-  if (!data) {
-    return 0;
-  }
-  for (int y = top; y < bottom; y += 64) {
-    for (int x = left; x < right; x += 64) {
-      unsigned w = right - x < 64 ? right - x : 64;
-      unsigned h = bottom - y < 64 ? bottom - y : 64;
-      if (rect->css_box.active) {
-        if (!css_border_raster(rect, x - rect->x, y - rect->y, w, h, pixels, w, 0)) {
-          (*env)->DeleteLocalRef(env, data);
-          return 0;
-        }
-      } else {
-        css_gradient_raster(&paint, x - rect->x, y - rect->y, w, h, pixels, w, 0);
-      }
-      (*env)->SetIntArrayRegion(env, data, 0, w * h, (const jint *)pixels);
-      if (!(*env)->ExceptionCheck(env)) {
-        (*env)->CallVoidMethod(env, activity, gradient_tile, canvas, data, x, y, w, h,
-                               rect->x, rect->y, rect->w, rect->h,
-                               (jint)(rect->css_box.active ? 0 : rect->radius));
-      }
-      if ((*env)->ExceptionCheck(env)) {
-        (*env)->DeleteLocalRef(env, data);
-        return 0;
-      }
-    }
-  }
-  (*env)->DeleteLocalRef(env, data);
-  return 1;
-}
-
-static void draw_shadows(JNIEnv *env, jobject canvas, const BoxShadows *shadows, int x,
-                         int y, int w, int h, int radius) {
-  for (int i = shadows->count - 1; i >= 0; i--) {
-    const BoxShadow *s = &shadows->layers[i];
-    (*env)->CallVoidMethod(env, activity, shadow, canvas, x, y, w, h, radius, s->x,
-                           s->y, s->blur, s->spread, (jint)s->color);
-  }
-}
-
-/* Shadows.java fills one bitmap per cache miss through the UI core's shared
-   rasterizer: the blurred, spread rounded rectangle with the element's own
-   antialiased shape removed, tinted with the shadow color. */
-JNIEXPORT jintArray JNICALL Java_com_ziran_app_Shadows_nativePixels(
-    JNIEnv *env, jclass type, jint width, jint height, jint radius, jint dx, jint dy,
-    jint blur, jint spread, jint color, jintArray bounds) {
-  (void)type;
-  BoxShadow shadow = {.x = (short)dx,
-                      .y = (short)dy,
-                      .blur = (short)blur,
-                      .spread = (short)spread,
-                      .color = (unsigned)color};
-  UiMaskBox box = {.w = width, .h = height};
-  for (int i = 0; i < 8; i++) {
-    box.radius[i] = fminf((float)radius, fminf((float)width, (float)height) / 2);
-  }
-  int mw, mh;
-  unsigned char *alpha = ui_mask_shadow(&box, &shadow, 1, &mw, &mh);
-  if (!alpha) {
-    return NULL;
-  }
-  jintArray pixels = (*env)->NewIntArray(env, (jsize)mw * (jsize)mh);
-  if (!pixels) {
-    free(alpha);
-    return NULL;
-  }
-  jint *out = (*env)->GetIntArrayElements(env, pixels, NULL);
-  if (!out) {
-    (*env)->DeleteLocalRef(env, pixels);
-    free(alpha);
-    return NULL;
-  }
-  unsigned rgb = (unsigned)color & 0xffffff;
-  unsigned opacity = (unsigned)color >> 24;
-  size_t count = (size_t)mw * (size_t)mh;
-  for (size_t i = 0; i < count; i++) {
-    unsigned coverage = ((unsigned)alpha[i] * opacity + 127) / 255;
-    out[i] = (jint)((coverage << 24) | rgb);
-  }
-  (*env)->ReleaseIntArrayElements(env, pixels, out, 0);
-  jint area[3] = {mw, mh, (mw - width) / 2};
-  (*env)->SetIntArrayRegion(env, bounds, 0, 3, area);
-  free(alpha);
-  return pixels;
-}
-
 /* Java decodes the pictures, on its workers or right now on this thread. */
 static int picture_decode(int job, const AppImage *source, int now) {
   jbyteArray bytes = source->length <= INT_MAX
@@ -2117,48 +1852,6 @@ static void prepare_page_preloads(void) {
   }
 }
 
-/* Android records a complete hardware display list on each invalidation. Cull
- * by geometry without hashing glyphs, SVG paths, images or the previous frame.
- * Canvas clips unbounded labels, shadows and paired opacity groups itself. */
-static int visible_paint(AppPaint command, AppClip view) {
-  if (command.kind == PaintOpacityBegin || command.kind == PaintOpacityEnd) {
-    return 1;
-  }
-  if (command.clipped) {
-    view = app_clip_intersect(view, command.clip);
-    if (view.w <= 0 || view.h <= 0) {
-      return 0;
-    }
-  }
-  AppClip box;
-  int i = command.index;
-  if (command.kind == PaintRect) {
-    const AppRect *r = &scene->rect[i];
-    if (r->shadows.count) {
-      return 1;
-    }
-    int pad = (r->border + 1) / 2;
-    box = (AppClip){r->x - pad, r->y - pad, r->w + pad * 2, r->h + pad * 2};
-  } else if (command.kind == PaintButton) {
-    const AppButton *b = &scene->button[i];
-    if (b->shadows.count) {
-      return 1;
-    }
-    int pad = (b->border + 1) / 2;
-    box = (AppClip){b->x - pad, b->y - pad, b->w + pad * 2, b->h + pad * 2};
-  } else if (command.kind == PaintImage) {
-    const AppImage *image = &scene->image[i];
-    box = (AppClip){image->x, image->y, image->w, image->h};
-  } else if (command.kind == PaintText && scene->text[i].clip_w > 0) {
-    const AppText *t = &scene->text[i];
-    box = (AppClip){t->clip_x, t->clip_y, t->clip_w, t->clip_h};
-  } else {
-    return 1;
-  }
-  box = app_clip_intersect(view, box);
-  return box.w > 0 && box.h > 0;
-}
-
 static RadialGauge radial_gauge(const AppImage *image) {
   RadialGauge gauge;
   if (image->length != sizeof gauge) {
@@ -2173,231 +1866,53 @@ static RadialGauge radial_gauge(const AppImage *image) {
   return gauge;
 }
 
-enum { FullFrame, CaptureFrame };
-
 static AppClip capture_bounds;
 static int capture_white;
 
-static void paint_scene(JNIEnv *env, jobject canvas, int part, int padding) {
+/* Draws a text, the label of a button, an SVG or the counter of a gauge. The GPU scene
+ * draws everything else itself. */
+static void paint_capture(JNIEnv *env, jobject canvas, int kind, int index) {
   assert_runtime_owner();
   jni = env;
-  int first = part == FullFrame;
-  if (!scene) {
-    return;
-  }
-  (*env)->CallVoidMethod(env, activity, begin_frame, canvas, (jint)scene->bg,
-                         (jboolean)first);
-  if ((*env)->ExceptionCheck(env)) {
-    return;
-  }
-  /* Device-pixel clipping rounds outward at fractional display densities. */
-  AppClip paints = {-1, -1 - padding, scene->w + 2, scene->h + 2 + 2 * padding};
-  if (part == CaptureFrame) {
-    paints = capture_bounds;
-  }
-  int from = 0, end = scene->npaint;
-  if (part == CaptureFrame) {
-    from = padding;
-    end = from + 1;
-  }
-  int clipped = 0;
-  AppClip active = {0};
-  int painted_shape = 0, transforms = 0, hidden = 0;
-  AppShape shape_active = {0};
-  for (int at = from; at < end; at++) {
-    AppPaint command = scene->paint[at];
-    if (part == CaptureFrame) {
-      command.clipped = 0;
-      command.shape_count = 0;
+  if (kind == PaintText) {
+    const AppText *t = &scene->text[index];
+    const AppClip c = capture_bounds;
+    char *masked = t->password ? text_input_mask(t->text) : NULL;
+    jstring local, text = draw_text(masked ? masked : t->text, &local);
+    free(masked);
+    (*env)->CallVoidMethod(env, activity, clipped_label, canvas, text, t->x, t->y,
+                           t->size, (jint)(capture_white ? 0xffffff : t->color),
+                           (jint)t->weight, (jint)t->italic, c.x, c.y, c.w, c.h,
+                           (jdouble)t->letter_spacing, (jint)t->decoration,
+                           (jint)t->decoration_color);
+    if (local) {
+      (*env)->DeleteLocalRef(env, local);
     }
-    if (command.kind == PaintTransformBegin && !app_transform_group(&command)) {
-      continue;
+  } else if (kind == PaintButton) {
+    const AppButton *b = &scene->button[index];
+    int width = text_font_width(
+        (TextFont){b->font, b->size, b->weight, b->italic, b->letter_spacing},
+        b->label);
+    int h = platform_text_height(b->font, b->size, b->weight, b->italic);
+    jstring local, text = draw_text(b->label, &local);
+    (*env)->CallVoidMethod(env, activity, label, canvas, text,
+                           b->x + (b->w - width) / 2, b->y + (b->h - h) / 2, b->size,
+                           (jint)(capture_white ? 0xffffff : b->foreground),
+                           (jint)b->weight, (jint)b->italic,
+                           (jdouble)b->letter_spacing);
+    if (local) {
+      (*env)->DeleteLocalRef(env, local);
     }
-    if (hidden || (app_transform_group(&command) &&
-                   !app_transform_determinant(command.transform))) {
-      /* A singular transform paints no pixels, even for unclipped labels. */
-      hidden += app_transform_group(&command) - (command.kind == PaintTransformEnd);
-      continue;
+  } else {
+    AppImage image = scene->image[index];
+    if (image.svg) {
+      android_svg_draw(env, activity, draw_svg, canvas, &image);
+    } else if (app_load_image(&image)) {
+      RadialGauge gauge = radial_gauge(&image);
+      (*env)->CallVoidMethod(env, activity, draw_counter, canvas, image.x, image.y,
+                             image.w, image.h, gauge.value, gauge.text_size,
+                             (jint)gauge.text_color);
     }
-    if (part != CaptureFrame && !transforms && !app_transform_group(&command) &&
-        !visible_paint(command, paints)) {
-      continue;
-    }
-    if (command.kind == PaintOpacityBegin || command.kind == PaintOpacityEnd ||
-        command.kind == PaintTransformEnd) {
-      transforms -= command.kind == PaintTransformEnd;
-      int alpha = command.kind == PaintOpacityBegin ? (command.index + 128) / 257 : -1;
-      (*env)->CallVoidMethod(env, activity, paint_layer, canvas, alpha);
-      clipped = painted_shape = 0;
-      if ((*env)->ExceptionCheck(env)) {
-        return;
-      }
-      continue;
-    }
-    if (clipped != command.clipped || painted_shape != command.shape_count ||
-        (clipped && memcmp(&active, &command.clip, sizeof active)) ||
-        (command.shape_count &&
-         memcmp(&shape_active, &command.shape, sizeof shape_active))) {
-      (*env)->CallVoidMethod(env, activity, paint_clip, canvas, command.clip.x,
-                             command.clip.y, command.clip.w, command.clip.h,
-                             (jboolean)command.clipped,
-                             (jint)(command.shape_count ? command.shape.kind : 0),
-                             (jint)command.shape.radius, command.shape.x,
-                             command.shape.y, command.shape.w, command.shape.h);
-      clipped = command.clipped;
-      active = command.clip;
-      painted_shape = command.shape_count;
-      shape_active = command.shape;
-      if ((*env)->ExceptionCheck(env)) {
-        return;
-      }
-    }
-    if (app_transform_group(&command)) {
-      const float *m = command.transform;
-      (*env)->CallVoidMethod(env, activity, paint_transform, canvas, m[0], m[1], m[2],
-                             m[3], m[4], m[5]);
-      if ((*env)->ExceptionCheck(env)) {
-        return;
-      }
-      transforms++;
-      clipped = painted_shape = 0;
-      continue;
-    }
-    int i = command.index;
-    if (command.kind == PaintBackdrop) {
-      (*env)->CallVoidMethod(env, activity, backdrop, canvas, i);
-    } else if (command.kind == PaintRect) {
-      const AppRect *r = &scene->rect[i];
-      if (part != CaptureFrame) {
-        draw_shadows(env, canvas, &r->shadows, r->x, r->y, r->w, r->h, r->radius);
-      }
-      /* CSS boxes paint their own fill and border. A gradient's border goes
-       * above the image, but its background color still goes underneath. */
-      int border = r->background_gradient ? 0 : r->border;
-      if (!r->css_box.active && (style_background_alpha(r->color) || border > 0)) {
-        (*env)->CallVoidMethod(env, activity, box, canvas, r->x, r->y, r->w, r->h,
-                               (jint)r->color, (jint)r->radius, border,
-                               (jint)r->border_color);
-      }
-      if (r->background_gradient || r->css_box.active) {
-        /* Inside a transform only the Canvas knows the device clip. */
-        AppClip image_clip = transforms ? (AppClip){r->x, r->y, r->w, r->h} : paints;
-        if (command.clipped) {
-          image_clip = app_clip_intersect(image_clip, command.clip);
-        }
-        if ((*env)->ExceptionCheck(env) || !draw_gradient(env, canvas, r, image_clip)) {
-          return;
-        }
-        if (!r->css_box.active && r->border) {
-          (*env)->CallVoidMethod(env, activity, box, canvas, r->x, r->y, r->w, r->h,
-                                 (jint)STYLE_TRANSPARENT, (jint)r->radius,
-                                 (jint)r->border, (jint)r->border_color);
-        }
-      }
-    } else if (command.kind == PaintText) {
-      const AppText *t = &scene->text[i];
-      char *masked = t->password ? text_input_mask(t->text) : NULL;
-      jstring local, text = draw_text(masked ? masked : t->text, &local);
-      free(masked);
-      if (part == CaptureFrame) {
-        AppClip c = capture_bounds;
-        (*env)->CallVoidMethod(env, activity, clipped_label, canvas, text, t->x, t->y,
-                               t->size, (jint)(capture_white ? 0xffffff : t->color),
-                               (jint)t->weight, (jint)t->italic, c.x, c.y, c.w, c.h,
-                               (jdouble)t->letter_spacing, (jint)t->decoration,
-                               (jint)t->decoration_color);
-      } else if (t->clip_w <= 0 && !t->decoration) {
-        (*env)->CallVoidMethod(env, activity, label, canvas, text, t->x, t->y, t->size,
-                               (jint)t->color, (jint)t->weight, (jint)t->italic,
-                               (jdouble)t->letter_spacing);
-      } else {
-        (*env)->CallVoidMethod(env, activity, clipped_label, canvas, text, t->x, t->y,
-                               t->size, (jint)t->color, (jint)t->weight,
-                               (jint)t->italic, t->clip_x, t->clip_y, t->clip_w,
-                               t->clip_h, (jdouble)t->letter_spacing,
-                               (jint)t->decoration, (jint)t->decoration_color);
-      }
-      if (local) {
-        (*env)->DeleteLocalRef(env, local);
-      }
-    } else if (command.kind == PaintButton) {
-      const AppButton *b = &scene->button[i];
-      if (part != CaptureFrame) {
-        draw_shadows(env, canvas, &b->shadows, b->x, b->y, b->w, b->h, b->radius);
-      }
-      /* The scene draws an ordinary button's box; a capture adds its label. */
-      int face_painted = part == CaptureFrame && !b->appearance.kind;
-      if (b->css_box.active && !face_painted) {
-        AppRect face = {.x = b->x,
-                        .y = b->y,
-                        .w = b->w,
-                        .h = b->h,
-                        .color = b->color,
-                        .css_box = b->css_box,
-                        .background_gradient = b->background_gradient};
-        AppClip image_clip = transforms ? (AppClip){b->x, b->y, b->w, b->h} : paints;
-        if (command.clipped) {
-          image_clip = app_clip_intersect(image_clip, command.clip);
-        }
-        if (!draw_gradient(env, canvas, &face, image_clip)) {
-          return;
-        }
-      }
-      if (!b->css_box.active && !face_painted &&
-          (style_background_alpha(b->color) || b->border > 0)) {
-        (*env)->CallVoidMethod(env, activity, box, canvas, b->x, b->y, b->w, b->h,
-                               (jint)b->color, (jint)b->radius, (jint)b->border,
-                               (jint)b->border_color);
-      }
-      if (!b->label) {
-        continue;
-      }
-      int width = text_font_width(
-          (TextFont){b->font, b->size, b->weight, b->italic, b->letter_spacing},
-          b->label);
-      int h = platform_text_height(b->font, b->size, b->weight, b->italic);
-      jstring local, text = draw_text(b->label, &local);
-      (*env)->CallVoidMethod(env, activity, label, canvas, text,
-                             b->x + (b->w - width) / 2, b->y + (b->h - h) / 2, b->size,
-                             (jint)(capture_white ? 0xffffff : b->foreground),
-                             (jint)b->weight, (jint)b->italic,
-                             (jdouble)b->letter_spacing);
-      if (local) {
-        (*env)->DeleteLocalRef(env, local);
-      }
-    } else if (command.kind == PaintImage) {
-      AppImage resolved = scene->image[i];
-      const AppImage *image = &resolved;
-      if (image->svg) {
-        android_svg_draw(env, activity, draw_svg, canvas, image);
-        if ((*env)->ExceptionCheck(env)) {
-          return;
-        }
-        continue;
-      }
-      if (!app_load_image(&resolved)) {
-        continue;
-      }
-      if (image->resource < 0 && !strcmp(image->mime, RADIAL_GAUGE_MIME)) {
-        RadialGauge gauge = radial_gauge(image);
-        (*env)->CallVoidMethod(env, activity, draw_gauge, canvas, image->x, image->y,
-                               image->w, image->h, gauge.radius, gauge.progress,
-                               gauge.ticks, (jint)gauge.face, (jint)gauge.ink,
-                               gauge.value, gauge.text_size, (jint)gauge.text_color,
-                               (jboolean)(part == CaptureFrame));
-        if ((*env)->ExceptionCheck(env)) {
-          return;
-        }
-        app_image_result(image, 1);
-        continue;
-      }
-    }
-    if ((*env)->ExceptionCheck(env)) {
-      return;
-    }
-  }
-  if (part == FullFrame) {
-    zx_safepoint(&machine);
   }
 }
 
@@ -2565,7 +2080,7 @@ static jobject capture_raster(int kind, int index, AppClip bounds, int width,
                                             height, x, y, capture.sx, capture.sy);
   if (canvas && !(*jni)->ExceptionCheck(jni)) {
     capture_bounds = bounds;
-    paint_scene(jni, canvas, CaptureFrame, capture.slots[capture_slot(kind, index)]);
+    paint_capture(jni, canvas, kind, index);
   }
   if (canvas) {
     (*jni)->DeleteLocalRef(jni, canvas);

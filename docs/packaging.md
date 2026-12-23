@@ -333,9 +333,16 @@ loops become WebAssembly in the browser. This is an experiment and off by
 default. It needs `emcc` for the engine, and a page with a
 Content-Security-Policy needs `'wasm-unsafe-eval'` in `script-src`.
 
+Functions are translated between pictures, for about 2 ms at a time, and the
+browser compiles them beside the page. A function that would take more than 4 ms
+waits until the page is idle. Only a computation that has held up the page for
+50 ms gets its translation at once. After 500 modules or 32 MB of code the rest
+stays interpreted.
+
 A page can set `globalThis.zxLiveCode` before the program starts: `"off"` leaves
-everything interpreted, `"all"` translates every function first.
-`npm run check:live-code` compares these three ways to run.
+everything interpreted, `"now"` translates each function as soon as it is busy,
+and `"all"` translates every function first. `npm run check:live-code` compares
+these ways to run.
 
 ## Installed application services on Linux
 

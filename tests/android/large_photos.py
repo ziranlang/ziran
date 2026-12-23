@@ -17,6 +17,7 @@ from react_large_photos import DAMAGED, PAGE, ROUNDS, photos, wanted_lines  # no
 APP = 'org.ziranlang.photos.test'
 FOLDER = '/data/local/tmp/ziran-large-photos'
 MOST = 330  # MiB; one photo in rounds takes about 150 while it is decoded
+REST = 130
 
 
 def build(apk):
@@ -61,7 +62,14 @@ def phone(serial, apk):
             if still == 10:
                 break
         assert wanted <= found, found
-        rest = memory()
+        # The window may still decode a while after the program heard of the last photo.
+        for _ in range(20):
+            rest = memory()
+            most = max(most, rest)
+            if rest <= REST:
+                break
+            time.sleep(1)
+        parts = adb('shell', 'dumpsys', 'meminfo', APP)
         picture = subprocess.check_output(['adb', '-s', serial, 'exec-out', 'screencap', '-p'])
         Path(apk).with_suffix('.png').write_bytes(picture)
         counted = subprocess.run(['convert', '-', '-alpha', 'off', '-fill', 'black', '-fuzz', '3%', '+opaque', 'red', '-fill',
@@ -71,6 +79,7 @@ def phone(serial, apk):
         shown = float(counted) / (80 * scale) ** 2
         assert abs(shown - (20 - len(DAMAGED))) < .5, f'{shown:.1f} photos are shown with {most} MiB'
         assert most <= MOST, f'{most} MiB at most'
+        assert rest <= REST, f'{rest} MiB afterwards, {most} at most: {parts}'
         print(f'PASS twenty large photos on a phone: {most} MiB at most, {rest} MiB afterwards')
     except AssertionError:
         print(adb('logcat', '-d', '-t', '60', '*:W')[-5000:])

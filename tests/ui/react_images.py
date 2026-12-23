@@ -46,7 +46,7 @@ class Pictures(BaseHTTPRequestHandler):
 
     def do_GET(self):
         asked.append(self.path)
-        if self.path in ('/red.png', '/ahead.png', '/there.png'):
+        if self.path in ('/red.png', '/ahead.png', '/ahead.png?fading', '/there.png'):
             self.answer(200, RED)
         elif self.path == '/moved.png':
             self.answer(302, Location='/there.png')
@@ -54,7 +54,7 @@ class Pictures(BaseHTTPRequestHandler):
             self.answer(200 if self.headers.get('X-Key') == 'open' else 403, RED)
         elif self.path == '/words.png':
             self.answer(200, b'These are words and not a picture at all.')
-        elif self.path == '/slow.png':
+        elif self.path.startswith('/slow.png'):
             self.send_response(200)
             self.send_header('Content-Length', '1000000')
             self.end_headers()
@@ -64,7 +64,8 @@ class Pictures(BaseHTTPRequestHandler):
                     self.wfile.flush()
                     time.sleep(0.05)
             except OSError:
-                slow_ended.set()
+                if self.path == '/slow.png':
+                    slow_ended.set()
         else:
             self.answer(404)
 
@@ -106,6 +107,15 @@ def color(x, y):
     return text.split('#')[2][:6]
 
 
+def wait_for_colors(wanted):
+    for _ in range(50):
+        found = [color(30, 60 + 40 * i) for i in range(5)]
+        if found == wanted:
+            return
+        time.sleep(0.1)
+    raise AssertionError(found)
+
+
 def first_start(app, log):
     lines = wait_for(app, log, 'web end', 'moved end', 'secret end', 'data end',
                      'none error Unexpected HTTP code 404', 'text error Unknown image format')
@@ -115,17 +125,17 @@ def first_start(app, log):
         assert [line for line in told(lines, name) if line != size] == ['start', *loaded], lines
     assert told(lines, 'data') == ['start', 'load true 2 1', 'end'], lines
     assert told(lines, 'none')[0] == told(lines, 'text')[0] == 'start', lines
-    for _ in range(50):
-        found = [color(30, 60 + 40 * i) for i in range(5)]
-        if found == ['FF0000', 'FF0000', 'FF0000', '00FF00', '0000FF']:
-            break
-        time.sleep(0.1)
-    else:
-        raise AssertionError(found)
+    wait_for_colors(['FF0000', 'FF0000', 'FF0000', '00FF00', '0000FF'])
     before = asked.count('/red.png')
     onward()
     lines = wait_for(app, log, 'again end')
     assert told(lines, 'again') == ['start', 'load true 300 200', 'end'], lines
+    onward()
+    wait_for(app, log, 'fading end', 'waiting start')
+    # A changed picture, one that came after a slow one, none, a faded one and a default.
+    wait_for_colors(['00FF00', 'FF0000', 'FFFFFF', 'FF0000', 'FFFF00'])
+    assert slow_ended.wait(10), 'the request went on without its source'
+    slow_ended.clear()
     onward()
     wait_for(app, log, 'slow start')
     for _ in range(100):

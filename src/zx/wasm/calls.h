@@ -99,8 +99,10 @@ ZxValue *zx_wasm_field(const ZxValue *object, const ZxValue *key, uint32_t *plac
   if (slot) {
     size_t index = (size_t)(slot - object->heap->items);
     /* Another copy of the same text is as good a key, and this one is found
-       by its address the next time. */
-    object->heap->keys[index].heap = key->heap;
+       by its address the next time. Names that records share stay as they are. */
+    if (object->heap->keys == object->heap->items + object->heap->capacity) {
+      object->heap->keys[index].heap = key->heap;
+    }
     *place = (uint32_t)index;
   }
   return slot;

@@ -537,12 +537,13 @@ const ZxHeap *zx_ir_method(ZxNativeContext *ctx, uint32_t type, uint64_t payload
 
 /* A record of a class, or a plain one for kind 0, whose fields NAMES are text numbers.
  * NULL when a collection is due, because the caller has no safepoint, or when only the
- * ordinary operations can tell what the class does with such a field. */
+ * ordinary operations can tell what the class does with such a field. The caller writes
+ * the values. */
 const ZxHeap *zx_ir_record(ZxNativeContext *ctx, uint32_t kind, const uint32_t *names,
-                           const ZxValue *values, uint32_t count) {
+                           uint32_t count) {
   return collection_due(ctx->runtime)
              ? NULL
-             : zx_new_record(ctx->runtime, (int)kind, names, values, count);
+             : zx_new_record(ctx->runtime, (int)kind, names, count);
 }
 
 const ZxHeap *zx_ir_list(ZxNativeContext *ctx, const ZxValue *values, uint32_t count) {

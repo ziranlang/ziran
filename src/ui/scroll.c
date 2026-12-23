@@ -20,17 +20,18 @@ static char *identity(const Bundle *b, int index) {
     int count = n->parent < 0 ? b->nrootkids : b->node[n->parent].nkids;
     for (int i = 0; i < count && siblings[i] != index; i++) {
       const Node *s = &b->node[siblings[i]];
-      if (s->tag == n->tag && (!s->key || !*s->key)) {
+      if (s->tag == n->tag && s->mount == n->mount && (!s->key || !*s->key)) {
         ordinal++;
       }
     }
   }
-  size_t size = strlen(prefix) + strlen(key) + 80;
+  size_t size = strlen(prefix) + strlen(key) + 100;
   char *result = malloc(size);
   if (!result) {
     bundle_fatal("cannot allocate scroll identity");
   }
-  snprintf(result, size, "%s/%d:%zu:%s:%d", prefix, n->tag, strlen(key), key, ordinal);
+  snprintf(result, size, "%s/%d:%zu:%s:%d:%.0f", prefix, n->tag, strlen(key), key,
+           ordinal, n->mount);
   free(prefix);
   return result;
 }

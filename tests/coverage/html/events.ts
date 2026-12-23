@@ -170,10 +170,10 @@ interactive.element(
 );
 interactive.element(
   "dialog-light-dismiss",
-  "<dialog closedby=any></dialog>",
-  "el.closedBy",
-  "any",
-  "el.showModal();"
+  "<div><dialog></dialog><dialog closedby=wrong></dialog><dialog closedby=NONE></dialog><dialog closedby=closerequest></dialog><dialog closedby=any></dialog></div>",
+  "told",
+  "none none none closerequest any|closerequest closerequest none closerequest any",
+  "const all=[...el.children],by=()=>all.map(d=>d.closedBy).join(' ');all.forEach(d=>d.show());let told=by();all.forEach(d=>{d.close();d.showModal();});told+='|'+by();"
 );
 interactive.element(
   "using-the-button-element-to-define-a-command commands facets-2",

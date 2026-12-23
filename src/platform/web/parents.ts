@@ -23,76 +23,13 @@ interface Realm {
   has(parent: object, key: string): boolean;
 }
 
-// The names of the browser's own parents, by kind.
-const errors = [
-  "Error",
-  "EvalError",
-  "RangeError",
-  "ReferenceError",
-  "SyntaxError",
-  "TypeError",
-  "URIError",
-  "AggregateError",
-  "SuppressedError"
-];
-const views = [
-  "ArrayBuffer",
-  "Int8Array",
-  "Uint8Array",
-  "Uint8ClampedArray",
-  "Int16Array",
-  "Uint16Array",
-  "Int32Array",
-  "Uint32Array",
-  "Float32Array",
-  "Float64Array",
-  "Float16Array",
-  "DataView",
-  "BigInt64Array",
-  "BigUint64Array",
-  "SharedArrayBuffer"
-];
-export const parentNames = new Map<number, string>(
-  (
-    [
-      [
-        1,
-        [
-          "Object",
-          "Array",
-          "Function",
-          "AsyncFunction",
-          "GeneratorFunction",
-          "AsyncGeneratorFunction",
-          "Boolean",
-          "Number",
-          "String",
-          "BigInt",
-          "Symbol",
-          "Promise",
-          "Iterator",
-          "AsyncIterator",
-          "Generator",
-          "AsyncGenerator"
-        ]
-      ],
-      [32, ["Map", "Set", "WeakMap", "WeakSet", "WeakRef", "FinalizationRegistry"]],
-      [49, views],
-      [64, errors]
-    ] as [number, string[]][]
-  ).flatMap(([first, names]) =>
-    names.map((name, i): [number, string] => [first + i, name])
-  )
-);
-
-// Every function and array has these keys here without anyone giving them.
-function ownKeys(value: object) {
+// The keys that somebody gave an object. Every function and list has some here from
+// the start, and the elements of a list are no keys.
+function givenKeys(value: object) {
   const list = Array.isArray(value);
-  return Reflect.ownKeys(value).filter((key) =>
-    list
-      ? key !== "length" && !/^\d+$/.test(String(key))
-      : typeof value !== "function" ||
-        !["length", "name", "prototype"].includes(String(key))
+  const fresh = list ? [] : typeof value === "function" ? function () {} : {};
+  return Reflect.ownKeys(value).filter(
+    (key) => !Object.hasOwn(fresh, key) && !(list && /^\d+$/.test(String(key)))
   );
 }
 
@@ -198,7 +135,7 @@ export class Parents {
     }
     const object = made as object;
     if (
-      ownKeys(object).some(
+      givenKeys(object).some(
         (key) => typeof key === "string" && !parent.names.includes(key)
       )
     ) {
@@ -256,11 +193,10 @@ export class Parents {
         if (key === this.realm.hidden) {
           return undefined;
         }
-        if (key === "__proto__") {
-          this.make(kind);
-        }
         const found = next(key, receiver);
-        return found ? Reflect.get(found, key, receiver) : undefined;
+        const value: unknown = found ? Reflect.get(found, key, receiver) : undefined;
+        // A program that asks for the parent itself gets the real one.
+        return value === standIn ? this.make(kind) : value;
       },
       has: (_, key) => {
         const found = next(key, undefined);

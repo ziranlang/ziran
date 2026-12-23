@@ -62,9 +62,9 @@ export class Methods {
     }
   }
 
-  // Name, core number and a function of each method of a kind. MEMBER runs the
-  // method that the browser's own values have, or gives undefined.
-  of(kind: unknown, member: (name: string) => Method | undefined) {
+  // Name, core number and a function of each method of a kind, whose values have the
+  // parent OWN in this browser.
+  of(kind: unknown, own: object | undefined | false) {
     if (typeof kind !== "number") {
       throw Error("METHODS takes a kind of value");
     }
@@ -78,14 +78,11 @@ export class Methods {
         continue;
       }
       const operation = core < TABLES ? core : TABLES + (core % BLOCK);
-      const own = member(name);
       const method = {
         [name](this: unknown, ...args: unknown[]) {
-          if (operation === TABLE_SIZE) {
-            return (this as Map<unknown, unknown>).size;
-          }
-          if (own) {
-            return Reflect.apply(own, this, args);
+          if (own && name in own) {
+            const found = Reflect.get(own, name, this) as Method;
+            return operation === TABLE_SIZE ? found : Reflect.apply(found, this, args);
           }
           if (other) {
             return other(this, args, method);

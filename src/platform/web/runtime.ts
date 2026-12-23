@@ -38,7 +38,8 @@ import { ModuleNamespaces } from "./modules.ts";
 import { CompatibilityModuleUnavailable } from "./execution.ts";
 import { browserBuiltin } from "./operations.ts";
 import { Methods } from "./methods.ts";
-import { parentNames, Parents } from "./parents.ts";
+import { Parents } from "./parents.ts";
+import { ownParent } from "./own-values.ts";
 import {
   DataView,
   bufferConstructor,
@@ -827,18 +828,10 @@ export class Runtime {
       this.prototypes.get(parent) ?? this.parents?.resolve(value, parent) ?? parent
     );
   }
-  // The browser's own parent of a kind of values below 128, see parents.ts.
+  // The browser's own parent of a kind below 128, as this realm has it.
   private ownParent(kind: number): object | undefined {
-    const name = parentNames.get(kind);
-    if (name) {
-      return this.builtin(104)(name) as object | undefined;
-    }
-    const views = 17;
-    const iterators = [[], "", new Map(), new Set()];
-    return kind === views
-      ? Object.getPrototypeOf(Uint8Array.prototype)
-      : iterators[kind - 20] &&
-          Object.getPrototypeOf(iterators[kind - 20][Symbol.iterator]());
+    const parent = ownParent(kind, (id) => this.builtin(id));
+    return parent && (this.prototypes.get(parent) ?? parent);
   }
   private hasPrototype(value: unknown, prototype: object) {
     for (let p = this.prototypeOf(value); p !== null; p = this.prototypeOf(p)) {
@@ -1539,16 +1532,10 @@ export class Runtime {
           return Function.prototype.bind.call(args[0], args[1], ...args[2]);
         case VALUE_BUILTIN.METHOD_DEFINE:
           return this.methods.define(args);
-        case VALUE_BUILTIN.METHODS: {
-          const own = args.length === 1 ? this.ownParent(args[0]) : undefined;
+        case VALUE_BUILTIN.METHODS:
           return this.normalizeArray(
-            this.methods.of(args[0], (name) =>
-              own && !Reflect.getOwnPropertyDescriptor(own, name)?.get
-                ? getProperty(own, name)
-                : undefined
-            )
+            this.methods.of(args[0], args.length === 1 && this.ownParent(args[0]))
           );
-        }
         case VALUE_BUILTIN.LOCALE:
           if (args.length !== 2 || args[0] !== 0 || !Array.isArray(args[1])) {
             throw Error("this host formats through its own object");

@@ -3,6 +3,7 @@
  * text is interpreted as a command line or passed through a shell. */
 #include "zx/heap.h"
 #include "zx/link_strings.h"
+#include "zx/ops01.h"
 #include <errno.h>
 #include <limits.h>
 #include <spawn.h>
@@ -135,59 +136,226 @@ static void *grow_script_table(void *data, uint32_t n, uint32_t extra, size_t wi
   return p;
 }
 
+/* The number of the module of the page that keeps the state of MODULE too, or the
+ * module count. The libraries of the language register methods and hold hidden state,
+ * so a page has them once. Two of them have other parts in every image, and each image
+ * keeps its own (binary_module_id in the compiler). */
+static uint32_t shared_library(ZxRuntime *r, const ZxProgram *q, uint32_t module) {
+  const ZxProgram *p = &r->program;
+  const ZxModule *own = &q->modules[module];
+  char *id = zx_to_utf8(r, q->strings[own->id]);
+  const char *folder = "package://ziran/javascript/";
+  const char *name = strncmp(id, folder, strlen(folder)) ? NULL : id + strlen(folder);
+  int shared = name && strcmp(name, "operands.c") && strcmp(name, "operators.c") &&
+               strcmp(name, "parents.c") && strcmp(name, "string-number.c");
+  free(id);
+  const ZxHeap *text = q->strings[own->id].heap;
+  uint32_t i = shared ? 0 : p->module_count;
+  for (; i < p->module_count; i++) {
+    const ZxModule *known = &p->modules[i];
+    const ZxHeap *other = p->strings[known->id].heap;
+    if (other->length == text->length &&
+        !memcmp(other->text, text->text, text->length * sizeof *text->text) &&
+        known->slots == own->slots && !known->types == !own->types &&
+        (!own->types || !memcmp(known->types, own->types, own->slots))) {
+      break;
+    }
+  }
+  return i;
+}
+
+/* Starts a library that the page has already. The page may lack parts of it, so its
+ * start gives values to those variables that have none, and the others keep theirs. */
+static void complete_library(ZxRuntime *r, uint32_t module, uint32_t init) {
+  uint32_t slots = r->program.modules[module].slots;
+  ZxValue *known = r->program.modules[module].globals;
+  ZxValue *fresh = calloc(slots ? slots : 1, sizeof *fresh);
+  if (!fresh) {
+    zx_error("out of memory");
+  }
+  for (uint32_t i = 0; r->program.modules[module].types && i < slots; i++) {
+    /* A typed variable starts as the zero of its type, which never changes. */
+    fresh[i].type = known[i].type;
+  }
+  ZxRoots roots = {r->roots, known, slots};
+  r->roots = &roots;
+  r->program.modules[module].globals = fresh;
+  ZxValue error = zx_void();
+  int ok = zx_protected_call(r, zx_closure(r, init, NULL, 0), NULL, 0, &error);
+  for (uint32_t i = 0; i < slots; i++) {
+    static const ZxValue unset;
+    if (known[i].type == ZX_VOID ||
+        (known[i].type == fresh[i].type &&
+         !memcmp(&known[i].number, &unset.number, sizeof unset.number))) {
+      known[i] = fresh[i];
+    }
+  }
+  r->program.modules[module].globals = known;
+  r->roots = roots.parent;
+  free(fresh);
+  if (!ok) {
+    zx_throw(r, error);
+  }
+}
+
+/* Adds the parents that only the script names, and its classes under new numbers. For
+ * the kinds of plain values the page's own parents stay. An image has only the parts of
+ * a maker that it needs, so the longer one makes a parent that does not exist yet. */
+static void append_parents(ZxRuntime *r, ZxProgram *q, uint32_t first,
+                           const uint32_t *strings, uint32_t *old, uint32_t *new) {
+  ZxProgram *p = &r->program;
+
+  enum { CLASSES = 128 };
+
+  uint32_t limit = p->parent_limit;
+  for (uint32_t i = 0; i < q->parent_count; i++) {
+    uint32_t kind = q->parents[i].kind;
+    limit = kind < CLASSES && kind >= limit ? kind + 1 : limit;
+  }
+  uint32_t class = limit < CLASSES ? CLASSES : limit;
+  for (uint32_t i = 0; i < q->parent_count; i++) {
+    uint32_t kind = q->parents[i].kind;
+    old[i] = kind;
+    new[i] = kind < CLASSES ? kind : class ++;
+  }
+  limit = class > CLASSES ? class : limit;
+  if (class > INT16_MAX) {
+    zx_error("too many classes");
+  }
+  p->parents = grow_script_table(p->parents, p->parent_count, q->parent_count,
+                                 sizeof *p->parents);
+  p->parent_index =
+      grow_script_table(p->parent_index, 0, limit, sizeof *p->parent_index);
+  memset(p->parent_index + p->parent_limit, 0,
+         (limit - p->parent_limit) * sizeof *p->parent_index);
+  p->parent_limit = limit;
+  for (uint32_t i = 0; i < q->parent_count; i++) {
+    if (p->parent_index[new[i]]) {
+      ZxImageParent *known = &p->parents[p->parent_index[new[i]] - 1];
+      uint32_t maker = q->parents[i].initializer;
+      if ((r->prototypes.type != ZX_ARRAY ||
+           r->prototypes.heap->items[new[i]].type == ZX_VOID) &&
+          !known->making &&
+          p->functions[known->initializer].length < q->functions[maker].length) {
+        known->initializer = maker + first;
+      }
+      continue;
+    }
+    ZxImageParent parent = q->parents[i];
+    q->parents[i].names = NULL;
+    parent.kind = new[i];
+    parent.initializer += first;
+    for (uint32_t j = 0; j < i; j++) {
+      if (old[j] == parent.base) {
+        parent.base = new[j];
+        break;
+      }
+    }
+    for (uint32_t j = 0; j < parent.name_count; j++) {
+      parent.names[j] = strings[parent.names[j]];
+    }
+    p->value_parents |= parent.kind < CLASSES;
+    p->parents[p->parent_count++] = parent;
+    p->parent_index[parent.kind] = (uint16_t)p->parent_count;
+  }
+}
+
 static ZxValue append_script(ZxRuntime *r, ZxRuntime *image) {
   ZxProgram *p = &r->program, *q = &image->program;
-  if (q->module_count != 1 || q->entry < 0 || q->resource_count) {
+  if (!q->module_count || q->entry < 0 || q->resource_count) {
     zx_dispose(image);
     dom_exception(r, "SyntaxError", "invalid web script");
   }
-  uint32_t m = p->module_count, first = p->function_count;
-  p->modules = grow_script_table(p->modules, m, 1, sizeof *p->modules);
+  uint32_t first = p->function_count, before = p->module_count;
+  uint32_t module_count = q->module_count, function_count = q->function_count;
+  uint32_t entry = (uint32_t)q->entry, root = q->root;
+  uint32_t *modules = grow_script_table(NULL, 0, module_count, sizeof *modules);
+  uint32_t *starts = grow_script_table(NULL, 0, module_count, sizeof *starts);
+  uint32_t added = 0;
+  for (uint32_t i = 0; i < module_count; i++) {
+    uint32_t shared = shared_library(r, q, i);
+    modules[i] = shared < before ? shared : before + added++;
+    starts[i] = q->modules[i].init + first;
+  }
+  p->modules = grow_script_table(p->modules, before, added, sizeof *p->modules);
   p->strings = grow_script_table(p->strings, p->string_count, q->string_count,
                                  sizeof *p->strings);
   p->functions =
-      grow_script_table(p->functions, first, q->function_count, sizeof *p->functions);
+      grow_script_table(p->functions, first, function_count, sizeof *p->functions);
   uint32_t *map = grow_script_table(NULL, 0, q->string_count, sizeof *map);
   for (uint32_t i = 0; i < q->string_count; i++) {
     ZxHeap *s = q->strings[i].heap;
     map[i] = p->string_count;
     p->strings[p->string_count++] = zx_string(r, s->text, s->length);
   }
-  ZxModule *module = p->modules + m;
-  *module = q->modules[0];
-  q->module_count = 0;
-  p->module_count++;
-  module->id = map[module->id];
-  module->init += first;
-  for (uint32_t i = 0; i < module->export_count; i++) {
-    module->exports[i].name = map[module->exports[i].name];
+  for (uint32_t i = 0; i < module_count; i++) {
+    if (modules[i] < before) {
+      continue;
+    }
+    ZxModule *module = &p->modules[modules[i]];
+    *module = q->modules[i];
+    q->modules[i] = (ZxModule){0};
+    p->module_count++;
+    module->id = map[module->id];
+    module->source = map[module->source];
+    module->init = starts[i];
+    for (uint32_t j = 0; j < module->export_count; j++) {
+      module->exports[j].name = map[module->exports[j].name];
+      module->exports[j].descriptor = UINT32_MAX;
+    }
   }
-  for (uint32_t i = 0; i < q->function_count; i++) {
+  uint32_t *old = grow_script_table(NULL, 0, q->parent_count + 1, sizeof *old);
+  uint32_t *new = grow_script_table(NULL, 0, q->parent_count + 1, sizeof *new);
+  if (q->parent_count) {
+    append_parents(r, q, first, map, old, new);
+    r->parent_changes++;
+    r->texts.methods = 0;
+  }
+  for (uint32_t i = 0; i < function_count; i++) {
     ZxFunction *f = p->functions + p->function_count++;
     *f = q->functions[i];
-    f->module = m;
+    f->module = modules[f->module];
     f->name = map[f->name];
     zx_link_debug_strings(f, map, q->string_count, 1);
     for (uint32_t j = 0; j < f->length; j++) {
       ZxInstruction op = f->code[j];
       zx_link_strings(op, map, q->string_count, 1);
-      if (op.op == ZX_OP_CLOSURE) {
-        op.args[1] += first;
+      uint32_t *function = zx_function_operand(op.op, op.args, op.count);
+      if (function) {
+        *function += first;
       }
       if (op.op == ZX_OP_GLOBAL_GET) {
-        op.args[1] = m;
+        op.args[1] = modules[op.args[1]];
       }
       if (op.op == ZX_OP_GLOBAL_SET) {
-        op.args[0] = m;
+        op.args[0] = modules[op.args[0]];
       }
+    }
+    if (q->parent_count) {
+      zx_link_kinds(f, old, new, q->parent_count);
     }
   }
   q->function_count = 0;
+  /* Direct calls keep one closure for each function of the program. */
+  while (r->direct_functions.heap &&
+         r->direct_functions.heap->length < p->function_count) {
+    zx_array_push(r, r->direct_functions, zx_void());
+  }
+  free(old);
+  free(new);
   free(map);
-  int entry = q->entry;
   zx_dispose(image);
-  zx_call(r, zx_closure(r, module->init, NULL, 0), NULL, 0);
-  return *zx_global(r, m, (uint32_t)entry);
+  for (uint32_t i = 0; i < module_count; i++) {
+    if (modules[i] < before) {
+      complete_library(r, modules[i], starts[i]);
+    } else {
+      zx_call(r, zx_closure(r, starts[i], NULL, 0), NULL, 0);
+    }
+  }
+  root = modules[root];
+  free(modules);
+  free(starts);
+  return *zx_global(r, root, entry);
 }
 
 static ZxValue import_scripts(ZxRuntime *r, ZxValue fn, const ZxValue *args,

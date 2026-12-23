@@ -53,8 +53,13 @@ def main():
         # The unit is committed, the header it needs is still open in the folder.
         (sdk / 'src/keys.h').write_text('int key(void);\nint pressed(void);\n')
         (sdk / 'src/keys.c').write_text('#include "keys.h"\nint key(void) { return pressed(); }\n')
+        git(sdk, 'add', 'src/keys.c')
+        check(0, 'no committed C or Java changes')
+        check(1, 'src/keys.c:2:', 'pressed', args=['--staged'])
         commit(sdk, 'src/keys.c')
         check(1, 'src/keys.c:2:', 'pressed')
+        git(sdk, 'add', 'src/keys.h')
+        check(0, 'PASS', args=['--staged'])
         commit(sdk, 'src/keys.h')
         # old.c includes the header and never compiled: said, but no reason to stop.
         check(0, 'has too: src/old.c')
@@ -94,7 +99,7 @@ def main():
         commit(sdk, 'Makefile', 'src/compiler')
         check(1, 'pan.c is listed twice', 'old.c does not exist', 'Makefile: src/ui/glide.c')
         assert not git(sdk, 'status', '--porcelain'), 'the check left something behind'
-    print('PASS committed sources: open header, missing link, moved pin, source lists, older errors')
+    print('PASS staged and committed sources: open header, missing link, moved pin, source lists, older errors')
 
 
 if __name__ == '__main__':

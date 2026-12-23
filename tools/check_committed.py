@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Check before a push that the committed C and Java files compile by themselves.
+"""Check that the staged or committed C and Java files compile by themselves.
 
+    python3 tools/check_committed.py --staged    # before a commit: what it would hold
     python3 tools/check_committed.py             # origin/master..HEAD
     python3 tools/check_committed.py BASE HEAD   # another range
     python3 tools/check_committed.py --pin modules/three=COMMIT   # before raising a pin
 
-A shared checkout can compile while its commits do not: a line, a file or a
-link that only exists in the folder is missing on master. This reads the
+In a shared checkout any push takes every local commit along, so check before the
+commit. The folder can compile while its commits do not: a line, a file or a link
+that only exists in the folder is missing on master. This reads the
 changed files from Git, submodule pins included, and checks the syntax of every
 C unit that includes one of them and of the Android classes. It builds nothing
 and leaves nothing behind. It also compares the three lists of the interface's
@@ -284,9 +286,15 @@ def main():
     parser.add_argument('head', nargs='?', default='HEAD')
     parser.add_argument('--pin', action='append', default=[], metavar='PATH=COMMIT',
                         help='check this pin in place of the committed one')
+    parser.add_argument('--staged', action='store_true',
+                        help='check HEAD with the staged changes in place of HEAD')
     args = parser.parse_args()
     # Commits that only BASE has belong to somebody else.
     base = git(ROOT, 'merge-base', args.base, args.head).strip()
+    if args.staged:
+        if args.head != 'HEAD':
+            parser.error('--staged goes with HEAD')
+        args.head = git(ROOT, 'write-tree').strip()
     return int(broken(base, args.head, dict(pin.split('=', 1) for pin in args.pin)))
 
 

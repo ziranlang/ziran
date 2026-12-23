@@ -17,6 +17,7 @@ Fixes for these are finished and follow in 0.12.1, except where a line says othe
 - On Linux, an app that stops with an error while its window is opening can crash or hang after printing the error.
 - On Linux computers without a graphics chip, apps need noticeably more CPU to draw than in 0.11.0, for example when scrolling.
 - React Native views are laid out in whole dp, where React Native rounds to pixels of the screen. On a screen with a density of 2.75, an edge can be up to half a dp off.
+- In an inverted list the mouse wheel moves the rows the way they are seen. In React Native on Android the wheel goes the other way.
 
 ## TypeScript and packages
 

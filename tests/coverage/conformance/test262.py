@@ -9,10 +9,15 @@ the interpreter, as the body of a function after the harness files it asks for, 
 once: strictly, unless it is for sloppy mode only. A file that must be rejected
 passes when the compiler rejects it, or when it throws the error it names.
 Nothing here compares with another engine; the assertions are Test262's own.
+
+test262-failures.txt lists every file that fails. A run prints only what differs from
+it for the files it took, and fails when a file is new; --record writes the differences
+into it. -n 8 --part 3 takes the fourth of eight parts, which together are every file.
 """
 import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+import fcntl
 import hashlib
 import json
 import os
@@ -27,6 +32,7 @@ import tempfile
 import corpus
 
 ROOT = Path(__file__).resolve().parents[3]
+KNOWN = Path(__file__).with_name('test262-failures.txt')
 HOST = '''import { print, createRealm } from "ziran";
 '''
 SETUP = '''
@@ -188,13 +194,33 @@ def run(name, source, data, harness, files, tools, folder):
         shutil.rmtree(folder, ignore_errors=True)
 
 
+def differences(ran, failed, record):
+    """The files that began to fail, after telling both directions and recording them."""
+    known = set(KNOWN.read_text().split()) if KNOWN.exists() else set()
+    new, passing = sorted(failed - known), sorted((known & ran) - failed)
+    for title, names in ('now passing', passing), ('now failing', new):
+        print(f'{len(names)} {title}', *names[:200], sep='\n  ')
+    if record:
+        # Several parts may end at the same time.
+        with open(KNOWN, 'a+') as file:
+            fcntl.flock(file, fcntl.LOCK_EX)
+            file.seek(0)
+            names = set(file.read().split()) - ran | failed
+            file.seek(0)
+            file.truncate()
+            file.write('\n'.join(sorted(names)) + '\n')
+    return [] if record else new
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('-n', type=int, default=1, help='take every Nth file')
+    parser.add_argument('--part', type=int, default=0, help='which of those EVERY parts, from 0')
     parser.add_argument('-j', type=int, default=4)
     parser.add_argument('-o', type=Path, help='write every failure as JSON')
     parser.add_argument('--negative', action='store_true', help='only the files that must be rejected')
     parser.add_argument('--again', type=Path, help='only the failures of an earlier report')
+    parser.add_argument('--record', action='store_true', help='write the list of known failures')
     parser.add_argument('paths', nargs='*')
     options = parser.parse_args()
     again = options.again and {row['id'] for row in json.loads(options.again.read_text())['failures']}
@@ -209,7 +235,7 @@ def main():
         reason = left_out(name, data)
         if reason:
             out[reason] += 1
-        elif int(hashlib.sha256(name.encode()).hexdigest()[:8], 16) % options.n == 0:
+        elif int(hashlib.sha256(name.encode()).hexdigest()[:8], 16) % options.n == options.part:
             chosen.append((name, source, data))
     with tempfile.TemporaryDirectory(prefix='ziran-test262-') as folder:
         folder = Path(folder).resolve()
@@ -231,6 +257,8 @@ def main():
     print(f'{len(files)} files, {len(chosen)} run, {len(chosen) - len(failures)} passed, {len(failures)} failed')
     if options.o:
         options.o.write_text(json.dumps(dict(run=len(chosen), left_out=out, failures=failures), indent=1))
+    new = differences({case[0] for case in chosen}, {row['id'] for row in failures}, options.record)
+    raise SystemExit(bool(new))
 
 
 if __name__ == '__main__':

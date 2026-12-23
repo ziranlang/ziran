@@ -7,6 +7,7 @@
 #include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #ifdef __ANDROID__
 #include <android/log.h>
 #elif defined(__linux__)
@@ -369,7 +370,35 @@ static void stop_threads(int status) {
 }
 #endif
 
+/* A program whose first module waits promises its view. Nothing can be shown before. */
+static void wait_for_view(ZxRuntime *r) {
+#ifndef ZX_NO_ASYNC
+  if (!zx_is_promise(r->root)) {
+    return;
+  }
+  while (!zx_promise_settled(r->root)) {
+    double timer = zx_async_pump(r) ? 0 : zx_ui_timers ? zx_ui_timers(r, 1) : -1;
+    if (timer == 0) {
+      continue;
+    }
+    if (timer < 0 && (!zx_async_pending(r) || zx_async_stuck(r))) {
+      zx_async_check_root(r);
+    }
+    double wait = 1000.0 * timer, limit = zx_async_wait_us(r);
+    usleep(timer > 0 && wait < limit ? (unsigned)wait + 1 : (unsigned)limit);
+  }
+  ZxValue view = zx_promise_value(r->root);
+  if (zx_promise_rejected(r->root)) {
+    zx_throw(r, view);
+  }
+  r->root = view;
+#else
+  (void)r;
+#endif
+}
+
 void zx_ui_open(ZxRuntime *r) {
+  wait_for_view(r);
   css_reset();
   site_open(r);
   css_add_text(":where(dialog){background:var(--mui-surface-raised,#ffffff)}");

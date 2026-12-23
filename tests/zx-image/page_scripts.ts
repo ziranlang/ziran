@@ -41,3 +41,8 @@ export function main() {
     document.body.append(script);
   }
 }
+Reflect.defineProperty(
+  new Proxy({}, { defineProperty: () => (console.log("defined"), true) }),
+  "a",
+  { value: 1 }
+);

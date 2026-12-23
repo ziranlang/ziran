@@ -61,7 +61,7 @@ REVIEWED = {
     "zx_eval_binary": ("src/zx/heap.h", "IEEE arithmetic on two numbers, else zx_binary_plain.",
                        {"zx_binary_plain"}),
     "zx_binary_plain": ("src/zx/value.c", "Arithmetic on two operands of one plain type.",
-                        {"zx_boolean", "equal", "zx_number", "zx_number_remainder", "ziran_scalar", "zx_bitwise_number",
+                        {"zx_boolean", "equal", "zx_number", "zx_number_remainder", "ziran_scalar", "zx_bitwise_number", "ZX_ONLY_WITH",
                          "zx_join_strings", "zx_string_order", "big_data", "big_binary", "zx_error", "operand_error"}),
     "zx_binary": ("src/zx/value.c", "The public name of zx_eval_binary.", {"zx_eval_binary"}),
     # zx_truth is a finding of its own.

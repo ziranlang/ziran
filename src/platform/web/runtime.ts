@@ -1371,7 +1371,7 @@ export class Runtime extends PageHost<ZxProgram> {
           );
         case 185: {
           const [body, receiver, captureArguments, length] = args;
-          // Both a strict arguments object and a rest array occupy one slot.
+          // The list of all arguments or of those after the named ones.
           const restArray = captureArguments === 2;
           const arrayPrototype = this.arrayPrototype;
           const publicArity =
@@ -1418,9 +1418,10 @@ export class Runtime extends PageHost<ZxProgram> {
               );
             }
             if (captureArguments) {
-              const captured = restArray
-                ? Object.setPrototypeOf(values.slice(publicArity), arrayPrototype)
-                : arguments;
+              const captured = Object.setPrototypeOf(
+                values.slice(restArray ? publicArity : 0),
+                arrayPrototype
+              );
               defineElement(params, params.length, captured);
             }
             return Reflect.apply(body, undefined, params);

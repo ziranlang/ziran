@@ -21,6 +21,8 @@ ActivityIndicator id,accessibilityLabel: div id=busy role=progressbar aria-label
 ProgressBarAndroid styleAttr,indeterminate,progress,id: div id=bar role=progressbar aria-valuenow=25
 Text onPress: span role=link
 Text onPress,role: span role=button
+without feedback: outer function
+native feedback: outer function
 tap: press
 hold: long
 disabled: 

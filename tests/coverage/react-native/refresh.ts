@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { build } from "esbuild";
 import { scenes } from "./layout.ts";
 import { yoga } from "./reference/yoga.ts";
+import { declared } from "./declared.ts";
 
 /* Record what React Native itself answers. Its packages are large and only this
  * script needs them, so install them in a folder of their own first. Its layout
@@ -114,6 +115,8 @@ try {
     fs.writeFileSync(path.join(here, name), JSON.stringify(value, null, 2) + "\n");
   save("expected.json", { version, cases: Object.fromEntries(cases) });
   save("inventory.json", inventory);
+  const types = path.join(packages, "node_modules/react-native/types_generated");
+  save("properties.json", declared(path.join(types, "index.d.ts")));
   console.log(`Recorded ${cases.length} cases from React Native ${version}`);
 } finally {
   fs.rmSync(scratch, { recursive: true, force: true });

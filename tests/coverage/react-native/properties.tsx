@@ -1,0 +1,157 @@
+import React from "../../../modules/react/index.c";
+import * as Native from "../../../modules/react/native.c";
+
+const native: any = Native;
+const { AppRegistry, View, renderApplication } = native;
+let calls = 0;
+const told = () => {
+  calls++;
+};
+const child = (id = "child") => React.createElement(View, { nativeID: id });
+type Try = [string, string, () => any, () => any[]];
+
+/* The elements as text, without names that count up, and what they listen to. */
+const plain = (node: any, handlers: any[]): any => {
+  if (typeof node === "function") return plain(node(), handlers);
+  if (Array.isArray(node)) return node.map((one: any) => plain(one, handlers));
+  if (!node || typeof node !== "object")
+    return node === undefined ? null : String(node);
+  const props: string[] = [];
+  for (const name of Object.keys(node.props ?? {}).sort()) {
+    let value = node.props[name];
+    if (name === "refreshOptions") {
+      // The scroll view gets all properties of its control, and reads these.
+      const { colors, enabled, refreshing, size, tintColor } = value;
+      value = { colors, enabled, refreshing, size, tintColor };
+    }
+    if (typeof value === "function") {
+      props.push(name);
+      if (/^on/.test(name)) handlers.push([name, value]);
+    } else if (value !== undefined) {
+      let text = "?";
+      try {
+        text = JSON.stringify(value) ?? "?";
+      } catch {}
+      props.push(name + "=" + text.replace(/[_a-z:-]*[0-9]{3,}/g, "#"));
+    }
+  }
+  return [node.tag, props, plain(node.children, handlers)];
+};
+
+let root = 0;
+const show = (name: string, props: any) => {
+  const app = "App" + ++root;
+  // A refresh control works inside a scroll view.
+  const element = () =>
+    name === "RefreshControl"
+      ? React.createElement(native.ScrollView, {
+          refreshControl: React.createElement(native.RefreshControl, props)
+        })
+      : React.createElement(native[name], props);
+  AppRegistry.registerComponent(app, () => element);
+  AppRegistry.runApplication(app, { rootTag: root });
+  const handlers: any[] = [];
+  return { text: JSON.stringify(plain(renderApplication(root), handlers)), handlers };
+};
+
+const event: any = {
+  target: { value: "v", id: "x" },
+  currentTarget: { id: "x" },
+  clientX: 5,
+  clientY: 5,
+  pageX: 5,
+  pageY: 5,
+  offsetX: 5,
+  offsetY: 5,
+  pointerId: 1,
+  pointerType: "touch",
+  button: 0,
+  buttons: 1,
+  key: "Enter",
+  code: "Enter",
+  scrollLeft: 1,
+  scrollTop: 9,
+  scrollWidth: 100,
+  scrollHeight: 900,
+  clientWidth: 90,
+  clientHeight: 90,
+  velocityX: 0,
+  velocityY: 1,
+  x: 1,
+  y: 2,
+  width: 30,
+  height: 40,
+  anchor: 1,
+  caret: 2,
+  preventDefault() {},
+  stopPropagation() {}
+};
+const order = [
+  "onLayout",
+  "onPointerEnter",
+  "onFocus",
+  "onFocusCapture",
+  "onPointerDown",
+  "onPointerMove",
+  "onScrollLayout",
+  "onScroll",
+  "onScrollPhase",
+  "onInput",
+  "onChange",
+  "onSelectionChange",
+  "onKeyDown",
+  "onPointerUp",
+  "onClick",
+  "onPointerCancel",
+  "onPointerLeave",
+  "onBlur",
+  "onLoad",
+  "onError",
+  "onCancel"
+];
+const wait = (time: number) => new Promise<void>((done) => setTimeout(done, time));
+async function fire(handlers: any[]) {
+  handlers.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
+  for (const [name, handler] of handlers) {
+    if (name === "onPointerUp" && !calls) await wait(560);
+    const inputs =
+      name === "onInput"
+        ? ["new", event]
+        : name === "onScrollPhase"
+          ? ["drag", "release", "glide", "rest"].map((phase) => ({ ...event, phase }))
+          : [event];
+    for (const input of inputs) {
+      try {
+        handler(input);
+      } catch {}
+    }
+  }
+}
+
+async function main(tries: Try[]) {
+  for (const [name, property, base, values] of tries) {
+    let result = "nothing";
+    try {
+      show(name, base());
+      const before = show(name, base()).text;
+      for (const value of values()) {
+        calls = 0;
+        const { text, handlers } = show(name, { ...base(), [property]: value });
+        if (text !== before) result = "elements";
+        else if (calls) result = "call";
+        else if (JSON.stringify([value]).includes("null")) {
+          await fire(handlers);
+          if (!calls) await wait(20);
+          if (calls) result = "call";
+        }
+        if (result !== "nothing") break;
+      }
+    } catch (error: any) {
+      result = "threw " + String(error?.message ?? error).slice(0, 90);
+    }
+    console.log(name + "." + property + " " + result);
+  }
+  console.log("done");
+}
+
+main([/* tries */]);

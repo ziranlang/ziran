@@ -1,0 +1,10504 @@
+{
+  "ActivityIndicator": {
+    "accessibilityActions": [
+      "[{ name: 'activate', label: 'a' }]"
+    ],
+    "accessibilityHint": [
+      "'sample'"
+    ],
+    "accessibilityLabel": [
+      "'sample'"
+    ],
+    "accessibilityLabelledBy": [
+      "'sample'"
+    ],
+    "accessibilityLiveRegion": [
+      "\"none\"",
+      "\"polite\"",
+      "\"assertive\""
+    ],
+    "accessibilityRole": [
+      "'sample'"
+    ],
+    "accessibilityState": [
+      "{ disabled: true, selected: true, checked: true }"
+    ],
+    "accessibilityValue": [
+      "{ min: 0, max: 9, now: 4 }"
+    ],
+    "accessible": [
+      "true",
+      "false"
+    ],
+    "animating": [
+      "true",
+      "false"
+    ],
+    "aria-busy": [
+      "true",
+      "false"
+    ],
+    "aria-checked": [
+      "true",
+      "false",
+      "\"mixed\""
+    ],
+    "aria-disabled": [
+      "true",
+      "false"
+    ],
+    "aria-expanded": [
+      "true",
+      "false"
+    ],
+    "aria-hidden": [
+      "true",
+      "false"
+    ],
+    "aria-label": [
+      "'sample'"
+    ],
+    "aria-labelledby": [
+      "'sample'"
+    ],
+    "aria-live": [
+      "\"polite\"",
+      "\"assertive\"",
+      "\"off\""
+    ],
+    "aria-selected": [
+      "true",
+      "false"
+    ],
+    "aria-valuemax": [
+      "3"
+    ],
+    "aria-valuemin": [
+      "3"
+    ],
+    "aria-valuenow": [
+      "3"
+    ],
+    "aria-valuetext": [
+      "'sample'"
+    ],
+    "collapsable": [
+      "true",
+      "false"
+    ],
+    "collapsableChildren": [
+      "true",
+      "false"
+    ],
+    "color": [
+      "'red'",
+      "3"
+    ],
+    "experimental_accessibilityOrder": [
+      "['child']"
+    ],
+    "focusable": [
+      "true",
+      "false"
+    ],
+    "hasTVPreferredFocus": [
+      "true",
+      "false"
+    ],
+    "hitSlop": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "id": [
+      "'sample'"
+    ],
+    "importantForAccessibility": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"no-hide-descendants\""
+    ],
+    "nativeBackgroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeForegroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeID": [
+      "'sample'"
+    ],
+    "needsOffscreenAlphaCompositing": [
+      "true",
+      "false"
+    ],
+    "nextFocusDown": [
+      "3"
+    ],
+    "nextFocusForward": [
+      "3"
+    ],
+    "nextFocusLeft": [
+      "3"
+    ],
+    "nextFocusRight": [
+      "3"
+    ],
+    "nextFocusUp": [
+      "3"
+    ],
+    "onAccessibilityAction": [
+      "told"
+    ],
+    "onAccessibilityEscape": [
+      "told"
+    ],
+    "onAccessibilityTap": [
+      "told"
+    ],
+    "onBlur": [
+      "told"
+    ],
+    "onBlurCapture": [
+      "told"
+    ],
+    "onClick": [
+      "told"
+    ],
+    "onClickCapture": [
+      "told"
+    ],
+    "onFocus": [
+      "told"
+    ],
+    "onFocusCapture": [
+      "told"
+    ],
+    "onGotPointerCapture": [
+      "told"
+    ],
+    "onGotPointerCaptureCapture": [
+      "told"
+    ],
+    "onKeyDown": [
+      "told"
+    ],
+    "onKeyDownCapture": [
+      "told"
+    ],
+    "onKeyUp": [
+      "told"
+    ],
+    "onKeyUpCapture": [
+      "told"
+    ],
+    "onLayout": [
+      "told"
+    ],
+    "onLostPointerCapture": [
+      "told"
+    ],
+    "onLostPointerCaptureCapture": [
+      "told"
+    ],
+    "onMagicTap": [
+      "told"
+    ],
+    "onMouseEnter": [
+      "told"
+    ],
+    "onMouseLeave": [
+      "told"
+    ],
+    "onMoveShouldSetResponder": [
+      "told"
+    ],
+    "onMoveShouldSetResponderCapture": [
+      "told"
+    ],
+    "onPointerCancel": [
+      "told"
+    ],
+    "onPointerCancelCapture": [
+      "told"
+    ],
+    "onPointerDown": [
+      "told"
+    ],
+    "onPointerDownCapture": [
+      "told"
+    ],
+    "onPointerEnter": [
+      "told"
+    ],
+    "onPointerEnterCapture": [
+      "told"
+    ],
+    "onPointerLeave": [
+      "told"
+    ],
+    "onPointerLeaveCapture": [
+      "told"
+    ],
+    "onPointerMove": [
+      "told"
+    ],
+    "onPointerMoveCapture": [
+      "told"
+    ],
+    "onPointerOut": [
+      "told"
+    ],
+    "onPointerOutCapture": [
+      "told"
+    ],
+    "onPointerOver": [
+      "told"
+    ],
+    "onPointerOverCapture": [
+      "told"
+    ],
+    "onPointerUp": [
+      "told"
+    ],
+    "onPointerUpCapture": [
+      "told"
+    ],
+    "onResponderEnd": [
+      "told"
+    ],
+    "onResponderGrant": [
+      "told"
+    ],
+    "onResponderMove": [
+      "told"
+    ],
+    "onResponderReject": [
+      "told"
+    ],
+    "onResponderRelease": [
+      "told"
+    ],
+    "onResponderStart": [
+      "told"
+    ],
+    "onResponderTerminate": [
+      "told"
+    ],
+    "onResponderTerminationRequest": [
+      "told"
+    ],
+    "onStartShouldSetResponder": [
+      "told"
+    ],
+    "onStartShouldSetResponderCapture": [
+      "told"
+    ],
+    "onTouchCancel": [
+      "told"
+    ],
+    "onTouchCancelCapture": [
+      "told"
+    ],
+    "onTouchEnd": [
+      "told"
+    ],
+    "onTouchEndCapture": [
+      "told"
+    ],
+    "onTouchMove": [
+      "told"
+    ],
+    "onTouchMoveCapture": [
+      "told"
+    ],
+    "onTouchStart": [
+      "told"
+    ],
+    "onTouchStartCapture": [
+      "told"
+    ],
+    "pointerEvents": [
+      "\"none\"",
+      "\"auto\"",
+      "\"box-none\"",
+      "\"box-only\""
+    ],
+    "removeClippedSubviews": [
+      "true",
+      "false"
+    ],
+    "renderToHardwareTextureAndroid": [
+      "true",
+      "false"
+    ],
+    "role": [
+      "\"none\"",
+      "\"button\"",
+      "\"link\"",
+      "\"summary\"",
+      "\"alert\"",
+      "\"checkbox\"",
+      "\"combobox\"",
+      "\"menu\"",
+      "\"menubar\"",
+      "\"menuitem\"",
+      "\"progressbar\"",
+      "\"radio\"",
+      "\"radiogroup\"",
+      "\"scrollbar\"",
+      "\"spinbutton\"",
+      "\"switch\"",
+      "\"tab\"",
+      "\"tablist\"",
+      "\"timer\"",
+      "\"list\"",
+      "\"toolbar\"",
+      "\"grid\"",
+      "\"alertdialog\"",
+      "\"application\"",
+      "\"article\"",
+      "\"banner\"",
+      "\"cell\"",
+      "\"columnheader\"",
+      "\"complementary\"",
+      "\"contentinfo\"",
+      "\"definition\"",
+      "\"dialog\"",
+      "\"directory\"",
+      "\"document\"",
+      "\"feed\"",
+      "\"figure\"",
+      "\"form\"",
+      "\"group\"",
+      "\"heading\"",
+      "\"img\"",
+      "\"listitem\"",
+      "\"log\"",
+      "\"main\"",
+      "\"marquee\"",
+      "\"math\"",
+      "\"meter\"",
+      "\"navigation\"",
+      "\"note\"",
+      "\"option\"",
+      "\"presentation\"",
+      "\"region\"",
+      "\"row\"",
+      "\"rowgroup\"",
+      "\"rowheader\"",
+      "\"searchbox\"",
+      "\"separator\"",
+      "\"slider\"",
+      "\"status\"",
+      "\"table\"",
+      "\"tabpanel\"",
+      "\"term\"",
+      "\"tooltip\"",
+      "\"tree\"",
+      "\"treegrid\"",
+      "\"treeitem\""
+    ],
+    "screenReaderFocusable": [
+      "true",
+      "false"
+    ],
+    "size": [
+      "3",
+      "\"small\"",
+      "\"large\""
+    ],
+    "style": [
+      "{ opacity: 0.5 }"
+    ],
+    "tabIndex": [
+      "0",
+      "-1"
+    ],
+    "testID": [
+      "'sample'"
+    ]
+  },
+  "Button": {
+    "accessibilityActions": [
+      "[{ name: 'activate', label: 'a' }]"
+    ],
+    "accessibilityHint": [
+      "'sample'"
+    ],
+    "accessibilityLabel": [
+      "'sample'"
+    ],
+    "accessibilityState": [
+      "{ disabled: true, selected: true, checked: true }"
+    ],
+    "accessible": [
+      "true",
+      "false"
+    ],
+    "aria-busy": [
+      "true",
+      "false"
+    ],
+    "aria-checked": [
+      "true",
+      "false",
+      "\"mixed\""
+    ],
+    "aria-disabled": [
+      "true",
+      "false"
+    ],
+    "aria-expanded": [
+      "true",
+      "false"
+    ],
+    "aria-label": [
+      "'sample'"
+    ],
+    "aria-selected": [
+      "true",
+      "false"
+    ],
+    "color": [
+      "'red'",
+      "3"
+    ],
+    "disabled": [
+      "true",
+      "false"
+    ],
+    "importantForAccessibility": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"no-hide-descendants\""
+    ],
+    "nextFocusDown": [
+      "3"
+    ],
+    "nextFocusForward": [
+      "3"
+    ],
+    "nextFocusLeft": [
+      "3"
+    ],
+    "nextFocusRight": [
+      "3"
+    ],
+    "nextFocusUp": [
+      "3"
+    ],
+    "onAccessibilityAction": [
+      "told"
+    ],
+    "onPress": [
+      "told"
+    ],
+    "testID": [
+      "'sample'"
+    ],
+    "title": [
+      "'sample'"
+    ],
+    "touchSoundDisabled": [
+      "true",
+      "false"
+    ]
+  },
+  "DrawerLayoutAndroid": {
+    "accessibilityActions": [
+      "[{ name: 'activate', label: 'a' }]"
+    ],
+    "accessibilityHint": [
+      "'sample'"
+    ],
+    "accessibilityLabel": [
+      "'sample'"
+    ],
+    "accessibilityLabelledBy": [
+      "'sample'"
+    ],
+    "accessibilityLiveRegion": [
+      "\"none\"",
+      "\"polite\"",
+      "\"assertive\""
+    ],
+    "accessibilityRole": [
+      "'sample'"
+    ],
+    "accessibilityState": [
+      "{ disabled: true, selected: true, checked: true }"
+    ],
+    "accessibilityValue": [
+      "{ min: 0, max: 9, now: 4 }"
+    ],
+    "accessible": [
+      "true",
+      "false"
+    ],
+    "aria-busy": [
+      "true",
+      "false"
+    ],
+    "aria-checked": [
+      "true",
+      "false",
+      "\"mixed\""
+    ],
+    "aria-disabled": [
+      "true",
+      "false"
+    ],
+    "aria-expanded": [
+      "true",
+      "false"
+    ],
+    "aria-hidden": [
+      "true",
+      "false"
+    ],
+    "aria-label": [
+      "'sample'"
+    ],
+    "aria-labelledby": [
+      "'sample'"
+    ],
+    "aria-live": [
+      "\"polite\"",
+      "\"assertive\"",
+      "\"off\""
+    ],
+    "aria-selected": [
+      "true",
+      "false"
+    ],
+    "aria-valuemax": [
+      "3"
+    ],
+    "aria-valuemin": [
+      "3"
+    ],
+    "aria-valuenow": [
+      "3"
+    ],
+    "aria-valuetext": [
+      "'sample'"
+    ],
+    "collapsable": [
+      "true",
+      "false"
+    ],
+    "collapsableChildren": [
+      "true",
+      "false"
+    ],
+    "drawerBackgroundColor": [
+      "'red'",
+      "3"
+    ],
+    "drawerLockMode": [
+      "\"unlocked\"",
+      "\"locked-closed\"",
+      "\"locked-open\""
+    ],
+    "drawerPosition": [
+      "\"left\"",
+      "\"right\""
+    ],
+    "drawerWidth": [
+      "3"
+    ],
+    "experimental_accessibilityOrder": [
+      "['child']"
+    ],
+    "focusable": [
+      "true",
+      "false"
+    ],
+    "hasTVPreferredFocus": [
+      "true",
+      "false"
+    ],
+    "hitSlop": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "id": [
+      "'sample'"
+    ],
+    "importantForAccessibility": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"no-hide-descendants\""
+    ],
+    "keyboardDismissMode": [
+      "\"none\"",
+      "\"on-drag\""
+    ],
+    "nativeBackgroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeForegroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeID": [
+      "'sample'"
+    ],
+    "needsOffscreenAlphaCompositing": [
+      "true",
+      "false"
+    ],
+    "nextFocusDown": [
+      "3"
+    ],
+    "nextFocusForward": [
+      "3"
+    ],
+    "nextFocusLeft": [
+      "3"
+    ],
+    "nextFocusRight": [
+      "3"
+    ],
+    "nextFocusUp": [
+      "3"
+    ],
+    "onAccessibilityAction": [
+      "told"
+    ],
+    "onAccessibilityEscape": [
+      "told"
+    ],
+    "onAccessibilityTap": [
+      "told"
+    ],
+    "onBlur": [
+      "told"
+    ],
+    "onBlurCapture": [
+      "told"
+    ],
+    "onClick": [
+      "told"
+    ],
+    "onClickCapture": [
+      "told"
+    ],
+    "onDrawerClose": [
+      "told"
+    ],
+    "onDrawerOpen": [
+      "told"
+    ],
+    "onDrawerSlide": [
+      "told"
+    ],
+    "onDrawerStateChanged": [
+      "told"
+    ],
+    "onFocus": [
+      "told"
+    ],
+    "onFocusCapture": [
+      "told"
+    ],
+    "onGotPointerCapture": [
+      "told"
+    ],
+    "onGotPointerCaptureCapture": [
+      "told"
+    ],
+    "onKeyDown": [
+      "told"
+    ],
+    "onKeyDownCapture": [
+      "told"
+    ],
+    "onKeyUp": [
+      "told"
+    ],
+    "onKeyUpCapture": [
+      "told"
+    ],
+    "onLayout": [
+      "told"
+    ],
+    "onLostPointerCapture": [
+      "told"
+    ],
+    "onLostPointerCaptureCapture": [
+      "told"
+    ],
+    "onMagicTap": [
+      "told"
+    ],
+    "onMouseEnter": [
+      "told"
+    ],
+    "onMouseLeave": [
+      "told"
+    ],
+    "onMoveShouldSetResponder": [
+      "told"
+    ],
+    "onMoveShouldSetResponderCapture": [
+      "told"
+    ],
+    "onPointerCancel": [
+      "told"
+    ],
+    "onPointerCancelCapture": [
+      "told"
+    ],
+    "onPointerDown": [
+      "told"
+    ],
+    "onPointerDownCapture": [
+      "told"
+    ],
+    "onPointerEnter": [
+      "told"
+    ],
+    "onPointerEnterCapture": [
+      "told"
+    ],
+    "onPointerLeave": [
+      "told"
+    ],
+    "onPointerLeaveCapture": [
+      "told"
+    ],
+    "onPointerMove": [
+      "told"
+    ],
+    "onPointerMoveCapture": [
+      "told"
+    ],
+    "onPointerOut": [
+      "told"
+    ],
+    "onPointerOutCapture": [
+      "told"
+    ],
+    "onPointerOver": [
+      "told"
+    ],
+    "onPointerOverCapture": [
+      "told"
+    ],
+    "onPointerUp": [
+      "told"
+    ],
+    "onPointerUpCapture": [
+      "told"
+    ],
+    "onResponderEnd": [
+      "told"
+    ],
+    "onResponderGrant": [
+      "told"
+    ],
+    "onResponderMove": [
+      "told"
+    ],
+    "onResponderReject": [
+      "told"
+    ],
+    "onResponderRelease": [
+      "told"
+    ],
+    "onResponderStart": [
+      "told"
+    ],
+    "onResponderTerminate": [
+      "told"
+    ],
+    "onResponderTerminationRequest": [
+      "told"
+    ],
+    "onStartShouldSetResponder": [
+      "told"
+    ],
+    "onStartShouldSetResponderCapture": [
+      "told"
+    ],
+    "onTouchCancel": [
+      "told"
+    ],
+    "onTouchCancelCapture": [
+      "told"
+    ],
+    "onTouchEnd": [
+      "told"
+    ],
+    "onTouchEndCapture": [
+      "told"
+    ],
+    "onTouchMove": [
+      "told"
+    ],
+    "onTouchMoveCapture": [
+      "told"
+    ],
+    "onTouchStart": [
+      "told"
+    ],
+    "onTouchStartCapture": [
+      "told"
+    ],
+    "pointerEvents": [
+      "\"none\"",
+      "\"auto\"",
+      "\"box-none\"",
+      "\"box-only\""
+    ],
+    "removeClippedSubviews": [
+      "true",
+      "false"
+    ],
+    "renderNavigationView": [
+      "() => child('other')"
+    ],
+    "renderToHardwareTextureAndroid": [
+      "true",
+      "false"
+    ],
+    "role": [
+      "\"none\"",
+      "\"button\"",
+      "\"link\"",
+      "\"summary\"",
+      "\"alert\"",
+      "\"checkbox\"",
+      "\"combobox\"",
+      "\"menu\"",
+      "\"menubar\"",
+      "\"menuitem\"",
+      "\"progressbar\"",
+      "\"radio\"",
+      "\"radiogroup\"",
+      "\"scrollbar\"",
+      "\"spinbutton\"",
+      "\"switch\"",
+      "\"tab\"",
+      "\"tablist\"",
+      "\"timer\"",
+      "\"list\"",
+      "\"toolbar\"",
+      "\"grid\"",
+      "\"alertdialog\"",
+      "\"application\"",
+      "\"article\"",
+      "\"banner\"",
+      "\"cell\"",
+      "\"columnheader\"",
+      "\"complementary\"",
+      "\"contentinfo\"",
+      "\"definition\"",
+      "\"dialog\"",
+      "\"directory\"",
+      "\"document\"",
+      "\"feed\"",
+      "\"figure\"",
+      "\"form\"",
+      "\"group\"",
+      "\"heading\"",
+      "\"img\"",
+      "\"listitem\"",
+      "\"log\"",
+      "\"main\"",
+      "\"marquee\"",
+      "\"math\"",
+      "\"meter\"",
+      "\"navigation\"",
+      "\"note\"",
+      "\"option\"",
+      "\"presentation\"",
+      "\"region\"",
+      "\"row\"",
+      "\"rowgroup\"",
+      "\"rowheader\"",
+      "\"searchbox\"",
+      "\"separator\"",
+      "\"slider\"",
+      "\"status\"",
+      "\"table\"",
+      "\"tabpanel\"",
+      "\"term\"",
+      "\"tooltip\"",
+      "\"tree\"",
+      "\"treegrid\"",
+      "\"treeitem\""
+    ],
+    "screenReaderFocusable": [
+      "true",
+      "false"
+    ],
+    "statusBarBackgroundColor": [
+      "'red'",
+      "3"
+    ],
+    "style": [
+      "{ opacity: 0.5 }"
+    ],
+    "tabIndex": [
+      "0",
+      "-1"
+    ],
+    "testID": [
+      "'sample'"
+    ]
+  },
+  "FlatList": {
+    "CellRendererComponent": [
+      "() => child('other')"
+    ],
+    "ItemSeparatorComponent": [
+      "() => child('other')"
+    ],
+    "ListEmptyComponent": [
+      "() => child('other')"
+    ],
+    "ListFooterComponent": [
+      "() => child('other')"
+    ],
+    "ListFooterComponentStyle": [
+      "{ opacity: 0.5 }"
+    ],
+    "ListHeaderComponent": [
+      "() => child('other')"
+    ],
+    "ListHeaderComponentStyle": [
+      "{ opacity: 0.5 }"
+    ],
+    "ListItemComponent": [
+      "() => child('other')"
+    ],
+    "StickyHeaderComponent": [
+      "() => child('other')"
+    ],
+    "accessibilityActions": [
+      "[{ name: 'activate', label: 'a' }]"
+    ],
+    "accessibilityHint": [
+      "'sample'"
+    ],
+    "accessibilityLabel": [
+      "'sample'"
+    ],
+    "accessibilityLabelledBy": [
+      "'sample'"
+    ],
+    "accessibilityLiveRegion": [
+      "\"none\"",
+      "\"polite\"",
+      "\"assertive\""
+    ],
+    "accessibilityRole": [
+      "'sample'"
+    ],
+    "accessibilityState": [
+      "{ disabled: true, selected: true, checked: true }"
+    ],
+    "accessibilityValue": [
+      "{ min: 0, max: 9, now: 4 }"
+    ],
+    "accessible": [
+      "true",
+      "false"
+    ],
+    "aria-busy": [
+      "true",
+      "false"
+    ],
+    "aria-checked": [
+      "true",
+      "false",
+      "\"mixed\""
+    ],
+    "aria-disabled": [
+      "true",
+      "false"
+    ],
+    "aria-expanded": [
+      "true",
+      "false"
+    ],
+    "aria-hidden": [
+      "true",
+      "false"
+    ],
+    "aria-label": [
+      "'sample'"
+    ],
+    "aria-labelledby": [
+      "'sample'"
+    ],
+    "aria-live": [
+      "\"polite\"",
+      "\"assertive\"",
+      "\"off\""
+    ],
+    "aria-selected": [
+      "true",
+      "false"
+    ],
+    "aria-valuemax": [
+      "3"
+    ],
+    "aria-valuemin": [
+      "3"
+    ],
+    "aria-valuenow": [
+      "3"
+    ],
+    "aria-valuetext": [
+      "'sample'"
+    ],
+    "collapsable": [
+      "true",
+      "false"
+    ],
+    "collapsableChildren": [
+      "true",
+      "false"
+    ],
+    "columnWrapperStyle": [
+      "{ opacity: 0.5 }"
+    ],
+    "contentContainerStyle": [
+      "{ opacity: 0.5 }"
+    ],
+    "contentOffset": [
+      "{ x: 0, y: 5 }"
+    ],
+    "data": [
+      "[4, 5]"
+    ],
+    "debug": [
+      "true",
+      "false"
+    ],
+    "decelerationRate": [
+      "3",
+      "\"fast\"",
+      "\"normal\""
+    ],
+    "disableIntervalMomentum": [
+      "true",
+      "false"
+    ],
+    "disableScrollViewPanResponder": [
+      "true",
+      "false"
+    ],
+    "disableVirtualization": [
+      "true",
+      "false"
+    ],
+    "endFillColor": [
+      "'red'",
+      "3"
+    ],
+    "experimental_endDraggingSensitivityMultiplier": [
+      "3"
+    ],
+    "extraData": [
+      "'other'"
+    ],
+    "fadingEdgeLength": [
+      "3"
+    ],
+    "focusable": [
+      "true",
+      "false"
+    ],
+    "getItemLayout": [
+      "(_: any, i: number) => ({ length: 9, offset: 9 * i, index: i })"
+    ],
+    "hasTVPreferredFocus": [
+      "true",
+      "false"
+    ],
+    "hitSlop": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "horizontal": [
+      "true",
+      "false"
+    ],
+    "id": [
+      "'sample'"
+    ],
+    "importantForAccessibility": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"no-hide-descendants\""
+    ],
+    "initialNumToRender": [
+      "3"
+    ],
+    "initialScrollIndex": [
+      "1"
+    ],
+    "innerViewRef": [
+      "told"
+    ],
+    "invertStickyHeaders": [
+      "true",
+      "false"
+    ],
+    "inverted": [
+      "true",
+      "false"
+    ],
+    "keyExtractor": [
+      "(item: any, i: number) => 'own' + i"
+    ],
+    "keyboardDismissMode": [
+      "\"none\"",
+      "\"on-drag\"",
+      "\"interactive\""
+    ],
+    "keyboardShouldPersistTaps": [
+      "\"always\"",
+      "\"never\"",
+      "\"handled\""
+    ],
+    "maintainVisibleContentPosition": [
+      "{ minIndexForVisible: 0 }"
+    ],
+    "maxToRenderPerBatch": [
+      "3"
+    ],
+    "nativeBackgroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeForegroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeID": [
+      "'sample'"
+    ],
+    "needsOffscreenAlphaCompositing": [
+      "true",
+      "false"
+    ],
+    "nestedScrollEnabled": [
+      "true",
+      "false"
+    ],
+    "nextFocusDown": [
+      "3"
+    ],
+    "nextFocusForward": [
+      "3"
+    ],
+    "nextFocusLeft": [
+      "3"
+    ],
+    "nextFocusRight": [
+      "3"
+    ],
+    "nextFocusUp": [
+      "3"
+    ],
+    "numColumns": [
+      "2"
+    ],
+    "onAccessibilityAction": [
+      "told"
+    ],
+    "onAccessibilityEscape": [
+      "told"
+    ],
+    "onAccessibilityTap": [
+      "told"
+    ],
+    "onBlur": [
+      "told"
+    ],
+    "onBlurCapture": [
+      "told"
+    ],
+    "onClick": [
+      "told"
+    ],
+    "onClickCapture": [
+      "told"
+    ],
+    "onContentSizeChange": [
+      "told"
+    ],
+    "onEndReached": [
+      "told"
+    ],
+    "onEndReachedThreshold": [
+      "3"
+    ],
+    "onFocus": [
+      "told"
+    ],
+    "onFocusCapture": [
+      "told"
+    ],
+    "onGotPointerCapture": [
+      "told"
+    ],
+    "onGotPointerCaptureCapture": [
+      "told"
+    ],
+    "onKeyDown": [
+      "told"
+    ],
+    "onKeyDownCapture": [
+      "told"
+    ],
+    "onKeyUp": [
+      "told"
+    ],
+    "onKeyUpCapture": [
+      "told"
+    ],
+    "onKeyboardDidHide": [
+      "told"
+    ],
+    "onKeyboardDidShow": [
+      "told"
+    ],
+    "onKeyboardWillHide": [
+      "told"
+    ],
+    "onKeyboardWillShow": [
+      "told"
+    ],
+    "onLayout": [
+      "told"
+    ],
+    "onLostPointerCapture": [
+      "told"
+    ],
+    "onLostPointerCaptureCapture": [
+      "told"
+    ],
+    "onMagicTap": [
+      "told"
+    ],
+    "onMomentumScrollBegin": [
+      "told"
+    ],
+    "onMomentumScrollEnd": [
+      "told"
+    ],
+    "onMouseEnter": [
+      "told"
+    ],
+    "onMouseLeave": [
+      "told"
+    ],
+    "onMoveShouldSetResponder": [
+      "told"
+    ],
+    "onMoveShouldSetResponderCapture": [
+      "told"
+    ],
+    "onPointerCancel": [
+      "told"
+    ],
+    "onPointerCancelCapture": [
+      "told"
+    ],
+    "onPointerDown": [
+      "told"
+    ],
+    "onPointerDownCapture": [
+      "told"
+    ],
+    "onPointerEnter": [
+      "told"
+    ],
+    "onPointerEnterCapture": [
+      "told"
+    ],
+    "onPointerLeave": [
+      "told"
+    ],
+    "onPointerLeaveCapture": [
+      "told"
+    ],
+    "onPointerMove": [
+      "told"
+    ],
+    "onPointerMoveCapture": [
+      "told"
+    ],
+    "onPointerOut": [
+      "told"
+    ],
+    "onPointerOutCapture": [
+      "told"
+    ],
+    "onPointerOver": [
+      "told"
+    ],
+    "onPointerOverCapture": [
+      "told"
+    ],
+    "onPointerUp": [
+      "told"
+    ],
+    "onPointerUpCapture": [
+      "told"
+    ],
+    "onRefresh": [
+      "told"
+    ],
+    "onResponderEnd": [
+      "told"
+    ],
+    "onResponderGrant": [
+      "told"
+    ],
+    "onResponderMove": [
+      "told"
+    ],
+    "onResponderReject": [
+      "told"
+    ],
+    "onResponderRelease": [
+      "told"
+    ],
+    "onResponderStart": [
+      "told"
+    ],
+    "onResponderTerminate": [
+      "told"
+    ],
+    "onResponderTerminationRequest": [
+      "told"
+    ],
+    "onScroll": [
+      "told"
+    ],
+    "onScrollBeginDrag": [
+      "told"
+    ],
+    "onScrollEndDrag": [
+      "told"
+    ],
+    "onScrollToIndexFailed": [
+      "told"
+    ],
+    "onStartReached": [
+      "told"
+    ],
+    "onStartReachedThreshold": [
+      "3"
+    ],
+    "onStartShouldSetResponder": [
+      "told"
+    ],
+    "onStartShouldSetResponderCapture": [
+      "told"
+    ],
+    "onTouchCancel": [
+      "told"
+    ],
+    "onTouchCancelCapture": [
+      "told"
+    ],
+    "onTouchEnd": [
+      "told"
+    ],
+    "onTouchEndCapture": [
+      "told"
+    ],
+    "onTouchMove": [
+      "told"
+    ],
+    "onTouchMoveCapture": [
+      "told"
+    ],
+    "onTouchStart": [
+      "told"
+    ],
+    "onTouchStartCapture": [
+      "told"
+    ],
+    "onViewableItemsChanged": [
+      "told"
+    ],
+    "overScrollMode": [
+      "\"auto\"",
+      "\"always\"",
+      "\"never\""
+    ],
+    "pagingEnabled": [
+      "true",
+      "false"
+    ],
+    "persistentScrollbar": [
+      "true",
+      "false"
+    ],
+    "pointerEvents": [
+      "\"none\"",
+      "\"auto\"",
+      "\"box-none\"",
+      "\"box-only\""
+    ],
+    "progressViewOffset": [
+      "3"
+    ],
+    "refreshControl": [
+      "child('refresh')"
+    ],
+    "refreshing": [
+      "true",
+      "false"
+    ],
+    "removeClippedSubviews": [
+      "true",
+      "false"
+    ],
+    "renderItem": [
+      "() => child('other')"
+    ],
+    "renderScrollComponent": [
+      "() => child('other')"
+    ],
+    "renderToHardwareTextureAndroid": [
+      "true",
+      "false"
+    ],
+    "role": [
+      "\"none\"",
+      "\"button\"",
+      "\"link\"",
+      "\"summary\"",
+      "\"alert\"",
+      "\"checkbox\"",
+      "\"combobox\"",
+      "\"menu\"",
+      "\"menubar\"",
+      "\"menuitem\"",
+      "\"progressbar\"",
+      "\"radio\"",
+      "\"radiogroup\"",
+      "\"scrollbar\"",
+      "\"spinbutton\"",
+      "\"switch\"",
+      "\"tab\"",
+      "\"tablist\"",
+      "\"timer\"",
+      "\"list\"",
+      "\"toolbar\"",
+      "\"grid\"",
+      "\"alertdialog\"",
+      "\"application\"",
+      "\"article\"",
+      "\"banner\"",
+      "\"cell\"",
+      "\"columnheader\"",
+      "\"complementary\"",
+      "\"contentinfo\"",
+      "\"definition\"",
+      "\"dialog\"",
+      "\"directory\"",
+      "\"document\"",
+      "\"feed\"",
+      "\"figure\"",
+      "\"form\"",
+      "\"group\"",
+      "\"heading\"",
+      "\"img\"",
+      "\"listitem\"",
+      "\"log\"",
+      "\"main\"",
+      "\"marquee\"",
+      "\"math\"",
+      "\"meter\"",
+      "\"navigation\"",
+      "\"note\"",
+      "\"option\"",
+      "\"presentation\"",
+      "\"region\"",
+      "\"row\"",
+      "\"rowgroup\"",
+      "\"rowheader\"",
+      "\"searchbox\"",
+      "\"separator\"",
+      "\"slider\"",
+      "\"status\"",
+      "\"table\"",
+      "\"tabpanel\"",
+      "\"term\"",
+      "\"tooltip\"",
+      "\"tree\"",
+      "\"treegrid\"",
+      "\"treeitem\""
+    ],
+    "screenReaderFocusable": [
+      "true",
+      "false"
+    ],
+    "scrollEnabled": [
+      "true",
+      "false"
+    ],
+    "scrollEventThrottle": [
+      "3"
+    ],
+    "scrollPerfTag": [
+      "'sample'"
+    ],
+    "scrollViewRef": [
+      "told"
+    ],
+    "scrollsChildToFocus": [
+      "true",
+      "false"
+    ],
+    "showsHorizontalScrollIndicator": [
+      "true",
+      "false"
+    ],
+    "showsVerticalScrollIndicator": [
+      "true",
+      "false"
+    ],
+    "snapToAlignment": [
+      "\"start\"",
+      "\"center\"",
+      "\"end\""
+    ],
+    "snapToEnd": [
+      "true",
+      "false"
+    ],
+    "snapToInterval": [
+      "3"
+    ],
+    "snapToOffsets": [
+      "[10, 40]"
+    ],
+    "snapToStart": [
+      "true",
+      "false"
+    ],
+    "stickyHeaderHiddenOnScroll": [
+      "true",
+      "false"
+    ],
+    "stickyHeaderIndices": [
+      "[0]"
+    ],
+    "strictMode": [
+      "true",
+      "false"
+    ],
+    "style": [
+      "{ opacity: 0.5 }"
+    ],
+    "tabIndex": [
+      "0",
+      "-1"
+    ],
+    "testID": [
+      "'sample'"
+    ],
+    "updateCellsBatchingPeriod": [
+      "3"
+    ],
+    "viewabilityConfig": [
+      "{ itemVisiblePercentThreshold: 10 }"
+    ],
+    "viewabilityConfigCallbackPairs": [
+      "[{ viewabilityConfig: { itemVisiblePercentThreshold: 10 }, onViewableItemsChanged: told }]"
+    ],
+    "windowSize": [
+      "3"
+    ]
+  },
+  "ImageBackground": {
+    "accessibilityActions": [
+      "[{ name: 'activate', label: 'a' }]"
+    ],
+    "accessibilityHint": [
+      "'sample'"
+    ],
+    "accessibilityLabel": [
+      "'sample'"
+    ],
+    "accessibilityLabelledBy": [
+      "'sample'"
+    ],
+    "accessibilityLiveRegion": [
+      "\"none\"",
+      "\"polite\"",
+      "\"assertive\""
+    ],
+    "accessibilityRole": [
+      "'sample'"
+    ],
+    "accessibilityState": [
+      "{ disabled: true, selected: true, checked: true }"
+    ],
+    "accessibilityValue": [
+      "{ min: 0, max: 9, now: 4 }"
+    ],
+    "accessible": [
+      "true",
+      "false"
+    ],
+    "alt": [
+      "'sample'"
+    ],
+    "aria-busy": [
+      "true",
+      "false"
+    ],
+    "aria-checked": [
+      "true",
+      "false",
+      "\"mixed\""
+    ],
+    "aria-disabled": [
+      "true",
+      "false"
+    ],
+    "aria-expanded": [
+      "true",
+      "false"
+    ],
+    "aria-hidden": [
+      "true",
+      "false"
+    ],
+    "aria-label": [
+      "'sample'"
+    ],
+    "aria-labelledby": [
+      "'sample'"
+    ],
+    "aria-live": [
+      "\"polite\"",
+      "\"assertive\"",
+      "\"off\""
+    ],
+    "aria-selected": [
+      "true",
+      "false"
+    ],
+    "aria-valuemax": [
+      "3"
+    ],
+    "aria-valuemin": [
+      "3"
+    ],
+    "aria-valuenow": [
+      "3"
+    ],
+    "aria-valuetext": [
+      "'sample'"
+    ],
+    "blurRadius": [
+      "3"
+    ],
+    "collapsable": [
+      "true",
+      "false"
+    ],
+    "collapsableChildren": [
+      "true",
+      "false"
+    ],
+    "crossOrigin": [
+      "\"anonymous\"",
+      "\"use-credentials\""
+    ],
+    "experimental_accessibilityOrder": [
+      "['child']"
+    ],
+    "fadeDuration": [
+      "3"
+    ],
+    "focusable": [
+      "true",
+      "false"
+    ],
+    "hasTVPreferredFocus": [
+      "true",
+      "false"
+    ],
+    "height": [
+      "3"
+    ],
+    "hitSlop": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "id": [
+      "'sample'"
+    ],
+    "imageRef": [
+      "told"
+    ],
+    "imageStyle": [
+      "{ opacity: 0.5 }"
+    ],
+    "importantForAccessibility": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"no-hide-descendants\""
+    ],
+    "internal_analyticTag": [
+      "'sample'"
+    ],
+    "loadingIndicatorSource": [
+      "{ uri: 'd.png' }"
+    ],
+    "nativeBackgroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeForegroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeID": [
+      "'sample'"
+    ],
+    "needsOffscreenAlphaCompositing": [
+      "true",
+      "false"
+    ],
+    "nextFocusDown": [
+      "3"
+    ],
+    "nextFocusForward": [
+      "3"
+    ],
+    "nextFocusLeft": [
+      "3"
+    ],
+    "nextFocusRight": [
+      "3"
+    ],
+    "nextFocusUp": [
+      "3"
+    ],
+    "onAccessibilityAction": [
+      "told"
+    ],
+    "onAccessibilityEscape": [
+      "told"
+    ],
+    "onAccessibilityTap": [
+      "told"
+    ],
+    "onBlur": [
+      "told"
+    ],
+    "onBlurCapture": [
+      "told"
+    ],
+    "onClick": [
+      "told"
+    ],
+    "onClickCapture": [
+      "told"
+    ],
+    "onError": [
+      "told"
+    ],
+    "onFocus": [
+      "told"
+    ],
+    "onFocusCapture": [
+      "told"
+    ],
+    "onGotPointerCapture": [
+      "told"
+    ],
+    "onGotPointerCaptureCapture": [
+      "told"
+    ],
+    "onKeyDown": [
+      "told"
+    ],
+    "onKeyDownCapture": [
+      "told"
+    ],
+    "onKeyUp": [
+      "told"
+    ],
+    "onKeyUpCapture": [
+      "told"
+    ],
+    "onLayout": [
+      "told"
+    ],
+    "onLoad": [
+      "told"
+    ],
+    "onLoadEnd": [
+      "told"
+    ],
+    "onLoadStart": [
+      "told"
+    ],
+    "onLostPointerCapture": [
+      "told"
+    ],
+    "onLostPointerCaptureCapture": [
+      "told"
+    ],
+    "onMagicTap": [
+      "told"
+    ],
+    "onMouseEnter": [
+      "told"
+    ],
+    "onMouseLeave": [
+      "told"
+    ],
+    "onMoveShouldSetResponder": [
+      "told"
+    ],
+    "onMoveShouldSetResponderCapture": [
+      "told"
+    ],
+    "onPointerCancel": [
+      "told"
+    ],
+    "onPointerCancelCapture": [
+      "told"
+    ],
+    "onPointerDown": [
+      "told"
+    ],
+    "onPointerDownCapture": [
+      "told"
+    ],
+    "onPointerEnter": [
+      "told"
+    ],
+    "onPointerEnterCapture": [
+      "told"
+    ],
+    "onPointerLeave": [
+      "told"
+    ],
+    "onPointerLeaveCapture": [
+      "told"
+    ],
+    "onPointerMove": [
+      "told"
+    ],
+    "onPointerMoveCapture": [
+      "told"
+    ],
+    "onPointerOut": [
+      "told"
+    ],
+    "onPointerOutCapture": [
+      "told"
+    ],
+    "onPointerOver": [
+      "told"
+    ],
+    "onPointerOverCapture": [
+      "told"
+    ],
+    "onPointerUp": [
+      "told"
+    ],
+    "onPointerUpCapture": [
+      "told"
+    ],
+    "onResponderEnd": [
+      "told"
+    ],
+    "onResponderGrant": [
+      "told"
+    ],
+    "onResponderMove": [
+      "told"
+    ],
+    "onResponderReject": [
+      "told"
+    ],
+    "onResponderRelease": [
+      "told"
+    ],
+    "onResponderStart": [
+      "told"
+    ],
+    "onResponderTerminate": [
+      "told"
+    ],
+    "onResponderTerminationRequest": [
+      "told"
+    ],
+    "onStartShouldSetResponder": [
+      "told"
+    ],
+    "onStartShouldSetResponderCapture": [
+      "told"
+    ],
+    "onTouchCancel": [
+      "told"
+    ],
+    "onTouchCancelCapture": [
+      "told"
+    ],
+    "onTouchEnd": [
+      "told"
+    ],
+    "onTouchEndCapture": [
+      "told"
+    ],
+    "onTouchMove": [
+      "told"
+    ],
+    "onTouchMoveCapture": [
+      "told"
+    ],
+    "onTouchStart": [
+      "told"
+    ],
+    "onTouchStartCapture": [
+      "told"
+    ],
+    "pointerEvents": [
+      "\"none\"",
+      "\"auto\"",
+      "\"box-none\"",
+      "\"box-only\""
+    ],
+    "progressiveRenderingEnabled": [
+      "true",
+      "false"
+    ],
+    "referrerPolicy": [
+      "\"no-referrer\"",
+      "\"no-referrer-when-downgrade\"",
+      "\"origin\"",
+      "\"origin-when-cross-origin\"",
+      "\"same-origin\"",
+      "\"strict-origin\"",
+      "\"strict-origin-when-cross-origin\"",
+      "\"unsafe-url\""
+    ],
+    "removeClippedSubviews": [
+      "true",
+      "false"
+    ],
+    "renderToHardwareTextureAndroid": [
+      "true",
+      "false"
+    ],
+    "resizeMethod": [
+      "\"none\"",
+      "\"auto\"",
+      "\"resize\"",
+      "\"scale\""
+    ],
+    "resizeMode": [
+      "\"none\"",
+      "\"center\"",
+      "\"contain\"",
+      "\"cover\"",
+      "\"repeat\"",
+      "\"stretch\""
+    ],
+    "resizeMultiplier": [
+      "3"
+    ],
+    "role": [
+      "\"none\"",
+      "\"button\"",
+      "\"link\"",
+      "\"summary\"",
+      "\"alert\"",
+      "\"checkbox\"",
+      "\"combobox\"",
+      "\"menu\"",
+      "\"menubar\"",
+      "\"menuitem\"",
+      "\"progressbar\"",
+      "\"radio\"",
+      "\"radiogroup\"",
+      "\"scrollbar\"",
+      "\"spinbutton\"",
+      "\"switch\"",
+      "\"tab\"",
+      "\"tablist\"",
+      "\"timer\"",
+      "\"list\"",
+      "\"toolbar\"",
+      "\"grid\"",
+      "\"alertdialog\"",
+      "\"application\"",
+      "\"article\"",
+      "\"banner\"",
+      "\"cell\"",
+      "\"columnheader\"",
+      "\"complementary\"",
+      "\"contentinfo\"",
+      "\"definition\"",
+      "\"dialog\"",
+      "\"directory\"",
+      "\"document\"",
+      "\"feed\"",
+      "\"figure\"",
+      "\"form\"",
+      "\"group\"",
+      "\"heading\"",
+      "\"img\"",
+      "\"listitem\"",
+      "\"log\"",
+      "\"main\"",
+      "\"marquee\"",
+      "\"math\"",
+      "\"meter\"",
+      "\"navigation\"",
+      "\"note\"",
+      "\"option\"",
+      "\"presentation\"",
+      "\"region\"",
+      "\"row\"",
+      "\"rowgroup\"",
+      "\"rowheader\"",
+      "\"searchbox\"",
+      "\"separator\"",
+      "\"slider\"",
+      "\"status\"",
+      "\"table\"",
+      "\"tabpanel\"",
+      "\"term\"",
+      "\"tooltip\"",
+      "\"tree\"",
+      "\"treegrid\"",
+      "\"treeitem\""
+    ],
+    "screenReaderFocusable": [
+      "true",
+      "false"
+    ],
+    "source": [
+      "{ uri: 'b.png' }"
+    ],
+    "src": [
+      "'c.png'"
+    ],
+    "srcSet": [
+      "'c.png 1x, d.png 2x'"
+    ],
+    "style": [
+      "{ opacity: 0.5 }"
+    ],
+    "tabIndex": [
+      "0",
+      "-1"
+    ],
+    "testID": [
+      "'sample'"
+    ],
+    "tintColor": [
+      "'red'",
+      "3"
+    ],
+    "width": [
+      "3"
+    ]
+  },
+  "Image": {
+    "accessibilityActions": [
+      "[{ name: 'activate', label: 'a' }]"
+    ],
+    "accessibilityHint": [
+      "'sample'"
+    ],
+    "accessibilityLabel": [
+      "'sample'"
+    ],
+    "accessibilityLabelledBy": [
+      "'sample'"
+    ],
+    "accessibilityLiveRegion": [
+      "\"none\"",
+      "\"polite\"",
+      "\"assertive\""
+    ],
+    "accessibilityRole": [
+      "'sample'"
+    ],
+    "accessibilityState": [
+      "{ disabled: true, selected: true, checked: true }"
+    ],
+    "accessibilityValue": [
+      "{ min: 0, max: 9, now: 4 }"
+    ],
+    "accessible": [
+      "true",
+      "false"
+    ],
+    "alt": [
+      "'sample'"
+    ],
+    "aria-busy": [
+      "true",
+      "false"
+    ],
+    "aria-checked": [
+      "true",
+      "false",
+      "\"mixed\""
+    ],
+    "aria-disabled": [
+      "true",
+      "false"
+    ],
+    "aria-expanded": [
+      "true",
+      "false"
+    ],
+    "aria-hidden": [
+      "true",
+      "false"
+    ],
+    "aria-label": [
+      "'sample'"
+    ],
+    "aria-labelledby": [
+      "'sample'"
+    ],
+    "aria-live": [
+      "\"polite\"",
+      "\"assertive\"",
+      "\"off\""
+    ],
+    "aria-selected": [
+      "true",
+      "false"
+    ],
+    "aria-valuemax": [
+      "3"
+    ],
+    "aria-valuemin": [
+      "3"
+    ],
+    "aria-valuenow": [
+      "3"
+    ],
+    "aria-valuetext": [
+      "'sample'"
+    ],
+    "blurRadius": [
+      "3"
+    ],
+    "collapsable": [
+      "true",
+      "false"
+    ],
+    "collapsableChildren": [
+      "true",
+      "false"
+    ],
+    "crossOrigin": [
+      "\"anonymous\"",
+      "\"use-credentials\""
+    ],
+    "experimental_accessibilityOrder": [
+      "['child']"
+    ],
+    "fadeDuration": [
+      "3"
+    ],
+    "focusable": [
+      "true",
+      "false"
+    ],
+    "hasTVPreferredFocus": [
+      "true",
+      "false"
+    ],
+    "height": [
+      "3"
+    ],
+    "hitSlop": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "id": [
+      "'sample'"
+    ],
+    "importantForAccessibility": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"no-hide-descendants\""
+    ],
+    "internal_analyticTag": [
+      "'sample'"
+    ],
+    "loadingIndicatorSource": [
+      "{ uri: 'd.png' }"
+    ],
+    "nativeBackgroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeForegroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeID": [
+      "'sample'"
+    ],
+    "needsOffscreenAlphaCompositing": [
+      "true",
+      "false"
+    ],
+    "nextFocusDown": [
+      "3"
+    ],
+    "nextFocusForward": [
+      "3"
+    ],
+    "nextFocusLeft": [
+      "3"
+    ],
+    "nextFocusRight": [
+      "3"
+    ],
+    "nextFocusUp": [
+      "3"
+    ],
+    "onAccessibilityAction": [
+      "told"
+    ],
+    "onAccessibilityEscape": [
+      "told"
+    ],
+    "onAccessibilityTap": [
+      "told"
+    ],
+    "onBlur": [
+      "told"
+    ],
+    "onBlurCapture": [
+      "told"
+    ],
+    "onClick": [
+      "told"
+    ],
+    "onClickCapture": [
+      "told"
+    ],
+    "onError": [
+      "told"
+    ],
+    "onFocus": [
+      "told"
+    ],
+    "onFocusCapture": [
+      "told"
+    ],
+    "onGotPointerCapture": [
+      "told"
+    ],
+    "onGotPointerCaptureCapture": [
+      "told"
+    ],
+    "onKeyDown": [
+      "told"
+    ],
+    "onKeyDownCapture": [
+      "told"
+    ],
+    "onKeyUp": [
+      "told"
+    ],
+    "onKeyUpCapture": [
+      "told"
+    ],
+    "onLayout": [
+      "told"
+    ],
+    "onLoad": [
+      "told"
+    ],
+    "onLoadEnd": [
+      "told"
+    ],
+    "onLoadStart": [
+      "told"
+    ],
+    "onLostPointerCapture": [
+      "told"
+    ],
+    "onLostPointerCaptureCapture": [
+      "told"
+    ],
+    "onMagicTap": [
+      "told"
+    ],
+    "onMouseEnter": [
+      "told"
+    ],
+    "onMouseLeave": [
+      "told"
+    ],
+    "onMoveShouldSetResponder": [
+      "told"
+    ],
+    "onMoveShouldSetResponderCapture": [
+      "told"
+    ],
+    "onPointerCancel": [
+      "told"
+    ],
+    "onPointerCancelCapture": [
+      "told"
+    ],
+    "onPointerDown": [
+      "told"
+    ],
+    "onPointerDownCapture": [
+      "told"
+    ],
+    "onPointerEnter": [
+      "told"
+    ],
+    "onPointerEnterCapture": [
+      "told"
+    ],
+    "onPointerLeave": [
+      "told"
+    ],
+    "onPointerLeaveCapture": [
+      "told"
+    ],
+    "onPointerMove": [
+      "told"
+    ],
+    "onPointerMoveCapture": [
+      "told"
+    ],
+    "onPointerOut": [
+      "told"
+    ],
+    "onPointerOutCapture": [
+      "told"
+    ],
+    "onPointerOver": [
+      "told"
+    ],
+    "onPointerOverCapture": [
+      "told"
+    ],
+    "onPointerUp": [
+      "told"
+    ],
+    "onPointerUpCapture": [
+      "told"
+    ],
+    "onResponderEnd": [
+      "told"
+    ],
+    "onResponderGrant": [
+      "told"
+    ],
+    "onResponderMove": [
+      "told"
+    ],
+    "onResponderReject": [
+      "told"
+    ],
+    "onResponderRelease": [
+      "told"
+    ],
+    "onResponderStart": [
+      "told"
+    ],
+    "onResponderTerminate": [
+      "told"
+    ],
+    "onResponderTerminationRequest": [
+      "told"
+    ],
+    "onStartShouldSetResponder": [
+      "told"
+    ],
+    "onStartShouldSetResponderCapture": [
+      "told"
+    ],
+    "onTouchCancel": [
+      "told"
+    ],
+    "onTouchCancelCapture": [
+      "told"
+    ],
+    "onTouchEnd": [
+      "told"
+    ],
+    "onTouchEndCapture": [
+      "told"
+    ],
+    "onTouchMove": [
+      "told"
+    ],
+    "onTouchMoveCapture": [
+      "told"
+    ],
+    "onTouchStart": [
+      "told"
+    ],
+    "onTouchStartCapture": [
+      "told"
+    ],
+    "pointerEvents": [
+      "\"none\"",
+      "\"auto\"",
+      "\"box-none\"",
+      "\"box-only\""
+    ],
+    "progressiveRenderingEnabled": [
+      "true",
+      "false"
+    ],
+    "referrerPolicy": [
+      "\"no-referrer\"",
+      "\"no-referrer-when-downgrade\"",
+      "\"origin\"",
+      "\"origin-when-cross-origin\"",
+      "\"same-origin\"",
+      "\"strict-origin\"",
+      "\"strict-origin-when-cross-origin\"",
+      "\"unsafe-url\""
+    ],
+    "removeClippedSubviews": [
+      "true",
+      "false"
+    ],
+    "renderToHardwareTextureAndroid": [
+      "true",
+      "false"
+    ],
+    "resizeMethod": [
+      "\"none\"",
+      "\"auto\"",
+      "\"resize\"",
+      "\"scale\""
+    ],
+    "resizeMode": [
+      "\"none\"",
+      "\"center\"",
+      "\"contain\"",
+      "\"cover\"",
+      "\"repeat\"",
+      "\"stretch\""
+    ],
+    "resizeMultiplier": [
+      "3"
+    ],
+    "role": [
+      "\"none\"",
+      "\"button\"",
+      "\"link\"",
+      "\"summary\"",
+      "\"alert\"",
+      "\"checkbox\"",
+      "\"combobox\"",
+      "\"menu\"",
+      "\"menubar\"",
+      "\"menuitem\"",
+      "\"progressbar\"",
+      "\"radio\"",
+      "\"radiogroup\"",
+      "\"scrollbar\"",
+      "\"spinbutton\"",
+      "\"switch\"",
+      "\"tab\"",
+      "\"tablist\"",
+      "\"timer\"",
+      "\"list\"",
+      "\"toolbar\"",
+      "\"grid\"",
+      "\"alertdialog\"",
+      "\"application\"",
+      "\"article\"",
+      "\"banner\"",
+      "\"cell\"",
+      "\"columnheader\"",
+      "\"complementary\"",
+      "\"contentinfo\"",
+      "\"definition\"",
+      "\"dialog\"",
+      "\"directory\"",
+      "\"document\"",
+      "\"feed\"",
+      "\"figure\"",
+      "\"form\"",
+      "\"group\"",
+      "\"heading\"",
+      "\"img\"",
+      "\"listitem\"",
+      "\"log\"",
+      "\"main\"",
+      "\"marquee\"",
+      "\"math\"",
+      "\"meter\"",
+      "\"navigation\"",
+      "\"note\"",
+      "\"option\"",
+      "\"presentation\"",
+      "\"region\"",
+      "\"row\"",
+      "\"rowgroup\"",
+      "\"rowheader\"",
+      "\"searchbox\"",
+      "\"separator\"",
+      "\"slider\"",
+      "\"status\"",
+      "\"table\"",
+      "\"tabpanel\"",
+      "\"term\"",
+      "\"tooltip\"",
+      "\"tree\"",
+      "\"treegrid\"",
+      "\"treeitem\""
+    ],
+    "screenReaderFocusable": [
+      "true",
+      "false"
+    ],
+    "source": [
+      "{ uri: 'b.png' }"
+    ],
+    "src": [
+      "'c.png'"
+    ],
+    "srcSet": [
+      "'c.png 1x, d.png 2x'"
+    ],
+    "style": [
+      "{ opacity: 0.5 }"
+    ],
+    "tabIndex": [
+      "0",
+      "-1"
+    ],
+    "testID": [
+      "'sample'"
+    ],
+    "tintColor": [
+      "'red'",
+      "3"
+    ],
+    "width": [
+      "3"
+    ]
+  },
+  "InputAccessoryView": {
+    "backgroundColor": [
+      "'red'",
+      "3"
+    ],
+    "nativeID": [
+      "'sample'"
+    ],
+    "style": [
+      "{ opacity: 0.5 }"
+    ]
+  },
+  "KeyboardAvoidingView": {
+    "accessibilityActions": [
+      "[{ name: 'activate', label: 'a' }]"
+    ],
+    "accessibilityHint": [
+      "'sample'"
+    ],
+    "accessibilityLabel": [
+      "'sample'"
+    ],
+    "accessibilityLabelledBy": [
+      "'sample'"
+    ],
+    "accessibilityLiveRegion": [
+      "\"none\"",
+      "\"polite\"",
+      "\"assertive\""
+    ],
+    "accessibilityRole": [
+      "'sample'"
+    ],
+    "accessibilityState": [
+      "{ disabled: true, selected: true, checked: true }"
+    ],
+    "accessibilityValue": [
+      "{ min: 0, max: 9, now: 4 }"
+    ],
+    "accessible": [
+      "true",
+      "false"
+    ],
+    "aria-busy": [
+      "true",
+      "false"
+    ],
+    "aria-checked": [
+      "true",
+      "false",
+      "\"mixed\""
+    ],
+    "aria-disabled": [
+      "true",
+      "false"
+    ],
+    "aria-expanded": [
+      "true",
+      "false"
+    ],
+    "aria-hidden": [
+      "true",
+      "false"
+    ],
+    "aria-label": [
+      "'sample'"
+    ],
+    "aria-labelledby": [
+      "'sample'"
+    ],
+    "aria-live": [
+      "\"polite\"",
+      "\"assertive\"",
+      "\"off\""
+    ],
+    "aria-selected": [
+      "true",
+      "false"
+    ],
+    "aria-valuemax": [
+      "3"
+    ],
+    "aria-valuemin": [
+      "3"
+    ],
+    "aria-valuenow": [
+      "3"
+    ],
+    "aria-valuetext": [
+      "'sample'"
+    ],
+    "behavior": [
+      "\"height\"",
+      "\"position\"",
+      "\"padding\""
+    ],
+    "collapsable": [
+      "true",
+      "false"
+    ],
+    "collapsableChildren": [
+      "true",
+      "false"
+    ],
+    "contentContainerStyle": [
+      "{ opacity: 0.5 }"
+    ],
+    "enabled": [
+      "true",
+      "false"
+    ],
+    "experimental_accessibilityOrder": [
+      "['child']"
+    ],
+    "focusable": [
+      "true",
+      "false"
+    ],
+    "hasTVPreferredFocus": [
+      "true",
+      "false"
+    ],
+    "hitSlop": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "id": [
+      "'sample'"
+    ],
+    "importantForAccessibility": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"no-hide-descendants\""
+    ],
+    "keyboardVerticalOffset": [
+      "3"
+    ],
+    "nativeBackgroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeForegroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeID": [
+      "'sample'"
+    ],
+    "needsOffscreenAlphaCompositing": [
+      "true",
+      "false"
+    ],
+    "nextFocusDown": [
+      "3"
+    ],
+    "nextFocusForward": [
+      "3"
+    ],
+    "nextFocusLeft": [
+      "3"
+    ],
+    "nextFocusRight": [
+      "3"
+    ],
+    "nextFocusUp": [
+      "3"
+    ],
+    "onAccessibilityAction": [
+      "told"
+    ],
+    "onAccessibilityEscape": [
+      "told"
+    ],
+    "onAccessibilityTap": [
+      "told"
+    ],
+    "onBlur": [
+      "told"
+    ],
+    "onBlurCapture": [
+      "told"
+    ],
+    "onClick": [
+      "told"
+    ],
+    "onClickCapture": [
+      "told"
+    ],
+    "onFocus": [
+      "told"
+    ],
+    "onFocusCapture": [
+      "told"
+    ],
+    "onGotPointerCapture": [
+      "told"
+    ],
+    "onGotPointerCaptureCapture": [
+      "told"
+    ],
+    "onKeyDown": [
+      "told"
+    ],
+    "onKeyDownCapture": [
+      "told"
+    ],
+    "onKeyUp": [
+      "told"
+    ],
+    "onKeyUpCapture": [
+      "told"
+    ],
+    "onLayout": [
+      "told"
+    ],
+    "onLostPointerCapture": [
+      "told"
+    ],
+    "onLostPointerCaptureCapture": [
+      "told"
+    ],
+    "onMagicTap": [
+      "told"
+    ],
+    "onMouseEnter": [
+      "told"
+    ],
+    "onMouseLeave": [
+      "told"
+    ],
+    "onMoveShouldSetResponder": [
+      "told"
+    ],
+    "onMoveShouldSetResponderCapture": [
+      "told"
+    ],
+    "onPointerCancel": [
+      "told"
+    ],
+    "onPointerCancelCapture": [
+      "told"
+    ],
+    "onPointerDown": [
+      "told"
+    ],
+    "onPointerDownCapture": [
+      "told"
+    ],
+    "onPointerEnter": [
+      "told"
+    ],
+    "onPointerEnterCapture": [
+      "told"
+    ],
+    "onPointerLeave": [
+      "told"
+    ],
+    "onPointerLeaveCapture": [
+      "told"
+    ],
+    "onPointerMove": [
+      "told"
+    ],
+    "onPointerMoveCapture": [
+      "told"
+    ],
+    "onPointerOut": [
+      "told"
+    ],
+    "onPointerOutCapture": [
+      "told"
+    ],
+    "onPointerOver": [
+      "told"
+    ],
+    "onPointerOverCapture": [
+      "told"
+    ],
+    "onPointerUp": [
+      "told"
+    ],
+    "onPointerUpCapture": [
+      "told"
+    ],
+    "onResponderEnd": [
+      "told"
+    ],
+    "onResponderGrant": [
+      "told"
+    ],
+    "onResponderMove": [
+      "told"
+    ],
+    "onResponderReject": [
+      "told"
+    ],
+    "onResponderRelease": [
+      "told"
+    ],
+    "onResponderStart": [
+      "told"
+    ],
+    "onResponderTerminate": [
+      "told"
+    ],
+    "onResponderTerminationRequest": [
+      "told"
+    ],
+    "onStartShouldSetResponder": [
+      "told"
+    ],
+    "onStartShouldSetResponderCapture": [
+      "told"
+    ],
+    "onTouchCancel": [
+      "told"
+    ],
+    "onTouchCancelCapture": [
+      "told"
+    ],
+    "onTouchEnd": [
+      "told"
+    ],
+    "onTouchEndCapture": [
+      "told"
+    ],
+    "onTouchMove": [
+      "told"
+    ],
+    "onTouchMoveCapture": [
+      "told"
+    ],
+    "onTouchStart": [
+      "told"
+    ],
+    "onTouchStartCapture": [
+      "told"
+    ],
+    "pointerEvents": [
+      "\"none\"",
+      "\"auto\"",
+      "\"box-none\"",
+      "\"box-only\""
+    ],
+    "removeClippedSubviews": [
+      "true",
+      "false"
+    ],
+    "renderToHardwareTextureAndroid": [
+      "true",
+      "false"
+    ],
+    "role": [
+      "\"none\"",
+      "\"button\"",
+      "\"link\"",
+      "\"summary\"",
+      "\"alert\"",
+      "\"checkbox\"",
+      "\"combobox\"",
+      "\"menu\"",
+      "\"menubar\"",
+      "\"menuitem\"",
+      "\"progressbar\"",
+      "\"radio\"",
+      "\"radiogroup\"",
+      "\"scrollbar\"",
+      "\"spinbutton\"",
+      "\"switch\"",
+      "\"tab\"",
+      "\"tablist\"",
+      "\"timer\"",
+      "\"list\"",
+      "\"toolbar\"",
+      "\"grid\"",
+      "\"alertdialog\"",
+      "\"application\"",
+      "\"article\"",
+      "\"banner\"",
+      "\"cell\"",
+      "\"columnheader\"",
+      "\"complementary\"",
+      "\"contentinfo\"",
+      "\"definition\"",
+      "\"dialog\"",
+      "\"directory\"",
+      "\"document\"",
+      "\"feed\"",
+      "\"figure\"",
+      "\"form\"",
+      "\"group\"",
+      "\"heading\"",
+      "\"img\"",
+      "\"listitem\"",
+      "\"log\"",
+      "\"main\"",
+      "\"marquee\"",
+      "\"math\"",
+      "\"meter\"",
+      "\"navigation\"",
+      "\"note\"",
+      "\"option\"",
+      "\"presentation\"",
+      "\"region\"",
+      "\"row\"",
+      "\"rowgroup\"",
+      "\"rowheader\"",
+      "\"searchbox\"",
+      "\"separator\"",
+      "\"slider\"",
+      "\"status\"",
+      "\"table\"",
+      "\"tabpanel\"",
+      "\"term\"",
+      "\"tooltip\"",
+      "\"tree\"",
+      "\"treegrid\"",
+      "\"treeitem\""
+    ],
+    "screenReaderFocusable": [
+      "true",
+      "false"
+    ],
+    "style": [
+      "{ opacity: 0.5 }"
+    ],
+    "tabIndex": [
+      "0",
+      "-1"
+    ],
+    "testID": [
+      "'sample'"
+    ]
+  },
+  "Modal": {
+    "accessibilityActions": [
+      "[{ name: 'activate', label: 'a' }]"
+    ],
+    "accessibilityHint": [
+      "'sample'"
+    ],
+    "accessibilityLabel": [
+      "'sample'"
+    ],
+    "accessibilityLabelledBy": [
+      "'sample'"
+    ],
+    "accessibilityLiveRegion": [
+      "\"none\"",
+      "\"polite\"",
+      "\"assertive\""
+    ],
+    "accessibilityRole": [
+      "'sample'"
+    ],
+    "accessibilityState": [
+      "{ disabled: true, selected: true, checked: true }"
+    ],
+    "accessibilityValue": [
+      "{ min: 0, max: 9, now: 4 }"
+    ],
+    "accessible": [
+      "true",
+      "false"
+    ],
+    "animationType": [
+      "\"none\"",
+      "\"slide\"",
+      "\"fade\""
+    ],
+    "aria-busy": [
+      "true",
+      "false"
+    ],
+    "aria-checked": [
+      "true",
+      "false",
+      "\"mixed\""
+    ],
+    "aria-disabled": [
+      "true",
+      "false"
+    ],
+    "aria-expanded": [
+      "true",
+      "false"
+    ],
+    "aria-hidden": [
+      "true",
+      "false"
+    ],
+    "aria-label": [
+      "'sample'"
+    ],
+    "aria-labelledby": [
+      "'sample'"
+    ],
+    "aria-live": [
+      "\"polite\"",
+      "\"assertive\"",
+      "\"off\""
+    ],
+    "aria-selected": [
+      "true",
+      "false"
+    ],
+    "aria-valuemax": [
+      "3"
+    ],
+    "aria-valuemin": [
+      "3"
+    ],
+    "aria-valuenow": [
+      "3"
+    ],
+    "aria-valuetext": [
+      "'sample'"
+    ],
+    "backdropColor": [
+      "'red'",
+      "3"
+    ],
+    "collapsable": [
+      "true",
+      "false"
+    ],
+    "collapsableChildren": [
+      "true",
+      "false"
+    ],
+    "experimental_accessibilityOrder": [
+      "['child']"
+    ],
+    "focusable": [
+      "true",
+      "false"
+    ],
+    "hardwareAccelerated": [
+      "true",
+      "false"
+    ],
+    "hasTVPreferredFocus": [
+      "true",
+      "false"
+    ],
+    "hitSlop": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "id": [
+      "'sample'"
+    ],
+    "importantForAccessibility": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"no-hide-descendants\""
+    ],
+    "modalRef": [
+      "told"
+    ],
+    "nativeBackgroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeForegroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeID": [
+      "'sample'"
+    ],
+    "navigationBarTranslucent": [
+      "true",
+      "false"
+    ],
+    "needsOffscreenAlphaCompositing": [
+      "true",
+      "false"
+    ],
+    "nextFocusDown": [
+      "3"
+    ],
+    "nextFocusForward": [
+      "3"
+    ],
+    "nextFocusLeft": [
+      "3"
+    ],
+    "nextFocusRight": [
+      "3"
+    ],
+    "nextFocusUp": [
+      "3"
+    ],
+    "onAccessibilityAction": [
+      "told"
+    ],
+    "onAccessibilityEscape": [
+      "told"
+    ],
+    "onAccessibilityTap": [
+      "told"
+    ],
+    "onBlur": [
+      "told"
+    ],
+    "onBlurCapture": [
+      "told"
+    ],
+    "onClick": [
+      "told"
+    ],
+    "onClickCapture": [
+      "told"
+    ],
+    "onFocus": [
+      "told"
+    ],
+    "onFocusCapture": [
+      "told"
+    ],
+    "onGotPointerCapture": [
+      "told"
+    ],
+    "onGotPointerCaptureCapture": [
+      "told"
+    ],
+    "onKeyDown": [
+      "told"
+    ],
+    "onKeyDownCapture": [
+      "told"
+    ],
+    "onKeyUp": [
+      "told"
+    ],
+    "onKeyUpCapture": [
+      "told"
+    ],
+    "onLayout": [
+      "told"
+    ],
+    "onLostPointerCapture": [
+      "told"
+    ],
+    "onLostPointerCaptureCapture": [
+      "told"
+    ],
+    "onMagicTap": [
+      "told"
+    ],
+    "onMouseEnter": [
+      "told"
+    ],
+    "onMouseLeave": [
+      "told"
+    ],
+    "onMoveShouldSetResponder": [
+      "told"
+    ],
+    "onMoveShouldSetResponderCapture": [
+      "told"
+    ],
+    "onPointerCancel": [
+      "told"
+    ],
+    "onPointerCancelCapture": [
+      "told"
+    ],
+    "onPointerDown": [
+      "told"
+    ],
+    "onPointerDownCapture": [
+      "told"
+    ],
+    "onPointerEnter": [
+      "told"
+    ],
+    "onPointerEnterCapture": [
+      "told"
+    ],
+    "onPointerLeave": [
+      "told"
+    ],
+    "onPointerLeaveCapture": [
+      "told"
+    ],
+    "onPointerMove": [
+      "told"
+    ],
+    "onPointerMoveCapture": [
+      "told"
+    ],
+    "onPointerOut": [
+      "told"
+    ],
+    "onPointerOutCapture": [
+      "told"
+    ],
+    "onPointerOver": [
+      "told"
+    ],
+    "onPointerOverCapture": [
+      "told"
+    ],
+    "onPointerUp": [
+      "told"
+    ],
+    "onPointerUpCapture": [
+      "told"
+    ],
+    "onRequestClose": [
+      "told"
+    ],
+    "onResponderEnd": [
+      "told"
+    ],
+    "onResponderGrant": [
+      "told"
+    ],
+    "onResponderMove": [
+      "told"
+    ],
+    "onResponderReject": [
+      "told"
+    ],
+    "onResponderRelease": [
+      "told"
+    ],
+    "onResponderStart": [
+      "told"
+    ],
+    "onResponderTerminate": [
+      "told"
+    ],
+    "onResponderTerminationRequest": [
+      "told"
+    ],
+    "onShow": [
+      "told"
+    ],
+    "onStartShouldSetResponder": [
+      "told"
+    ],
+    "onStartShouldSetResponderCapture": [
+      "told"
+    ],
+    "onTouchCancel": [
+      "told"
+    ],
+    "onTouchCancelCapture": [
+      "told"
+    ],
+    "onTouchEnd": [
+      "told"
+    ],
+    "onTouchEndCapture": [
+      "told"
+    ],
+    "onTouchMove": [
+      "told"
+    ],
+    "onTouchMoveCapture": [
+      "told"
+    ],
+    "onTouchStart": [
+      "told"
+    ],
+    "onTouchStartCapture": [
+      "told"
+    ],
+    "pointerEvents": [
+      "\"none\"",
+      "\"auto\"",
+      "\"box-none\"",
+      "\"box-only\""
+    ],
+    "removeClippedSubviews": [
+      "true",
+      "false"
+    ],
+    "renderToHardwareTextureAndroid": [
+      "true",
+      "false"
+    ],
+    "role": [
+      "\"none\"",
+      "\"button\"",
+      "\"link\"",
+      "\"summary\"",
+      "\"alert\"",
+      "\"checkbox\"",
+      "\"combobox\"",
+      "\"menu\"",
+      "\"menubar\"",
+      "\"menuitem\"",
+      "\"progressbar\"",
+      "\"radio\"",
+      "\"radiogroup\"",
+      "\"scrollbar\"",
+      "\"spinbutton\"",
+      "\"switch\"",
+      "\"tab\"",
+      "\"tablist\"",
+      "\"timer\"",
+      "\"list\"",
+      "\"toolbar\"",
+      "\"grid\"",
+      "\"alertdialog\"",
+      "\"application\"",
+      "\"article\"",
+      "\"banner\"",
+      "\"cell\"",
+      "\"columnheader\"",
+      "\"complementary\"",
+      "\"contentinfo\"",
+      "\"definition\"",
+      "\"dialog\"",
+      "\"directory\"",
+      "\"document\"",
+      "\"feed\"",
+      "\"figure\"",
+      "\"form\"",
+      "\"group\"",
+      "\"heading\"",
+      "\"img\"",
+      "\"listitem\"",
+      "\"log\"",
+      "\"main\"",
+      "\"marquee\"",
+      "\"math\"",
+      "\"meter\"",
+      "\"navigation\"",
+      "\"note\"",
+      "\"option\"",
+      "\"presentation\"",
+      "\"region\"",
+      "\"row\"",
+      "\"rowgroup\"",
+      "\"rowheader\"",
+      "\"searchbox\"",
+      "\"separator\"",
+      "\"slider\"",
+      "\"status\"",
+      "\"table\"",
+      "\"tabpanel\"",
+      "\"term\"",
+      "\"tooltip\"",
+      "\"tree\"",
+      "\"treegrid\"",
+      "\"treeitem\""
+    ],
+    "screenReaderFocusable": [
+      "true",
+      "false"
+    ],
+    "statusBarTranslucent": [
+      "true",
+      "false"
+    ],
+    "style": [
+      "{ opacity: 0.5 }"
+    ],
+    "tabIndex": [
+      "0",
+      "-1"
+    ],
+    "testID": [
+      "'sample'"
+    ],
+    "transparent": [
+      "true",
+      "false"
+    ],
+    "visible": [
+      "true",
+      "false"
+    ]
+  },
+  "Pressable": {
+    "accessibilityActions": [
+      "[{ name: 'activate', label: 'a' }]"
+    ],
+    "accessibilityHint": [
+      "'sample'"
+    ],
+    "accessibilityLabel": [
+      "'sample'"
+    ],
+    "accessibilityLabelledBy": [
+      "'sample'"
+    ],
+    "accessibilityLiveRegion": [
+      "\"none\"",
+      "\"polite\"",
+      "\"assertive\""
+    ],
+    "accessibilityRole": [
+      "'sample'"
+    ],
+    "accessibilityState": [
+      "{ disabled: true, selected: true, checked: true }"
+    ],
+    "accessibilityValue": [
+      "{ min: 0, max: 9, now: 4 }"
+    ],
+    "accessible": [
+      "true",
+      "false"
+    ],
+    "android_disableSound": [
+      "true",
+      "false"
+    ],
+    "android_ripple": [
+      "{ color: 'red' }"
+    ],
+    "aria-busy": [
+      "true",
+      "false"
+    ],
+    "aria-checked": [
+      "true",
+      "false",
+      "\"mixed\""
+    ],
+    "aria-disabled": [
+      "true",
+      "false"
+    ],
+    "aria-expanded": [
+      "true",
+      "false"
+    ],
+    "aria-hidden": [
+      "true",
+      "false"
+    ],
+    "aria-label": [
+      "'sample'"
+    ],
+    "aria-labelledby": [
+      "'sample'"
+    ],
+    "aria-live": [
+      "\"polite\"",
+      "\"assertive\"",
+      "\"off\""
+    ],
+    "aria-selected": [
+      "true",
+      "false"
+    ],
+    "aria-valuemax": [
+      "3"
+    ],
+    "aria-valuemin": [
+      "3"
+    ],
+    "aria-valuenow": [
+      "3"
+    ],
+    "aria-valuetext": [
+      "'sample'"
+    ],
+    "blockNativeResponder": [
+      "true",
+      "false"
+    ],
+    "cancelable": [
+      "true",
+      "false"
+    ],
+    "collapsable": [
+      "true",
+      "false"
+    ],
+    "collapsableChildren": [
+      "true",
+      "false"
+    ],
+    "delayLongPress": [
+      "3"
+    ],
+    "disabled": [
+      "true",
+      "false"
+    ],
+    "experimental_accessibilityOrder": [
+      "['child']"
+    ],
+    "focusable": [
+      "true",
+      "false"
+    ],
+    "hasTVPreferredFocus": [
+      "true",
+      "false"
+    ],
+    "hitSlop": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "id": [
+      "'sample'"
+    ],
+    "importantForAccessibility": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"no-hide-descendants\""
+    ],
+    "nativeBackgroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeForegroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeID": [
+      "'sample'"
+    ],
+    "needsOffscreenAlphaCompositing": [
+      "true",
+      "false"
+    ],
+    "nextFocusDown": [
+      "3"
+    ],
+    "nextFocusForward": [
+      "3"
+    ],
+    "nextFocusLeft": [
+      "3"
+    ],
+    "nextFocusRight": [
+      "3"
+    ],
+    "nextFocusUp": [
+      "3"
+    ],
+    "onAccessibilityAction": [
+      "told"
+    ],
+    "onAccessibilityEscape": [
+      "told"
+    ],
+    "onAccessibilityTap": [
+      "told"
+    ],
+    "onBlur": [
+      "told"
+    ],
+    "onBlurCapture": [
+      "told"
+    ],
+    "onClick": [
+      "told"
+    ],
+    "onClickCapture": [
+      "told"
+    ],
+    "onFocus": [
+      "told"
+    ],
+    "onFocusCapture": [
+      "told"
+    ],
+    "onGotPointerCapture": [
+      "told"
+    ],
+    "onGotPointerCaptureCapture": [
+      "told"
+    ],
+    "onHoverIn": [
+      "told"
+    ],
+    "onHoverOut": [
+      "told"
+    ],
+    "onKeyDown": [
+      "told"
+    ],
+    "onKeyDownCapture": [
+      "told"
+    ],
+    "onKeyUp": [
+      "told"
+    ],
+    "onKeyUpCapture": [
+      "told"
+    ],
+    "onLayout": [
+      "told"
+    ],
+    "onLongPress": [
+      "told"
+    ],
+    "onLostPointerCapture": [
+      "told"
+    ],
+    "onLostPointerCaptureCapture": [
+      "told"
+    ],
+    "onMagicTap": [
+      "told"
+    ],
+    "onMoveShouldSetResponder": [
+      "told"
+    ],
+    "onMoveShouldSetResponderCapture": [
+      "told"
+    ],
+    "onPointerCancel": [
+      "told"
+    ],
+    "onPointerCancelCapture": [
+      "told"
+    ],
+    "onPointerDown": [
+      "told"
+    ],
+    "onPointerDownCapture": [
+      "told"
+    ],
+    "onPointerEnter": [
+      "told"
+    ],
+    "onPointerEnterCapture": [
+      "told"
+    ],
+    "onPointerLeave": [
+      "told"
+    ],
+    "onPointerLeaveCapture": [
+      "told"
+    ],
+    "onPointerMove": [
+      "told"
+    ],
+    "onPointerMoveCapture": [
+      "told"
+    ],
+    "onPointerOut": [
+      "told"
+    ],
+    "onPointerOutCapture": [
+      "told"
+    ],
+    "onPointerOver": [
+      "told"
+    ],
+    "onPointerOverCapture": [
+      "told"
+    ],
+    "onPointerUp": [
+      "told"
+    ],
+    "onPointerUpCapture": [
+      "told"
+    ],
+    "onPress": [
+      "told"
+    ],
+    "onPressIn": [
+      "told"
+    ],
+    "onPressMove": [
+      "told"
+    ],
+    "onPressOut": [
+      "told"
+    ],
+    "onResponderEnd": [
+      "told"
+    ],
+    "onResponderGrant": [
+      "told"
+    ],
+    "onResponderMove": [
+      "told"
+    ],
+    "onResponderReject": [
+      "told"
+    ],
+    "onResponderRelease": [
+      "told"
+    ],
+    "onResponderStart": [
+      "told"
+    ],
+    "onResponderTerminate": [
+      "told"
+    ],
+    "onResponderTerminationRequest": [
+      "told"
+    ],
+    "onStartShouldSetResponder": [
+      "told"
+    ],
+    "onStartShouldSetResponderCapture": [
+      "told"
+    ],
+    "onTouchCancel": [
+      "told"
+    ],
+    "onTouchCancelCapture": [
+      "told"
+    ],
+    "onTouchEnd": [
+      "told"
+    ],
+    "onTouchEndCapture": [
+      "told"
+    ],
+    "onTouchMove": [
+      "told"
+    ],
+    "onTouchMoveCapture": [
+      "told"
+    ],
+    "onTouchStart": [
+      "told"
+    ],
+    "onTouchStartCapture": [
+      "told"
+    ],
+    "pointerEvents": [
+      "\"none\"",
+      "\"auto\"",
+      "\"box-none\"",
+      "\"box-only\""
+    ],
+    "pressRetentionOffset": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "removeClippedSubviews": [
+      "true",
+      "false"
+    ],
+    "renderToHardwareTextureAndroid": [
+      "true",
+      "false"
+    ],
+    "role": [
+      "\"none\"",
+      "\"button\"",
+      "\"link\"",
+      "\"summary\"",
+      "\"alert\"",
+      "\"checkbox\"",
+      "\"combobox\"",
+      "\"menu\"",
+      "\"menubar\"",
+      "\"menuitem\"",
+      "\"progressbar\"",
+      "\"radio\"",
+      "\"radiogroup\"",
+      "\"scrollbar\"",
+      "\"spinbutton\"",
+      "\"switch\"",
+      "\"tab\"",
+      "\"tablist\"",
+      "\"timer\"",
+      "\"list\"",
+      "\"toolbar\"",
+      "\"grid\"",
+      "\"alertdialog\"",
+      "\"application\"",
+      "\"article\"",
+      "\"banner\"",
+      "\"cell\"",
+      "\"columnheader\"",
+      "\"complementary\"",
+      "\"contentinfo\"",
+      "\"definition\"",
+      "\"dialog\"",
+      "\"directory\"",
+      "\"document\"",
+      "\"feed\"",
+      "\"figure\"",
+      "\"form\"",
+      "\"group\"",
+      "\"heading\"",
+      "\"img\"",
+      "\"listitem\"",
+      "\"log\"",
+      "\"main\"",
+      "\"marquee\"",
+      "\"math\"",
+      "\"meter\"",
+      "\"navigation\"",
+      "\"note\"",
+      "\"option\"",
+      "\"presentation\"",
+      "\"region\"",
+      "\"row\"",
+      "\"rowgroup\"",
+      "\"rowheader\"",
+      "\"searchbox\"",
+      "\"separator\"",
+      "\"slider\"",
+      "\"status\"",
+      "\"table\"",
+      "\"tabpanel\"",
+      "\"term\"",
+      "\"tooltip\"",
+      "\"tree\"",
+      "\"treegrid\"",
+      "\"treeitem\""
+    ],
+    "screenReaderFocusable": [
+      "true",
+      "false"
+    ],
+    "style": [
+      "{ opacity: 0.5 }"
+    ],
+    "tabIndex": [
+      "0",
+      "-1"
+    ],
+    "testID": [
+      "'sample'"
+    ],
+    "testOnly_pressed": [
+      "true",
+      "false"
+    ],
+    "unstable_pressDelay": [
+      "3"
+    ]
+  },
+  "ProgressBarAndroid": {
+    "accessibilityActions": [
+      "[{ name: 'activate', label: 'a' }]"
+    ],
+    "accessibilityHint": [
+      "'sample'"
+    ],
+    "accessibilityLabel": [
+      "'sample'"
+    ],
+    "accessibilityLabelledBy": [
+      "'sample'"
+    ],
+    "accessibilityLiveRegion": [
+      "\"none\"",
+      "\"polite\"",
+      "\"assertive\""
+    ],
+    "accessibilityRole": [
+      "'sample'"
+    ],
+    "accessibilityState": [
+      "{ disabled: true, selected: true, checked: true }"
+    ],
+    "accessibilityValue": [
+      "{ min: 0, max: 9, now: 4 }"
+    ],
+    "accessible": [
+      "true",
+      "false"
+    ],
+    "animating": [
+      "true",
+      "false"
+    ],
+    "aria-busy": [
+      "true",
+      "false"
+    ],
+    "aria-checked": [
+      "true",
+      "false",
+      "\"mixed\""
+    ],
+    "aria-disabled": [
+      "true",
+      "false"
+    ],
+    "aria-expanded": [
+      "true",
+      "false"
+    ],
+    "aria-hidden": [
+      "true",
+      "false"
+    ],
+    "aria-label": [
+      "'sample'"
+    ],
+    "aria-labelledby": [
+      "'sample'"
+    ],
+    "aria-live": [
+      "\"polite\"",
+      "\"assertive\"",
+      "\"off\""
+    ],
+    "aria-selected": [
+      "true",
+      "false"
+    ],
+    "aria-valuemax": [
+      "3"
+    ],
+    "aria-valuemin": [
+      "3"
+    ],
+    "aria-valuenow": [
+      "3"
+    ],
+    "aria-valuetext": [
+      "'sample'"
+    ],
+    "collapsable": [
+      "true",
+      "false"
+    ],
+    "collapsableChildren": [
+      "true",
+      "false"
+    ],
+    "color": [
+      "'red'",
+      "3"
+    ],
+    "experimental_accessibilityOrder": [
+      "['child']"
+    ],
+    "focusable": [
+      "true",
+      "false"
+    ],
+    "hasTVPreferredFocus": [
+      "true",
+      "false"
+    ],
+    "hitSlop": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "id": [
+      "'sample'"
+    ],
+    "importantForAccessibility": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"no-hide-descendants\""
+    ],
+    "indeterminate": [
+      "true",
+      "false"
+    ],
+    "nativeBackgroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeForegroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeID": [
+      "'sample'"
+    ],
+    "needsOffscreenAlphaCompositing": [
+      "true",
+      "false"
+    ],
+    "nextFocusDown": [
+      "3"
+    ],
+    "nextFocusForward": [
+      "3"
+    ],
+    "nextFocusLeft": [
+      "3"
+    ],
+    "nextFocusRight": [
+      "3"
+    ],
+    "nextFocusUp": [
+      "3"
+    ],
+    "onAccessibilityAction": [
+      "told"
+    ],
+    "onAccessibilityEscape": [
+      "told"
+    ],
+    "onAccessibilityTap": [
+      "told"
+    ],
+    "onBlur": [
+      "told"
+    ],
+    "onBlurCapture": [
+      "told"
+    ],
+    "onClick": [
+      "told"
+    ],
+    "onClickCapture": [
+      "told"
+    ],
+    "onFocus": [
+      "told"
+    ],
+    "onFocusCapture": [
+      "told"
+    ],
+    "onGotPointerCapture": [
+      "told"
+    ],
+    "onGotPointerCaptureCapture": [
+      "told"
+    ],
+    "onKeyDown": [
+      "told"
+    ],
+    "onKeyDownCapture": [
+      "told"
+    ],
+    "onKeyUp": [
+      "told"
+    ],
+    "onKeyUpCapture": [
+      "told"
+    ],
+    "onLayout": [
+      "told"
+    ],
+    "onLostPointerCapture": [
+      "told"
+    ],
+    "onLostPointerCaptureCapture": [
+      "told"
+    ],
+    "onMagicTap": [
+      "told"
+    ],
+    "onMouseEnter": [
+      "told"
+    ],
+    "onMouseLeave": [
+      "told"
+    ],
+    "onMoveShouldSetResponder": [
+      "told"
+    ],
+    "onMoveShouldSetResponderCapture": [
+      "told"
+    ],
+    "onPointerCancel": [
+      "told"
+    ],
+    "onPointerCancelCapture": [
+      "told"
+    ],
+    "onPointerDown": [
+      "told"
+    ],
+    "onPointerDownCapture": [
+      "told"
+    ],
+    "onPointerEnter": [
+      "told"
+    ],
+    "onPointerEnterCapture": [
+      "told"
+    ],
+    "onPointerLeave": [
+      "told"
+    ],
+    "onPointerLeaveCapture": [
+      "told"
+    ],
+    "onPointerMove": [
+      "told"
+    ],
+    "onPointerMoveCapture": [
+      "told"
+    ],
+    "onPointerOut": [
+      "told"
+    ],
+    "onPointerOutCapture": [
+      "told"
+    ],
+    "onPointerOver": [
+      "told"
+    ],
+    "onPointerOverCapture": [
+      "told"
+    ],
+    "onPointerUp": [
+      "told"
+    ],
+    "onPointerUpCapture": [
+      "told"
+    ],
+    "onResponderEnd": [
+      "told"
+    ],
+    "onResponderGrant": [
+      "told"
+    ],
+    "onResponderMove": [
+      "told"
+    ],
+    "onResponderReject": [
+      "told"
+    ],
+    "onResponderRelease": [
+      "told"
+    ],
+    "onResponderStart": [
+      "told"
+    ],
+    "onResponderTerminate": [
+      "told"
+    ],
+    "onResponderTerminationRequest": [
+      "told"
+    ],
+    "onStartShouldSetResponder": [
+      "told"
+    ],
+    "onStartShouldSetResponderCapture": [
+      "told"
+    ],
+    "onTouchCancel": [
+      "told"
+    ],
+    "onTouchCancelCapture": [
+      "told"
+    ],
+    "onTouchEnd": [
+      "told"
+    ],
+    "onTouchEndCapture": [
+      "told"
+    ],
+    "onTouchMove": [
+      "told"
+    ],
+    "onTouchMoveCapture": [
+      "told"
+    ],
+    "onTouchStart": [
+      "told"
+    ],
+    "onTouchStartCapture": [
+      "told"
+    ],
+    "pointerEvents": [
+      "\"none\"",
+      "\"auto\"",
+      "\"box-none\"",
+      "\"box-only\""
+    ],
+    "progress": [
+      "3"
+    ],
+    "removeClippedSubviews": [
+      "true",
+      "false"
+    ],
+    "renderToHardwareTextureAndroid": [
+      "true",
+      "false"
+    ],
+    "role": [
+      "\"none\"",
+      "\"button\"",
+      "\"link\"",
+      "\"summary\"",
+      "\"alert\"",
+      "\"checkbox\"",
+      "\"combobox\"",
+      "\"menu\"",
+      "\"menubar\"",
+      "\"menuitem\"",
+      "\"progressbar\"",
+      "\"radio\"",
+      "\"radiogroup\"",
+      "\"scrollbar\"",
+      "\"spinbutton\"",
+      "\"switch\"",
+      "\"tab\"",
+      "\"tablist\"",
+      "\"timer\"",
+      "\"list\"",
+      "\"toolbar\"",
+      "\"grid\"",
+      "\"alertdialog\"",
+      "\"application\"",
+      "\"article\"",
+      "\"banner\"",
+      "\"cell\"",
+      "\"columnheader\"",
+      "\"complementary\"",
+      "\"contentinfo\"",
+      "\"definition\"",
+      "\"dialog\"",
+      "\"directory\"",
+      "\"document\"",
+      "\"feed\"",
+      "\"figure\"",
+      "\"form\"",
+      "\"group\"",
+      "\"heading\"",
+      "\"img\"",
+      "\"listitem\"",
+      "\"log\"",
+      "\"main\"",
+      "\"marquee\"",
+      "\"math\"",
+      "\"meter\"",
+      "\"navigation\"",
+      "\"note\"",
+      "\"option\"",
+      "\"presentation\"",
+      "\"region\"",
+      "\"row\"",
+      "\"rowgroup\"",
+      "\"rowheader\"",
+      "\"searchbox\"",
+      "\"separator\"",
+      "\"slider\"",
+      "\"status\"",
+      "\"table\"",
+      "\"tabpanel\"",
+      "\"term\"",
+      "\"tooltip\"",
+      "\"tree\"",
+      "\"treegrid\"",
+      "\"treeitem\""
+    ],
+    "screenReaderFocusable": [
+      "true",
+      "false"
+    ],
+    "style": [
+      "{ opacity: 0.5 }"
+    ],
+    "styleAttr": [
+      "\"Horizontal\"",
+      "\"Normal\"",
+      "\"Small\"",
+      "\"Large\"",
+      "\"Inverse\"",
+      "\"SmallInverse\"",
+      "\"LargeInverse\""
+    ],
+    "tabIndex": [
+      "0",
+      "-1"
+    ],
+    "testID": [
+      "'sample'"
+    ]
+  },
+  "RefreshControl": {
+    "accessibilityActions": [
+      "[{ name: 'activate', label: 'a' }]"
+    ],
+    "accessibilityHint": [
+      "'sample'"
+    ],
+    "accessibilityLabel": [
+      "'sample'"
+    ],
+    "accessibilityLabelledBy": [
+      "'sample'"
+    ],
+    "accessibilityLiveRegion": [
+      "\"none\"",
+      "\"polite\"",
+      "\"assertive\""
+    ],
+    "accessibilityRole": [
+      "'sample'"
+    ],
+    "accessibilityState": [
+      "{ disabled: true, selected: true, checked: true }"
+    ],
+    "accessibilityValue": [
+      "{ min: 0, max: 9, now: 4 }"
+    ],
+    "accessible": [
+      "true",
+      "false"
+    ],
+    "aria-busy": [
+      "true",
+      "false"
+    ],
+    "aria-checked": [
+      "true",
+      "false",
+      "\"mixed\""
+    ],
+    "aria-disabled": [
+      "true",
+      "false"
+    ],
+    "aria-expanded": [
+      "true",
+      "false"
+    ],
+    "aria-hidden": [
+      "true",
+      "false"
+    ],
+    "aria-label": [
+      "'sample'"
+    ],
+    "aria-labelledby": [
+      "'sample'"
+    ],
+    "aria-live": [
+      "\"polite\"",
+      "\"assertive\"",
+      "\"off\""
+    ],
+    "aria-selected": [
+      "true",
+      "false"
+    ],
+    "aria-valuemax": [
+      "3"
+    ],
+    "aria-valuemin": [
+      "3"
+    ],
+    "aria-valuenow": [
+      "3"
+    ],
+    "aria-valuetext": [
+      "'sample'"
+    ],
+    "collapsable": [
+      "true",
+      "false"
+    ],
+    "collapsableChildren": [
+      "true",
+      "false"
+    ],
+    "colors": [
+      "'red'"
+    ],
+    "enabled": [
+      "true",
+      "false"
+    ],
+    "experimental_accessibilityOrder": [
+      "['child']"
+    ],
+    "focusable": [
+      "true",
+      "false"
+    ],
+    "hasTVPreferredFocus": [
+      "true",
+      "false"
+    ],
+    "hitSlop": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "id": [
+      "'sample'"
+    ],
+    "importantForAccessibility": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"no-hide-descendants\""
+    ],
+    "nativeBackgroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeForegroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeID": [
+      "'sample'"
+    ],
+    "needsOffscreenAlphaCompositing": [
+      "true",
+      "false"
+    ],
+    "nextFocusDown": [
+      "3"
+    ],
+    "nextFocusForward": [
+      "3"
+    ],
+    "nextFocusLeft": [
+      "3"
+    ],
+    "nextFocusRight": [
+      "3"
+    ],
+    "nextFocusUp": [
+      "3"
+    ],
+    "onAccessibilityAction": [
+      "told"
+    ],
+    "onAccessibilityEscape": [
+      "told"
+    ],
+    "onAccessibilityTap": [
+      "told"
+    ],
+    "onBlur": [
+      "told"
+    ],
+    "onBlurCapture": [
+      "told"
+    ],
+    "onClick": [
+      "told"
+    ],
+    "onClickCapture": [
+      "told"
+    ],
+    "onFocus": [
+      "told"
+    ],
+    "onFocusCapture": [
+      "told"
+    ],
+    "onGotPointerCapture": [
+      "told"
+    ],
+    "onGotPointerCaptureCapture": [
+      "told"
+    ],
+    "onKeyDown": [
+      "told"
+    ],
+    "onKeyDownCapture": [
+      "told"
+    ],
+    "onKeyUp": [
+      "told"
+    ],
+    "onKeyUpCapture": [
+      "told"
+    ],
+    "onLayout": [
+      "told"
+    ],
+    "onLostPointerCapture": [
+      "told"
+    ],
+    "onLostPointerCaptureCapture": [
+      "told"
+    ],
+    "onMagicTap": [
+      "told"
+    ],
+    "onMouseEnter": [
+      "told"
+    ],
+    "onMouseLeave": [
+      "told"
+    ],
+    "onMoveShouldSetResponder": [
+      "told"
+    ],
+    "onMoveShouldSetResponderCapture": [
+      "told"
+    ],
+    "onPointerCancel": [
+      "told"
+    ],
+    "onPointerCancelCapture": [
+      "told"
+    ],
+    "onPointerDown": [
+      "told"
+    ],
+    "onPointerDownCapture": [
+      "told"
+    ],
+    "onPointerEnter": [
+      "told"
+    ],
+    "onPointerEnterCapture": [
+      "told"
+    ],
+    "onPointerLeave": [
+      "told"
+    ],
+    "onPointerLeaveCapture": [
+      "told"
+    ],
+    "onPointerMove": [
+      "told"
+    ],
+    "onPointerMoveCapture": [
+      "told"
+    ],
+    "onPointerOut": [
+      "told"
+    ],
+    "onPointerOutCapture": [
+      "told"
+    ],
+    "onPointerOver": [
+      "told"
+    ],
+    "onPointerOverCapture": [
+      "told"
+    ],
+    "onPointerUp": [
+      "told"
+    ],
+    "onPointerUpCapture": [
+      "told"
+    ],
+    "onRefresh": [
+      "told"
+    ],
+    "onResponderEnd": [
+      "told"
+    ],
+    "onResponderGrant": [
+      "told"
+    ],
+    "onResponderMove": [
+      "told"
+    ],
+    "onResponderReject": [
+      "told"
+    ],
+    "onResponderRelease": [
+      "told"
+    ],
+    "onResponderStart": [
+      "told"
+    ],
+    "onResponderTerminate": [
+      "told"
+    ],
+    "onResponderTerminationRequest": [
+      "told"
+    ],
+    "onStartShouldSetResponder": [
+      "told"
+    ],
+    "onStartShouldSetResponderCapture": [
+      "told"
+    ],
+    "onTouchCancel": [
+      "told"
+    ],
+    "onTouchCancelCapture": [
+      "told"
+    ],
+    "onTouchEnd": [
+      "told"
+    ],
+    "onTouchEndCapture": [
+      "told"
+    ],
+    "onTouchMove": [
+      "told"
+    ],
+    "onTouchMoveCapture": [
+      "told"
+    ],
+    "onTouchStart": [
+      "told"
+    ],
+    "onTouchStartCapture": [
+      "told"
+    ],
+    "pointerEvents": [
+      "\"none\"",
+      "\"auto\"",
+      "\"box-none\"",
+      "\"box-only\""
+    ],
+    "progressBackgroundColor": [
+      "'red'",
+      "3"
+    ],
+    "progressViewOffset": [
+      "3"
+    ],
+    "refreshing": [
+      "true",
+      "false"
+    ],
+    "removeClippedSubviews": [
+      "true",
+      "false"
+    ],
+    "renderToHardwareTextureAndroid": [
+      "true",
+      "false"
+    ],
+    "role": [
+      "\"none\"",
+      "\"button\"",
+      "\"link\"",
+      "\"summary\"",
+      "\"alert\"",
+      "\"checkbox\"",
+      "\"combobox\"",
+      "\"menu\"",
+      "\"menubar\"",
+      "\"menuitem\"",
+      "\"progressbar\"",
+      "\"radio\"",
+      "\"radiogroup\"",
+      "\"scrollbar\"",
+      "\"spinbutton\"",
+      "\"switch\"",
+      "\"tab\"",
+      "\"tablist\"",
+      "\"timer\"",
+      "\"list\"",
+      "\"toolbar\"",
+      "\"grid\"",
+      "\"alertdialog\"",
+      "\"application\"",
+      "\"article\"",
+      "\"banner\"",
+      "\"cell\"",
+      "\"columnheader\"",
+      "\"complementary\"",
+      "\"contentinfo\"",
+      "\"definition\"",
+      "\"dialog\"",
+      "\"directory\"",
+      "\"document\"",
+      "\"feed\"",
+      "\"figure\"",
+      "\"form\"",
+      "\"group\"",
+      "\"heading\"",
+      "\"img\"",
+      "\"listitem\"",
+      "\"log\"",
+      "\"main\"",
+      "\"marquee\"",
+      "\"math\"",
+      "\"meter\"",
+      "\"navigation\"",
+      "\"note\"",
+      "\"option\"",
+      "\"presentation\"",
+      "\"region\"",
+      "\"row\"",
+      "\"rowgroup\"",
+      "\"rowheader\"",
+      "\"searchbox\"",
+      "\"separator\"",
+      "\"slider\"",
+      "\"status\"",
+      "\"table\"",
+      "\"tabpanel\"",
+      "\"term\"",
+      "\"tooltip\"",
+      "\"tree\"",
+      "\"treegrid\"",
+      "\"treeitem\""
+    ],
+    "screenReaderFocusable": [
+      "true",
+      "false"
+    ],
+    "size": [
+      "\"large\"",
+      "\"default\""
+    ],
+    "style": [
+      "{ opacity: 0.5 }"
+    ],
+    "tabIndex": [
+      "0",
+      "-1"
+    ],
+    "testID": [
+      "'sample'"
+    ]
+  },
+  "ScrollView": {
+    "StickyHeaderComponent": [
+      "() => child('other')"
+    ],
+    "accessibilityActions": [
+      "[{ name: 'activate', label: 'a' }]"
+    ],
+    "accessibilityHint": [
+      "'sample'"
+    ],
+    "accessibilityLabel": [
+      "'sample'"
+    ],
+    "accessibilityLabelledBy": [
+      "'sample'"
+    ],
+    "accessibilityLiveRegion": [
+      "\"none\"",
+      "\"polite\"",
+      "\"assertive\""
+    ],
+    "accessibilityRole": [
+      "'sample'"
+    ],
+    "accessibilityState": [
+      "{ disabled: true, selected: true, checked: true }"
+    ],
+    "accessibilityValue": [
+      "{ min: 0, max: 9, now: 4 }"
+    ],
+    "accessible": [
+      "true",
+      "false"
+    ],
+    "aria-busy": [
+      "true",
+      "false"
+    ],
+    "aria-checked": [
+      "true",
+      "false",
+      "\"mixed\""
+    ],
+    "aria-disabled": [
+      "true",
+      "false"
+    ],
+    "aria-expanded": [
+      "true",
+      "false"
+    ],
+    "aria-hidden": [
+      "true",
+      "false"
+    ],
+    "aria-label": [
+      "'sample'"
+    ],
+    "aria-labelledby": [
+      "'sample'"
+    ],
+    "aria-live": [
+      "\"polite\"",
+      "\"assertive\"",
+      "\"off\""
+    ],
+    "aria-selected": [
+      "true",
+      "false"
+    ],
+    "aria-valuemax": [
+      "3"
+    ],
+    "aria-valuemin": [
+      "3"
+    ],
+    "aria-valuenow": [
+      "3"
+    ],
+    "aria-valuetext": [
+      "'sample'"
+    ],
+    "collapsable": [
+      "true",
+      "false"
+    ],
+    "collapsableChildren": [
+      "true",
+      "false"
+    ],
+    "contentContainerStyle": [
+      "{ opacity: 0.5 }"
+    ],
+    "contentOffset": [
+      "{ x: 0, y: 5 }"
+    ],
+    "decelerationRate": [
+      "3",
+      "\"fast\"",
+      "\"normal\""
+    ],
+    "disableIntervalMomentum": [
+      "true",
+      "false"
+    ],
+    "disableScrollViewPanResponder": [
+      "true",
+      "false"
+    ],
+    "endFillColor": [
+      "'red'",
+      "3"
+    ],
+    "experimental_endDraggingSensitivityMultiplier": [
+      "3"
+    ],
+    "fadingEdgeLength": [
+      "3"
+    ],
+    "focusable": [
+      "true",
+      "false"
+    ],
+    "hasTVPreferredFocus": [
+      "true",
+      "false"
+    ],
+    "hitSlop": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "horizontal": [
+      "true",
+      "false"
+    ],
+    "id": [
+      "'sample'"
+    ],
+    "importantForAccessibility": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"no-hide-descendants\""
+    ],
+    "innerViewRef": [
+      "told"
+    ],
+    "invertStickyHeaders": [
+      "true",
+      "false"
+    ],
+    "keyboardDismissMode": [
+      "\"none\"",
+      "\"on-drag\"",
+      "\"interactive\""
+    ],
+    "keyboardShouldPersistTaps": [
+      "\"always\"",
+      "\"never\"",
+      "\"handled\""
+    ],
+    "maintainVisibleContentPosition": [
+      "{ minIndexForVisible: 0 }"
+    ],
+    "nativeBackgroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeForegroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeID": [
+      "'sample'"
+    ],
+    "needsOffscreenAlphaCompositing": [
+      "true",
+      "false"
+    ],
+    "nestedScrollEnabled": [
+      "true",
+      "false"
+    ],
+    "nextFocusDown": [
+      "3"
+    ],
+    "nextFocusForward": [
+      "3"
+    ],
+    "nextFocusLeft": [
+      "3"
+    ],
+    "nextFocusRight": [
+      "3"
+    ],
+    "nextFocusUp": [
+      "3"
+    ],
+    "onAccessibilityAction": [
+      "told"
+    ],
+    "onAccessibilityEscape": [
+      "told"
+    ],
+    "onAccessibilityTap": [
+      "told"
+    ],
+    "onBlur": [
+      "told"
+    ],
+    "onBlurCapture": [
+      "told"
+    ],
+    "onClick": [
+      "told"
+    ],
+    "onClickCapture": [
+      "told"
+    ],
+    "onContentSizeChange": [
+      "told"
+    ],
+    "onFocus": [
+      "told"
+    ],
+    "onFocusCapture": [
+      "told"
+    ],
+    "onGotPointerCapture": [
+      "told"
+    ],
+    "onGotPointerCaptureCapture": [
+      "told"
+    ],
+    "onKeyDown": [
+      "told"
+    ],
+    "onKeyDownCapture": [
+      "told"
+    ],
+    "onKeyUp": [
+      "told"
+    ],
+    "onKeyUpCapture": [
+      "told"
+    ],
+    "onKeyboardDidHide": [
+      "told"
+    ],
+    "onKeyboardDidShow": [
+      "told"
+    ],
+    "onKeyboardWillHide": [
+      "told"
+    ],
+    "onKeyboardWillShow": [
+      "told"
+    ],
+    "onLayout": [
+      "told"
+    ],
+    "onLostPointerCapture": [
+      "told"
+    ],
+    "onLostPointerCaptureCapture": [
+      "told"
+    ],
+    "onMagicTap": [
+      "told"
+    ],
+    "onMomentumScrollBegin": [
+      "told"
+    ],
+    "onMomentumScrollEnd": [
+      "told"
+    ],
+    "onMouseEnter": [
+      "told"
+    ],
+    "onMouseLeave": [
+      "told"
+    ],
+    "onMoveShouldSetResponder": [
+      "told"
+    ],
+    "onMoveShouldSetResponderCapture": [
+      "told"
+    ],
+    "onPointerCancel": [
+      "told"
+    ],
+    "onPointerCancelCapture": [
+      "told"
+    ],
+    "onPointerDown": [
+      "told"
+    ],
+    "onPointerDownCapture": [
+      "told"
+    ],
+    "onPointerEnter": [
+      "told"
+    ],
+    "onPointerEnterCapture": [
+      "told"
+    ],
+    "onPointerLeave": [
+      "told"
+    ],
+    "onPointerLeaveCapture": [
+      "told"
+    ],
+    "onPointerMove": [
+      "told"
+    ],
+    "onPointerMoveCapture": [
+      "told"
+    ],
+    "onPointerOut": [
+      "told"
+    ],
+    "onPointerOutCapture": [
+      "told"
+    ],
+    "onPointerOver": [
+      "told"
+    ],
+    "onPointerOverCapture": [
+      "told"
+    ],
+    "onPointerUp": [
+      "told"
+    ],
+    "onPointerUpCapture": [
+      "told"
+    ],
+    "onResponderEnd": [
+      "told"
+    ],
+    "onResponderGrant": [
+      "told"
+    ],
+    "onResponderMove": [
+      "told"
+    ],
+    "onResponderReject": [
+      "told"
+    ],
+    "onResponderRelease": [
+      "told"
+    ],
+    "onResponderStart": [
+      "told"
+    ],
+    "onResponderTerminate": [
+      "told"
+    ],
+    "onResponderTerminationRequest": [
+      "told"
+    ],
+    "onScroll": [
+      "told"
+    ],
+    "onScrollBeginDrag": [
+      "told"
+    ],
+    "onScrollEndDrag": [
+      "told"
+    ],
+    "onStartShouldSetResponder": [
+      "told"
+    ],
+    "onStartShouldSetResponderCapture": [
+      "told"
+    ],
+    "onTouchCancel": [
+      "told"
+    ],
+    "onTouchCancelCapture": [
+      "told"
+    ],
+    "onTouchEnd": [
+      "told"
+    ],
+    "onTouchEndCapture": [
+      "told"
+    ],
+    "onTouchMove": [
+      "told"
+    ],
+    "onTouchMoveCapture": [
+      "told"
+    ],
+    "onTouchStart": [
+      "told"
+    ],
+    "onTouchStartCapture": [
+      "told"
+    ],
+    "overScrollMode": [
+      "\"auto\"",
+      "\"always\"",
+      "\"never\""
+    ],
+    "pagingEnabled": [
+      "true",
+      "false"
+    ],
+    "persistentScrollbar": [
+      "true",
+      "false"
+    ],
+    "pointerEvents": [
+      "\"none\"",
+      "\"auto\"",
+      "\"box-none\"",
+      "\"box-only\""
+    ],
+    "refreshControl": [
+      "child('refresh')"
+    ],
+    "removeClippedSubviews": [
+      "true",
+      "false"
+    ],
+    "renderToHardwareTextureAndroid": [
+      "true",
+      "false"
+    ],
+    "role": [
+      "\"none\"",
+      "\"button\"",
+      "\"link\"",
+      "\"summary\"",
+      "\"alert\"",
+      "\"checkbox\"",
+      "\"combobox\"",
+      "\"menu\"",
+      "\"menubar\"",
+      "\"menuitem\"",
+      "\"progressbar\"",
+      "\"radio\"",
+      "\"radiogroup\"",
+      "\"scrollbar\"",
+      "\"spinbutton\"",
+      "\"switch\"",
+      "\"tab\"",
+      "\"tablist\"",
+      "\"timer\"",
+      "\"list\"",
+      "\"toolbar\"",
+      "\"grid\"",
+      "\"alertdialog\"",
+      "\"application\"",
+      "\"article\"",
+      "\"banner\"",
+      "\"cell\"",
+      "\"columnheader\"",
+      "\"complementary\"",
+      "\"contentinfo\"",
+      "\"definition\"",
+      "\"dialog\"",
+      "\"directory\"",
+      "\"document\"",
+      "\"feed\"",
+      "\"figure\"",
+      "\"form\"",
+      "\"group\"",
+      "\"heading\"",
+      "\"img\"",
+      "\"listitem\"",
+      "\"log\"",
+      "\"main\"",
+      "\"marquee\"",
+      "\"math\"",
+      "\"meter\"",
+      "\"navigation\"",
+      "\"note\"",
+      "\"option\"",
+      "\"presentation\"",
+      "\"region\"",
+      "\"row\"",
+      "\"rowgroup\"",
+      "\"rowheader\"",
+      "\"searchbox\"",
+      "\"separator\"",
+      "\"slider\"",
+      "\"status\"",
+      "\"table\"",
+      "\"tabpanel\"",
+      "\"term\"",
+      "\"tooltip\"",
+      "\"tree\"",
+      "\"treegrid\"",
+      "\"treeitem\""
+    ],
+    "screenReaderFocusable": [
+      "true",
+      "false"
+    ],
+    "scrollEnabled": [
+      "true",
+      "false"
+    ],
+    "scrollEventThrottle": [
+      "3"
+    ],
+    "scrollPerfTag": [
+      "'sample'"
+    ],
+    "scrollViewRef": [
+      "told"
+    ],
+    "scrollsChildToFocus": [
+      "true",
+      "false"
+    ],
+    "showsHorizontalScrollIndicator": [
+      "true",
+      "false"
+    ],
+    "showsVerticalScrollIndicator": [
+      "true",
+      "false"
+    ],
+    "snapToAlignment": [
+      "\"start\"",
+      "\"center\"",
+      "\"end\""
+    ],
+    "snapToEnd": [
+      "true",
+      "false"
+    ],
+    "snapToInterval": [
+      "3"
+    ],
+    "snapToOffsets": [
+      "[10, 40]"
+    ],
+    "snapToStart": [
+      "true",
+      "false"
+    ],
+    "stickyHeaderHiddenOnScroll": [
+      "true",
+      "false"
+    ],
+    "stickyHeaderIndices": [
+      "[0]"
+    ],
+    "style": [
+      "{ opacity: 0.5 }"
+    ],
+    "tabIndex": [
+      "0",
+      "-1"
+    ],
+    "testID": [
+      "'sample'"
+    ]
+  },
+  "SectionList": {
+    "CellRendererComponent": [
+      "() => child('other')"
+    ],
+    "ItemSeparatorComponent": [
+      "() => child('other')"
+    ],
+    "ListEmptyComponent": [
+      "() => child('other')"
+    ],
+    "ListFooterComponent": [
+      "() => child('other')"
+    ],
+    "ListFooterComponentStyle": [
+      "{ opacity: 0.5 }"
+    ],
+    "ListHeaderComponent": [
+      "() => child('other')"
+    ],
+    "ListHeaderComponentStyle": [
+      "{ opacity: 0.5 }"
+    ],
+    "ListItemComponent": [
+      "() => child('other')"
+    ],
+    "SectionSeparatorComponent": [
+      "() => child('other')"
+    ],
+    "StickyHeaderComponent": [
+      "() => child('other')"
+    ],
+    "accessibilityActions": [
+      "[{ name: 'activate', label: 'a' }]"
+    ],
+    "accessibilityHint": [
+      "'sample'"
+    ],
+    "accessibilityLabel": [
+      "'sample'"
+    ],
+    "accessibilityLabelledBy": [
+      "'sample'"
+    ],
+    "accessibilityLiveRegion": [
+      "\"none\"",
+      "\"polite\"",
+      "\"assertive\""
+    ],
+    "accessibilityRole": [
+      "'sample'"
+    ],
+    "accessibilityState": [
+      "{ disabled: true, selected: true, checked: true }"
+    ],
+    "accessibilityValue": [
+      "{ min: 0, max: 9, now: 4 }"
+    ],
+    "accessible": [
+      "true",
+      "false"
+    ],
+    "aria-busy": [
+      "true",
+      "false"
+    ],
+    "aria-checked": [
+      "true",
+      "false",
+      "\"mixed\""
+    ],
+    "aria-disabled": [
+      "true",
+      "false"
+    ],
+    "aria-expanded": [
+      "true",
+      "false"
+    ],
+    "aria-hidden": [
+      "true",
+      "false"
+    ],
+    "aria-label": [
+      "'sample'"
+    ],
+    "aria-labelledby": [
+      "'sample'"
+    ],
+    "aria-live": [
+      "\"polite\"",
+      "\"assertive\"",
+      "\"off\""
+    ],
+    "aria-selected": [
+      "true",
+      "false"
+    ],
+    "aria-valuemax": [
+      "3"
+    ],
+    "aria-valuemin": [
+      "3"
+    ],
+    "aria-valuenow": [
+      "3"
+    ],
+    "aria-valuetext": [
+      "'sample'"
+    ],
+    "collapsable": [
+      "true",
+      "false"
+    ],
+    "collapsableChildren": [
+      "true",
+      "false"
+    ],
+    "contentContainerStyle": [
+      "{ opacity: 0.5 }"
+    ],
+    "contentOffset": [
+      "{ x: 0, y: 5 }"
+    ],
+    "debug": [
+      "true",
+      "false"
+    ],
+    "decelerationRate": [
+      "3",
+      "\"fast\"",
+      "\"normal\""
+    ],
+    "disableIntervalMomentum": [
+      "true",
+      "false"
+    ],
+    "disableScrollViewPanResponder": [
+      "true",
+      "false"
+    ],
+    "disableVirtualization": [
+      "true",
+      "false"
+    ],
+    "endFillColor": [
+      "'red'",
+      "3"
+    ],
+    "experimental_endDraggingSensitivityMultiplier": [
+      "3"
+    ],
+    "extraData": [
+      "'other'"
+    ],
+    "fadingEdgeLength": [
+      "3"
+    ],
+    "focusable": [
+      "true",
+      "false"
+    ],
+    "getItemLayout": [
+      "(_: any, i: number) => ({ length: 9, offset: 9 * i, index: i })"
+    ],
+    "hasTVPreferredFocus": [
+      "true",
+      "false"
+    ],
+    "hitSlop": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "horizontal": [
+      "true",
+      "false"
+    ],
+    "id": [
+      "'sample'"
+    ],
+    "importantForAccessibility": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"no-hide-descendants\""
+    ],
+    "initialNumToRender": [
+      "3"
+    ],
+    "initialScrollIndex": [
+      "1"
+    ],
+    "innerViewRef": [
+      "told"
+    ],
+    "invertStickyHeaders": [
+      "true",
+      "false"
+    ],
+    "inverted": [
+      "true",
+      "false"
+    ],
+    "keyExtractor": [
+      "(item: any, i: number) => 'own' + i"
+    ],
+    "keyboardDismissMode": [
+      "\"none\"",
+      "\"on-drag\"",
+      "\"interactive\""
+    ],
+    "keyboardShouldPersistTaps": [
+      "\"always\"",
+      "\"never\"",
+      "\"handled\""
+    ],
+    "maintainVisibleContentPosition": [
+      "{ minIndexForVisible: 0 }"
+    ],
+    "maxToRenderPerBatch": [
+      "3"
+    ],
+    "nativeBackgroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeForegroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeID": [
+      "'sample'"
+    ],
+    "needsOffscreenAlphaCompositing": [
+      "true",
+      "false"
+    ],
+    "nestedScrollEnabled": [
+      "true",
+      "false"
+    ],
+    "nextFocusDown": [
+      "3"
+    ],
+    "nextFocusForward": [
+      "3"
+    ],
+    "nextFocusLeft": [
+      "3"
+    ],
+    "nextFocusRight": [
+      "3"
+    ],
+    "nextFocusUp": [
+      "3"
+    ],
+    "onAccessibilityAction": [
+      "told"
+    ],
+    "onAccessibilityEscape": [
+      "told"
+    ],
+    "onAccessibilityTap": [
+      "told"
+    ],
+    "onBlur": [
+      "told"
+    ],
+    "onBlurCapture": [
+      "told"
+    ],
+    "onClick": [
+      "told"
+    ],
+    "onClickCapture": [
+      "told"
+    ],
+    "onContentSizeChange": [
+      "told"
+    ],
+    "onEndReached": [
+      "told"
+    ],
+    "onEndReachedThreshold": [
+      "3"
+    ],
+    "onFocus": [
+      "told"
+    ],
+    "onFocusCapture": [
+      "told"
+    ],
+    "onGotPointerCapture": [
+      "told"
+    ],
+    "onGotPointerCaptureCapture": [
+      "told"
+    ],
+    "onKeyDown": [
+      "told"
+    ],
+    "onKeyDownCapture": [
+      "told"
+    ],
+    "onKeyUp": [
+      "told"
+    ],
+    "onKeyUpCapture": [
+      "told"
+    ],
+    "onKeyboardDidHide": [
+      "told"
+    ],
+    "onKeyboardDidShow": [
+      "told"
+    ],
+    "onKeyboardWillHide": [
+      "told"
+    ],
+    "onKeyboardWillShow": [
+      "told"
+    ],
+    "onLayout": [
+      "told"
+    ],
+    "onLostPointerCapture": [
+      "told"
+    ],
+    "onLostPointerCaptureCapture": [
+      "told"
+    ],
+    "onMagicTap": [
+      "told"
+    ],
+    "onMomentumScrollBegin": [
+      "told"
+    ],
+    "onMomentumScrollEnd": [
+      "told"
+    ],
+    "onMouseEnter": [
+      "told"
+    ],
+    "onMouseLeave": [
+      "told"
+    ],
+    "onMoveShouldSetResponder": [
+      "told"
+    ],
+    "onMoveShouldSetResponderCapture": [
+      "told"
+    ],
+    "onPointerCancel": [
+      "told"
+    ],
+    "onPointerCancelCapture": [
+      "told"
+    ],
+    "onPointerDown": [
+      "told"
+    ],
+    "onPointerDownCapture": [
+      "told"
+    ],
+    "onPointerEnter": [
+      "told"
+    ],
+    "onPointerEnterCapture": [
+      "told"
+    ],
+    "onPointerLeave": [
+      "told"
+    ],
+    "onPointerLeaveCapture": [
+      "told"
+    ],
+    "onPointerMove": [
+      "told"
+    ],
+    "onPointerMoveCapture": [
+      "told"
+    ],
+    "onPointerOut": [
+      "told"
+    ],
+    "onPointerOutCapture": [
+      "told"
+    ],
+    "onPointerOver": [
+      "told"
+    ],
+    "onPointerOverCapture": [
+      "told"
+    ],
+    "onPointerUp": [
+      "told"
+    ],
+    "onPointerUpCapture": [
+      "told"
+    ],
+    "onRefresh": [
+      "told"
+    ],
+    "onResponderEnd": [
+      "told"
+    ],
+    "onResponderGrant": [
+      "told"
+    ],
+    "onResponderMove": [
+      "told"
+    ],
+    "onResponderReject": [
+      "told"
+    ],
+    "onResponderRelease": [
+      "told"
+    ],
+    "onResponderStart": [
+      "told"
+    ],
+    "onResponderTerminate": [
+      "told"
+    ],
+    "onResponderTerminationRequest": [
+      "told"
+    ],
+    "onScroll": [
+      "told"
+    ],
+    "onScrollBeginDrag": [
+      "told"
+    ],
+    "onScrollEndDrag": [
+      "told"
+    ],
+    "onScrollToIndexFailed": [
+      "told"
+    ],
+    "onStartReached": [
+      "told"
+    ],
+    "onStartReachedThreshold": [
+      "3"
+    ],
+    "onStartShouldSetResponder": [
+      "told"
+    ],
+    "onStartShouldSetResponderCapture": [
+      "told"
+    ],
+    "onTouchCancel": [
+      "told"
+    ],
+    "onTouchCancelCapture": [
+      "told"
+    ],
+    "onTouchEnd": [
+      "told"
+    ],
+    "onTouchEndCapture": [
+      "told"
+    ],
+    "onTouchMove": [
+      "told"
+    ],
+    "onTouchMoveCapture": [
+      "told"
+    ],
+    "onTouchStart": [
+      "told"
+    ],
+    "onTouchStartCapture": [
+      "told"
+    ],
+    "onViewableItemsChanged": [
+      "told"
+    ],
+    "overScrollMode": [
+      "\"auto\"",
+      "\"always\"",
+      "\"never\""
+    ],
+    "pagingEnabled": [
+      "true",
+      "false"
+    ],
+    "persistentScrollbar": [
+      "true",
+      "false"
+    ],
+    "pointerEvents": [
+      "\"none\"",
+      "\"auto\"",
+      "\"box-none\"",
+      "\"box-only\""
+    ],
+    "progressViewOffset": [
+      "3"
+    ],
+    "refreshControl": [
+      "child('refresh')"
+    ],
+    "refreshing": [
+      "true",
+      "false"
+    ],
+    "removeClippedSubviews": [
+      "true",
+      "false"
+    ],
+    "renderItem": [
+      "() => child('other')"
+    ],
+    "renderScrollComponent": [
+      "() => child('other')"
+    ],
+    "renderSectionFooter": [
+      "() => child('other')"
+    ],
+    "renderSectionHeader": [
+      "() => child('other')"
+    ],
+    "renderToHardwareTextureAndroid": [
+      "true",
+      "false"
+    ],
+    "role": [
+      "\"none\"",
+      "\"button\"",
+      "\"link\"",
+      "\"summary\"",
+      "\"alert\"",
+      "\"checkbox\"",
+      "\"combobox\"",
+      "\"menu\"",
+      "\"menubar\"",
+      "\"menuitem\"",
+      "\"progressbar\"",
+      "\"radio\"",
+      "\"radiogroup\"",
+      "\"scrollbar\"",
+      "\"spinbutton\"",
+      "\"switch\"",
+      "\"tab\"",
+      "\"tablist\"",
+      "\"timer\"",
+      "\"list\"",
+      "\"toolbar\"",
+      "\"grid\"",
+      "\"alertdialog\"",
+      "\"application\"",
+      "\"article\"",
+      "\"banner\"",
+      "\"cell\"",
+      "\"columnheader\"",
+      "\"complementary\"",
+      "\"contentinfo\"",
+      "\"definition\"",
+      "\"dialog\"",
+      "\"directory\"",
+      "\"document\"",
+      "\"feed\"",
+      "\"figure\"",
+      "\"form\"",
+      "\"group\"",
+      "\"heading\"",
+      "\"img\"",
+      "\"listitem\"",
+      "\"log\"",
+      "\"main\"",
+      "\"marquee\"",
+      "\"math\"",
+      "\"meter\"",
+      "\"navigation\"",
+      "\"note\"",
+      "\"option\"",
+      "\"presentation\"",
+      "\"region\"",
+      "\"row\"",
+      "\"rowgroup\"",
+      "\"rowheader\"",
+      "\"searchbox\"",
+      "\"separator\"",
+      "\"slider\"",
+      "\"status\"",
+      "\"table\"",
+      "\"tabpanel\"",
+      "\"term\"",
+      "\"tooltip\"",
+      "\"tree\"",
+      "\"treegrid\"",
+      "\"treeitem\""
+    ],
+    "screenReaderFocusable": [
+      "true",
+      "false"
+    ],
+    "scrollEnabled": [
+      "true",
+      "false"
+    ],
+    "scrollEventThrottle": [
+      "3"
+    ],
+    "scrollPerfTag": [
+      "'sample'"
+    ],
+    "scrollViewRef": [
+      "told"
+    ],
+    "scrollsChildToFocus": [
+      "true",
+      "false"
+    ],
+    "sections": [
+      "[{ title: 'b', data: [4] }]"
+    ],
+    "showsHorizontalScrollIndicator": [
+      "true",
+      "false"
+    ],
+    "showsVerticalScrollIndicator": [
+      "true",
+      "false"
+    ],
+    "snapToAlignment": [
+      "\"start\"",
+      "\"center\"",
+      "\"end\""
+    ],
+    "snapToEnd": [
+      "true",
+      "false"
+    ],
+    "snapToInterval": [
+      "3"
+    ],
+    "snapToOffsets": [
+      "[10, 40]"
+    ],
+    "snapToStart": [
+      "true",
+      "false"
+    ],
+    "stickyHeaderHiddenOnScroll": [
+      "true",
+      "false"
+    ],
+    "stickyHeaderIndices": [
+      "[0]"
+    ],
+    "stickySectionHeadersEnabled": [
+      "true",
+      "false"
+    ],
+    "style": [
+      "{ opacity: 0.5 }"
+    ],
+    "tabIndex": [
+      "0",
+      "-1"
+    ],
+    "testID": [
+      "'sample'"
+    ],
+    "updateCellsBatchingPeriod": [
+      "3"
+    ],
+    "viewabilityConfig": [
+      "{ itemVisiblePercentThreshold: 10 }"
+    ],
+    "viewabilityConfigCallbackPairs": [
+      "[{ viewabilityConfig: { itemVisiblePercentThreshold: 10 }, onViewableItemsChanged: told }]"
+    ],
+    "windowSize": [
+      "3"
+    ]
+  },
+  "StatusBar": {
+    "animated": [
+      "true",
+      "false"
+    ],
+    "barStyle": [
+      "{ opacity: 0.5 }"
+    ],
+    "hidden": [
+      "true",
+      "false"
+    ]
+  },
+  "Switch": {
+    "accessibilityActions": [
+      "[{ name: 'activate', label: 'a' }]"
+    ],
+    "accessibilityHint": [
+      "'sample'"
+    ],
+    "accessibilityLabel": [
+      "'sample'"
+    ],
+    "accessibilityLabelledBy": [
+      "'sample'"
+    ],
+    "accessibilityLiveRegion": [
+      "\"none\"",
+      "\"polite\"",
+      "\"assertive\""
+    ],
+    "accessibilityRole": [
+      "'sample'"
+    ],
+    "accessibilityState": [
+      "{ disabled: true, selected: true, checked: true }"
+    ],
+    "accessibilityValue": [
+      "{ min: 0, max: 9, now: 4 }"
+    ],
+    "accessible": [
+      "true",
+      "false"
+    ],
+    "aria-busy": [
+      "true",
+      "false"
+    ],
+    "aria-checked": [
+      "true",
+      "false",
+      "\"mixed\""
+    ],
+    "aria-disabled": [
+      "true",
+      "false"
+    ],
+    "aria-expanded": [
+      "true",
+      "false"
+    ],
+    "aria-hidden": [
+      "true",
+      "false"
+    ],
+    "aria-label": [
+      "'sample'"
+    ],
+    "aria-labelledby": [
+      "'sample'"
+    ],
+    "aria-live": [
+      "\"polite\"",
+      "\"assertive\"",
+      "\"off\""
+    ],
+    "aria-selected": [
+      "true",
+      "false"
+    ],
+    "aria-valuemax": [
+      "3"
+    ],
+    "aria-valuemin": [
+      "3"
+    ],
+    "aria-valuenow": [
+      "3"
+    ],
+    "aria-valuetext": [
+      "'sample'"
+    ],
+    "collapsable": [
+      "true",
+      "false"
+    ],
+    "collapsableChildren": [
+      "true",
+      "false"
+    ],
+    "disabled": [
+      "true",
+      "false"
+    ],
+    "experimental_accessibilityOrder": [
+      "['child']"
+    ],
+    "focusable": [
+      "true",
+      "false"
+    ],
+    "hasTVPreferredFocus": [
+      "true",
+      "false"
+    ],
+    "hitSlop": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "id": [
+      "'sample'"
+    ],
+    "importantForAccessibility": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"no-hide-descendants\""
+    ],
+    "nativeBackgroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeForegroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeID": [
+      "'sample'"
+    ],
+    "needsOffscreenAlphaCompositing": [
+      "true",
+      "false"
+    ],
+    "nextFocusDown": [
+      "3"
+    ],
+    "nextFocusForward": [
+      "3"
+    ],
+    "nextFocusLeft": [
+      "3"
+    ],
+    "nextFocusRight": [
+      "3"
+    ],
+    "nextFocusUp": [
+      "3"
+    ],
+    "onAccessibilityAction": [
+      "told"
+    ],
+    "onAccessibilityEscape": [
+      "told"
+    ],
+    "onAccessibilityTap": [
+      "told"
+    ],
+    "onBlur": [
+      "told"
+    ],
+    "onBlurCapture": [
+      "told"
+    ],
+    "onChange": [
+      "told"
+    ],
+    "onClick": [
+      "told"
+    ],
+    "onClickCapture": [
+      "told"
+    ],
+    "onFocus": [
+      "told"
+    ],
+    "onFocusCapture": [
+      "told"
+    ],
+    "onGotPointerCapture": [
+      "told"
+    ],
+    "onGotPointerCaptureCapture": [
+      "told"
+    ],
+    "onKeyDown": [
+      "told"
+    ],
+    "onKeyDownCapture": [
+      "told"
+    ],
+    "onKeyUp": [
+      "told"
+    ],
+    "onKeyUpCapture": [
+      "told"
+    ],
+    "onLayout": [
+      "told"
+    ],
+    "onLostPointerCapture": [
+      "told"
+    ],
+    "onLostPointerCaptureCapture": [
+      "told"
+    ],
+    "onMagicTap": [
+      "told"
+    ],
+    "onMouseEnter": [
+      "told"
+    ],
+    "onMouseLeave": [
+      "told"
+    ],
+    "onMoveShouldSetResponder": [
+      "told"
+    ],
+    "onMoveShouldSetResponderCapture": [
+      "told"
+    ],
+    "onPointerCancel": [
+      "told"
+    ],
+    "onPointerCancelCapture": [
+      "told"
+    ],
+    "onPointerDown": [
+      "told"
+    ],
+    "onPointerDownCapture": [
+      "told"
+    ],
+    "onPointerEnter": [
+      "told"
+    ],
+    "onPointerEnterCapture": [
+      "told"
+    ],
+    "onPointerLeave": [
+      "told"
+    ],
+    "onPointerLeaveCapture": [
+      "told"
+    ],
+    "onPointerMove": [
+      "told"
+    ],
+    "onPointerMoveCapture": [
+      "told"
+    ],
+    "onPointerOut": [
+      "told"
+    ],
+    "onPointerOutCapture": [
+      "told"
+    ],
+    "onPointerOver": [
+      "told"
+    ],
+    "onPointerOverCapture": [
+      "told"
+    ],
+    "onPointerUp": [
+      "told"
+    ],
+    "onPointerUpCapture": [
+      "told"
+    ],
+    "onResponderEnd": [
+      "told"
+    ],
+    "onResponderGrant": [
+      "told"
+    ],
+    "onResponderMove": [
+      "told"
+    ],
+    "onResponderReject": [
+      "told"
+    ],
+    "onResponderRelease": [
+      "told"
+    ],
+    "onResponderStart": [
+      "told"
+    ],
+    "onResponderTerminate": [
+      "told"
+    ],
+    "onResponderTerminationRequest": [
+      "told"
+    ],
+    "onStartShouldSetResponder": [
+      "told"
+    ],
+    "onStartShouldSetResponderCapture": [
+      "told"
+    ],
+    "onTintColor": [
+      "'red'",
+      "3"
+    ],
+    "onTouchCancel": [
+      "told"
+    ],
+    "onTouchCancelCapture": [
+      "told"
+    ],
+    "onTouchEnd": [
+      "told"
+    ],
+    "onTouchEndCapture": [
+      "told"
+    ],
+    "onTouchMove": [
+      "told"
+    ],
+    "onTouchMoveCapture": [
+      "told"
+    ],
+    "onTouchStart": [
+      "told"
+    ],
+    "onTouchStartCapture": [
+      "told"
+    ],
+    "onValueChange": [
+      "told"
+    ],
+    "pointerEvents": [
+      "\"none\"",
+      "\"auto\"",
+      "\"box-none\"",
+      "\"box-only\""
+    ],
+    "removeClippedSubviews": [
+      "true",
+      "false"
+    ],
+    "renderToHardwareTextureAndroid": [
+      "true",
+      "false"
+    ],
+    "role": [
+      "\"none\"",
+      "\"button\"",
+      "\"link\"",
+      "\"summary\"",
+      "\"alert\"",
+      "\"checkbox\"",
+      "\"combobox\"",
+      "\"menu\"",
+      "\"menubar\"",
+      "\"menuitem\"",
+      "\"progressbar\"",
+      "\"radio\"",
+      "\"radiogroup\"",
+      "\"scrollbar\"",
+      "\"spinbutton\"",
+      "\"switch\"",
+      "\"tab\"",
+      "\"tablist\"",
+      "\"timer\"",
+      "\"list\"",
+      "\"toolbar\"",
+      "\"grid\"",
+      "\"alertdialog\"",
+      "\"application\"",
+      "\"article\"",
+      "\"banner\"",
+      "\"cell\"",
+      "\"columnheader\"",
+      "\"complementary\"",
+      "\"contentinfo\"",
+      "\"definition\"",
+      "\"dialog\"",
+      "\"directory\"",
+      "\"document\"",
+      "\"feed\"",
+      "\"figure\"",
+      "\"form\"",
+      "\"group\"",
+      "\"heading\"",
+      "\"img\"",
+      "\"listitem\"",
+      "\"log\"",
+      "\"main\"",
+      "\"marquee\"",
+      "\"math\"",
+      "\"meter\"",
+      "\"navigation\"",
+      "\"note\"",
+      "\"option\"",
+      "\"presentation\"",
+      "\"region\"",
+      "\"row\"",
+      "\"rowgroup\"",
+      "\"rowheader\"",
+      "\"searchbox\"",
+      "\"separator\"",
+      "\"slider\"",
+      "\"status\"",
+      "\"table\"",
+      "\"tabpanel\"",
+      "\"term\"",
+      "\"tooltip\"",
+      "\"tree\"",
+      "\"treegrid\"",
+      "\"treeitem\""
+    ],
+    "screenReaderFocusable": [
+      "true",
+      "false"
+    ],
+    "style": [
+      "{ opacity: 0.5 }"
+    ],
+    "tabIndex": [
+      "0",
+      "-1"
+    ],
+    "testID": [
+      "'sample'"
+    ],
+    "thumbColor": [
+      "'red'",
+      "3"
+    ],
+    "thumbTintColor": [
+      "'red'",
+      "3"
+    ],
+    "tintColor": [
+      "'red'",
+      "3"
+    ],
+    "trackColor": [
+      "{ false: 'red', true: 'blue' }"
+    ],
+    "value": [
+      "true",
+      "false"
+    ]
+  },
+  "Text": {
+    "accessibilityActions": [
+      "[{ name: 'activate', label: 'a' }]"
+    ],
+    "accessibilityHint": [
+      "'sample'"
+    ],
+    "accessibilityLabel": [
+      "'sample'"
+    ],
+    "accessibilityLabelledBy": [
+      "'sample'"
+    ],
+    "accessibilityLiveRegion": [
+      "\"none\"",
+      "\"polite\"",
+      "\"assertive\""
+    ],
+    "accessibilityRole": [
+      "'sample'"
+    ],
+    "accessibilityState": [
+      "{ disabled: true, selected: true, checked: true }"
+    ],
+    "accessibilityValue": [
+      "{ min: 0, max: 9, now: 4 }"
+    ],
+    "accessible": [
+      "true",
+      "false"
+    ],
+    "adjustsFontSizeToFit": [
+      "true",
+      "false"
+    ],
+    "allowFontScaling": [
+      "true",
+      "false"
+    ],
+    "android_hyphenationFrequency": [
+      "\"none\"",
+      "\"normal\"",
+      "\"full\""
+    ],
+    "aria-busy": [
+      "true",
+      "false"
+    ],
+    "aria-checked": [
+      "true",
+      "false",
+      "\"mixed\""
+    ],
+    "aria-disabled": [
+      "true",
+      "false"
+    ],
+    "aria-expanded": [
+      "true",
+      "false"
+    ],
+    "aria-hidden": [
+      "true",
+      "false"
+    ],
+    "aria-label": [
+      "'sample'"
+    ],
+    "aria-labelledby": [
+      "'sample'"
+    ],
+    "aria-live": [
+      "\"polite\"",
+      "\"assertive\"",
+      "\"off\""
+    ],
+    "aria-selected": [
+      "true",
+      "false"
+    ],
+    "aria-valuemax": [
+      "3"
+    ],
+    "aria-valuemin": [
+      "3"
+    ],
+    "aria-valuenow": [
+      "3"
+    ],
+    "aria-valuetext": [
+      "'sample'"
+    ],
+    "dataDetectorType": [
+      "\"none\"",
+      "\"link\"",
+      "\"phoneNumber\"",
+      "\"email\"",
+      "\"all\""
+    ],
+    "disabled": [
+      "true",
+      "false"
+    ],
+    "ellipsizeMode": [
+      "\"clip\"",
+      "\"head\"",
+      "\"middle\"",
+      "\"tail\""
+    ],
+    "id": [
+      "'sample'"
+    ],
+    "importantForAccessibility": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"no-hide-descendants\""
+    ],
+    "maxFontSizeMultiplier": [
+      "3"
+    ],
+    "nativeID": [
+      "'sample'"
+    ],
+    "numberOfLines": [
+      "3"
+    ],
+    "onAccessibilityAction": [
+      "told"
+    ],
+    "onLayout": [
+      "told"
+    ],
+    "onLongPress": [
+      "told"
+    ],
+    "onMoveShouldSetResponder": [
+      "told"
+    ],
+    "onPointerEnter": [
+      "told"
+    ],
+    "onPointerLeave": [
+      "told"
+    ],
+    "onPointerMove": [
+      "told"
+    ],
+    "onPress": [
+      "told"
+    ],
+    "onPressIn": [
+      "told"
+    ],
+    "onPressOut": [
+      "told"
+    ],
+    "onResponderGrant": [
+      "told"
+    ],
+    "onResponderMove": [
+      "told"
+    ],
+    "onResponderRelease": [
+      "told"
+    ],
+    "onResponderTerminate": [
+      "told"
+    ],
+    "onResponderTerminationRequest": [
+      "told"
+    ],
+    "onStartShouldSetResponder": [
+      "told"
+    ],
+    "onTextLayout": [
+      "told"
+    ],
+    "pointerEvents": [
+      "\"none\"",
+      "\"auto\"",
+      "\"box-none\"",
+      "\"box-only\""
+    ],
+    "pressRetentionOffset": [
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "role": [
+      "\"none\"",
+      "\"button\"",
+      "\"link\"",
+      "\"summary\"",
+      "\"alert\"",
+      "\"checkbox\"",
+      "\"combobox\"",
+      "\"menu\"",
+      "\"menubar\"",
+      "\"menuitem\"",
+      "\"progressbar\"",
+      "\"radio\"",
+      "\"radiogroup\"",
+      "\"scrollbar\"",
+      "\"spinbutton\"",
+      "\"switch\"",
+      "\"tab\"",
+      "\"tablist\"",
+      "\"timer\"",
+      "\"list\"",
+      "\"toolbar\"",
+      "\"grid\"",
+      "\"alertdialog\"",
+      "\"application\"",
+      "\"article\"",
+      "\"banner\"",
+      "\"cell\"",
+      "\"columnheader\"",
+      "\"complementary\"",
+      "\"contentinfo\"",
+      "\"definition\"",
+      "\"dialog\"",
+      "\"directory\"",
+      "\"document\"",
+      "\"feed\"",
+      "\"figure\"",
+      "\"form\"",
+      "\"group\"",
+      "\"heading\"",
+      "\"img\"",
+      "\"listitem\"",
+      "\"log\"",
+      "\"main\"",
+      "\"marquee\"",
+      "\"math\"",
+      "\"meter\"",
+      "\"navigation\"",
+      "\"note\"",
+      "\"option\"",
+      "\"presentation\"",
+      "\"region\"",
+      "\"row\"",
+      "\"rowgroup\"",
+      "\"rowheader\"",
+      "\"searchbox\"",
+      "\"separator\"",
+      "\"slider\"",
+      "\"status\"",
+      "\"table\"",
+      "\"tabpanel\"",
+      "\"term\"",
+      "\"tooltip\"",
+      "\"tree\"",
+      "\"treegrid\"",
+      "\"treeitem\""
+    ],
+    "screenReaderFocusable": [
+      "true",
+      "false"
+    ],
+    "selectable": [
+      "true",
+      "false"
+    ],
+    "selectionColor": [
+      "'red'",
+      "3"
+    ],
+    "style": [
+      "{ opacity: 0.5 }"
+    ],
+    "testID": [
+      "'sample'"
+    ],
+    "textBreakStrategy": [
+      "\"balanced\"",
+      "\"highQuality\"",
+      "\"simple\""
+    ]
+  },
+  "unstable_NativeText": {
+    "accessibilityActions": [
+      "[{ name: 'activate', label: 'a' }]"
+    ],
+    "accessibilityHint": [
+      "'sample'"
+    ],
+    "accessibilityLabel": [
+      "'sample'"
+    ],
+    "accessibilityLabelledBy": [
+      "'sample'"
+    ],
+    "accessibilityLiveRegion": [
+      "\"none\"",
+      "\"polite\"",
+      "\"assertive\""
+    ],
+    "accessibilityRole": [
+      "'sample'"
+    ],
+    "accessibilityState": [
+      "{ disabled: true, selected: true, checked: true }"
+    ],
+    "accessibilityValue": [
+      "{ min: 0, max: 9, now: 4 }"
+    ],
+    "accessible": [
+      "true",
+      "false"
+    ],
+    "adjustsFontSizeToFit": [
+      "true",
+      "false"
+    ],
+    "allowFontScaling": [
+      "true",
+      "false"
+    ],
+    "android_hyphenationFrequency": [
+      "\"none\"",
+      "\"normal\"",
+      "\"full\""
+    ],
+    "aria-busy": [
+      "true",
+      "false"
+    ],
+    "aria-checked": [
+      "true",
+      "false",
+      "\"mixed\""
+    ],
+    "aria-disabled": [
+      "true",
+      "false"
+    ],
+    "aria-expanded": [
+      "true",
+      "false"
+    ],
+    "aria-hidden": [
+      "true",
+      "false"
+    ],
+    "aria-label": [
+      "'sample'"
+    ],
+    "aria-labelledby": [
+      "'sample'"
+    ],
+    "aria-live": [
+      "\"polite\"",
+      "\"assertive\"",
+      "\"off\""
+    ],
+    "aria-selected": [
+      "true",
+      "false"
+    ],
+    "aria-valuemax": [
+      "3"
+    ],
+    "aria-valuemin": [
+      "3"
+    ],
+    "aria-valuenow": [
+      "3"
+    ],
+    "aria-valuetext": [
+      "'sample'"
+    ],
+    "dataDetectorType": [
+      "\"none\"",
+      "\"link\"",
+      "\"phoneNumber\"",
+      "\"email\"",
+      "\"all\""
+    ],
+    "disabled": [
+      "true",
+      "false"
+    ],
+    "ellipsizeMode": [
+      "\"clip\"",
+      "\"head\"",
+      "\"middle\"",
+      "\"tail\""
+    ],
+    "id": [
+      "'sample'"
+    ],
+    "importantForAccessibility": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"no-hide-descendants\""
+    ],
+    "isHighlighted": [
+      "true",
+      "false"
+    ],
+    "isPressable": [
+      "true",
+      "false"
+    ],
+    "maxFontSizeMultiplier": [
+      "3"
+    ],
+    "nativeID": [
+      "'sample'"
+    ],
+    "numberOfLines": [
+      "3"
+    ],
+    "onAccessibilityAction": [
+      "told"
+    ],
+    "onClick": [
+      "told"
+    ],
+    "onLayout": [
+      "told"
+    ],
+    "onLongPress": [
+      "told"
+    ],
+    "onMoveShouldSetResponder": [
+      "told"
+    ],
+    "onPointerEnter": [
+      "told"
+    ],
+    "onPointerLeave": [
+      "told"
+    ],
+    "onPointerMove": [
+      "told"
+    ],
+    "onPress": [
+      "told"
+    ],
+    "onPressIn": [
+      "told"
+    ],
+    "onPressOut": [
+      "told"
+    ],
+    "onResponderGrant": [
+      "told"
+    ],
+    "onResponderMove": [
+      "told"
+    ],
+    "onResponderRelease": [
+      "told"
+    ],
+    "onResponderTerminate": [
+      "told"
+    ],
+    "onResponderTerminationRequest": [
+      "told"
+    ],
+    "onStartShouldSetResponder": [
+      "told"
+    ],
+    "onTextLayout": [
+      "told"
+    ],
+    "pointerEvents": [
+      "\"none\"",
+      "\"auto\"",
+      "\"box-none\"",
+      "\"box-only\""
+    ],
+    "pressRetentionOffset": [
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "role": [
+      "\"none\"",
+      "\"button\"",
+      "\"link\"",
+      "\"summary\"",
+      "\"alert\"",
+      "\"checkbox\"",
+      "\"combobox\"",
+      "\"menu\"",
+      "\"menubar\"",
+      "\"menuitem\"",
+      "\"progressbar\"",
+      "\"radio\"",
+      "\"radiogroup\"",
+      "\"scrollbar\"",
+      "\"spinbutton\"",
+      "\"switch\"",
+      "\"tab\"",
+      "\"tablist\"",
+      "\"timer\"",
+      "\"list\"",
+      "\"toolbar\"",
+      "\"grid\"",
+      "\"alertdialog\"",
+      "\"application\"",
+      "\"article\"",
+      "\"banner\"",
+      "\"cell\"",
+      "\"columnheader\"",
+      "\"complementary\"",
+      "\"contentinfo\"",
+      "\"definition\"",
+      "\"dialog\"",
+      "\"directory\"",
+      "\"document\"",
+      "\"feed\"",
+      "\"figure\"",
+      "\"form\"",
+      "\"group\"",
+      "\"heading\"",
+      "\"img\"",
+      "\"listitem\"",
+      "\"log\"",
+      "\"main\"",
+      "\"marquee\"",
+      "\"math\"",
+      "\"meter\"",
+      "\"navigation\"",
+      "\"note\"",
+      "\"option\"",
+      "\"presentation\"",
+      "\"region\"",
+      "\"row\"",
+      "\"rowgroup\"",
+      "\"rowheader\"",
+      "\"searchbox\"",
+      "\"separator\"",
+      "\"slider\"",
+      "\"status\"",
+      "\"table\"",
+      "\"tabpanel\"",
+      "\"term\"",
+      "\"tooltip\"",
+      "\"tree\"",
+      "\"treegrid\"",
+      "\"treeitem\""
+    ],
+    "screenReaderFocusable": [
+      "true",
+      "false"
+    ],
+    "selectable": [
+      "true",
+      "false"
+    ],
+    "selectionColor": [
+      "3",
+      "'red'"
+    ],
+    "style": [
+      "{ opacity: 0.5 }"
+    ],
+    "testID": [
+      "'sample'"
+    ],
+    "textBreakStrategy": [
+      "\"balanced\"",
+      "\"highQuality\"",
+      "\"simple\""
+    ]
+  },
+  "TextInput": {
+    "accessibilityActions": [
+      "[{ name: 'activate', label: 'a' }]"
+    ],
+    "accessibilityHint": [
+      "'sample'"
+    ],
+    "accessibilityLabel": [
+      "'sample'"
+    ],
+    "accessibilityLabelledBy": [
+      "'sample'"
+    ],
+    "accessibilityLiveRegion": [
+      "\"none\"",
+      "\"polite\"",
+      "\"assertive\""
+    ],
+    "accessibilityRole": [
+      "'sample'"
+    ],
+    "accessibilityState": [
+      "{ disabled: true, selected: true, checked: true }"
+    ],
+    "accessibilityValue": [
+      "{ min: 0, max: 9, now: 4 }"
+    ],
+    "accessible": [
+      "true",
+      "false"
+    ],
+    "allowFontScaling": [
+      "true",
+      "false"
+    ],
+    "aria-busy": [
+      "true",
+      "false"
+    ],
+    "aria-checked": [
+      "true",
+      "false",
+      "\"mixed\""
+    ],
+    "aria-disabled": [
+      "true",
+      "false"
+    ],
+    "aria-expanded": [
+      "true",
+      "false"
+    ],
+    "aria-hidden": [
+      "true",
+      "false"
+    ],
+    "aria-label": [
+      "'sample'"
+    ],
+    "aria-labelledby": [
+      "'sample'"
+    ],
+    "aria-live": [
+      "\"polite\"",
+      "\"assertive\"",
+      "\"off\""
+    ],
+    "aria-selected": [
+      "true",
+      "false"
+    ],
+    "aria-valuemax": [
+      "3"
+    ],
+    "aria-valuemin": [
+      "3"
+    ],
+    "aria-valuenow": [
+      "3"
+    ],
+    "aria-valuetext": [
+      "'sample'"
+    ],
+    "autoCapitalize": [
+      "\"none\"",
+      "\"sentences\"",
+      "\"words\"",
+      "\"characters\""
+    ],
+    "autoComplete": [
+      "\"off\"",
+      "\"email\"",
+      "\"2fa-app-otp\"",
+      "\"additional-name\"",
+      "\"address-line1\"",
+      "\"address-line2\"",
+      "\"birthdate-day\"",
+      "\"birthdate-full\"",
+      "\"birthdate-month\"",
+      "\"birthdate-year\"",
+      "\"cc-csc\"",
+      "\"cc-exp\"",
+      "\"cc-exp-day\"",
+      "\"cc-exp-month\"",
+      "\"cc-exp-year\"",
+      "\"cc-number\"",
+      "\"cc-name\"",
+      "\"cc-given-name\"",
+      "\"cc-middle-name\"",
+      "\"cc-family-name\"",
+      "\"cc-type\"",
+      "\"country\"",
+      "\"current-password\"",
+      "\"email-otp\"",
+      "\"flight-confirmation-code\"",
+      "\"flight-number\"",
+      "\"family-name\"",
+      "\"gender\"",
+      "\"gift-card-number\"",
+      "\"gift-card-pin\"",
+      "\"given-name\"",
+      "\"honorific-prefix\"",
+      "\"honorific-suffix\"",
+      "\"loyalty-account-number\"",
+      "\"name\"",
+      "\"name-family\"",
+      "\"name-given\"",
+      "\"name-middle\"",
+      "\"name-middle-initial\"",
+      "\"name-prefix\"",
+      "\"name-suffix\"",
+      "\"new-password\"",
+      "\"nickname\"",
+      "\"one-time-code\"",
+      "\"organization\"",
+      "\"organization-title\"",
+      "\"password\"",
+      "\"password-new\"",
+      "\"postal-address\"",
+      "\"postal-address-country\"",
+      "\"postal-address-dependent-locality\"",
+      "\"postal-address-extended\"",
+      "\"postal-address-extended-postal-code\"",
+      "\"postal-address-locality\"",
+      "\"postal-address-region\"",
+      "\"postal-address-unit\"",
+      "\"postal-code\"",
+      "\"promo-code\"",
+      "\"street-address\"",
+      "\"sms-otp\"",
+      "\"tel\"",
+      "\"tel-country-code\"",
+      "\"tel-national\"",
+      "\"tel-device\"",
+      "\"upi-vpa\"",
+      "\"url\"",
+      "\"wifi-password\"",
+      "\"username\"",
+      "\"username-new\""
+    ],
+    "autoCorrect": [
+      "true",
+      "false"
+    ],
+    "autoFocus": [
+      "true",
+      "false"
+    ],
+    "blurOnSubmit": [
+      "true",
+      "false"
+    ],
+    "caretHidden": [
+      "true",
+      "false"
+    ],
+    "collapsable": [
+      "true",
+      "false"
+    ],
+    "collapsableChildren": [
+      "true",
+      "false"
+    ],
+    "contextMenuHidden": [
+      "true",
+      "false"
+    ],
+    "cursorColor": [
+      "'red'",
+      "3"
+    ],
+    "defaultValue": [
+      "'sample'"
+    ],
+    "disableFullscreenUI": [
+      "true",
+      "false"
+    ],
+    "editable": [
+      "true",
+      "false"
+    ],
+    "enterKeyHint": [
+      "\"search\"",
+      "\"done\"",
+      "\"go\"",
+      "\"next\"",
+      "\"send\"",
+      "\"previous\"",
+      "\"enter\""
+    ],
+    "experimental_acceptDragAndDropTypes": [
+      "['text/plain']"
+    ],
+    "focusable": [
+      "true",
+      "false"
+    ],
+    "forwardedRef": [
+      "told"
+    ],
+    "hasTVPreferredFocus": [
+      "true",
+      "false"
+    ],
+    "hitSlop": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "id": [
+      "'sample'"
+    ],
+    "importantForAccessibility": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"no-hide-descendants\""
+    ],
+    "importantForAutofill": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"noExcludeDescendants\"",
+      "\"yesExcludeDescendants\""
+    ],
+    "inlineImageLeft": [
+      "'sample'"
+    ],
+    "inlineImagePadding": [
+      "3"
+    ],
+    "inputMode": [
+      "\"none\"",
+      "\"search\"",
+      "\"text\"",
+      "\"email\"",
+      "\"tel\"",
+      "\"url\"",
+      "\"decimal\"",
+      "\"numeric\""
+    ],
+    "keyboardType": [
+      "\"default\"",
+      "\"url\"",
+      "\"numeric\"",
+      "\"email-address\"",
+      "\"phone-pad\"",
+      "\"number-pad\"",
+      "\"decimal-pad\"",
+      "\"ascii-capable\"",
+      "\"numbers-and-punctuation\"",
+      "\"name-phone-pad\"",
+      "\"twitter\"",
+      "\"web-search\"",
+      "\"ascii-capable-number-pad\"",
+      "\"visible-password\""
+    ],
+    "maxFontSizeMultiplier": [
+      "3"
+    ],
+    "maxLength": [
+      "3"
+    ],
+    "multiline": [
+      "true",
+      "false"
+    ],
+    "nativeBackgroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeForegroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeID": [
+      "'sample'"
+    ],
+    "needsOffscreenAlphaCompositing": [
+      "true",
+      "false"
+    ],
+    "nextFocusDown": [
+      "3"
+    ],
+    "nextFocusForward": [
+      "3"
+    ],
+    "nextFocusLeft": [
+      "3"
+    ],
+    "nextFocusRight": [
+      "3"
+    ],
+    "nextFocusUp": [
+      "3"
+    ],
+    "numberOfLines": [
+      "3"
+    ],
+    "onAccessibilityAction": [
+      "told"
+    ],
+    "onAccessibilityEscape": [
+      "told"
+    ],
+    "onAccessibilityTap": [
+      "told"
+    ],
+    "onBlur": [
+      "told"
+    ],
+    "onBlurCapture": [
+      "told"
+    ],
+    "onChange": [
+      "told"
+    ],
+    "onChangeText": [
+      "told"
+    ],
+    "onClick": [
+      "told"
+    ],
+    "onClickCapture": [
+      "told"
+    ],
+    "onContentSizeChange": [
+      "told"
+    ],
+    "onEndEditing": [
+      "told"
+    ],
+    "onFocus": [
+      "told"
+    ],
+    "onFocusCapture": [
+      "told"
+    ],
+    "onGotPointerCapture": [
+      "told"
+    ],
+    "onGotPointerCaptureCapture": [
+      "told"
+    ],
+    "onKeyDown": [
+      "told"
+    ],
+    "onKeyDownCapture": [
+      "told"
+    ],
+    "onKeyPress": [
+      "told"
+    ],
+    "onKeyUp": [
+      "told"
+    ],
+    "onKeyUpCapture": [
+      "told"
+    ],
+    "onLayout": [
+      "told"
+    ],
+    "onLostPointerCapture": [
+      "told"
+    ],
+    "onLostPointerCaptureCapture": [
+      "told"
+    ],
+    "onMagicTap": [
+      "told"
+    ],
+    "onMouseEnter": [
+      "told"
+    ],
+    "onMouseLeave": [
+      "told"
+    ],
+    "onMoveShouldSetResponder": [
+      "told"
+    ],
+    "onMoveShouldSetResponderCapture": [
+      "told"
+    ],
+    "onPointerCancel": [
+      "told"
+    ],
+    "onPointerCancelCapture": [
+      "told"
+    ],
+    "onPointerDown": [
+      "told"
+    ],
+    "onPointerDownCapture": [
+      "told"
+    ],
+    "onPointerEnter": [
+      "told"
+    ],
+    "onPointerEnterCapture": [
+      "told"
+    ],
+    "onPointerLeave": [
+      "told"
+    ],
+    "onPointerLeaveCapture": [
+      "told"
+    ],
+    "onPointerMove": [
+      "told"
+    ],
+    "onPointerMoveCapture": [
+      "told"
+    ],
+    "onPointerOut": [
+      "told"
+    ],
+    "onPointerOutCapture": [
+      "told"
+    ],
+    "onPointerOver": [
+      "told"
+    ],
+    "onPointerOverCapture": [
+      "told"
+    ],
+    "onPointerUp": [
+      "told"
+    ],
+    "onPointerUpCapture": [
+      "told"
+    ],
+    "onPress": [
+      "told"
+    ],
+    "onPressIn": [
+      "told"
+    ],
+    "onPressOut": [
+      "told"
+    ],
+    "onResponderEnd": [
+      "told"
+    ],
+    "onResponderGrant": [
+      "told"
+    ],
+    "onResponderMove": [
+      "told"
+    ],
+    "onResponderReject": [
+      "told"
+    ],
+    "onResponderRelease": [
+      "told"
+    ],
+    "onResponderStart": [
+      "told"
+    ],
+    "onResponderTerminate": [
+      "told"
+    ],
+    "onResponderTerminationRequest": [
+      "told"
+    ],
+    "onScroll": [
+      "told"
+    ],
+    "onSelectionChange": [
+      "told"
+    ],
+    "onStartShouldSetResponder": [
+      "told"
+    ],
+    "onStartShouldSetResponderCapture": [
+      "told"
+    ],
+    "onSubmitEditing": [
+      "told"
+    ],
+    "onTouchCancel": [
+      "told"
+    ],
+    "onTouchCancelCapture": [
+      "told"
+    ],
+    "onTouchEnd": [
+      "told"
+    ],
+    "onTouchEndCapture": [
+      "told"
+    ],
+    "onTouchMove": [
+      "told"
+    ],
+    "onTouchMoveCapture": [
+      "told"
+    ],
+    "onTouchStart": [
+      "told"
+    ],
+    "onTouchStartCapture": [
+      "told"
+    ],
+    "placeholder": [
+      "'sample'"
+    ],
+    "placeholderTextColor": [
+      "'red'",
+      "3"
+    ],
+    "pointerEvents": [
+      "\"none\"",
+      "\"auto\"",
+      "\"box-none\"",
+      "\"box-only\""
+    ],
+    "readOnly": [
+      "true",
+      "false"
+    ],
+    "rejectResponderTermination": [
+      "true",
+      "false"
+    ],
+    "removeClippedSubviews": [
+      "true",
+      "false"
+    ],
+    "renderToHardwareTextureAndroid": [
+      "true",
+      "false"
+    ],
+    "returnKeyLabel": [
+      "'sample'"
+    ],
+    "returnKeyType": [
+      "\"none\"",
+      "\"search\"",
+      "\"default\"",
+      "\"done\"",
+      "\"go\"",
+      "\"next\"",
+      "\"send\"",
+      "\"previous\"",
+      "\"emergency-call\"",
+      "\"google\"",
+      "\"join\"",
+      "\"route\"",
+      "\"yahoo\""
+    ],
+    "role": [
+      "\"none\"",
+      "\"button\"",
+      "\"link\"",
+      "\"summary\"",
+      "\"alert\"",
+      "\"checkbox\"",
+      "\"combobox\"",
+      "\"menu\"",
+      "\"menubar\"",
+      "\"menuitem\"",
+      "\"progressbar\"",
+      "\"radio\"",
+      "\"radiogroup\"",
+      "\"scrollbar\"",
+      "\"spinbutton\"",
+      "\"switch\"",
+      "\"tab\"",
+      "\"tablist\"",
+      "\"timer\"",
+      "\"list\"",
+      "\"toolbar\"",
+      "\"grid\"",
+      "\"alertdialog\"",
+      "\"application\"",
+      "\"article\"",
+      "\"banner\"",
+      "\"cell\"",
+      "\"columnheader\"",
+      "\"complementary\"",
+      "\"contentinfo\"",
+      "\"definition\"",
+      "\"dialog\"",
+      "\"directory\"",
+      "\"document\"",
+      "\"feed\"",
+      "\"figure\"",
+      "\"form\"",
+      "\"group\"",
+      "\"heading\"",
+      "\"img\"",
+      "\"listitem\"",
+      "\"log\"",
+      "\"main\"",
+      "\"marquee\"",
+      "\"math\"",
+      "\"meter\"",
+      "\"navigation\"",
+      "\"note\"",
+      "\"option\"",
+      "\"presentation\"",
+      "\"region\"",
+      "\"row\"",
+      "\"rowgroup\"",
+      "\"rowheader\"",
+      "\"searchbox\"",
+      "\"separator\"",
+      "\"slider\"",
+      "\"status\"",
+      "\"table\"",
+      "\"tabpanel\"",
+      "\"term\"",
+      "\"tooltip\"",
+      "\"tree\"",
+      "\"treegrid\"",
+      "\"treeitem\""
+    ],
+    "rows": [
+      "3"
+    ],
+    "screenReaderFocusable": [
+      "true",
+      "false"
+    ],
+    "secureTextEntry": [
+      "true",
+      "false"
+    ],
+    "selectTextOnFocus": [
+      "true",
+      "false"
+    ],
+    "selection": [
+      "{ start: 1, end: 2 }"
+    ],
+    "selectionColor": [
+      "'red'",
+      "3"
+    ],
+    "selectionHandleColor": [
+      "'red'",
+      "3"
+    ],
+    "showSoftInputOnFocus": [
+      "true",
+      "false"
+    ],
+    "style": [
+      "{ opacity: 0.5 }"
+    ],
+    "submitBehavior": [
+      "\"submit\"",
+      "\"blurAndSubmit\"",
+      "\"newline\""
+    ],
+    "tabIndex": [
+      "0",
+      "-1"
+    ],
+    "testID": [
+      "'sample'"
+    ],
+    "textAlign": [
+      "\"left\"",
+      "\"right\"",
+      "\"start\"",
+      "\"center\"",
+      "\"end\""
+    ],
+    "textAlignVertical": [
+      "\"auto\"",
+      "\"bottom\"",
+      "\"top\"",
+      "\"center\""
+    ],
+    "textBreakStrategy": [
+      "\"balanced\"",
+      "\"highQuality\"",
+      "\"simple\""
+    ],
+    "underlineColorAndroid": [
+      "'red'",
+      "3"
+    ],
+    "value": [
+      "'sample'"
+    ]
+  },
+  "TouchableHighlight": {
+    "accessibilityActions": [
+      "[{ name: 'activate', label: 'a' }]"
+    ],
+    "accessibilityHint": [
+      "'sample'"
+    ],
+    "accessibilityLabel": [
+      "'sample'"
+    ],
+    "accessibilityLabelledBy": [
+      "'sample'"
+    ],
+    "accessibilityLiveRegion": [
+      "\"none\"",
+      "\"polite\"",
+      "\"assertive\""
+    ],
+    "accessibilityRole": [
+      "'sample'"
+    ],
+    "accessibilityState": [
+      "{ disabled: true, selected: true, checked: true }"
+    ],
+    "accessibilityValue": [
+      "{ min: 0, max: 9, now: 4 }"
+    ],
+    "accessible": [
+      "true",
+      "false"
+    ],
+    "activeOpacity": [
+      "3"
+    ],
+    "aria-busy": [
+      "true",
+      "false"
+    ],
+    "aria-checked": [
+      "true",
+      "false",
+      "\"mixed\""
+    ],
+    "aria-disabled": [
+      "true",
+      "false"
+    ],
+    "aria-expanded": [
+      "true",
+      "false"
+    ],
+    "aria-hidden": [
+      "true",
+      "false"
+    ],
+    "aria-label": [
+      "'sample'"
+    ],
+    "aria-labelledby": [
+      "'sample'"
+    ],
+    "aria-live": [
+      "\"polite\"",
+      "\"assertive\"",
+      "\"off\""
+    ],
+    "aria-selected": [
+      "true",
+      "false"
+    ],
+    "aria-valuemax": [
+      "3"
+    ],
+    "aria-valuemin": [
+      "3"
+    ],
+    "aria-valuenow": [
+      "3"
+    ],
+    "aria-valuetext": [
+      "'sample'"
+    ],
+    "delayLongPress": [
+      "3"
+    ],
+    "delayPressIn": [
+      "3"
+    ],
+    "delayPressOut": [
+      "3"
+    ],
+    "disabled": [
+      "true",
+      "false"
+    ],
+    "focusable": [
+      "true",
+      "false"
+    ],
+    "hasTVPreferredFocus": [
+      "true",
+      "false"
+    ],
+    "hitSlop": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "hostRef": [
+      "told"
+    ],
+    "id": [
+      "'sample'"
+    ],
+    "importantForAccessibility": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"no-hide-descendants\""
+    ],
+    "nativeID": [
+      "'sample'"
+    ],
+    "nextFocusDown": [
+      "3"
+    ],
+    "nextFocusForward": [
+      "3"
+    ],
+    "nextFocusLeft": [
+      "3"
+    ],
+    "nextFocusRight": [
+      "3"
+    ],
+    "nextFocusUp": [
+      "3"
+    ],
+    "onAccessibilityAction": [
+      "told"
+    ],
+    "onBlur": [
+      "told"
+    ],
+    "onFocus": [
+      "told"
+    ],
+    "onHideUnderlay": [
+      "told"
+    ],
+    "onLayout": [
+      "told"
+    ],
+    "onLongPress": [
+      "told"
+    ],
+    "onPress": [
+      "told"
+    ],
+    "onPressIn": [
+      "told"
+    ],
+    "onPressOut": [
+      "told"
+    ],
+    "onShowUnderlay": [
+      "told"
+    ],
+    "pressRetentionOffset": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "rejectResponderTermination": [
+      "true",
+      "false"
+    ],
+    "role": [
+      "\"none\"",
+      "\"button\"",
+      "\"link\"",
+      "\"summary\"",
+      "\"alert\"",
+      "\"checkbox\"",
+      "\"combobox\"",
+      "\"menu\"",
+      "\"menubar\"",
+      "\"menuitem\"",
+      "\"progressbar\"",
+      "\"radio\"",
+      "\"radiogroup\"",
+      "\"scrollbar\"",
+      "\"spinbutton\"",
+      "\"switch\"",
+      "\"tab\"",
+      "\"tablist\"",
+      "\"timer\"",
+      "\"list\"",
+      "\"toolbar\"",
+      "\"grid\"",
+      "\"alertdialog\"",
+      "\"application\"",
+      "\"article\"",
+      "\"banner\"",
+      "\"cell\"",
+      "\"columnheader\"",
+      "\"complementary\"",
+      "\"contentinfo\"",
+      "\"definition\"",
+      "\"dialog\"",
+      "\"directory\"",
+      "\"document\"",
+      "\"feed\"",
+      "\"figure\"",
+      "\"form\"",
+      "\"group\"",
+      "\"heading\"",
+      "\"img\"",
+      "\"listitem\"",
+      "\"log\"",
+      "\"main\"",
+      "\"marquee\"",
+      "\"math\"",
+      "\"meter\"",
+      "\"navigation\"",
+      "\"note\"",
+      "\"option\"",
+      "\"presentation\"",
+      "\"region\"",
+      "\"row\"",
+      "\"rowgroup\"",
+      "\"rowheader\"",
+      "\"searchbox\"",
+      "\"separator\"",
+      "\"slider\"",
+      "\"status\"",
+      "\"table\"",
+      "\"tabpanel\"",
+      "\"term\"",
+      "\"tooltip\"",
+      "\"tree\"",
+      "\"treegrid\"",
+      "\"treeitem\""
+    ],
+    "screenReaderFocusable": [
+      "true",
+      "false"
+    ],
+    "style": [
+      "{ opacity: 0.5 }"
+    ],
+    "testID": [
+      "'sample'"
+    ],
+    "testOnly_pressed": [
+      "true",
+      "false"
+    ],
+    "touchSoundDisabled": [
+      "true",
+      "false"
+    ],
+    "underlayColor": [
+      "'red'",
+      "3"
+    ]
+  },
+  "TouchableNativeFeedback": {
+    "accessibilityActions": [
+      "[{ name: 'activate', label: 'a' }]"
+    ],
+    "accessibilityHint": [
+      "'sample'"
+    ],
+    "accessibilityLabel": [
+      "'sample'"
+    ],
+    "accessibilityLabelledBy": [
+      "'sample'"
+    ],
+    "accessibilityLiveRegion": [
+      "\"none\"",
+      "\"polite\"",
+      "\"assertive\""
+    ],
+    "accessibilityRole": [
+      "'sample'"
+    ],
+    "accessibilityState": [
+      "{ disabled: true, selected: true, checked: true }"
+    ],
+    "accessibilityValue": [
+      "{ min: 0, max: 9, now: 4 }"
+    ],
+    "accessible": [
+      "true",
+      "false"
+    ],
+    "aria-busy": [
+      "true",
+      "false"
+    ],
+    "aria-checked": [
+      "true",
+      "false",
+      "\"mixed\""
+    ],
+    "aria-disabled": [
+      "true",
+      "false"
+    ],
+    "aria-expanded": [
+      "true",
+      "false"
+    ],
+    "aria-hidden": [
+      "true",
+      "false"
+    ],
+    "aria-label": [
+      "'sample'"
+    ],
+    "aria-labelledby": [
+      "'sample'"
+    ],
+    "aria-live": [
+      "\"polite\"",
+      "\"assertive\"",
+      "\"off\""
+    ],
+    "aria-selected": [
+      "true",
+      "false"
+    ],
+    "aria-valuemax": [
+      "3"
+    ],
+    "aria-valuemin": [
+      "3"
+    ],
+    "aria-valuenow": [
+      "3"
+    ],
+    "aria-valuetext": [
+      "'sample'"
+    ],
+    "background": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "delayLongPress": [
+      "3"
+    ],
+    "delayPressIn": [
+      "3"
+    ],
+    "delayPressOut": [
+      "3"
+    ],
+    "disabled": [
+      "true",
+      "false"
+    ],
+    "focusable": [
+      "true",
+      "false"
+    ],
+    "hitSlop": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "id": [
+      "'sample'"
+    ],
+    "importantForAccessibility": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"no-hide-descendants\""
+    ],
+    "nativeID": [
+      "'sample'"
+    ],
+    "nextFocusDown": [
+      "3"
+    ],
+    "nextFocusForward": [
+      "3"
+    ],
+    "nextFocusLeft": [
+      "3"
+    ],
+    "nextFocusRight": [
+      "3"
+    ],
+    "nextFocusUp": [
+      "3"
+    ],
+    "onAccessibilityAction": [
+      "told"
+    ],
+    "onBlur": [
+      "told"
+    ],
+    "onFocus": [
+      "told"
+    ],
+    "onLayout": [
+      "told"
+    ],
+    "onLongPress": [
+      "told"
+    ],
+    "onPress": [
+      "told"
+    ],
+    "onPressIn": [
+      "told"
+    ],
+    "onPressOut": [
+      "told"
+    ],
+    "pressRetentionOffset": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "rejectResponderTermination": [
+      "true",
+      "false"
+    ],
+    "role": [
+      "\"none\"",
+      "\"button\"",
+      "\"link\"",
+      "\"summary\"",
+      "\"alert\"",
+      "\"checkbox\"",
+      "\"combobox\"",
+      "\"menu\"",
+      "\"menubar\"",
+      "\"menuitem\"",
+      "\"progressbar\"",
+      "\"radio\"",
+      "\"radiogroup\"",
+      "\"scrollbar\"",
+      "\"spinbutton\"",
+      "\"switch\"",
+      "\"tab\"",
+      "\"tablist\"",
+      "\"timer\"",
+      "\"list\"",
+      "\"toolbar\"",
+      "\"grid\"",
+      "\"alertdialog\"",
+      "\"application\"",
+      "\"article\"",
+      "\"banner\"",
+      "\"cell\"",
+      "\"columnheader\"",
+      "\"complementary\"",
+      "\"contentinfo\"",
+      "\"definition\"",
+      "\"dialog\"",
+      "\"directory\"",
+      "\"document\"",
+      "\"feed\"",
+      "\"figure\"",
+      "\"form\"",
+      "\"group\"",
+      "\"heading\"",
+      "\"img\"",
+      "\"listitem\"",
+      "\"log\"",
+      "\"main\"",
+      "\"marquee\"",
+      "\"math\"",
+      "\"meter\"",
+      "\"navigation\"",
+      "\"note\"",
+      "\"option\"",
+      "\"presentation\"",
+      "\"region\"",
+      "\"row\"",
+      "\"rowgroup\"",
+      "\"rowheader\"",
+      "\"searchbox\"",
+      "\"separator\"",
+      "\"slider\"",
+      "\"status\"",
+      "\"table\"",
+      "\"tabpanel\"",
+      "\"term\"",
+      "\"tooltip\"",
+      "\"tree\"",
+      "\"treegrid\"",
+      "\"treeitem\""
+    ],
+    "screenReaderFocusable": [
+      "true",
+      "false"
+    ],
+    "style": [
+      "{ opacity: 0.5 }"
+    ],
+    "testID": [
+      "'sample'"
+    ],
+    "touchSoundDisabled": [
+      "true",
+      "false"
+    ],
+    "useForeground": [
+      "true",
+      "false"
+    ]
+  },
+  "TouchableOpacity": {
+    "accessibilityActions": [
+      "[{ name: 'activate', label: 'a' }]"
+    ],
+    "accessibilityHint": [
+      "'sample'"
+    ],
+    "accessibilityLabel": [
+      "'sample'"
+    ],
+    "accessibilityLabelledBy": [
+      "'sample'"
+    ],
+    "accessibilityLiveRegion": [
+      "\"none\"",
+      "\"polite\"",
+      "\"assertive\""
+    ],
+    "accessibilityRole": [
+      "'sample'"
+    ],
+    "accessibilityState": [
+      "{ disabled: true, selected: true, checked: true }"
+    ],
+    "accessibilityValue": [
+      "{ min: 0, max: 9, now: 4 }"
+    ],
+    "accessible": [
+      "true",
+      "false"
+    ],
+    "activeOpacity": [
+      "3"
+    ],
+    "aria-busy": [
+      "true",
+      "false"
+    ],
+    "aria-checked": [
+      "true",
+      "false",
+      "\"mixed\""
+    ],
+    "aria-disabled": [
+      "true",
+      "false"
+    ],
+    "aria-expanded": [
+      "true",
+      "false"
+    ],
+    "aria-hidden": [
+      "true",
+      "false"
+    ],
+    "aria-label": [
+      "'sample'"
+    ],
+    "aria-labelledby": [
+      "'sample'"
+    ],
+    "aria-live": [
+      "\"polite\"",
+      "\"assertive\"",
+      "\"off\""
+    ],
+    "aria-selected": [
+      "true",
+      "false"
+    ],
+    "aria-valuemax": [
+      "3"
+    ],
+    "aria-valuemin": [
+      "3"
+    ],
+    "aria-valuenow": [
+      "3"
+    ],
+    "aria-valuetext": [
+      "'sample'"
+    ],
+    "delayLongPress": [
+      "3"
+    ],
+    "delayPressIn": [
+      "3"
+    ],
+    "delayPressOut": [
+      "3"
+    ],
+    "disabled": [
+      "true",
+      "false"
+    ],
+    "focusable": [
+      "true",
+      "false"
+    ],
+    "hitSlop": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "hostRef": [
+      "told"
+    ],
+    "id": [
+      "'sample'"
+    ],
+    "importantForAccessibility": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"no-hide-descendants\""
+    ],
+    "nativeID": [
+      "'sample'"
+    ],
+    "nextFocusDown": [
+      "3"
+    ],
+    "nextFocusForward": [
+      "3"
+    ],
+    "nextFocusLeft": [
+      "3"
+    ],
+    "nextFocusRight": [
+      "3"
+    ],
+    "nextFocusUp": [
+      "3"
+    ],
+    "onAccessibilityAction": [
+      "told"
+    ],
+    "onBlur": [
+      "told"
+    ],
+    "onFocus": [
+      "told"
+    ],
+    "onLayout": [
+      "told"
+    ],
+    "onLongPress": [
+      "told"
+    ],
+    "onPress": [
+      "told"
+    ],
+    "onPressIn": [
+      "told"
+    ],
+    "onPressOut": [
+      "told"
+    ],
+    "pressRetentionOffset": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "rejectResponderTermination": [
+      "true",
+      "false"
+    ],
+    "role": [
+      "\"none\"",
+      "\"button\"",
+      "\"link\"",
+      "\"summary\"",
+      "\"alert\"",
+      "\"checkbox\"",
+      "\"combobox\"",
+      "\"menu\"",
+      "\"menubar\"",
+      "\"menuitem\"",
+      "\"progressbar\"",
+      "\"radio\"",
+      "\"radiogroup\"",
+      "\"scrollbar\"",
+      "\"spinbutton\"",
+      "\"switch\"",
+      "\"tab\"",
+      "\"tablist\"",
+      "\"timer\"",
+      "\"list\"",
+      "\"toolbar\"",
+      "\"grid\"",
+      "\"alertdialog\"",
+      "\"application\"",
+      "\"article\"",
+      "\"banner\"",
+      "\"cell\"",
+      "\"columnheader\"",
+      "\"complementary\"",
+      "\"contentinfo\"",
+      "\"definition\"",
+      "\"dialog\"",
+      "\"directory\"",
+      "\"document\"",
+      "\"feed\"",
+      "\"figure\"",
+      "\"form\"",
+      "\"group\"",
+      "\"heading\"",
+      "\"img\"",
+      "\"listitem\"",
+      "\"log\"",
+      "\"main\"",
+      "\"marquee\"",
+      "\"math\"",
+      "\"meter\"",
+      "\"navigation\"",
+      "\"note\"",
+      "\"option\"",
+      "\"presentation\"",
+      "\"region\"",
+      "\"row\"",
+      "\"rowgroup\"",
+      "\"rowheader\"",
+      "\"searchbox\"",
+      "\"separator\"",
+      "\"slider\"",
+      "\"status\"",
+      "\"table\"",
+      "\"tabpanel\"",
+      "\"term\"",
+      "\"tooltip\"",
+      "\"tree\"",
+      "\"treegrid\"",
+      "\"treeitem\""
+    ],
+    "screenReaderFocusable": [
+      "true",
+      "false"
+    ],
+    "style": [
+      "{ opacity: 0.5 }"
+    ],
+    "testID": [
+      "'sample'"
+    ],
+    "touchSoundDisabled": [
+      "true",
+      "false"
+    ]
+  },
+  "TouchableWithoutFeedback": {
+    "accessibilityActions": [
+      "[{ name: 'activate', label: 'a' }]"
+    ],
+    "accessibilityHint": [
+      "'sample'"
+    ],
+    "accessibilityLabel": [
+      "'sample'"
+    ],
+    "accessibilityLabelledBy": [
+      "'sample'"
+    ],
+    "accessibilityLiveRegion": [
+      "\"none\"",
+      "\"polite\"",
+      "\"assertive\""
+    ],
+    "accessibilityRole": [
+      "'sample'"
+    ],
+    "accessibilityState": [
+      "{ disabled: true, selected: true, checked: true }"
+    ],
+    "accessibilityValue": [
+      "{ min: 0, max: 9, now: 4 }"
+    ],
+    "accessible": [
+      "true",
+      "false"
+    ],
+    "aria-busy": [
+      "true",
+      "false"
+    ],
+    "aria-checked": [
+      "true",
+      "false",
+      "\"mixed\""
+    ],
+    "aria-disabled": [
+      "true",
+      "false"
+    ],
+    "aria-expanded": [
+      "true",
+      "false"
+    ],
+    "aria-hidden": [
+      "true",
+      "false"
+    ],
+    "aria-label": [
+      "'sample'"
+    ],
+    "aria-labelledby": [
+      "'sample'"
+    ],
+    "aria-live": [
+      "\"polite\"",
+      "\"assertive\"",
+      "\"off\""
+    ],
+    "aria-selected": [
+      "true",
+      "false"
+    ],
+    "aria-valuemax": [
+      "3"
+    ],
+    "aria-valuemin": [
+      "3"
+    ],
+    "aria-valuenow": [
+      "3"
+    ],
+    "aria-valuetext": [
+      "'sample'"
+    ],
+    "delayLongPress": [
+      "3"
+    ],
+    "delayPressIn": [
+      "3"
+    ],
+    "delayPressOut": [
+      "3"
+    ],
+    "disabled": [
+      "true",
+      "false"
+    ],
+    "focusable": [
+      "true",
+      "false"
+    ],
+    "hitSlop": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "id": [
+      "'sample'"
+    ],
+    "importantForAccessibility": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"no-hide-descendants\""
+    ],
+    "nativeID": [
+      "'sample'"
+    ],
+    "onAccessibilityAction": [
+      "told"
+    ],
+    "onBlur": [
+      "told"
+    ],
+    "onFocus": [
+      "told"
+    ],
+    "onLayout": [
+      "told"
+    ],
+    "onLongPress": [
+      "told"
+    ],
+    "onPress": [
+      "told"
+    ],
+    "onPressIn": [
+      "told"
+    ],
+    "onPressOut": [
+      "told"
+    ],
+    "pressRetentionOffset": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "rejectResponderTermination": [
+      "true",
+      "false"
+    ],
+    "role": [
+      "\"none\"",
+      "\"button\"",
+      "\"link\"",
+      "\"summary\"",
+      "\"alert\"",
+      "\"checkbox\"",
+      "\"combobox\"",
+      "\"menu\"",
+      "\"menubar\"",
+      "\"menuitem\"",
+      "\"progressbar\"",
+      "\"radio\"",
+      "\"radiogroup\"",
+      "\"scrollbar\"",
+      "\"spinbutton\"",
+      "\"switch\"",
+      "\"tab\"",
+      "\"tablist\"",
+      "\"timer\"",
+      "\"list\"",
+      "\"toolbar\"",
+      "\"grid\"",
+      "\"alertdialog\"",
+      "\"application\"",
+      "\"article\"",
+      "\"banner\"",
+      "\"cell\"",
+      "\"columnheader\"",
+      "\"complementary\"",
+      "\"contentinfo\"",
+      "\"definition\"",
+      "\"dialog\"",
+      "\"directory\"",
+      "\"document\"",
+      "\"feed\"",
+      "\"figure\"",
+      "\"form\"",
+      "\"group\"",
+      "\"heading\"",
+      "\"img\"",
+      "\"listitem\"",
+      "\"log\"",
+      "\"main\"",
+      "\"marquee\"",
+      "\"math\"",
+      "\"meter\"",
+      "\"navigation\"",
+      "\"note\"",
+      "\"option\"",
+      "\"presentation\"",
+      "\"region\"",
+      "\"row\"",
+      "\"rowgroup\"",
+      "\"rowheader\"",
+      "\"searchbox\"",
+      "\"separator\"",
+      "\"slider\"",
+      "\"status\"",
+      "\"table\"",
+      "\"tabpanel\"",
+      "\"term\"",
+      "\"tooltip\"",
+      "\"tree\"",
+      "\"treegrid\"",
+      "\"treeitem\""
+    ],
+    "screenReaderFocusable": [
+      "true",
+      "false"
+    ],
+    "style": [
+      "{ opacity: 0.5 }"
+    ],
+    "testID": [
+      "'sample'"
+    ],
+    "touchSoundDisabled": [
+      "true",
+      "false"
+    ]
+  },
+  "View": {
+    "accessibilityActions": [
+      "[{ name: 'activate', label: 'a' }]"
+    ],
+    "accessibilityHint": [
+      "'sample'"
+    ],
+    "accessibilityLabel": [
+      "'sample'"
+    ],
+    "accessibilityLabelledBy": [
+      "'sample'"
+    ],
+    "accessibilityLiveRegion": [
+      "\"none\"",
+      "\"polite\"",
+      "\"assertive\""
+    ],
+    "accessibilityRole": [
+      "'sample'"
+    ],
+    "accessibilityState": [
+      "{ disabled: true, selected: true, checked: true }"
+    ],
+    "accessibilityValue": [
+      "{ min: 0, max: 9, now: 4 }"
+    ],
+    "accessible": [
+      "true",
+      "false"
+    ],
+    "aria-busy": [
+      "true",
+      "false"
+    ],
+    "aria-checked": [
+      "true",
+      "false",
+      "\"mixed\""
+    ],
+    "aria-disabled": [
+      "true",
+      "false"
+    ],
+    "aria-expanded": [
+      "true",
+      "false"
+    ],
+    "aria-hidden": [
+      "true",
+      "false"
+    ],
+    "aria-label": [
+      "'sample'"
+    ],
+    "aria-labelledby": [
+      "'sample'"
+    ],
+    "aria-live": [
+      "\"polite\"",
+      "\"assertive\"",
+      "\"off\""
+    ],
+    "aria-selected": [
+      "true",
+      "false"
+    ],
+    "aria-valuemax": [
+      "3"
+    ],
+    "aria-valuemin": [
+      "3"
+    ],
+    "aria-valuenow": [
+      "3"
+    ],
+    "aria-valuetext": [
+      "'sample'"
+    ],
+    "collapsable": [
+      "true",
+      "false"
+    ],
+    "collapsableChildren": [
+      "true",
+      "false"
+    ],
+    "experimental_accessibilityOrder": [
+      "['child']"
+    ],
+    "focusable": [
+      "true",
+      "false"
+    ],
+    "hasTVPreferredFocus": [
+      "true",
+      "false"
+    ],
+    "hitSlop": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "id": [
+      "'sample'"
+    ],
+    "importantForAccessibility": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"no-hide-descendants\""
+    ],
+    "nativeBackgroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeForegroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeID": [
+      "'sample'"
+    ],
+    "needsOffscreenAlphaCompositing": [
+      "true",
+      "false"
+    ],
+    "nextFocusDown": [
+      "3"
+    ],
+    "nextFocusForward": [
+      "3"
+    ],
+    "nextFocusLeft": [
+      "3"
+    ],
+    "nextFocusRight": [
+      "3"
+    ],
+    "nextFocusUp": [
+      "3"
+    ],
+    "onAccessibilityAction": [
+      "told"
+    ],
+    "onAccessibilityEscape": [
+      "told"
+    ],
+    "onAccessibilityTap": [
+      "told"
+    ],
+    "onBlur": [
+      "told"
+    ],
+    "onBlurCapture": [
+      "told"
+    ],
+    "onClick": [
+      "told"
+    ],
+    "onClickCapture": [
+      "told"
+    ],
+    "onFocus": [
+      "told"
+    ],
+    "onFocusCapture": [
+      "told"
+    ],
+    "onGotPointerCapture": [
+      "told"
+    ],
+    "onGotPointerCaptureCapture": [
+      "told"
+    ],
+    "onKeyDown": [
+      "told"
+    ],
+    "onKeyDownCapture": [
+      "told"
+    ],
+    "onKeyUp": [
+      "told"
+    ],
+    "onKeyUpCapture": [
+      "told"
+    ],
+    "onLayout": [
+      "told"
+    ],
+    "onLostPointerCapture": [
+      "told"
+    ],
+    "onLostPointerCaptureCapture": [
+      "told"
+    ],
+    "onMagicTap": [
+      "told"
+    ],
+    "onMouseEnter": [
+      "told"
+    ],
+    "onMouseLeave": [
+      "told"
+    ],
+    "onMoveShouldSetResponder": [
+      "told"
+    ],
+    "onMoveShouldSetResponderCapture": [
+      "told"
+    ],
+    "onPointerCancel": [
+      "told"
+    ],
+    "onPointerCancelCapture": [
+      "told"
+    ],
+    "onPointerDown": [
+      "told"
+    ],
+    "onPointerDownCapture": [
+      "told"
+    ],
+    "onPointerEnter": [
+      "told"
+    ],
+    "onPointerEnterCapture": [
+      "told"
+    ],
+    "onPointerLeave": [
+      "told"
+    ],
+    "onPointerLeaveCapture": [
+      "told"
+    ],
+    "onPointerMove": [
+      "told"
+    ],
+    "onPointerMoveCapture": [
+      "told"
+    ],
+    "onPointerOut": [
+      "told"
+    ],
+    "onPointerOutCapture": [
+      "told"
+    ],
+    "onPointerOver": [
+      "told"
+    ],
+    "onPointerOverCapture": [
+      "told"
+    ],
+    "onPointerUp": [
+      "told"
+    ],
+    "onPointerUpCapture": [
+      "told"
+    ],
+    "onResponderEnd": [
+      "told"
+    ],
+    "onResponderGrant": [
+      "told"
+    ],
+    "onResponderMove": [
+      "told"
+    ],
+    "onResponderReject": [
+      "told"
+    ],
+    "onResponderRelease": [
+      "told"
+    ],
+    "onResponderStart": [
+      "told"
+    ],
+    "onResponderTerminate": [
+      "told"
+    ],
+    "onResponderTerminationRequest": [
+      "told"
+    ],
+    "onStartShouldSetResponder": [
+      "told"
+    ],
+    "onStartShouldSetResponderCapture": [
+      "told"
+    ],
+    "onTouchCancel": [
+      "told"
+    ],
+    "onTouchCancelCapture": [
+      "told"
+    ],
+    "onTouchEnd": [
+      "told"
+    ],
+    "onTouchEndCapture": [
+      "told"
+    ],
+    "onTouchMove": [
+      "told"
+    ],
+    "onTouchMoveCapture": [
+      "told"
+    ],
+    "onTouchStart": [
+      "told"
+    ],
+    "onTouchStartCapture": [
+      "told"
+    ],
+    "pointerEvents": [
+      "\"none\"",
+      "\"auto\"",
+      "\"box-none\"",
+      "\"box-only\""
+    ],
+    "removeClippedSubviews": [
+      "true",
+      "false"
+    ],
+    "renderToHardwareTextureAndroid": [
+      "true",
+      "false"
+    ],
+    "role": [
+      "\"none\"",
+      "\"button\"",
+      "\"link\"",
+      "\"summary\"",
+      "\"alert\"",
+      "\"checkbox\"",
+      "\"combobox\"",
+      "\"menu\"",
+      "\"menubar\"",
+      "\"menuitem\"",
+      "\"progressbar\"",
+      "\"radio\"",
+      "\"radiogroup\"",
+      "\"scrollbar\"",
+      "\"spinbutton\"",
+      "\"switch\"",
+      "\"tab\"",
+      "\"tablist\"",
+      "\"timer\"",
+      "\"list\"",
+      "\"toolbar\"",
+      "\"grid\"",
+      "\"alertdialog\"",
+      "\"application\"",
+      "\"article\"",
+      "\"banner\"",
+      "\"cell\"",
+      "\"columnheader\"",
+      "\"complementary\"",
+      "\"contentinfo\"",
+      "\"definition\"",
+      "\"dialog\"",
+      "\"directory\"",
+      "\"document\"",
+      "\"feed\"",
+      "\"figure\"",
+      "\"form\"",
+      "\"group\"",
+      "\"heading\"",
+      "\"img\"",
+      "\"listitem\"",
+      "\"log\"",
+      "\"main\"",
+      "\"marquee\"",
+      "\"math\"",
+      "\"meter\"",
+      "\"navigation\"",
+      "\"note\"",
+      "\"option\"",
+      "\"presentation\"",
+      "\"region\"",
+      "\"row\"",
+      "\"rowgroup\"",
+      "\"rowheader\"",
+      "\"searchbox\"",
+      "\"separator\"",
+      "\"slider\"",
+      "\"status\"",
+      "\"table\"",
+      "\"tabpanel\"",
+      "\"term\"",
+      "\"tooltip\"",
+      "\"tree\"",
+      "\"treegrid\"",
+      "\"treeitem\""
+    ],
+    "screenReaderFocusable": [
+      "true",
+      "false"
+    ],
+    "style": [
+      "{ opacity: 0.5 }"
+    ],
+    "tabIndex": [
+      "0",
+      "-1"
+    ],
+    "testID": [
+      "'sample'"
+    ]
+  },
+  "VirtualizedList": {
+    "CellRendererComponent": [
+      "() => child('other')"
+    ],
+    "ItemSeparatorComponent": [
+      "() => child('other')"
+    ],
+    "ListEmptyComponent": [
+      "() => child('other')"
+    ],
+    "ListFooterComponent": [
+      "() => child('other')"
+    ],
+    "ListFooterComponentStyle": [
+      "{ opacity: 0.5 }"
+    ],
+    "ListHeaderComponent": [
+      "() => child('other')"
+    ],
+    "ListHeaderComponentStyle": [
+      "{ opacity: 0.5 }"
+    ],
+    "ListItemComponent": [
+      "() => child('other')"
+    ],
+    "StickyHeaderComponent": [
+      "() => child('other')"
+    ],
+    "accessibilityActions": [
+      "[{ name: 'activate', label: 'a' }]"
+    ],
+    "accessibilityHint": [
+      "'sample'"
+    ],
+    "accessibilityLabel": [
+      "'sample'"
+    ],
+    "accessibilityLabelledBy": [
+      "'sample'"
+    ],
+    "accessibilityLiveRegion": [
+      "\"none\"",
+      "\"polite\"",
+      "\"assertive\""
+    ],
+    "accessibilityRole": [
+      "'sample'"
+    ],
+    "accessibilityState": [
+      "{ disabled: true, selected: true, checked: true }"
+    ],
+    "accessibilityValue": [
+      "{ min: 0, max: 9, now: 4 }"
+    ],
+    "accessible": [
+      "true",
+      "false"
+    ],
+    "aria-busy": [
+      "true",
+      "false"
+    ],
+    "aria-checked": [
+      "true",
+      "false",
+      "\"mixed\""
+    ],
+    "aria-disabled": [
+      "true",
+      "false"
+    ],
+    "aria-expanded": [
+      "true",
+      "false"
+    ],
+    "aria-hidden": [
+      "true",
+      "false"
+    ],
+    "aria-label": [
+      "'sample'"
+    ],
+    "aria-labelledby": [
+      "'sample'"
+    ],
+    "aria-live": [
+      "\"polite\"",
+      "\"assertive\"",
+      "\"off\""
+    ],
+    "aria-selected": [
+      "true",
+      "false"
+    ],
+    "aria-valuemax": [
+      "3"
+    ],
+    "aria-valuemin": [
+      "3"
+    ],
+    "aria-valuenow": [
+      "3"
+    ],
+    "aria-valuetext": [
+      "'sample'"
+    ],
+    "collapsable": [
+      "true",
+      "false"
+    ],
+    "collapsableChildren": [
+      "true",
+      "false"
+    ],
+    "contentContainerStyle": [
+      "{ opacity: 0.5 }"
+    ],
+    "contentOffset": [
+      "{ x: 0, y: 5 }"
+    ],
+    "data": [
+      "[4, 5]"
+    ],
+    "debug": [
+      "true",
+      "false"
+    ],
+    "decelerationRate": [
+      "3",
+      "\"fast\"",
+      "\"normal\""
+    ],
+    "disableIntervalMomentum": [
+      "true",
+      "false"
+    ],
+    "disableScrollViewPanResponder": [
+      "true",
+      "false"
+    ],
+    "disableVirtualization": [
+      "true",
+      "false"
+    ],
+    "endFillColor": [
+      "'red'",
+      "3"
+    ],
+    "experimental_endDraggingSensitivityMultiplier": [
+      "3"
+    ],
+    "extraData": [
+      "'other'"
+    ],
+    "fadingEdgeLength": [
+      "3"
+    ],
+    "focusable": [
+      "true",
+      "false"
+    ],
+    "getItem": [
+      "told"
+    ],
+    "getItemCount": [
+      "told"
+    ],
+    "getItemLayout": [
+      "(_: any, i: number) => ({ length: 9, offset: 9 * i, index: i })"
+    ],
+    "hasTVPreferredFocus": [
+      "true",
+      "false"
+    ],
+    "hitSlop": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "horizontal": [
+      "true",
+      "false"
+    ],
+    "id": [
+      "'sample'"
+    ],
+    "importantForAccessibility": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"no-hide-descendants\""
+    ],
+    "initialNumToRender": [
+      "3"
+    ],
+    "initialScrollIndex": [
+      "1"
+    ],
+    "innerViewRef": [
+      "told"
+    ],
+    "invertStickyHeaders": [
+      "true",
+      "false"
+    ],
+    "inverted": [
+      "true",
+      "false"
+    ],
+    "keyExtractor": [
+      "(item: any, i: number) => 'own' + i"
+    ],
+    "keyboardDismissMode": [
+      "\"none\"",
+      "\"on-drag\"",
+      "\"interactive\""
+    ],
+    "keyboardShouldPersistTaps": [
+      "\"always\"",
+      "\"never\"",
+      "\"handled\""
+    ],
+    "maintainVisibleContentPosition": [
+      "{ minIndexForVisible: 0 }"
+    ],
+    "maxToRenderPerBatch": [
+      "3"
+    ],
+    "nativeBackgroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeForegroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeID": [
+      "'sample'"
+    ],
+    "needsOffscreenAlphaCompositing": [
+      "true",
+      "false"
+    ],
+    "nestedScrollEnabled": [
+      "true",
+      "false"
+    ],
+    "nextFocusDown": [
+      "3"
+    ],
+    "nextFocusForward": [
+      "3"
+    ],
+    "nextFocusLeft": [
+      "3"
+    ],
+    "nextFocusRight": [
+      "3"
+    ],
+    "nextFocusUp": [
+      "3"
+    ],
+    "onAccessibilityAction": [
+      "told"
+    ],
+    "onAccessibilityEscape": [
+      "told"
+    ],
+    "onAccessibilityTap": [
+      "told"
+    ],
+    "onBlur": [
+      "told"
+    ],
+    "onBlurCapture": [
+      "told"
+    ],
+    "onClick": [
+      "told"
+    ],
+    "onClickCapture": [
+      "told"
+    ],
+    "onContentSizeChange": [
+      "told"
+    ],
+    "onEndReached": [
+      "told"
+    ],
+    "onEndReachedThreshold": [
+      "3"
+    ],
+    "onFocus": [
+      "told"
+    ],
+    "onFocusCapture": [
+      "told"
+    ],
+    "onGotPointerCapture": [
+      "told"
+    ],
+    "onGotPointerCaptureCapture": [
+      "told"
+    ],
+    "onKeyDown": [
+      "told"
+    ],
+    "onKeyDownCapture": [
+      "told"
+    ],
+    "onKeyUp": [
+      "told"
+    ],
+    "onKeyUpCapture": [
+      "told"
+    ],
+    "onKeyboardDidHide": [
+      "told"
+    ],
+    "onKeyboardDidShow": [
+      "told"
+    ],
+    "onKeyboardWillHide": [
+      "told"
+    ],
+    "onKeyboardWillShow": [
+      "told"
+    ],
+    "onLayout": [
+      "told"
+    ],
+    "onLostPointerCapture": [
+      "told"
+    ],
+    "onLostPointerCaptureCapture": [
+      "told"
+    ],
+    "onMagicTap": [
+      "told"
+    ],
+    "onMomentumScrollBegin": [
+      "told"
+    ],
+    "onMomentumScrollEnd": [
+      "told"
+    ],
+    "onMouseEnter": [
+      "told"
+    ],
+    "onMouseLeave": [
+      "told"
+    ],
+    "onMoveShouldSetResponder": [
+      "told"
+    ],
+    "onMoveShouldSetResponderCapture": [
+      "told"
+    ],
+    "onPointerCancel": [
+      "told"
+    ],
+    "onPointerCancelCapture": [
+      "told"
+    ],
+    "onPointerDown": [
+      "told"
+    ],
+    "onPointerDownCapture": [
+      "told"
+    ],
+    "onPointerEnter": [
+      "told"
+    ],
+    "onPointerEnterCapture": [
+      "told"
+    ],
+    "onPointerLeave": [
+      "told"
+    ],
+    "onPointerLeaveCapture": [
+      "told"
+    ],
+    "onPointerMove": [
+      "told"
+    ],
+    "onPointerMoveCapture": [
+      "told"
+    ],
+    "onPointerOut": [
+      "told"
+    ],
+    "onPointerOutCapture": [
+      "told"
+    ],
+    "onPointerOver": [
+      "told"
+    ],
+    "onPointerOverCapture": [
+      "told"
+    ],
+    "onPointerUp": [
+      "told"
+    ],
+    "onPointerUpCapture": [
+      "told"
+    ],
+    "onRefresh": [
+      "told"
+    ],
+    "onResponderEnd": [
+      "told"
+    ],
+    "onResponderGrant": [
+      "told"
+    ],
+    "onResponderMove": [
+      "told"
+    ],
+    "onResponderReject": [
+      "told"
+    ],
+    "onResponderRelease": [
+      "told"
+    ],
+    "onResponderStart": [
+      "told"
+    ],
+    "onResponderTerminate": [
+      "told"
+    ],
+    "onResponderTerminationRequest": [
+      "told"
+    ],
+    "onScroll": [
+      "told"
+    ],
+    "onScrollBeginDrag": [
+      "told"
+    ],
+    "onScrollEndDrag": [
+      "told"
+    ],
+    "onScrollToIndexFailed": [
+      "told"
+    ],
+    "onStartReached": [
+      "told"
+    ],
+    "onStartReachedThreshold": [
+      "3"
+    ],
+    "onStartShouldSetResponder": [
+      "told"
+    ],
+    "onStartShouldSetResponderCapture": [
+      "told"
+    ],
+    "onTouchCancel": [
+      "told"
+    ],
+    "onTouchCancelCapture": [
+      "told"
+    ],
+    "onTouchEnd": [
+      "told"
+    ],
+    "onTouchEndCapture": [
+      "told"
+    ],
+    "onTouchMove": [
+      "told"
+    ],
+    "onTouchMoveCapture": [
+      "told"
+    ],
+    "onTouchStart": [
+      "told"
+    ],
+    "onTouchStartCapture": [
+      "told"
+    ],
+    "onViewableItemsChanged": [
+      "told"
+    ],
+    "overScrollMode": [
+      "\"auto\"",
+      "\"always\"",
+      "\"never\""
+    ],
+    "pagingEnabled": [
+      "true",
+      "false"
+    ],
+    "persistentScrollbar": [
+      "true",
+      "false"
+    ],
+    "pointerEvents": [
+      "\"none\"",
+      "\"auto\"",
+      "\"box-none\"",
+      "\"box-only\""
+    ],
+    "progressViewOffset": [
+      "3"
+    ],
+    "refreshControl": [
+      "child('refresh')"
+    ],
+    "refreshing": [
+      "true",
+      "false"
+    ],
+    "removeClippedSubviews": [
+      "true",
+      "false"
+    ],
+    "renderItem": [
+      "() => child('other')"
+    ],
+    "renderScrollComponent": [
+      "() => child('other')"
+    ],
+    "renderToHardwareTextureAndroid": [
+      "true",
+      "false"
+    ],
+    "role": [
+      "\"none\"",
+      "\"button\"",
+      "\"link\"",
+      "\"summary\"",
+      "\"alert\"",
+      "\"checkbox\"",
+      "\"combobox\"",
+      "\"menu\"",
+      "\"menubar\"",
+      "\"menuitem\"",
+      "\"progressbar\"",
+      "\"radio\"",
+      "\"radiogroup\"",
+      "\"scrollbar\"",
+      "\"spinbutton\"",
+      "\"switch\"",
+      "\"tab\"",
+      "\"tablist\"",
+      "\"timer\"",
+      "\"list\"",
+      "\"toolbar\"",
+      "\"grid\"",
+      "\"alertdialog\"",
+      "\"application\"",
+      "\"article\"",
+      "\"banner\"",
+      "\"cell\"",
+      "\"columnheader\"",
+      "\"complementary\"",
+      "\"contentinfo\"",
+      "\"definition\"",
+      "\"dialog\"",
+      "\"directory\"",
+      "\"document\"",
+      "\"feed\"",
+      "\"figure\"",
+      "\"form\"",
+      "\"group\"",
+      "\"heading\"",
+      "\"img\"",
+      "\"listitem\"",
+      "\"log\"",
+      "\"main\"",
+      "\"marquee\"",
+      "\"math\"",
+      "\"meter\"",
+      "\"navigation\"",
+      "\"note\"",
+      "\"option\"",
+      "\"presentation\"",
+      "\"region\"",
+      "\"row\"",
+      "\"rowgroup\"",
+      "\"rowheader\"",
+      "\"searchbox\"",
+      "\"separator\"",
+      "\"slider\"",
+      "\"status\"",
+      "\"table\"",
+      "\"tabpanel\"",
+      "\"term\"",
+      "\"tooltip\"",
+      "\"tree\"",
+      "\"treegrid\"",
+      "\"treeitem\""
+    ],
+    "screenReaderFocusable": [
+      "true",
+      "false"
+    ],
+    "scrollEnabled": [
+      "true",
+      "false"
+    ],
+    "scrollEventThrottle": [
+      "3"
+    ],
+    "scrollPerfTag": [
+      "'sample'"
+    ],
+    "scrollViewRef": [
+      "told"
+    ],
+    "scrollsChildToFocus": [
+      "true",
+      "false"
+    ],
+    "showsHorizontalScrollIndicator": [
+      "true",
+      "false"
+    ],
+    "showsVerticalScrollIndicator": [
+      "true",
+      "false"
+    ],
+    "snapToAlignment": [
+      "\"start\"",
+      "\"center\"",
+      "\"end\""
+    ],
+    "snapToEnd": [
+      "true",
+      "false"
+    ],
+    "snapToInterval": [
+      "3"
+    ],
+    "snapToOffsets": [
+      "[10, 40]"
+    ],
+    "snapToStart": [
+      "true",
+      "false"
+    ],
+    "stickyHeaderHiddenOnScroll": [
+      "true",
+      "false"
+    ],
+    "stickyHeaderIndices": [
+      "[0]"
+    ],
+    "style": [
+      "{ opacity: 0.5 }"
+    ],
+    "tabIndex": [
+      "0",
+      "-1"
+    ],
+    "testID": [
+      "'sample'"
+    ],
+    "updateCellsBatchingPeriod": [
+      "3"
+    ],
+    "viewabilityConfig": [
+      "{ itemVisiblePercentThreshold: 10 }"
+    ],
+    "viewabilityConfigCallbackPairs": [
+      "[{ viewabilityConfig: { itemVisiblePercentThreshold: 10 }, onViewableItemsChanged: told }]"
+    ],
+    "windowSize": [
+      "3"
+    ]
+  },
+  "VirtualizedSectionList": {
+    "CellRendererComponent": [
+      "() => child('other')"
+    ],
+    "ItemSeparatorComponent": [
+      "() => child('other')"
+    ],
+    "ListEmptyComponent": [
+      "() => child('other')"
+    ],
+    "ListFooterComponent": [
+      "() => child('other')"
+    ],
+    "ListFooterComponentStyle": [
+      "{ opacity: 0.5 }"
+    ],
+    "ListHeaderComponent": [
+      "() => child('other')"
+    ],
+    "ListHeaderComponentStyle": [
+      "{ opacity: 0.5 }"
+    ],
+    "ListItemComponent": [
+      "() => child('other')"
+    ],
+    "SectionSeparatorComponent": [
+      "() => child('other')"
+    ],
+    "StickyHeaderComponent": [
+      "() => child('other')"
+    ],
+    "accessibilityActions": [
+      "[{ name: 'activate', label: 'a' }]"
+    ],
+    "accessibilityHint": [
+      "'sample'"
+    ],
+    "accessibilityLabel": [
+      "'sample'"
+    ],
+    "accessibilityLabelledBy": [
+      "'sample'"
+    ],
+    "accessibilityLiveRegion": [
+      "\"none\"",
+      "\"polite\"",
+      "\"assertive\""
+    ],
+    "accessibilityRole": [
+      "'sample'"
+    ],
+    "accessibilityState": [
+      "{ disabled: true, selected: true, checked: true }"
+    ],
+    "accessibilityValue": [
+      "{ min: 0, max: 9, now: 4 }"
+    ],
+    "accessible": [
+      "true",
+      "false"
+    ],
+    "aria-busy": [
+      "true",
+      "false"
+    ],
+    "aria-checked": [
+      "true",
+      "false",
+      "\"mixed\""
+    ],
+    "aria-disabled": [
+      "true",
+      "false"
+    ],
+    "aria-expanded": [
+      "true",
+      "false"
+    ],
+    "aria-hidden": [
+      "true",
+      "false"
+    ],
+    "aria-label": [
+      "'sample'"
+    ],
+    "aria-labelledby": [
+      "'sample'"
+    ],
+    "aria-live": [
+      "\"polite\"",
+      "\"assertive\"",
+      "\"off\""
+    ],
+    "aria-selected": [
+      "true",
+      "false"
+    ],
+    "aria-valuemax": [
+      "3"
+    ],
+    "aria-valuemin": [
+      "3"
+    ],
+    "aria-valuenow": [
+      "3"
+    ],
+    "aria-valuetext": [
+      "'sample'"
+    ],
+    "collapsable": [
+      "true",
+      "false"
+    ],
+    "collapsableChildren": [
+      "true",
+      "false"
+    ],
+    "contentContainerStyle": [
+      "{ opacity: 0.5 }"
+    ],
+    "contentOffset": [
+      "{ x: 0, y: 5 }"
+    ],
+    "debug": [
+      "true",
+      "false"
+    ],
+    "decelerationRate": [
+      "3",
+      "\"fast\"",
+      "\"normal\""
+    ],
+    "disableIntervalMomentum": [
+      "true",
+      "false"
+    ],
+    "disableScrollViewPanResponder": [
+      "true",
+      "false"
+    ],
+    "disableVirtualization": [
+      "true",
+      "false"
+    ],
+    "endFillColor": [
+      "'red'",
+      "3"
+    ],
+    "experimental_endDraggingSensitivityMultiplier": [
+      "3"
+    ],
+    "extraData": [
+      "'other'"
+    ],
+    "fadingEdgeLength": [
+      "3"
+    ],
+    "focusable": [
+      "true",
+      "false"
+    ],
+    "getItem": [
+      "told"
+    ],
+    "getItemCount": [
+      "told"
+    ],
+    "getItemLayout": [
+      "(_: any, i: number) => ({ length: 9, offset: 9 * i, index: i })"
+    ],
+    "hasTVPreferredFocus": [
+      "true",
+      "false"
+    ],
+    "hitSlop": [
+      "3",
+      "{ top: 9, left: 9, right: 9, bottom: 9 }"
+    ],
+    "horizontal": [
+      "true",
+      "false"
+    ],
+    "id": [
+      "'sample'"
+    ],
+    "importantForAccessibility": [
+      "\"auto\"",
+      "\"yes\"",
+      "\"no\"",
+      "\"no-hide-descendants\""
+    ],
+    "initialNumToRender": [
+      "3"
+    ],
+    "initialScrollIndex": [
+      "1"
+    ],
+    "innerViewRef": [
+      "told"
+    ],
+    "invertStickyHeaders": [
+      "true",
+      "false"
+    ],
+    "inverted": [
+      "true",
+      "false"
+    ],
+    "keyExtractor": [
+      "(item: any, i: number) => 'own' + i"
+    ],
+    "keyboardDismissMode": [
+      "\"none\"",
+      "\"on-drag\"",
+      "\"interactive\""
+    ],
+    "keyboardShouldPersistTaps": [
+      "\"always\"",
+      "\"never\"",
+      "\"handled\""
+    ],
+    "maintainVisibleContentPosition": [
+      "{ minIndexForVisible: 0 }"
+    ],
+    "maxToRenderPerBatch": [
+      "3"
+    ],
+    "nativeBackgroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeForegroundAndroid": [
+      "{ type: 'RippleAndroid', color: 'red', borderless: false }"
+    ],
+    "nativeID": [
+      "'sample'"
+    ],
+    "needsOffscreenAlphaCompositing": [
+      "true",
+      "false"
+    ],
+    "nestedScrollEnabled": [
+      "true",
+      "false"
+    ],
+    "nextFocusDown": [
+      "3"
+    ],
+    "nextFocusForward": [
+      "3"
+    ],
+    "nextFocusLeft": [
+      "3"
+    ],
+    "nextFocusRight": [
+      "3"
+    ],
+    "nextFocusUp": [
+      "3"
+    ],
+    "onAccessibilityAction": [
+      "told"
+    ],
+    "onAccessibilityEscape": [
+      "told"
+    ],
+    "onAccessibilityTap": [
+      "told"
+    ],
+    "onBlur": [
+      "told"
+    ],
+    "onBlurCapture": [
+      "told"
+    ],
+    "onClick": [
+      "told"
+    ],
+    "onClickCapture": [
+      "told"
+    ],
+    "onContentSizeChange": [
+      "told"
+    ],
+    "onEndReached": [
+      "told"
+    ],
+    "onEndReachedThreshold": [
+      "3"
+    ],
+    "onFocus": [
+      "told"
+    ],
+    "onFocusCapture": [
+      "told"
+    ],
+    "onGotPointerCapture": [
+      "told"
+    ],
+    "onGotPointerCaptureCapture": [
+      "told"
+    ],
+    "onKeyDown": [
+      "told"
+    ],
+    "onKeyDownCapture": [
+      "told"
+    ],
+    "onKeyUp": [
+      "told"
+    ],
+    "onKeyUpCapture": [
+      "told"
+    ],
+    "onKeyboardDidHide": [
+      "told"
+    ],
+    "onKeyboardDidShow": [
+      "told"
+    ],
+    "onKeyboardWillHide": [
+      "told"
+    ],
+    "onKeyboardWillShow": [
+      "told"
+    ],
+    "onLayout": [
+      "told"
+    ],
+    "onLostPointerCapture": [
+      "told"
+    ],
+    "onLostPointerCaptureCapture": [
+      "told"
+    ],
+    "onMagicTap": [
+      "told"
+    ],
+    "onMomentumScrollBegin": [
+      "told"
+    ],
+    "onMomentumScrollEnd": [
+      "told"
+    ],
+    "onMouseEnter": [
+      "told"
+    ],
+    "onMouseLeave": [
+      "told"
+    ],
+    "onMoveShouldSetResponder": [
+      "told"
+    ],
+    "onMoveShouldSetResponderCapture": [
+      "told"
+    ],
+    "onPointerCancel": [
+      "told"
+    ],
+    "onPointerCancelCapture": [
+      "told"
+    ],
+    "onPointerDown": [
+      "told"
+    ],
+    "onPointerDownCapture": [
+      "told"
+    ],
+    "onPointerEnter": [
+      "told"
+    ],
+    "onPointerEnterCapture": [
+      "told"
+    ],
+    "onPointerLeave": [
+      "told"
+    ],
+    "onPointerLeaveCapture": [
+      "told"
+    ],
+    "onPointerMove": [
+      "told"
+    ],
+    "onPointerMoveCapture": [
+      "told"
+    ],
+    "onPointerOut": [
+      "told"
+    ],
+    "onPointerOutCapture": [
+      "told"
+    ],
+    "onPointerOver": [
+      "told"
+    ],
+    "onPointerOverCapture": [
+      "told"
+    ],
+    "onPointerUp": [
+      "told"
+    ],
+    "onPointerUpCapture": [
+      "told"
+    ],
+    "onRefresh": [
+      "told"
+    ],
+    "onResponderEnd": [
+      "told"
+    ],
+    "onResponderGrant": [
+      "told"
+    ],
+    "onResponderMove": [
+      "told"
+    ],
+    "onResponderReject": [
+      "told"
+    ],
+    "onResponderRelease": [
+      "told"
+    ],
+    "onResponderStart": [
+      "told"
+    ],
+    "onResponderTerminate": [
+      "told"
+    ],
+    "onResponderTerminationRequest": [
+      "told"
+    ],
+    "onScroll": [
+      "told"
+    ],
+    "onScrollBeginDrag": [
+      "told"
+    ],
+    "onScrollEndDrag": [
+      "told"
+    ],
+    "onScrollToIndexFailed": [
+      "told"
+    ],
+    "onStartReached": [
+      "told"
+    ],
+    "onStartReachedThreshold": [
+      "3"
+    ],
+    "onStartShouldSetResponder": [
+      "told"
+    ],
+    "onStartShouldSetResponderCapture": [
+      "told"
+    ],
+    "onTouchCancel": [
+      "told"
+    ],
+    "onTouchCancelCapture": [
+      "told"
+    ],
+    "onTouchEnd": [
+      "told"
+    ],
+    "onTouchEndCapture": [
+      "told"
+    ],
+    "onTouchMove": [
+      "told"
+    ],
+    "onTouchMoveCapture": [
+      "told"
+    ],
+    "onTouchStart": [
+      "told"
+    ],
+    "onTouchStartCapture": [
+      "told"
+    ],
+    "onViewableItemsChanged": [
+      "told"
+    ],
+    "overScrollMode": [
+      "\"auto\"",
+      "\"always\"",
+      "\"never\""
+    ],
+    "pagingEnabled": [
+      "true",
+      "false"
+    ],
+    "persistentScrollbar": [
+      "true",
+      "false"
+    ],
+    "pointerEvents": [
+      "\"none\"",
+      "\"auto\"",
+      "\"box-none\"",
+      "\"box-only\""
+    ],
+    "progressViewOffset": [
+      "3"
+    ],
+    "refreshControl": [
+      "child('refresh')"
+    ],
+    "refreshing": [
+      "true",
+      "false"
+    ],
+    "removeClippedSubviews": [
+      "true",
+      "false"
+    ],
+    "renderItem": [
+      "() => child('other')"
+    ],
+    "renderScrollComponent": [
+      "() => child('other')"
+    ],
+    "renderSectionFooter": [
+      "() => child('other')"
+    ],
+    "renderSectionHeader": [
+      "() => child('other')"
+    ],
+    "renderToHardwareTextureAndroid": [
+      "true",
+      "false"
+    ],
+    "role": [
+      "\"none\"",
+      "\"button\"",
+      "\"link\"",
+      "\"summary\"",
+      "\"alert\"",
+      "\"checkbox\"",
+      "\"combobox\"",
+      "\"menu\"",
+      "\"menubar\"",
+      "\"menuitem\"",
+      "\"progressbar\"",
+      "\"radio\"",
+      "\"radiogroup\"",
+      "\"scrollbar\"",
+      "\"spinbutton\"",
+      "\"switch\"",
+      "\"tab\"",
+      "\"tablist\"",
+      "\"timer\"",
+      "\"list\"",
+      "\"toolbar\"",
+      "\"grid\"",
+      "\"alertdialog\"",
+      "\"application\"",
+      "\"article\"",
+      "\"banner\"",
+      "\"cell\"",
+      "\"columnheader\"",
+      "\"complementary\"",
+      "\"contentinfo\"",
+      "\"definition\"",
+      "\"dialog\"",
+      "\"directory\"",
+      "\"document\"",
+      "\"feed\"",
+      "\"figure\"",
+      "\"form\"",
+      "\"group\"",
+      "\"heading\"",
+      "\"img\"",
+      "\"listitem\"",
+      "\"log\"",
+      "\"main\"",
+      "\"marquee\"",
+      "\"math\"",
+      "\"meter\"",
+      "\"navigation\"",
+      "\"note\"",
+      "\"option\"",
+      "\"presentation\"",
+      "\"region\"",
+      "\"row\"",
+      "\"rowgroup\"",
+      "\"rowheader\"",
+      "\"searchbox\"",
+      "\"separator\"",
+      "\"slider\"",
+      "\"status\"",
+      "\"table\"",
+      "\"tabpanel\"",
+      "\"term\"",
+      "\"tooltip\"",
+      "\"tree\"",
+      "\"treegrid\"",
+      "\"treeitem\""
+    ],
+    "screenReaderFocusable": [
+      "true",
+      "false"
+    ],
+    "scrollEnabled": [
+      "true",
+      "false"
+    ],
+    "scrollEventThrottle": [
+      "3"
+    ],
+    "scrollPerfTag": [
+      "'sample'"
+    ],
+    "scrollViewRef": [
+      "told"
+    ],
+    "scrollsChildToFocus": [
+      "true",
+      "false"
+    ],
+    "sections": [
+      "[{ title: 'b', data: [4] }]"
+    ],
+    "showsHorizontalScrollIndicator": [
+      "true",
+      "false"
+    ],
+    "showsVerticalScrollIndicator": [
+      "true",
+      "false"
+    ],
+    "snapToAlignment": [
+      "\"start\"",
+      "\"center\"",
+      "\"end\""
+    ],
+    "snapToEnd": [
+      "true",
+      "false"
+    ],
+    "snapToInterval": [
+      "3"
+    ],
+    "snapToOffsets": [
+      "[10, 40]"
+    ],
+    "snapToStart": [
+      "true",
+      "false"
+    ],
+    "stickyHeaderHiddenOnScroll": [
+      "true",
+      "false"
+    ],
+    "stickyHeaderIndices": [
+      "[0]"
+    ],
+    "stickySectionHeadersEnabled": [
+      "true",
+      "false"
+    ],
+    "style": [
+      "{ opacity: 0.5 }"
+    ],
+    "tabIndex": [
+      "0",
+      "-1"
+    ],
+    "testID": [
+      "'sample'"
+    ],
+    "updateCellsBatchingPeriod": [
+      "3"
+    ],
+    "viewabilityConfig": [
+      "{ itemVisiblePercentThreshold: 10 }"
+    ],
+    "viewabilityConfigCallbackPairs": [
+      "[{ viewabilityConfig: { itemVisiblePercentThreshold: 10 }, onViewableItemsChanged: told }]"
+    ],
+    "windowSize": [
+      "3"
+    ]
+  }
+}

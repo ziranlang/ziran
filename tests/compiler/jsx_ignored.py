@@ -7,7 +7,6 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-REACT = ROOT / 'modules/react'
 LIBRARY = '''export type JSXIgnored = { Field: Common | "color"; Other: "size" };
 type Common = "hint" | "label";
 type Props = { hint?: string; color?: string; size?: number };
@@ -63,12 +62,4 @@ with tempfile.TemporaryDirectory(prefix='ziran-jsx-ignored-') as directory:
         assert found == [('5:25', 'hint has no effect on Field yet'),
                          ('6:19', 'color has no effect on Field yet')], (name, found)
 
-# A property that the React module reads has an effect, so the list may not name it.
-listed = set(re.findall(r'\\"([\w-]+)\\"', (REACT / 'native_ignored.h').read_text()))
-code = ''.join(path.read_text() for path in REACT.glob('native*.[ch]')
-               if path.name not in ('native_ignored.h', 'native_types.h'))
-read = {name for name in listed if f'"{name}"' in code.replace('\\"', "'")}
-# Scroll views follow this one, text fields don't yet.
-read -= {'scrollEnabled'}
-assert listed and not read, sorted(read)
 print('PASS properties without effect are named once, also from an image')

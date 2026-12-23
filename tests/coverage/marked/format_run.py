@@ -14,7 +14,10 @@ def run(*args):
 
 with tempfile.TemporaryDirectory(prefix="markdown-format-") as directory:
     out = Path(directory)
-    run("cc", "-std=c99", "-Wall", "-Wextra", "-Wno-unused-function", "-fsanitize=address,undefined", str(HERE / "format_core.c"), "-o", str(out / "ranges"))
+    # Plain cc finds "ziran/text/…" through a folder with the packages' names.
+    (out / "packages").mkdir()
+    (out / "packages/ziran").symlink_to(ROOT / "modules")
+    run("cc", "-std=c99", "-Wall", "-Wextra", "-Wno-unused-function", "-fsanitize=address,undefined", f"-I{out / 'packages'}", str(HERE / "format_core.c"), "-o", str(out / "ranges"))
     run(str(out / "ranges"))
     for entry, name in (("markdown_format", "markdown-format"), ("markdown", "markdown-ui")):
         run("./ziran", "build", f"modules/text/{entry}.c", "--target", "zx", "-o", str(out / (name + ".zx")))

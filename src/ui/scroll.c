@@ -1,44 +1,57 @@
 #include "scroll.h"
-#include <stdio.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+
+enum { BUCKETS = 256 };
 
 static int clamp(double value, int maximum) {
   return value < 0 ? 0 : value > maximum ? maximum : (int)value;
 }
 
-static char *identity(const Bundle *b, int index) {
-  const Node *n = &b->node[index];
-  char *prefix = n->parent < 0 ? strdup("") : identity(b, n->parent);
-  if (!prefix) {
-    bundle_fatal("cannot allocate scroll ancestry");
+static uint64_t mix(uint64_t hash, uint64_t value) {
+  hash = (hash ^ value) * 0x9e3779b97f4a7c15u;
+  return hash ^ (hash >> 32);
+}
+
+/* The number of an element that a new tree still has: from that of its parent, its key
+ * or its place among siblings like it. KNOWN holds those found so far, or 0. */
+static uint64_t identity(const Bundle *b, int index, uint64_t *known) {
+  if (index < 0) {
+    return 1;
   }
-  const char *key = n->key ? n->key : "";
-  int ordinal = 0;
-  if (!*key) {
+  if (known[index]) {
+    return known[index];
+  }
+  const Node *n = &b->node[index];
+  uint64_t hash = mix(identity(b, n->parent, known), (uint64_t)n->tag), mount;
+  memcpy(&mount, &n->mount, sizeof mount);
+  hash = mix(hash, mount);
+  if (n->key && *n->key) {
+    for (const char *c = n->key; *c; c++) {
+      hash = mix(hash, (unsigned char)*c);
+    }
+    hash = mix(hash, 256);
+  } else {
     const uint16_t *siblings = n->parent < 0 ? b->rootkids : b->node[n->parent].kids;
-    int count = n->parent < 0 ? b->nrootkids : b->node[n->parent].nkids;
+    int count = n->parent < 0 ? b->nrootkids : b->node[n->parent].nkids, ordinal = 0;
     for (int i = 0; i < count && siblings[i] != index; i++) {
       const Node *s = &b->node[siblings[i]];
-      if (s->tag == n->tag && s->mount == n->mount && (!s->key || !*s->key)) {
-        ordinal++;
-      }
+      ordinal += s->tag == n->tag && s->mount == n->mount && (!s->key || !*s->key);
     }
+    hash = mix(hash, 512 + (uint64_t)ordinal);
   }
-  size_t size = strlen(prefix) + strlen(key) + 100;
-  char *result = malloc(size);
-  if (!result) {
-    bundle_fatal("cannot allocate scroll identity");
-  }
-  snprintf(result, size, "%s/%d:%zu:%s:%d:%.0f", prefix, n->tag, strlen(key), key,
-           ordinal, n->mount);
-  free(prefix);
-  return result;
+  return known[index] = hash ? hash : 1;
 }
 
 void ui_scroll_sync(UiScroll *state, Bundle *b) {
+  ScrollBox *bucket[BUCKETS] = {0};
+  uint64_t *known = NULL;
   for (ScrollBox *s = state->first; s; s = s->next) {
+    ScrollBox **head = &bucket[s->identity % BUCKETS];
     s->seen = 0;
+    s->same = *head;
+    *head = s;
   }
   for (int i = 0; i < b->nnode; i++) {
     Node *n = &b->node[i];
@@ -46,10 +59,16 @@ void ui_scroll_sync(UiScroll *state, Bundle *b) {
     if (style->overflow_x < OVERFLOW_HIDDEN && style->overflow_y < OVERFLOW_HIDDEN) {
       continue;
     }
-    char *key = identity(b, i);
-    ScrollBox *s = state->first;
-    while (s && strcmp(s->identity, key)) {
-      s = s->next;
+    if (!known) {
+      known = calloc((size_t)b->nnode, sizeof *known);
+      if (!known) {
+        bundle_fatal("cannot allocate scroll identities");
+      }
+    }
+    uint64_t key = identity(b, i, known);
+    ScrollBox **head = &bucket[key % BUCKETS], *s = *head;
+    while (s && s->identity != key) {
+      s = s->same;
     }
     if (!s) {
       s = calloc(1, sizeof *s);
@@ -59,8 +78,8 @@ void ui_scroll_sync(UiScroll *state, Bundle *b) {
       s->identity = key;
       s->next = state->first;
       state->first = s;
-    } else {
-      free(key);
+      s->same = *head;
+      *head = s;
     }
     if (s->seen) {
       bundle_fatal("duplicate scroll element key");
@@ -72,6 +91,7 @@ void ui_scroll_sync(UiScroll *state, Bundle *b) {
     s->measured = 0;
     s->retained = s->slides = 0;
   }
+  free(known);
   ScrollBox **at = &state->first;
   while (*at) {
     ScrollBox *s = *at;
@@ -80,7 +100,6 @@ void ui_scroll_sync(UiScroll *state, Bundle *b) {
     } else {
       *at = s->next;
       free(s->clips);
-      free(s->identity);
       free(s->held);
       free(s);
     }
@@ -195,7 +214,6 @@ void ui_scroll_dispose(UiScroll *state) {
     ScrollBox *s = state->first;
     state->first = s->next;
     free(s->clips);
-    free(s->identity);
     free(s->held);
     free(s);
   }

@@ -135,6 +135,12 @@ static void place_alone(const Bundle *b, const DeferredPosition *d, int across,
   }
 }
 
+void bundle_layout_release_positions(void) {
+  free(deferred);
+  deferred = NULL;
+  ndef = deferred_size = 0;
+}
+
 static int deferred_room(void) {
   if (ndef < deferred_size) {
     return 1;

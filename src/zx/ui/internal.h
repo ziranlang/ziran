@@ -211,6 +211,7 @@ void zx_ui_pinch_reconcile(ZxValue handler, int closing);
 
 /* Reactive tree lifetime. */
 void zx_ui_tree_clear(void);
+void zx_ui_tree_release(void);
 /* Gives memory to the tables of the first COUNT elements, or ends the program:
  * out of memory. */
 void zx_ui_tree_fit(int count);

@@ -835,6 +835,8 @@ void zx_ui_close(void) {
   zx_ui.stylesheet_count = 0;
   zx_ui_input_focus(-1);
   zx_ui_tree_clear();
+  zx_ui_tree_release();
+  bundle_layout_release_positions();
   zx_css_storage_clear(1);
   if (zx_ui.bundle && zx_ui.bundle->scene.room.grow) {
     zx_ui_release(zx_ui.bundle, sizeof *zx_ui.bundle);

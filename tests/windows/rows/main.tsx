@@ -18,7 +18,7 @@ function rows() {
         <span style="position:absolute;left:4px;top:4px">{"row " + i}</span>
       ) : (
         <p style="margin:0;background:#e8eef8">{"row " + i}</p>
-      ),
+      )
     );
   }
   return out;

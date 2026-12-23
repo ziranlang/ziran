@@ -41,6 +41,8 @@ typedef struct Job {
   unsigned mounted;
   unsigned pass;        /* the last scene that asked for it */
   float distance;       /* there */
+  int way;              /* among those that contents of the scene glide on, or 0 */
+  float from, to;       /* on it: where the picture starts and ends */
   unsigned char *bytes; /* while it waits for a worker that takes the next one */
   size_t length;
   char mime[GPU_PICTURE_MIME];
@@ -70,19 +72,33 @@ static struct {
   GpuPictureHost host;
   Picture *buckets[BUCKETS];
   float scale;
-  int ahead;            /* the scene is for later */
-  unsigned pass, last;  /* this scene, and the last one that was shown */
-  int scenes;           /* shown, up to 2 */
-  double spent;         /* milliseconds of this scene on small pictures */
+  int ahead;           /* the scene is for later */
+  unsigned pass, last; /* this scene, and the last one that was shown */
+  int scenes;          /* shown, up to 2 */
+  double spent;        /* milliseconds of this scene on small pictures */
+  const AppAhead *glides;
   int refused;          /* too many waited */
   int untold;           /* the next scene has something to tell a listener */
   int capturing, wakes; /* workers start when the scene has asked for all it needs */
   char error[96];
 } store;
 
+/* Contents that the window moves on without the program: how far at which moment. */
+enum { WAYS = 4, STEPS = 64 };
+
+typedef struct {
+  int down;       /* along the height */
+  float from, to; /* the frame they show in */
+  float least, most;
+  int count;
+  double time[STEPS]; /* of milliseconds() */
+  float shift[STEPS];
+} Way;
+
 static struct {
   pthread_mutex_t lock;
   pthread_cond_t done;
+  Way ways[WAYS];
   Job *jobs;
   int id;
   int passed; /* workers that found only pictures that had to wait for another */
@@ -308,17 +324,90 @@ void gpu_picture_bytes_free(unsigned char *bytes, size_t length) {
   }
 }
 
+static double milliseconds(void) {
+  struct timespec now;
+  clock_gettime(CLOCK_MONOTONIC, &now);
+  return now.tv_sec * 1e3 + now.tv_nsec / 1e6;
+}
+
+static float way_shift(const Way *way, double time) {
+  int i = 0;
+  while (i + 1 < way->count && way->time[i + 1] <= time) {
+    i++;
+  }
+  if (i + 1 == way->count || time <= way->time[0]) {
+    return way->shift[i];
+  }
+  double part = (time - way->time[i]) / (way->time[i + 1] - way->time[i]);
+  return way->shift[i] + (way->shift[i + 1] - way->shift[i]) * (float)part;
+}
+
+/* Keeps where the contents of SLIDE will be. OFFSET leads from the clock of the scenes
+ * to that of milliseconds(). */
+static void way_keep(Way *way, const AppSlide *slide, double offset) {
+  *way = (Way){0};
+  if (slide->count < 2) {
+    return; /* a finger holds them, which can go either way */
+  }
+  const float *last = slide->pose[slide->count - 1].transform;
+  const int down = last[5] != 0, steps = slide->count < STEPS ? slide->count : STEPS;
+  way->down = down;
+  way->from = down ? slide->port.y : slide->port.x;
+  way->to = way->from + (down ? slide->port.h : slide->port.w);
+  if (way->to <= way->from) {
+    return;
+  }
+  for (int i = 0; i < steps; i++) {
+    const AppPose *pose = &slide->pose[(int64_t)i * (slide->count - 1) / (steps - 1)];
+    way->time[i] = pose->time + offset;
+    way->shift[i] = pose->transform[4 + down];
+    way->least = fminf(way->least, way->shift[i]);
+    way->most = fmaxf(way->most, way->shift[i]);
+  }
+  way->count = steps;
+}
+
+/* How far FROM to TO is from the frame when it has moved by SHIFT, in frames. */
+static float way_distance(const Way *way, float from, float to, float shift) {
+  float gap = fmaxf(from + shift - way->to, way->from - (to + shift));
+  return fmaxf(gap, 0) / (way->to - way->from);
+}
+
+/* The order in which workers take pictures, the lowest first. While their contents
+ * glide, it goes by the moment when the picture would be there: those in sight then,
+ * the longest first, then those that are still to come, and last what has gone past. */
+static float turn(const Job *job, double now) {
+  enum { DECODING = 40, PASSED = 1000 };
+
+  if (!job->way) {
+    return job->distance;
+  }
+  const Way *way = &work.ways[job->way - 1];
+  float shift = way_shift(way, now + DECODING),
+        left = way->shift[way->count - 1] - shift,
+        distance = way_distance(way, job->from, job->to, shift);
+  if (fabsf(left) < 1) {
+    return distance;
+  }
+  float until = left < 0 ? job->to + shift - way->from : way->to - (job->from + shift);
+  return until <= 0     ? PASSED + distance
+         : distance > 0 ? distance
+                        : -until / (way->to - way->from);
+}
+
 /* Whether a worker takes A before B. */
-static int nearer(const Job *a, const Job *b) {
+static int nearer(const Job *a, const Job *b, double now) {
   if (a->prepared != b->prepared) {
     return !a->prepared;
   }
-  return a->distance != b->distance ? a->distance < b->distance : a->id < b->id;
+  float first = turn(a, now), second = turn(b, now);
+  return first != second ? first < second : a->id < b->id;
 }
 
 int gpu_picture_next(unsigned char **bytes, size_t *length,
                      char mime[GPU_PICTURE_MIME]) {
   int id = 0, alone = 0, passed = 0;
+  double now = milliseconds();
   pthread_mutex_lock(&work.lock);
   Job *next = NULL;
   for (Job *job = work.jobs; job; job = job->next) {
@@ -330,7 +419,7 @@ int gpu_picture_next(unsigned char **bytes, size_t *length,
     }
     if (alone && job->alone) {
       passed = 1;
-    } else if (!next || nearer(job, next)) {
+    } else if (!next || nearer(job, next, now)) {
       next = job;
     }
   }
@@ -473,7 +562,9 @@ int gpu_pictures_collect(void) {
   for (Job *job = work.jobs, *next; job; job = next) {
     next = job->next;
     if (job_state(job) == Done) {
-      ready |= job->awaited || store.refused;
+      /* Or it has come into sight since the last scene. */
+      ready |=
+          job->awaited || store.refused || (job->way && turn(job, milliseconds()) <= 0);
       store.refused = 0;
       store.untold |= job->listener;
       keep(job);
@@ -552,8 +643,26 @@ static int wait_for_worker(Job *job, const AppImage *source) {
   return 1;
 }
 
+/* Where a scene has a picture. */
+typedef struct {
+  float now;  /* the way to the visible part, in windows */
+  float soon; /* the same for the nearest that its contents glide on to */
+  int way;    /* as in a job */
+  float from, to;
+} Place;
+
+static void job_place(Job *job, const Place *at) {
+  if (job->pass != store.pass || at->now < job->distance) {
+    job->distance = at->now;
+    job->way = at->way;
+    job->from = at->from;
+    job->to = at->to;
+  }
+  job->pass = store.pass;
+}
+
 static int later(const AppImage *source, int mask, int awaited, int prepared, int limit,
-                 float distance) {
+                 const Place *at) {
   Job *job = job_for(source->resource, mask);
   if (job) {
     resize(job, source);
@@ -562,8 +671,7 @@ static int later(const AppImage *source, int mask, int awaited, int prepared, in
     job->listener |= source->result != NULL;
     job->prepared &= prepared;
     job->mounted = store.pass;
-    job->distance = job->pass == store.pass ? fminf(job->distance, distance) : distance;
-    job->pass = store.pass;
+    job_place(job, at);
     pthread_mutex_unlock(&work.lock);
     return 1;
   }
@@ -578,8 +686,7 @@ static int later(const AppImage *source, int mask, int awaited, int prepared, in
   job->awaited = awaited;
   job->listener = source->result != NULL;
   job->prepared = prepared;
-  job->distance = distance;
-  job->pass = store.pass;
+  job_place(job, at);
   if (!(store.host.wake ? wait_for_worker(job, source)
                         : store.host.decode(job->id, source, 0))) {
     job_cancel(job);
@@ -596,7 +703,7 @@ int gpu_picture_known(int resource) {
 int gpu_picture_prepare(const AppImage *source) {
   AppImage image = *source;
   image.w = image.h = 0; /* nobody knows how large it will be shown */
-  return gpu_picture_known(image.resource) || later(&image, 0, 0, 1, 0, 0);
+  return gpu_picture_known(image.resource) || later(&image, 0, 0, 1, 0, &(Place){0});
 }
 
 /* Nobody knew of the tint when a small packaged picture was prepared. */
@@ -697,12 +804,6 @@ static Picture *raw(const AppImage *source, int mask) {
   return p;
 }
 
-static double milliseconds(void) {
-  struct timespec now;
-  clock_gettime(CLOCK_MONOTONIC, &now);
-  return now.tv_sec * 1e3 + now.tv_nsec / 1e6;
-}
-
 /* Whether SOURCE is decoded in a few milliseconds. */
 static int small(const AppImage *source) {
   enum { BYTES = 1 << 17, PIXELS = 1 << 20 };
@@ -745,8 +846,8 @@ static AppImage on_display(const AppImage *source, float zoom) {
 }
 
 /* The picture as it can be shown now, or NULL while it's decoded elsewhere. SOURCE has
- * the pixels it covers and DISTANCE is the way to the visible part. */
-static Picture *load(const AppImage *source, int mask, float distance) {
+ * the pixels it covers. */
+static Picture *load(const AppImage *source, int mask, const Place *at) {
   int page = app_page_image(source), packaged = source->resource >= 0;
   Picture *p = find(source->resource, mask);
   if (p &&
@@ -754,7 +855,7 @@ static Picture *load(const AppImage *source, int mask, float distance) {
        (resident(p) && (p->finest || p->reduction <= reduction(source, p->w, p->h))))) {
     return p;
   }
-  if (!page && distance > AHEAD && (p || !source->result)) {
+  if (!page && at->soon > AHEAD && (p || !source->result)) {
     return p;
   }
   if (rgba(source)) {
@@ -767,7 +868,7 @@ static Picture *load(const AppImage *source, int mask, float distance) {
    * lost with the graphics context comes back at once. Others follow when they are
    * ready, as in React Native. */
   int lost = p && p->pixels && !resident(p);
-  int now = !store.host.waits && !store.ahead && distance <= 0;
+  int now = !store.host.waits && !store.ahead && at->now <= 0;
   int late = store.host.late && store.scenes > 1 && !p;
   if (now && !resident(p) && ((packaged && !late) || lost)) {
     Job *job = job_for(source->resource, mask);
@@ -785,15 +886,37 @@ static Picture *load(const AppImage *source, int mask, float distance) {
     return p; /* it would go before the page is shown */
   }
   if (store.ahead) {
-    later(source, mask, 0, 1, 0, 0);
+    later(source, mask, 0, 1, 0, &(Place){0});
   } else {
     int limit = page              ? 0
                 : store.host.wake ? QUEUED_JOBS
-                : distance <= 0   ? VISIBLE_JOBS
+                : at->now <= 0    ? VISIBLE_JOBS
                                   : NEAR_JOBS;
-    later(source, mask, page || distance <= 0, 0, limit, page ? 0 : distance);
+    later(source, mask, page || at->now <= 0, 0, limit, page ? &(Place){0} : at);
   }
   return p;
+}
+
+static Place place_of(const GpuBuilder *b, const AppImage *image) {
+  /* The frame offset moves a picture by less than one unit. */
+  Place at = {.now = gpu_builder_distance(b, image->x - 1, image->y - 1, image->w + 2,
+                                          image->h + 2)};
+  at.soon = at.now;
+  const AppSlide *slide = gpu_builder_slide(b);
+  ptrdiff_t index = slide && store.glides ? slide - store.glides->slide : WAYS;
+  if (index < 0 || index >= WAYS || !work.ways[index].count) {
+    return at;
+  }
+  const Way *way = &work.ways[index];
+  at.way = (int)index + 1;
+  at.from = way->down ? image->y : image->x;
+  at.to = at.from + (way->down ? image->h : image->w);
+  if (at.from + way->least < way->to && at.to + way->most > way->from) {
+    at.soon = 0;
+  } else {
+    at.soon = way_distance(way, at.from, at.to, way->shift[way->count - 1]);
+  }
+  return at;
 }
 
 int gpu_picture_capture(GpuBuilder *b, const AppImage *image) {
@@ -803,20 +926,19 @@ int gpu_picture_capture(GpuBuilder *b, const AppImage *image) {
   }
   int mask = image->tinted != 0;
   AppImage shown = on_display(image, gpu_builder_scale(b));
-  /* The frame offset moves a picture by less than one unit. */
-  float distance =
-      gpu_builder_distance(b, image->x - 1, image->y - 1, image->w + 2, image->h + 2);
-  Picture *p = load(&shown, mask, distance);
+  const Place place = place_of(b, image);
+  const float near = fminf(place.now, place.soon);
+  Picture *p = load(&shown, mask, &place);
   if (!p) {
     return 1;
   }
-  p->distance = p->pass == store.pass ? fminf(p->distance, distance) : distance;
+  p->distance = p->pass == store.pass ? fminf(p->distance, near) : near;
   p->pass = store.pass;
   app_image_result(image, !p->failed);
   if (p->failed) {
     return image->resource < 0 || fail("cannot decode image resource", image->resource);
   }
-  if (!resident(p) || (distance > 0 && !gpu_builder_moving(b))) {
+  if (!resident(p) || (place.now > 0 && !gpu_builder_moving(b))) {
     return 1;
   }
   int sw = at.sw ? at.sw : p->w, sh = at.sh ? at.sh : p->h;
@@ -913,6 +1035,19 @@ void gpu_pictures_begin(const App *app, float scale, int shown) {
   }
   store.capturing = 1;
   store.spent = 0;
+  store.glides = app->ahead;
+  double offset = app->ahead ? milliseconds() - app->ahead->time : 0;
+  pthread_mutex_lock(&work.lock);
+  for (int i = 0; i < WAYS; i++) {
+    work.ways[i].count = 0;
+    if (app->ahead && i < app->ahead->slides) {
+      way_keep(&work.ways[i], &app->ahead->slide[i], offset);
+    }
+  }
+  for (Job *job = work.jobs; job; job = job->next) {
+    job->way = 0;
+  }
+  pthread_mutex_unlock(&work.lock);
   store.scenes += store.scenes < 2;
   gpu_pictures_collect();
   store.untold = 0;
@@ -989,13 +1124,14 @@ void gpu_pictures_end(const App *app) {
     int mask = image->tinted != 0;
     if (app_page_image(image) && !find(image->resource, mask)) {
       AppImage source = on_display(image, 1);
-      later(&source, mask, 1, 0, 0, 0);
+      later(&source, mask, 1, 0, 0, &(Place){0});
     }
   }
   if (!store.ahead) {
     drop_passed();
   }
   store.capturing = 0;
+  store.glides = NULL;
   wake();
   limit_idle(store.host.idle);
 }

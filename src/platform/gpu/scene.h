@@ -98,6 +98,8 @@ int gpu_builder_glyph_image(GpuBuilder *, GpuImage *mask, float x, float y, floa
  * that the renderer moves by itself may come into sight without a new scene. */
 float gpu_builder_distance(const GpuBuilder *, float x, float y, float w, float h);
 int gpu_builder_moving(const GpuBuilder *);
+/* The gliding contents whose paints are captured, or NULL. */
+const AppSlide *gpu_builder_slide(const GpuBuilder *);
 /* How much the views around the next command enlarge it. */
 float gpu_builder_scale(const GpuBuilder *);
 /* Moves a point onto whole device pixels. Returns 0 and leaves it alone where the

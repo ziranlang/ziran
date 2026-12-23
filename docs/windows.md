@@ -138,6 +138,19 @@ and `icon` yet. All are optional. `icon` is a square PNG in the project, at leas
 256×256 pixels; the build makes the smaller sizes. People who download your app still
 see the SmartScreen warning, because the publisher name is not a signature.
 
+### Drawing on the CPU
+
+```toml
+[app]
+renderer = "cpu"
+```
+
+A window draws through the GPU, over ANGLE and Direct3D 11, unless `renderer` is
+`"cpu"`. Then it draws the same scene on the CPU (`src/platform/gpu/raster.c`, held
+to the GPU's pixels by `tests/gpu_raster_test.c`) and shows it through GDI. Neither
+ANGLE nor the graphics driver loads, so the program needs much less memory. The
+variable `ZIRAN_RENDERER=gpu` or `cpu` overrides the setting when the program starts.
+
 ### When your app stops
 
 An app with a window has no console, so it writes its errors to a file beside

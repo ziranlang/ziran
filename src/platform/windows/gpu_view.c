@@ -244,7 +244,8 @@ static void copy_error(char *error, size_t capacity, const char *message) {
   }
 }
 
-/* Whether the CPU draws: ZIRAN_RENDERER=cpu or gpu decides, else the GPU does. */
+/* Whether the CPU draws: ZIRAN_RENDERER=cpu or gpu decides, else the program's own
+ * setting. */
 static int cpu_renderer(void) {
   const char *chosen = getenv("ZIRAN_RENDERER");
   if (chosen && *chosen) {
@@ -253,7 +254,7 @@ static int cpu_renderer(void) {
     }
     fprintf(stderr, "windows: ZIRAN_RENDERER is gpu or cpu, not %s\n", chosen);
   }
-  return 0;
+  return windows_renderer_cpu;
 }
 
 WindowsGpuView *windows_gpu_view_open(HWND window, const GpuCapture *capture,

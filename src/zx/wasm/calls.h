@@ -69,6 +69,25 @@ float zx_wasm_fmodf(float x, float y) {
   return fmodf(x, y);
 }
 
+ZxValue *zx_wasm_field(const ZxValue *object, const ZxValue *key, uint32_t *place) {
+  /* A longer search costs more than the general way with its index. */
+  enum { SEARCH = 16 };
+
+  if (object->type != ZX_OBJECT || object->heap->data ||
+      object->heap->length > SEARCH) {
+    return NULL;
+  }
+  ZxValue *slot = zx_plain_field(*object, *key);
+  if (slot) {
+    size_t index = (size_t)(slot - object->heap->items);
+    /* Another copy of the same text is as good a key, and this one is found
+       by its address the next time. */
+    object->heap->keys[index].heap = key->heap;
+    *place = (uint32_t)index;
+  }
+  return slot;
+}
+
 /* The bytes of element KEY of a typed array of numbers that never move. */
 static inline void *view_element(const ZxValue *object, double key, int *kind) {
   static const unsigned char sizes[ZX_TA_F16] = {

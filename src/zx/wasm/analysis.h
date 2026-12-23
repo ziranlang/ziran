@@ -88,14 +88,33 @@ static uint32_t direct_target(Work *w, const ZxInstruction *i) {
   return target;
 }
 
-static int plain_local(const Work *w, uint32_t index) {
-  /* A captured local lives in a cell. */
-  for (uint32_t pc = 0; pc < w->f->length; pc++) {
-    if (w->f->code[pc].op == ZX_OP_CELL_LOCAL && w->f->code[pc].args[1] == index) {
-      return 0;
-    }
+/* The slot of a local that no cell holds, or UINT32_MAX. */
+static uint32_t local_slot(const Work *w, uint32_t index) {
+  return index < w->f->locals && !w->captured[index] ? w->f->registers + index
+                                                     : UINT32_MAX;
+}
+
+/* Read a register that only the general way needs in the frame. That way puts
+   it there itself, see settle(). */
+static void reads_rarely(Work *w, uint32_t reg) {
+  if (w->names[reg]) {
+    reads(w, reg, BIT(NAMED));
+  } else {
+    reads_known(w, reg);
   }
-  return index < w->f->locals;
+  w->touched[reg] = 1;
+}
+
+/* Follow the constant texts after an instruction that writes RESULT. */
+static void follow_names(Work *w, const ZxInstruction *i, Result result) {
+  uint32_t name = i->op == ZX_OP_STRING ? i->args[1] + 1
+                  : i->op == ZX_OP_MOVE ? w->names[i->args[1]]
+                                        : 0;
+  if (i->op == ZX_OP_CLEAR) {
+    memset(w->names + i->args[0], 0, i->args[1] * sizeof *w->names);
+  } else if (result.writes && result.reg < w->f->registers) {
+    w->names[result.reg] = name;
+  }
 }
 
 /* Record the reads of the instruction at *w->now and return what it writes. */
@@ -113,8 +132,15 @@ static Result effect(Work *w) {
   case ZX_OP_NULL:
   case ZX_OP_STRING:
   case ZX_OP_CAPTURE_GET:
-  case ZX_OP_LOCAL_GET:
     return (Result){a[0], ANY, 1};
+  case ZX_OP_LOCAL_GET: {
+    uint32_t slot = local_slot(w, a[1]);
+    if (slot == UINT32_MAX) {
+      return (Result){a[0], ANY, 1};
+    }
+    reads_known(w, slot);
+    return (Result){a[0], known(w, slot), 1};
+  }
   case ZX_OP_NUMBER:
     return (Result){a[0], literal_form(w, a, pc), 1};
   case ZX_OP_BOOLEAN:
@@ -126,13 +152,21 @@ static Result effect(Work *w) {
     reads_known(w, a[1]);
     return (Result){a[0], known(w, a[1]), 1};
   case ZX_OP_LOCAL_SET:
-  case ZX_OP_LOCAL_NEW:
-  case ZX_OP_CAPTURE_SET:
-    if (i->op == ZX_OP_LOCAL_SET && !plain_local(w, a[0])) {
+  case ZX_OP_LOCAL_NEW: {
+    uint32_t slot = local_slot(w, a[0]);
+    if (slot != UINT32_MAX) {
+      reads_known(w, a[1]);
+      return (Result){slot, known(w, a[1]), 1};
+    }
+    if (i->op == ZX_OP_LOCAL_SET) {
       reads(w, a[1], BIT(ANY));
     } else {
       reads_known(w, a[1]);
     }
+    return (Result){0, 0, 0};
+  }
+  case ZX_OP_CAPTURE_SET:
+    reads_known(w, a[1]);
     return (Result){0, 0, 0};
   case ZX_OP_GLOBAL_GET:
     return (Result){a[0], slot_form(w, a[1], a[2]), 1};
@@ -280,18 +314,12 @@ static Result effect(Work *w) {
   }
   case ZX_OP_SET:
     reads(w, a[0], BIT(ANY));
-    if (numeric(known(w, a[1]))) {
-      reads_known(w, a[1]);
-    }
-    reads(w, a[1], BIT(ANY));
-    reads(w, a[2], BIT(ANY));
+    reads_rarely(w, a[1]);
+    reads_rarely(w, a[2]);
     return (Result){0, 0, 0};
   case ZX_OP_GET:
     reads(w, a[1], BIT(ANY));
-    if (numeric(known(w, a[2]))) {
-      reads_known(w, a[2]);
-    }
-    reads(w, a[2], BIT(ANY));
+    reads_rarely(w, a[2]);
     return (Result){a[0], ANY, 1};
   case ZX_OP_CALL:
   case ZX_OP_ARRAY:
@@ -355,6 +383,9 @@ static int may_suspend(Work *w) {
   case ZX_OP_CAPTURE_GET:
   case ZX_OP_CAPTURE_SET:
   case ZX_OP_LOCAL_NEW:
+  case ZX_OP_LOCAL_GET:
+  case ZX_OP_LOCAL_SET:
+  case ZX_OP_ARGUMENT:
   case ZX_OP_I32_ARGUMENT:
   case ZX_OP_TYPED_ARGUMENT:
   case ZX_OP_TYPED_CONST:
@@ -536,20 +567,28 @@ static int order_blocks(Work *w, uint32_t entry) {
 
 static int find_forms(Work *w) {
   const ZxFunction *f = w->f;
-  size_t registers = f->registers;
+  size_t registers = w->slots;
   w->in = calloc((size_t)w->block_count * registers + 1, 1);
   w->live = calloc(((size_t)w->block_count + 1) * registers * sizeof(uint32_t) + 1, 1);
   w->state = calloc(registers + 1, 1);
   w->read_at = calloc((size_t)f->length + 1, sizeof *w->read_at);
   w->written = calloc((size_t)f->length + 1, sizeof *w->written);
   w->touched = calloc(registers + 1, 1);
-  if (!w->in || !w->live || !w->state || !w->read_at || !w->written || !w->touched) {
+  w->names = calloc(registers + 1, sizeof *w->names);
+  if (!w->in || !w->live || !w->state || !w->read_at || !w->written || !w->touched ||
+      !w->names) {
     return 0;
   }
   uint32_t pc;
   w->now = &pc;
   /* Every register starts as undefined in the frame. */
-  memset(w->in + (size_t)w->orders[0] * registers, w->typed ? NONE : ANY, registers);
+  unsigned char *first = w->in + (size_t)w->orders[0] * registers;
+  memset(first, w->typed ? NONE : ANY, registers);
+  for (uint32_t k = 0; !w->typed && k < f->arity; k++) {
+    if (local_slot(w, k) != UINT32_MAX) {
+      first[local_slot(w, k)] = (unsigned char)parameter_form(w, k);
+    }
+  }
   unsigned char *pending = calloc((size_t)w->block_count + 1, 1);
   if (!pending) {
     return 0;
@@ -616,10 +655,12 @@ static int find_forms(Work *w) {
       continue;
     }
     memcpy(w->state, w->in + b * registers, registers);
+    memset(w->names, 0, registers * sizeof *w->names);
     for (pc = w->blocks[b].start; pc < w->blocks[b].end; pc++) {
       w->read_at[pc] = w->read_count;
       calls[pc] = (unsigned char)may_suspend(w);
       Result result = effect(w);
+      follow_names(w, f->code + pc, result);
       defines[pc] = result.writes ? result.reg : UINT32_MAX;
       if (result.writes) {
         w->state[result.reg] = (unsigned char)result.form;

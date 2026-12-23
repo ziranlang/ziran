@@ -123,7 +123,12 @@ typedef struct {
   Module *m;
   const ZxFunction *f;
   uint32_t id, entry;
-  int suspends;
+  int suspends, resumes;
+  /* Registers, then the locals of the frame, which are tracked the same way. */
+  uint32_t slots;
+  unsigned char *captured; /* The locals that live in a cell. */
+  /* The constant text in each register, counted from one, or 0. */
+  uint32_t *names;
   int typed;  /* No frame: parameters and result are WebAssembly values. */
   int memory; /* The function reads or writes C memory. */
   Block *blocks;
@@ -142,7 +147,7 @@ typedef struct {
   uint32_t *locals, local_count;
   unsigned char *local_types;
   uint32_t local_size, parameters;
-  uint32_t scratch[4], base, limit;
+  uint32_t scratch[4], temporary[4], base, limit;
   uint32_t line;
   int line_pending, memory_valid;
   int failed;
@@ -236,6 +241,14 @@ static uint32_t scratch(Work *w, unsigned type) {
     *slot = new_local(w, type) + 1;
   }
   return *slot - 1;
+}
+
+/* Another i32 for a short sequence of instructions. */
+static uint32_t temporary(Work *w, uint32_t k) {
+  if (!w->temporary[k]) {
+    w->temporary[k] = new_local(w, I32) + 1;
+  }
+  return w->temporary[k] - 1;
 }
 
 #endif

@@ -13,7 +13,11 @@ extern const uint32_t zx_wasm_line_offset, zx_wasm_closure_offset;
 /* The function that carries out instruction OP, as a table index. */
 uint32_t zx_wasm_operation(uint32_t op);
 void zx_wasm_call(void *ctx, const uint32_t *operands, uint32_t count);
+void zx_wasm_method(void *ctx, const uint32_t *operands, uint32_t count);
 int zx_wasm_truth(void *ctx, uint32_t slot);
+/* A data field of a record without a side index, or NULL. PLACE remembers its
+   position for the next time. */
+ZxValue *zx_wasm_field(const ZxValue *object, const ZxValue *key, uint32_t *place);
 /* Zero when the element needs the general way. */
 int zx_wasm_element_get(const ZxValue *object, double key, ZxValue *to);
 int zx_wasm_element_set(const ZxValue *object, double key, const ZxValue *from);

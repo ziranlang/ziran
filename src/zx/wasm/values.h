@@ -8,6 +8,16 @@
 #define WORD_AT(reg)                                                                   \
   ((reg) * (uint32_t)sizeof(ZxValue) + (uint32_t)offsetof(ZxValue, word))
 
+/* Where a register or local lies in the frame: the base and the bytes after it. */
+static uint32_t frame_of(const Work *w, uint32_t slot) {
+  return slot < w->f->registers ? REGS : LOCALS;
+}
+
+static uint32_t place_of(const Work *w, uint32_t slot) {
+  return (slot < w->f->registers ? slot : slot - w->f->registers) *
+         (uint32_t)sizeof(ZxValue);
+}
+
 /* Turn the value on the stack from one numeric form into another. */
 static void convert(Work *w, unsigned from, unsigned to) {
   if (from == to || (wasm_type(from) == I32 && wasm_type(to) == I32)) {
@@ -58,12 +68,13 @@ static void push(Work *w, uint32_t reg, unsigned want) {
     convert(w, has, want);
     return;
   }
-  get(w, REGS);
+  get(w, frame_of(w, reg));
+  uint32_t offset = place_of(w, reg) + (uint32_t)offsetof(ZxValue, word);
   if (want == WIDE) {
-    memory(w, 0x29, 3, WORD_AT(reg));
+    memory(w, 0x29, 3, offset);
     return;
   }
-  memory(w, 0x2b, 3, WORD_AT(reg));
+  memory(w, 0x2b, 3, offset);
   if (want == TRUTH) {
     number(w, 0);
     op(w, 0x62);
@@ -124,10 +135,36 @@ static void finish(Work *w, uint32_t reg, unsigned form, uint32_t mask) {
       }
     }
     if (mask & BIT(ANY)) {
-      box(w, reg, form, REGS, reg * (uint32_t)sizeof(ZxValue));
+      box(w, reg, form, frame_of(w, reg), place_of(w, reg));
     }
   }
   w->state[reg] = (unsigned char)form;
+}
+
+/* Copy one register or local to another inside the frame. */
+static void copy_slot(Work *w, uint32_t to, uint32_t from) {
+  copy(w, frame_of(w, to), place_of(w, to), frame_of(w, from), place_of(w, from));
+}
+
+/* Put a constant text into the frame. Program texts never move. */
+static void store_text(Work *w, uint32_t reg, uint32_t text) {
+  get(w, REGS);
+  constant(w, ZX_STRING);
+  memory(w, 0x36, 2, TYPE_AT(reg));
+  get(w, REGS);
+  constant64(w, w->m->r->program.strings[text].word);
+  memory(w, 0x37, 3, WORD_AT(reg));
+}
+
+/* Before the general way of an instruction: the frame gets a register that
+   reads_rarely() left out of it. */
+static void settle(Work *w, uint32_t reg) {
+  unsigned form = known(w, reg);
+  if (w->names[reg]) {
+    store_text(w, reg, w->names[reg] - 1);
+  } else if (form != ANY) {
+    box(w, reg, form, REGS, reg * (uint32_t)sizeof(ZxValue));
+  }
 }
 
 /* The value is already in the frame; take it into the local its known form
@@ -181,6 +218,12 @@ static void open_if(Work *w) {
   enter(w, IF, UINT32_MAX);
 }
 
+static void open_block(Work *w) {
+  op(w, 0x02);
+  op(w, EMPTY);
+  enter(w, IF, UINT32_MAX);
+}
+
 static void otherwise(Work *w) {
   op(w, 0x05);
 }
@@ -214,6 +257,13 @@ static void flush_line(Work *w) {
   w->line_pending = 0;
 }
 
+/* Whether this instruction is where a suspended call goes on. The stack is
+   built again there first, and then only the call itself may run: what the
+   short way looks at can have changed meanwhile. */
+static int rebuilds(const Work *w) {
+  return w->resumes && *w->now == w->entry;
+}
+
 static void engine(Work *w, const ZxInstruction *i) {
   flush_line(w);
   get(w, CTX);
@@ -222,6 +272,14 @@ static void engine(Work *w, const ZxInstruction *i) {
   call(w, zx_wasm_operation(i->op), "iii");
   suspendable(w);
   w->memory_valid = 0;
+}
+
+/* The engine function for an instruction, called in the middle of its short
+   way. The line stays pending, as the short way has not stored it. */
+static void general(Work *w, const ZxInstruction *i) {
+  int pending = w->line_pending;
+  engine(w, i);
+  w->line_pending = pending;
 }
 
 static void push_runtime(Work *w, size_t offset) {

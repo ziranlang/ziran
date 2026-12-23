@@ -1,7 +1,7 @@
 #ifndef ZIRAN_ZX_WASM_INSTRUCTIONS_H
 #define ZIRAN_ZX_WASM_INSTRUCTIONS_H
 /* One instruction. */
-#include "arithmetic.h"
+#include "fields.h"
 
 /* Push whether a register counts as true. */
 static void push_truth(Work *w, uint32_t reg) {
@@ -52,15 +52,6 @@ static uint32_t slot_address(const Work *w, uint32_t module, uint32_t slot) {
   return (uint32_t)(uintptr_t)(w->m->r->program.modules[module].globals + slot);
 }
 
-static void store_known(Work *w, uint32_t reg, uint32_t base, uint32_t offset) {
-  unsigned form = known(w, reg);
-  if (form == ANY) {
-    copy(w, base, offset, REGS, reg * (uint32_t)sizeof(ZxValue));
-  } else {
-    box(w, reg, form, base, offset);
-  }
-}
-
 /* Push the address of the captured cell's value. */
 static void capture_address(Work *w, uint32_t index) {
   get(w, CTX);
@@ -71,39 +62,22 @@ static void capture_address(Work *w, uint32_t index) {
   memory(w, 0x28, 2, (uint32_t)offsetof(ZxHeap, items));
 }
 
-/* An existing element of an ordinary array, or a number in a typed array.
-   The test and the read stay in the engine; it answers whether it was done. */
-static void element(Work *w, const ZxInstruction *i, int writes) {
-  const uint32_t *a = i->args;
-  uint32_t key = writes ? a[1] : a[2], object = writes ? a[0] : a[1];
-  if (!numeric(known(w, key))) {
-    engine(w, i);
-    return;
+static void move(Work *w, uint32_t to, uint32_t from, unsigned form, uint32_t mask) {
+  if (form == ANY) {
+    if ((mask & BIT(ANY)) && to != from) {
+      copy_slot(w, to, from);
+    }
+    w->state[to] = ANY;
+  } else {
+    push(w, from, form);
+    finish(w, to, form, mask);
   }
-  get(w, REGS);
-  constant(w, object * (uint32_t)sizeof(ZxValue));
-  op(w, 0x6a);
-  push(w, key, FLOAT);
-  get(w, REGS);
-  constant(w, (writes ? a[2] : a[0]) * (uint32_t)sizeof(ZxValue));
-  op(w, 0x6a);
-  call(w, writes ? FUNCTION(zx_wasm_element_set) : FUNCTION(zx_wasm_element_get),
-       "idi:i");
-  op(w, 0x45);
-  open_if(w);
-  int pending = w->line_pending;
-  engine(w, i);
-  w->line_pending = pending;
-  close_if(w);
 }
 
-static void instruction(Work *w, uint32_t pc) {
+static void instruction(Work *w, uint32_t pc, Result result) {
   const ZxInstruction *i = w->f->code + pc;
   const uint32_t *a = i->args;
   uint32_t mask = w->written[pc];
-  uint32_t from = w->read_count;
-  Result result = effect(w);
-  w->read_count = from;
   switch (i->op) {
   case ZX_OP_LINE:
     w->line = a[0];
@@ -173,45 +147,32 @@ static void instruction(Work *w, uint32_t pc) {
     finish(w, a[0], result.form, mask);
     return;
   }
-  case ZX_OP_STRING: {
-    if (mask) {
-      uint32_t at = scratch(w, I32);
-      constant(w, (uint32_t)(uintptr_t)(w->m->r->program.strings + a[1]));
-      set(w, at);
-      copy(w, REGS, a[0] * (uint32_t)sizeof(ZxValue), at, 0);
+  case ZX_OP_STRING:
+    if (mask & BIT(ANY)) {
+      store_text(w, a[0], a[1]);
     }
     w->state[a[0]] = ANY;
     return;
-  }
   case ZX_OP_MOVE:
-    if (result.form == ANY) {
-      if (mask && a[0] != a[1]) {
-        copy(w, REGS, a[0] * (uint32_t)sizeof(ZxValue), REGS,
-             a[1] * (uint32_t)sizeof(ZxValue));
-      }
-      w->state[a[0]] = ANY;
-    } else {
-      push(w, a[1], result.form);
-      finish(w, a[0], result.form, mask);
-    }
+    move(w, a[0], a[1], result.form, mask);
     return;
   case ZX_OP_LOCAL_GET:
-    if (!plain_local(w, a[1])) {
+    if (local_slot(w, a[1]) == UINT32_MAX) {
       engine(w, i);
-    } else if (mask) {
-      copy(w, REGS, a[0] * (uint32_t)sizeof(ZxValue), LOCALS,
-           a[1] * (uint32_t)sizeof(ZxValue));
+      w->state[a[0]] = ANY;
+    } else {
+      move(w, a[0], local_slot(w, a[1]), result.form, mask);
     }
-    w->state[a[0]] = ANY;
     return;
   case ZX_OP_LOCAL_SET:
-    if (!plain_local(w, a[0])) {
-      engine(w, i);
-      return;
-    }
-    /* Fall through. */
   case ZX_OP_LOCAL_NEW:
-    store_known(w, a[1], LOCALS, a[0] * (uint32_t)sizeof(ZxValue));
+    if (local_slot(w, a[0]) != UINT32_MAX) {
+      move(w, result.reg, a[1], result.form, mask);
+    } else if (i->op == ZX_OP_LOCAL_SET) {
+      engine(w, i);
+    } else {
+      store_known(w, a[1], LOCALS, a[0] * (uint32_t)sizeof(ZxValue));
+    }
     return;
   case ZX_OP_GLOBAL_GET: {
     uint32_t at = slot_address(w, a[1], a[2]);
@@ -517,18 +478,20 @@ static void instruction(Work *w, uint32_t pc) {
     return;
   }
   case ZX_OP_GET:
-    element(w, i, 0);
+    access(w, i, 0, mask);
     w->state[a[0]] = ANY;
     return;
   case ZX_OP_SET:
-    element(w, i, 1);
+    access(w, i, 1, 0);
     return;
   case ZX_OP_CALL:
+  case ZX_OP_METHOD:
     flush_line(w);
     get(w, CTX);
     constant(w, (uint32_t)(uintptr_t)a);
     constant(w, i->count);
-    call(w, FUNCTION(zx_wasm_call), "iii");
+    call(w, i->op == ZX_OP_CALL ? FUNCTION(zx_wasm_call) : FUNCTION(zx_wasm_method),
+         "iii");
     suspendable(w);
     w->memory_valid = 0;
     w->state[a[0]] = ANY;

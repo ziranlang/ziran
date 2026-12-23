@@ -24,7 +24,8 @@ static void go(Work *w, uint32_t from, uint32_t to) {
 static void instructions(Work *w, uint32_t b) {
   const ZxFunction *f = w->f;
   Block *block = w->blocks + b;
-  memcpy(w->state, w->in + (size_t)b * f->registers, f->registers);
+  memcpy(w->state, w->in + (size_t)b * w->slots, w->slots);
+  memset(w->names, 0, f->registers * sizeof *w->names);
   w->memory_valid = block->memory == 2;
   w->line_pending = 0;
   uint32_t pc = block->start;
@@ -34,7 +35,11 @@ static void instructions(Work *w, uint32_t b) {
     if (code == ZX_OP_JUMP || code == ZX_OP_BRANCH || code == ZX_OP_RETURN) {
       break;
     }
-    instruction(w, pc);
+    uint32_t from = w->read_count;
+    Result result = effect(w);
+    w->read_count = from;
+    instruction(w, pc, result);
+    follow_names(w, f->code + pc, result);
   }
   const ZxInstruction *last = f->code + block->end - 1;
   if (last->op == ZX_OP_RETURN) {

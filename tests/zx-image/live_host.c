@@ -36,8 +36,10 @@ int main(int argc, char **argv) {
   r.random_bytes = random_bytes;
   zx_live_bind(&r);
   zx_start(&r);
+#ifndef ZX_NO_ASYNC
   while (zx_async_pending(&r)) {
     zx_async_pump(&r);
   }
+#endif
   return 0;
 }

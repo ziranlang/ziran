@@ -157,6 +157,34 @@ inner("padding", 10, {}, corners, " around positioned boxes");
 // Yoga leaves the padding out of a percentage and out of a place that is not given.
 const half = placed({ width: "50%", height: "50%", left: 0, top: 0 });
 inner("padding", 10, {}, [half, placed(small)], " around a positioned percentage");
+// Without a place, a positioned child stands where it would alone.
+for (const flexDirection of ["row", "column", "row-reverse"]) {
+  for (const place of ["flex-start", "center", "flex-end"]) {
+    const box = {
+      flexDirection,
+      justifyContent: place,
+      borderWidth: 3,
+      paddingLeft: 14
+    };
+    const children = [sibling, placed({ ...small, marginTop: 4, marginRight: 6 })];
+    inner(
+      "alignItems",
+      "center",
+      box,
+      children,
+      ` around one alone, ${flexDirection} ${place}`
+    );
+    inner(
+      "alignItems",
+      "flex-end",
+      box,
+      children,
+      ` around one alone, ${flexDirection} ${place}`
+    );
+  }
+}
+const part = placed({ width: "20%", height: "25%", left: "10%", bottom: "20%" });
+inner("paddingLeft", 30, { paddingTop: 20 }, [part], " around a percentage of a place");
 // A box without a size grows by its border and padding.
 const auto = { style: { borderWidth: 6, padding: 10, alignSelf: "flex-start" } };
 for (const flexDirection of ["row", "column"]) {
@@ -225,6 +253,8 @@ add(
 );
 for (const value of ["ltr", "rtl"]) {
   inner("direction", value, { flexDirection: "row" });
+  inner("direction", value, { padding: 7 }, undefined, " in a column");
+  inner("direction", value, { paddingLeft: 9 }, [placed(small)], " around one alone");
 }
 
 export { scenes };

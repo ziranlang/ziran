@@ -130,7 +130,8 @@ int layout_line_height(const Style *style, float size, int font, int weight,
 int layout_field_line(const Style *style, TextFont font);
 int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box);
 int layout_list_marked(const Bundle *b, int index);
-int layout_list_marker(Bundle *b, int index, const LayoutBox *box);
+int layout_list_marker(Bundle *b, int index, int width, const LayoutBox *box);
+int layout_side(const Bundle *b, int index, int down, int room, int align, int turned);
 long long layout_list_ordinal(const Bundle *b, int index);
 
 /* Width with margins that an element's contents ask for. */

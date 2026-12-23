@@ -2,26 +2,46 @@
 #include "../scroll.h"
 #include <limits.h>
 
+static int counts_up(const Bundle *b, const ScrollBox *s) {
+  return b->style[b->node[s->index].style_id].yoga && s->begin_x;
+}
+
+int ui_scroll_left(const Bundle *b, const ScrollBox *s) {
+  return counts_up(b, s) ? s->begin_x - s->x : s->x - s->begin_x;
+}
+
+double ui_scroll_place(const Bundle *b, const ScrollBox *s, double x) {
+  return s->begin_x + (counts_up(b, s) ? -x : x);
+}
+
 static int clamp(int value, int maximum) {
   return value < 0 ? 0 : value > maximum ? maximum : value;
 }
 
-static void extent(AppClip box, int *right, int *bottom) {
+/* How far contents reach. */
+typedef struct {
+  int left, right, bottom;
+} Reach;
+
+static void extent(AppClip box, Reach *reach) {
   if (box.w <= 0 || box.h <= 0) {
     return;
   }
-  if (box.x + box.w > *right) {
-    *right = box.x + box.w;
+  if (box.x < reach->left) {
+    reach->left = box.x;
   }
-  if (box.y + box.h > *bottom) {
-    *bottom = box.y + box.h;
+  if (box.x + box.w > reach->right) {
+    reach->right = box.x + box.w;
+  }
+  if (box.y + box.h > reach->bottom) {
+    reach->bottom = box.y + box.h;
   }
 }
 
 /* MATRIX maps the coordinates of a transformed ancestor's subtree into the
  * scrollport's, or is NULL outside one. */
-static void child_extent(const Bundle *b, int index, const float *matrix, int *right,
-                         int *bottom) {
+static void child_extent(const Bundle *b, int index, const float *matrix,
+                         Reach *reach) {
   const Node *n = &b->node[index];
   const float *outer = matrix;
   float mapped[6];
@@ -43,9 +63,9 @@ static void child_extent(const Bundle *b, int index, const float *matrix, int *r
     box =
         app_clip_intersect(box, space ? app_transform_bounds(space, n->clip) : n->clip);
   }
-  extent(box, right, bottom);
+  extent(box, reach);
   for (int i = 0; i < n->nkids; i++) {
-    child_extent(b, n->kids[i], matrix, right, bottom);
+    child_extent(b, n->kids[i], matrix, reach);
   }
 }
 
@@ -57,9 +77,9 @@ void layout_scroll_contents(Bundle *b, int index, LayoutContents content) {
   }
   const Style *s = &b->style[n->style_id];
   int border = (s->flags & STYLE_BORDER) ? s->border : 0;
-  int right = n->x + border, bottom = n->y + border;
+  Reach reach = {n->x + n->w - border, n->x + border, n->y + border};
   for (int i = 0; i < n->nkids; i++) {
-    child_extent(b, n->kids[i], NULL, &right, &bottom);
+    child_extent(b, n->kids[i], NULL, &reach);
   }
   /* The scrollport can move these commands in place if their clip comes
    * entirely from its own viewport and the fixed ancestor clips. */
@@ -88,18 +108,23 @@ void layout_scroll_contents(Bundle *b, int index, LayoutContents content) {
       retained = 0;
       box = app_clip_intersect(box, p->clip);
     }
-    extent(box, &right, &bottom);
+    extent(box, &reach);
   }
   int dm, dp;
   float ds;
   layout_elem_defaults(n->tag, &dm, &dp, &ds);
-  int pr = (s->flags & STYLE_PADDING) ? s->padding[1] : dp,
-      pb = (s->flags & STYLE_PADDING) ? s->padding[2] : dp;
-  scroll->max_x = s->overflow_x >= OVERFLOW_HIDDEN
-                      ? clamp(right + pr - (n->x + n->w - border), INT_MAX)
-                      : 0;
+  const int own = !!(s->flags & STYLE_PADDING), pl = own ? s->padding[3] : dp,
+            pr = own ? s->padding[1] : dp, pb = own ? s->padding[2] : dp;
+  const int over = s->text_direction ? n->x + border + pl - reach.left
+                                     : reach.right + pr - (n->x + n->w - border);
+  const int max_x = s->overflow_x >= OVERFLOW_HIDDEN ? clamp(over, INT_MAX) : 0;
+  /* From right to left the contents begin at the right end and grow to the left. */
+  const int begin = s->text_direction ? max_x : 0;
+  scroll->x += begin - scroll->begin_x;
+  scroll->begin_x = begin;
+  scroll->max_x = max_x;
   scroll->max_y = s->overflow_y >= OVERFLOW_HIDDEN
-                      ? clamp(bottom + pb - (n->y + n->h - border), INT_MAX)
+                      ? clamp(reach.bottom + pb - (n->y + n->h - border), INT_MAX)
                       : 0;
   if (scroll->max_y > 0 && s->overflow_y >= OVERFLOW_AUTO &&
       s->overflow_x != OVERFLOW_VISIBLE && content.from.paint < content.to.paint) {
@@ -137,7 +162,7 @@ void layout_scroll_contents(Bundle *b, int index, LayoutContents content) {
   }
   scroll->layout_x = clamp(scroll->x, scroll->max_x);
   scroll->layout_y = clamp(scroll->y, scroll->max_y);
-  int dx = -scroll->layout_x, dy = -scroll->layout_y;
+  int dx = begin - scroll->layout_x, dy = -scroll->layout_y;
   if (dx || dy) {
     layout_scene_shift(b, content.from, content.to, dx, dy);
     for (int i = 0; i < n->nkids; i++) {

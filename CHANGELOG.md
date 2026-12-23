@@ -4,6 +4,8 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- `direction: rtl` and `dir="rtl"` lay rows, columns, blocks, grids, tables, lists, text and scroll boxes out from the right, as in browsers.
+- A positioned box without a place of its own stands where `justify-content` and `align-items` put it, so it is in the middle of a centered box. Margins count for the items at the end and in the middle of a column.
 - `list = undefined`, `list = null` and the end of a block free a big list at once in JavaScript and TypeScript, interpreted and native.
 - Pages and their workers: `window.Math`, `window.Map` and the other names of the language, `crypto`, `screen`, `scrollTo`, `scrollBy`, `requestIdleCallback`, `reportError` and `visualViewport` work, and a worker starts from a `Blob` without a type.
 - HTML pages have `TreeWalker` and `NodeIterator`, `importNode`, `adoptNode`, processing instructions, `document.implementation` with `createDocument` and `createDocumentType`, `currentScript`, `scrollingElement` and the other plain properties of a document.

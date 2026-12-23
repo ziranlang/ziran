@@ -28,8 +28,8 @@ static void box_size(const ScrollBox *box, int *width, int *height) {
 ZxValue zx_ui_scroll_payload(const ScrollBox *box) {
   int width, height;
   box_size(box, &width, &height);
-  return zx_scroll_event(zx_ui.runtime, box->x, box->y, width, height, box->max_x,
-                         box->max_y);
+  return zx_scroll_event(zx_ui.runtime, ui_scroll_left(zx_ui.bundle, box), box->y,
+                         width, height, box->max_x, box->max_y);
 }
 
 /* Report only committed changes. ScrollBox survives keyed scene rebuilds, so
@@ -139,7 +139,8 @@ static int publish_layout(void) {
     int x = node->x, y = node->y - node->stuck;
     if (node->parent >= 0) {
       const Node *parent = &zx_ui.bundle->node[node->parent];
-      x -= parent->x - (parent->scroll ? parent->scroll->x : 0);
+      x -= parent->x -
+           (parent->scroll ? parent->scroll->x - parent->scroll->begin_x : 0);
       y -= parent->y - (parent->scroll ? parent->scroll->y : 0);
     }
     ZxValue place = zx_layout_event(zx_ui.runtime, x, y, node->w, node->h);
@@ -716,7 +717,7 @@ static int scroll_element(ZxRuntime *r, const char *id, const int *x, const int 
   }
   if (gliding) {
     if (x) {
-      zx_ui_pan_move(scroll, 0, *x);
+      zx_ui_pan_move(scroll, 0, (int)ui_scroll_place(zx_ui.bundle, scroll, *x));
     }
     if (y) {
       zx_ui_pan_move(scroll, 1, *y);
@@ -724,7 +725,8 @@ static int scroll_element(ZxRuntime *r, const char *id, const int *x, const int 
     return 1;
   }
   zx_ui_pan_stop(scroll);
-  move_scroll(scroll, index, x ? *x : scroll->x, y ? *y : scroll->y);
+  move_scroll(scroll, index, x ? ui_scroll_place(zx_ui.bundle, scroll, *x) : scroll->x,
+              y ? *y : scroll->y);
   return 1;
 }
 

@@ -103,26 +103,38 @@ static void list_marker_text(char *text, size_t capacity, int type, long long va
   }
 }
 
+/* Where a mark of WIDTH begins that takes ADVANCE before the text, in or beside a
+ * content box of ROOM. */
+static int mark_left(const Style *s, const LayoutBox *box, int room, int width,
+                     int advance) {
+  const int inside = s->list_position == LIST_INSIDE;
+  return box->content_x + (s->text_direction ? room - width + (inside ? 0 : advance)
+                           : inside          ? 0
+                                             : -advance);
+}
+
 /* The triangle of a font is small: take it from a larger size, on the same baseline. */
-static int disclosure_marker(Bundle *b, const Node *n, const Style *s,
+static int disclosure_marker(Bundle *b, const Node *n, const Style *s, int room,
                              const LayoutBox *box) {
   const int open = s->list_type == LIST_DISCLOSURE_OPEN ||
                    (n->opener && b->node[n->parent].details == DETAILS_OPEN);
-  const char *text = open ? "\xe2\x96\xbe" : "\xe2\x96\xb8";
+  const char *text = open                ? "\xe2\x96\xbe"
+                     : s->text_direction ? "\xe2\x97\x82"
+                                         : "\xe2\x96\xb8";
   const float size = box->size * 1.6f;
   const int advance = (int)(box->size * 1.06f + 0.5f);
-  const int inside = s->list_position == LIST_INSIDE;
   const TextFont font = {box->font, box->size, 40, 0, 0};
   const int larger = platform_text_height(box->font, size, 40, 0) -
                      platform_text_height(box->font, box->size, 40, 0);
   const int width = platform_text_width(box->font, size, 40, 0, 0, text);
   const int line =
       layout_line_height(s, box->size, box->font, box->weight, box->italic);
-  const int left = inside ? box->content_x : box->content_x - advance;
-  layout_append_line(b, left + (int)(box->size * 0.37f) - width / 2,
+  const int left = mark_left(s, box, room, 0, advance);
+  const int middle = (int)(box->size * 0.37f);
+  layout_append_line(b, left + (s->text_direction ? -middle : middle) - width / 2,
                      box->content_y + layout_line(font, line).top - larger * 7 / 10,
                      size, box->font, 40, 0, box->color, text, 3);
-  return inside ? advance : 0;
+  return s->list_position == LIST_INSIDE ? advance : 0;
 }
 
 int layout_list_marked(const Bundle *b, int index) {
@@ -130,22 +142,28 @@ int layout_list_marked(const Bundle *b, int index) {
   return list_item(b, n) && b->style[n->style_id].list_type != LIST_NONE;
 }
 
-int layout_list_marker(Bundle *b, int index, const LayoutBox *box) {
+int layout_list_marker(Bundle *b, int index, int room, const LayoutBox *box) {
   const Node *n = &b->node[index];
   const Style *s = &b->style[n->style_id];
   if (!layout_list_marked(b, index)) {
     return 0;
   }
   if (s->list_type == LIST_DISCLOSURE_CLOSED || s->list_type == LIST_DISCLOSURE_OPEN) {
-    return disclosure_marker(b, n, s, box);
+    return disclosure_marker(b, n, s, room, box);
   }
   char text[64];
   list_marker_text(text, sizeof text, s->list_type, layout_list_ordinal(b, index));
+  const size_t length = strlen(text);
+  if (s->text_direction && length > 1 && text[length - 1] == '.') {
+    /* The point follows the number on its left. */
+    memmove(text + 1, text, length - 1);
+    text[0] = '.';
+  }
   int width =
       platform_text_width(box->font, box->size, box->weight, box->italic, 0, text);
   int gap = platform_text_width(box->font, box->size, box->weight, box->italic, 0, " ");
   int inside = s->list_position == LIST_INSIDE;
-  int x = inside ? box->content_x : box->content_x - gap - width;
+  int x = mark_left(s, box, room, width, gap + width);
   const TextFont font = {box->font, box->size, box->weight, box->italic, 0};
   int line = layout_line_height(s, box->size, box->font, box->weight, box->italic);
   layout_append_line(b, x, box->content_y + layout_line(font, line).top, box->size,

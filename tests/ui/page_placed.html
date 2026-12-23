@@ -1,0 +1,261 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Page placed</title>
+    <style>
+      main {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        width: 480px;
+      }
+      main > div {
+        position: relative;
+        display: flex;
+        box-sizing: border-box;
+        width: 110px;
+        height: 56px;
+        padding: 3px 12px 9px 5px;
+        border: 2px solid gray;
+      }
+      main > div > div {
+        position: absolute;
+        width: 30px;
+        height: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div
+        style="
+          flex-direction: row;
+          justify-content: flex-start;
+          align-items: flex-start;
+        "
+      >
+        <div></div>
+      </div>
+      <div style="flex-direction: row; justify-content: center; align-items: center">
+        <div></div>
+      </div>
+      <div
+        style="flex-direction: row; justify-content: flex-end; align-items: flex-end"
+      >
+        <div></div>
+      </div>
+      <div
+        style="
+          flex-direction: row;
+          justify-content: space-between;
+          align-items: stretch;
+        "
+      >
+        <div></div>
+      </div>
+      <div
+        style="flex-direction: row; justify-content: space-around; align-items: center"
+      >
+        <div></div>
+      </div>
+      <div
+        style="
+          flex-direction: row;
+          justify-content: space-evenly;
+          align-items: flex-end;
+        "
+      >
+        <div></div>
+      </div>
+      <div
+        style="
+          flex-direction: column;
+          justify-content: flex-start;
+          align-items: flex-start;
+        "
+      >
+        <div></div>
+      </div>
+      <div style="flex-direction: column; justify-content: center; align-items: center">
+        <div></div>
+      </div>
+      <div
+        style="flex-direction: column; justify-content: flex-end; align-items: flex-end"
+      >
+        <div></div>
+      </div>
+      <div
+        style="
+          flex-direction: column;
+          justify-content: space-between;
+          align-items: stretch;
+        "
+      >
+        <div></div>
+      </div>
+      <div
+        style="
+          flex-direction: column;
+          justify-content: space-around;
+          align-items: center;
+        "
+      >
+        <div></div>
+      </div>
+      <div
+        style="
+          flex-direction: column;
+          justify-content: space-evenly;
+          align-items: flex-end;
+        "
+      >
+        <div></div>
+      </div>
+      <div
+        style="
+          flex-direction: row-reverse;
+          justify-content: flex-start;
+          align-items: flex-start;
+        "
+      >
+        <div></div>
+      </div>
+      <div
+        style="
+          flex-direction: row-reverse;
+          justify-content: center;
+          align-items: center;
+        "
+      >
+        <div></div>
+      </div>
+      <div
+        style="
+          flex-direction: row-reverse;
+          justify-content: flex-end;
+          align-items: flex-end;
+        "
+      >
+        <div></div>
+      </div>
+      <div
+        style="
+          flex-direction: row-reverse;
+          justify-content: space-between;
+          align-items: stretch;
+        "
+      >
+        <div></div>
+      </div>
+      <div
+        style="
+          flex-direction: row-reverse;
+          justify-content: space-around;
+          align-items: center;
+        "
+      >
+        <div></div>
+      </div>
+      <div
+        style="
+          flex-direction: row-reverse;
+          justify-content: space-evenly;
+          align-items: flex-end;
+        "
+      >
+        <div></div>
+      </div>
+      <div
+        style="
+          flex-direction: column-reverse;
+          justify-content: flex-start;
+          align-items: flex-start;
+        "
+      >
+        <div></div>
+      </div>
+      <div
+        style="
+          flex-direction: column-reverse;
+          justify-content: center;
+          align-items: center;
+        "
+      >
+        <div></div>
+      </div>
+      <div
+        style="
+          flex-direction: column-reverse;
+          justify-content: flex-end;
+          align-items: flex-end;
+        "
+      >
+        <div></div>
+      </div>
+      <div
+        style="
+          flex-direction: column-reverse;
+          justify-content: space-between;
+          align-items: stretch;
+        "
+      >
+        <div></div>
+      </div>
+      <div
+        style="
+          flex-direction: column-reverse;
+          justify-content: space-around;
+          align-items: center;
+        "
+      >
+        <div></div>
+      </div>
+      <div
+        style="
+          flex-direction: column-reverse;
+          justify-content: space-evenly;
+          align-items: flex-end;
+        "
+      >
+        <div></div>
+      </div>
+      <div style="justify-content: center">
+        <div style="align-self: flex-end"></div>
+      </div>
+      <div style="justify-content: center; align-items: center">
+        <div style="margin: 0 9px 5px 1px"></div>
+      </div>
+      <div style="justify-content: center; align-items: center">
+        <div style="left: 3px"></div>
+      </div>
+      <div style="justify-content: center; align-items: center">
+        <div style="bottom: 3px"></div>
+      </div>
+      <div style="justify-content: center; align-items: center; direction: rtl">
+        <div style="top: 3px"></div>
+      </div>
+      <div style="justify-content: flex-end; direction: rtl"><div></div></div>
+      <div style="left: 20px; top: 6px"><div></div></div>
+      <div style="display: block"><div></div></div>
+      <div style="flex-wrap: wrap-reverse; align-items: center"><div></div></div>
+      <div style="flex-wrap: wrap-reverse"><div></div></div>
+      <div style="display: grid; justify-items: center; align-items: center">
+        <div></div>
+      </div>
+      <div style="padding: 0">
+        <div style="width: 50%; height: 25%; left: 10%"></div>
+      </div>
+      <div style="display: grid"><div></div></div>
+      <div style="display: grid; justify-items: end; align-items: end"><div></div></div>
+      <div
+        style="display: grid; justify-items: end; align-items: end; position: static"
+      >
+        <div></div>
+      </div>
+      <div style="display: grid; position: static"><div></div></div>
+      <div style="justify-content: center; align-items: center; position: static">
+        <div></div>
+      </div>
+    </main>
+  </body>
+</html>

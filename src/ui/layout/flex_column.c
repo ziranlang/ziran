@@ -161,8 +161,8 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
                        int cy, unsigned long color, float size, int font, int weight,
                        int italic, int fixed_h) {
   const int most = n->nkids;
-  int *kids = layout_items(most, 5 * sizeof *kids), *heights = kids + most;
-  int *margins = heights + most, *widths = margins + most, *sizes = widths + most;
+  int *kids = layout_items(most, 4 * sizeof *kids), *heights = kids + most;
+  int *margins = heights + most, *sizes = margins + most;
   LayoutMark *marks = layout_items(2 * most, sizeof *marks), *ends = marks + most,
              start = layout_scene_mark(b);
   int count = 0, gap = (st->flags & STYLE_GAP) ? st->row_gap : 0, ycur = 0,
@@ -216,7 +216,6 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
     *cs = saved;
     ends[i] = layout_scene_mark(b);
     heights[i] = child->h;
-    widths[i] = child->w;
   }
   if (fixed_h < 0) {
     for (int i = 0; i < count; i++) {
@@ -265,7 +264,6 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
                          font, weight, italic) -
              cy;
       ends[i] = layout_scene_mark(b);
-      widths[i] = b->node[kids[i]].w;
       *cs = saved;
     }
   }
@@ -294,10 +292,10 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
     int origin = b->node[kids[i]].x - (bx + st->padding[3]);
     Style *cs = &b->style[b->node[kids[i]].style_id];
     int self = cs->align_self ? cs->align_self : align;
-    int dx = (cs->margin_auto & 10) ? 0
-             : self == ALIGN_CENTER ? (cw - widths[i]) / 2 - origin
-             : self == ALIGN_END    ? cw - widths[i] - origin
-                                    : 0;
+    int dx = (cs->margin_auto & 10) ||
+                     (!st->text_direction && self != ALIGN_CENTER && self != ALIGN_END)
+                 ? 0
+                 : layout_side(b, kids[i], 0, cw, self, st->text_direction) - origin;
     int dy = base + step * i;
     if (automatic) {
       taken += !!(cs->margin_auto & (reversed ? 4 : 1));

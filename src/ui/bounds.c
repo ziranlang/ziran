@@ -116,7 +116,7 @@ static UiBoxDetails box_details(const Bundle *bundle, int index) {
   out.scroll_width = box.w - out.border[1] - out.border[3];
   out.scroll_height = box.h - out.border[0] - out.border[2];
   if (node->scroll) {
-    out.scroll_x = node->scroll->x;
+    out.scroll_x = ui_scroll_left(bundle, node->scroll);
     out.scroll_y = node->scroll->y;
     out.scroll_width += node->scroll->max_x;
     out.scroll_height += node->scroll->max_y;
@@ -128,7 +128,7 @@ static UiBoxDetails box_details(const Bundle *bundle, int index) {
     out.offset_x -= around.x + css_border_width(outer, 3);
     out.offset_y -= around.y + css_border_width(outer, 0);
     if (parent->scroll) {
-      out.offset_x += parent->scroll->x;
+      out.offset_x += parent->scroll->x - parent->scroll->begin_x;
       out.offset_y += parent->scroll->y;
     }
   }

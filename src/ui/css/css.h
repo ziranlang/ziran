@@ -67,6 +67,8 @@ void css_document_text(const char *text);
  * margins of blocks in a page join: see layout_flow. */
 void css_page(void);
 int css_is_page(void);
+/* The side of the lines of a box: 0 left, 1 center, 2 right. */
+int css_text_align(const Style *);
 void css_reset(void);
 /* Override a media feature with its CSS value. NULL restores the default. */
 int css_media_feature(const char *name, const char *value);

@@ -25,6 +25,15 @@ static inline uint32_t style_argb(unsigned long color) {
 
 /* NORMAL is the scheme of a page that names none: the platform draws its controls as
  * everywhere on the desktop. */
+/* Start and end depend on the direction: css_text_align() says which side it is. */
+enum {
+  TEXT_ALIGN_START,
+  TEXT_ALIGN_CENTER,
+  TEXT_ALIGN_RIGHT,
+  TEXT_ALIGN_LEFT,
+  TEXT_ALIGN_END
+};
+
 enum { COLOR_SCHEME_NORMAL, COLOR_SCHEME_LIGHT, COLOR_SCHEME_DARK };
 
 enum {
@@ -107,8 +116,9 @@ enum {
   SEM_ARIA_DESCRIPTION,
   SEM_ARIA_BUSY,
   SEM_TEXT_SELECTION, /* "number start end all", see zx_ui_input_asked(). */
-  SEM_ACCESSIBLE, /* One element to a screen reader, named by its contents. */
+  SEM_ACCESSIBLE,     /* One element to a screen reader, named by its contents. */
   SEM_CLOSEDBY,
+  SEM_INITIAL_FOCUS, /* See focus_first(). */
   SEM_KEY_COUNT
 };
 
@@ -281,7 +291,7 @@ typedef struct {
   float line_height, letter_spacing;
   /* A multiple of the font size, or a fixed height. LINE_HEIGHT_PERCENT is a multiple
    * that the computed style makes a fixed height. */
-  unsigned char line_height_relative, text_align;
+  unsigned char line_height_relative, text_align; /* TEXT_ALIGN_* */
   unsigned char white_space, text_overflow, overflow_wrap, word_break;
   short min_height, max_height;
   BoxShadows shadows;
@@ -352,6 +362,7 @@ typedef struct {
   unsigned char color_scheme;
   unsigned short line_clamp; /* how many lines a block shows, or 0 for all */
   unsigned char clamp_kind, old_box, old_vertical, flow_root;
+  unsigned char yoga; /* Its positioned children ignore its padding. */
   /* The font that text in the element has: its own, that of its kind of element or
    * an ancestor's. Zero size in a style that no element has. */
   float text_size;

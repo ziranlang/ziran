@@ -21,6 +21,7 @@
 #include "color.h"
 #include "supports.h"
 #include "syntax.h"
+#include "tree_selectors.h"
 #include "../../platform/compat.h"
 #include <math.h>
 
@@ -2409,11 +2410,9 @@ void css_compute(const CssNode *node, Style *style) {
       style->weight = weight < 35 ? 40 : weight < 55 ? 70 : 90;
       style->flags |= STYLE_WEIGHT;
     }
-    if (!strcmp(node->tag, "ol") || !strcmp(node->tag, "ul") ||
-        !strcmp(node->tag, "menu") || !strcmp(node->tag, "dir")) {
-      /* The markers of the items stand here. */
-      style->padding[3] = 40;
-      style->flags |= STYLE_PADDING;
+    const char *direction = css_node_attribute(node, "dir");
+    if (direction && (!strcasecmp(direction, "rtl") || !strcasecmp(direction, "ltr"))) {
+      style->text_direction = !strcasecmp(direction, "rtl");
     }
     if (!strcmp(node->tag, "ol")) {
       style->list_type = LIST_DECIMAL;
@@ -2448,6 +2447,13 @@ void css_compute(const CssNode *node, Style *style) {
       css_writing_declarations(inline_style, style, parent, important);
       css_color_declarations(inline_style, style, parent, important);
     }
+  }
+  if (node->tag && !node->pseudo_element &&
+      (!strcmp(node->tag, "ol") || !strcmp(node->tag, "ul") ||
+       !strcmp(node->tag, "menu") || !strcmp(node->tag, "dir"))) {
+    /* The markers of the items stand here. */
+    style->padding[style->text_direction ? 1 : 3] = 40;
+    style->flags |= STYLE_PADDING;
   }
   const double em = settle_font(matches, count, inline_style, style, parent);
   css_em_settle(em);

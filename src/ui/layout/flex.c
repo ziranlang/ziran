@@ -343,7 +343,7 @@ static void place_line(const Bundle *b, const int *kids, const Style *st,
     base = extra_base((st->flags & STYLE_JUSTIFY) ? st->justify : JUSTIFY_START, free,
                       count, &step);
   }
-  int reversed = st->direction == FLEX_ROW_REVERSE;
+  int reversed = (st->direction == FLEX_ROW_REVERSE) != st->text_direction;
   int at = 0;
   for (int i = first; i < last; i++) {
     int margins = b->style[b->node[kids[i]].style_id].margin_auto;

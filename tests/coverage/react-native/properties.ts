@@ -110,6 +110,25 @@ const lists = ["FlatList", "SectionList", "VirtualizedList"];
 const elsewhere: [string[], string[]][] = [
   // Only Android has it.
   [Object.keys(base), ["importantForAccessibility"]],
+  // The host loads the picture and tells of it: tests/ui/react_images.py.
+  [
+    ["Image", "ImageBackground"],
+    [
+      "defaultSource",
+      "fadeDuration",
+      "loadingIndicatorSource",
+      "onError",
+      "onLoad",
+      "onLoadEnd",
+      "source",
+      "src"
+    ]
+  ],
+  // They count once the system's texts have another size.
+  [
+    ["Text", "TextInput"],
+    ["allowFontScaling", "maxFontSizeMultiplier"]
+  ],
   // React Native ignores the style, and the child takes the name.
   [["TouchableWithoutFeedback"], ["style"]],
   [

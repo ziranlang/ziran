@@ -1691,8 +1691,16 @@ def regexp_limits():
 
 # Seen next to Chromium's pictures of the same pages, 23 December 2026.
 CSS_LIMITS = (
+    ('float, column-count, text-align: justify, text-indent, word-spacing, text-shadow, filter: blur(), '
+     'font-variant: small-caps, writing-mode', 'These have no effect.'),
+    ('text-decoration: wavy', 'The line is not drawn.'),
+    ('opacity', 'It has no effect on text inside a line.'),
+    ('h1 to h6, i, u, s, a, code, small, sub, sup, mark', 'In an HTML page these elements have no look of '
+                                                          'their own.'),
+    ('table', 'The border attribute draws no borders, and a table without a width fills the line.'),
+    ('input', 'The types file, color, date and reset are plain fields.'),
     ('margin', 'By default <p>, <ul> and <ol> have 8 pixels on all sides and <li> has 2. In a browser '
-               'it is 1em above and below, and nothing at the sides.'),
+               'it is 1em above and below, and nothing at the sides. Margins do not collapse.'),
     ('vertical-align', 'An inline box always stands on the bottom of its line.'),
     ('line-height: normal', 'A line is 2 pixels higher than the letters of its font.'),
     ('letter-spacing', 'The last letter of a line has no space after it.'),

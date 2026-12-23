@@ -227,9 +227,32 @@
               <summary>Known differences from Chromium</summary>
               <ul>
                 <li>
+                  <code
+                    >float, column-count, text-align: justify, text-indent,
+                    word-spacing, text-shadow, filter: blur(), font-variant: small-caps,
+                    writing-mode</code
+                  >
+                  These have no effect.
+                </li>
+                <li><code>text-decoration: wavy</code> The line is not drawn.</li>
+                <li><code>opacity</code> It has no effect on text inside a line.</li>
+                <li>
+                  <code>h1 to h6, i, u, s, a, code, small, sub, sup, mark</code> In an
+                  HTML page these elements have no look of their own.
+                </li>
+                <li>
+                  <code>table</code> The border attribute draws no borders, and a table
+                  without a width fills the line.
+                </li>
+                <li>
+                  <code>input</code> The types file, color, date and reset are plain
+                  fields.
+                </li>
+                <li>
                   <code>margin</code> By default &lt;p&gt;, &lt;ul&gt; and &lt;ol&gt;
                   have 8 pixels on all sides and &lt;li&gt; has 2. In a browser it is
-                  1em above and below, and nothing at the sides.
+                  1em above and below, and nothing at the sides. Margins do not
+                  collapse.
                 </li>
                 <li>
                   <code>vertical-align</code> An inline box always stands on the bottom

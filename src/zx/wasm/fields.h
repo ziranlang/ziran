@@ -211,7 +211,7 @@ static void element(Work *w, const ZxInstruction *i, int writes, uint32_t mask) 
   close_access(w, i, writes, mask);
 }
 
-/* The length of an ordinary array or of a text. */
+/* The length of an ordinary array, a text or a numeric array. */
 static void length(Work *w, const ZxInstruction *i, uint32_t mask) {
   uint32_t object = i->args[1], to = i->args[0];
   open_block(w);
@@ -233,6 +233,11 @@ static void length(Work *w, const ZxInstruction *i, uint32_t mask) {
   op(w, 0x45);
   leave_if(w, 1);
   close_if(w);
+  constant(w, (uint32_t)(uintptr_t)w->m->r);
+  push_address(w, object);
+  push_address(w, to);
+  call(w, FUNCTION(zx_wasm_view_length), "iii:i");
+  leave_if(w, 1);
   settle(w, i->args[2]);
   general(w, i);
   leave(w, 1);

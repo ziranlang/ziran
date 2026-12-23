@@ -1,6 +1,6 @@
 import { print, signal } from "ziran";
 
-// tests/ui/line_clamp.py gives the markup inside main to Chromium as HTML and compares
+// tests/ui/line_ends.py gives the markup inside main to Chromium as HTML and compares
 // where the lines of each box end. Chromium only knows the older of the two properties.
 const frames = signal(0);
 
@@ -13,9 +13,9 @@ function frame(): boolean {
 }
 
 export default () => (
-  <window title="Line clamp" w={600} h={400}>
+  <window title="Line ends" w={600} h={700}>
     <div onFrame={frame} />
-    <main style="position: absolute; left: 0; top: 0; width: 600px; height: 400px; background: #ffffff; color: #000000; font: 15px/20px Liberation Mono">
+    <main style="position: absolute; left: 0; top: 0; width: 600px; height: 700px; background: #ffffff; color: #000000; font: 15px/20px Liberation Mono">
       <div style="position: absolute; left: 10px; top: 10px; width: 170px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden">
         one two three four five six seven eight nine ten
       </div>
@@ -51,6 +51,24 @@ export default () => (
       </div>
       <div style="position: absolute; left: 10px; top: 310px; width: 170px; line-clamp: 2">
         one two three four five six seven eight nine ten
+      </div>
+      <div style="position: absolute; left: 10px; top: 410px; width: 170px; text-align: right">
+        one two three four five six
+      </div>
+      <div style="position: absolute; left: 210px; top: 410px; width: 170px; text-align: center">
+        one two three four five six
+      </div>
+      <div style="position: absolute; left: 410px; top: 410px; width: 170px; text-align: right; white-space: pre-wrap">
+        one two three four five six
+      </div>
+      <div style="position: absolute; left: 10px; top: 510px; width: 170px; text-align: right; white-space: pre-wrap">
+        {"one two  \nthree"}
+      </div>
+      <div style="position: absolute; left: 210px; top: 510px; width: 170px; text-align: right; white-space: pre-line">
+        {"one two  \nthree"}
+      </div>
+      <div style="position: absolute; left: 10px; top: 610px; width: 170px; text-align: right">
+        one <b>two three </b>four five
       </div>
     </main>
   </window>

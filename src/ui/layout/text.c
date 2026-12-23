@@ -614,13 +614,19 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
   int base_height = line_height(style, font);
   size_t shown = !start && end == node->text_length ? shown_lines(style) : 0;
   shown = shown && shown < layout.count ? shown : layout.count;
+  int keeps = style->white_space == WHITE_SPACE_PRE ||
+              style->white_space == WHITE_SPACE_PRE_WRAP;
   for (size_t i = 0; i < shown; i++) {
     TextLine line = layout.lines[i];
     int cut = i + 1 == shown && shown < layout.count && style->clamp_kind != CLAMP_BARE;
-    /* The ellipsis follows the last word, not the space at which the line broke. */
-    while (cut && line.end > line.start && text[line.end - 1] == ' ' &&
-           style->white_space != WHITE_SPACE_PRE_WRAP) {
-      line.end--;
+    /* The spaces at which a line wrapped stay in it for copying, but take no room. */
+    int wrapped = i + 1 < layout.count && line.next == line.end;
+    size_t words = line.end;
+    while ((wrapped || !keeps) && words > line.start && text[words - 1] == ' ') {
+      words--;
+    }
+    if (cut && !keeps) {
+      line.end = words;
     }
     int advance_first = i ? 0 : box->first_line_advance;
     int x = box->content_x + advance_first, height = base_height;
@@ -628,7 +634,7 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
     int ellipsis = style->text_overflow == TEXT_OVERFLOW_ELLIPSIS &&
                    style->overflow_x != OVERFLOW_VISIBLE;
     int text_width = (style->text_align || ellipsis || cut)
-                         ? text_layout_width(&layout, line.start, line.end)
+                         ? text_layout_width(&layout, line.start, words)
                          : 0;
     ellipsis = cut || (ellipsis && text_width > line_width);
     /* Truncation changes paint, not the line box's original font metrics. */

@@ -95,7 +95,22 @@ CASES = {
     "print-logical-booleans": ('local n=3;local b=n>0 and false or true;print(b)', "true\n", False, False),
     "print-logical-numbers": ('local n=0;local v=(n or 1) and 2;print(v)', "2\n", False, False),
     "print-logical-strings": ('local n="";print(n or "fallback")', "\n", False, False),
-    "print-logical-mixed": ('local n=0;print(n or "fallback")', "0\n", True, False),
+    "print-logical-mixed": ('local n=0;print(n or "fallback")', "0\n", False, False),
+    "print-logical-zero": ('local n=0;print(n or false,n and "value")', "0\tvalue\n", False, False),
+    "print-logical-negative-zero": ('local n=-0;print(n or 1,n and 2)', "-0\t2\n", False, False),
+    "print-logical-number-unknown": ('local n=1;if n>0 then n=-0 else n=0 end;print(n or "fallback",n and "value")', "-0\tvalue\n", False, False),
+    "print-logical-nan-truth": ('local n=0/0;print((n or "fallback")~=nil)', "true\n", False, False),
+    "print-logical-empty": ('local s="";print(s or false,#(s or false))', "\t0\n", False, False),
+    "print-logical-nil": ('local n=nil;print(n or "世界",n and true)', "世界\tnil\n", False, False),
+    "print-logical-false": ('local b=false;print(b or "fallback",b and 42)', "fallback\tfalse\n", False, False),
+    "print-logical-true": ('local b=true;print(b and "世界",b or 42)', "世界\ttrue\n", False, False),
+    "print-logical-length": ('local a="é";local b="🐈";print(#(a or b),#(a and b))', "2\t4\n", False, False),
+    "print-logical-length-loop": ('local a="é";for i=1,2 do a=a.."🐈" end;print(#(a and "x"))', "1\n", False, False),
+    "print-logical-branch-known": ('local b=true;if 1>0 then b=false else b=false end;print(b or "value")', "value\n", False, False),
+    "print-logical-branch-unknown": ('local b=false;if 1>0 then b=true else b=false end;print(b and "value")', "value\n", True, False),
+    "print-logical-loop-unknown": ('local b=true;for i=1,2 do print(b or "fallback");b=false end', "true\nfallback\n", True, False),
+    "print-logical-length-unknown": ('local s="é";if true then s="🐈" else s="" end;print(#(s or "xy"))', "4\n", True, False),
+    "print-logical-call": ('local n=0;print(n or tostring(1))', "0\n", True, False),
     "print-comparison-loop": ('local i=0;local b=false;while i<3 do b=i>0;print(b);i=i+1 end;print(b)', "false\ntrue\ntrue\ntrue\n", False, False),
     "print-block-shadow": ('local n=2;do local n=3;print(n) end;print(n)', "3\n2\n", False, False),
     "print-block-update": ('local n=2;do n=3 end;print(n)', "3\n", False, False),
@@ -248,7 +263,7 @@ def check(name, source, expected, base=None, math=None):
         assert not any(module['identity'].endswith('/lua/base.c')
                        for module in graph['modules']), (name, names)
         assert image.stat().st_size < 12000, (name, image.stat().st_size)
-    if name in ("print-number-merge", "print-nested-merge", "print-signed-zero", "print-no-else", "print-logical-numbers"):
+    if name in ("print-number-merge", "print-nested-merge", "print-signed-zero", "print-no-else", "print-logical-numbers", "print-logical-number-unknown"):
         assert not any(module['identity'].endswith('/lua/base.c')
                        for module in graph['modules']), (name, names)
         assert image.stat().st_size < 12000, (name, image.stat().st_size)
@@ -270,7 +285,8 @@ def check(name, source, expected, base=None, math=None):
         if name == 'print-unicode-local':
             assert any(op['op'] == 'debug.scope'
                        for block in chunks[0]['blocks'] for op in block['instructions']), name
-        if name == 'print-unicode-length' or name.startswith('print-length-'):
+        if (name == 'print-unicode-length' or name.startswith('print-length-') or
+                (name.startswith('print-logical-') and name != 'print-logical-number-unknown')):
             assert image.stat().st_size < 2048, (name, image.stat().st_size)
             assert not any(module['identity'].startswith('package://ziran/lua/')
                            for module in graph['modules']), (name, graph['modules'])

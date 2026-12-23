@@ -396,6 +396,30 @@ static void wait_for_view(ZxRuntime *r) {
 #endif
 }
 
+/* window.textSize(text, size, weight): the width and height of a line in the window's
+ * font, or void while there is no window yet. Layout events come after that. */
+static ZxValue text_size(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                         size_t count) {
+  (void)self;
+  if (count != 3 || args[0].type != ZX_STRING || args[1].type != ZX_NUMBER ||
+      args[2].type != ZX_NUMBER || !(args[1].number > 0)) {
+    zx_error("window.textSize requires a text, a font size and a weight");
+  }
+  if (!zx_ui.measures_text) {
+    return zx_void();
+  }
+  platform_use_fonts(&zx_ui.bundle->scene);
+  const float size = (float)args[1].number;
+  const int weight = (int)(args[2].number / 10);
+  const PlatformFontMetrics metrics = platform_font_metrics(0, size, weight, 0);
+  const char *text = zx_ui_text_value(args[0]);
+  return zx_array(
+      r,
+      (ZxValue[]){zx_number(platform_text_width(0, size, weight, 0, 0, text)),
+                  zx_number(metrics.ascent + metrics.descent)},
+      2);
+}
+
 void zx_ui_open(ZxRuntime *r) {
   wait_for_view(r);
   css_reset();
@@ -426,6 +450,7 @@ void zx_ui_open(ZxRuntime *r) {
   }
   zx_ui_prepare(r);
   r->window_bounds = ui_window_bounds;
+  zx_register_native(r, "window.textSize", text_size);
   r->bounds = ui_bounds;
   r->dropped = ui_dropped;
   r->focus = ui_focus;
@@ -443,6 +468,7 @@ void zx_ui_open(ZxRuntime *r) {
   if (!platform_open(&zx_ui.bundle->scene)) {
     zx_error("cannot open UI platform");
   }
+  zx_ui.measures_text = 1;
 #ifdef ZX_UI_STOPS_THREADS
   window_thread = pthread_self();
   zx_before_exit = stop_threads;

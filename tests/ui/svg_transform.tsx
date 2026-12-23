@@ -69,6 +69,12 @@ export default () => (
           slanted
         </text>
       </g>
+      <g stroke="#000000">
+        <line x1={300} y1={300} x2={390} y2={300} shape-rendering="crispEdges" />
+        <line x1={300} y1={310.3} x2={390} y2={310.3} shape-rendering="crispEdges" />
+        <line x1={300} y1={320.5} x2={390} y2={320.5} shape-rendering="crispEdges" />
+        <line x1={320.67} y1={290} x2={320.67} y2={390} shape-rendering="crispEdges" />
+      </g>
     </svg>
   </window>
 );

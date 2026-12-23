@@ -356,7 +356,8 @@ rectangle dimension according to [SVG 2](https://svgwg.org/svg2-draft/shapes.htm
 An explicit zero on either axis produces square corners.
 `transform` on groups, shapes and `text` takes `translate`, `rotate`, `scale`, `matrix`,
 `skewX` and `skewY` with plain numbers, nested as in SVG. `text` follows `text-anchor`
-and `dominant-baseline`. Group opacity and other aspect-ratio modes are not implemented;
+and `dominant-baseline`. An upright or level `line` with `shape-rendering="crispEdges"`
+fills whole pixels. Group opacity and other aspect-ratio modes are not implemented;
 the native host rejects them explicitly.
 Shape lifecycle lives in `src/ui/svg.c`; path parsing lives in `src/ui/svg_path.c`.
 Cairo stays in the optional

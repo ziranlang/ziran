@@ -295,7 +295,7 @@ WINDOWS_CC := $(or $(ZIRAN_WINDOWS_CC),x86_64-w64-mingw32-gcc)
 # The tools link winpthread by name: only MinGW compilers with POSIX threads add it
 # themselves, and Ubuntu selects the one with Win32 threads. GCC on Windows replaces
 # a long header path with the one its link leads to, so src/zx is named again.
-WINDOWS_FLAGS := -std=gnu11 -O2 -Wall -Wextra -Isrc -iquote src/zx -static -DWIN32_LEAN_AND_MEAN -municode
+WINDOWS_FLAGS := -std=gnu11 -O2 -Wall -Wextra -Isrc -iquote src/zx -static -DWIN32_LEAN_AND_MEAN -municode -Wl,--stack,8388608
 COMPILER_WINDOWS_SRCS := $(filter-out $(HOST_POSIX),$(COMPILER_SRCS)) $(HOST_WINDOWS)
 # The Wine test drives a real Windows-native GCC plus the Clang that compiles
 # LLVM IR to COFF. tests/windows/toolchain.py fetches both, pinned by version

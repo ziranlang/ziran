@@ -2514,7 +2514,7 @@ export class Runtime {
   }
 
   private step(frame: Execution, result?: Settlement) {
-    if (this.depth >= 512) {
+    if (this.depth >= 4000) {
       this.tooDeep();
     }
     this.depth++;

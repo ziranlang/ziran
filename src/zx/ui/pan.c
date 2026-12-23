@@ -358,7 +358,8 @@ int zx_ui_bars_delay(void) {
   return bars.next < 0 ? -1 : (int)ceil(fmax(0, bars.next - bar_clock()));
 }
 
-/* How far the light reaches at most, for contents of this size. */
+/* How far the light reaches at most, for contents of this size. Its color is the main
+ * one of the theme that React Native apps start with. */
 static float glow_depth(const AppClip *box, float *radius) {
   float width = edge.down ? box->w : box->h, height = edge.down ? box->h : box->w;
   *radius = width * 1.2f;
@@ -399,8 +400,10 @@ void zx_ui_place_glow(App *scene) {
     light->depth = glow_depth(&box, &light->radius);
     light->reach = fminf(g->reach, 1) * fminf(height / width, 1);
     light->shift = width * along / 2;
-    light->color =
-        strength > 0 ? style_background_color(0x666666, (unsigned)strength) : 0;
+    light->color = strength > 0
+                       ? style_background_color(bars.dark ? 0x212121 : 0xf5f5f5,
+                                                (unsigned)strength)
+                       : 0;
     g->depth = light->depth * edge.scale;
   }
 }
@@ -487,6 +490,7 @@ static void pull(int pixels) {
   }
   const Node *node = box_node();
   double now = zx_frame_clock();
+  pan.box->bar_until = bar_clock() + BAR_STAYS;
   if (edge.stretches) {
     ui_stretch_pull(&edge.stretch[end], (float)abs(pixels) / edge_length());
     ui_stretch_release(&edge.stretch[!end], now);

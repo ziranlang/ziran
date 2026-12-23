@@ -155,6 +155,45 @@ static unsigned char *decode(const AppImage *im, int *w, int *h) {
   return p;
 }
 
+/* The pixels move to the texture, which stays as long as somebody wants the picture. */
+static void picture_test(const Scene3d *original) {
+  GpuThreeCache *cache = gpu_three_cache_create(decode);
+  int before = decodes, w = 0, h = 0;
+  GpuThreeFrame *frame = gpu_three_frame(cache, original);
+  AppImage map = gpu_three_frame_scene(frame)->draws[0].material->map;
+  unsigned char *pixels = gpu_three_picture_take(&map, &w, &h);
+  assert(pixels && w == 2 && h == 2 && pixels[0] == 127);
+  free(pixels);
+  assert(!gpu_three_picture_take(&map, &w, &h));
+  assert(!gpu_three_snapshot_decode(&map, &w, &h));
+  GpuThreeFrame *again = gpu_three_frame(cache, original);
+  assert(again == frame && decodes == before + 1 && gpu_three_frame_usable(frame));
+  gpu_three_frame_release(again);
+  /* Kept while shown, whatever the budget, and afterwards as far as it reaches. */
+  gpu_three_cache_trim(cache, 0, &frame, 1);
+  again = gpu_three_frame(cache, original);
+  assert(decodes == before + 1 && gpu_three_picture_wanted(map.bytes));
+  gpu_three_frame_release(again);
+  gpu_three_frame_release(frame);
+  gpu_three_cache_trim(cache, 1000, NULL, 0);
+  assert(gpu_three_picture_wanted(map.bytes));
+  gpu_three_cache_trim(cache, 0, NULL, 0);
+  assert(!gpu_three_picture_wanted(map.bytes));
+  gpu_three_picture_gone(map.bytes);
+  /* A texture that goes first, as with the graphics context, means another decoding. */
+  frame = gpu_three_frame(cache, original);
+  assert(decodes == before + 2);
+  map = gpu_three_frame_scene(frame)->draws[0].material->map;
+  free(gpu_three_picture_take(&map, &w, &h));
+  gpu_three_picture_gone(map.bytes);
+  assert(!gpu_three_frame_usable(frame));
+  again = gpu_three_frame(cache, original);
+  assert(again != frame && gpu_three_frame_usable(again) && decodes == before + 3);
+  gpu_three_frame_release(again);
+  gpu_three_frame_release(frame);
+  gpu_three_cache_destroy(cache);
+}
+
 static void snapshot_test(void) {
   float pos[] = {1, 2, 3}, palette[16] = {5};
   Scene3dGeometry geometry = {.positions = pos, .vertex_count = 1, .key = 7};
@@ -226,6 +265,7 @@ static void snapshot_test(void) {
   assert(gpu_three_frame_scene(frame)->draws[0].world[12] == 0);
   gpu_three_frame_release(moved);
   gpu_three_frame_release(frame);
+  picture_test(&original);
   cache = gpu_three_cache_create(decode);
   material.map.bytes = broken;
   assert(!gpu_three_snapshot(cache, &original));

@@ -74,7 +74,8 @@ void android_scene3d_capture_reset(void) __attribute__((weak));
 int android_scene3d_decoding(void) __attribute__((weak));
 int android_scene3d_ready(void) __attribute__((weak));
 void android_scene3d_window(int open) __attribute__((weak));
-int android_scene3d_trim(void) __attribute__((weak));
+void android_scene3d_trim(void) __attribute__((weak));
+int android_scene3d_page(int canvases) __attribute__((weak));
 
 static jmethodID shadow;
 static ZxRuntime machine;
@@ -3139,7 +3140,10 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeGpuTrim(JNIEnv *env,
                                                                    jobject self) {
   (void)env;
   (void)self;
-  android_gpu_trim(android_scene3d_trim && android_scene3d_trim());
+  if (android_scene3d_trim) {
+    android_scene3d_trim();
+  }
+  android_gpu_trim();
 }
 
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeGpuSurface(JNIEnv *env,
@@ -3241,6 +3245,15 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeGpuCapture(JNIEnv *en
 #else
   android_gpu_submit(frame);
 #endif
+  if (android_scene3d_page) {
+    int canvases = 0;
+    for (int i = 0; i < scene->nimage; i++) {
+      canvases += scene->image[i].scene3d != NULL;
+    }
+    if (android_scene3d_page(canvases)) {
+      android_gpu_settle();
+    }
+  }
   gpu_pictures_end(scene);
   prepare_page_preloads();
   return (jint)scene->bg;

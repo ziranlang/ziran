@@ -17,8 +17,9 @@ int android_gpu_presented(int width, int height);
 /* Asks for a new scene: pictures of the last one went with the graphics context.
  * Called on the render thread. */
 extern void (*android_gpu_ask)(void);
-/* Frees the images that no picture shows. */
-/* SCENES also frees what 3D scenes hold on the graphics chip. */
-void android_gpu_trim(int scenes);
+/* Frees the images and textures that no picture shows. */
+void android_gpu_trim(void);
+/* A page with 3D scenes was left: frees what they held, after the next picture. */
+void android_gpu_settle(void);
 void android_gpu_stop(void);
 #endif

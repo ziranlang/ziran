@@ -12,7 +12,7 @@ static const char skin_mime[] = "application/x-ziran-skin-";
 enum { SharedGeometry, SharedPixels };
 
 typedef struct {
-  int references, kind, resource, edge, width, height, id;
+  int references, kind, resource, edge, width, height, id, lost;
   uint64_t key;
   const void *source;
   size_t length;
@@ -98,12 +98,16 @@ static Shared *hold(Snapshot *s, Shared *e) {
   return e;
 }
 
+static int is_lost(const Shared *e) {
+  return __atomic_load_n(&e->lost, __ATOMIC_ACQUIRE);
+}
+
 static Shared *cached(Snapshot *s, int kind, uint64_t key, const void *source,
                       size_t length, int resource, int edge) {
   GpuThreeCache *c = s->cache;
   for (size_t i = 0; i < c->count; i++) {
     Shared *e = c->entries[i];
-    if (e->kind == kind && e->key == key && e->source == source &&
+    if (!is_lost(e) && e->kind == kind && e->key == key && e->source == source &&
         e->length == length && e->resource == resource && e->edge == edge) {
       e->age = c->serial;
       __atomic_add_fetch(&e->references, 1, __ATOMIC_RELAXED);
@@ -190,7 +194,8 @@ static const Scene3dGeometry *geometry(Snapshot *s, const Scene3dGeometry *from)
   return e ? e->geometry : NULL;
 }
 
-static AppImage image(Snapshot *s, const AppImage *src) {
+/* Pictures in sRGB and in linear colors become textures of their own. */
+static AppImage image(Snapshot *s, const AppImage *src, int srgb) {
   static int next_id;
   AppImage dst = *src, loaded = *src;
   dst.svg = NULL;
@@ -211,7 +216,7 @@ static AppImage image(Snapshot *s, const AppImage *src) {
     dst.mime = text(s, loaded.mime);
     return dst;
   }
-  Shared *e = cached(s, SharedPixels, 0, loaded.bytes, loaded.length, src->resource,
+  Shared *e = cached(s, SharedPixels, srgb, loaded.bytes, loaded.length, src->resource,
                      loaded.decode_edge);
   if (!e && !s->failed) {
     int w = 0, h = 0;
@@ -234,6 +239,7 @@ static AppImage image(Snapshot *s, const AppImage *src) {
     }
     *e = (Shared){.references = 1,
                   .kind = SharedPixels,
+                  .key = (uint64_t)srgb,
                   .resource = src->resource,
                   .edge = loaded.decode_edge,
                   .width = w,
@@ -247,7 +253,7 @@ static AppImage image(Snapshot *s, const AppImage *src) {
   if (!e) {
     return dst;
   }
-  dst.bytes = e->pixels;
+  dst.bytes = (const unsigned char *)e;
   dst.length = (size_t)e->width * e->height * 4;
   dst.mime = raw_mime;
   dst.resource = -e->id;
@@ -257,18 +263,41 @@ static AppImage image(Snapshot *s, const AppImage *src) {
   return dst;
 }
 
-unsigned char *gpu_three_snapshot_decode(const AppImage *im, int *w, int *h) {
-  if (!im || !im->mime || strcmp(im->mime, raw_mime) || !im->bytes ||
-      im->natural_w <= 0 || im->natural_h <= 0 ||
-      (size_t)im->natural_w > SIZE_MAX / 4 / (size_t)im->natural_h ||
-      im->length != (size_t)im->natural_w * im->natural_h * 4) {
-    return NULL;
+static Shared *picture(const AppImage *im) {
+  return im && im->mime && !strcmp(im->mime, raw_mime) ? (Shared *)im->bytes : NULL;
+}
+
+unsigned char *gpu_three_picture_take(const AppImage *im, int *w, int *h) {
+  Shared *e = picture(im);
+  unsigned char *p = e ? __atomic_exchange_n(&e->pixels, NULL, __ATOMIC_ACQ_REL) : NULL;
+  if (p) {
+    __atomic_add_fetch(&e->references, 1, __ATOMIC_RELAXED);
+    *w = e->width;
+    *h = e->height;
   }
-  unsigned char *p = malloc(im->length);
+  return p;
+}
+
+int gpu_three_picture_wanted(const void *picture) {
+  const Shared *e = picture;
+  return __atomic_load_n(&e->references, __ATOMIC_ACQUIRE) > 1;
+}
+
+void gpu_three_picture_gone(const void *picture) {
+  Shared *e = (Shared *)picture;
+  __atomic_store_n(&e->lost, 1, __ATOMIC_RELEASE);
+  shared_release(e);
+}
+
+unsigned char *gpu_three_snapshot_decode(const AppImage *im, int *w, int *h) {
+  const Shared *e = picture(im);
+  const unsigned char *pixels =
+      e ? __atomic_load_n(&e->pixels, __ATOMIC_ACQUIRE) : NULL;
+  unsigned char *p = pixels ? malloc(im->length) : NULL;
   if (!p) {
     return NULL;
   }
-  memcpy(p, im->bytes, im->length);
+  memcpy(p, pixels, im->length);
   *w = im->natural_w;
   *h = im->natural_h;
   return p;
@@ -339,7 +368,7 @@ static const Scene3dMaterial *material(Snapshot *s, const Scene3dMaterial *from)
   m->vertex_shader = text(s, from->vertex_shader);
   m->fragment_shader = text(s, from->fragment_shader);
   if (m->has_map) {
-    m->map = image(s, &from->map);
+    m->map = image(s, &from->map, s->scene.output_srgb != 0);
   } else {
     memset(&m->map, 0, sizeof m->map);
   }
@@ -352,7 +381,7 @@ static const Scene3dMaterial *material(Snapshot *s, const Scene3dMaterial *from)
     Scene3dUniform *u = &m->uniforms[j];
     u->name = (char *)text(s, from->uniforms[j].name);
     if (u->type == Scene3dUniformTexture) {
-      u->image = image(s, &from->uniforms[j].image);
+      u->image = image(s, &from->uniforms[j].image, 0);
     } else {
       memset(&u->image, 0, sizeof u->image);
     }
@@ -364,7 +393,7 @@ static void evict(GpuThreeCache *c) {
   size_t kept = 0;
   for (size_t i = 0; i < c->count; i++) {
     Shared *e = c->entries[i];
-    if (c->serial - e->age > CACHE_AGE) {
+    if (c->serial - e->age > CACHE_AGE || is_lost(e)) {
       shared_release(e);
     } else {
       c->entries[kept++] = e;
@@ -411,6 +440,63 @@ Scene3d *gpu_three_snapshot(GpuThreeCache *cache, const Scene3d *src) {
   return &s->scene;
 }
 
+static int frame_shows(const GpuThreeFrame *frame, const Shared *e) {
+  const Snapshot *s = (const Snapshot *)frame->scene;
+  for (size_t i = 0; i < s->shared_count; i++) {
+    if (s->shared[i] == e) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+int gpu_three_frame_usable(const GpuThreeFrame *frame) {
+  const Snapshot *s = (const Snapshot *)frame->scene;
+  for (size_t i = 0; i < s->shared_count; i++) {
+    if (is_lost(s->shared[i])) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static size_t texture_bytes(const Shared *e) {
+  /* Its smaller copies take another third. */
+  return (size_t)e->width * e->height * 4 / 3 * 4;
+}
+
+void gpu_three_cache_trim(GpuThreeCache *c, size_t budget, GpuThreeFrame *const *kept,
+                          size_t count) {
+  if (!c) {
+    return;
+  }
+  while (c->recent_count) {
+    gpu_three_frame_release(c->recent[--c->recent_count]);
+  }
+  for (;;) {
+    size_t bytes = 0, oldest = c->count;
+    for (size_t i = 0; i < c->count; i++) {
+      size_t at = 0;
+      while (at < count && !(kept[at] && frame_shows(kept[at], c->entries[i]))) {
+        at++;
+      }
+      if (at < count) {
+        continue;
+      }
+      bytes += texture_bytes(c->entries[i]);
+      if (oldest == c->count ||
+          c->serial - c->entries[i]->age > c->serial - c->entries[oldest]->age) {
+        oldest = i;
+      }
+    }
+    if (bytes <= budget) {
+      return;
+    }
+    shared_release(c->entries[oldest]);
+    c->entries[oldest] = c->entries[--c->count];
+  }
+}
+
 uint64_t gpu_three_frame_serial(const GpuThreeFrame *frame) {
   return frame->serial;
 }
@@ -424,7 +510,8 @@ GpuThreeFrame *gpu_three_frame(GpuThreeCache *cache, const Scene3d *src) {
   int at = 0;
   while (at < cache->recent_count && !frame) {
     GpuThreeFrame *f = cache->recent[at++];
-    if (f->hash == hash && f->width == src->width && f->height == src->height) {
+    if (gpu_three_frame_usable(f) && f->hash == hash && f->width == src->width &&
+        f->height == src->height) {
       frame = f;
     }
   }

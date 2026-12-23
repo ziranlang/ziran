@@ -318,6 +318,9 @@ typedef struct AppRect {
   AppAppearance appearance;
   const struct CssGradient *background_gradient;
   CssBorderPaint css_box;
+  /* For an outline, its line and its distance from the box that it surrounds. */
+  unsigned char outline;
+  short outline_offset;
 } AppRect;
 
 typedef struct {

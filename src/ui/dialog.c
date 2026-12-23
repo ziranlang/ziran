@@ -296,9 +296,11 @@ void ui_dialog_focus_paint(const DialogState *state, Bundle *b) {
   }
   AppClip ring = {n->x - outset, n->y - outset, n->w + outset * 2, n->h + outset * 2};
   /* A transformed element's clip belongs to the group around its ring. */
-  int clipped = n->clipped && !n->transformed;
+  int clipped = n->clipped && !n->transformed, whole = 1;
   if (clipped) {
-    ring = app_clip_intersect(ring, n->clip);
+    AppClip visible = app_clip_intersect(ring, n->clip);
+    whole = !memcmp(&visible, &ring, sizeof ring);
+    ring = visible;
   }
   if (ring.w <= 0 || ring.h <= 0) {
     return;
@@ -316,6 +318,8 @@ void ui_dialog_focus_paint(const DialogState *state, Bundle *b) {
       .color = STYLE_TRANSPARENT,
       .radius = (unsigned char)radius,
       .border = (unsigned char)width,
+      .outline = (unsigned char)(whole ? width : 0),
+      .outline_offset = (short)offset,
       .border_color = (style->outline_css.set & 4) ? style->outline_color
                       : (style->flags & STYLE_OUTLINE) && !style->outline_css.set
                           ? style->outline_color

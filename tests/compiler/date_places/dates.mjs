@@ -23,6 +23,11 @@ show("offset", () => winter.toLocaleString("en-US", { timeZone: "+05:30" }));
 show("before 1900", () =>
   new Date(-3e12).toLocaleDateString("de-DE", { timeZone: "UTC" })
 );
+show("2050", () =>
+  new Date(2540000000000).toLocaleString("en-GB", { timeZone: "Europe/Berlin" })
+);
+show("own 2050", () => new Date(2050, 6, 1, 12).getHours());
+show("own 1850", () => new Date(1850, 0, 1, 12).getHours());
 show("nowhere", () => winter.toLocaleString("en-US", { timeZone: "Nowhere/City" }));
 show("invalid", () => new Date(NaN).toLocaleString("fr-FR", { timeZone: "UTC" }));
 show("fr", () => winter.toLocaleDateString("fr-FR", { timeZone: "UTC" }));

@@ -24,7 +24,7 @@ LAYOUT_SRCS := src/ui/layout/box.c src/ui/layout/scene.c src/ui/layout/text.c sr
 
 SCENE3D_SRCS := src/ui/scene3d.c src/ui/scene3d_layout.c src/ui/scene3d_geometry.c src/ui/scene3d_math.c src/ui/scene3d_color.c
 HDRS := src/app.h src/platform.h src/bundle_internal.h src/bundle_format.h src/elements.h src/accessibility.h src/ui/text_input.h src/platform/x11/clipboard.h
-HDRS += src/zx/styles.h src/ui/labels.h src/ui/choice.h src/ui/range.h src/ui/select.h src/ui/pointer.h src/ui/damage.h src/ui/css/css.h src/ui/css/internal.h
+HDRS += src/zx/picture_file.h src/zx/styles.h src/ui/labels.h src/ui/choice.h src/ui/range.h src/ui/select.h src/ui/pointer.h src/ui/damage.h src/ui/css/css.h src/ui/css/internal.h
 HDRS += src/platform/x11/images.h src/platform/x11/text.h src/platform/x11/text_field.h src/ui/text_layout.h
 HDRS += src/platform/dpi.h src/platform/x11/scale.h
 HDRS += src/ui/masks.h src/ui/text_words.h src/numeric_text.h src/ui/svg_path.h src/ui/layout/internal.h src/ui/layout/images.h src/ui/layout/list.h src/ui/layout/margins.h src/zx/ui/internal.h

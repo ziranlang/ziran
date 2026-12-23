@@ -4,7 +4,9 @@
 #include "../gpu/pictures.h"
 #include "../../runtime/threading.h"
 #include "../../ui/layout/images.h"
+#include "../../zx/picture_file.h"
 #include <gdk-pixbuf/gdk-pixbuf.h>
+#include <malloc.h>
 #include <png.h>
 #include <webp/decode.h>
 #include <stdint.h>
@@ -12,6 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/eventfd.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 /* Decodes the pictures of an app for the shared cache, on worker threads. */
@@ -21,7 +24,12 @@ static struct {
   int closing;
 } decoder = {.wake = -1};
 
-enum { IDLE_BYTES = 64 << 20, TASKS = 512 };
+enum {
+  IDLE_BYTES = 64 << 20,
+  FILE_BYTES = 64 << 20,
+  KEPT_BYTES = 4 << 20,
+  TASKS = 512
+};
 
 static _Noreturn void fail(const char *message) {
   fprintf(stderr, "x11 image: %s\n", message);
@@ -73,15 +81,31 @@ static void sized(GdkPixbufLoader *loader, int w, int h, void *data) {
   }
 }
 
+/* Gives LOADER the bytes of SOURCE, or of FILE unless it's NULL. A photo then never
+ * lies in memory as a whole. */
+static int feed(GdkPixbufLoader *loader, const AppImage *source, FILE *file) {
+  if (!file) {
+    return gdk_pixbuf_loader_write(loader, source->bytes, source->length, NULL);
+  }
+  unsigned char part[1 << 16];
+  size_t length;
+  int well = 1;
+  while (well && (length = fread(part, 1, sizeof part, file)) > 0) {
+    well = gdk_pixbuf_loader_write(loader, part, length, NULL);
+  }
+  return well && !ferror(file);
+}
+
 /* With WHOLE the result may already be as small as the picture is shown. */
-static unsigned char *load_gdk(const AppImage *source, int *w, int *h, Whole *whole) {
+static unsigned char *load_gdk(const AppImage *source, FILE *file, int *w, int *h,
+                               Whole *whole) {
   GdkPixbufLoader *loader = gdk_pixbuf_loader_new_with_mime_type(source->mime, NULL);
   if (!loader) {
     return NULL;
   }
   Loading loading = {.source = source, .whole = whole};
   g_signal_connect(loader, "size-prepared", G_CALLBACK(sized), &loading);
-  int read = gdk_pixbuf_loader_write(loader, source->bytes, source->length, NULL);
+  int read = feed(loader, source, file);
   int closed = gdk_pixbuf_loader_close(loader, NULL);
   GdkPixbuf *pixels = gdk_pixbuf_loader_get_pixbuf(loader);
   unsigned char *rgba = NULL;
@@ -158,7 +182,35 @@ static unsigned char *decode_rgba(const AppImage *source, int *w, int *h) {
   return rgba;
 }
 
+static unsigned char *decode(const AppImage *source, int *w, int *h, Whole *whole);
+
+static unsigned char *decode_file(const ZxPictureFile *place, int resource, int *w,
+                                  int *h, Whole *whole) {
+  FILE *file = fopen(place->path, "rb");
+  if (!file) {
+    return NULL;
+  }
+  AppImage source = {.mime = place->mime, .resource = resource};
+  unsigned char *bytes = NULL, *rgba = NULL;
+  struct stat now;
+  if (!strcmp(place->mime, "image/jpeg")) {
+    rgba = load_gdk(&source, file, w, h, whole);
+  } else if (!fstat(fileno(file), &now) && now.st_size > 0 &&
+             now.st_size <= FILE_BYTES && (bytes = malloc((size_t)now.st_size))) {
+    source.bytes = bytes;
+    source.length = fread(bytes, 1, (size_t)now.st_size, file);
+    rgba = decode(&source, w, h, whole);
+  }
+  free(bytes);
+  fclose(file);
+  return rgba;
+}
+
 static unsigned char *decode(const AppImage *source, int *w, int *h, Whole *whole) {
+  if (!strcmp(source->mime, ZX_PICTURE_FILE)) {
+    return decode_file((const ZxPictureFile *)source->bytes, source->resource, w, h,
+                       whole);
+  }
   if (!strcmp(source->mime, "image/x-ziran-rgba")) {
     return decode_rgba(source, w, h);
   }
@@ -201,7 +253,7 @@ static unsigned char *decode(const AppImage *source, int *w, int *h, Whole *whol
   }
   if (!strcmp(source->mime, "image/svg+xml") || !strcmp(source->mime, "image/jpeg") ||
       !strcmp(source->mime, "image/gif") || source->resource < 0) {
-    return load_gdk(source, w, h, whole);
+    return load_gdk(source, NULL, w, h, whole);
   }
   return NULL;
 }
@@ -233,6 +285,12 @@ static void metadata_sized(GdkPixbufLoader *loader, int w, int h, void *data) {
 static int measure(const AppImage *source, int *w, int *h) {
   if (!source->bytes || !source->length || !source->mime) {
     return 0;
+  }
+  if (!strcmp(source->mime, ZX_PICTURE_FILE)) {
+    const ZxPictureFile *file = (const ZxPictureFile *)source->bytes;
+    *w = file->width;
+    *h = file->height;
+    return 1;
   }
   ImageMetadata *entry = NULL;
   for (unsigned i = 0; i < METADATA; i++) {
@@ -410,6 +468,11 @@ static int decoder_start(void) {
   ZxExecutorConfig config = {
       .workers = workers, .capacity = TASKS, .name = "zx-decode"};
   decoder.closing = 0;
+#ifdef __GLIBC__
+  /* Otherwise each worker keeps the largest memory that a photo has taken. */
+  mallopt(M_MMAP_THRESHOLD, KEPT_BYTES);
+  mallopt(M_TRIM_THRESHOLD, KEPT_BYTES);
+#endif
   decoder.pool = zx_executor_create(&config);
   if (!decoder.pool) {
     close(decoder.wake);
@@ -439,7 +502,7 @@ static int collect(void) {
 
 int x11_image_capture(GpuBuilder *builder, const AppImage *source) {
   AppImage loaded = *source;
-  if (app_load_image(&loaded) && !gpu_picture_capture(builder, &loaded)) {
+  if (app_load_picture(&loaded) && !gpu_picture_capture(builder, &loaded)) {
     const char *error = gpu_pictures_error();
     fail(*error ? error : "out of memory");
   }

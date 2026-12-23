@@ -1,4 +1,6 @@
 static ZxValue read_node(ZxRuntime *, Node *, const char *, ZxValue);
+static int call_node(ZxRuntime *, Node *, const char *, const ZxValue *, size_t,
+                     ZxValue *);
 static ZxValue listener_method(ZxRuntime *, ZxValue, ZxValue, const char *);
 static ZxValue stop_propagation(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 
@@ -73,7 +75,17 @@ static ZxValue shared_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (node && !strcmp(name, "toString")) {
     return link_part(r, node, "href");
   }
+  int list = list_class(object);
+  if (list >= 0 && list < STRING_MAP) {
+    return (list == TOKEN_LIST ? token_method : list_method)(
+        r, object, name, args[1].heap->items + 1, args[1].heap->length - 1);
+  }
   if (node) {
+    ZxValue result;
+    if (call_node(r, node, name, args[1].heap->items + 1, args[1].heap->length - 1,
+                  &result)) {
+      return result;
+    }
     method = read_node(r, node, name, key);
   } else if (object.type == ZX_OBJECT &&
              token_in("preventDefault stopPropagation", name)) {
@@ -93,16 +105,20 @@ static ZxValue shared_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_call(r, method, args[1].heap->items + 1, args[1].heap->length - 1);
 }
 
+/* The function NAME for the prototype of a class of the host. */
+static ZxValue shared_function(ZxRuntime *r, const char *name) {
+  ZxValue data[] = {zx_native_closure(r, shared_method, NULL, 0), zx_utf8(r, name),
+                    zx_utf8(r, name), zx_number(0)};
+  return zx_call(r, zx_builtin(r, ZX_BUILTIN_RECEIVER_FUNCTION), data, 4);
+}
+
 static void share_methods(ZxRuntime *r, ZxValue proto, const char *names) {
   /* A worklet has no events. */
   while (proto.type == ZX_OBJECT && *names) {
     size_t length = strcspn(names, " ");
     char name[64];
     snprintf(name, sizeof name, "%.*s", (int)length, names);
-    ZxValue data[] = {zx_native_closure(r, shared_method, NULL, 0), zx_utf8(r, name),
-                      zx_utf8(r, name), zx_number(0)};
-    define_hidden(r, proto, name,
-                  zx_call(r, zx_builtin(r, ZX_BUILTIN_RECEIVER_FUNCTION), data, 4), 1);
+    define_hidden(r, proto, name, shared_function(r, name), 1);
     names += length + (names[length] == ' ');
   }
 }

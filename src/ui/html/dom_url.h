@@ -212,17 +212,7 @@ static ZxValue url_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
       doc = tree_root(unwrap(doc->frame));
       push(r, result, url_part(r, document_url(r, doc), "origin"));
     }
-    ZxValue list = zx_object(r, NULL, NULL, 0);
-    put(r, list, "length", zx_number(result.heap->length));
-    for (size_t i = 0; i < result.heap->length; i++) {
-      zx_set(r, list, zx_text(r, zx_number(i)), result.heap->items[i]);
-    }
-    for (int i = 0; i < 2; i++) {
-      ZxValue captures[] = {result, zx_boolean(i)};
-      put(r, list, i ? "contains" : "item",
-          zx_native_closure(r, token_method, captures, 2));
-    }
-    return list;
+    return list_new(r, STRING_LIST, NULL, FOUND, zx_void(), zx_void(), result);
   }
   if (token_in("href origin hash search pathname host hostname port protocol", key)) {
     return url_part(r, url, key);

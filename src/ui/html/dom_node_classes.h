@@ -7,7 +7,8 @@ static const struct {
     {"Node", "EventTarget", "",
      "appendChild cloneNode contains insertBefore removeChild"},
     {"Element", "Node", "",
-     "append attachShadow closest getAttribute getBoundingClientRect hasAttribute "
+     "append attachShadow closest getAttribute getBoundingClientRect "
+     "getElementsByClassName getElementsByTagName getElementsByTagNameNS hasAttribute "
      "insertAdjacentHTML matches moveBefore querySelector querySelectorAll remove "
      "removeAttribute requestFullscreen setAttribute setHTML setHTMLUnsafe"},
     {"HTMLElement", "Element",
@@ -101,12 +102,24 @@ static const struct {
     {"Document", "Node", "",
      "append close createComment createDocumentFragment createElement createElementNS "
      "createEvent createRange createTextNode elementFromPoint evaluate exitFullscreen "
-     "getElementById getElementsByTagName open querySelector querySelectorAll write "
-     "writeln"},
+     "getElementById getElementsByClassName getElementsByName getElementsByTagName "
+     "getElementsByTagNameNS open querySelector querySelectorAll write writeln"},
     {"HTMLDocument", "Document", "", ""},
     {"XMLDocument", "Document", "", ""},
     {"DocumentFragment", "Node", "", "append querySelector querySelectorAll"},
-    {"ShadowRoot", "DocumentFragment", "", "setHTML setHTMLUnsafe"}};
+    {"ShadowRoot", "DocumentFragment", "", "setHTML setHTMLUnsafe"},
+    /* The lists follow in the order of list_classes. */
+    {"HTMLCollection", "", "", "item namedItem"},
+    {"NodeList", "", "", "entries forEach item keys values"},
+    {"RadioNodeList", "NodeList", "", ""},
+    {"HTMLOptionsCollection", "HTMLCollection", "", "add remove"},
+    {"HTMLFormControlsCollection", "HTMLCollection", "", "namedItem"},
+    {"HTMLAllCollection", "", "", "item namedItem"},
+    {"DOMTokenList", "", "",
+     "add contains entries forEach item keys remove replace supports toString toggle "
+     "values"},
+    {"DOMStringList", "", "", "contains item"},
+    {"DOMStringMap", "", "", ""}};
 
 enum { NODE_CLASSES = sizeof node_classes / sizeof *node_classes };
 
@@ -213,13 +226,19 @@ static void node_constants(ZxRuntime *r, ZxValue object) {
   }
 }
 
+static ZxValue well_known(ZxRuntime *r, const char *name) {
+  ZxValue text = zx_utf8(r, name);
+  return zx_call(r, zx_builtin(r, ZX_BUILTIN_WELL_KNOWN_SYMBOL), &text, 1);
+}
+
 /* The class with this number in the window of DOCUMENT. */
 static void make_node_class(ZxRuntime *r, Node *document, int number) {
   const char *name = node_classes[number].name, *parent = node_classes[number].parent;
   ZxValue fields = document->window.heap->items[0].heap->items[1];
   int above = node_class_named(parent);
-  ZxValue base = above < 0 ? class_prototype(r, fields, parent)
-                           : node_prototype(r, document, above);
+  ZxValue base = !*parent    ? zx_void()
+                 : above < 0 ? class_prototype(r, fields, parent)
+                             : node_prototype(r, document, above);
   ZxValue key = zx_utf8(r, name);
   ZxValue type = token_in("Text Comment Document DocumentFragment", name)
                      ? zx_native_closure(r, new_node, &key, 1)
@@ -228,16 +247,27 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
   define_hidden(r, fields, name, type, 1);
   ZxValue proto = field(r, type, "prototype");
   document->node_classes.heap->items[number] = proto;
-  link_parent(r, proto, base);
-  ZxValue pair[] = {type, field(r, base, "constructor")};
-  zx_call(r, zx_builtin(r, ZX_BUILTIN_PARENT_SET), pair, 2);
-  ZxValue text = zx_utf8(r, "toStringTag"), desc = zx_object(r, NULL, NULL, 0);
-  ZxValue symbol = zx_call(r, zx_builtin(r, ZX_BUILTIN_WELL_KNOWN_SYMBOL), &text, 1),
-          tag[] = {proto, symbol, desc};
+  if (*parent) {
+    link_parent(r, proto, base);
+    ZxValue pair[] = {type, field(r, base, "constructor")};
+    zx_call(r, zx_builtin(r, ZX_BUILTIN_PARENT_SET), pair, 2);
+  }
+  ZxValue desc = zx_object(r, NULL, NULL, 0);
+  ZxValue tag[] = {proto, well_known(r, "toStringTag"), desc};
   put(r, desc, "value", key);
   put(r, desc, "configurable", zx_boolean(1));
   zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_DEFINE), tag, 3);
   share_methods(r, proto, node_classes[number].methods);
+  if (!*parent && strcmp(name, "DOMStringMap")) {
+    /* All lists can be walked, those without a method `values` as well. */
+    ZxValue values = own_function(r, proto, zx_utf8(r, "values"));
+    ZxValue walk[] = {
+        proto, well_known(r, "iterator"),
+        property_of(r,
+                    values.type == ZX_FUNCTION ? values : shared_function(r, "values"),
+                    1, 0)};
+    zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_DEFINE), walk, 3);
+  }
   if (!strcmp(name, "Node")) {
     node_constants(r, type);
     node_constants(r, proto);
@@ -274,7 +304,11 @@ static void init_node_classes(ZxRuntime *r, Node *document) {
 
 /* The page of the program, whose window has the classes of all its nodes. */
 static Node *active_document(ZxRuntime *r) {
-  return zx_userdata_data(host_state(r).heap->items[0], &node_class);
+  ZxValue document = host_state(r).heap->items[0];
+  if (document.type == ZX_VOID) {
+    document = zx_call(r, r->builtins[ZX_BUILTIN_DOCUMENT], NULL, 0);
+  }
+  return zx_userdata_data(document, &node_class);
 }
 
 /* The class or constructor NAME of a window that has not needed it before. */
@@ -298,4 +332,9 @@ static ZxValue window_class(ZxRuntime *r, Node *document, const char *name) {
   int number = node_class_named(name);
   ZxValue proto = number < 0 ? zx_void() : node_prototype(r, document, number);
   return proto.type == ZX_OBJECT ? field(r, proto, "constructor") : zx_void();
+}
+
+static ZxValue list_prototype(ZxRuntime *r, ZxValue list) {
+  return node_prototype(r, active_document(r),
+                        NODE_CLASSES - LIST_CLASSES + list_class(list));
 }

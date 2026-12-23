@@ -429,6 +429,7 @@ typedef struct {
 } Matching;
 
 static const char *dom_namespace(Node *);
+static ZxValue found_list(ZxRuntime *, ZxValue);
 static int list_matches(const Matching *, Node *, const Selector *);
 
 static Node *sibling_element(Node *node, int back) {
@@ -737,7 +738,7 @@ static ZxValue query(ZxRuntime *r, Node *root, const char *text, int all) {
     }
   }
   selector_free(&reader);
-  return result;
+  return all ? found_list(r, result) : result;
 }
 
 /* closest, or without UP matches. */

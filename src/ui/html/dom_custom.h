@@ -296,7 +296,12 @@ static int element_construct(ZxRuntime *r, ZxValue target, ZxValue type,
     *result = node->self;
     return 1;
   }
-  dom_exception(r, "TypeError", "Illegal constructor");
+  ZxValue name = field(r, target, "name");
+  char *text = zx_to_utf8(r, zx_text(r, name)), message[128];
+  snprintf(message, sizeof message, "Failed to construct '%.60s': Illegal constructor",
+           text);
+  free(text);
+  dom_exception(r, "TypeError", message);
 }
 
 static ZxValue custom_instance(ZxRuntime *r, ZxValue fn, const ZxValue *args,

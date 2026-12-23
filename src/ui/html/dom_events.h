@@ -116,19 +116,45 @@ static int submit_button(Node *node) {
   return !type || (strcasecmp(type, "reset") && strcasecmp(type, "button"));
 }
 
+/* The element that a click on NODE is for: NODE itself or the nearest around it that
+ * does something. */
+static Node *click_target(Node *node) {
+  for (Node *p = node; p; p = parent(p)) {
+    if (element_in(p, "input button label") ||
+        (element_in(p, "a area") && attribute(p, "href")) ||
+        (element_in(p, "summary") && element_in(parent(p), "details"))) {
+      return p;
+    }
+  }
+  return node;
+}
+
+static void activate(ZxRuntime *, Node *);
+
 static ZxValue dispatch_click(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                               size_t count) {
   (void)fn;
   (void)count;
-  Node *node = unwrap(args[0]);
-  int checkbox = element_in(node, "input") && !strcmp(input_type(node), "checkbox");
-  ZxValue previous = node->checked;
-  if (checkbox) {
-    node->checked = zx_boolean(!is_checked(node));
+  Node *clicked = unwrap(args[0]), *node = click_target(clicked);
+  if (element_in(node, "input button") && disabled(node)) {
+    node = clicked;
   }
-  if (!fire_event(r, node, "onclick", 1, 1)) {
-    if (checkbox) {
+  int checkbox = element_in(node, "input") && !strcmp(input_type(node), "checkbox"),
+      radio = element_in(node, "input") && !strcmp(input_type(node), "radio");
+  ZxValue previous = node->checked;
+  Node *rival = NULL;
+  int changes = checkbox || (radio && !is_checked(node));
+  while (radio && changes && (rival = radio_rival(node, rival)) && !is_checked(rival)) {
+  }
+  if (changes) {
+    set_checked(node, !is_checked(node));
+  }
+  if (!fire_event(r, clicked, "onclick", 1, 1)) {
+    if (changes) {
       node->checked = previous;
+    }
+    if (changes && rival) {
+      rival->checked = zx_boolean(1);
     }
   } else if (element_in(node, "a area") && attribute(node, "href") &&
              attribute(node, "href")[0] == '#') {
@@ -144,9 +170,14 @@ static ZxValue dispatch_click(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   } else if (element_in(node, "a area") && attribute(node, "href") &&
              attribute(node, "ping") && tree_root(node)->window.type == ZX_USERDATA) {
     hyperlink_audit(r, node);
-  } else if (checkbox && tree_root(node)->html.type == HTML_DOCUMENT) {
+  } else if (changes && tree_root(node)->html.type == HTML_DOCUMENT) {
     fire_event(r, node, "oninput", 1, 0);
     fire_event(r, node, "onchange", 1, 0);
+  } else if (element_in(node, "label")) {
+    Node *control = label_control(node);
+    if (control) {
+      activate(r, control);
+    }
   } else if (element_in(node, "summary") && element_in(parent(node), "details")) {
     Node *details = parent(node);
     Node *summary = first(details);

@@ -63,6 +63,7 @@ static void mutation_schedule(ZxRuntime *r, ZxValue entry, Node *doc) {
 
 static void mutation_children(ZxRuntime *r, Node *parent, Node *child, int added,
                               Node *previous, Node *following) {
+  tree_version++;
   Node *doc = tree_root(parent);
   if (doc->mutations.type != ZX_ARRAY) {
     return;
@@ -85,6 +86,7 @@ static void mutation_children(ZxRuntime *r, Node *parent, Node *child, int added
 }
 
 static void mutation_attribute(ZxRuntime *r, Node *node, const char *name) {
+  tree_version++;
   Node *doc = tree_root(node);
   if (doc->mutations.type != ZX_ARRAY) {
     return;

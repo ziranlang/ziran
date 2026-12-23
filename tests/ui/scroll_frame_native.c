@@ -191,6 +191,55 @@ static double let_go(const char *id, double speed) {
   return moved - start;
 }
 
+/* Contents at their end show light: while a finger pulls on, and when a glide runs into
+ * the end. Nothing is laid out for it. */
+static void glow_checks(void) {
+  const AppGlow *light = zx_ui.bundle->scene.glow;
+  const Node *n = node("list");
+  ScrollBox *list = n->scroll;
+  list->y = 0;
+  zx_ui_update();
+  let_go("list", 0);
+  zx_ui_pointer_down(n->x + n->w / 4, n->y + 40, "touch");
+  zx_ui_pan(0, -30);
+  zx_ui_pan(0, -30);
+  assert(!light[0].color && !light[1].color);
+  zx_ui_edge_glow(2);
+  unsigned long updates = zx_ui_update_count();
+  double time = zx_frame_clock();
+  for (int i = 0; i < 8; i++) {
+    zx_ui_pan(0, -10);
+    assert(zx_ui_frame_delay(100) == 0 && zx_ui_frame(time += 16) == ZX_UI_PIXELS);
+  }
+  assert(zx_ui_update_count() == updates && list->y == 0);
+  assert(light[0].color && light[0].side == 0 && !light[1].color);
+  assert(light[0].reach > 0 && light[0].reach < 1 && light[0].shift < 0);
+  float reach = light[0].reach;
+  zx_ui_pan_end(0, 0, 50, 2);
+  zx_ui_pointer_up(n->x + n->w / 4, n->y + 40, 0);
+  assert(zx_ui_frame(time += 300) == ZX_UI_PIXELS && light[0].reach < reach);
+  while (zx_ui_panning() && time < zx_frame_clock() + 5000) {
+    zx_ui_frame(time += 16);
+  }
+  assert(!light[0].color && !zx_ui_panning());
+
+  list->y = list->max_y - 20;
+  zx_ui_update();
+  n = node("list");
+  zx_ui_pointer_down(n->x + 10, n->y + 40, "touch");
+  zx_ui_pan(0, 1);
+  zx_ui_pan_end(0, 5000, 50, 1);
+  int seen = 0;
+  for (time = zx_frame_clock(); zx_ui_panning(); time += 16) {
+    zx_ui_frame(time);
+    seen |= light[1].color && light[1].side == 2;
+    assert(!light[0].color);
+  }
+  assert(seen && !light[1].color && list->y == list->max_y);
+  zx_ui_edge_glow(0);
+  zx_ui_pointer_up(n->x + 10, n->y + 40, 0);
+}
+
 static void glide_checks(void) {
   /* android.widget.OverScroller at 160 pixels an inch: 2,000 pixels a second go
    * 647 pixels in 924 ms, 4,000 go 2,156 in 1,540. */
@@ -263,6 +312,7 @@ static void glide_checks(void) {
   assert(!zx_ui_pointer_yield(n->x + 10, n->y + 40, 0, 30));
   zx_ui_pointer_up(n->x + 10, n->y + 40, 0);
 
+  glow_checks();
   /* Pages turn by one in a quarter of a second; a slow lift goes back to the nearest.
    */
   ScrollBox *pages = node("pages")->scroll, *snaps = node("snaps")->scroll;

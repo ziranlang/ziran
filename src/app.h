@@ -327,6 +327,15 @@ typedef struct {
   int first, end, dy;
 } AppScrollPaint;
 
+/* Light at an end of scrolled contents, part of a circle that reaches into BOX from
+ * SIDE: 0 top, 1 right, 2 bottom, 3 left. It is painted after the first AFTER paints. */
+typedef struct {
+  int after, side;
+  AppClip box, clip;
+  float radius, depth, reach, shift; /* DEPTH is how far it reaches when REACH is 1. */
+  unsigned long color;               /* Zero: none. */
+} AppGlow;
+
 /* A view that keeps moving after its scene was made. */
 typedef struct {
   double time; /* milliseconds of the frame clock */
@@ -391,6 +400,7 @@ typedef struct App {
   /* Nonzero only while presenting an identical scene translated vertically. */
   int scroll_dy;
   AppScrollPaint scrollport;
+  AppGlow glow[2];
   /* Borrowed only during redraw of a captured pan. */
   const struct ScrollBox *pan;
   /* Borrowed until the next change of the scene. */

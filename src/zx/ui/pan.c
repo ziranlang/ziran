@@ -7,6 +7,7 @@
 #include <limits.h>
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 
 enum { UNDECIDED, ACROSS, DOWN, TAKEN };
 
@@ -25,15 +26,29 @@ static struct {
   /* The wait for the rest. */
   int waiting, looks, moved, settled;
   double look_at;
+  /* Where the finger is. */
+  int at_x, at_y;
 } pan;
 
-static int box_lives(void) {
-  for (const ScrollBox *s = zx_ui.scrolling.first; pan.box && s; s = s->next) {
-    if (s == pan.box) {
+/* The light at the start and the end of what was pulled last. */
+static struct {
+  float scale;
+  ScrollBox *box;
+  int down, shown;
+  Glow end[2];
+} edge;
+
+static int lives(const ScrollBox *box) {
+  for (const ScrollBox *s = zx_ui.scrolling.first; box && s; s = s->next) {
+    if (s == box) {
       return 1;
     }
   }
-  return !pan.box;
+  return !box;
+}
+
+static int box_lives(void) {
+  return lives(pan.box);
 }
 
 static Node *box_node(void) {
@@ -101,7 +116,7 @@ static void tell_now(const char *phase, double speed_x, double speed_y) {
 }
 
 int zx_ui_panning(void) {
-  return pan.gliding || pan.waiting;
+  return pan.gliding || pan.waiting || edge.shown;
 }
 
 /* The program or a wheel moves BOX, or anything if it is NULL. */
@@ -111,7 +126,99 @@ void zx_ui_pan_stop(const ScrollBox *box) {
   }
 }
 
+void zx_ui_edge_glow(float scale) {
+  edge.scale = scale;
+}
+
+/* How far the light reaches at most, for contents of this size. */
+static float glow_depth(const AppClip *box, float *radius) {
+  float width = edge.down ? box->w : box->h, height = edge.down ? box->h : box->w;
+  *radius = width * 1.2f;
+  return fminf(height, *radius * (1 - sqrtf(0.75f)));
+}
+
+void zx_ui_place_glow(App *scene) {
+  memset(scene->glow, 0, sizeof scene->glow);
+  if (!edge.shown || !edge.box || !lives(edge.box)) {
+    return;
+  }
+  const Node *node = &zx_ui.bundle->node[edge.box->index];
+  AppClip box = layout_content_clip(zx_ui.bundle, edge.box->index);
+  float width = edge.down ? box.w : box.h, height = edge.down ? box.h : box.w;
+  if (width <= 0 || height <= 0) {
+    return;
+  }
+  for (int i = 0; i < 2; i++) {
+    Glow *g = &edge.end[i];
+    AppGlow *light = &scene->glow[i];
+    float along = fmaxf(0, fminf(g->along, 1)) - 0.5f;
+    int strength = (int)(255 * g->strength);
+    light->after = edge.box->content.to.paint;
+    light->side = edge.down ? 2 * i : 3 - 2 * i;
+    light->box = box;
+    light->clip = node->clipped ? app_clip_intersect(box, node->clip) : box;
+    light->depth = glow_depth(&box, &light->radius);
+    light->reach = fminf(g->reach, 1) * fminf(height / width, 1);
+    light->shift = width * along / 2;
+    light->color =
+        strength > 0 ? style_background_color(0x666666, (unsigned)strength) : 0;
+    g->depth = light->depth * edge.scale;
+  }
+}
+
+/* The light at the end that contents move to with PIXELS, or NULL if they show none. */
+static Glow *glow_at(ScrollBox *box, int down, int pixels) {
+  if (edge.scale <= 0 || !box) {
+    return NULL;
+  }
+  ZxValue mode = rule("overScroll");
+  int most = down ? box->max_y : box->max_x;
+  if (zx_ui_key_is(mode, "never") || (most <= 0 && !zx_ui_key_is(mode, "always"))) {
+    return NULL;
+  }
+  if (edge.box != box || edge.down != down) {
+    memset(edge.end, 0, sizeof edge.end);
+    edge.end[0].along = edge.end[1].along = 0.5f;
+    edge.box = box;
+    edge.down = down;
+  }
+  edge.shown = 1;
+  return &edge.end[pixels > 0];
+}
+
+/* A finger moves contents by PIXELS that have come to their end. */
+static void pull(int pixels) {
+  int down = pan.axis == DOWN;
+  Glow *g = glow_at(pan.box, down, pixels);
+  if (!g) {
+    return;
+  }
+  const Node *node = box_node();
+  double now = zx_frame_clock();
+  float along = down ? (float)(pan.at_x - node->x) / node->w
+                     : (float)(pan.at_y - node->y) / node->h;
+  ui_glow_pull(g, now, (float)abs(pixels) / (down ? node->h : node->w), along);
+  ui_glow_release(&edge.end[pixels <= 0], now);
+}
+
+/* Returns whether the light changes the picture. */
+static int glow(double time) {
+  if (!edge.shown) {
+    return 0;
+  }
+  if (!edge.box || !lives(edge.box)) {
+    edge.shown = 0;
+    edge.box = NULL;
+    return 0;
+  }
+  int first = ui_glow_move(&edge.end[0], time);
+  edge.shown = ui_glow_move(&edge.end[1], time) || first;
+  return 1;
+}
+
 void zx_ui_pan_reset(void) {
+  edge.box = NULL;
+  edge.shown = 0;
   pan.held = pan.gliding = pan.waiting = 0;
   pan.box = NULL;
 }
@@ -143,6 +250,8 @@ int zx_ui_pan_touch(int x, int y) {
   pan.page_cut = pan.turning;
   zx_ui.pointer.x = pan.x = x;
   zx_ui.pointer.y = pan.y = y;
+  pan.at_x = x;
+  pan.at_y = y;
   zx_ui.pointer.valid = 1;
   hold(pan.axis, pan.box);
   return 1;
@@ -180,6 +289,8 @@ void zx_ui_pan(int dx, int dy) {
     pan.sum_x = pan.sum_y = 0;
     pan.x = zx_ui.pointer.x;
     pan.y = zx_ui.pointer.y;
+    pan.at_x = pan.x;
+    pan.at_y = pan.y;
   }
   if (pan.axis == UNDECIDED && !zx_ui.dropdown.open) {
     choose(dx, dy);
@@ -189,9 +300,17 @@ void zx_ui_pan(int dx, int dy) {
     pan.axis = TAKEN;
   }
   pan.moved = 1;
-  if (zx_ui_pan_by(pan.axis == DOWN ? 0 : dx, pan.axis == ACROSS ? 0 : dy, pan.box)) {
+  pan.at_x -= dx;
+  pan.at_y -= dy;
+  int down = pan.axis == DOWN, pixels = down ? dy : dx, before = offset();
+  if (zx_ui_pan_by(down ? 0 : dx, pan.axis == ACROSS ? 0 : dy, pan.box)) {
     /* A wheel handler of the program does the scrolling. */
     pan.axis = TAKEN;
+  } else if (pan.box && box_lives() && (down || pan.axis == ACROSS) &&
+             way() * (offset() - before) != pixels &&
+             !ui_scroll_mover(zx_ui.bundle, pan.box->index, down, pixels) &&
+             !(down && page_moves())) {
+    pull(pixels);
   }
 }
 
@@ -358,6 +477,8 @@ void zx_ui_pan_end(double speed_x, double speed_y, double slowest, double densit
     return;
   }
   pan.held = 0;
+  ui_glow_release(&edge.end[0], zx_frame_clock());
+  ui_glow_release(&edge.end[1], zx_frame_clock());
   if (!zx_ui.bundle || (axis != ACROSS && axis != DOWN) || !box_lives()) {
     return;
   }
@@ -422,6 +543,12 @@ static int glide(double time) {
                                  pan.axis == DOWN ? 0 : pixels,
                                  pan.axis == DOWN ? pixels : 0, pan.x, pan.y, 0);
   }
+  if (pixels != wanted && box_lives() && !pan.turning) {
+    Glow *g = glow_at(pan.box, pan.axis == DOWN, wanted);
+    if (g) {
+      ui_glow_absorb(g, time, pan.curve.speed);
+    }
+  }
   if (pixels != wanted || (pixels && result == ZX_UI_UNCHANGED)) {
     pan.gliding = 0;
   }
@@ -461,12 +588,17 @@ int zx_ui_pan_frame(double time) {
   if (!box_lives()) {
     zx_ui_pan_reset();
   }
+  int lit = glow(time);
   if (pan.gliding) {
     result = glide(time);
   }
   if (pan.waiting && time >= pan.look_at && box_lives()) {
     int looked = look(time);
     result = looked == ZX_UI_UNCHANGED ? result : looked;
+  }
+  if (lit && result == ZX_UI_UNCHANGED && zx_ui.bundle) {
+    zx_ui_redraw();
+    return ZX_UI_PIXELS;
   }
   return result;
 }

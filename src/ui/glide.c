@@ -238,3 +238,72 @@ int ui_glide_end(float density, float friction, int place, int speed, int least,
   ui_glide_start(&g, 0, density, friction, place, speed, least, most, over);
   return g.end;
 }
+
+enum { DARK, PULLED, ABSORBING, FADING, WEAKENING };
+
+#define STRONGEST 0.15f
+
+static void glow_to(Glow *g, int state, double time, float duration, float strength,
+                    float reach) {
+  g->state = state;
+  g->since = time;
+  g->duration = duration;
+  g->strength_from = g->strength;
+  g->reach_from = g->reach;
+  g->strength_to = strength;
+  g->reach_to = reach;
+}
+
+void ui_glow_pull(Glow *g, double time, float distance, float along) {
+  g->along_goal = along;
+  if (g->state == WEAKENING && time - g->since < g->duration) {
+    return;
+  }
+  g->pulled += distance;
+  if (g->pulled == 0) {
+    g->strength = g->reach = 0;
+  } else {
+    g->strength = fminf(STRONGEST, g->strength + fabsf(distance) * 0.8f);
+    double room = sqrt(fabsf(g->pulled) * g->depth);
+    g->reach = room > 0 ? (float)(fmax(0, 1 - 1 / room - 0.3) / 0.7) : 0;
+  }
+  glow_to(g, PULLED, time, 167, g->strength, g->reach);
+}
+
+void ui_glow_release(Glow *g, double time) {
+  g->pulled = 0;
+  if (g->state == PULLED || g->state == WEAKENING) {
+    glow_to(g, FADING, time, 600, 0, 0);
+  }
+}
+
+void ui_glow_absorb(Glow *g, double time, float speed) {
+  int v = (int)fminf(fmaxf(100, fabsf(speed)), 10000);
+  g->strength = 0.09f;
+  glow_to(g, ABSORBING, time, 0.15f + v * 0.02f,
+          fmaxf(0.09f, fminf(v * 6 * .00001f, STRONGEST)),
+          fminf(0.025f + (v * (v / 100) * 0.00015f) / 2, 1));
+  g->along_goal = 0.5f;
+}
+
+int ui_glow_move(Glow *g, double time) {
+  if (g->state == DARK) {
+    return 0;
+  }
+  float part = fminf((float)(time - g->since) / g->duration, 1);
+  part = part < 0 ? 0 : part;
+  float eased = 1 - (1 - part) * (1 - part);
+  g->strength = g->strength_from + (g->strength_to - g->strength_from) * eased;
+  g->reach = g->reach_from + (g->reach_to - g->reach_from) * eased;
+  g->along = (g->along + g->along_goal) / 2;
+  if (part >= 0.999f) {
+    if (g->state == PULLED) {
+      glow_to(g, WEAKENING, time, 2000, 0, 0);
+    } else if (g->state == ABSORBING) {
+      glow_to(g, FADING, time, 600, 0, 0);
+    } else {
+      g->state = g->state == WEAKENING ? FADING : DARK;
+    }
+  }
+  return g->state != DARK;
+}

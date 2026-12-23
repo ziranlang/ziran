@@ -317,15 +317,6 @@
               <summary>Known RegExp differences from Node</summary>
               <ul>
                 <li>
-                  <code>(?&lt;=a*)b</code> A lookbehind needs a longest length. Without
-                  one it is a SyntaxError.
-                </li>
-                <li>
-                  <code>(?&lt;=\1(\w))d</code> In a lookbehind, a reference before its
-                  own group can pick the wrong letter case with the i flag: “abcCd”
-                  gives “c”, Node gives “C”.
-                </li>
-                <li>
                   <code>(.)\1</code> With the u flag, a reference treats two different
                   lone surrogates as equal.
                 </li>

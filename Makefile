@@ -90,7 +90,7 @@ HOST_POSIX := src/platform/posix/environment.c src/platform/posix/files.c src/pl
 HOST_WINDOWS := src/platform/windows/environment.c src/platform/windows/files.c src/platform/windows/process.c src/platform/windows/host.c
 HOST_HEADERS := src/platform/environment.h src/platform/files.h src/platform/streams.h src/platform/process.h
 COMPILER_SRCS += $(HOST_COMMON) $(HOST_POSIX) $(ZX_JSON_HOST)
-COMPILER_GLOBS := src/compiler/*/*.h src/compiler/*/*/*.h src/compiler/frontends/c99/include/*.h
+COMPILER_GLOBS := src/compiler/*/*.h src/compiler/*/*/*.h src/compiler/frontends/c99/include/*.h modules/javascript/regexp_*.h
 COMPILER_FIXED_HEADERS := $(COMPILER_LIST) src/compiler/codegen/encode.h src/platform/compat.h $(HTML_DOCUMENT_HEADERS) src/compiler/frontends/typescript/library.inc src/elements.h src/zx/run_config.h
 COMPILER_HEADERS := $(wildcard $(COMPILER_GLOBS)) $(COMPILER_FIXED_HEADERS)
 COMPILER_FLAGS := -std=gnu11 -O2 -Wall -Wextra -DZIRAN_NATIVE -Isrc

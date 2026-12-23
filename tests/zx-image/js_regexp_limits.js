@@ -2,16 +2,6 @@
 // last item is its own answer, so that a change of any of them is noticed.
 const rejected = "SyntaxError";
 const cases = [
-  // Lookbehinds without a longest length.
-  ["(?<=\\$\\d*)\\.\\d", "", "$10.53", rejected],
-  ["(?<=(\\d+)(\\d+))$", "", "1053", rejected],
-  ["(?<=a(.\\2)b(\\1)).{4}", "", "aabcacbc", rejected],
-  ["(?<=([ab]+)([bc]+))$", "d", "abc", rejected],
-  ["(?<=(a|bc)+)d", "", "abcd", rejected],
-  ["(?<=a*)b", "g", "ab", rejected],
-  ["(?<=x[a-z]*)1", "", "xab1", rejected],
-  // A lookbehind that refers to a group behind the reference: Node has "C".
-  ["(?<=\\1(\\w))d", "i", "abcCd", "4:d,c"],
   // Different lone surrogates are the same to a reference: Node has no match.
   ["(.)\\1", "u", "\ud800\ud801", "0:<d800><d801>,<d800>"],
   // A counted loop whose body prefers to match nothing: Node has "aa,a".

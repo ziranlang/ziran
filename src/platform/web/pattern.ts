@@ -417,6 +417,17 @@ function translate(text: string, options: number) {
       result += atom(character(literal()));
     } else {
       const rest = text.slice(at - 1);
+      // A lookbehind that PCRE2 spells out with routines. The comment says how many
+      // units they take, and holds it as written, with \u0001 for ")".
+      const behind = /^\(\?#b(\d+):([^)]*)\)/.exec(rest);
+      if (behind) {
+        const written = behind[2].replace(/\x01./g, (c) =>
+          c[1] === "\x03" ? ")" : "\x01"
+        );
+        text = written + rest.slice(behind[0].length + +behind[1]);
+        at = 0;
+        continue;
+      }
       const latest =
         /^\(\?:(?:\(\?C'G[\d,]+'\)\(\?\(\d+\)\\\d+\)(?:\|(?=\()|(?=\))))+\)/.exec(rest);
       const single = /^\(\?\(([1-9]\d*)\)\\\1\)/.exec(rest);

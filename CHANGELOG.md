@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Borders and outlines can be half transparent, and text fields fill their column. React Native's fields draw no fill or frame of their own.
 - Deleting a field of an object with 16 or more no longer stops programs in the Wasm engine, as in windows on web pages, or finds the removed field.
 - Android keeps its start picture until an app or game shows its first real one, for up to four seconds.
 - Android answers a touch without waiting for the next display period, and pages with large pictures come back sooner: the pictures stay on the graphics chip, up to the size of two windows.

@@ -1364,19 +1364,22 @@ public class ZxActivity extends ResultActivity {
         int dx, int dy, int blur, int spread, int color) {
         shadows.draw(canvas, x, y, w, h, radius, dx, dy, blur, spread, color);
     }
+    /* The high byte is 0 for an opaque color and alpha plus one for another. */
+    private static int argb(int color) {
+        int alpha = color >>> 24;
+        return ((alpha == 0 ? 255 : alpha - 1) << 24) | (color & 0x00ffffff);
+    }
     public void drawBox(Canvas canvas, int x, int y, int w, int h, int color,
         int radius, int border, int borderColor) {
         RectF bounds = boxBounds;
         bounds.set(x, y, x + w, y + h);
         paint.setStyle(Paint.Style.FILL);
-        int encodedAlpha = color >>> 24;
-        if (encodedAlpha != 1) {
-            int alpha = encodedAlpha == 0 ? 255 : encodedAlpha - 1;
-            paint.setColor((alpha << 24) | (color & 0x00ffffff));
+        if (color >>> 24 != 1) {
+            paint.setColor(argb(color));
             canvas.drawRoundRect(bounds, radius, radius, paint);
         }
         if (border > 0) {
-            paint.setColor(0xff000000 | borderColor);
+            paint.setColor(argb(borderColor));
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(border);
             float inset = border / 2f;

@@ -1668,6 +1668,27 @@ def performance(name):
     </details>'''
 
 
+# tests/zx-image/js_regexp_limits.js pins every one of these answers.
+REGEXP_LIMITS = (
+    ('(?<=a*)b', 'A lookbehind needs a longest length. Without one it is a SyntaxError.'),
+    (r'(?<=\1(\w))d', 'In a lookbehind, a reference before its own group can pick the wrong letter case '
+                      'with the i flag: “abcCd” gives “c”, Node gives “C”.'),
+    (r'(.)\1', 'With the u flag, a reference treats two different lone surrogates as equal.'),
+    ('(a??){1,3}', 'A counted loop stops early when its body prefers to match nothing: “aaaa” gives '
+                   'an empty match, Node gives “aa”.'),
+    (r'[\q{KM|x}]', 'With the flags i and v this finds “X”. Node 22 finds nothing.'),
+    (r'\p{RGI_Emoji}', 'The properties RGI_Emoji, Basic_Emoji and Changes_When_NFKC_Casefolded are a '
+                       'SyntaxError.'),
+)
+
+
+def regexp_limits():
+    rows = ''.join(f'<li><code>{escape(pattern)}</code> {escape(text)}</li>'
+                   for pattern, text in REGEXP_LIMITS)
+    return ('<details id="regexp-limits"><summary>Known RegExp differences from Node</summary>'
+            f'<ul>{rows}</ul></details>')
+
+
 def section(name, suite, measured):
     label, title, description = SUITES[name]
     s = suite["summary"]
@@ -1863,6 +1884,7 @@ def section(name, suite, measured):
             {source_link}{gallery}
           </nav>
           {evidence_ui.related_checks(name)}
+          {regexp_limits() if name == 'javascript' else ''}
           <details><summary>Measurement details</summary>
             <p>{description}</p>
             <p>{s['passed']:,} / {s['cases']:,} cases passed, {s['failed']:,} failed{unresolved}.</p>

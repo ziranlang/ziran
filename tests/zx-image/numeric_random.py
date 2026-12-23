@@ -5,7 +5,8 @@ untyped JavaScript, interpreted and as native binaries.
 Each program has many functions over 32-bit words, doubles, typed arrays and
 Math.imul, with the edges where a word proof or an unboxed double can go wrong:
 overflow, -0, NaN, Infinity, values past 2^53, unsigned shifts and negative
-indexes. Every output line must equal Node's.
+indexes. Counters start and end around 2^31, 2^32 and 2^53, and expressions of
+integers use every operator. Every output line must equal Node's.
 
     python3 tests/zx-image/numeric_random.py [--seeds 4] [--functions 30] [--seed N]
     python3 tests/zx-image/numeric_random.py --no-native   # interpreter only
@@ -17,6 +18,8 @@ import subprocess
 import sys
 
 from js_json_adapter import ROOT, run
+
+COMPILER = os.environ.get('ZIRAN_COMPILER', str(ROOT / 'build/ziran-compile'))
 
 WORD_STEPS = [
     'h = (h + {e}) | 0;',
@@ -65,7 +68,38 @@ def double(rng):
                        str(rng.randrange(1, 100))])
 
 
+def integer(rng, depth):
+    """An expression over the words and the counter, mostly of whole numbers."""
+    if not depth or rng.random() < 0.15:
+        return rng.choice(['i', 'i', 'h', 'u', '(h & 255)', '(u >>> 24)', '(i & 7)', '(h >>> 1)',
+                           str(constant(rng)), str(rng.randrange(1, 40)), '-0', 's'])
+    a, b = integer(rng, depth - 1), integer(rng, depth - 1)
+    k = rng.choice([1, 2, 3, 7, 10, 26, 1000, 65536, 2147483647, 4294967295, -3])
+    return rng.choice([f'({a} + {b})', f'({a} - {b})', f'({a} * {b})', f'({a} % {k})', f'({a} % {b})',
+                       f'({a} + {k})', f'({a} * {k})', f'({a} / {k})', f'(-({a}))', f'Math.floor({a} / {k})',
+                       f'Math.trunc({a} / {k})', f'Math.floor({a})', f'Math.min({a}, {b})',
+                       f'Math.max({a}, {k})', f'Math.abs({a})', f'Math.imul({a}, {b})',
+                       f'({a} < {b} ? {a} : {b})', f'({a} | 0)', f'({a} >>> 0)', f'({a} & {b})'])
+
+
+def loop(rng):
+    start = rng.choice([0, 0, 0, 1, -5, 2147483640, 4294967290, -2147483650, 9007199254740900])
+    count, by = rng.choice([1, 5, 17, 64, 300]), rng.choice([1, 1, 1, 2, 3])
+    end = start + (count if start in (0, 1, -5) else 20) * by
+    up = f'i += {by}' if by > 1 else rng.choice(['i++', '++i', 'i += 1', 'i = i + 1'])
+    down = f'i -= {by}' if by > 1 else rng.choice(['i--', 'i = i - 1'])
+    return rng.choice([f'for (let i = {start}; i < {end}; {up})', f'for (let i = {start}; {end} > i; {up})',
+                       f'for (let i = {start}; i <= {end}; {up})',
+                       f'for (let i = {end}; i > {start}; {down})',
+                       f'for (let i = {end}; i >= {start}; {down})'])
+
+
 def step(rng):
+    if rng.random() < 0.35:
+        e = integer(rng, 3)
+        return rng.choice([f'h = {e} | 0;', f'u = {e} >>> 0;', f'x = {e};', f's = s + {e};', f'h ^= {e};',
+                           f'if ({e} < {integer(rng, 2)}) s = s + 1;', f'if ({e} >= {integer(rng, 1)}) h = ~h;',
+                           f'if ({e} - {integer(rng, 1)} === 0) x = x + 1;'])
     template = rng.choice(WORD_STEPS + DOUBLE_STEPS)
     k = rng.randrange(1, 31)
     return template.format(e=rng.choice(['i', 'i * 3', str(constant(rng)), 'a | 0']),
@@ -76,11 +110,10 @@ def step(rng):
 def function(rng, index, typed):
     n = ': number' if typed else ''
     steps = '\n    '.join(step(rng) for _ in range(rng.randrange(2, 7)))
-    count = rng.choice([1, 5, 17, 64, 300])
     return f'''function f{index}(a{n}, b{n}){': number[]' if typed else ''} {{
   let h = a | 0, u = a >>> 0, x = b, s = 0;
   const arr = new Int32Array(16), fa = new Float64Array(8), b8 = new Uint8Array(8);
-  for (let i = 0; i < {count}; i++) {{
+  {loop(rng)} {{
     {steps}
   }}
   return [h, u, x, s, arr[3], fa[2], b8[5]];
@@ -128,12 +161,12 @@ def main():
             source = ROOT / f'build/numeric-random-{seed}.{"ts" if typed else "js"}'
             source.write_text(program(seed, args.functions, typed))
             image = source.with_suffix(f'.{source.suffix[1:]}.zx')
-            run('build/ziran-compile', 'build', str(source), '-o', str(image))
+            run(COMPILER, 'build', str(source), '-o', str(image))
             compare(f'seed {seed} {source.suffix} interpreted', expected,
                     run('build/ziran-run', str(image)))
             if not args.no_native:
                 binary = source.with_suffix(f'.{source.suffix[1:]}.bin')
-                subprocess.run([str(ROOT / 'build/ziran-compile'), 'build', str(source),
+                subprocess.run([COMPILER, 'build', str(source),
                                 '--target', 'native', '-o', str(binary)], cwd=ROOT, env=env,
                                check=True, capture_output=True, timeout=600)
                 native = subprocess.run([str(binary)], capture_output=True, text=True,

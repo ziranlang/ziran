@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- An error in an async function that nobody catches no longer disappears: a program without a window prints it with its trace and ends with code 1, as in Node; an app reports it, on Android in the log, and keeps running. Python names tasks whose error was never retrieved when `asyncio.run` ends.
 - A comparison such as `v > 3` in a native loop gives the right answer again when `v` comes from a function that writes something and gives numbers and other values.
 - With `ziran/mui` on a Linux desktop, the GTK theme now also draws switches, sliders, progress bars and red buttons, and text in buttons and fields has the desktop's size.
 - Building a text letter by letter is six times faster in native programs: 100,000 letters take 0.8 ms instead of 5.

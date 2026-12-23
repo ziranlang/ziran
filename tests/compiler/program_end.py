@@ -17,7 +17,7 @@ CASES = {
     'late_error.ts': ('start', 1),
     'rejected.ts': ('start', 1),
     'rejected.js': ('start', 1),
-    'unhandled.ts': ('start', 0),
+    'unhandled.ts': ('start', 1),
     'exit.ts': ('start', 7),
     'exit_code.ts': ('late', 4),
     'coroutine.lua': ('one', 1),

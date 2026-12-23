@@ -43,7 +43,7 @@ def run(*args):
 def main():
     compiler = 'build/ziran-compile'
     with tempfile.TemporaryDirectory(prefix='python-async-') as temp:
-        for name in ('forms', 'values', 'runner', 'uncaught'):
+        for name in ('forms', 'values', 'runner', 'uncaught', 'lost'):
             source, program = PROGRAMS / (name + '.py'), Path(temp) / name
             expected = run(sys.executable, '-I', '-B', source)[:2]
             built = run(compiler, 'build', source, '--target', 'native', '-o', program)
@@ -52,6 +52,10 @@ def main():
                 output = run(*command)
                 if output[:2] != expected:
                     raise AssertionError(f'{command}:\n{output}\nexpected:\n{expected}')
+                if name == 'lost':
+                    errors = output[2]
+                    assert errors.count('never retrieved') == 2, errors
+                    assert 'ValueError: lost' in errors and 'ValueError: second' in errors, errors
         (Path(temp) / 'ziran.toml').touch()
         bad = Path(temp) / 'bad.py'
         for text, message in REJECTED.items():

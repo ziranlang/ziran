@@ -1,6 +1,7 @@
 """Make the tables of src/ui/bidi.c from the files of Unicode 17.
 Run: python3 -I tools/unicode_bidi.py DIRECTORY, which has DerivedBidiClass.txt, BidiBrackets.txt
-and DerivedJoiningType.txt of https://www.unicode.org/Public/17.0.0/ucd/ and its folder extracted."""
+and DerivedJoiningType.txt of https://www.unicode.org/Public/17.0.0/ucd/ and its folder extracted.
+Then tools/format.py src/ui/bidi_data.h."""
 import hashlib
 from pathlib import Path
 import sys

@@ -141,10 +141,11 @@ def run_app_tests(root, build_dir, work, path, capture, wine, cc, clang):
         'icons=9', *(f'icon {size}x{size} middle=ffffff corner=000000' for size in sizes)], \
         details(project / 'build/hello.exe')
 
-    # It has no console for its error, so the text goes to a file beside it.
+    # It has no console for its error, so the text goes to a file beside it, with the
+    # line that threw.
     capture('cmd', '/c', 'start', '/wait', '', 'hello.exe', cwd=project / 'build', extra=user)
     log = (project / 'build/hello-errors.log').read_text(encoding='utf-8')
-    assert 'No clicks é' in log and 'main: in <init>' in log, log
+    assert 'No clicks é' in log and '\tmain:5: in <init>' in log, log
 
     # A console program needs no DLL at all. It builds with the short setup: only the
     # SDK on PATH, and GCC and Clang where toolchain.py puts them. An output without

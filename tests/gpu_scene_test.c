@@ -1353,6 +1353,62 @@ static void move_test(GpuRenderer *renderer) {
   gpu_scene_destroy(s);
 }
 
+/* Two shifted boxes, somewhere between two pixels at TIME. */
+static GpuScene *sliding_scene(double time, float scale) {
+  AppPose poses[2][3];
+  AppMotion motions[2];
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 128;
+  for (int i = 0; i < 2; i++) {
+    for (int j = 0; j < 3; j++) {
+      double at = time + 40 * j;
+      poses[i][j] = (AppPose){.time = at, .opacity = 1};
+      float shift[6] = {1, 0, 0, 1, (float)(i ? 20 - at * .03 : at * .1), i ? 0 : .3f};
+      memcpy(poses[i][j].transform, shift, sizeof shift);
+    }
+    motions[i] = (AppMotion){.index = i + 1, .count = 3, .pose = poses[i]};
+    AppPaint *p = &a->paint[a->npaint++];
+    *p = (AppPaint){.kind = PaintTransformBegin, .index = i + 1};
+    memcpy(p->transform, poses[i][0].transform, sizeof p->transform);
+    rect(a, 10, 10 + 40 * i, 20, 20, 6 * i, i ? 0x00ff00 : 0xff0000);
+    a->paint[a->npaint++] = (AppPaint){.kind = PaintTransformEnd, .index = 1};
+  }
+  AppAhead ahead = {.time = time, .count = 2, .motion = motions};
+  a->ahead = &ahead;
+  char error[256] = "";
+  GpuCapture capture = {.scale = scale};
+  GpuScene *s = gpu_scene_capture(a, &capture, error, sizeof error);
+  free(a);
+  assert(s && !*error);
+  return s;
+}
+
+/* Shifted views stand on the same whole pixels whether the window or the program moved
+ * them there, from every place between two pixels, and don't drift. */
+static void slide_test(GpuRenderer *renderer) {
+  for (int start = 0; start < 10; start++) {
+    double time = start * 1.3;
+    GpuScene *s = sliding_scene(time, 1);
+    for (int i = 0; i < 25; i++) {
+      time += 3.1;
+      gpu_scene_move(s, time, NULL);
+      GpuScene *fresh = sliding_scene(time, 1);
+      unsigned char *moved = drawn(renderer, s), *want = drawn(renderer, fresh);
+      int wrong = differences(moved, want);
+      if (wrong) {
+        fprintf(stderr, "slid from %g to %g: %d values differ\n", start * 1.3, time,
+                wrong);
+        abort();
+      }
+      free(moved);
+      free(want);
+      gpu_scene_destroy(fresh);
+    }
+    gpu_scene_destroy(s);
+  }
+}
+
 /* One picture for each display frame, never backwards, and quiet at the end. */
 static void pace_test(void) {
   GpuPace p = {.interval = 16};
@@ -1857,6 +1913,7 @@ int main(void) {
   border_tile_test();
   figure_test(renderer);
   move_test(renderer);
+  slide_test(renderer);
   pace_test();
   queue_test();
   gpu_renderer_destroy(renderer);

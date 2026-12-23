@@ -12,6 +12,8 @@ uint32_t zx_wasm_operation(uint32_t op);
 void zx_wasm_call(void *ctx, const uint32_t *operands, uint32_t count);
 void zx_wasm_method(void *ctx, const uint32_t *operands, uint32_t count);
 int zx_wasm_truth(void *ctx, uint32_t slot);
+/* The value that instruction PC takes is not of its declared type. */
+void zx_wasm_unbox(void *ctx, uint32_t pc);
 /* A data field of a record without a side index, or NULL. PLACE remembers its
    position for the next time. */
 ZxValue *zx_wasm_field(const ZxValue *object, const ZxValue *key, uint32_t *place);

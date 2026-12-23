@@ -31,6 +31,15 @@ int zx_wasm_truth(void *ctx, uint32_t slot) {
   return zx_ir_truth(ctx, slot);
 }
 
+void zx_wasm_unbox(void *context, uint32_t pc) {
+  Invocation *ctx = context;
+  ZxFrame *frame = &ctx->native.frame;
+  const ZxFunction *f = &ctx->runtime->program.functions[frame->closure.heap->function];
+  const uint32_t *a = f->code[pc].args;
+  zx_report_unbox(ctx->runtime, frame, f->code, pc, a[1], a[2],
+                  *zx_frame_register(frame, a[2]));
+}
+
 /* A function of plain numbers has no frame, so an error in it gets one here. */
 void zx_wasm_memory_check(ZxMemory *m, uint32_t address, uint32_t width, uint32_t line,
                           uint32_t id) {

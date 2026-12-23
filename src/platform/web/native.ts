@@ -372,7 +372,11 @@ export async function prepareNatives(
         } else if (kind === 1) {
           result = activeHost().callService?.(args[0] as string, args[1] as string);
           if (result !== undefined && typeof result !== "string") {
-            throw Error("service returned a non-string response");
+            throw Error(
+              result instanceof Promise
+                ? `service ${args[0]} has to wait, which this page is not built for`
+                : "service returned a non-string response"
+            );
           }
         } else if (kind === 2) {
           result = activeHost().callValueService?.(args[0] as string, args[1]);
@@ -1490,8 +1494,15 @@ export async function prepareNatives(
           throw Error("native service ticket capacity exceeded");
         }
         const ticket = ++nextService;
+        let answer: { text: string | undefined } | undefined;
         const operation = new Promise<string | undefined>((resolve, reject) => {
-          pendingServices.set(ticket, { resolve, reject });
+          pendingServices.set(ticket, {
+            resolve(text) {
+              answer = { text };
+              resolve(text);
+            },
+            reject
+          });
           const previous = request;
           request = typeof value === "string" ? value : undefined;
           parsedStart = -1;
@@ -1510,6 +1521,10 @@ export async function prepareNatives(
             request = previous;
           }
         });
+        // Most requests are answered at once, so that nothing has to wait for them.
+        if (hasImage && answer) {
+          return answer.text;
+        }
         return hasImage
           ? operation
           : host().suspendHostV1(operation, serviceAbort.signal);

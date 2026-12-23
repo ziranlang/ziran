@@ -275,6 +275,10 @@ A C `web` provider can also list `files`. Each record supplies a `source`
 relative to the descriptor and a `path` under `/ziran/<module>/` in the
 browser filesystem. The package keeps these files in its host bundle.
 The compiler checks the paths and passes the files to the WebAssembly build.
+If the provider answers some requests later while the program waits in the middle
+of a call, it lists their names in `waits`, as they are written in the request.
+Only a program with one of these names in a text gets the engine that can wait so,
+which is about 110 KB larger. All other requests have to be answered at once.
 
 The browser build compiles the sources with the app's native module and
 links the adapter as an Emscripten JavaScript library for the browser calls

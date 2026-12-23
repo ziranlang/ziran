@@ -321,7 +321,8 @@ static void place_bar(App *scene, ScrollBox *box, double now) {
   float length = fminf(size, fmaxf(size * size / (size + most), 2 * BAR_SIZE));
   float start = (size - length) * fmaxf(0, fminf(at / most, 1));
   unsigned strength = (unsigned)(left * (bars.dark ? 93 : 71));
-  /* The scenes are compared byte by byte, so what lies between the fields stays zero. */
+  /* The scenes are compared byte by byte, so what lies between the fields stays zero.
+   */
   AppScrollbar *bar = &scene->bar[scene->nbar++];
   bar->after = box->content.to.paint;
   bar->x = down ? node->x + node->w - BAR_SIZE : node->x + start;

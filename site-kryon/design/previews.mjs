@@ -12,6 +12,7 @@ try {
     build: "assets/build-preview.jpg",
     explorer: "live/explorer/preview.jpg",
     kanban: "live/kanban/preview.jpg",
+    clock: "live/clock/preview.jpg",
     terminal: "live/terminal/preview.jpg",
     modules: "modules/preview.jpg"
   })) {

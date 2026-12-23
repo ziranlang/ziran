@@ -18,7 +18,7 @@ import { chromium } from "playwright-core";
 import { isCurrentZxImage } from "../../src/zx/format.ts";
 
 const site = fileURLToPath(new URL("../", import.meta.url));
-const apps = ["explorer", "kanban", "workbook", "terminal"];
+const apps = ["explorer", "kanban", "workbook", "clock", "terminal"];
 const pages = ["/", "/getting-started", "/modules/"];
 const failures = [];
 

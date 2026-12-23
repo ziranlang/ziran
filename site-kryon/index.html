@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#00864b">
   <!-- metadata -->
   <title>Kryon – Desktop and Browser Apps Built with Ziran</title>
-  <meta name="description" content="Try Kryon Explorer, Kanban, Workbook and Terminal in your browser. Discover the Modules package catalog and learn how to build each app with Ziran.">
+  <meta name="description" content="Try Kryon Explorer, Kanban, Workbook, Clock and Terminal in your browser. Discover the Modules package catalog and learn how to build each app with Ziran.">
   <meta name="robots" content="max-image-preview:large">
   <link rel="canonical" href="https://kryonlabs.com/">
   <link rel="icon" href="/favicon.ico?v=jade" sizes="16x16 32x32 48x48 64x64">
@@ -16,18 +16,18 @@
   <meta property="og:site_name" content="Kryon">
   <meta property="og:url" content="https://kryonlabs.com/">
   <meta property="og:title" content="Kryon – Desktop and Browser Apps Built with Ziran">
-  <meta property="og:description" content="Try Kryon Explorer, Kanban, Workbook and Terminal in your browser. Discover the Modules package catalog and learn how to build each app with Ziran.">
+  <meta property="og:description" content="Try Kryon Explorer, Kanban, Workbook, Clock and Terminal in your browser. Discover the Modules package catalog and learn how to build each app with Ziran.">
   <meta property="og:image" content="https://kryonlabs.com/preview.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="The Kryon dragon and the names of the five Kryon apps">
+  <meta property="og:image:alt" content="The Kryon dragon and the names of the six Kryon apps">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Kryon – Desktop and Browser Apps Built with Ziran">
-  <meta name="twitter:description" content="Try Kryon Explorer, Kanban, Workbook and Terminal in your browser. Discover the Modules package catalog and learn how to build each app with Ziran.">
+  <meta name="twitter:description" content="Try Kryon Explorer, Kanban, Workbook, Clock and Terminal in your browser. Discover the Modules package catalog and learn how to build each app with Ziran.">
   <meta name="twitter:image" content="https://kryonlabs.com/preview.jpg">
-  <meta name="twitter:image:alt" content="The Kryon dragon and the names of the five Kryon apps">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Kryon","hasPart":[{"@type":"WebPage","name":"Kryon Explorer","url":"https://kryonlabs.com/live/explorer/"},{"@type":"WebPage","name":"Kryon Kanban","url":"https://kryonlabs.com/live/kanban/"},{"@type":"WebPage","name":"Kryon Workbook","url":"https://kryonlabs.com/live/workbook/"},{"@type":"WebPage","name":"Kryon Terminal","url":"https://kryonlabs.com/live/terminal/"},{"@type":"WebPage","name":"Kryon Modules","url":"https://kryonlabs.com/modules/"}],"headline":"Kryon – Desktop and Browser Apps Built with Ziran","url":"https://kryonlabs.com/","description":"Try Kryon Explorer, Kanban, Workbook and Terminal in your browser. Discover the Modules package catalog and learn how to build each app with Ziran.","image":"https://kryonlabs.com/preview.jpg","inLanguage":"en"}</script>
+  <meta name="twitter:image:alt" content="The Kryon dragon and the names of the six Kryon apps">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Kryon","hasPart":[{"@type":"WebPage","name":"Kryon Explorer","url":"https://kryonlabs.com/live/explorer/"},{"@type":"WebPage","name":"Kryon Kanban","url":"https://kryonlabs.com/live/kanban/"},{"@type":"WebPage","name":"Kryon Workbook","url":"https://kryonlabs.com/live/workbook/"},{"@type":"WebPage","name":"Kryon Clock","url":"https://kryonlabs.com/live/clock/"},{"@type":"WebPage","name":"Kryon Terminal","url":"https://kryonlabs.com/live/terminal/"},{"@type":"WebPage","name":"Kryon Modules","url":"https://kryonlabs.com/modules/"}],"headline":"Kryon – Desktop and Browser Apps Built with Ziran","url":"https://kryonlabs.com/","description":"Try Kryon Explorer, Kanban, Workbook, Clock and Terminal in your browser. Discover the Modules package catalog and learn how to build each app with Ziran.","image":"https://kryonlabs.com/preview.jpg","inLanguage":"en"}</script>
   <!-- end metadata -->
   <link rel="stylesheet" href="assets/site.css">
   <script defer src="theme.js"></script>
@@ -62,6 +62,7 @@
             <button role="tab" id="tab-explorer" aria-controls="live-explorer" aria-selected="true" type="button"><span id="explorer">Explorer</span></button>
             <button role="tab" id="tab-kanban" aria-controls="live-kanban" aria-selected="false" tabindex="-1" type="button"><span id="kanban">Kanban</span></button>
             <button role="tab" id="tab-workbook" aria-controls="live-workbook" aria-selected="false" tabindex="-1" type="button"><span id="workbook">Workbook</span></button>
+            <button role="tab" id="tab-clock" aria-controls="live-clock" aria-selected="false" tabindex="-1" type="button"><span id="clock">Clock</span></button>
             <button role="tab" id="tab-terminal" aria-controls="live-terminal" aria-selected="false" tabindex="-1" type="button"><span id="terminal">Terminal</span></button>
           </div>
           <span class="stage-live">Live</span>
@@ -78,6 +79,10 @@
         <div class="stage-panel" id="live-workbook" role="tabpanel" aria-labelledby="tab-workbook" hidden>
           <iframe title="Workbook, running live" data-src="live/workbook/"></iframe>
           <p class="stage-hint">Enter numbers in A1 and A2, then type <code>=SUM(A1:A2)</code> in A3.</p>
+        </div>
+        <div class="stage-panel" id="live-clock" role="tabpanel" aria-labelledby="tab-clock" hidden>
+          <iframe title="Clock, running live" data-src="live/clock/"></iframe>
+          <p class="stage-hint">Set an alarm, start a timer or add a city. Alerts appear while this page is open.</p>
         </div>
         <div class="stage-panel stage-panel-terminal" id="live-terminal" role="tabpanel" aria-labelledby="tab-terminal" hidden>
           <iframe title="Terminal view, running live" data-src="live/terminal/"></iframe>
@@ -106,6 +111,12 @@
           <h3><a href="live/workbook/">Workbook</a></h3>
           <p>Spreadsheets with formulas, styles and charts.</p>
           <a class="card-link" href="https://git.waozi.xyz/kryon/workbook">Source ↗</a>
+        </article>
+        <article class="app-card">
+          <a class="app-tag" href="#clock">Try Clock ↑</a>
+          <h3><a href="live/clock/">Clock</a></h3>
+          <p>Alarms, timers, a stopwatch and world clocks.</p>
+          <a class="card-link" href="https://git.waozi.xyz/waozi/clock">Source ↗</a>
         </article>
         <article class="app-card">
           <span class="app-tag">Linux desktop</span>

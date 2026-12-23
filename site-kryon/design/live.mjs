@@ -33,6 +33,15 @@ const apps = [
     category: "BusinessApplication"
   },
   {
+    name: "Clock",
+    path: "/live/clock/",
+    title: "Kryon Clock – World Clock, Alarms and Timers",
+    description:
+      "Use Kryon Clock in your browser. Set alarms, run timers, time laps with the stopwatch and follow cities around the world. Your settings stay in your browser.",
+    imageAlt: "Kryon Clock and the Kryon dragon with a round clock",
+    category: "UtilitiesApplication"
+  },
+  {
     name: "Terminal",
     path: "/live/terminal/",
     title: "Kryon Terminal – Interactive Terminal Demo",
@@ -55,8 +64,8 @@ const home = {
   path: "/",
   title: "Kryon – Desktop and Browser Apps Built with Ziran",
   description:
-    "Try Kryon Explorer, Kanban, Workbook and Terminal in your browser. Discover the Modules package catalog and learn how to build each app with Ziran.",
-  imageAlt: "The Kryon dragon and the names of the five Kryon apps",
+    "Try Kryon Explorer, Kanban, Workbook, Clock and Terminal in your browser. Discover the Modules package catalog and learn how to build each app with Ziran.",
+  imageAlt: "The Kryon dragon and the names of the six Kryon apps",
   schema: {
     "@type": "WebSite",
     name: "Kryon",
@@ -71,7 +80,7 @@ const guide = {
   path: "/getting-started",
   title: "Build Kryon Apps from Source with the Ziran SDK",
   description:
-    "Build Kryon apps from source. Find Ziran SDK commands and entry files for Explorer, Kanban, Workbook, Terminal and the Modules catalog.",
+    "Build Kryon apps from source. Find Ziran SDK commands and entry files for Explorer, Kanban, Workbook, Clock, Terminal and the Modules catalog.",
   image: "/assets/build-preview.jpg",
   imageAlt: "Build Kryon apps with the Ziran SDK and the Kryon dragon",
   schema: { "@type": "TechArticle" }

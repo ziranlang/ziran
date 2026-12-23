@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Kryon Clock – World Clock, Alarms and Timers</title>
+  <meta name="description" content="Use Kryon Clock in your browser. Set alarms, run timers, time laps with the stopwatch and follow cities around the world. Your settings stay in your browser.">
+  <meta name="robots" content="max-image-preview:large">
+  <link rel="canonical" href="https://kryonlabs.com/live/clock/">
+  <link rel="icon" href="/favicon.ico?v=jade" sizes="16x16 32x32 48x48 64x64">
+  <link rel="icon" href="/favicon-32.png?v=jade" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=jade">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Kryon">
+  <meta property="og:url" content="https://kryonlabs.com/live/clock/">
+  <meta property="og:title" content="Kryon Clock – World Clock, Alarms and Timers">
+  <meta property="og:description" content="Use Kryon Clock in your browser. Set alarms, run timers, time laps with the stopwatch and follow cities around the world. Your settings stay in your browser.">
+  <meta property="og:image" content="https://kryonlabs.com/live/clock/preview.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Kryon Clock and the Kryon dragon with a round clock">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Kryon Clock – World Clock, Alarms and Timers">
+  <meta name="twitter:description" content="Use Kryon Clock in your browser. Set alarms, run timers, time laps with the stopwatch and follow cities around the world. Your settings stay in your browser.">
+  <meta name="twitter:image" content="https://kryonlabs.com/live/clock/preview.jpg">
+  <meta name="twitter:image:alt" content="Kryon Clock and the Kryon dragon with a round clock">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Kryon Clock","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript and WebAssembly","isAccessibleForFree":true,"headline":"Kryon Clock – World Clock, Alarms and Timers","url":"https://kryonlabs.com/live/clock/","description":"Use Kryon Clock in your browser. Set alarms, run timers, time laps with the stopwatch and follow cities around the world. Your settings stay in your browser.","image":"https://kryonlabs.com/live/clock/preview.jpg","inLanguage":"en"}</script>
+  <link rel="preload" as="fetch" crossorigin href="./index-web.zx" integrity="sha256-mVUXkw6BdBCfoi4YdYnPwE64hjb/xBpT4Pak5ZJwOW8=">
+  <link rel="modulepreload" href="./index-native-module.mjs">
+  <link rel="preload" as="fetch" crossorigin href="./index.wasm">
+  <link rel="modulepreload" href="./index.js?v=103dd9548445c643">
+  <style>
+    body { margin: 0; font: 16px sans-serif; color: white; background: #202020; }
+    p { margin: 8px 0; }
+    button { padding: 6px; background: #333; color: inherit; border: 0; }
+    #kryon-start {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 14px;
+      color-scheme: light dark;
+      color: light-dark(#162e33, #e1eeeb);
+      background: light-dark(#fff, #101c1f);
+      font: 550 15px/1.4 system-ui, sans-serif;
+      text-align: center;
+    }
+    #kryon-start [role="progressbar"] {
+      width: min(220px, 68vw);
+      height: 5px;
+      border-radius: 4px;
+      background: light-dark(#d6e5e3, #34494c);
+      overflow: hidden;
+    }
+    #kryon-start [role="progressbar"]::before {
+      content: "";
+      display: block;
+      width: 40%;
+      height: 100%;
+      border-radius: inherit;
+      background: light-dark(#047456, #65dfb7);
+      transform: translateX(75%);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      #kryon-start [role="progressbar"]::before {
+        animation: kryon-load 1.1s ease-in-out infinite alternate;
+      }
+    }
+    @keyframes kryon-load {
+      from { transform: translateX(0); }
+      to { transform: translateX(150%); }
+    }
+  </style>
+</head>
+<body>
+  <noscript>
+    <style>#kryon-start { display: none; } main { padding: 2rem; max-width: 38rem; } a { color: #65dfb7; }</style>
+    <main>
+      <h1>Kryon Clock</h1>
+      <p>Use Kryon Clock in your browser. Set alarms, run timers, time laps with the stopwatch and follow cities around the world. Your settings stay in your browser.</p>
+      <p>Enable JavaScript in a browser with WebAssembly support to open Kryon Clock.</p>
+      <a href="/#apps">Explore all Kryon apps</a>
+    </main>
+  </noscript>
+  <aside id="kryon-start" role="status">
+    <span id="kryon-label">Loading Clock…</span>
+    <div role="progressbar" aria-labelledby="kryon-label"></div>
+  </aside>
+  <script type="module">
+    const app = "Clock";
+    const loading = document.getElementById("kryon-start");
+    const frame = window.frameElement;
+    let scheme = frame ? getComputedStyle(frame).colorScheme : null;
+    if (app === "Workbook") {
+      if (!frame) scheme = new URLSearchParams(location.search).get("theme");
+      try {
+        scheme = localStorage.getItem("kryon.workbook.theme") || scheme || localStorage.getItem("kryon-theme");
+      } catch {}
+    }
+    if (scheme === "light" || scheme === "dark") {
+      loading.style.colorScheme = scheme;
+    }
+    // The renderer reapplies the desktop window title on view updates.
+    // Preserve document-specific titles if an app supplies one later.
+    const pageTitle = document.title;
+    const windowTitle = app === "Terminal" ? "Terminal lab" : app;
+    new MutationObserver(() => {
+      if (document.title === windowTitle) document.title = pageTitle;
+    }).observe(document.querySelector("title"), { childList: true });
+    import("./index.js?v=103dd9548445c643").catch((error) => {
+      loading.textContent = app + " couldn’t start. Reload to try again.";
+      console.error(error);
+    });
+  </script>
+</body>
+</html>

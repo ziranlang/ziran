@@ -5,7 +5,7 @@ Static site for kryonlabs.com, deployed to the Cloudflare Pages project
 --branch=master --commit-hash=SHA`.
 
 - `index.html`: the live apps, the app list and the build steps.
-- `live/`: browser builds of Explorer, Kanban, Workbook and the terminal view. `live.js`
+- `live/`: browser builds of Explorer, Kanban, Workbook, Clock and the terminal view. `live.js`
   loads each one in a frame when its tab opens.
 - `modules/`: overview and web build instructions for the package catalog.
 - `assets/`: brand images and editorial fonts with their licenses.
@@ -27,13 +27,14 @@ ZIRAN_WEB_ASSETS="$PWD/site-kryon/design/explorer-sample" ./ziran build \
 ZIRAN_WEB_ASSETS="$PWD/site-kryon/design/kanban-sample" ./ziran build \
     ../kryon/kanban/kanban.tsx --target web -o "$PWD/site-kryon/live/kanban/index"
 sh ../kryon/workbook/build-web.sh
+./ziran build ../kryon/clock/src/app.tsx --target web -o "$PWD/site-kryon/live/clock/index"
 ./ziran build examples/frameworks/xterm.tsx --target web -o "$PWD/site-kryon/live/terminal/index"
 ```
 
 After any live app rebuild, run `node site-kryon/design/live.mjs` from the
 Ziran root. It restores the loading bar, integrity and cache version for each
 live build. It also regenerates the sitemap, titles, canonical URLs, social
-metadata and structured data for all five apps, the homepage and build guide.
+metadata and structured data for all six apps, the homepage and build guide.
 Keep the metadata markers in the three hand-written pages.
 
 `node site-kryon/design/previews.mjs` renders the 1200 × 630 cards from

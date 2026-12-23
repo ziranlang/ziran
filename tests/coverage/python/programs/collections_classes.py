@@ -105,3 +105,12 @@ def us():
     s = UserString('Hello'); return s, s.upper(), s + ' x', s[1], s[1:3], len(s), s == 'Hello', 'ell' in s, s.split('l'), type(s.lower()).__name__, s.replace('l', 'L'), hash(s) == hash('Hello'), s.startswith('He'), f'{s}', s < 'I', [str(x) for x in s], s.find('l'), s.isalpha()
 t('us', us)
 t('names', lambda: (deque.__name__, Counter.__module__, collections.OrderedDict is OrderedDict, repr(deque), repr(P), P.__name__, str(Counter)))
+class C(dict):
+    def get(self, k, d=None): return ('get', k)
+    def keys(self): return ['kk']
+    def clear(self): print('clear')
+c = C(a=1)
+print(c['a'], c.get('a'), c.get('z'), c.keys(), len(c), 'a' in c, dict(c.items()))
+try: print(c['z'])
+except KeyError as e: print('KeyError', e)
+c['b'] = 2; del c['a']; print(c, list(c)); c.clear(); print(c)

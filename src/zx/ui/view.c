@@ -10,6 +10,13 @@
 
 static unsigned long update_count;
 
+/* As for pointers, a handler that returns false changed nothing on the page. */
+static int scroll_call(uint16_t handler, ZxValue payload) {
+  ZxValue result =
+      zx_event_call(zx_ui.runtime, zx_ui.events.heap->items[handler], payload);
+  return result.type != ZX_BOOLEAN || zx_truth(result);
+}
+
 /* Report only committed changes. ScrollBox survives keyed scene rebuilds, so
  * rendering the new window cannot recursively report the same position. */
 static int publish_scroll(ScrollBox *box, int layout) {
@@ -38,18 +45,18 @@ static int publish_scroll(ScrollBox *box, int layout) {
   /* Both handlers get the same event. */
   ZxRoots roots = {zx_ui.runtime->roots, &payload, 1};
   zx_ui.runtime->roots = &roots;
+  int used = 0;
   if (resized) {
     box->observing = 1;
     box->reported_w = width;
     box->reported_h = height;
-    zx_event_call(zx_ui.runtime, zx_ui.events.heap->items[node->scroll_layout_event],
-                  payload);
+    used |= scroll_call(node->scroll_layout_event, payload);
   }
   if (moved && node->scroll_event != EVENT_ENTRY) {
-    zx_event_call(zx_ui.runtime, zx_ui.events.heap->items[node->scroll_event], payload);
+    used |= scroll_call(node->scroll_event, payload);
   }
   zx_ui.runtime->roots = roots.parent;
-  return 1;
+  return used;
 }
 
 /* Tell the elements that ask where layout placed them, from the edge of their

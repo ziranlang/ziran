@@ -59,6 +59,13 @@ Unknown numeric values retain the number formatter, including signed zero;
 unknown Boolean selection, changing loop values and unproven calls retain the
 general Lua adapter. The full gates above precede this logical-operand step.
 
+Compiler `0c81152` retains known truth through `not` and nested negation, including
+unknown numeric values, zero, NaN, empty strings and nil. Twelve focused cases
+passed saved/native execution and the independent reader; nine negated-truth
+cases matched fresh LuaJIT output. Proven mixed logical results were 372–484
+bytes with one function and no Lua package modules. Unknown Boolean selection
+still retained the general adapter (74,724 bytes in the tested tree).
+
 Fresh Sum images were 372 bytes for TypeScript and 452 for Lua; Greetings was
 932 bytes for TypeScript and 102,508 for Lua. All four passed saved/native
 execution and the independent reader, with matching outputs across frontends.

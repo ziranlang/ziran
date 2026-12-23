@@ -455,6 +455,7 @@ uint32_t zx_wasm_rest(void *context, const ZxValue *arguments, uint32_t count,
   return 0;
 }
 
+#ifdef ZX_WASM_ASYNCIFY
 /* Links the body for suspended calls. Returns its table slot. */
 static uint32_t live_continuation(ZxRuntime *r) {
   ZxWasmModule module;
@@ -467,6 +468,7 @@ static uint32_t live_continuation(ZxRuntime *r) {
   zx_wasm_module_linked(&module);
   return slot;
 }
+#endif
 
 /* One module with every function, as tests compare it with the interpreter. */
 static void live_everything(ZxRuntime *r) {

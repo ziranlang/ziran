@@ -1,0 +1,3 @@
+symbol true false
+1 undefined
+true shared.name

@@ -1,0 +1,2 @@
+symbol true false
+1 undefined

@@ -237,6 +237,29 @@ console.log(host.childNodes.length, side.childNodes.length);
     return browser.stderr[-1200:] if browser.returncode else ""
 
 
+def react_window(work):
+    """A window of ziran/react in a page. Computed keys are bindings of the view."""
+    page = work / "reactwindow"
+    page.mkdir()
+    source = work / "reactwindow.tsx"
+    source.write_text(f'''import {{ createRoot, useEffect }} from "{ROOT}/modules/react/index.c";
+function App() {{
+  const key = "A" + String(1);
+  useEffect(() => {{ console.log("mounted", key); }}, []);
+  return <div>{{["p", "q"].map((v) => <p key={{v + key}}>{{v}}</p>)}}<p key={{key}}>x</p></div>;
+}}
+const render = createRoot(App);
+export default <window title="Keys">{{render()}}</window>;
+''')
+    built = run([tool("ziran-compile"), "build", source, "--target", "web", "-o",
+                 page / "client"])
+    if built.returncode:
+        return f"web build failed:\n{built.stderr[-600:]}"
+    (work / "reactwindow.txt").write_text("mounted A1\n")
+    browser = run(["node", DRIVER, work, "reactwindow"])
+    return browser.stderr[-1200:] if browser.returncode else ""
+
+
 def awaitables(work):
     """Results that arrive later and queued jobs of C modules, beside the page."""
     source = work / "awaitables.ts"
@@ -426,6 +449,7 @@ def main():
                                    ("missing operations", missing_operations()),
                                    ("byte strings", byte_string_sources()),
                                    ("React DOM", react_dom(work)),
+                                   ("React window", react_window(work)),
                                    ("awaitables", awaitables(work)),
                                    ("page without DOM", no_dom(work)),
                                    ("pages by construct", construct_pages(work))):

@@ -43,22 +43,22 @@
   "unexercised_entries": 25,
   "matrix": {
     "python": {
-      "passed": 273
+      "passed": 278
     },
     "ts": {
-      "passed": 273
+      "passed": 278
     },
     "js": {
-      "passed": 273
+      "passed": 278
     },
     "lua": {
-      "passed": 273
+      "passed": 278
     },
     "c99": {
-      "passed": 273
+      "passed": 278
     },
     "java": {
-      "passed": 273
+      "passed": 278
     }
   },
   "modules": [
@@ -23889,6 +23889,378 @@
       ]
     },
     {
+      "module": "javascript/array-async",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_array_async/main.c",
+      "source_sha256": "02a5859cb70980295d7d189347de8229b8b1346c04107269bd56d08915aad3b6",
+      "runner_entry": "examples/module-libraries/entries/javascript_array_async/main.c",
+      "module_sha256": "a51b6650272091aa9494a7f3b1aeb3e281926c6e53ba2a9f7415d585c7916d0c",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_array_async/main.c": "02a5859cb70980295d7d189347de8229b8b1346c04107269bd56d08915aad3b6",
+        "examples/module-libraries/entries/javascript_array_async/binding.c": "badf899dbbf5c1e72fd473f1d378247d89a5c4741c365077b48f7389c130c39f",
+        "examples/module-libraries/entries/javascript_array_async/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/javascript-realm.ts": "70210b30ca98f50cd9209cf7043aa56c07efef9f416a511351a2edabbe60be3a"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.37,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.051908+00:00",
+      "package": "ziran/javascript",
+      "entry": "array-async",
+      "module_source": "modules/javascript/array-async.c",
+      "assertions": 1,
+      "operations": [
+        "fromAsync = fixture(\"javascript-realm.ts\", \"fromAsyncFunction\")",
+        "m.getFromAsync() == fromAsync"
+      ]
+    },
+    {
+      "module": "javascript/array-async",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_array_async/Main.java",
+      "source_sha256": "78cd0bf9770a3ba182bda541cb2fcdda12272abdb997f21a767e1a28894fccb1",
+      "runner_entry": "examples/module-libraries/entries/javascript_array_async/Main.java",
+      "module_sha256": "a51b6650272091aa9494a7f3b1aeb3e281926c6e53ba2a9f7415d585c7916d0c",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_array_async/Main.java": "78cd0bf9770a3ba182bda541cb2fcdda12272abdb997f21a767e1a28894fccb1",
+        "examples/module-libraries/entries/javascript_array_async/binding.c": "badf899dbbf5c1e72fd473f1d378247d89a5c4741c365077b48f7389c130c39f",
+        "examples/module-libraries/entries/javascript_array_async/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/javascript-realm.ts": "70210b30ca98f50cd9209cf7043aa56c07efef9f416a511351a2edabbe60be3a"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.42,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.052165+00:00",
+      "package": "ziran/javascript",
+      "entry": "array-async",
+      "module_source": "modules/javascript/array-async.c",
+      "assertions": 1,
+      "operations": [
+        "fromAsync = fixture(\"javascript-realm.ts\", \"fromAsyncFunction\")",
+        "m.getFromAsync() == fromAsync"
+      ]
+    },
+    {
+      "module": "javascript/array-async",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_array_async/main.js",
+      "source_sha256": "67e6f136bb9a6a12257f9fff074e8ee8c6f341df5757c4ccb5ae3e1c75aa7ca6",
+      "runner_entry": "examples/module-libraries/entries/javascript_array_async/main.js",
+      "module_sha256": "a51b6650272091aa9494a7f3b1aeb3e281926c6e53ba2a9f7415d585c7916d0c",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_array_async/main.js": "67e6f136bb9a6a12257f9fff074e8ee8c6f341df5757c4ccb5ae3e1c75aa7ca6",
+        "examples/module-libraries/entries/javascript_array_async/binding.c": "badf899dbbf5c1e72fd473f1d378247d89a5c4741c365077b48f7389c130c39f",
+        "examples/module-libraries/entries/javascript_array_async/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/javascript-realm.ts": "70210b30ca98f50cd9209cf7043aa56c07efef9f416a511351a2edabbe60be3a"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.37,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.052242+00:00",
+      "package": "ziran/javascript",
+      "entry": "array-async",
+      "module_source": "modules/javascript/array-async.c",
+      "assertions": 1,
+      "operations": [
+        "fromAsync = fixture(\"javascript-realm.ts\", \"fromAsyncFunction\")",
+        "m.getFromAsync() == fromAsync"
+      ]
+    },
+    {
+      "module": "javascript/array-async",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_array_async/main.lua",
+      "source_sha256": "f1cf2e6fe0320cc96db799df67644e5e5d7614b0825f446d6ca501b8dd5e154c",
+      "runner_entry": "examples/module-libraries/entries/javascript_array_async/main.lua",
+      "module_sha256": "a51b6650272091aa9494a7f3b1aeb3e281926c6e53ba2a9f7415d585c7916d0c",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_array_async/main.lua": "f1cf2e6fe0320cc96db799df67644e5e5d7614b0825f446d6ca501b8dd5e154c",
+        "examples/module-libraries/entries/javascript_array_async/binding.c": "badf899dbbf5c1e72fd473f1d378247d89a5c4741c365077b48f7389c130c39f",
+        "examples/module-libraries/entries/javascript_array_async/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/javascript-realm.ts": "70210b30ca98f50cd9209cf7043aa56c07efef9f416a511351a2edabbe60be3a"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.67,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.052306+00:00",
+      "package": "ziran/javascript",
+      "entry": "array-async",
+      "module_source": "modules/javascript/array-async.c",
+      "assertions": 1,
+      "operations": [
+        "fromAsync = fixture(\"javascript-realm.ts\", \"fromAsyncFunction\")",
+        "m.getFromAsync() == fromAsync"
+      ]
+    },
+    {
+      "module": "javascript/array-async",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_array_async/main.py",
+      "source_sha256": "2906843aae478d6ce512a5c39fd182a00e32ee7d21fd8f2de9c50dc7caf3b247",
+      "runner_entry": "examples/module-libraries/entries/javascript_array_async/main.py",
+      "module_sha256": "a51b6650272091aa9494a7f3b1aeb3e281926c6e53ba2a9f7415d585c7916d0c",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_array_async/main.py": "2906843aae478d6ce512a5c39fd182a00e32ee7d21fd8f2de9c50dc7caf3b247",
+        "examples/module-libraries/entries/javascript_array_async/binding.c": "badf899dbbf5c1e72fd473f1d378247d89a5c4741c365077b48f7389c130c39f",
+        "examples/module-libraries/entries/javascript_array_async/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/javascript-realm.ts": "70210b30ca98f50cd9209cf7043aa56c07efef9f416a511351a2edabbe60be3a"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 2.224,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.052369+00:00",
+      "package": "ziran/javascript",
+      "entry": "array-async",
+      "module_source": "modules/javascript/array-async.c",
+      "assertions": 1,
+      "operations": [
+        "fromAsync = fixture(\"javascript-realm.ts\", \"fromAsyncFunction\")",
+        "m.getFromAsync() == fromAsync"
+      ]
+    },
+    {
+      "module": "javascript/array-async",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_array_async/main.ts",
+      "source_sha256": "decae79971ef5e119e8587792cb0b8f34b3f004f9a26d91ab9290f81616a38e0",
+      "runner_entry": "examples/module-libraries/entries/javascript_array_async/main.ts",
+      "module_sha256": "a51b6650272091aa9494a7f3b1aeb3e281926c6e53ba2a9f7415d585c7916d0c",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_array_async/main.ts": "decae79971ef5e119e8587792cb0b8f34b3f004f9a26d91ab9290f81616a38e0",
+        "examples/module-libraries/entries/javascript_array_async/binding.c": "badf899dbbf5c1e72fd473f1d378247d89a5c4741c365077b48f7389c130c39f",
+        "examples/module-libraries/entries/javascript_array_async/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/javascript-realm.ts": "70210b30ca98f50cd9209cf7043aa56c07efef9f416a511351a2edabbe60be3a"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.37,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.052430+00:00",
+      "package": "ziran/javascript",
+      "entry": "array-async",
+      "module_source": "modules/javascript/array-async.c",
+      "assertions": 1,
+      "operations": [
+        "fromAsync = fixture(\"javascript-realm.ts\", \"fromAsyncFunction\")",
+        "m.getFromAsync() == fromAsync"
+      ]
+    },
+    {
+      "module": "javascript/async-disposable",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_async_disposable/main.c",
+      "source_sha256": "4030e10dee459adb040c80eeef3f1e0a4d95ceefd48f6f1d690f2c5076df154c",
+      "runner_entry": "examples/module-libraries/entries/javascript_async_disposable/main.c",
+      "module_sha256": "548f6152c1f2fd2884e831b9b4821977abc4a798a42b096776c86882eeae4158",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_async_disposable/main.c": "4030e10dee459adb040c80eeef3f1e0a4d95ceefd48f6f1d690f2c5076df154c",
+        "examples/module-libraries/entries/javascript_async_disposable/binding.c": "d0f4567c51996cd902c1a3d44cc1fcbaf7dbdb07d8378dd5c013e259219d7040",
+        "examples/module-libraries/entries/javascript_async_disposable/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/javascript-realm.ts": "70210b30ca98f50cd9209cf7043aa56c07efef9f416a511351a2edabbe60be3a"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.472,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.052494+00:00",
+      "package": "ziran/javascript",
+      "entry": "async-disposable",
+      "module_source": "modules/javascript/async-disposable.c",
+      "assertions": 1,
+      "operations": [
+        "constructor = fixture(\"javascript-realm.ts\", \"asyncStackConstructor\")",
+        "m.getAsyncDisposable() == constructor"
+      ]
+    },
+    {
+      "module": "javascript/async-disposable",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_async_disposable/Main.java",
+      "source_sha256": "5d10941aacdd292c02532fafdc501431424ac3e99be6c86bbd28ae06b14edb28",
+      "runner_entry": "examples/module-libraries/entries/javascript_async_disposable/Main.java",
+      "module_sha256": "548f6152c1f2fd2884e831b9b4821977abc4a798a42b096776c86882eeae4158",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_async_disposable/Main.java": "5d10941aacdd292c02532fafdc501431424ac3e99be6c86bbd28ae06b14edb28",
+        "examples/module-libraries/entries/javascript_async_disposable/binding.c": "d0f4567c51996cd902c1a3d44cc1fcbaf7dbdb07d8378dd5c013e259219d7040",
+        "examples/module-libraries/entries/javascript_async_disposable/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/javascript-realm.ts": "70210b30ca98f50cd9209cf7043aa56c07efef9f416a511351a2edabbe60be3a"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.521,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.052567+00:00",
+      "package": "ziran/javascript",
+      "entry": "async-disposable",
+      "module_source": "modules/javascript/async-disposable.c",
+      "assertions": 1,
+      "operations": [
+        "constructor = fixture(\"javascript-realm.ts\", \"asyncStackConstructor\")",
+        "m.getAsyncDisposable() == constructor"
+      ]
+    },
+    {
+      "module": "javascript/async-disposable",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_async_disposable/main.js",
+      "source_sha256": "35bb63fd4adbcedc82d20548951561ef372004b4cdd3882427dc08d6c5fab9f7",
+      "runner_entry": "examples/module-libraries/entries/javascript_async_disposable/main.js",
+      "module_sha256": "548f6152c1f2fd2884e831b9b4821977abc4a798a42b096776c86882eeae4158",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_async_disposable/main.js": "35bb63fd4adbcedc82d20548951561ef372004b4cdd3882427dc08d6c5fab9f7",
+        "examples/module-libraries/entries/javascript_async_disposable/binding.c": "d0f4567c51996cd902c1a3d44cc1fcbaf7dbdb07d8378dd5c013e259219d7040",
+        "examples/module-libraries/entries/javascript_async_disposable/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/javascript-realm.ts": "70210b30ca98f50cd9209cf7043aa56c07efef9f416a511351a2edabbe60be3a"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.472,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.052627+00:00",
+      "package": "ziran/javascript",
+      "entry": "async-disposable",
+      "module_source": "modules/javascript/async-disposable.c",
+      "assertions": 1,
+      "operations": [
+        "constructor = fixture(\"javascript-realm.ts\", \"asyncStackConstructor\")",
+        "m.getAsyncDisposable() == constructor"
+      ]
+    },
+    {
+      "module": "javascript/async-disposable",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_async_disposable/main.lua",
+      "source_sha256": "530d367191777751cb59b780ba573aaa45f8b08bf9f9f48c820644a76d4a57e0",
+      "runner_entry": "examples/module-libraries/entries/javascript_async_disposable/main.lua",
+      "module_sha256": "548f6152c1f2fd2884e831b9b4821977abc4a798a42b096776c86882eeae4158",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_async_disposable/main.lua": "530d367191777751cb59b780ba573aaa45f8b08bf9f9f48c820644a76d4a57e0",
+        "examples/module-libraries/entries/javascript_async_disposable/binding.c": "d0f4567c51996cd902c1a3d44cc1fcbaf7dbdb07d8378dd5c013e259219d7040",
+        "examples/module-libraries/entries/javascript_async_disposable/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/javascript-realm.ts": "70210b30ca98f50cd9209cf7043aa56c07efef9f416a511351a2edabbe60be3a"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.933,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.052688+00:00",
+      "package": "ziran/javascript",
+      "entry": "async-disposable",
+      "module_source": "modules/javascript/async-disposable.c",
+      "assertions": 1,
+      "operations": [
+        "constructor = fixture(\"javascript-realm.ts\", \"asyncStackConstructor\")",
+        "m.getAsyncDisposable() == constructor"
+      ]
+    },
+    {
+      "module": "javascript/async-disposable",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_async_disposable/main.py",
+      "source_sha256": "8320e384722078edd7dd4b74018ad6cb7bc9a6ef7aef409ab073d6a5f0342ad1",
+      "runner_entry": "examples/module-libraries/entries/javascript_async_disposable/main.py",
+      "module_sha256": "548f6152c1f2fd2884e831b9b4821977abc4a798a42b096776c86882eeae4158",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_async_disposable/main.py": "8320e384722078edd7dd4b74018ad6cb7bc9a6ef7aef409ab073d6a5f0342ad1",
+        "examples/module-libraries/entries/javascript_async_disposable/binding.c": "d0f4567c51996cd902c1a3d44cc1fcbaf7dbdb07d8378dd5c013e259219d7040",
+        "examples/module-libraries/entries/javascript_async_disposable/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/javascript-realm.ts": "70210b30ca98f50cd9209cf7043aa56c07efef9f416a511351a2edabbe60be3a"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 3.93,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.052749+00:00",
+      "package": "ziran/javascript",
+      "entry": "async-disposable",
+      "module_source": "modules/javascript/async-disposable.c",
+      "assertions": 1,
+      "operations": [
+        "constructor = fixture(\"javascript-realm.ts\", \"asyncStackConstructor\")",
+        "m.getAsyncDisposable() == constructor"
+      ]
+    },
+    {
+      "module": "javascript/async-disposable",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_async_disposable/main.ts",
+      "source_sha256": "cd13bb9f743d904fcaeb6e2cb307b59345898ccce5da2692544dc249c857605d",
+      "runner_entry": "examples/module-libraries/entries/javascript_async_disposable/main.ts",
+      "module_sha256": "548f6152c1f2fd2884e831b9b4821977abc4a798a42b096776c86882eeae4158",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_async_disposable/main.ts": "cd13bb9f743d904fcaeb6e2cb307b59345898ccce5da2692544dc249c857605d",
+        "examples/module-libraries/entries/javascript_async_disposable/binding.c": "d0f4567c51996cd902c1a3d44cc1fcbaf7dbdb07d8378dd5c013e259219d7040",
+        "examples/module-libraries/entries/javascript_async_disposable/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/javascript-realm.ts": "70210b30ca98f50cd9209cf7043aa56c07efef9f416a511351a2edabbe60be3a"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.474,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.052808+00:00",
+      "package": "ziran/javascript",
+      "entry": "async-disposable",
+      "module_source": "modules/javascript/async-disposable.c",
+      "assertions": 1,
+      "operations": [
+        "constructor = fixture(\"javascript-realm.ts\", \"asyncStackConstructor\")",
+        "m.getAsyncDisposable() == constructor"
+      ]
+    },
+    {
       "module": "javascript/console",
       "language": "c99",
       "status": "passed",
@@ -24264,6 +24636,192 @@
         "m.formatISODate(0)",
         "m.makeUTCDate(1970, 0, 2, 0, 0, 0, 0)",
         "m.clipDateTime(12.75)"
+      ]
+    },
+    {
+      "module": "javascript/disposable",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_disposable/main.c",
+      "source_sha256": "b57ea458e5f85023b8e447e2169f61c7f2067251607130f16a09216f5733b830",
+      "runner_entry": "examples/module-libraries/entries/javascript_disposable/main.c",
+      "module_sha256": "75d44ce9e5449a966ab44a8a4ee194e428b6aba3146fa5e033af23a536975547",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_disposable/main.c": "b57ea458e5f85023b8e447e2169f61c7f2067251607130f16a09216f5733b830",
+        "examples/module-libraries/entries/javascript_disposable/binding.c": "e7da1ebfd25803188df3d0113058cb689dbbcbffede828f9347be5356e363e8b",
+        "examples/module-libraries/entries/javascript_disposable/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/javascript-realm.ts": "70210b30ca98f50cd9209cf7043aa56c07efef9f416a511351a2edabbe60be3a"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.522,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.052872+00:00",
+      "package": "ziran/javascript",
+      "entry": "disposable",
+      "module_source": "modules/javascript/disposable.c",
+      "assertions": 1,
+      "operations": [
+        "constructor = fixture(\"javascript-realm.ts\", \"stackConstructor\")",
+        "m.getDisposable() == constructor"
+      ]
+    },
+    {
+      "module": "javascript/disposable",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_disposable/Main.java",
+      "source_sha256": "491f25027a0027ffdb88e016c4e48131d2a790c5fff2ce1fa0462d1c93d48bc3",
+      "runner_entry": "examples/module-libraries/entries/javascript_disposable/Main.java",
+      "module_sha256": "75d44ce9e5449a966ab44a8a4ee194e428b6aba3146fa5e033af23a536975547",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_disposable/Main.java": "491f25027a0027ffdb88e016c4e48131d2a790c5fff2ce1fa0462d1c93d48bc3",
+        "examples/module-libraries/entries/javascript_disposable/binding.c": "e7da1ebfd25803188df3d0113058cb689dbbcbffede828f9347be5356e363e8b",
+        "examples/module-libraries/entries/javascript_disposable/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/javascript-realm.ts": "70210b30ca98f50cd9209cf7043aa56c07efef9f416a511351a2edabbe60be3a"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.625,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.052944+00:00",
+      "package": "ziran/javascript",
+      "entry": "disposable",
+      "module_source": "modules/javascript/disposable.c",
+      "assertions": 1,
+      "operations": [
+        "constructor = fixture(\"javascript-realm.ts\", \"stackConstructor\")",
+        "m.getDisposable() == constructor"
+      ]
+    },
+    {
+      "module": "javascript/disposable",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_disposable/main.js",
+      "source_sha256": "01e5124f2ca8f352689785d65028f3bd70eb83c7b11b70018967484a3a420c94",
+      "runner_entry": "examples/module-libraries/entries/javascript_disposable/main.js",
+      "module_sha256": "75d44ce9e5449a966ab44a8a4ee194e428b6aba3146fa5e033af23a536975547",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_disposable/main.js": "01e5124f2ca8f352689785d65028f3bd70eb83c7b11b70018967484a3a420c94",
+        "examples/module-libraries/entries/javascript_disposable/binding.c": "e7da1ebfd25803188df3d0113058cb689dbbcbffede828f9347be5356e363e8b",
+        "examples/module-libraries/entries/javascript_disposable/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/javascript-realm.ts": "70210b30ca98f50cd9209cf7043aa56c07efef9f416a511351a2edabbe60be3a"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.524,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.053004+00:00",
+      "package": "ziran/javascript",
+      "entry": "disposable",
+      "module_source": "modules/javascript/disposable.c",
+      "assertions": 1,
+      "operations": [
+        "constructor = fixture(\"javascript-realm.ts\", \"stackConstructor\")",
+        "m.getDisposable() == constructor"
+      ]
+    },
+    {
+      "module": "javascript/disposable",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_disposable/main.lua",
+      "source_sha256": "7cb5f119195e2b2ba05fa4d5f2e7f649929aaca5f3539b9ae6065bcc37502aa6",
+      "runner_entry": "examples/module-libraries/entries/javascript_disposable/main.lua",
+      "module_sha256": "75d44ce9e5449a966ab44a8a4ee194e428b6aba3146fa5e033af23a536975547",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_disposable/main.lua": "7cb5f119195e2b2ba05fa4d5f2e7f649929aaca5f3539b9ae6065bcc37502aa6",
+        "examples/module-libraries/entries/javascript_disposable/binding.c": "e7da1ebfd25803188df3d0113058cb689dbbcbffede828f9347be5356e363e8b",
+        "examples/module-libraries/entries/javascript_disposable/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/javascript-realm.ts": "70210b30ca98f50cd9209cf7043aa56c07efef9f416a511351a2edabbe60be3a"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.924,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.053062+00:00",
+      "package": "ziran/javascript",
+      "entry": "disposable",
+      "module_source": "modules/javascript/disposable.c",
+      "assertions": 1,
+      "operations": [
+        "constructor = fixture(\"javascript-realm.ts\", \"stackConstructor\")",
+        "m.getDisposable() == constructor"
+      ]
+    },
+    {
+      "module": "javascript/disposable",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_disposable/main.py",
+      "source_sha256": "bb8d7077b1e8a4bea6d5ee9a6cfa0418d6f61532ff2cbc260070134ca32ccd47",
+      "runner_entry": "examples/module-libraries/entries/javascript_disposable/main.py",
+      "module_sha256": "75d44ce9e5449a966ab44a8a4ee194e428b6aba3146fa5e033af23a536975547",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_disposable/main.py": "bb8d7077b1e8a4bea6d5ee9a6cfa0418d6f61532ff2cbc260070134ca32ccd47",
+        "examples/module-libraries/entries/javascript_disposable/binding.c": "e7da1ebfd25803188df3d0113058cb689dbbcbffede828f9347be5356e363e8b",
+        "examples/module-libraries/entries/javascript_disposable/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/javascript-realm.ts": "70210b30ca98f50cd9209cf7043aa56c07efef9f416a511351a2edabbe60be3a"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 2.579,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.053120+00:00",
+      "package": "ziran/javascript",
+      "entry": "disposable",
+      "module_source": "modules/javascript/disposable.c",
+      "assertions": 1,
+      "operations": [
+        "constructor = fixture(\"javascript-realm.ts\", \"stackConstructor\")",
+        "m.getDisposable() == constructor"
+      ]
+    },
+    {
+      "module": "javascript/disposable",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_disposable/main.ts",
+      "source_sha256": "868842cebd763b1c00a3d51424cdde1b7137cfd74cffdbc93b4687b56517e965",
+      "runner_entry": "examples/module-libraries/entries/javascript_disposable/main.ts",
+      "module_sha256": "75d44ce9e5449a966ab44a8a4ee194e428b6aba3146fa5e033af23a536975547",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_disposable/main.ts": "868842cebd763b1c00a3d51424cdde1b7137cfd74cffdbc93b4687b56517e965",
+        "examples/module-libraries/entries/javascript_disposable/binding.c": "e7da1ebfd25803188df3d0113058cb689dbbcbffede828f9347be5356e363e8b",
+        "examples/module-libraries/entries/javascript_disposable/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/javascript-realm.ts": "70210b30ca98f50cd9209cf7043aa56c07efef9f416a511351a2edabbe60be3a"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.521,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.053180+00:00",
+      "package": "ziran/javascript",
+      "entry": "disposable",
+      "module_source": "modules/javascript/disposable.c",
+      "assertions": 1,
+      "operations": [
+        "constructor = fixture(\"javascript-realm.ts\", \"stackConstructor\")",
+        "m.getDisposable() == constructor"
       ]
     },
     {
@@ -24918,6 +25476,210 @@
         "realm.hasOwn(record, \"toString\")",
         "realm.sameValue(record, record)",
         "realm.sameValue(0, -0.0)"
+      ]
+    },
+    {
+      "module": "javascript/promise",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_promise/main.c",
+      "source_sha256": "cff55aba2cab89b2ae967ccb9543604da7249a9c4224ce4442e21d36bf730227",
+      "runner_entry": "examples/module-libraries/entries/javascript_promise/main.c",
+      "module_sha256": "b1aa2c1bf5696029093330d7293215ce11d114b541339e83b73b4167611dc99e",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_promise/main.c": "cff55aba2cab89b2ae967ccb9543604da7249a9c4224ce4442e21d36bf730227",
+        "examples/module-libraries/entries/javascript_promise/binding.c": "021d1370deb93e736aab0ddb756aa8e7fc8a92add2507e386b3743548a4319d4",
+        "examples/module-libraries/entries/javascript_promise/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/javascript-realm.ts": "70210b30ca98f50cd9209cf7043aa56c07efef9f416a511351a2edabbe60be3a"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.369,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.053243+00:00",
+      "package": "ziran/javascript",
+      "entry": "promise",
+      "module_source": "modules/javascript/promise.c",
+      "assertions": 2,
+      "operations": [
+        "constructor = fixture(\"javascript-realm.ts\", \"promiseConstructor\")",
+        "m.getPromise() == constructor",
+        "open = fixture(\"javascript-realm.ts\", \"openPromise\")",
+        "m.resolve(open, 43)",
+        "m.adopt(open) == open"
+      ]
+    },
+    {
+      "module": "javascript/promise",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_promise/Main.java",
+      "source_sha256": "3a899296bce50f09b9ed6096c66105ff0802f31a41a2345af1e6daa4854fb0f1",
+      "runner_entry": "examples/module-libraries/entries/javascript_promise/Main.java",
+      "module_sha256": "b1aa2c1bf5696029093330d7293215ce11d114b541339e83b73b4167611dc99e",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_promise/Main.java": "3a899296bce50f09b9ed6096c66105ff0802f31a41a2345af1e6daa4854fb0f1",
+        "examples/module-libraries/entries/javascript_promise/binding.c": "021d1370deb93e736aab0ddb756aa8e7fc8a92add2507e386b3743548a4319d4",
+        "examples/module-libraries/entries/javascript_promise/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/javascript-realm.ts": "70210b30ca98f50cd9209cf7043aa56c07efef9f416a511351a2edabbe60be3a"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.369,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.053626+00:00",
+      "package": "ziran/javascript",
+      "entry": "promise",
+      "module_source": "modules/javascript/promise.c",
+      "assertions": 2,
+      "operations": [
+        "constructor = fixture(\"javascript-realm.ts\", \"promiseConstructor\")",
+        "m.getPromise() == constructor",
+        "open = fixture(\"javascript-realm.ts\", \"openPromise\")",
+        "m.resolve(open, 43)",
+        "m.adopt(open) == open"
+      ]
+    },
+    {
+      "module": "javascript/promise",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_promise/main.js",
+      "source_sha256": "7c90613e1e30585841e7509d8e0a9deb4edc44e2c2693854db5d3e50265d3360",
+      "runner_entry": "examples/module-libraries/entries/javascript_promise/main.js",
+      "module_sha256": "b1aa2c1bf5696029093330d7293215ce11d114b541339e83b73b4167611dc99e",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_promise/main.js": "7c90613e1e30585841e7509d8e0a9deb4edc44e2c2693854db5d3e50265d3360",
+        "examples/module-libraries/entries/javascript_promise/binding.c": "021d1370deb93e736aab0ddb756aa8e7fc8a92add2507e386b3743548a4319d4",
+        "examples/module-libraries/entries/javascript_promise/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/javascript-realm.ts": "70210b30ca98f50cd9209cf7043aa56c07efef9f416a511351a2edabbe60be3a"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.319,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.053700+00:00",
+      "package": "ziran/javascript",
+      "entry": "promise",
+      "module_source": "modules/javascript/promise.c",
+      "assertions": 2,
+      "operations": [
+        "constructor = fixture(\"javascript-realm.ts\", \"promiseConstructor\")",
+        "m.getPromise() == constructor",
+        "open = fixture(\"javascript-realm.ts\", \"openPromise\")",
+        "m.resolve(open, 43)",
+        "m.adopt(open) == open"
+      ]
+    },
+    {
+      "module": "javascript/promise",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_promise/main.lua",
+      "source_sha256": "c0ce72bdb4fcea6971bc1ebc7063536c0d7717099240682ebe1601ad1ad90204",
+      "runner_entry": "examples/module-libraries/entries/javascript_promise/main.lua",
+      "module_sha256": "b1aa2c1bf5696029093330d7293215ce11d114b541339e83b73b4167611dc99e",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_promise/main.lua": "c0ce72bdb4fcea6971bc1ebc7063536c0d7717099240682ebe1601ad1ad90204",
+        "examples/module-libraries/entries/javascript_promise/binding.c": "021d1370deb93e736aab0ddb756aa8e7fc8a92add2507e386b3743548a4319d4",
+        "examples/module-libraries/entries/javascript_promise/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/javascript-realm.ts": "70210b30ca98f50cd9209cf7043aa56c07efef9f416a511351a2edabbe60be3a"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.619,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.053769+00:00",
+      "package": "ziran/javascript",
+      "entry": "promise",
+      "module_source": "modules/javascript/promise.c",
+      "assertions": 2,
+      "operations": [
+        "constructor = fixture(\"javascript-realm.ts\", \"promiseConstructor\")",
+        "m.getPromise() == constructor",
+        "open = fixture(\"javascript-realm.ts\", \"openPromise\")",
+        "m.resolve(open, 43)",
+        "m.adopt(open) == open"
+      ]
+    },
+    {
+      "module": "javascript/promise",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_promise/main.py",
+      "source_sha256": "54b00b9b24fd5d2983651e066865d6df5fb880a0fe249ac7aae8d9ed482ae0e0",
+      "runner_entry": "examples/module-libraries/entries/javascript_promise/main.py",
+      "module_sha256": "b1aa2c1bf5696029093330d7293215ce11d114b541339e83b73b4167611dc99e",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_promise/main.py": "54b00b9b24fd5d2983651e066865d6df5fb880a0fe249ac7aae8d9ed482ae0e0",
+        "examples/module-libraries/entries/javascript_promise/binding.c": "021d1370deb93e736aab0ddb756aa8e7fc8a92add2507e386b3743548a4319d4",
+        "examples/module-libraries/entries/javascript_promise/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/javascript-realm.ts": "70210b30ca98f50cd9209cf7043aa56c07efef9f416a511351a2edabbe60be3a"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 34.401,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.053836+00:00",
+      "package": "ziran/javascript",
+      "entry": "promise",
+      "module_source": "modules/javascript/promise.c",
+      "assertions": 2,
+      "operations": [
+        "constructor = fixture(\"javascript-realm.ts\", \"promiseConstructor\")",
+        "m.getPromise() == constructor",
+        "open = fixture(\"javascript-realm.ts\", \"openPromise\")",
+        "m.resolve(open, 43)",
+        "m.adopt(open) == open"
+      ]
+    },
+    {
+      "module": "javascript/promise",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_promise/main.ts",
+      "source_sha256": "1d2b93bebf25aa0dc88844b7fba307b97b64f9e12ec42002b11a21865530c34c",
+      "runner_entry": "examples/module-libraries/entries/javascript_promise/main.ts",
+      "module_sha256": "b1aa2c1bf5696029093330d7293215ce11d114b541339e83b73b4167611dc99e",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_promise/main.ts": "1d2b93bebf25aa0dc88844b7fba307b97b64f9e12ec42002b11a21865530c34c",
+        "examples/module-libraries/entries/javascript_promise/binding.c": "021d1370deb93e736aab0ddb756aa8e7fc8a92add2507e386b3743548a4319d4",
+        "examples/module-libraries/entries/javascript_promise/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "examples/module-libraries/javascript-realm.ts": "70210b30ca98f50cd9209cf7043aa56c07efef9f416a511351a2edabbe60be3a"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.318,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.053902+00:00",
+      "package": "ziran/javascript",
+      "entry": "promise",
+      "module_source": "modules/javascript/promise.c",
+      "assertions": 2,
+      "operations": [
+        "constructor = fixture(\"javascript-realm.ts\", \"promiseConstructor\")",
+        "m.getPromise() == constructor",
+        "open = fixture(\"javascript-realm.ts\", \"openPromise\")",
+        "m.resolve(open, 43)",
+        "m.adopt(open) == open"
       ]
     },
     {
@@ -40194,6 +40956,192 @@
         "notice.children[0][0].tag",
         "notice.props.onDismiss()",
         "opened.read()"
+      ]
+    },
+    {
+      "module": "mui/styles",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/mui_styles/main.c",
+      "source_sha256": "2a80fa8d7edcc9f55f70615f8613024c8171ad61978537bc8e7e2a4a870c3b27",
+      "runner_entry": "examples/module-libraries/entries/mui_styles/main.c",
+      "module_sha256": "b93d59108241ba4c535465571cbcd11636cc4464b665e5dfd0806d8ab4d42e30",
+      "inputs": {
+        "examples/module-libraries/entries/mui_styles/main.c": "2a80fa8d7edcc9f55f70615f8613024c8171ad61978537bc8e7e2a4a870c3b27",
+        "examples/module-libraries/entries/mui_styles/binding.c": "7a02abbcd4fecf0b8c53139eb327c84b02c516fc816019f1f2543f0af68d5639",
+        "examples/module-libraries/entries/mui_styles/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.222,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.054441+00:00",
+      "package": "ziran/mui",
+      "entry": "styles",
+      "module_source": "modules/mui/styles.ts",
+      "assertions": 2,
+      "operations": [
+        "theme = m.createTheme({\"mode\": \"dark\", \"spacing\": 6})",
+        "theme.className",
+        "m.spacing(theme, 1, 2, 3, 4)"
+      ]
+    },
+    {
+      "module": "mui/styles",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/mui_styles/Main.java",
+      "source_sha256": "b05166cf66db8be82c32e1c9f5f14a37cc38baa0c125ee2f80c3feb7ddc8b5f0",
+      "runner_entry": "examples/module-libraries/entries/mui_styles/Main.java",
+      "module_sha256": "b93d59108241ba4c535465571cbcd11636cc4464b665e5dfd0806d8ab4d42e30",
+      "inputs": {
+        "examples/module-libraries/entries/mui_styles/Main.java": "b05166cf66db8be82c32e1c9f5f14a37cc38baa0c125ee2f80c3feb7ddc8b5f0",
+        "examples/module-libraries/entries/mui_styles/binding.c": "7a02abbcd4fecf0b8c53139eb327c84b02c516fc816019f1f2543f0af68d5639",
+        "examples/module-libraries/entries/mui_styles/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.17,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.054540+00:00",
+      "package": "ziran/mui",
+      "entry": "styles",
+      "module_source": "modules/mui/styles.ts",
+      "assertions": 2,
+      "operations": [
+        "theme = m.createTheme({\"mode\": \"dark\", \"spacing\": 6})",
+        "theme.className",
+        "m.spacing(theme, 1, 2, 3, 4)"
+      ]
+    },
+    {
+      "module": "mui/styles",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/mui_styles/main.js",
+      "source_sha256": "b5d883de9190be5cce812574bfdb872dfd83b4319e4857d00cd1ae7c6eb28354",
+      "runner_entry": "examples/module-libraries/entries/mui_styles/main.js",
+      "module_sha256": "b93d59108241ba4c535465571cbcd11636cc4464b665e5dfd0806d8ab4d42e30",
+      "inputs": {
+        "examples/module-libraries/entries/mui_styles/main.js": "b5d883de9190be5cce812574bfdb872dfd83b4319e4857d00cd1ae7c6eb28354",
+        "examples/module-libraries/entries/mui_styles/binding.c": "7a02abbcd4fecf0b8c53139eb327c84b02c516fc816019f1f2543f0af68d5639",
+        "examples/module-libraries/entries/mui_styles/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.223,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.054594+00:00",
+      "package": "ziran/mui",
+      "entry": "styles",
+      "module_source": "modules/mui/styles.ts",
+      "assertions": 2,
+      "operations": [
+        "theme = m.createTheme({\"mode\": \"dark\", \"spacing\": 6})",
+        "theme.className",
+        "m.spacing(theme, 1, 2, 3, 4)"
+      ]
+    },
+    {
+      "module": "mui/styles",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/mui_styles/main.lua",
+      "source_sha256": "6bf9ae993f16061f8eff649f305d363153824d006af7a430a31dea38ee680ed3",
+      "runner_entry": "examples/module-libraries/entries/mui_styles/main.lua",
+      "module_sha256": "b93d59108241ba4c535465571cbcd11636cc4464b665e5dfd0806d8ab4d42e30",
+      "inputs": {
+        "examples/module-libraries/entries/mui_styles/main.lua": "6bf9ae993f16061f8eff649f305d363153824d006af7a430a31dea38ee680ed3",
+        "examples/module-libraries/entries/mui_styles/binding.c": "7a02abbcd4fecf0b8c53139eb327c84b02c516fc816019f1f2543f0af68d5639",
+        "examples/module-libraries/entries/mui_styles/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.574,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.054646+00:00",
+      "package": "ziran/mui",
+      "entry": "styles",
+      "module_source": "modules/mui/styles.ts",
+      "assertions": 2,
+      "operations": [
+        "theme = m.createTheme({\"mode\": \"dark\", \"spacing\": 6})",
+        "theme.className",
+        "m.spacing(theme, 1, 2, 3, 4)"
+      ]
+    },
+    {
+      "module": "mui/styles",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/mui_styles/main.py",
+      "source_sha256": "99034af64b406e1c67cb6eb40011d0037c5383bede46b5f7e2e0533401252665",
+      "runner_entry": "examples/module-libraries/entries/mui_styles/main.py",
+      "module_sha256": "b93d59108241ba4c535465571cbcd11636cc4464b665e5dfd0806d8ab4d42e30",
+      "inputs": {
+        "examples/module-libraries/entries/mui_styles/main.py": "99034af64b406e1c67cb6eb40011d0037c5383bede46b5f7e2e0533401252665",
+        "examples/module-libraries/entries/mui_styles/binding.c": "7a02abbcd4fecf0b8c53139eb327c84b02c516fc816019f1f2543f0af68d5639",
+        "examples/module-libraries/entries/mui_styles/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 6.851,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.054697+00:00",
+      "package": "ziran/mui",
+      "entry": "styles",
+      "module_source": "modules/mui/styles.ts",
+      "assertions": 2,
+      "operations": [
+        "theme = m.createTheme({\"mode\": \"dark\", \"spacing\": 6})",
+        "theme.className",
+        "m.spacing(theme, 1, 2, 3, 4)"
+      ]
+    },
+    {
+      "module": "mui/styles",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/mui_styles/main.ts",
+      "source_sha256": "2fce428b984565595de2104c06eb9c133c021fa2c6e8469303399d45f4b8e9d2",
+      "runner_entry": "examples/module-libraries/entries/mui_styles/main.ts",
+      "module_sha256": "b93d59108241ba4c535465571cbcd11636cc4464b665e5dfd0806d8ab4d42e30",
+      "inputs": {
+        "examples/module-libraries/entries/mui_styles/main.ts": "2fce428b984565595de2104c06eb9c133c021fa2c6e8469303399d45f4b8e9d2",
+        "examples/module-libraries/entries/mui_styles/binding.c": "7a02abbcd4fecf0b8c53139eb327c84b02c516fc816019f1f2543f0af68d5639",
+        "examples/module-libraries/entries/mui_styles/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "76a7b19fd5612ff65e30512c086b7e654512a7928063735c0bc8862977fad175",
+      "runner_sha256": "150e2abe625505c6bbf51148915ea7a9ceda7ed23e0ff553eb84965386b354e6",
+      "prepared_fixture": {},
+      "seconds": 0.222,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T02:41:54.054748+00:00",
+      "package": "ziran/mui",
+      "entry": "styles",
+      "module_source": "modules/mui/styles.ts",
+      "assertions": 2,
+      "operations": [
+        "theme = m.createTheme({\"mode\": \"dark\", \"spacing\": 6})",
+        "theme.className",
+        "m.spacing(theme, 1, 2, 3, 4)"
       ]
     },
     {
@@ -65157,16 +66105,14 @@
       ]
     }
   ],
-  "pending_evidence": [
+  "pending_evidence": [],
+  "updated_at": "2026-12-23T02:41:54.062118+00:00",
+  "refreshed_modules": [
     "javascript/array-async",
     "javascript/async-disposable",
     "javascript/disposable",
     "javascript/promise",
     "mui/styles"
-  ],
-  "updated_at": "2026-12-23T00:50:13.883461+00:00",
-  "refreshed_modules": [
-    "marked/marked"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

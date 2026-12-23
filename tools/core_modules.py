@@ -128,6 +128,12 @@ def library_examples(manifests, *, core_only=False):
             if entries.get(key) != entry['source']:
                 raise ValueError(f'Stale {suite} inventory: {name} ({key})')
             paths = sources.pop(name, {})
+            if entry.get('example') is False and not paths:
+                # The inventory names the test that covers a module without an example.
+                if 'tested by' not in entry.get('unexercised', '').lower():
+                    raise ValueError(f'Name the test that covers {name} without an example')
+                seen.add(key)
+                continue
             if paths.keys() != LANGUAGES.keys():
                 raise ValueError(f'Check the frontend examples for {name}: {paths.keys() ^ LANGUAGES.keys()}')
             slug = entry['source'].split('/')[0]

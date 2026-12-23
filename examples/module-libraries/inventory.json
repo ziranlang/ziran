@@ -379,7 +379,7 @@
     "package": "ziran/files",
     "entry": "photos",
     "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "unexercised": "Opens the system picker; tested by modules/files/tests/photos.py."
   },
   {
     "module": "files/workspace",
@@ -750,7 +750,7 @@
     "package": "ziran/javascript",
     "entry": "function-prototype",
     "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/zx-image/lazy_members.py."
   },
   {
     "module": "javascript/string-number",
@@ -758,7 +758,7 @@
     "package": "ziran/javascript",
     "entry": "string-number",
     "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/coverage/typescript/primitives.ts."
   },
   {
     "module": "javascript/object-statics",
@@ -1524,7 +1524,7 @@
     "package": "ziran/python",
     "entry": "awaiting",
     "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "unexercised": "Python only, linked for await; tested by tests/compiler/python_async.py."
   },
   {
     "module": "python/asyncio",

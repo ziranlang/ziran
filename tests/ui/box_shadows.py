@@ -34,17 +34,17 @@ def private_display():
         server.wait(10)
 
 
-def pixels(picture, scale):
-    size = '%dx%d' % (SIZE[0] * scale, SIZE[1] * scale)
+def pixels(picture, scale, area=SIZE):
+    size = '%dx%d' % (area[0] * scale, area[1] * scale)
     raw = subprocess.run(['convert', picture, '-crop', size + '+0+0', '+repage', '-depth', '8',
                           'rgb:-'], capture_output=True, check=True).stdout
-    assert len(raw) == SIZE[0] * SIZE[1] * scale * scale * 3, len(raw)
+    assert len(raw) == area[0] * area[1] * scale * scale * 3, len(raw)
     return raw
 
 
-def in_chromium(page, picture, directory, env, scale):
+def in_chromium(page, picture, directory, env, scale, area=SIZE):
     subprocess.run(['chromium', '--headless', '--no-sandbox', '--hide-scrollbars',
-                    f'--user-data-dir={directory}/profile', '--window-size=%d,%d' % SIZE,
+                    f'--user-data-dir={directory}/profile', '--window-size=%d,%d' % area,
                     f'--force-device-scale-factor={scale}', f'--screenshot={picture}',
                     page.as_uri()], env=env, capture_output=True, check=True, timeout=60)
 

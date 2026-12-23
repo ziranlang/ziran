@@ -1,6 +1,6 @@
-"""Check where clamped lines end, with Chromium as the reference.
+"""Check where the lines of a text start and end, with Chromium as the reference.
 
-Run: python3 tests/ui/line_clamp.py [--shots DIRECTORY]. Set ZIRAN_RUN to use another runner.
+Run: python3 tests/ui/line_ends.py [--shots DIRECTORY]. Set ZIRAN_RUN to use another runner.
 """
 import argparse
 import os
@@ -9,11 +9,12 @@ import re
 import subprocess
 import tempfile
 
-from box_shadows import SIZE, in_chromium, in_window, pixels, private_display
+from box_shadows import in_chromium, in_window, pixels, private_display
 from snackbar import BUILD, ROOT
 
-SOURCE = ROOT / 'tests/ui/line_clamp.tsx'
+SOURCE = ROOT / 'tests/ui/line_ends.tsx'
 OLD = 'display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; -webkit-line-clamp:'
+SIZE = 600, 700
 LINE, WIDTH, HEIGHT = 20, 190, 95
 
 
@@ -44,7 +45,7 @@ def main():
     markup = re.sub(r'\s*\n\s*', ' ', markup).replace('{" "}', ' ')
     boxes = re.findall(r'<div style="position: absolute; left: (\d+)px; top: (\d+)px;'
                        r' width: 170px;? ?([^"]*)"', markup)
-    with tempfile.TemporaryDirectory(prefix='clamp-') as directory:
+    with tempfile.TemporaryDirectory(prefix='lines-') as directory:
         pictures = Path(options.shots or directory)
         page, image = Path(directory) / 'page.html', Path(directory) / 'page.zx'
         text = re.sub(r'\{"(.*?)"\}', lambda found: found[1].replace('\\n', '\n'), markup)
@@ -54,9 +55,9 @@ def main():
                        capture_output=True, check=True)
         with private_display() as env['DISPLAY']:
             ours, theirs = pictures / 'window.png', pictures / 'chromium.png'
-            in_chromium(page, theirs, directory, env, 1)
-            in_window(image, ours, env, 'Line clamp')
-            ours, theirs = pixels(ours, 1), pixels(theirs, 1)
+            in_chromium(page, theirs, directory, env, 1, SIZE)
+            in_window(image, ours, env, 'Line ends')
+            ours, theirs = (pixels(picture, 1, SIZE) for picture in (ours, theirs))
     wrong = 0
     for left, top, style in boxes:
         got, wanted = (lines(raw, int(left), int(top)) for raw in (ours, theirs))
@@ -65,7 +66,7 @@ def main():
         wrong += fault
         print('FAIL' if fault else 'ok', style, '\n  ', got, *(['\n  ', wanted] if fault else []))
     assert boxes and not wrong, f'{wrong} of {len(boxes)} boxes differ from Chromium'
-    print(f'PASS the lines of {len(boxes)} boxes end where they do in Chromium')
+    print(f'PASS the lines of {len(boxes)} boxes start and end where they do in Chromium')
 
 
 if __name__ == '__main__':

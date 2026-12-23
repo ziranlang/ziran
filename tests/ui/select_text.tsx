@@ -17,7 +17,7 @@ export default () => {
           <p style="margin:0;height:40px;width:90px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">
             Cut off at the end
           </p>
-          <p style="margin:0;height:80px;width:120px;text-transform:uppercase">
+          <p style="margin:0;height:80px;width:120px;text-align:right;text-transform:uppercase">
             wrapped in several lines
           </p>
         </div>

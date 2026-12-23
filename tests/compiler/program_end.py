@@ -3,6 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
+import re
 import resource
 import subprocess
 import tempfile
@@ -41,6 +42,12 @@ def run(*command):
     return done.stdout, done.stderr, done.returncode
 
 
+def without_module_lines(done):
+    """Only `ziran run` knows the lines of C modules."""
+    stdout, stderr, status = done
+    return stdout, re.sub(r'(package://\S+?\.c)(?::\d+)?: in (\w+)( \(ZX function \d+\))?', r'\1 \2', stderr), status
+
+
 def build(name, directory):
     program = Path(directory) / name.replace('.', '-')
     stdout, stderr, status = run(COMPILER, 'build', PROGRAMS / name, '--target', 'native', '-o', program)
@@ -58,7 +65,8 @@ def main():
             assert (' '.join(finished[0].split()), finished[2]) == (output, status), (name, finished)
             assert bool(finished[1]) == (status == 1), (name, finished)
             interpreted = run(COMPILER, 'run', PROGRAMS / name)
-            assert finished == interpreted, (name, finished, interpreted)
+            assert without_module_lines(finished) == without_module_lines(interpreted), (
+                name, finished, interpreted)
 
         before = resource.getrusage(resource.RUSAGE_CHILDREN)
         assert run(programs['idle.ts']) == ('end\n', '', 0)

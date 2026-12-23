@@ -15,7 +15,9 @@ def run(*args):
     result = subprocess.run([str(a) for a in args], cwd=ROOT, text=True, capture_output=True, timeout=120,
                             env=dict(os.environ, ZIRAN_ROOT=str(ROOT)))
     # CPython ends with the exception; the lines above it name files.
-    last = result.stderr.strip().splitlines()[-1:] if result.returncode else []
+    # CPython writes the trace before the message, Ziran after it.
+    message = result.stderr.split('\nstack traceback:')[0].removeprefix('ziran: ').strip()
+    last = message.splitlines()[-1:] if result.returncode else []
     return result.returncode, result.stdout, last
 
 

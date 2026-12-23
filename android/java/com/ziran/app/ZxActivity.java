@@ -1,6 +1,7 @@
 package com.ziran.app;
 
 import android.Manifest;
+import android.animation.ValueAnimator;
 import android.app.AppOpsManager;
 import android.app.PendingIntent;
 import android.app.PictureInPictureParams;
@@ -902,14 +903,36 @@ public class ZxActivity extends ResultActivity {
 
     private native void runtimeMotionScale(float scale, boolean dark);
     /**
+     * What Android multiplies the time of this app's animations by. A phone can set
+     * another scale than its settings name: a Moto e6 halves it, a battery saver may
+     * stop animations. Android 10 to 12 keep that to themselves.
+     */
+    private float motionScale() {
+        if (Build.VERSION.SDK_INT >= 33)
+            return ValueAnimator.getDurationScale();
+        if (Build.VERSION.SDK_INT <= 28) {
+            try {
+                java.lang.reflect.Field scale =
+                    ValueAnimator.class.getDeclaredField("sDurationScale");
+                scale.setAccessible(true);
+                return scale.getFloat(null);
+            } catch (ReflectiveOperationException error) {
+                android.util.Log.w(
+                    "Ziran", "Cannot read the speed of animations", error);
+            }
+        }
+        return Settings.Global.getFloat(
+            getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1);
+    }
+
+    /**
      * The owner can change the theme, and the speed of animations while the app is
-     * hidden.
+     * hidden or under the quick settings.
      */
     private void updateMotionScale() {
         if (!started)
             return;
-        float scale = Settings.Global.getFloat(
-            getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1);
+        float scale = motionScale();
         boolean dark = (getResources().getConfiguration().uiMode
                            & Configuration.UI_MODE_NIGHT_MASK)
             == Configuration.UI_MODE_NIGHT_YES;
@@ -1233,6 +1256,8 @@ public class ZxActivity extends ResultActivity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
+        if (hasFocus)
+            updateMotionScale();
         // SystemUI re-applies bar appearance when the keyguard or the shade
         // goes away, which can leave dark icons over the black bars. Assert
         // the configured look again on every focus gain.

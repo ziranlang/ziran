@@ -14,6 +14,7 @@ Short notes only. Older entries are in the git history.
 - Built-in functions such as `[].slice` or `String.fromCharCode` can be read as values in TypeScript, with TypeScript's own types.
 - Android shows as many images of a provider as the scene has, not at most seven.
 - SQLite on Android has the JSON and mathematical functions that it has on Linux and Windows.
+- Screen readers on Android and in browsers get `aria-description` and `aria-busy`.
 - `autocapitalize`, `autocorrect`, `enterkeyhint` and every `inputmode` reach the keyboard on Android and in browsers.
 - A control without an `id` keeps its focus, text and choice when others appear or go above it.
 - Python programs contain only the support code they can use: `examples/hello-window/main.py` shrinks from 355 KB to 7 KB.

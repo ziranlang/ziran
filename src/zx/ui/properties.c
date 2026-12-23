@@ -399,6 +399,9 @@ void zx_ui_semantics(Node *node, ZxValue props) {
       {"autocorrect", SEM_AUTOCORRECT},
       {"enterKeyHint", SEM_ENTERKEYHINT},
       {"enterkeyhint", SEM_ENTERKEYHINT},
+      {"aria-description", SEM_ARIA_DESCRIPTION},
+      {"aria-busy", SEM_ARIA_BUSY},
+      {"accessible", SEM_ACCESSIBLE},
   };
 
   enum { count = sizeof fields / sizeof *fields };

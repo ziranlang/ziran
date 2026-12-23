@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- A web page whose program prints text loads about 24 KB less: its scripts leave out the file system and what only windows need.
 - With `ziran/mui`, buttons and fields stay readable on Linux if the app is dark and the desktop light, or the reverse: GTK draws them in the look that the page's `color-scheme` names.
 - `box-shadow` takes `inset`: the shadow is drawn over the background, inside the border and its round corners.
 - A larger `box-shadow` around a square box keeps square corners, and one around an almost square box almost square ones, as in browsers.

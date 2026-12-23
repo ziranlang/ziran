@@ -40,6 +40,14 @@ const VIEW_WIDTHS = new Map<number, number>([
   [10, 8]
 ]);
 
+// False in the script of a page whose program opens no window. The bundler then leaves
+// out what windows need.
+declare const __ZIRAN_WINDOW__: boolean;
+const scenes =
+  typeof __ZIRAN_WINDOW__ === "undefined" || __ZIRAN_WINDOW__
+    ? { mountScene, sceneSize }
+    : undefined;
+
 type NativeModule = Record<`_zx_web_${string}`, (...args: number[]) => number> & {
   HEAPU8: Uint8Array<ArrayBuffer>;
   HEAPU16: Uint16Array<ArrayBuffer>;
@@ -1279,8 +1287,8 @@ export async function prepareNatives(
         throw Error("ZX image has already started");
       }
       started = true;
-      if (container) {
-        host().viewport = () => sceneSize(container);
+      if (container && scenes) {
+        host().viewport = () => scenes.sceneSize(container);
       }
       await new Promise<void>((resolve, reject) => {
         entryCompletion = { resolve, reject };
@@ -1301,8 +1309,11 @@ export async function prepareNatives(
       if (!started || closed) {
         throw Error("the ZX view has not started");
       }
+      if (!scenes) {
+        throw Error("this page was built without a window");
+      }
       const runtime = host();
-      const view = mountScene(
+      const view = scenes.mountScene(
         wasm as unknown as SceneModule,
         container,
         runtime.drops,

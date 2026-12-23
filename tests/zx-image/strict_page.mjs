@@ -15,6 +15,8 @@ const folder = mkdtempSync(path.join(tmpdir(), "strict-"));
 const types = {
   ".html": "text/html",
   ".js": "text/javascript",
+  ".mjs": "text/javascript",
+  ".wasm": "application/wasm",
   ".zx": "application/zx"
 };
 let policy = "";

@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
+import { transformSync } from "esbuild";
 import { finishedEngine } from "./engines.ts";
 import { hostCache } from "./host-cache.ts";
 
@@ -317,6 +318,7 @@ export function buildNatives(
       files.set(file.path, file.source);
     }
     const compiledObject = path.join(scratch, "compiled.o");
+    const inputLibrary = path.join(root, "src/platform/web/input-library.js");
     // An engine that runs the program translates its busy functions to Wasm.
     const live = natives.features?.includes("c-executor");
     const register = path.join(scratch, "register.c");
@@ -348,7 +350,7 @@ export function buildNatives(
       "load",
       "resources",
       "execute",
-      "apps",
+      path.join(root, "src/platform/web/apps.c"),
       ...(asyncTasks ? ["async", "fiber", "context"] : []),
       // The compiler has seen whether anything in the program uses patterns.
       ...(natives.features?.includes("no-patterns")
@@ -369,6 +371,13 @@ export function buildNatives(
                 path.resolve(source).endsWith("/json/host.c"))
           )
       );
+    // Only C code of the program itself and files that travel with it need Emscripten's
+    // file system, which is most of the engine's script.
+    const fileSystem =
+      assets !== undefined ||
+      files.size > 0 ||
+      natives.initializers.length > 0 ||
+      natives.features?.includes("command-files");
     // Keep on-demand Play builds fast. SDK preparation can spend more time
     // optimizing the host because every matching project shares the result.
     const mode = process.env.ZIRAN_WEB_PREVIEW;
@@ -410,7 +419,9 @@ export function buildNatives(
       "-sEXPORT_ES6=1",
       usesDeriveWorker ? "-sENVIRONMENT=web,node,worker" : "-sENVIRONMENT=web,node",
       "-sALLOW_MEMORY_GROWTH=1",
-      "-lidbfs.js",
+      ...(fileSystem
+        ? ["-lidbfs.js"]
+        : ["-sFILESYSTEM=0", "--js-library", inputLibrary]),
       ...(natives.features?.includes("webgl2")
         ? ["-sMIN_WEBGL_VERSION=2", "-sMAX_WEBGL_VERSION=2"]
         : []),
@@ -510,6 +521,7 @@ export function buildNatives(
       [
         ...core,
         path.join(root, "src/platform/web/native.c"),
+        ...(fileSystem ? [] : [inputLibrary]),
         fileURLToPath(import.meta.url),
         fileURLToPath(new URL("./host-cache.ts", import.meta.url)),
         ...natives.sources,
@@ -540,6 +552,12 @@ export function buildNatives(
       encoding: "utf8",
       maxBuffer: 16 * 1024 * 1024
     });
+    const script = path.join(output, "native-module.mjs");
+    const { code } = transformSync(fs.readFileSync(script, "utf8"), {
+      format: "esm",
+      minify: true
+    });
+    fs.writeFileSync(script, code);
     for (const [name, library] of Object.entries({ cairo, avif, theora })) {
       const licenses = path.join(output, `native-${name}-licenses.txt`);
       if (library) {

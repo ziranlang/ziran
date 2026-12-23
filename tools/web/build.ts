@@ -292,7 +292,9 @@ export async function buildWeb(
     loader: { ".wasm": "binary" },
     define: {
       __ZIRAN_PRECOMPILED_IMAGE__: String(fixedView),
-      __ZIRAN_INCLUDE_NUMERIC__: String(!fixedView || compiled.usesNumeric)
+      __ZIRAN_INCLUDE_NUMERIC__: String(!fixedView || compiled.usesNumeric),
+      // A program that another one brings may open a window.
+      __ZIRAN_WINDOW__: String(view || opens || preview)
     },
     absWorkingDir: root,
     stdin: {

@@ -91,6 +91,12 @@ def closed():
 
 
 def main():
+    done = run('echo', 'STARTED')
+    if 'needs Landlock' in done.stderr:
+        assert done.returncode == 97 and 'STARTED' not in done.stdout, done
+        print(f'NOT TESTED private apps: this computer cannot start one, and it was refused: {done.stderr.strip()}')
+        return
+    assert done.stdout == 'STARTED\n', done
     closed()
     user = dict(
         os.environ,

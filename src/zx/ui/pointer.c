@@ -452,6 +452,7 @@ int zx_ui_page_frame(double time) {
 static int pointer_press(int x, int y, const char *type, int refresh) {
   zx_ui.pointer_at = zx_frame_clock();
   pinch = (UiPinch){0};
+  zx_ui.dialogs.keys = 0;
   if (zx_ui.page.snapping) {
     finish_page();
   }

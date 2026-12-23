@@ -1,0 +1,14 @@
+button {
+  display: block;
+  width: 300px;
+  height: 100px;
+  background: #ffffff;
+  border: 0;
+  outline: none;
+}
+button:focus {
+  background: #00ff00;
+}
+button:focus-visible {
+  background: #ff0000;
+}

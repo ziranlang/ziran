@@ -315,7 +315,7 @@ static void update_frame(double time, enum Refresh refresh) {
       for (int i = 0; *request && i < zx_ui.bundle->nnode; i++) {
         if (!strcmp(zx_ui_node_string(&zx_ui.bundle->node[i], SEM_ID), request) &&
             ui_dialog_focusable(zx_ui.bundle, i)) {
-          ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, i, 1);
+          ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, i, zx_ui.dialogs.keys);
           // A caret request in the same field keeps focus throughout the edit.
           if (zx_ui_input_node() != &zx_ui.bundle->node[i]) {
             zx_ui_input_focus(-1);

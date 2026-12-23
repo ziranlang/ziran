@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- `assetReady(path)` from `ziran/assets` reads a large app file beside the program and tells when `asset(path)` answers at once.
 - TypeScript takes a list where a type asks for some of its methods, such as `{ map(...) }`.
 - The first picture on Linux and web pages measures text in the fonts its CSS names, so nothing jumps at the first click. A web font that arrives late lays the page out once more.
 - Recursion goes 4,000 calls deep instead of 512, also on Windows and Android and in async functions. Endless recursion is a RangeError on every device.

@@ -280,6 +280,11 @@ RUNTIME_SOURCES=$(make -s --no-print-directory android-runtime-sources ANDROID_H
 if grep -q '/json/host.c$' "$BUILD/services.sources"; then
     RUNTIME_SOURCES=$(printf '%s\n' "$RUNTIME_SOURCES" | sed 's@modules/json/host.c@@g')
 fi
+# One application links text patterns only when it needs them.
+if [ "$RUNNER" != 1 ] && ! grep -q '^#define ZIRAN_APP_PATTERNS 1$' "$BUILD/services.h"; then
+    RUNTIME_SOURCES=$(printf '%s\n' "$RUNTIME_SOURCES" |
+        sed 's@src/zx/pattern\.c src/pcre2\.c@src/zx/pattern_missing.c@')
+fi
 SOURCES="src/platform/android/zx_host.c src/platform/android/svg.c src/platform/android/gpu.c src/platform/gpu/scene.c src/platform/gpu/pace.c src/platform/gpu/renderer.c src/platform/gpu/three_snapshot.c src/runtime/threading.c $RUNTIME_SOURCES"
 LDFLAGS="${LDFLAGS:-} -lEGL -lGLESv3"
 ACTIVITY=com.ziran.app.ZxActivity

@@ -526,8 +526,7 @@ void css_border_prepare(const Style *s, int w, int h, unsigned long current,
     out->width[i] = css_border_width(s, i);
     unsigned long color = effective_color(s, i, current);
     out->shape[i] = (s->border_css.shape_set & (1u << i)) ? s->border_css.shape[i] : 1;
-    out->color[i] =
-        (style_background_alpha(color) << 24) | ((uint32_t)color & 0xffffffu);
+    out->color[i] = style_argb(color);
   }
   css_background_prepare(s, w, h, out->width, &out->background);
   float sums[] = {out->radius[0] + out->radius[2], out->radius[6] + out->radius[4],

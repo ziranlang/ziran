@@ -309,7 +309,7 @@ void svg_dispose(SvgNode *s) {
 
 static uint32_t paint(uint32_t color, double alpha, unsigned long inherited) {
   if (color == 1) {
-    color = 0xff000000u | (uint32_t)inherited;
+    color = style_argb(inherited);
   }
   return (color & 0xffffffu) | ((uint32_t)lround((color >> 24) * alpha) << 24);
 }
@@ -322,8 +322,7 @@ static uint32_t css_fill(const Style *style) {
   if (style->fill == STYLE_TRANSPARENT) {
     return 0;
   }
-  return ((uint32_t)style_background_alpha(style->fill) << 24) |
-         (uint32_t)(style->fill & 0xffffffu);
+  return style_argb(style->fill);
 }
 
 static uint32_t resolved_fill(const Style *style, const SvgNode *shape,

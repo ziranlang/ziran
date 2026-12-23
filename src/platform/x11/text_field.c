@@ -33,8 +33,9 @@ static void box(cairo_t *draw, int x, int y, int w, int h, float scale) {
 
 static void fill(cairo_t *draw, unsigned long color, int x, int y, int w, int h,
                  float scale) {
-  cairo_set_source_rgb(draw, ((color >> 16) & 255) / 255.0,
-                       ((color >> 8) & 255) / 255.0, (color & 255) / 255.0);
+  cairo_set_source_rgba(draw, ((color >> 16) & 255) / 255.0,
+                        ((color >> 8) & 255) / 255.0, (color & 255) / 255.0,
+                        style_background_alpha(color) / 255.0);
   box(draw, x, y, w, h, scale);
   cairo_fill(draw);
 }
@@ -134,9 +135,7 @@ void x11_text_field_draw(cairo_t *draw, X11TextFont *font,
       }
       X11TextFont *face =
           resolve(run.font.font, run.font.size, run.font.weight, run.font.italic);
-      XftColor tint = {.color = {(unsigned short)(((run.color >> 16) & 255) * 257),
-                                 (unsigned short)(((run.color >> 8) & 255) * 257),
-                                 (unsigned short)((run.color & 255) * 257), 65535}};
+      XftColor tint = x11_text_ink(run.color);
       const XftColor *ink = at >= low && at < high ? selected_text : &tint;
       int left = x + text_layout_width(&layout, line.start, at);
       int span_width = text_layout_width(&layout, at, end);
@@ -144,7 +143,7 @@ void x11_text_field_draw(cairo_t *draw, X11TextFont *font,
       x11_text_draw(draw, face, ink, start.x, start.y, editor->text + at, end - at,
                     run.font.spacing);
       cairo_set_source_rgba(draw, ink->color.red / 65535.0, ink->color.green / 65535.0,
-                            ink->color.blue / 65535.0, 1);
+                            ink->color.blue / 65535.0, ink->color.alpha / 65535.0);
       if (run.decoration & 1) {
         box(draw, left, top + face->ascent + 1, span_width, 1, scale);
       }

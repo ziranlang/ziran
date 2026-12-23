@@ -1454,9 +1454,9 @@ Java_com_ziran_app_ZxActivity_runtimeInput(JNIEnv *env, jobject self) {
       units += text_input_utf16(value + previous, run->end - previous);
       previous = run->end;
       run_length += (size_t)snprintf(rich + run_length, run_capacity - run_length,
-                                     "%zu,%d,%d,%d,%lu,%u;", units, run->font.size,
-                                     run->font.weight, run->font.italic, run->color,
-                                     run->decoration);
+                                     "%zu,%d,%d,%d,%d,%u;", units, run->font.size,
+                                     run->font.weight, run->font.italic,
+                                     (int)run->color, run->decoration);
     }
     /* The native editor is positioned at the field corner in its own view. */
     char transform[128] = "";
@@ -1478,10 +1478,10 @@ Java_com_ziran_app_ZxActivity_runtimeInput(JNIEnv *env, jobject self) {
                           : button->h);
       }
       if (j >= 15 && j < 18) {
-        snprintf(number, sizeof number, "%lu",
-                 j == 15   ? scene->editor.color
-                 : j == 16 ? scene->editor.bg
-                           : (unsigned long)button->size);
+        snprintf(number, sizeof number, "%d",
+                 (int)(j == 15   ? scene->editor.color
+                       : j == 16 ? scene->editor.bg
+                                 : (unsigned long)button->size));
       }
       if (j >= 18 && j < 22) {
         const int padding[] = {scene->editor.padding_top, scene->editor.padding_right,
@@ -1502,10 +1502,10 @@ Java_com_ziran_app_ZxActivity_runtimeInput(JNIEnv *env, jobject self) {
         snprintf(number, sizeof number, "%d", scene->editor.line_height);
       }
       if (j == 30) {
-        snprintf(number, sizeof number, "%lu", scene->editor.selection_bg);
+        snprintf(number, sizeof number, "%d", (int)scene->editor.selection_bg);
       }
       if (j == 31) {
-        snprintf(number, sizeof number, "%lu", scene->editor.selection_color);
+        snprintf(number, sizeof number, "%d", (int)scene->editor.selection_color);
       }
       if (j == 32) {
         snprintf(number, sizeof number, "%u", scene->editor.selection_style);
@@ -3259,7 +3259,8 @@ static int capture_raster_image(GpuBuilder *b, const AppImage *source) {
   if (resolved.tinted) {
     return gpu_builder_image(
         b, e->mask, (float)x, (float)y, (float)w, (float)h, resolved.radius,
-        (uint32_t)(resolved.tint & 0xffffff) << 8 | 255, u0, v0, u1, v1);
+        (uint32_t)(resolved.tint << 8) | style_background_alpha(resolved.tint), u0, v0,
+        u1, v1);
   }
   return gpu_builder_image(b, e->pixels, (float)x, (float)y, (float)w, (float)h,
                            resolved.radius, 0xffffffff, u0, v0, u1, v1);

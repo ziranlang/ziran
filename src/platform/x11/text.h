@@ -30,6 +30,8 @@ int x11_text_ink_y(X11TextFont *, const char *, float spacing, int baseline, int
                    int *bottom);
 /* Whether a font of this line brings its own colors, as those of emoji do. */
 int x11_text_colored(X11TextFont *, const char *, size_t, float spacing);
+/* A color of the shared scene, with its alpha. */
+XftColor x11_text_ink(unsigned long color);
 void x11_text_draw(cairo_t *, X11TextFont *, const XftColor *, double x,
                    double baseline, const char *, size_t, float spacing);
 

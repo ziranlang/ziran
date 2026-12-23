@@ -84,7 +84,8 @@ int css_shadows(const char *value, BoxShadows *out, const Style *style,
         has_color = 1;
       }
     }
-    if (count < 2 || !has_color || lengths[2] < 0 || lengths[2] > 128) {
+    if (count < 2 || lengths[2] < 0 || lengths[2] > 128 ||
+        (!has_color && !shadow_color("currentcolor", &shadow.color, style, parent))) {
       return 0;
     }
     shadow.x = (short)roundf(lengths[0]);

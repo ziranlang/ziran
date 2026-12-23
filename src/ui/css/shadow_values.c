@@ -90,8 +90,7 @@ static void resolve(Style *s) {
     p->y = v->offset[i][1];
     p->blur = v->blur[i % v->count[2]];
     p->spread = v->spread[i % v->count[3]];
-    p->color =
-        (v->current & (1u << c)) ? 0xff000000u | (uint32_t)s->color : v->color[c];
+    p->color = (v->current & (1u << c)) ? style_argb(s->color) : v->color[c];
   }
 }
 
@@ -149,7 +148,7 @@ int css_shadow_declaration(const char *p, const char *text, Style *s,
       if (inherit && parent) {
         for (int i = 0; i < f->count[0]; i++) {
           if (f->current & (1u << i)) {
-            v->color[i] = 0xff000000u | (uint32_t)parent->color;
+            v->color[i] = style_argb(parent->color);
           }
         }
         v->current = 0;

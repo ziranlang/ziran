@@ -3877,12 +3877,10 @@ static int apply_prop(const char *prop, const char *value, Style *style,
   } else if (strcasecmp(p, "color") == 0) {
     u32 c;
     unsigned alpha;
-    /* Text colors render as opaque RGB; alpha-carrying values are not
-     * supported and their declaration is dropped. */
-    if (!css_color(v, NULL, parent, &c, &alpha) || alpha != 255) {
+    if (!css_color(v, NULL, parent, &c, &alpha)) {
       goto bad;
     }
-    style->color = c;
+    style->color = style_background_color(c, alpha);
     style->flags |= STYLE_COLOR;
   } else if (strcasecmp(p, "font-size") == 0) {
     /* em and percentages in font-size resolve against the parent size, not

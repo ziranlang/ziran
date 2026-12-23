@@ -40,7 +40,9 @@ static inline int image_draw(GpuBuilder *builder, GpuImage *pixels,
   /* Layout has added the whole pixels of the frame offset. */
   float left = x + (image->frame_x - roundf(image->frame_x));
   float top = y + (image->frame_y - roundf(image->frame_y));
-  uint32_t tint = image->tinted ? (uint32_t)(image->tint << 8) | 255 : 0xffffffff;
+  uint32_t tint =
+      image->tinted ? (uint32_t)(image->tint << 8) | style_background_alpha(image->tint)
+                    : 0xffffffff;
   return gpu_builder_image(builder, pixels, left, top, w, h, image->radius, tint,
                            (float)(sx / full_w), (float)(sy / full_h),
                            (float)((sx + width) / full_w),

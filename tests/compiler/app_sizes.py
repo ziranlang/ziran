@@ -11,9 +11,13 @@ ROOT = Path(__file__).resolve().parents[2]
 # Bytes of the image, and whether it can need the shared objects of plain values.
 APPS = {'tests/compiler/app_sizes/counter.tsx': (11_500, False),
         # The counter that docs/python.md compares: it mounts its component itself.
-        'tests/compiler/app_sizes/root.tsx': (53_000, True),
+        'tests/compiler/app_sizes/root.tsx': (50_000, False),
         'tests/compiler/app_sizes/counter.py': (165_000, True),
+        'tests/compiler/app_sizes/fields.ts': (2_400, False),
+        'tests/compiler/app_sizes/lists.ts': (35_000, True),
         'examples/react/main.tsx': (165_000, False)}
+OUTPUT = {'tests/compiler/app_sizes/fields.ts': '1 x\n2 5 true\n',
+          'tests/compiler/app_sizes/lists.ts': '2,4\n'}
 
 
 def run(*args):
@@ -30,10 +34,10 @@ def main():
             modules = json.loads(run('build/ziran-compile', 'inspect', image, '--details'))['modules']
             makes = any(m['id'].endswith('javascript/parents.c') for m in modules)
             print(app, size, 'bytes')
+            if app in OUTPUT and run('build/ziran-run', image) != OUTPUT[app]:
+                raise AssertionError(f'{app} gives other results')
             if size > limit:
                 raise AssertionError(f'{app} is over {limit} bytes')
-            # A library that reads a field with the name of a method of lists or texts,
-            # such as "at", brings them: another name for the field avoids it.
             if makes and not shared:
                 raise AssertionError(f'{app} brings the shared objects of plain values')
 

@@ -15,6 +15,7 @@ Short notes only. Older entries are in the git history.
 - Chrome before version 115 translates running programs too, as long as nothing holds up the page.
 - Programs in the browser turn their busy functions and loops into WebAssembly while they run, a little between pictures, and so do `.zx` files opened in the web runner.
 - `Number(text)` with plain digits takes a quarter of the time in native programs, and `slice`, `substring`, `<` between texts and `String(number)` a third less.
+- Scripts inside a document (`<script>`, frames, `importScripts`) work again when they need more of JavaScript than a single file, such as `count++` or classes; they stopped with "invalid web script".
 - Programs without a window that use `document` run again in `ziran run`; they stopped with "property access requires an object".
 - An error in an async function that nobody catches no longer disappears: a program without a window prints it with its trace and ends with code 1, as in Node; an app reports it, on Android in the log, and keeps running. Python names tasks whose error was never retrieved when `asyncio.run` ends.
 - A comparison such as `v > 3` in a native loop gives the right answer again when `v` comes from a function that writes something and gives numbers and other values.

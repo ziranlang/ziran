@@ -67,7 +67,9 @@ def main():
 
         # Only the runner has a document, also for a program that names nothing else.
         page = run(COMPILER, 'run', PROGRAMS / 'document.ts')
-        assert page == ('A B\ntrue function\n1 string\nAbortError\n', '', 0), page
+        assert page == (
+            'A B\ntrue function\n1 string\n2 11-2-3 TypeError: property access requires an object\n'
+            '1 2\n5 true true\nAbortError\n', '', 0), page
 
         _, error, status = run(programs['fetch.ts'])
         assert status == 1 and 'ziran/http/text' in error, error

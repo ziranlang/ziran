@@ -67,11 +67,15 @@ OTHERS = {
     "waitpython": ("py", (ROOT / "tests/compiler/program_end/waiting.py").read_text()),
     "jsonbuffer": ("ts", 'import { Buffer } from "ziran/bytes/buffer";\nconst text = "é😀";\nconsole.log(JSON.stringify({ text, list: [1, null, "\\u2028"] }), JSON.parse(JSON.stringify(text)) === text);\nconst utf8 = Buffer.from(text, "utf8");\nconsole.log(utf8.length, utf8.toString("hex"), utf8.toString("utf8") === text, utf8.toString("latin1").length, Buffer.from("é", "latin1").toString("hex"));\n'),
     "cprogram": ("c", '#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\nint main(void) {\n  char *p = malloc(16);\n  strcpy(p, "bytes");\n  printf("%s %zu %.3f %x\\n", p, strlen(p), 1.5, 255u);\n  free(p);\n  return 0;\n}\n'),
+    # Reads the collector's count, so it runs in the Wasm engine, where size_t has 32 bits.
+    "deletions": ("c", '#include <stdio.h>\n#include <zx.h>\nint main(void) {\n  int wrong = 0;\n  for (int size = 16; size < 60; size++) {\n    zx_value record = zx_object();\n    for (int i = 0; i < size; i++) zx_set(record, zx_method(zx("key"), "concat", zx(i)), i);\n    for (int i = 0; i < size; i++) {\n      zx_value key = zx_method(zx("key"), "concat", zx(i));\n      zxv_delete_property(record, key);\n      wrong += zx_number(zxv_property_has(record, key)) != 0;\n      wrong += zx_length(zxv_property_keys(record)) != size - i - 1;\n    }\n  }\n  printf("wrong %d %d\\n", wrong, zx_number(zxv_gc_count()) > 0);\n  return 0;\n}\n'),
 }
 
 
+ENGINE_PROGRAMS = {"deletions"}
 # What a program has to print. The others only have to print the same everywhere.
 OUTPUT = {"asynchronous": "first\nlater 2,3\n", "asyncpython": "start 3\ncaught bad\nafter\n",
+          "deletions": "wrong 0 1\n",
           "taskpython": (ROOT / "tests/compiler/program_end/tasks.txt").read_text()}
 
 
@@ -136,9 +140,7 @@ def browser_operations(work):
 ENGINE_ONLY = {"BYTES_OF", "VALUE_ID", "USERDATA_STATE", "IS_ACCESSOR", "FRAME_AT",
                "FUNCTION_INFO", "FUNCTION_LINES", "CAPTURE", "SET_CAPTURE", "FRAME_LOCAL",
                "SET_FRAME_LOCAL", "GC_COUNT", "GC_AUTOMATIC", "FIBER_NEW", "FIBER_RESUME",
-               "FIBER_YIELD", "FIBER_STATE", "FIBER_CURRENT",
-               # Instances of classes that the image numbers; no compiler writes them yet.
-               "INSTANCE"}
+               "FIBER_YIELD", "FIBER_STATE", "FIBER_CURRENT"}
 
 
 def missing_operations():
@@ -441,7 +443,7 @@ def main():
             source = work / f"{name}.{kind}"
             source.write_text(text)
             if not chosen or name in chosen:
-                jobs.append((name, source, kind == "lua", work))
+                jobs.append((name, source, kind == "lua" or name in ENGINE_PROGRAMS, work))
         # The first build of each executor fills the shared cache.
         with ThreadPoolExecutor(3) as pool:
             results = [(job[0], pool.submit(check, *job)) for job in jobs]

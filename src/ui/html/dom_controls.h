@@ -51,6 +51,31 @@ static Node *form_owner(Node *node) {
   return ancestor(node, "form");
 }
 
+/* The next radio button after AFTER, or the first, that is in one group with NODE. */
+static Node *radio_rival(Node *node, Node *after) {
+  const char *name = attribute(node, "name");
+  Node *root = tree_root(node), *form = form_owner(node);
+  for (Node *n = after ? following(root, after) : root; name && *name && n;
+       n = following(root, n)) {
+    if (n != node && element_in(n, "input") && !strcmp(input_type(n), "radio") &&
+        attribute(n, "name") && !strcmp(attribute(n, "name"), name) &&
+        form_owner(n) == form) {
+      return n;
+    }
+  }
+  return NULL;
+}
+
+/* Checks or unchecks a control. Of a group of radio buttons only one stays checked. */
+static void set_checked(Node *node, int on) {
+  node->checked = zx_boolean(on);
+  if (on && !strcmp(input_type(node), "radio")) {
+    for (Node *n = NULL; (n = radio_rival(node, n));) {
+      n->checked = zx_boolean(0);
+    }
+  }
+}
+
 static int listed(Node *node) {
   if (node->form_associated) {
     return 1;
@@ -60,17 +85,35 @@ static int listed(Node *node) {
 }
 
 typedef enum {
+  /* The state of controls decides these too. */
   FORM_ELEMENTS,
   FIELDSET_ELEMENTS,
-  OPTIONS,
   SELECTED_OPTIONS,
+  LABELS,
+  /* These depend on the tree alone. */
+  OPTIONS,
   ALL_ELEMENTS,
   AREAS,
   ROWS,
   CELLS,
-  LABELS,
   CHILD_ELEMENTS,
-  CHILD_NODES
+  CHILD_NODES,
+  EMBEDS,
+  FORMS,
+  IMAGES,
+  LINKS,
+  SCRIPTS,
+  ANCHORS,
+  APPLETS,
+  /* These depend on a name as well. */
+  TAGGED,
+  TAGGED_IN_SPACE,
+  CLASSED,
+  NAMED,
+  NAMED_CONTROLS,
+  NAMED_IN_ALL,
+  WORDS, /* of an attribute */
+  FOUND  /* and never changing */
 } CollectionKind;
 
 /* Option descendants may have wrappers, but never cross another select,
@@ -134,6 +177,20 @@ static int belongs(Node *node, Node *owner, CollectionKind kind) {
     return node->html.type == HTML_ELEMENT && parent(node) == owner;
   case CHILD_NODES:
     return parent(node) == owner;
+  case EMBEDS:
+    return element_in(node, "embed");
+  case FORMS:
+    return element_in(node, "form");
+  case IMAGES:
+    return element_in(node, "img");
+  case LINKS:
+    return element_in(node, "a area") && attribute(node, "href");
+  case SCRIPTS:
+    return element_in(node, "script");
+  case ANCHORS:
+    return element_in(node, "a") && attribute(node, "name");
+  default:
+    break;
   }
   return 0;
 }
@@ -205,8 +262,10 @@ static ZxValue collect(ZxRuntime *r, Node *owner, CollectionKind kind,
   Node *root = kind == FORM_ELEMENTS || kind == LABELS ? tree_root(owner) : owner;
   int single = kind == SELECTED_OPTIONS && !attribute(owner, "multiple");
   Node *selected = single ? single_selection(owner) : NULL;
+  int children = kind == CHILD_ELEMENTS || kind == CHILD_NODES;
   ZxValue items = zx_array(r, NULL, 0);
-  for (Node *n = root == owner ? first(root) : root; n; n = following(root, n)) {
+  for (Node *n = root == owner ? first(root) : root; n;
+       n = children ? next(n) : following(root, n)) {
     if (!belongs(n, owner, kind)) {
       continue;
     }
@@ -380,115 +439,8 @@ static double named_index(const char *name) {
   return index;
 }
 
-/* Resolve each access against the current tree. A retained collection tracks
- * children being detached, reparented, or replaced by an innerHTML write. */
-static ZxValue collection_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                                 size_t count) {
-  Node *owner = unwrap(fn.heap->items[0]);
-  CollectionKind kind = (CollectionKind)fn.heap->items[1].number;
-  int op = (int)fn.heap->items[2].number;
-  if (!count) {
-    if (kind == ALL_ELEMENTS && !op) {
-      return zx_null();
-    }
-    dom_exception(r, "TypeError", "collection method requires an argument");
-  }
-  if (op == 3) {
-    add_option(r, owner, args[0], count > 1 ? args[1] : zx_null());
-    return zx_void();
-  }
-  if (op == 2) {
-    remove_option(r, owner, args[0]);
-    return zx_void();
-  }
-  if (op == 1 || kind == ALL_ELEMENTS) {
-    char *name = zx_to_utf8(r, zx_text(r, args[0]));
-    double index = named_index(name);
-    if (op == 0 && index >= 0) {
-      free(name);
-      ZxValue list = collect(r, owner, kind, NULL);
-      return index < (double)list.heap->length ? list.heap->items[(size_t)index]
-                                               : zx_null();
-    }
-    ZxValue list = collect(r, owner, kind, name);
-    free(name);
-    if ((kind == FORM_ELEMENTS || kind == ALL_ELEMENTS) && list.heap->length > 1) {
-      return list;
-    }
-    return list.heap->length ? list.heap->items[0] : zx_null();
-  }
-  double index = collection_index(r, args[0]);
-  ZxValue list = collect(r, owner, kind, NULL);
-  return index < (double)list.heap->length ? list.heap->items[(size_t)index]
-                                           : zx_null();
-}
-
-static ZxValue collection_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                                 size_t count) {
-  Node *owner = unwrap(fn.heap->items[0]);
-  CollectionKind kind = (CollectionKind)fn.heap->items[1].number;
-  if (count == 3 && kind == OPTIONS && element_in(owner, "select") &&
-      args[1].type == ZX_STRING) {
-    char name[64];
-    member_name(args[1], name);
-    if (token_in("length selectedIndex", name)) {
-      set_select(r, owner, name, args[2]);
-      return zx_void();
-    }
-  }
-  if (count != 2) {
-    zx_error("collection is read only");
-  }
-  if (args[1].type == ZX_NUMBER) {
-    return zx_get(r, collect(r, owner, kind, NULL), args[1]);
-  }
-  char *key = zx_to_utf8(r, args[1]);
-  int options = kind == OPTIONS && element_in(owner, "select");
-  int op = !strcmp(key, "item")                ? 0
-           : !strcmp(key, "namedItem")         ? 1
-           : options && !strcmp(key, "remove") ? 2
-           : options && !strcmp(key, "add")    ? 3
-                                               : -1;
-  ZxValue result = zx_void();
-  double index = named_index(key);
-  if (index >= 0) {
-    result = zx_get(r, collect(r, owner, kind, NULL), zx_number(index));
-  } else if (op >= 0) {
-    ZxValue captures[] = {owner->self, zx_number(kind), zx_number(op)};
-    result = zx_native_closure(r, collection_method, captures, 3);
-  } else if (options && !strcmp(key, "selectedIndex")) {
-    result = zx_number(option_index(owner, first_selected(owner)));
-  } else if (!strcmp(key, "length")) {
-    result = zx_number((double)collect(r, owner, kind, NULL).heap->length);
-  } else {
-    ZxValue list = collect(r, owner, kind, key);
-    if (list.heap->length) {
-      result = (kind == FORM_ELEMENTS || kind == ALL_ELEMENTS) && list.heap->length > 1
-                   ? list
-                   : list.heap->items[0];
-    }
-  }
-  free(key);
-  return result;
-}
-
-static ZxValue collection(ZxRuntime *r, Node *owner, CollectionKind kind) {
-  static const ZxClass cls = {"HTMLCollection", NULL, NULL},
-                       list = {"NodeList", NULL, NULL};
-  if (owner->collections.type == ZX_VOID) {
-    ZxValue empty[CHILD_NODES + 1] = {0};
-    owner->collections = zx_array(r, empty, CHILD_NODES + 1);
-  }
-  ZxValue key = zx_number(kind);
-  ZxValue current = zx_get(r, owner->collections, key);
-  if (current.type == ZX_VOID) {
-    ZxValue captures[] = {owner->self, key};
-    current = zx_userdata(r, kind == CHILD_NODES ? &list : &cls, NULL,
-                          zx_native_closure(r, collection_access, captures, 2));
-    zx_set(r, owner->collections, key, current);
-  }
-  return current;
-}
+#include "dom_lists.h"
+#include "dom_dataset.h"
 
 static int will_validate(Node *node) {
   if (disabled(node) || ancestor(node, "datalist") ||
@@ -703,7 +655,7 @@ static ZxValue read_control(ZxRuntime *r, Node *node, const char *name) {
       Node *selected = first_selected(node);
       return selected ? option_value(r, selected) : zx_utf8(r, "");
     }
-    if (token_in("length selectedIndex item namedItem add", name)) {
+    if (token_in("length selectedIndex", name)) {
       return field(r, collection(r, node, OPTIONS), name);
     }
   }

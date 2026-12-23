@@ -122,20 +122,15 @@ static int custom_state(const Node *node, const char *name) {
   return 0;
 }
 
+static Node *radio_rival(Node *, Node *);
+
 /* Whether no radio button of the group of NODE is checked. */
 static int group_unchecked(Node *node) {
-  const char *name = attribute(node, "name");
-  if (is_checked(node)) {
-    return 0;
+  int checked = is_checked(node);
+  for (Node *n = NULL; !checked && (n = radio_rival(node, n));) {
+    checked = is_checked(n);
   }
-  Node *root = tree_root(node);
-  for (Node *n = root; name && *name && n; n = following(root, n)) {
-    if (element_in(n, "input") && !strcmp(input_type(n), "radio") && is_checked(n) &&
-        attribute(n, "name") && !strcmp(attribute(n, "name"), name)) {
-      return 0;
-    }
-  }
-  return 1;
+  return !checked;
 }
 
 static int element_valid(ZxRuntime *r, Node *node) {

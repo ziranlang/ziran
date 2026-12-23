@@ -193,6 +193,9 @@ static ZxValue derived_object(ZxRuntime *, ZxValue, ZxValue, ZxValue);
 /* The prototype of an object of the host, or nothing. */
 static ZxValue object_parent(ZxRuntime *r, ZxValue object) {
   Node *node = zx_userdata_data(object, &node_class);
+  if (list_class(object) >= 0) {
+    return list_prototype(r, object);
+  }
   return object.heap->items[1].type != ZX_VOID || !node
              ? object.heap->items[1]
              : node_prototype(r, active_document(r), node_class_of(node));
@@ -222,7 +225,10 @@ static int host_object_method(ZxRuntime *r, int operation, const ZxValue *args,
       *result = object_parent(r, args[0]);
       return result->type != ZX_VOID;
     }
-    return 0;
+    int list = list_class(args[0]);
+    return list < 0 ? 0
+                    : (list == STRING_MAP ? dataset_operation : list_operation)(
+                          r, operation, args, count, result);
   }
   *result = window_operation(r, operation, args, count);
   return 1;

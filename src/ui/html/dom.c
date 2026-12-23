@@ -165,6 +165,9 @@ static void remove_overlay(Node *, Node *);
 static void mutation_attribute(ZxRuntime *, Node *, const char *);
 static void mutation_children(ZxRuntime *, Node *, Node *, int, Node *, Node *);
 
+/* Counts the changes of all trees, so that a list knows when to read its own again. */
+static _Thread_local double tree_version;
+
 static void detach(ZxRuntime *r, Node *node) {
   Node *owner = parent(node), *after = next(node), *before = node->previous;
   if (!owner) {
@@ -415,84 +418,6 @@ static void push(ZxRuntime *r, ZxValue array, ZxValue value) {
 static _Noreturn void dom_exception(ZxRuntime *, const char *, const char *);
 #include "dom_query.h"
 
-static ZxValue token_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                            size_t count) {
-  (void)r;
-  if (count != 1) {
-    zx_error("token lookup needs one argument");
-  }
-  ZxValue list = fn.heap->items[0];
-  if (zx_truth(fn.heap->items[1])) {
-    for (size_t i = 0; i < list.heap->length; i++) {
-      if (zx_same_value(list.heap->items[i], args[0])) {
-        return zx_boolean(1);
-      }
-    }
-    return zx_boolean(0);
-  }
-  if (args[0].type != ZX_NUMBER) {
-    zx_error("item requires a numeric index");
-  }
-  double at = args[0].number;
-  return at >= 0 && at < (double)list.heap->length ? list.heap->items[(size_t)at]
-                                                   : zx_null();
-}
-
-static ZxValue token_supports(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                              size_t count) {
-  if (!count) {
-    zx_error("supports needs a token");
-  }
-  char *tokens = zx_to_utf8(r, fn.heap->items[0]);
-  char *value = zx_to_utf8(r, zx_text(r, args[0]));
-  for (char *p = value; *p; p++) {
-    *p = (char)html_ascii_lower((unsigned char)*p);
-  }
-  int supported = *value && !strpbrk(value, " \t\n\r\f") && token_in(tokens, value);
-  free(tokens);
-  free(value);
-  return zx_boolean(supported);
-}
-
-static ZxValue token_list(ZxRuntime *r, const char *text, const char *supported) {
-  ZxValue list = zx_array(r, NULL, 0);
-  const char *space = " \t\n\r\f";
-  while (text && *text) {
-    text += strspn(text, space);
-    size_t size = strcspn(text, space);
-    if (!size) {
-      break;
-    }
-    ZxValue token = zx_utf8_bytes(r, text, size);
-    int seen = 0;
-    for (size_t i = 0; i < list.heap->length; i++) {
-      if (zx_same_value(list.heap->items[i], token)) {
-        seen = 1;
-        break;
-      }
-    }
-    if (!seen) {
-      push(r, list, token);
-    }
-    text += size;
-  }
-  ZxValue item[] = {list, zx_boolean(0)}, contains[] = {list, zx_boolean(1)};
-  ZxValue keys[] = {zx_utf8(r, "length"), zx_utf8(r, "item"), zx_utf8(r, "contains")};
-  ZxValue values[] = {zx_number((double)list.heap->length),
-                      zx_native_closure(r, token_method, item, 2),
-                      zx_native_closure(r, token_method, contains, 2)};
-  ZxValue result = zx_object(r, keys, values, 3);
-  if (supported) {
-    ZxValue tokens = zx_utf8(r, supported);
-    zx_set(r, result, zx_utf8(r, "supports"),
-           zx_native_closure(r, token_supports, &tokens, 1));
-  }
-  for (size_t i = 0; i < list.heap->length; i++) {
-    zx_set(r, result, zx_text(r, zx_number(i)), list.heap->items[i]);
-  }
-  return result;
-}
-
 static Node *element_named(ZxRuntime *r, ZxValue value, int html) {
   Node *node = allocate_node(r, HTML_ELEMENT);
   node->name = zx_to_utf8(r, value);
@@ -639,6 +564,7 @@ static void hyperlink_audit(ZxRuntime *, Node *);
 #include "dom_socket.h"
 #include "dom_presentation.h"
 #include "dom_node_classes.h"
+#include "dom_tree.h"
 #include "dom_window.h"
 
 /* A clone copies the content attribute state, not live control state. Text
@@ -696,19 +622,6 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue result = zx_void();
   if (!strcmp(method, "evaluate")) {
     return xpath_evaluate(r, args, count);
-  }
-  if (!strcmp(method, "getElementsByTagName") && count) {
-    char *tag = zx_to_utf8(r, zx_text(r, args[0]));
-    ZxValue matches = zx_array(r, NULL, 0);
-    for (Node *n = first(node); n; n = following(node, n)) {
-      if (n->html.type == HTML_ELEMENT &&
-          (!strcmp(tag, "*") ||
-           !(n->xml ? strcmp(n->html.name, tag) : strcasecmp(n->html.name, tag)))) {
-        push(r, matches, n->self);
-      }
-    }
-    free(tag);
-    return matches;
   }
   if (!strcmp(method, "createElementNS")) {
     if (count < 2) {
@@ -938,7 +851,7 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     return document_base(r, tree_root(node));
   }
   if (html->type == HTML_DOCUMENT) {
-    if (token_in("getElementsByTagName evaluate", name)) {
+    if (!strcmp(name, "evaluate")) {
       return method(r, node, key);
     }
     if (!strcmp(name, "documentElement")) {
@@ -1000,8 +913,19 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     if (!strcmp(name, "elementFromPoint")) {
       return zx_native_closure(r, geometry_method, &node->self, 1);
     }
-    if (!strcmp(name, "all")) {
-      return collection(r, node, ALL_ELEMENTS);
+
+    static const struct {
+      const char *name;
+      CollectionKind kind;
+    } collections[] = {
+        {"all", ALL_ELEMENTS}, {"embeds", EMBEDS},   {"plugins", EMBEDS},
+        {"forms", FORMS},      {"images", IMAGES},   {"links", LINKS},
+        {"scripts", SCRIPTS},  {"anchors", ANCHORS}, {"applets", APPLETS}};
+
+    for (size_t i = 0; i < sizeof collections / sizeof *collections; i++) {
+      if (!strcmp(name, collections[i].name)) {
+        return collection(r, node, collections[i].kind);
+      }
     }
     if (!strcmp(name, "activeElement")) {
       if (node->focus.type == ZX_USERDATA) {
@@ -1065,17 +989,11 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     }
     return handle(child);
   }
-  if (!strcmp(name, "childNodes") || !strcmp(name, "children") ||
-      !strcmp(name, "childElementCount")) {
-    if (!strcmp(name, "childElementCount")) {
-      ZxValue children = zx_array(r, NULL, 0);
-      for (Node *child = first(node); child; child = next(child)) {
-        if (child->html.type == HTML_ELEMENT) {
-          push(r, children, child->self);
-        }
-      }
-      return zx_number((double)children.heap->length);
-    }
+  if (!strcmp(name, "childElementCount")) {
+    return zx_number(
+        (double)list_items(r, collection(r, node, CHILD_ELEMENTS)).heap->length);
+  }
+  if (token_in("childNodes children", name)) {
     return collection(r, node,
                       !strcmp(name, "children") ? CHILD_ELEMENTS : CHILD_NODES);
   }
@@ -1274,19 +1192,9 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       return node->content;
     }
 
-    static const struct {
-      const char *property, *tags, *attribute;
-    } lists[] = {
-        {"classList", NULL, "class"}, {"relList", "a area link form", "rel"},
-        {"htmlFor", "output", "for"}, {"sandbox", "iframe", "sandbox"},
-        {"sizes", "link", "sizes"},   {"blocking", "link style script", "blocking"}};
-
-    for (size_t i = 0; i < sizeof lists / sizeof *lists; i++) {
-      if (!strcmp(name, lists[i].property) &&
-          (!lists[i].tags || element_in(node, lists[i].tags))) {
-        const char *supported = !strcmp(name, "blocking") ? "render" : NULL;
-        return token_list(r, attribute(node, lists[i].attribute), supported);
-      }
+    int words = token_list_named(node, name);
+    if (words >= 0) {
+      return token_list(r, node, words);
     }
     ZxValue control = read_control(r, node, name);
     if (control.type != ZX_VOID) {
@@ -1373,7 +1281,8 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   char name[64];
   member_name(args[1], name);
   ZxValue result = zx_void();
-  if (class_member(r, node, args, count)) {
+  if (class_member(r, node, args, count) ||
+      (count == 2 && prototype_member(r, node, args[1]))) {
     return zx_void();
   }
   if (count == 2) {
@@ -1412,6 +1321,9 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     set_inner_text(r, node, args[2]);
   } else if (!strcmp(name, "outerHTML")) {
     insert_markup(r, node, NULL, args[2]);
+  } else if (node->html.type == HTML_ELEMENT && token_list_named(node, name) >= 0) {
+    write_attribute(r, node, token_lists[token_list_named(node, name)].attribute,
+                    zx_text(r, args[2]), 0);
   } else if (supports_handler(node, name)) {
     ZxValue callback = args[2].type == ZX_FUNCTION ? args[2] : zx_null();
     ZxValue store = window_handler(node, name) ? window_handler_store(node) : zx_void();
@@ -1436,7 +1348,7 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   } else if (element_in(node, "option") && !strcmp(name, "text")) {
     replace_content(r, node, zx_text(r, args[2]), 0);
   } else if (!strcmp(name, "checked") && element_in(node, "input")) {
-    node->checked = zx_boolean(zx_truth(args[2]));
+    set_checked(node, zx_truth(args[2]));
   } else if (!strcmp(name, "innerHTML") || !strcmp(name, "textContent") ||
              (token_in("data nodeValue", name) &&
               (node->html.type == HTML_TEXT || node->html.type == HTML_COMMENT)) ||

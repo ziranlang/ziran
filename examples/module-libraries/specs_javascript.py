@@ -106,9 +106,6 @@ UNEXERCISED = {
         'array-methods': 'tests/zx-image/array_methods.py',
         'typed-array-methods': 'tests/zx-image/typed_array_methods.py',
         'object-statics': 'tests/zx-image/object_statics.py',
-        'primitive': 'tests/zx-image/primitive_methods.py',
-        'function': 'tests/zx-image/function_methods.py',
-        'object-prototype': 'tests/zx-image/object_methods.py',
         'operands': 'tests/compiler/operands.py',
         'operators': 'tests/compiler/operators.py',
     }.items()

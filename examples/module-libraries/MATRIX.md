@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-278 example entries / 303 manifest library entries outside the Python compatibility inventory.
+278 example entries / 300 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -112,9 +112,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/javascript:function-prototype` | [javascript/function-prototype.c](../../modules/javascript/function-prototype.c) | U | U | U | U | U | U |
 | `ziran/javascript:string-number` | [javascript/string-number.c](../../modules/javascript/string-number.c) | U | U | U | U | U | U |
 | `ziran/javascript:object-statics` | [javascript/object-statics.c](../../modules/javascript/object-statics.c) | U | U | U | U | U | U |
-| `ziran/javascript:primitive` | [javascript/primitive.c](../../modules/javascript/primitive.c) | U | U | U | U | U | U |
-| `ziran/javascript:function` | [javascript/function.c](../../modules/javascript/function.c) | U | U | U | U | U | U |
-| `ziran/javascript:object-prototype` | [javascript/object-prototype.c](../../modules/javascript/object-prototype.c) | U | U | U | U | U | U |
 | `ziran/javascript:array-async` | [javascript/array-async.c](../../modules/javascript/array-async.c) | P | P | P | P | P | P |
 | `ziran/javascript:disposable` | [javascript/disposable.c](../../modules/javascript/disposable.c) | P | P | P | P | P | P |
 | `ziran/javascript:operands` | [javascript/operands.c](../../modules/javascript/operands.c) | U | U | U | U | U | U |

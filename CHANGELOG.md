@@ -21,6 +21,7 @@ Short notes only. Older entries are in the git history.
 - `<details>` tells `onToggle` when it opens or closes, gets the title "Details" without a `<summary>`, and only one of those with the same `name` is open, as in Chromium.
 - `align-content` places the text of a field that is higher than it, and `field-sizing: content` also takes the width of a field from its text, as in Chromium.
 - Native loops check counters and indexes less often: a matrix product takes 1.2 times as long as in C instead of 1.9, a sieve as long as in C.
+- A pattern gives back the memory of a long match, which could be hundreds of megabytes each, and local dates before about 1930 are exact to the second in web programs too.
 - A web build cuts out of the engine what its program can never reach: a page that prints one line loads 151 KB instead of about 300 (gzip), a small program with loops 213 KB, one that waits for timers 309 KB. Only programs with a request that waits itself, such as `executeBinary` of `ziran/http` or Python's `requests`, still load the full engine.
 - Errors in the browser name the function and source line, on the page of a console program and in the browser's own tools.
 - React Native's `Image` shows pictures from the network and from files, and tells of their loading.

@@ -22,6 +22,8 @@ for (const bad of [5, null, {}] as any[]) try { const [a] = bad; log.push(a); } 
 try { [(null as any).x] = gen(3, "t"); } catch (e: any) { log.push(e.constructor.name); }
 const proto = Object.getPrototypeOf([][Symbol.iterator]()), next = proto.next; proto.next = function (this: any) { log.push("patched"); return next.call(this); }; { const [a, ...r] = live; log.push(a, r.length); } proto.next = next;
 const own: any = [1, 2]; own[Symbol.iterator] = function* () { yield "own"; }; { const [a, b] = own; log.push(a, b); }
+{ const list: number[] = [1, 2, 3]; const [a, ...r] = list, [, , , ...none] = list, [b = 4, ...[c, ...d]] = list; r.push(9); log.push(a, r.join(), none.length, b, c, d.join(), list.length, Object.keys(r).join()); }
+{ const wide: number[] = Array.from({ length: 100000 }, (_, i) => i); const [a, ...r] = wide; log.push(a, r.length, r[99998]); }
 console.log(log.map(String).join(" "));
 '''
 

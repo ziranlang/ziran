@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Python programs contain only the support code they can use: `examples/hello-window/main.py` shrinks from 355 KB to 7 KB.
 - Native programs without text patterns are smaller: 400 KB on Linux and Windows, 265 KB in the Android library.
 - Terminals and other boxes around a focused field scroll with far less work, and new contents appear at their scroll position at once.
 - Loops and recursive functions over numbers in TypeScript run 2 to 15 times faster as native programs.

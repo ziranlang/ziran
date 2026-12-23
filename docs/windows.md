@@ -29,9 +29,9 @@ A Windows app is a folder with three files: your TypeScript, a short
    make compiler-windows
    ```
 
-`make compiler-windows` builds the compiler. It also downloads the two DLLs
-that apps can need and checks them against `tools/windows/libraries.txt`. Run it
-again after each update of Ziran.
+`make compiler-windows` builds the compiler. It also downloads the DLLs that apps
+can need and checks them against `tools/windows/libraries.txt`. Run it again after
+each update of Ziran.
 
 ### Or let Python fetch the tools
 
@@ -107,8 +107,9 @@ in `build`:
 | `av_libglesv2.dll`          | ANGLE, which draws through Direct3D.             |
 | `licenses\av_libglesv2.txt` | The licence of ANGLE. Pass it on with the DLL.   |
 
-An app that uses `readData` or `writeData` also gets `sqlite3.dll`. To give your
-app to someone, give them the whole `build` folder.
+An app that uses `readData` or `writeData` also gets `sqlite3.dll`, and one that uses
+the network, as every React Native app can, `libcurl-x64.dll`. To give your app to
+someone, give them the whole `build` folder.
 
 A program without a window gets a console and needs no DLL:
 
@@ -168,25 +169,26 @@ before it. `ZIRAN_BUILD_JOBS` lowers the number of sources compiled at a time.
 
 Merge requests for Windows are welcome. Hello-world windows, text, fonts, storage of
 files, the clipboard, HTTP, web sockets and the parts that React Native needs are in
-Ziran. The parts below still lack Windows code. A program that imports one stops while
-it builds, with a message that ends in “has no windows provider”.
+Ziran. The parts below still lack Windows code. A program that uses one stops while
+it builds, with a message that names it.
 
 ### What is missing, in this order
 
 Take the first free one. One part per merge request is best.
 
-|     | Part                                                | What it needs                                                                                                                                                                                                                                                               |
-| --- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Cryptography for `crypto`, `storage` and `graphics` | They call OpenSSL's `libcrypto`, which `make compiler-windows` doesn't fetch yet. First look at which functions they call. If Windows' own CNG (`bcrypt.dll`) covers them with the same results, use it. Otherwise pin OpenSSL in `tools/windows/libraries.txt`, like curl. |
-| 2   | `process`                                           | Start programs with `CreateProcessW`, read their output, stop them. `src/platform/windows/process.c` does this for the compiler.                                                                                                                                            |
-| 3   | `namespace`                                         | `posix.c` works with folder handles. `src/platform/windows/files.c` has the Windows equivalents. Locks and links are the difficult part.                                                                                                                                    |
-| 4   | `qr`                                                | The scanner is shared. Missing are choosing a file, as in the `files` module, and reading a picture, as in `src/platform/windows/images.c`.                                                                                                                                 |
-| 5   | `assets`, `migrate`, `place`                        | Small: the program's own folder, opening files below a folder, and the time zone and region from Windows.                                                                                                                                                                   |
-| 6   | `desktop`, `image-folders`, `tray`                  | Windows shell calls: icons, the program for a file, drives, idle time, `Shell_NotifyIcon`.                                                                                                                                                                                  |
-| 7   | `terminal`                                          | ConPTY, and text through Ziran's own drawing instead of Pango.                                                                                                                                                                                                              |
-| 8   | `camera`                                            | Media Foundation.                                                                                                                                                                                                                                                           |
-| 9   | `pdf`, `print`, `paint`, `raster`                   | They use Cairo and Pango today. Please ask before you start.                                                                                                                                                                                                                |
-| 10  | `ocr`, `server`                                     | `ocr` needs `process`; `server` needs Winsock.                                                                                                                                                                                                                              |
+|     | Part                                                | What it needs                                                                                                                                                                                                                                                                                                                                                      |
+| --- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Cryptography for `crypto`, `storage` and `graphics` | They call OpenSSL's `libcrypto`, which `make compiler-windows` doesn't fetch yet; `argon2id`, `ed25519`, `mldsa44` and `x25519` do, too. First look at which functions they call. Where Windows' own CNG (`bcrypt.dll`) gives the same results, use it. For the rest pin OpenSSL 3.5 or later, which `mldsa44` needs, in `tools/windows/libraries.txt`, like curl. |
+| 2   | `process`                                           | Start programs with `CreateProcessW`, read their output while they run, stop them. `src/platform/windows/process.c` shows how to start one for the compiler, which waits for the end. The file functions in `files-host.c` and `file-host.h` use POSIX calls.                                                                                                      |
+| 3   | `namespace`                                         | `posix.c` works with folder handles. `src/platform/windows/host.c` and `files.c` have most of the Windows equivalents. Locks and links are the difficult part.                                                                                                                                                                                                     |
+| 4   | `qr`                                                | The scanner is shared. Missing are choosing a file, as in the `files` module, and reading a picture, as in `src/platform/windows/images.c`.                                                                                                                                                                                                                        |
+| 5   | `assets`, `migrate`, `place`                        | Small: the program's own folder, opening files below a folder, and the time zone and region from Windows.                                                                                                                                                                                                                                                          |
+| 6   | `desktop`, `image-folders`, `tray`                  | Windows shell calls: icons, the program for a file, drives, idle time, `Shell_NotifyIcon`.                                                                                                                                                                                                                                                                         |
+| 7   | `terminal`                                          | ConPTY, and text through Ziran's own drawing instead of Pango.                                                                                                                                                                                                                                                                                                     |
+| 8   | `camera`                                            | Media Foundation.                                                                                                                                                                                                                                                                                                                                                  |
+| 9   | `pdf`, `print`, `paint`, `raster`                   | They use Cairo and Pango today. Please ask before you start.                                                                                                                                                                                                                                                                                                       |
+| 10  | `ocr`, `server`                                     | `ocr` needs `process`; `server` needs Winsock.                                                                                                                                                                                                                                                                                                                     |
+| 11  | AVIF pictures, 3D views, the game window of `host`  | libavif, the 3D renderer on ANGLE, and SDL. Please ask before you start.                                                                                                                                                                                                                                                                                           |
 
 ### How to add a part
 
@@ -202,6 +204,9 @@ A part belongs to a module, and each module in `modules/` is a repository of its
 
    If the Linux file also compiles for Windows, name that file. Write a `windows.c`
    only for what really differs, and move the code that both need into a shared file.
+
+   Every file of the module that the build needs, headers too, must also be in
+   `hosts.include` in `zx-package.json`.
 
 2. Use the wide Windows functions (`CreateFileW`, not `CreateFileA`), and convert text
    between UTF-8 and UTF-16 at that border.
@@ -360,6 +365,8 @@ the font of Windows' own controls.
 
 `@font-face` loads the font files packed with an HTML page: TrueType, OpenType, WOFF
 and WOFF2. They go before an installed font of the same name.
+
+Emoji keep the colors of their font.
 
 Text is always gray in a layer with opacity, in a rotated or resized element and
 in an animation that runs with `useNativeDriver`. Separate stripes would leave

@@ -20,7 +20,7 @@ typedef struct {
 
 static const Property properties[] = {
     FIELD("background-color", bg, STYLE_BG, ALPHA_COLOR),
-    FIELD("color", color, STYLE_COLOR, COLOR),
+    FIELD("color", color, STYLE_COLOR, ALPHA_COLOR),
     FIELD("border-color", border_color, STYLE_BORDER_COLOR, ALPHA_COLOR),
     FIELD("outline-color", outline_color, STYLE_OUTLINE, ALPHA_COLOR),
     FIELD("accent-color", accent, STYLE_ACCENT, COLOR),

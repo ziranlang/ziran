@@ -53,9 +53,10 @@ int css_text_decoration_declaration(const char *p, const char *text, Style *s,
       } else if (color && !seen_color) {
         seen_color = 1;
         if (strcasecmp(parts[i], "currentcolor")) {
-          if (!css_color(parts[i], s, parent, &rgb, &alpha) || alpha != 255) {
+          if (!css_color(parts[i], s, parent, &rgb, &alpha)) {
             return -1;
           }
+          rgb = (unsigned)style_background_color(rgb, alpha);
           colored = 1;
         }
       } else {

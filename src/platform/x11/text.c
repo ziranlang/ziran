@@ -1,4 +1,5 @@
 #include "text.h"
+#include "../../bundle_format.h"
 #include <cairo-ft.h>
 #include <limits.h>
 #include <math.h>
@@ -317,6 +318,14 @@ int x11_text_colored(X11TextFont *font, const char *text, size_t length,
   } while (!colored && pango_layout_iter_next_run(runs));
   pango_layout_iter_free(runs);
   return colored;
+}
+
+XftColor x11_text_ink(unsigned long color) {
+  uint32_t c = style_argb(color);
+  return (XftColor){.color = {(unsigned short)(((c >> 16) & 255) * 257),
+                              (unsigned short)(((c >> 8) & 255) * 257),
+                              (unsigned short)((c & 255) * 257),
+                              (unsigned short)((c >> 24) * 257)}};
 }
 
 void x11_text_draw(cairo_t *draw, X11TextFont *font, const XftColor *color, double x,

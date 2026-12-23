@@ -657,7 +657,10 @@ static int parse(Parser *p, Color *out) {
     } else if (is(p, "currentcolor")) {
       const Style *s =
           p->style && (p->style->flags & STYLE_COLOR) ? p->style : p->parent;
-      rgb = s && (s->flags & STYLE_COLOR) ? (unsigned)s->color : 0;
+      if (s && (s->flags & STYLE_COLOR)) {
+        rgb = (unsigned)s->color;
+        out->alpha = style_background_alpha(s->color) / 255.0;
+      }
       valid = 1;
     } else {
       for (size_t i = 0; i < sizeof named_colors / sizeof *named_colors; i++) {

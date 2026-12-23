@@ -4,8 +4,7 @@
 #include "ui/css/background_types.h"
 #include "ui/css/decoration_types.h"
 
-/* Opaque RGB has a zero high byte. Backgrounds, borders and outlines use alpha
- * plus one. */
+/* Opaque RGB has a zero high byte. Every other color has alpha plus one there. */
 #define STYLE_TRANSPARENT 0x1000000UL
 
 static inline unsigned style_background_alpha(unsigned long color) {
@@ -18,6 +17,10 @@ static inline unsigned long style_background_color(unsigned long rgb, unsigned a
     return STYLE_TRANSPARENT;
   }
   return (rgb & 0xffffffUL) | (alpha == 255 ? 0 : (unsigned long)(alpha + 1) << 24);
+}
+
+static inline uint32_t style_argb(unsigned long color) {
+  return ((uint32_t)style_background_alpha(color) << 24) | (uint32_t)(color & 0xffffff);
 }
 
 enum { COLOR_SCHEME_LIGHT, COLOR_SCHEME_DARK };

@@ -1453,7 +1453,7 @@ public class ZxActivity extends ResultActivity {
             label.italic = italic;
             label.spacing = spacing;
         }
-        label.paint.setColor(0xff000000 | color);
+        label.paint.setColor(argb(color));
         canvas.drawText(text, x, y - label.metrics.ascent, label.paint);
         return label;
     }
@@ -1476,7 +1476,7 @@ public class ZxActivity extends ResultActivity {
             Paint paint = label.paint;
             float baseline = y - metrics.ascent;
             float width = paint.measureText(text);
-            paint.setColor(0xff000000 | decorationColor);
+            paint.setColor(argb(decorationColor));
             if ((decoration & 1) != 0) {
                 float top = baseline + metrics.descent / 2 + 1;
                 canvas.drawRect(x, top, x + width, top + 1, paint);
@@ -2223,15 +2223,13 @@ public class ZxActivity extends ResultActivity {
     }
 
     private void configureEditor(String[] input) {
-        editor.setTextColor(0xff000000 | Integer.parseInt(input[15]));
+        editor.setTextColor(argb(Integer.parseInt(input[15])));
         int selectionStyle = Integer.parseInt(input[32]);
         int selectionBackground = Integer.parseInt(input[30]);
-        editor.setHighlightColor((selectionStyle & 1) != 0
-                ? (selectionBackground == 0x01000000 ? Color.TRANSPARENT
-                                                     : 0xff000000 | selectionBackground)
-                : editorDefaultHighlight);
+        editor.setHighlightColor((selectionStyle & 1) != 0 ? argb(selectionBackground)
+                                                           : editorDefaultHighlight);
         editorSelectionForeground = (selectionStyle & 2) != 0;
-        editorSelectionColor = 0xff000000 | Integer.parseInt(input[31]);
+        editorSelectionColor = argb(Integer.parseInt(input[31]));
         updateSelectionColor();
         int kind = inputType(input[2]);
         if (input[11].equals("1"))
@@ -2290,7 +2288,7 @@ public class ZxActivity extends ResultActivity {
                     (weight == 1 || weight >= 60 ? Typeface.BOLD : 0)
                         | (Integer.parseInt(run[3]) != 0 ? Typeface.ITALIC : 0),
                     Math.round(Integer.parseInt(run[1]) * scale),
-                    0xff000000 | Integer.parseInt(run[4]), Integer.parseInt(run[5])};
+                    argb(Integer.parseInt(run[4])), Integer.parseInt(run[5])};
                 wanted.put(editorRunKey(runStart, runEnd, style), style);
             }
             runStart = runEnd;
@@ -2981,8 +2979,8 @@ public class ZxActivity extends ResultActivity {
 
             // Where the finger went far enough to be a drag, or null before that. As in
             // Android's ScrollView, the way up to there moves nothing.
-            private void drag(int x, int y, float touchX, float touchY, float density,
-                float[] from) {
+            private void drag(
+                int x, int y, float touchX, float touchY, float density, float[] from) {
                 if (from != null && !dragging) {
                     float dx = from[0] - startX, dy = from[1] - startY;
                     // A pressed row gives the finger to its list.

@@ -57,7 +57,10 @@ export function pageErrors() {
       const reason = traced ? stack : String(error);
       const ended = reason.includes("process termination requires");
       const content = (text + (ended ? "" : reason)).trim();
-      if (content) {
+      if (content && typeof document === "undefined") {
+        // In a worker the text is already on the console, but for the error.
+        ended || console.error(reason);
+      } else if (content) {
         const message = document.createElement("pre");
         message.setAttribute("role", "alert");
         message.style.cssText = "margin:8px;white-space:pre-wrap";

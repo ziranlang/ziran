@@ -204,7 +204,7 @@ const elsewhere: [string[], string[]][] = [
   ],
   [["StatusBar"], ["animated", "barStyle", "hidden"]],
   [["Switch"], ["aria-checked"]],
-  [["TextInput"], ["blurOnSubmit", "submitBehavior"]],
+  [["TextInput"], ["blurOnSubmit", "onSubmitEditing", "submitBehavior"]],
   [
     [
       "Pressable",
@@ -226,13 +226,32 @@ const elsewhere: [string[], string[]][] = [
 ];
 
 /** What each property does: "elements", "call", "nothing" or "threw" with a message. */
-export async function measure(compiler: string): Promise<Record<string, string>> {
+export async function measure(
+  compiler: string,
+  components = Object.keys(base)
+): Promise<Record<string, string>> {
+  const parts: string[][] = [[], [], [], []];
+  components.forEach((name, i) => parts[i % parts.length].push(name));
+  const found = await Promise.all(
+    parts.filter((part) => part.length).map((part) => tried(compiler, part))
+  );
+  const all = Object.assign({}, ...found);
+  const names = components.flatMap((name) =>
+    Object.keys(all).filter((key) => key.startsWith(name + "."))
+  );
+  return Object.fromEntries(names.map((name) => [name, all[name]]));
+}
+
+async function tried(
+  compiler: string,
+  components: string[]
+): Promise<Record<string, string>> {
   const table: Table = JSON.parse(
     fs.readFileSync(path.join(here, "properties.json"), "utf8")
   );
   const tries: string[] = [];
   for (const [name, properties] of Object.entries(table)) {
-    if (!(name in base)) {
+    if (!components.includes(name)) {
       continue;
     }
     for (const [property, values] of Object.entries(properties)) {
@@ -315,7 +334,9 @@ function without(found: Record<string, string>): Record<string, string[]> {
     }
   }
   if (shown.length) {
-    throw Error(`Take these out of "elsewhere", they show their effect: ${shown.join()}`);
+    throw Error(
+      `Take these out of "elsewhere", they show their effect: ${shown.join()}`
+    );
   }
   return result;
 }

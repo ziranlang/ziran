@@ -4,8 +4,15 @@ import * as Native from "../../../modules/react/native.c";
 const native: any = Native;
 const { AppRegistry, View, renderApplication } = native;
 let calls = 0;
-const told = () => {
-  calls++;
+let turn = 0;
+let told: any;
+/* A handler of its own for every try, so that a late call counts for no other. */
+const listen = () => {
+  const mine = ++turn;
+  calls = 0;
+  told = () => {
+    if (mine === turn) calls++;
+  };
 };
 const child = (id = "child") => React.createElement(View, { nativeID: id });
 type Try = [string, string, () => any, () => any[]];
@@ -110,26 +117,29 @@ const order = [
   "onCancel"
 ];
 const wait = (time: number) => new Promise<void>((done) => setTimeout(done, time));
-/* One contact that is let go and one that is taken away, as the host tells of them. */
-async function contacts(handler: any) {
+/* One contact that is let go and one that is taken away, as the host tells of them. A
+ * long press needs its time, and so does the end of a short one. */
+async function contacts(handler: any, held: boolean) {
   for (const phases of [
     ["start", "move", "end", "over"],
     ["start", "cancel", "over"]
   ])
-    for (const phase of phases)
+    for (const phase of phases) {
+      if (held && phase === "end") await wait(560);
       for (const capture of [true, false])
         try {
           handler({ ...event, phase, capture, rank: 0 });
         } catch {}
+    }
 }
-async function fire(handlers: any[]) {
+async function fire(handlers: any[], held: boolean) {
   handlers.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
   for (const [name, handler] of handlers) {
     if (name === "onResponder") {
-      await contacts(handler);
+      await contacts(handler, held);
       continue;
     }
-    if (name === "onPointerUp" && !calls) await wait(560);
+    if (name === "onPointerUp" && held && !calls) await wait(560);
     const inputs =
       name === "onInput"
         ? ["new", event]
@@ -145,9 +155,17 @@ async function fire(handlers: any[]) {
 }
 
 async function main(tries: Try[]) {
+  // Names that count up are left out of a comparison from three digits on.
+  const counted = new Set<string>();
+  for (const [name, , base] of tries)
+    if (!counted.has(name)) {
+      counted.add(name);
+      for (let i = 0; i < 100; i++) show(name, base());
+    }
   for (const [name, property, base, values] of tries) {
     let result = "nothing";
     try {
+      listen();
       show(name, base());
       const before = show(name, base()).text;
       for (const value of values()) {
@@ -156,8 +174,9 @@ async function main(tries: Try[]) {
         if (text !== before) result = "elements";
         else if (calls) result = "call";
         else if (JSON.stringify([value]).includes("null")) {
-          await fire(handlers);
-          if (!calls) await wait(20);
+          const held = /^(onLongPress|onPressOut|onHideUnderlay)$/.test(property);
+          await fire(handlers, held);
+          if (!calls) await wait(held ? 200 : 20);
           if (calls) result = "call";
         }
         if (result !== "nothing") break;

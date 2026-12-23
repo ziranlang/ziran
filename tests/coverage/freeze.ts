@@ -83,7 +83,8 @@ export function freezeWorker(root: string, entry: string, outfile: string) {
 }
 
 // A web build takes only the parts of the engine that its program needs. A suite runs
-// all its images on one engine, so build that from a program with patterns and waiting.
+// all its images on one engine, so build that from a program with patterns and waiting
+// that opens other images: such a program gets every part.
 export function freezeWebEngine(
   root: string,
   dir: string,
@@ -95,7 +96,8 @@ export function freezeWebEngine(
   const worker = output + "-worker.mjs";
   fs.writeFileSync(
     output + ".ts",
-    'async function ready() {\n  return /ready/.test(await "ready");\n}\nready();\n'
+    'import { service } from "ziran";\nservice("apps");\n' +
+      'async function ready() {\n  return /ready/.test(await "ready");\n}\nready();\n'
   );
   run(compiler, ["source", output + ".ts", "-o", image]);
   run(compiler, ["build", image, "--target", "web", "-o", output]);

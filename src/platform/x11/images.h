@@ -10,8 +10,15 @@ unsigned char *x11_image_pixels(const AppImage *, int *width, int *height);
 typedef unsigned char *(*X11ImageDecoder)(const AppImage *, int *width, int *height);
 /* Adds a decoder for one MIME type, provided by an optional format module. */
 void x11_image_decoder(const char *mime, X11ImageDecoder decode);
+
 /* The X11 window host can link without any image decoder. */
-void x11_image_host(int (*capture)(GpuBuilder *, const AppImage *),
-                    void (*prune)(const App *), int (*prepare)(void),
-                    void (*close)(void), int (*descriptor)(void), int (*collect)(void));
+typedef struct {
+  int (*capture)(GpuBuilder *, const AppImage *);
+  void (*begin)(const App *), (*end)(const App *); /* around each scene */
+  void (*close)(void);
+  int (*descriptor)(void); /* readable when COLLECT may find something */
+  int (*collect)(void);    /* whether a new scene is wanted */
+} X11ImageHost;
+
+void x11_image_host(const X11ImageHost *);
 #endif

@@ -39,6 +39,7 @@ typedef struct Job {
   float distance;       /* there */
   unsigned char *bytes; /* while it waits for a worker that takes the next one */
   size_t length;
+  char mime[GPU_PICTURE_MIME];
   GpuImage *pixels;
   int w, h, reduction;
   float part[4];
@@ -64,6 +65,7 @@ static struct {
   float scale;
   int ahead;            /* the scene is for later */
   unsigned pass, last;  /* this scene, and the last one that was shown */
+  int scenes;           /* shown, up to 2 */
   int refused;          /* too many waited */
   int untold;           /* the next scene has something to tell a listener */
   int capturing, wakes; /* workers start when the scene has asked for all it needs */
@@ -299,7 +301,8 @@ static int nearer(const Job *a, const Job *b) {
   return a->distance != b->distance ? a->distance < b->distance : a->id < b->id;
 }
 
-int gpu_picture_next(unsigned char **bytes, size_t *length) {
+int gpu_picture_next(unsigned char **bytes, size_t *length,
+                     char mime[GPU_PICTURE_MIME]) {
   int id = 0;
   pthread_mutex_lock(&work.lock);
   Job *next = NULL;
@@ -313,6 +316,9 @@ int gpu_picture_next(unsigned char **bytes, size_t *length) {
     next->state = Running;
     *bytes = next->bytes;
     *length = next->length;
+    if (mime) {
+      memcpy(mime, next->mime, sizeof next->mime);
+    }
     next->bytes = NULL;
   }
   pthread_mutex_unlock(&work.lock);
@@ -504,6 +510,7 @@ static int wait_for_worker(Job *job, const AppImage *source) {
   }
   memcpy(bytes, source->bytes, source->length);
   pthread_mutex_lock(&work.lock);
+  snprintf(job->mime, sizeof job->mime, "%s", source->mime ? source->mime : "");
   job->bytes = bytes;
   job->length = source->length;
   pthread_mutex_unlock(&work.lock);
@@ -691,7 +698,8 @@ static Picture *load(const AppImage *source, int mask, float distance) {
    * ready, as in React Native. */
   int lost = p && p->pixels && !resident(p);
   int now = !store.host.waits && !store.ahead && distance <= 0;
-  if (now && !resident(p) && (packaged || lost)) {
+  int late = store.host.late && store.scenes > 1 && !p;
+  if (now && !resident(p) && ((packaged && !late) || lost)) {
     Job *job = job_for(source->resource, mask);
     job = job ? job : job_add(source, mask);
     if (job) {
@@ -774,9 +782,13 @@ int gpu_picture_capture(GpuBuilder *b, const AppImage *image) {
   if (right <= left || bottom <= top) {
     return 1;
   }
-  double x = at.x + (at.frame_x - roundf(at.frame_x));
-  double y = at.y + (at.frame_y - roundf(at.frame_y));
-  double dx = at.w / width, dy = at.h / height;
+  float box[] = {at.x + (at.frame_x - roundf(at.frame_x)),
+                 at.y + (at.frame_y - roundf(at.frame_y)), at.w, at.h};
+  if (store.scale != 1) {
+    int across, down;
+    gpu_builder_snap(b, box, &across, &down);
+  }
+  double x = box[0], y = box[1], dx = box[2] / width, dy = box[3] / height;
   p->used = 1;
   return gpu_builder_image(
       b, p->pixels, (float)(x + (left - sx) * dx), (float)(y + (top - sy) * dy),
@@ -827,6 +839,7 @@ void gpu_pictures_begin(const App *app, float scale, int shown) {
     return;
   }
   store.capturing = 1;
+  store.scenes += store.scenes < 2;
   gpu_pictures_collect();
   store.untold = 0;
   each(drop_far);

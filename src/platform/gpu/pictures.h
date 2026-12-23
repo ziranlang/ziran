@@ -16,6 +16,7 @@ typedef struct {
   int (*wake)(void);
   size_t idle; /* bytes for packaged pictures that no scene shows any more */
   int waits;   /* DECODE only works later: no scene can have a picture at once */
+  int late;    /* only the first scene waits for its packaged pictures */
 } GpuPictureHost;
 
 void gpu_pictures_open(const GpuPictureHost *);
@@ -45,9 +46,14 @@ int gpu_pictures_trim(int scarce, int hidden);
  * picture; if so, the last has to follow. The second returns how many pixels of a
  * picture of W by H to take together, across and down, or 0 if it can't be shown. */
 int gpu_picture_wanted(int job);
+
 /* Takes the waiting picture that is nearest to the visible part, or returns 0. The
- * caller clears and frees its BYTES and does the same as after gpu_picture_wanted. */
-int gpu_picture_next(unsigned char **bytes, size_t *length);
+ * caller clears and frees its BYTES and does the same as after gpu_picture_wanted. MIME
+ * may be NULL. */
+enum { GPU_PICTURE_MIME = 64 };
+
+int gpu_picture_next(unsigned char **bytes, size_t *length,
+                     char mime[GPU_PICTURE_MIME]);
 void gpu_picture_bytes_free(unsigned char *bytes, size_t length);
 int gpu_picture_reduce(int job, int w, int h);
 /* Premultiplied RGBA, or NULL for a picture that can't be decoded. */

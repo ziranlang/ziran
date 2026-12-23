@@ -2,6 +2,7 @@
 #define _GNU_SOURCE
 #endif
 #include "gpu_view.h"
+#include "gpu_capture.h"
 #include "../../runtime/threading.h"
 #include "../gpu/pace.h"
 #include "../../ui/damage.h"
@@ -287,7 +288,7 @@ int x11_gpu_view_draw(X11GpuView *view, const App *app, int exposed, char *error
   view->moving = moving;
   GpuScene *next = NULL;
   if (changed) {
-    next = gpu_scene_capture(app, view->capture, error, capacity);
+    next = x11_gpu_capture_scene(app, view->capture, error, capacity);
     if (!next) {
       view->damage.valid = 0;
       return -1;

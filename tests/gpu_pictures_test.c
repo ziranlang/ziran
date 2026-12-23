@@ -292,7 +292,7 @@ static int take(void) {
   unsigned char *bytes;
   size_t length;
   File file;
-  int job = gpu_picture_next(&bytes, &length);
+  int job = gpu_picture_next(&bytes, &length, NULL);
   if (!job) {
     return 0;
   }

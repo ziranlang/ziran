@@ -5,34 +5,30 @@
 #include <EGL/egl.h>
 #include <GLES3/gl3.h>
 #include <assert.h>
+#include <gdk-pixbuf/gdk-pixbuf.h>
 #include <poll.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-static void (*prune_images)(const App *);
-static void (*close_images)(void);
-static int (*collect_images)(void), (*image_descriptor)(void);
+static X11ImageHost images;
 static pthread_t main_thread;
 static pthread_mutex_t gate = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t released = PTHREAD_COND_INITIALIZER;
 static int allowed;
 
+static int (*measure_image)(const AppImage *, int *, int *);
+
 /* Registration seams only: image decoding, scenes, textures and rendering are real. */
 void layout_image_measure_host(int (*measure)(const AppImage *, int *, int *)) {
   assert(measure);
+  measure_image = measure;
 }
 
-void x11_image_host(int (*capture)(GpuBuilder *, const AppImage *),
-                    void (*prune)(const App *), int (*prepare)(void),
-                    void (*close)(void), int (*descriptor)(void),
-                    int (*collect)(void)) {
-  assert(capture == x11_image_capture && prepare);
-  prune_images = prune;
-  close_images = close;
-  image_descriptor = descriptor;
-  collect_images = collect;
+void x11_image_host(const X11ImageHost *host) {
+  assert(host->capture == x11_image_capture);
+  images = *host;
 }
 
 _Noreturn void x11_gpu_exit(void) {
@@ -66,20 +62,60 @@ static int capture(void *user, GpuBuilder *builder, const AppImage *image) {
 static void pixel(int x, int r, int g, int b) {
   unsigned char value[4];
   glReadPixels(x, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, value);
-  assert(value[0] == r && value[1] == g && value[2] == b && value[3] == 255);
+  /* JPEG rounds. */
+  assert(abs(value[0] - r) < 3 && abs(value[1] - g) < 3 && abs(value[2] - b) < 3 &&
+         value[3] == 255);
 }
 
 static void draw(GpuRenderer *renderer, App *app, int green) {
-  prune_images(app);
+  images.begin(app);
   char error[256];
   GpuScene *scene =
       gpu_scene_capture(app, &(GpuCapture){.image = capture}, error, sizeof error);
+  images.end(app);
   assert(scene);
   assert(gpu_renderer_draw(renderer, scene, 0, 1) == 1);
   pixel(8, 255, 128, 0); /* Foreground is present in the very first rendered scene. */
   pixel(24, 0, green ? 255 : 0, green ? 0 : 255);
   assert(glGetError() == GL_NO_ERROR);
   gpu_scene_destroy(scene);
+}
+
+/* A photo of 20 million pixels is decoded smaller, and its start tells its size. */
+static void photo(GpuRenderer *renderer, App *app) {
+  GdkPixbuf *pixels = gdk_pixbuf_new(GDK_COLORSPACE_RGB, 0, 8, 5000, 4000);
+  gdk_pixbuf_fill(pixels, 0xff8000ff);
+  gchar *bytes;
+  gsize length;
+  assert(gdk_pixbuf_save_to_buffer(pixels, &bytes, &length, "jpeg", NULL, NULL));
+  g_object_unref(pixels);
+  AppImage *image = &app->image[0];
+  *image = (AppImage){.resource = -1,
+                      .bytes = (unsigned char *)bytes,
+                      .length = length,
+                      .mime = "image/jpeg",
+                      .w = 16,
+                      .h = 32};
+  int w = 0, h = 0;
+  AppImage start = *image;
+  start.length = 8192;
+  assert(measure_image(image, &w, &h) && w == 5000 && h == 4000);
+  assert(measure_image(&start, &w, &h) && w == 5000 && h == 4000);
+  app->image[1].bytes = (const unsigned char[]){1, 0, 0, 0, 1, 0, 0, 0, 0, 255, 0, 255};
+  app->image[1].length = 12;
+  app->image[1].mime = "image/x-ziran-rgba";
+  app->image[1].resource = 2;
+  char error[256];
+  images.begin(app);
+  gpu_scene_destroy(
+      gpu_scene_capture(app, &(GpuCapture){.image = capture}, error, sizeof error));
+  images.end(app);
+  struct pollfd ready = {.fd = images.descriptor(), .events = POLLIN};
+  assert(poll(&ready, 1, 5000) == 1 && images.collect() == 1);
+  app->image[0].object_fit = OBJECT_COVER;
+  app->image[0].object_x = app->image[0].object_y = 50;
+  draw(renderer, app, 1);
+  g_free(bytes);
 }
 
 int main(void) {
@@ -132,7 +168,7 @@ int main(void) {
     assert(renderer);
     draw(renderer, app, 0);
     assert(eglSwapBuffers(display, surface));
-    assert(image_descriptor() == -1); /* No startup decode was queued. */
+    assert(images.descriptor() == -1); /* No startup decode was queued. */
     app->nimage = app->npaint = 2;
     app->image[1] = (AppImage){.resource = 1,
                                .bytes = background_later,
@@ -147,19 +183,20 @@ int main(void) {
     allowed = 1;
     pthread_cond_signal(&released);
     pthread_mutex_unlock(&gate);
-    struct pollfd ready = {.fd = image_descriptor(), .events = POLLIN};
+    struct pollfd ready = {.fd = images.descriptor(), .events = POLLIN};
     assert(ready.fd >= 0 && poll(&ready, 1, 5000) == 1);
-    assert(collect_images() == 1);
+    assert(images.collect() == 1);
     draw(renderer, app, 1);
+    photo(renderer, app);
     gpu_renderer_destroy(renderer);
-    close_images();
+    images.close();
     free(app);
   }
   eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
   eglDestroySurface(display, surface);
   eglDestroyContext(display, context);
   eglTerminate(display);
-  puts("PASS first presented artwork; later decoding stays asynchronous; reopen resets "
-       "startup");
+  puts("PASS first presented artwork; later decoding stays asynchronous; large photos; "
+       "reopen resets startup");
   return 0;
 }

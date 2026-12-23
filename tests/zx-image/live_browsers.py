@@ -207,7 +207,8 @@ def main():
                                   programs(work, options.source).items()))
         native = {name: expected for name, _, expected in built}
         server, results = serve(work, {name: image for name, image, _ in built})
-        wrong, longest, translated, running = [], 0, {True: 0, False: 0}, "nothing"
+        wrong, deep, running = [], set(), "nothing"
+        longest, translated = {True: 0, False: 0}, {True: 0, False: 0}
         with browser(options.browser, f"http://127.0.0.1:{server.server_port}/", work):
             while True:
                 try:
@@ -222,23 +223,30 @@ def main():
                     running = f"{result['starts']} ({result['mode']})"
                     continue
                 name, mode = result["name"], result["mode"]
-                longest = max(longest, result["longest"])
-                translated[result["page"]] += result["functions"]
+                place = result["page"]
+                longest[place] = max(longest[place], result["longest"])
+                translated[place] += result["functions"]
                 got = bytes(result["output"]), result["failed"]
+                # The stack of a worker can be too small for a program, translated or not.
+                if not place and mode == "off" and "call stack size" in result["note"]:
+                    deep.add(name)
                 if options.show:
                     print(f"== {name} {mode}\n{got[0].decode(errors='replace')}")
-                elif got != native[name][:2]:
-                    place = "" if result["page"] else " in a worker"
-                    wrong.append(f"{name} {mode}{place}: {got} {result['note']}\n"
-                                 f"  expected {native[name][:3]}")
+                elif got != native[name][:2] and (place or name not in deep):
+                    wrong.append(f"{name} {mode}{'' if place else ' in a worker'}: "
+                                 f"{got} {result['note']}\n  expected {native[name][:3]}")
         server.shutdown()
     for text in wrong:
         print(f"FAIL {text}")
+    counts = ", ".join(
+        f"{translated[page]} functions and loops translated in a {name}, the longest step "
+        f"{longest[page]:.1f} ms" for page, name in ((True, "page"), (False, "worker"))
+        if page or translated[page])
+    if deep:
+        counts += f"; too deep for a worker: {', '.join(sorted(deep))}"
     if wrong or not any(translated.values()):
-        raise SystemExit(f"{len(wrong)} wrong, {translated} translated in a page")
-    print(f"PASS {len(native)} programs in {options.browser}, {result['done']}: "
-          f"{translated[True]} functions and loops translated in a page, "
-          f"{translated[False]} in a worker, longest slice {longest:.1f} ms")
+        raise SystemExit(f"{len(wrong)} wrong; {counts}")
+    print(f"PASS {len(native)} programs in {options.browser}, {result['done']}: {counts}")
 
 
 if __name__ == "__main__":

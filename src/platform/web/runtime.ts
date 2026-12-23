@@ -130,7 +130,6 @@ const intrinsicFunctions: Record<number, Function> = {
   114: BigInt,
   128: Symbol,
   129: Symbol.for,
-  130: Symbol.keyFor,
   132: Object.getOwnPropertySymbols,
   136: Object.values,
   137: Object.getOwnPropertyNames,

@@ -35,7 +35,7 @@ C_VALUE_API = ("src/compiler/frontends/c99/lower.c", "src/compiler/frontends/c99
 RULES = {
     "retired-lua-abi": RETIRED_ABI,
     "frontend-identity": re.compile(r"\b(?:zx_)?lua\w*\b|\bZX_LUA\w*\b|\bpython\w*\b|\b(?:ECMAScript|JavaScript|TypeScript|QuickJS|Duktape)\b|\bjava_\w*\b", re.I),
-    "object-policy": re.compile(r"\b(?:metatable|metamethod|__index|__newindex|__getattr__|__setattr__|array_prototype|object_prototype|function_prototype)\b|\bZX_BUILTIN_(?:MATH|REFLECT|PROXY|SYMBOL|BIGINT|DATE|TEMPORAL|PROMISE|INTL|REGEXP)\w*\b"),
+    "object-policy": re.compile(r"\b(?:metatable|metamethod|__index|__newindex|__getattr__|__setattr__|array_prototype|object_prototype|function_prototype)\b|\bZX_BUILTIN_(?:MATH|REFLECT|PROXY|SYMBOL_KEY|DATE|TEMPORAL|PROMISE|INTL|REGEXP)\w*\b"),
     "conversion-policy": re.compile(r"\bzx_(?:to_number|to_int32|to_uint32|to_primitive|truthy|binary|unary|typeof|instanceof|loose_equal|strict_equal)\b|\bint\s+zx_truth\s*\([^;]*\{|\b(?:looseEqual|toPrimitive|toPropertyKey|instanceOf|binaryOperator|unaryOperator)\b"),
     "language-spelling": re.compile(r"[\"'](?:None|True|False|__index|__newindex|__getattr__|__setattr__|__str__|__class__|__iter__|__next__|__proto__|prototype|constructor|valueOf|toString)[\"']"),
     # Applying an explicitly selected engine function to an explicit receiver
@@ -78,14 +78,14 @@ STORAGE = {
 # long as a runner source other than the list of numbers still names it.
 FUNCTION_IDS = "src/zx/builtin_ids.h"
 LANGUAGE_FUNCTIONS = """
-    AGGREGATE_ERROR ARRAY ARRAY_FROM ARRAY_OF ATOMICS BIGINT BIGINT_AS_INT_N BIGINT_AS_UINT_N BOOLEAN BOXED_IS
+    AGGREGATE_ERROR ARRAY ARRAY_FROM ARRAY_OF ATOMICS BOOLEAN BOXED_IS
     BOXED_VALUE CREATE_REALM DECODE_COMPONENT DECODE_URI DELETE ENCODE_COMPONENT ENCODE_URI ERROR EVAL_ERROR
     FINALIZATION_REGISTRY FOR_IN_KEYS FROM_CHAR_CODE FROM_CODE_POINT FUNCTION_WRAP GET_PROTOTYPE_OF GLOBAL_FINITE
     GLOBAL_NAN IS_ARRAY IS_ERROR IS_FINITE IS_INTEGER IS_NAN IS_SAFE_INTEGER ITERATOR_OPEN MAP NUMBER OBJECT
     OBJECT_ASSIGN OBJECT_CREATE OBJECT_DEFINE OBJECT_DEFINE_MANY OBJECT_DESCRIPTOR OBJECT_DESCRIPTORS OBJECT_ENTRIES
     OBJECT_EXTENSIBLE OBJECT_FREEZE OBJECT_FROZEN OBJECT_GROUP_BY OBJECT_KEYS OBJECT_NAMES OBJECT_PREVENT OBJECT_SEAL
     OBJECT_SEALED OBJECT_SET_PROTOTYPE OBJECT_SYMBOLS OBJECT_VALUES PARSE_FLOAT PARSE_INT PRIVATE_RECEIVER PROTOTYPE
-    RANGE_ERROR REFERENCE_ERROR REGEXP REGEXP_ESCAPE SET STRING STRING_RAW SUPPRESSED_ERROR SYMBOL SYMBOL_FOR
+    RANGE_ERROR REFERENCE_ERROR REGEXP REGEXP_ESCAPE SET STRING STRING_RAW SUPPRESSED_ERROR
     SYMBOL_KEY_FOR SYNTAX_ERROR TEMPLATE_OBJECT TYPE_ERROR TYPE_NAME URI_ERROR WEAK_MAP WEAK_REF WEAK_SET
     WELL_KNOWN_SYMBOL
 """.split()

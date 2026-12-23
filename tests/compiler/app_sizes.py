@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 APPS = {'tests/compiler/app_sizes/counter.tsx': (11_500, False),
         # The counter that docs/python.md compares: it mounts its component itself.
         'tests/compiler/app_sizes/root.tsx': (50_000, False),
-        'tests/compiler/app_sizes/counter.py': (165_000, True),
+        'tests/compiler/app_sizes/counter.py': (15_000, True),
         'tests/compiler/app_sizes/fields.ts': (2_400, False),
         'tests/compiler/app_sizes/lists.ts': (35_000, True),
         'examples/react/main.tsx': (165_000, False)}

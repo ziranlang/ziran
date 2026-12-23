@@ -4,6 +4,10 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- `value instanceof ctor` works in TypeScript when `ctor` has the type `any`: with `Map`, `Date`, `Object` and plain functions it ended in "value is not callable".
+- Reading a name of `globalThis` that nothing declares no longer crashes the compiler in JavaScript.
+- Classes in the scripts of an HTML page have a real prototype, and `super` works in their methods.
+- `window` and `location` have the prototypes of `Window` and `Location`, and `instanceof` knows them.
 - Wrapped text that is centered or right-aligned no longer counts the space at the end of a line.
 - `eval` and `ShadowRealm.evaluate` give the value of the last statement that ran inside `if`, loops, `try` and blocks, no longer only of a final expression.
 - Programs that use `Object.keys` and the like leave out the library for `Object.fromEntries` and accessors; a Python window with a list is almost 7 KB smaller.

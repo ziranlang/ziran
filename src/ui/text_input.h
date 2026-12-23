@@ -20,6 +20,10 @@ void text_input_sync(TextInput *, const char *value);
 void text_input_select(TextInput *, size_t cursor, int extend);
 void text_input_point(TextInput *, size_t cursor, int extend, int unit);
 void text_input_drag(TextInput *, size_t cursor);
+/* The system's word around byte CURSOR in a script that doesn't separate its words,
+ * such as Thai or Chinese. Returns 0 without a dictionary for it. */
+extern int (*text_input_dictionary)(const char *value, size_t cursor, size_t *start,
+                                    size_t *end);
 /* The word, line or whole text around byte CURSOR. */
 void text_input_unit(const TextInput *, size_t cursor, int unit, size_t *start,
                      size_t *end);

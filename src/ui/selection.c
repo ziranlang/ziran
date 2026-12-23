@@ -454,6 +454,13 @@ int ui_selection_grip(const Bundle *b, int last, int x, int y, int taken) {
   int outwards = last ? at > before : at < before;
   if (outwards && !within) {
     text_input_unit(text, last && at ? at - 1 : at, TEXT_INPUT_WORD, &start, &end);
+    if (text_input_blank(text, start, end)) {
+      /* Between two words the end stays at the nearer one. */
+      end = start = last ? start : end;
+      if (last ? start <= before : start >= before) {
+        return 0;
+      }
+    }
     size_t half = start + (end - start) / 2, border = last ? end : start;
     if (last ? at < half : at > half) {
       return 0;

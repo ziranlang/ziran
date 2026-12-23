@@ -188,7 +188,7 @@ static void click_list(int list, int option) {
 }
 
 void zx_ui_click(int x, int y) {
-  zx_ui_text_tap();
+  zx_ui_text_tap(x, y);
   if (tap_dismisses) {
     tap_dismisses = 0;
     zx_ui_input_focus(-1);

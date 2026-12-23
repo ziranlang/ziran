@@ -136,7 +136,7 @@ final class TextSelection {
     private final class Handle extends ImageView {
         private final boolean last;
         private final int hot, across, down;
-        private float fingerX, fingerY;
+        private float fingerX, fingerY, lineY, slack;
         private final AtomicReference<Runnable> move = new AtomicReference<>();
 
         Handle(boolean last) {
@@ -175,7 +175,10 @@ final class TextSelection {
             float x = event.getRawX(), y = event.getRawY();
             if (action == MotionEvent.ACTION_DOWN) {
                 fingerX = x - getLeft();
-                fingerY = y - getTop();
+                fingerY = y;
+                int at = last ? 4 : 0;
+                lineY = (places[at + 1] + places[at + 2]) * scale / 2;
+                slack = (places[at + 2] - places[at + 1]) * scale / 2;
                 busy();
             } else if (action == MotionEvent.ACTION_UP
                 || action == MotionEvent.ACTION_CANCEL) {
@@ -183,10 +186,12 @@ final class TextSelection {
                 return true;
             } else if (action != MotionEvent.ACTION_MOVE)
                 return true;
-            // The finger covers the handle; the line it means is a bit above.
+            // The end changes its line after the way of a whole one, as in Android.
+            float way = y - fingerY;
+            way = way > 0 ? Math.max(0, way - slack) : Math.min(0, way + slack);
             boolean taken = action == MotionEvent.ACTION_DOWN;
             int toX = Math.round((x - fingerX + hot - left) / scale),
-                toY = Math.round((y - fingerY - 0.3f * down - top) / scale);
+                toY = Math.round((lineY + way) / scale);
             if (taken) {
                 CheckedRuntime.post(() -> text.grip(last, toX, toY, true));
                 return true;

@@ -361,6 +361,15 @@ public class ZxActivity extends ResultActivity {
     private native void runtimeTextClear();
     private native String runtimeTextSelected();
     private native int[] runtimeTextEnds();
+
+    // The word around a place in a text whose script doesn't separate them. Android
+    // has the dictionaries.
+    public int[] word(String text, int at) {
+        java.text.BreakIterator words = java.text.BreakIterator.getWordInstance();
+        words.setText(text);
+        int end = words.following(at);
+        return new int[] {words.previous(), end};
+    }
     private native void runtimeEditorScroll(int dy);
     private native void runtimeViewport(int width, int height);
     private void nativeViewport(int width, int height) {

@@ -327,6 +327,7 @@ if grep -q '/love/window_android.c$' "$BUILD/services.sources"; then
         echo 'The Android document runner uses Canvas. A LÖVE profile requires its own NativeActivity.' >&2
         exit 1
     fi
+    python3 android/check_activity.py "$(grep '/love/window_android.c$' "$BUILD/services.sources")"
     ACTIVITY=com.ziran.app.LoveActivity
     MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/LoveManifest.xml}
     GLUE=$NDK/sources/android/native_app_glue/android_native_app_glue.c

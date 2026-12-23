@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A big table is freed as soon as its block ends or its variable is cleared."""
+"""A big list is freed as soon as its block ends or its variable is cleared."""
 import os
 from pathlib import Path
 import subprocess

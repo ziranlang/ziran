@@ -1761,6 +1761,7 @@ static void open_pictures(JNIEnv *env) {
   size_t most = 44 << 20;
   gpu_pictures_open(&(GpuPictureHost){.decode = picture_decode,
                                       .wake = picture_wake,
+                                      .fades = 1,
                                       .idle = memory < most ? memory : most});
 }
 
@@ -2710,8 +2711,7 @@ static int capture_image(void *user, GpuBuilder *b, const AppImage *image) {
   }
   AppImage resolved = *image;
   if (!app_load_picture(&resolved)) {
-    gpu_picture_gone(image->resource);
-    return 1;
+    return gpu_picture_missing(b, image);
   }
   if (resolved.resource < 0 && !strcmp(resolved.mime, RADIAL_GAUGE_MIME)) {
     return capture_gauge(b, image, &resolved);

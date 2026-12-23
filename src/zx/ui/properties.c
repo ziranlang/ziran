@@ -576,6 +576,8 @@ void zx_ui_image_properties(Node *node, ZxValue props) {
     zx_error("img src must be an image resource or a live image handle");
   }
   node->image.live_frame = zx_ui_get(props, "onFrame").type != ZX_VOID;
+  double fade = zx_ui_numeric(props, "fadeDuration", 0);
+  node->image.fade = (unsigned short)fmin(fmax(fade, 0), USHRT_MAX);
   ZxValue tint = zx_ui_evaluate(zx_ui_get(props, "imageColor"));
   if (tint.type == ZX_STRING && key_is_folded(tint, "currentcolor")) {
     node->image.tinted = APP_IMAGE_TINT_CURRENT;

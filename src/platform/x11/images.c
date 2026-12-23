@@ -502,7 +502,8 @@ static int collect(void) {
 
 int x11_image_capture(GpuBuilder *builder, const AppImage *source) {
   AppImage loaded = *source;
-  if (app_load_picture(&loaded) && !gpu_picture_capture(builder, &loaded)) {
+  if (!(app_load_picture(&loaded) ? gpu_picture_capture(builder, &loaded)
+                                  : gpu_picture_missing(builder, source))) {
     const char *error = gpu_pictures_error();
     fail(*error ? error : "out of memory");
   }
@@ -533,6 +534,7 @@ void x11_images_prepare(void) {
                                       .wake = wake_decoder,
                                       .idle = IDLE_BYTES,
                                       .late = 1,
+                                      .fades = 1,
                                       .spare = 6});
   layout_image_measure_host(measure);
   x11_image_host(&(X11ImageHost){.capture = x11_image_capture,

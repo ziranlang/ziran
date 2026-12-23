@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Pictures that come after their place is in sight appear smoothly in windows on Linux and Android, for React's `fadeDuration`. The window does it by itself, also while a list glides.
 - Tiny preview pictures of up to 4 KB and 32x32 pixels are there with the scene that first has them, also on Android, and never wait for large photos.
 - Apps on 32-bit Android phones show dates before 1901 and after 2038; until now they ended in an error.
 - Blocks inside links, spans and other inline elements are drawn, and `display: inline` works on blocks.

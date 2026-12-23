@@ -64,13 +64,11 @@ import {
 } from "./resources.ts";
 import { shadowRealmIntrinsic } from "./shadow-realm.ts";
 import { tableChanges, textHash } from "./tables.ts";
+import { factsOf, keepFacts } from "./function-facts.ts";
 
-// Guest code can replace WeakMap.prototype methods while the interpreter is
-// creating closures. Keep its function metadata independent of those hooks.
+// Guest code can replace WeakMap.prototype methods. Keep the runner's own tables
+// independent of those hooks.
 const { get: weakMapGet, has: weakMapHas, set: weakMapSet } = WeakMap.prototype;
-const closureArities = new WeakMap<Function, number>();
-const closureResults = new WeakMap<Function, number>();
-const closureParameters = new WeakMap<Function, number[]>();
 
 // Older hosts seal typed-array indices even though their descriptors remain
 // configurable. Use the current integer-indexed property rules on every host.
@@ -492,10 +490,6 @@ export class Runtime {
   program: ZxProgram;
   globals: any[][];
   private numberBits = new DataView(new ArrayBuffer(8));
-  private thunks = new WeakMap<
-    Function,
-    (args: any[], suspend: boolean) => Execution
-  >();
   depth = 0;
   private trapped?: ZxTrap;
 
@@ -1116,7 +1110,7 @@ export class Runtime {
               return callback(context, [this, ...values]);
             }
           }[name];
-          weakMapSet.call(functionNames, receiving, name);
+          keepFacts(receiving, { name });
           return functionShape(receiving, name, length);
         }
         case VALUE_BUILTIN.RESULT_TYPE:
@@ -1124,9 +1118,7 @@ export class Runtime {
             throw Error("a result type requires one value");
           }
           // Only a closure declares one. Every other value gives -1.
-          return weakMapHas.call(closureResults, args[0])
-            ? weakMapGet.call(closureResults, args[0])
-            : -1;
+          return factsOf(args[0])?.result ?? -1;
         case VALUE_BUILTIN.AWAITABLE_NEW:
           return new this.promises.ZxPromise();
         case VALUE_BUILTIN.AWAITABLE_SETTLE:
@@ -1179,9 +1171,9 @@ export class Runtime {
           this.currentTask.finish = args[0];
           return;
         case VALUE_BUILTIN.IS_CLOSURE:
-          return Number(weakMapHas.call(closureParameters, args[0]));
+          return Number(Boolean(factsOf(args[0])?.parameters));
         case VALUE_BUILTIN.PARAMETER_TYPE: {
-          const types = weakMapGet.call(closureParameters, args[0]);
+          const types = factsOf(args[0])?.parameters;
           if (args.length !== 2 || !types || typeof args[1] !== "number") {
             return 0;
           }
@@ -1428,7 +1420,7 @@ export class Runtime {
           const restArray = captureArguments === 2;
           const arrayPrototype = this.arrayPrototype;
           const publicArity =
-            weakMapGet.call(closureArities, body) -
+            factsOf(body)!.arity! -
             Number(Boolean(receiver)) -
             Number(Boolean(captureArguments));
           // Kind 3 makes its own object, so nothing may read the prototype of the
@@ -1503,8 +1495,7 @@ export class Runtime {
             name: { value: body.name, configurable: true },
             length: { value: length, configurable: true }
           });
-          weakMapSet.call(closureArities, wrapped, publicArity);
-          weakMapSet.call(functionNames, wrapped, wrapped.name);
+          keepFacts(wrapped, { name: wrapped.name, arity: publicArity });
           return wrapped;
         }
         case 184:
@@ -1591,7 +1582,7 @@ export class Runtime {
             return this.shadowRealm.constructor;
           }
           if (args[0] === "ShadowRealm" && args.length === 3) {
-            const id = weakMapGet.call(this.functionIds, args[2]);
+            const id = this.functionId(args[2]);
             if (id === undefined || !this.shadowRealm) {
               throw new TypeError("invalid ShadowRealm script table");
             }
@@ -2126,7 +2117,10 @@ export class Runtime {
     }
     return (this.builtins[id] = fn);
   }
-  private functionIds = new WeakMap<Function, number>();
+  private readonly functionId = (value: unknown) => {
+    const facts = factsOf(value);
+    return facts?.runtime === this ? facts.id : undefined;
+  };
   private numeric?: ReturnType<typeof linkNumeric>;
   private compiled?: Record<number, Function>;
   private numericCandidates?: number[];
@@ -2232,7 +2226,7 @@ export class Runtime {
     const compiled = captures.length && body ? body(captures) : body;
     // Most module functions are instantiated exactly once. Expose the body
     // directly on that first binding, and keep later closures distinct.
-    if (compiled && !weakMapHas.call(this.thunks, compiled)) {
+    if (compiled && !factsOf(compiled)) {
       return compiled;
     }
     if (!constructible) {
@@ -2442,19 +2436,21 @@ export class Runtime {
       Object.setPrototypeOf(fn, this.asyncFunctionPrototype);
     } else {
       Object.setPrototypeOf(fn, this.functionPrototype);
-      weakMapSet.call(this.thunks, fn, frame);
-      if (!captures.length && (this.compiled || name === "eval")) {
-        weakMapSet.call(this.functionIds, fn, id);
-      }
     }
     Object.defineProperties(fn, {
       name: { value: name, configurable: true },
       length: { value: target.arity, configurable: true }
     });
-    weakMapSet.call(closureArities, fn, target.arity);
-    weakMapSet.call(closureResults, fn, target.result);
-    weakMapSet.call(closureParameters, fn, target.parameters);
-    weakMapSet.call(functionNames, fn, fn.name);
+    const numbered = !async && !captures.length && (this.compiled || name === "eval");
+    keepFacts(fn, {
+      name,
+      arity: target.arity,
+      result: target.result,
+      parameters: target.parameters,
+      frame: async ? undefined : frame,
+      runtime: this,
+      id: numbered ? id : undefined
+    });
     return fn;
   }
 
@@ -2665,7 +2661,8 @@ export class Runtime {
   }
 
   private *callTryThunk(fn: Function, args: any[], suspend: boolean): Execution {
-    const frame = suspend && weakMapGet.call(this.thunks, fn);
+    const facts = suspend ? factsOf(fn) : undefined;
+    const frame = facts?.runtime === this ? facts.frame : undefined;
     if (!frame) {
       const value = fn(...args);
       return this.hostPaused(value) ? yield* this.resumeHost(value) : value;
@@ -3129,7 +3126,7 @@ export class Runtime {
       this.numeric = linkNumeric(
         this.program,
         this.globals,
-        this.functionIds,
+        this.functionId,
         this.numericCandidates,
         delegates,
         this.linear
@@ -3618,13 +3615,12 @@ function neutralRange(items: unknown[], from: number, count: number): unknown[] 
 // ZX images carry a function's declared name but no source text. Keep that
 // original name even if the program later changes the public name property.
 const realmFunctions = new WeakSet<Function>();
-const functionNames = new WeakMap<Function, string>();
 for (const name of ["replace", "replaceAll", "search"]) {
-  weakMapSet.call(functionNames, stringDescriptors[name].value, name);
+  keepFacts(stringDescriptors[name].value, { name });
 }
 const functionToString = {
   toString(this: Function) {
-    const name = weakMapGet.call(functionNames, this);
+    const name = factsOf(this)?.name;
     return name === undefined
       ? Function.prototype.toString.call(this)
       : `function ${name}() { [native code] }`;
@@ -3783,7 +3779,7 @@ function getProperty(obj, key) {
   if (
     typeof obj === "object" &&
     ((value !== undefined && typeof value !== "function" && key !== "constructor") ||
-      weakMapHas.call(functionNames, value))
+      factsOf(value))
   ) {
     return value;
   }

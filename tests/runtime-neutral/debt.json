@@ -209,9 +209,9 @@
       "rule": "language-spelling",
       "path": "src/zx/properties.h",
       "statements": {
-        "61dfa415ec68b9d2811bcaea8d1bf4184e41e4547d3a1f9a16787290e150aaa2": 2,
         "77e7ac839bc49a0522b35e21fc5bf0bf1e7c5c4101811ed7ccab9f80c4ebb475": 1,
-        "7fa0a602cef5907ddd8df3f79829659352b3da712e289cde55eca054d6a6393d": 1
+        "7fa0a602cef5907ddd8df3f79829659352b3da712e289cde55eca054d6a6393d": 1,
+        "a86ac1b0bcda7f851f597ce637b1d24ab93b7c37e7c024bd99e1518384d8064f": 2
       }
     },
     {
@@ -261,7 +261,7 @@
       "rule": "language-spelling",
       "path": "src/zx/typed_array.h",
       "statements": {
-        "da7bc401f8d4826eec21304bb33a79ec70aac09f53d998d76f7ea55e30366c61": 1
+        "267b82d815bc67e2be83e78100dd252e493e91fd40382eab560d6bd36746ea11": 1
       }
     },
     {
@@ -281,10 +281,10 @@
       "path": "src/zx/function_members.h",
       "statements": {
         "4de52b4e36343398f4951b0e797d72bf7d25c4f7e4422c603c7ad02d14f5d497": 1,
-        "552e21193486042b6762553d760fd683bde49de26bf45d760d6a9451a20b9abb": 1,
         "58a89da4370a9f59eb4e5147c0ac29cd5b11efd07f3d27b4f9763293ac47b53c": 1,
         "5dc76bdd216f4e0c4ca9228385ce9624339d635814b5b7325c10338f54533226": 1,
-        "a2a3f27a707c7ebd20160ba6a9543ee0a0dbdc03e411d5b17666cc8cfe8f4446": 1
+        "a2a3f27a707c7ebd20160ba6a9543ee0a0dbdc03e411d5b17666cc8cfe8f4446": 1,
+        "e064d33217718ff32aff065ec584cfa54946339aad17b1224bcfa7709ec5c640": 1
       }
     },
     {
@@ -292,7 +292,6 @@
       "path": "src/zx/properties.h",
       "statements": {
         "5d3027bfc7cb856b59279087acd2d664498692f1c79c20dfaa8293d023e0b635": 1,
-        "9e024a82d2af0dcd2f6f0910164747c61add8dd4b65b0ff5aa85640728f8e6b2": 1,
         "b53cd90182143c75058dc4eb7f4c137a0b54d1e7c1c257bd866a49c3af3a9308": 1
       }
     },
@@ -303,13 +302,13 @@
         "37b36d713a2571c4b05fa424358bc967970dfa2385bdc1f6f48daed8bf616413": 1,
         "44ad548fbfa21fc1fd63a67a7dea2391e357a8a3db8c6c1f5e93bf4ac1c6580d": 1,
         "48909a39e1a9f70cf69055852030f79fee8985bf9083fcc64a4b0a08df76e3ae": 1,
-        "7c6b19ac77eab26378dd8a3480a90f7d0a51ff9c764294e99ca6f2855dfae288": 1,
         "7eae8b00d7b270a7105c1154df8085d6b7c7067401fac69358bb08d8f6be6447": 1,
         "9ee3424133e83639e02a2f0cd059a401c5110b1771d9be2ac766f701944cf40a": 1,
         "a157f37b79798e4fb35de35a0fc57fedee84bcaa9e3021ed98707bf1b71fc7be": 1,
         "e57881525a6eaebaa83163f3145cf792a5938c52fa552b9888c89339eff19a2a": 1,
         "e6c9bd58c33bd3efedf335b5c7464a4413ee3808ceb9bf626ab3361acf6a0b38": 1,
-        "f0500b094ea129c660d29b63cd86f8dafdd564d7d194ab2a469b3a114a074a4c": 1
+        "f0500b094ea129c660d29b63cd86f8dafdd564d7d194ab2a469b3a114a074a4c": 1,
+        "fa1992fc7b6e3bc11ef6e8d6296f30c0c66d715e2b7dddabcbd77a2de0caf7da": 1
       }
     },
     {
@@ -348,17 +347,14 @@
       "statements": {
         "114efb90ad9d103c318776df10d8317a035224f27f230bae4504c9b1b2fa383a": 1,
         "25482ffd9949181459e126de91800706c6119c3dd05499fe5bfae9a5f5669418": 1,
-        "273304df64f1d75dfca0c5372b67d229233252bc3e6f2b728d2dcd10d92673c5": 2,
         "2af85149ef7444d601e50eb00eaa94a4514f8b1c8932142d3de9cf773f356cb4": 1,
-        "2f8763521ccbc6bed521572e180ee562d1def9afeb0d00e744fe0898d1c0f9ee": 2,
         "30a5810cf6677ccc84ec1d31be608698197d31b0f0d2d4fca95443ae7b5a19a4": 1,
         "3aad4b3113463243500452941fae857596873de5adf97a1e9567544b1bfb0470": 1,
         "6eb9557ea95757e00ad6cef1ef60fd08447d2b115db2284ff474c88090377fd0": 1,
-        "8530e11b608b7e4df20d6fe4dc760736f1b63d597f221f2fc0d6b5d229ecf60e": 1,
         "889ccc8b123a6189db4f5bfcd442ed7ea57a2320e1c8c2b8a55fdd6deb99452e": 1,
         "9ee3424133e83639e02a2f0cd059a401c5110b1771d9be2ac766f701944cf40a": 1,
-        "cee71af5dbd785a59d37c5cc76eb4378bf29f4e1e83ab010a4e70294e2d0c0cb": 1,
         "cf664dc1fe1973c18ae8c5baa78dad7b942dd178df3509e2f471b072aa8edeb6": 1,
+        "d3ec9b12c12dd0df6eb1d04f1f2bb40f28fc607fad43bba6d49d58eda1a6dad6": 1,
         "dc9ca5759223d2f2e661aae3a025464ce352615824e372db7cdfb54a46f0f612": 1
       }
     },

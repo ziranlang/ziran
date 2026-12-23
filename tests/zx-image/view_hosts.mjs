@@ -64,9 +64,12 @@ try {
     await page.keyboard.press("Enter");
     return report("asked", count);
   };
+  // The program also gets offsets, borders and scroll sizes. The browser's own box
+  // has the place and size.
+  const place = ({ x, y, width, height }) => ({ x, y, width, height });
   const [opened, first, missing] = await ask(1);
   assert.deepEqual(opened, { width: 500, height: 400 });
-  assert.deepEqual(first, await measured());
+  assert.deepEqual(place(first), await measured());
   assert.equal(missing, null);
 
   // Typing goes to the caret that focus() chose.
@@ -80,7 +83,7 @@ try {
   );
   const [resized, narrow] = await ask(2);
   assert.deepEqual(resized, { width: 380, height: 300 });
-  assert.deepEqual(narrow, await measured());
+  assert.deepEqual(place(narrow), await measured());
 
   await page.mouse.move(200, 250);
   await page.mouse.wheel(0, 60);
@@ -91,7 +94,7 @@ try {
   const scrolled = await measured();
   await page.mouse.click(200, 4);
   const [, moved] = await ask(3);
-  assert.deepEqual(moved, await measured());
+  assert.deepEqual(place(moved), await measured());
   assert(scrolled.y < narrow.y);
   assert.deepEqual(failures, []);
 } finally {

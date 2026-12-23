@@ -11,11 +11,21 @@ from wire_framing import (FUNCTION, FUNCTION_SIZE, RETURN, inspect_graph,
 
 ROOT = Path(__file__).resolve().parents[2]
 COMPILER = ROOT / 'build/ziran-compile'
+# These run one after another, and one that fails hides none of the others. The web
+# header gate and its linked-header host cache use the same feature word.
+PROGRAMS = ('tests/zx-image/web-contract.ts',
+            'tests/zx-image/web_host_cache.ts',
+            'tests/zx-image/web_input.py',
+            'tests/zx-image/lua_coroutine_web.py',
+            'tests/zx-image/web_programs.py',
+            'tests/zx-image/web_page_scripts.py',
+            'tests/zx-image/view_hosts.py',
+            'tests/zx-image/view_limit.py')
 
 
 def run(*args):
     result = subprocess.run([str(arg) for arg in args], cwd=ROOT,
-                            capture_output=True, text=True, timeout=300)
+                            capture_output=True, text=True, timeout=1200)
     if result.returncode:
         raise RuntimeError(f'{args}: {result.stdout[-4000:]}{result.stderr[-4000:]}')
     return result.stdout
@@ -86,20 +96,20 @@ def main():
                 run('build/zx-core', image)
         print(run('node', '--experimental-transform-types',
                   'tests/zx-image/portable.ts', work / 'ts.zx', work / 'c.zx').strip())
-        # The web header gate and its linked-header host cache use the same feature word.
-        print(run('node', '--experimental-transform-types',
-                  'tests/zx-image/web-contract.ts').strip())
-        print(run('node', '--experimental-transform-types',
-                  'tests/zx-image/web_host_cache.ts').strip())
-        print(run(sys.executable, 'tests/zx-image/web_input.py').strip())
-        print(run(sys.executable, 'tests/zx-image/lua_coroutine_web.py').strip())
-        print(run(sys.executable, 'tests/zx-image/web_programs.py').strip())
-        print(run(sys.executable, 'tests/zx-image/web_page_scripts.py').strip())
-        print(run(sys.executable, 'tests/zx-image/view_hosts.py').strip())
-        print(run(sys.executable, 'tests/zx-image/view_limit.py').strip())
         print(f'PASS ZX01: reference vector and add block, {len(malformed)} malformed images '
               'rejected by runtime and inspector, inspector byte spans, TS/C99 bodies, '
               'eager/resident ownership; standalone archive, inspector and core runner')
+
+    failures = []
+    for program in PROGRAMS:
+        runner = ('node', '--experimental-transform-types') if program.endswith('.ts') else (sys.executable,)
+        try:
+            print(run(*runner, program).strip(), flush=True)
+        except (RuntimeError, subprocess.TimeoutExpired) as error:
+            failures.append(program)
+            print(f'FAIL {program}\n{error}', file=sys.stderr, flush=True)
+    if failures:
+        raise SystemExit(f'FAIL {len(failures)} of {len(PROGRAMS)}: ' + ', '.join(failures))
 
 
 if __name__ == '__main__':

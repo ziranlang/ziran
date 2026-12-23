@@ -29,7 +29,7 @@ if (mode === "work") {
     for (const name of names) {
       fs.writeFileSync(path.join(output, name), `${name} ${version}`.repeat(2000));
     }
-    cache.save(names);
+    cache.save(names, `zx: ${source}\n`);
   }
   console.log(restored);
 } else {

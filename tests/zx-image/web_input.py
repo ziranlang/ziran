@@ -58,6 +58,10 @@ print(io.read())
 io.write("Again? ")
 print(io.read("*l"))
 '''
+# Python itself runs in the JavaScript engine. Byte views exist only in the Wasm
+# engine, so a C module with one takes the same program there.
+ENGINE = '#include <ziran_value.h>\nvoid view(void) { zxv_bytes_of(zxv_array_from(0, 0)); }\n'
+ENGINE_USE = 'import engine\nengine.view()\n'
 UNCAUGHT = 'print("start")\ninput("Name? ")\nprint("never")\n'
 
 PYTHON_OUTPUT = """start
@@ -83,13 +87,13 @@ PYTHON_QUESTIONS = ["Имя? ", "", "lines? ", "Again? ", "Again? ", "Last? "]
 END = "EOFError: EOF when reading a line"
 PROGRAMS = {
     "python": ("py", PYTHON, False, PYTHON_ANSWERS, PYTHON_QUESTIONS, PYTHON_OUTPUT, ""),
-    "pythonengine": ("py", "import zipfile\n" + PYTHON, True, PYTHON_ANSWERS, PYTHON_QUESTIONS,
+    "pythonengine": ("py", ENGINE_USE + PYTHON, True, PYTHON_ANSWERS, PYTHON_QUESTIONS,
                      PYTHON_OUTPUT, ""),
     "c": ("c", C, False, ["long answer", "21", None], ["Name? ", "Number? ", "More? "], C_OUTPUT, ""),
     "lua": ("lua", LUA, True, ["Ána", "21 tail", None, "z"],
             ["Name? ", "Number? ", "More? ", "Again? "], LUA_OUTPUT, ""),
     "uncaught": ("py", UNCAUGHT, False, [None], ["Name? "], "start", END),
-    "uncaughtengine": ("py", "import zipfile\n" + UNCAUGHT, True, [None], ["Name? "], "start", END),
+    "uncaughtengine": ("py", ENGINE_USE + UNCAUGHT, True, [None], ["Name? "], "start", END),
 }
 
 
@@ -99,10 +103,14 @@ def run(command):
 
 
 def check(work, name, kind, text, engine, answers, questions, output, shown):
-    source = work / f"{name}.{kind}"
-    source.write_text(text)
     page = work / name
     page.mkdir()
+    program = work / f"{name}-source"
+    program.mkdir()
+    (program / "engine.c").write_text(ENGINE)
+    (program / "ziran.toml").write_text(f'[entries]\nmain = "main.{kind}"\n\n[imports]\nengine = "./engine.c"\n')
+    source = program / f"main.{kind}"
+    source.write_text(text)
     built = run([BUILD / "ziran-compile", "build", source, "--target", "web", "-o", page / "index"])
     if built.returncode:
         return f"web build failed: {built.stderr[-600:]}"

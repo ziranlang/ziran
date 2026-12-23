@@ -27,6 +27,7 @@ static struct {
 } host;
 
 void x11_appearance_host(X11AppearanceDraw draw, void *state) {
+  app_theme_parts = draw != NULL;
   host.appearance = draw;
   host.appearance_state = state;
   x11_appearance_changed();

@@ -33,7 +33,16 @@ enum {
   AppNativeEntry,
   AppNativeSelect,
   AppNativeCheck,
-  AppNativeRadio
+  AppNativeRadio,
+  /* From here on only where app_theme_parts is set. A track and what fills it lie in
+   * the middle of their box, as thick as the theme makes them. */
+  AppNativeDangerButton,
+  AppNativeSwitch,
+  AppNativeRangeTrack,
+  AppNativeRangeFill,
+  AppNativeRangeKnob,
+  AppNativeProgressTrack,
+  AppNativeProgressFill
 };
 
 typedef struct {
@@ -43,6 +52,9 @@ typedef struct {
 /* The text color that belongs to the face the platform draws for a control. NULL
  * where the platform draws no faces, so the page's own colors stay. */
 extern unsigned long (*app_theme_text)(AppAppearance, unsigned long color);
+
+/* Whether the platform also draws switches, sliders, progress bars and red buttons. */
+extern int app_theme_parts;
 
 typedef struct {
   int x, y, w, h;

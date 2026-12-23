@@ -109,6 +109,7 @@ def raise_modules(root, names, dry):
                 module["dependencies"] = dict(data.get("dependencies") or {})
         chain = dependents(modules, start)
     align.graph(modules)  # refuses a cycle, which no raise can settle
+    align.refuse_newer_operations(root, "HEAD", modules, {name: tips[name] for name in chain})
     if dry:
         print("would raise: %s" % (", ".join(modules[n]["dir"] for n in chain) or "nothing"))
         return

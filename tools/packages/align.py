@@ -112,6 +112,26 @@ def load(root, commit="HEAD"):
     return modules
 
 
+def refuse_newer_operations(root, sdk, modules, commits):
+    """Every zxv_ operation a module calls must be in the compiler that SDK commit SDK pins."""
+    compiler = git(root, "rev-parse", sdk + ":src/compiler").strip()
+    header = git(os.path.join(root, "src/compiler"), "show",
+                 compiler + ":frontends/c99/include/ziran_value.h")
+    known = set(re.findall(r"\bzxv_\w+", header))
+    missing = []
+    for name, commit in commits.items():
+        grep = subprocess.run(["git", "-C", modules[name]["path"], "grep", "-hw", "zxv_[A-Za-z0-9_]*",
+                               commit, "--", "*.c", "*.h"], capture_output=True, text=True)
+        if grep.returncode > 1:
+            raise AlignError("modules/%s: %s" % (modules[name]["dir"], grep.stderr.strip()))
+        own = set(re.findall(r"#\s*define\s+(zxv_\w+)", grep.stdout))
+        for operation in sorted(set(re.findall(r"\b(zxv_\w+)\s*\(", grep.stdout)) - known - own):
+            missing.append("%s in modules/%s" % (operation, modules[name]["dir"]))
+    if missing:
+        raise AlignError("the SDK's compiler %s does not know %s; pin the newer compiler first"
+                         % (compiler[:12], ", ".join(missing)))
+
+
 def cycle(needs, done):
     """A shortest cycle in NEEDS, starting at its first name."""
     found = None
@@ -322,7 +342,10 @@ def main(argv=None):
         elif args.stage == "check":
             if args.app:
                 raise_pins.check_apps(args.app)
-            return check(load(args.root, args.commit))
+            modules = load(args.root, args.commit)
+            refuse_newer_operations(args.root, args.commit, modules,
+                                    {name: module["gitlink"] for name, module in modules.items()})
+            return check(modules)
         elif args.stage == "raise":
             raise_pins.run(args.root, args.modules, args.app, args.dry_run,
                            args.ziran or os.path.join(args.root, "build", "ziran-compile"))

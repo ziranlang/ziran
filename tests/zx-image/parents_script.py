@@ -4,6 +4,7 @@
 The program must behave as in Node, in the native runner and in the browser runner,
 interpreted and compiled."""
 import json
+import os
 import subprocess
 
 from js_json_adapter import ROOT, run
@@ -79,6 +80,8 @@ def build(program, keys):
 
 
 def main():
+    # The generated program imports the SDK's own modules.
+    os.environ['ZIRAN_ROOT'] = str(ROOT)
     keys = json.loads(run('node', '-e', KEYS))
     driver = browser_driver()
     for program in PROGRAMS:

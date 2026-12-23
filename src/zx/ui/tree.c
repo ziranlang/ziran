@@ -22,7 +22,10 @@ typedef struct {
   FrameStyle frame;
 } StyleInput;
 
-static StyleInput retained[BUNDLE_MAX_NODE];
+/* The tables of each element (retained, bindings, scene_bindings, regions) have
+ * memory for their first tree_ready entries; zx_ui_tree_fit gives them more. */
+static StyleInput *retained;
+static int tree_ready;
 static CssNode html_css = {.tag = "html", .id = "", .classes = ""};
 static CssNode body_css = {.tag = "body", .id = "", .classes = ""};
 static Style html_style, body_style;
@@ -82,7 +85,7 @@ typedef struct {
   int end_node;
 } UiBinding;
 
-static UiBinding bindings[BUNDLE_MAX_NODE];
+static UiBinding *bindings;
 static ZxValue binding_values;
 static int building_bindings;
 static int building_tree;
@@ -107,7 +110,7 @@ static int binding_limit, binding_style_limit, binding_invalid;
 
 /* Values live in the event root array, never in an untraced native pointer.
  * Scene nodes cannot be transferred by the memoized 2D region path. */
-static size_t scene_bindings[BUNDLE_MAX_NODE];
+static size_t *scene_bindings;
 /* Only published nodes share this sentinel. During construction NULL still
    means the next text child can transfer its allocation directly. */
 static char empty_text[] = "";
@@ -130,28 +133,31 @@ static size_t prior_ref_count, prior_ref_capacity;
 static UiBinding *prior_bindings;
 static ZxValue prior_binding_values;
 
-static NativeRegion regions[BUNDLE_MAX_NODE], prior_regions[BUNDLE_MAX_NODE];
+static NativeRegion *regions;
 
-enum { REGION_SLOTS = 2 * BUNDLE_MAX_NODE };
+/* The prior tree has prior_capacity entries, and its index of regions twice as
+ * many slots, a power of two. */
+static Node *prior_nodes;
+static StyleInput *prior_styles;
+static NativeRegion *prior_regions;
 
-static struct {
+static struct RegionSlot {
   ZxHeap *token;
   int index;
-} prior_region_index[REGION_SLOTS];
+} *prior_region_index;
+
+static size_t region_slots;
 
 static int region_count;
 
 static size_t region_slot(ZxHeap *token) {
   uintptr_t address = (uintptr_t)token >> 4;
-  size_t slot = (address ^ (address >> 11)) % REGION_SLOTS;
+  size_t slot = (address ^ (address >> 11)) & (region_slots - 1);
   while (prior_region_index[slot].token && prior_region_index[slot].token != token) {
-    slot = (slot + 1) % REGION_SLOTS;
+    slot = (slot + 1) & (region_slots - 1);
   }
   return slot;
 }
-
-static Node *prior_nodes;
-static StyleInput *prior_styles;
 
 /* Keep at most one window of explicitly memoized rows across short visits
    to other views. Repeated rebuilds without a list expire it. */
@@ -887,6 +893,16 @@ static void restore_inner(int index, int previous, int styles, int offset,
   prior_region_index[region_slot(region.token.heap)].index = -1;
 }
 
+/* The tables of each element follow the elements: with a room, the Bundle
+ * grows them with its own; a scene without one (a test's calloc) has memory
+ * for every element, and so do they. */
+static void node_room(Bundle *b, int count) {
+  app_room(&b->scene, APP_ROOM_NODE, count);
+  if (!b->scene.room.grow) {
+    zx_ui_tree_fit(BUNDLE_MAX_NODE);
+  }
+}
+
 static int restore_region(ZxValue token, Node *parent) {
   const unsigned pointer =
       CSS_HOVER | CSS_ACTIVE | CSS_FOCUS | CSS_FOCUS_VISIBLE | CSS_FOCUS_WITHIN;
@@ -911,6 +927,8 @@ static int restore_region(ZxValue token, Node *parent) {
       first_event + events > EVENT_ENTRY) {
     return 0;
   }
+  node_room(b, end);
+  app_room(&b->scene, APP_ROOM_STYLE, first_style + end - id - 1);
   /* Structural fields only exist after the sibling pass. Comparing them to
      an unfinished tree made one :last-child anywhere disable all row reuse.
      Recompute styles against the new ancestry, then run the normal sibling
@@ -1186,6 +1204,7 @@ static void reserve_style(void) {
     zx_error("the view has style %d, but at most %d are possible",
              zx_ui.bundle->nstyle + 1, BUNDLE_MAX_STYLE);
   }
+  app_room(&zx_ui.bundle->scene, APP_ROOM_STYLE, zx_ui.bundle->nstyle + 1);
 }
 
 /* The children of a details element that are built next. Its first summary comes first,
@@ -1377,6 +1396,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     zx_error("the view has element %d, but at most %d are possible",
              zx_ui.bundle->nnode + 1, BUNDLE_MAX_NODE);
   }
+  node_room(zx_ui.bundle, zx_ui.bundle->nnode + 1);
   reserve_style();
   int id = zx_ui.bundle->nnode++;
   Node *node = &zx_ui.bundle->node[id];
@@ -1765,23 +1785,32 @@ static void save_prior_tree(void) {
   if (count > prior_capacity) {
     free(prior_nodes);
     free(prior_styles);
+    free(prior_regions);
+    free(prior_region_index);
     prior_capacity = count + count / 4;
+    for (region_slots = 16; region_slots < 2 * prior_capacity; region_slots *= 2) {
+    }
     prior_nodes = malloc(prior_capacity * sizeof *prior_nodes);
     prior_styles = malloc(prior_capacity * sizeof *prior_styles);
+    prior_regions = malloc(prior_capacity * sizeof *prior_regions);
+    prior_region_index = malloc(region_slots * sizeof *prior_region_index);
     free(prior_bindings);
     prior_bindings = malloc(prior_capacity * sizeof *prior_bindings);
-    if (!prior_nodes || !prior_styles || !prior_bindings) {
+    if (!prior_nodes || !prior_styles || !prior_regions || !prior_region_index ||
+        !prior_bindings) {
       zx_error("cannot retain native regions");
     }
   }
-  memset(transferred, 0, count);
-  memcpy(prior_nodes, b->node, count * sizeof *prior_nodes);
-  memcpy(prior_styles, retained, count * sizeof *prior_styles);
-  memcpy(prior_regions, regions, count * sizeof *prior_regions);
-  memcpy(prior_bindings, bindings, count * sizeof *prior_bindings);
+  if (count) {
+    memset(transferred, 0, count);
+    memcpy(prior_nodes, b->node, count * sizeof *prior_nodes);
+    memcpy(prior_styles, retained, count * sizeof *prior_styles);
+    memcpy(prior_regions, regions, count * sizeof *prior_regions);
+    memcpy(prior_bindings, bindings, count * sizeof *prior_bindings);
+    memset(prior_region_index, 0, region_slots * sizeof *prior_region_index);
+  }
   prior_binding_values = binding_values;
   save_refs();
-  memset(prior_region_index, 0, sizeof prior_region_index);
   for (int i = 0; i < b->nnode; i++) {
     if (prior_regions[i].token.type != ZX_ARRAY) {
       continue;
@@ -2335,22 +2364,55 @@ void zx_ui_dispatch_image_errors(void) {
   }
 }
 
+void zx_ui_tree_fit(int count) {
+  if (!retained) {
+    StyleInput *styles = zx_ui_reserve(BUNDLE_MAX_NODE * sizeof *retained);
+    UiBinding *binds = zx_ui_reserve(BUNDLE_MAX_NODE * sizeof *bindings);
+    size_t *scene = zx_ui_reserve(BUNDLE_MAX_NODE * sizeof *scene_bindings);
+    NativeRegion *native = zx_ui_reserve(BUNDLE_MAX_NODE * sizeof *regions);
+    if (!styles || !binds || !scene || !native) {
+      bundle_fatal("out of memory");
+    }
+    retained = styles;
+    bindings = binds;
+    scene_bindings = scene;
+    regions = native;
+  }
+  if (count <= tree_ready) {
+    return;
+  }
+  int from = tree_ready;
+  if (!zx_ui_commit(&retained[from], &retained[count]) ||
+      !zx_ui_commit(&bindings[from], &bindings[count]) ||
+      !zx_ui_commit(&scene_bindings[from], &scene_bindings[count]) ||
+      !zx_ui_commit(&regions[from], &regions[count])) {
+    bundle_fatal("out of memory");
+  }
+  tree_ready = count;
+}
+
 void zx_ui_tree_clear(void) {
   free(document_css);
   document_css = NULL;
   forget_prior_tree();
   free(prior_nodes);
   free(prior_styles);
+  free(prior_regions);
+  free(prior_region_index);
   prior_nodes = NULL;
   prior_styles = NULL;
-  prior_capacity = 0;
+  prior_regions = NULL;
+  prior_region_index = NULL;
+  prior_capacity = region_slots = 0;
   clear_tree(0);
   html_style = (Style){0};
   body_style = (Style){0};
   html_css.tag = "html";
   body_css.tag = "body";
-  memset(scene_bindings, 0, sizeof scene_bindings);
-  memset(bindings, 0, sizeof bindings);
+  if (tree_ready) {
+    memset(scene_bindings, 0, (size_t)tree_ready * sizeof *scene_bindings);
+    memset(bindings, 0, (size_t)tree_ready * sizeof *bindings);
+  }
   binding_values = zx_void();
   free(binding_backup);
   binding_backup = NULL;
@@ -2839,7 +2901,18 @@ void zx_ui_tree_refresh(void) {
   static struct FramePosition {
     char *id;
     float x, y;
-  } positions[BUNDLE_MAX_NODE];
+  } *positions;
+
+  static size_t position_capacity;
+  if (zx_ui.frames.count > position_capacity) {
+    struct FramePosition *grown =
+        realloc(positions, zx_ui.frames.count * sizeof *positions);
+    if (!grown) {
+      zx_error("cannot retain image positions");
+    }
+    positions = grown;
+    position_capacity = zx_ui.frames.count;
+  }
 
   size_t moved = 0;
   for (size_t i = 0; i < zx_ui.frames.count; i++) {

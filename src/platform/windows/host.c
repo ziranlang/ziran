@@ -212,6 +212,23 @@ const void *zx_windows_map_file(const char *path, size_t *size) {
   return bytes;
 }
 
+/* Windows charges a process for the memory it commits, used or not. */
+void *zx_windows_reserve(size_t size) {
+  return VirtualAlloc(NULL, size, MEM_RESERVE, PAGE_NOACCESS);
+}
+
+/* Commits every page that holds a byte of the range; fresh pages read as zero. */
+int zx_windows_commit(void *from, void *to) {
+  return from >= to || VirtualAlloc(from, (size_t)((char *)to - (char *)from),
+                                    MEM_COMMIT, PAGE_READWRITE) != NULL;
+}
+
+void zx_windows_release(void *span) {
+  if (span) {
+    VirtualFree(span, 0, MEM_RELEASE);
+  }
+}
+
 static int file_descriptor(HANDLE file) {
   int fd = _open_osfhandle((intptr_t)file, _O_RDONLY | _O_BINARY | _O_NOINHERIT);
   if (fd == -1) {

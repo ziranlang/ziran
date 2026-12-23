@@ -395,6 +395,7 @@ static void paint(Bundle *b, int kind, int index) {
   if (b->scene.npaint >= MAX_PAINT) {
     bundle_fatal("too many UI paint commands");
   }
+  app_room(&b->scene, APP_ROOM_PAINT, b->scene.npaint + 1);
   b->scene.paint[b->scene.npaint++] = (AppPaint){.kind = kind, .index = index};
 }
 
@@ -403,6 +404,7 @@ static void rectangle(Bundle *b, int x, int y, int w, int h, unsigned long color
   if (b->scene.nrect >= MAX_RECT) {
     bundle_fatal("too many UI rectangles");
   }
+  app_room(&b->scene, APP_ROOM_RECT, b->scene.nrect + 1);
   int i = b->scene.nrect++;
   b->scene.rect[i] = (AppRect){.x = x,
                                .y = y,

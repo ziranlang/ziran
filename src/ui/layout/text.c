@@ -112,6 +112,7 @@ static void add_line(Bundle *b, int x, int y, TextFont font, unsigned long color
   if (b->nlines >= MAX_TEXT + MAX_BUTTON) {
     bundle_fatal("too many wrapped lines");
   }
+  app_room(&b->scene, APP_ROOM_LINE, b->nlines + 1);
   b->linepool[b->nlines++] = text;
   layout_add_text(b, x, y, font.size, font.font, font.weight, font.italic, color, text);
 }

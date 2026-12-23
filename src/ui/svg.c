@@ -774,6 +774,7 @@ static void shape_layout(Bundle *b, int id, SvgImage *image, const SvgNode *pare
     if (b->scene.nbutton >= MAX_BUTTON) {
       bundle_fatal("too many SVG controls");
     }
+    app_room(&b->scene, APP_ROOM_BUTTON, b->scene.nbutton + 1);
     b->scene.button[b->scene.nbutton++] = (AppButton){.x = node->x,
                                                       .y = node->y,
                                                       .w = node->w,
@@ -859,6 +860,8 @@ void svg_layout(Bundle *b, int index, int x, int y, int width, int height,
   if (b->scene.nimage >= MAX_IMAGE || b->scene.npaint >= MAX_PAINT) {
     bundle_fatal("too many SVG images");
   }
+  app_room(&b->scene, APP_ROOM_IMAGE, b->scene.nimage + 1);
+  app_room(&b->scene, APP_ROOM_PAINT, b->scene.npaint + 1);
   int at = b->scene.nimage++;
   b->scene.image[at] =
       (AppImage){.svg = &s->image, .x = x, .y = y, .w = width, .h = height};

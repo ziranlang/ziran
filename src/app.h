@@ -481,6 +481,29 @@ static inline AppPose app_motion_at(const AppPose *pose, int count, double time)
   return out;
 }
 
+/* The tables of a window's scene that take memory as they fill. */
+enum {
+  APP_ROOM_TEXT,
+  APP_ROOM_BUTTON,
+  APP_ROOM_RECT,
+  APP_ROOM_IMAGE,
+  APP_ROOM_PAINT,
+  APP_ROOM_NODE, /* the elements and every table kept for each of them */
+  APP_ROOM_STYLE,
+  APP_ROOM_LINE,
+  APP_ROOMS
+};
+
+/* Windows charges a process for all the memory it was given, used or not, so
+ * a window reserves its tables and gives them memory as they fill. READY
+ * counts the entries of each table that have memory. GROW gives memory to at
+ * least COUNT entries of table KIND, or ends the program: out of memory.
+ * Without GROW every entry has memory, as in a scene from calloc. */
+typedef struct AppRoom {
+  int ready[APP_ROOMS];
+  void (*grow)(struct AppRoom *, int kind, int count);
+} AppRoom;
+
 typedef struct App {
   char *title;
   int w, h;
@@ -511,7 +534,16 @@ typedef struct App {
   const struct ScrollBox *pan;
   /* Borrowed until the next change of the scene. */
   const AppAhead *ahead;
+  AppRoom room;
 } App;
+
+/* Gives memory to the first COUNT entries of table KIND before they are
+ * written. COUNT is within the limit of the table, which the caller checks. */
+static inline void app_room(App *a, int kind, int count) {
+  if (count > a->room.ready[kind] && a->room.grow) {
+    a->room.grow(&a->room, kind, count);
+  }
+}
 
 /* Each append initializes its slot. Discard the sequence without touching
  * the unused storage for a maximum-size scene. */

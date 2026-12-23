@@ -115,6 +115,7 @@ void layout_text_runs(Bundle *b, int index, size_t start, size_t end,
 int layout_line_height(const Style *style, float size, int font, int weight,
                        int italic);
 int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box);
+int layout_list_marked(const Bundle *b, int index);
 int layout_list_marker(Bundle *b, int index, const LayoutBox *box);
 long long layout_list_ordinal(const Bundle *b, int index);
 

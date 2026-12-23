@@ -22,9 +22,9 @@ STRAIGHT, ROUND, MEAN = 12, 80, 1
 
 
 @contextlib.contextmanager
-def private_display():
+def private_display(size='1280x1280'):
     """Give the name of a display that Xvfb picks itself."""
-    server = subprocess.Popen(['Xvfb', '-displayfd', '1', '-screen', '0', '1280x1280x24',
+    server = subprocess.Popen(['Xvfb', '-displayfd', '1', '-screen', '0', f'{size}x24',
                                '-noreset', '-nolisten', 'tcp'], text=True,
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     try:

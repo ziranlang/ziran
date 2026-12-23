@@ -38,6 +38,11 @@ int layout_node_kind(const Bundle *b, const Node *node) {
                                            style->display == STYLE_DISPLAY_GRID)))) {
     return ELEM_BLOCK;
   }
+  /* A rule with a look of its own is an empty box. */
+  if (kind == ELEM_HR && (style->border_css.style_set ||
+                          (style->flags & (STYLE_BORDER | STYLE_HEIGHT | STYLE_BG)))) {
+    return ELEM_BLOCK;
+  }
   return kind;
 }
 

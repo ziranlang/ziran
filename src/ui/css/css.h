@@ -63,8 +63,10 @@ void css_add_text(const char *text);
 void css_add_scoped_text(const char *text, const char *scope);
 void css_document_text(const char *text);
 /* Makes the document a page, whose elements look as in a browser. Without it they are
- * parts of a window and look as elements.h says. This is the only difference. */
+ * parts of a window and look as elements.h says. The only other difference is that the
+ * margins of blocks in a page join: see layout_flow. */
 void css_page(void);
+int css_is_page(void);
 void css_reset(void);
 /* Override a media feature with its CSS value. NULL restores the default. */
 int css_media_feature(const char *name, const char *value);

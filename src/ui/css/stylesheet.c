@@ -1491,6 +1491,10 @@ void css_add_text(const char *text) {
   css_add_scoped_text(text, NULL);
 }
 
+int css_is_page(void) {
+  return page;
+}
+
 void css_page(void) {
   page = 1;
   css_add_text("@layer -ziran {" CSS_PAGE "}");

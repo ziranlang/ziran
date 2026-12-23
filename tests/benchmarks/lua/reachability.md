@@ -63,8 +63,19 @@ Fresh Sum images were 372 bytes for TypeScript and 452 for Lua; Greetings was
 932 bytes for TypeScript and 102,508 for Lua. All four passed saved/native
 execution and the independent reader, with matching outputs across frontends.
 
-The larger UI gap remains: a fresh Hello Window Lua image is 82,916 bytes and
-168 functions. Its unknown returned value keeps the foreign-table adapters;
+Lua module `0424502` calls its internal text and call-site metadata helpers
+directly: their text or fixed tuple results need no Lua tail-request handling.
+User callbacks and metamethods retain that handling. The expanded metadata
+fixture passed saved/native execution, including tail-recursive `__tostring`,
+numeric and invalid metamethod results, coroutine names and foreign collections.
+Integer diagnostic boundaries, exact source lines and foreign argument positions
+also passed saved/native execution; 256 numeric vectors passed through the
+base, table and string libraries with one linked formatter.
+
+The larger UI gap remains: the current Hello Window Lua image is 82,728 bytes
+and 165 functions, versus the earlier 82,916 bytes and 168 functions in the
+evolving tree. These are not an isolated comparison of this module change.
+Its unknown returned value keeps the foreign-table adapters;
 removing them requires a return/escape proof that also preserves returned Lua
 tables and callbacks. These scalar results do not establish full size parity.
 CI, installation and release were not checked or performed for these steps.

@@ -37,6 +37,7 @@ import { compile } from "./compile.ts";
 import { ModuleNamespaces } from "./modules.ts";
 import { CompatibilityModuleUnavailable } from "./execution.ts";
 import { browserBuiltin } from "./operations.ts";
+import { Parents } from "./parents.ts";
 import {
   DataView,
   bufferConstructor,
@@ -455,6 +456,7 @@ export class Runtime {
   // The native constructors have non-configurable prototype properties, so a
   // Proxy around them cannot expose the guest prototypes to reflection.
   private prototypes = new Map<object, object>();
+  private parents?: Parents;
   private stringPrototype = Object.defineProperties(
     Object.setPrototypeOf(new String(""), this.objectPrototype),
     stringDescriptors
@@ -618,6 +620,15 @@ export class Runtime {
   ) {
     this.program = program;
     const runtime = this;
+    if (program.parents) {
+      this.parents = new Parents(program.parents, {
+        record: this.objectPrototype,
+        parentOf: (value) => this.prototypeOf(value),
+        delegates,
+        hidden: realmPrototype,
+        run: (initializer, kind) => this.closure(initializer)(kind)
+      });
+    }
     realmFunctions.add(this.functionPrototype);
     Object.defineProperty(this.objectPrototype, "isPrototypeOf", {
       value: {
@@ -814,7 +825,9 @@ export class Runtime {
   // the same prototype identities as values created directly by guest code.
   private prototypeOf(value: unknown) {
     const parent = Object.getPrototypeOf(value);
-    return this.prototypes.get(parent) ?? parent;
+    return (
+      this.prototypes.get(parent) ?? this.parents?.resolve(value, parent) ?? parent
+    );
   }
   private hasPrototype(value: unknown, prototype: object) {
     for (let p = this.prototypeOf(value); p !== null; p = this.prototypeOf(p)) {
@@ -842,6 +855,7 @@ export class Runtime {
         if (prototype) {
           return Object(value) === value && runtime.hasPrototype(value, prototype);
         }
+        runtime.parents?.follow(value);
         return Reflect.apply(Function.prototype[Symbol.hasInstance], this, [value]);
       }
     }[Symbol.hasInstance];
@@ -951,6 +965,19 @@ export class Runtime {
         arity: { value: 3 }
       }));
     }
+    if (id === VALUE_BUILTIN.INSTANCE) {
+      const instance = (...args: unknown[]) => {
+        // A third operand can tell how many fields will follow.
+        if (!this.parents || args.length < 2) {
+          throw Error("invalid instance of a class");
+        }
+        return this.parents.instance(args[0], args[1]);
+      };
+      return (this.builtins[id] ??= Object.defineProperties(instance, {
+        builtin: { value: id },
+        arity: { value: 2 }
+      }));
+    }
     if (
       !Number.isInteger(id) ||
       id < 0 ||
@@ -1023,6 +1050,7 @@ export class Runtime {
           if (args[1] !== null && Object(args[1]) !== args[1]) {
             throw Error("a parent must be an object or null");
           }
+          this.parents?.follow(args[1]);
           return Number(Reflect.setPrototypeOf(args[0], args[1]));
         case VALUE_BUILTIN.EXTENSIONS_PREVENT:
           strictOperands(args, 1, false);
@@ -1543,6 +1571,9 @@ export class Runtime {
         case 103:
           return this.prototypeOf(args[0]);
         case 104: {
+          if (typeof args[0] === "number" && args.length === 1) {
+            return this.parents?.get(args[0]) ?? null;
+          }
           if (args[0] === "PropertyKey" && (args.length === 2 || args.length === 3)) {
             if (args.length === 3 && args[2] == null) {
               throw new TypeError("cannot convert null or undefined to object");

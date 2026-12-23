@@ -1,0 +1,43 @@
+own key: 1
+key of nobody: undefined
+has it: 0
+key of the base only
+  make 128
+area: an area
+key of both
+  make 129
+name: square
+side: 4
+base: shape
+symbol: symbol of shape
+frozen: 4
+same parent: 1 1 1 1
+added to the base: red
+changed: 5
+own now: 6
+not the others: 5
+a parent of its own: 7
+failing once
+  make 130, try 1
+fails: 1 with: not yet
+  make 130, try 2
+then: at last
+needs itself: 1
+still: 1
+needs another
+  make 133
+user: square
+no parent of arrays: 1
+refused: 1 1 1 1 1
+written first
+a key of the parent
+  make 134
+name: mine
+asked for
+  make 135
+same: 1
+a parent that inherits
+  make 136
+key of nobody: undefined
+name: shape
+own: its own

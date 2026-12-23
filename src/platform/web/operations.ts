@@ -64,7 +64,8 @@ export function browserBuiltin(id: number) {
     value.PATTERN_MATCH,
     value.STATE_NAME,
     value.METHOD_DEFINE,
-    value.LOCALE
+    value.LOCALE,
+    value.INSTANCE
   ];
   return id < 197 || available.includes(id);
 }

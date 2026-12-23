@@ -1,6 +1,6 @@
 {
   "emcc": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.6 (ce75e06884093bcefb86a6b8fd56a5d62a4cc245)",
-  "sha256": "2e9bef61ece160927f2ffb8c224529db8bc55d7d4c81c612c5bcebe69b574950",
+  "sha256": "57c205f6d96af5882a141a5a735291f50db5e8c3880fb2a2bbf2b0460207da55",
   "sources": {
     "src/zx/../../modules/bytes/ieee754.h": "a188a24a730dad58bf1147a89aa2ae85dfd8513216a940e1fdc63b47d7e3b13c",
     "src/zx/../../modules/crypto/sha256.h": "f84782e1770d216e25da582631658804ae43ed07ec242d9fa82fca614a241a2a",
@@ -74,7 +74,7 @@
     "src/zx/value_tree.h": "3c8a131c8a345a867c69668e36a6aebfce18e20d684144f2a82688ec2fb5cf98",
     "src/zx/wire.h": "2343cbf90150f418b0164f36beb8d1c26bbbe2769d57eeab9c8147f53307d0c0",
     "src/zx/zone_name.h": "9157f0a691ab3f00b812c40466255ad88bc85d986bc22b9001104969ca1a09a2",
-    "tools/web/reader.c": "e27568477fbcb8a46b5afa38a1716055b58d67183b39a72d624c57ae14852bba",
+    "tools/web/reader.c": "afd198453e24623368cd8b099f87fc6dba4c00accdfb3d2e6668b4e37950a949",
     "tools/web/reader.flags": "dbaad6bfebff7ba1f4cb44c09fb231624c1ba99bd5ba63a1adbe4e6e4038e256"
   }
 }

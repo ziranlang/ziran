@@ -1,15 +1,47 @@
 #!/usr/bin/env python3
-"""Find the parents that an image names for its classes."""
+"""Find the parents that an image names for its classes.
+
+parents.c looks at the parents and parents_order.c at when each is made, in the
+native runner and in the browser runner, interpreted and compiled."""
 import json
 import struct
+import subprocess
 
 from js_json_adapter import ROOT, run
 
 FEATURE = 16
-TABLE = ((128, 'make_base', 0, ('constructor', 'shared')),
-         (129, 'make_derived', 128, ('constructor', 'own')),
-         (130, 'make_late', 0, ('fine',)),
-         (131, 'make_cycle', 0, ('fine',)))
+PROGRAMS = {
+    'parents': ((128, 'make_base', 0, ('constructor', 'shared')),
+                (129, 'make_derived', 128, ('constructor', 'own')),
+                (130, 'make_late', 0, ('fine',)),
+                (131, 'make_cycle', 0, ('fine',))),
+    'parents_order': ((128, 'shape_parent', 0, ('area', 'name')),
+                      (129, 'square_parent', 128, ('side', 'name')),
+                      (130, 'failing_parent', 0, ('name',)),
+                      (131, 'endless_parent', 0, ('name',)),
+                      (132, 'unnamed_parent', 0, ('name',)),
+                      (133, 'user_parent', 0, ('name',)),
+                      (134, 'shape_parent', 0, ('area', 'name')),
+                      (135, 'shape_parent', 0, ('area', 'name')),
+                      (136, 'shape_parent', 0, ('area', 'name')))}
+# The error that ends a program.
+ERRORS = {'parents_order': 'a parent has a key that its image does not name'}
+DRIVER = """
+import fs from "node:fs";
+import { decode } from "./src/zx/format.ts";
+import { installReader } from "./src/zx/reader.ts";
+import reader from READER;
+import { Runtime } from "./src/platform/web/runtime.ts";
+import { compileSource } from "./src/platform/web/compile.ts";
+installReader(reader);
+const program = decode(fs.readFileSync(process.argv[2]));
+const write = (text, kind) => process.stdout.write(kind === "line" ? text + "\\n" : text);
+const runtime = new Runtime(program, { write });
+if (process.argv[3]) {
+  runtime.installCompiled((0, eval)(`(${compileSource(program)})`));
+}
+await runtime.start();
+"""
 
 
 def words(*values):
@@ -43,14 +75,25 @@ def name_parents(image, table):
 
 
 def main():
-    image = ROOT / 'build/parents.zx'
-    run('build/ziran-compile', 'build', 'tests/zx-image/parents.c', '-o', str(image))
-    name_parents(image, TABLE)
-    found = run('build/ziran-run', str(image))
-    expected = (ROOT / 'tests/zx-image/parents.txt').read_text()
-    if found != expected:
-        raise AssertionError(found)
-    print('PASS parents of classes')
+    driver = ROOT / 'build/parents.mjs'
+    reader = run('node', 'tools/web/reader.mjs').strip()
+    run('node_modules/.bin/esbuild', '--bundle', '--platform=node', '--format=esm',
+        '--target=es2022', '--loader:.wasm=binary', '--outfile=' + str(driver),
+        input=DRIVER.replace('READER', repr(reader)))
+    for program, table in PROGRAMS.items():
+        image = ROOT / f'build/{program}.zx'
+        run('build/ziran-compile', 'build', f'tests/zx-image/{program}.c', '-o', str(image))
+        name_parents(image, table)
+        expected = (ROOT / f'tests/zx-image/{program}.txt').read_text()
+        error = ERRORS.get(program)
+        for name, command in (('native', ['build/ziran-run', str(image)]),
+                              ('browser', ['node', str(driver), str(image)]),
+                              ('browser, compiled', ['node', str(driver), str(image), 'c'])):
+            done = subprocess.run(command, cwd=ROOT, text=True, capture_output=True)
+            if (done.stdout != expected or bool(done.returncode) != bool(error)
+                    or error and error not in done.stderr):
+                raise AssertionError((name, program, done.stdout, done.stderr[:600]))
+        print(f'PASS {program}: native, browser and browser compiled')
 
 
 if __name__ == '__main__':

@@ -2,7 +2,7 @@
 #
 # Copy this file into a module repository as .gitea/workflows/package.yml
 # and set MODULE_DIR to the directory the module occupies under the core's
-# modules/ folder (text, mesh, crypto, ...).  A push to master then checks
+# modules/ folder (text, mesh, crypto, ...).  Started by hand, it checks
 # out the current core with its submodules, checks the module out inside
 # it, runs the package tooling contract fixtures, and builds all public entry
 # images against the exact peer commits in the core checkout.
@@ -14,9 +14,10 @@
 
 name: package
 
+# ziran/ziran checks all modules at their pins on each push that changes one.
+# A run here takes the newest core, so it means something only right away.
 on:
-  push:
-    branches: [master]
+  workflow_dispatch:
 
 env:
   CORE_REPO: ziran/ziran

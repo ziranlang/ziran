@@ -215,8 +215,8 @@ python3 tools/packages/zxpm.py verify --directory "$installed_package" --ziran .
 repository. Copy it to `.gitea/workflows/package.yml`, set `MODULE_DIR`,
 and configure the `TAO_PACKAGE_TOKEN` secret (package read/write for the
 `ziran` organization). The job runs on the `build-primary` runner label.
-On each push to `master` it checks out the current `ziran/ziran` with
-submodules, checks the module out under `modules/`, runs the package
+It starts only by hand, because the core's own workflow already builds every
+module at its pin. It checks out the current `ziran/ziran` with submodules, checks the module out under `modules/`, runs the package
 tooling contract fixtures, builds all entries against the checked-out
 peer commits as a staged candidate, uploads
 the staged packages as the `zx-candidate` artifact, and writes the
@@ -228,9 +228,8 @@ integration.
 `cohort.py render` writes that rendered file into every checked-out module
 repository under `modules/`, and `cohort.py render --check` compares the
 existing files against the current template, so a template change is one
-re-render across the cohort. Registering a workflow does not run it: a
-push to a module repository runs it only while an online runner carries
-the `build-primary` label.
+re-render across the cohort. A run started by hand needs an online runner
+that carries the `build-primary` label.
 
 ### Core repository (pinned cohort publisher)
 

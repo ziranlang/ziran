@@ -1,0 +1,41 @@
+ok	if (typeof v === "string") { const p: 1 = f(v); }
+ok	if (typeof v === "string") { const p: 1 = f(v, "a"); }
+ok	if (typeof w.v === "string") { const p: 1 = f(w.v); }
+ok	if (typeof l[0].v === "string") { const p: 1 = f(l[0].v); }
+ok	if (x !== null) { const p: 1 | 2 = typeof x === "string" ? f(x) : f(x); }
+ok	if (Array.isArray(x)) { const p: 2 = f(x); }
+ok	if (x) { if (typeof x !== "string") { const p: 2 = f(x, 1); } }
+ok	if (i instanceof C) { const p: 1 = m(i); }
+ok	if (d.t === 1) { const p: 1 = m2(d.v); } function m2(a: string): 1; function m2(a: number): 2; function m2(a: unknown): any { return 1; }
+ok	if (typeof v === "string") { const p: string = g(v); }
+ok	if (typeof v === "string") { const p: { a: string } = g({ a: v }); }
+ok	if (typeof v === "string") { const p: string[] = g([v]); }
+ok	if (typeof v === "string") { const p: 1 = f(v.trim()); }
+ok	if (typeof v === "string") { const p: 1 = f(v + "a"); }
+ok	if (typeof v === "string") { const p: 1 = f(c ? v : "z"); }
+ok	if (typeof v === "string") { const p: 1 = f(`${v}`); }
+ok	if (typeof v === "string") { const p: 1 = h({ v }); }
+ok	if (typeof v === "string") { const p: 1 = h({ v: v }); }
+ok	const p: 1 = f(typeof v === "string" ? v : "q");
+ok	const p: 1 = f(v !== null && typeof v !== "number" ? v : "q");
+ok	if (typeof v === "string") { const p: 1 = f(g(v)); }
+ok	if (typeof v === "string") { const p: string | undefined = [v].find((y) => y.length > 1); }
+ok	if (typeof v === "string") { const p: Map<string, number> = new Map([[v, 1]]); }
+ok	if (typeof v === "string") { const p: string = Object.assign({ a: v }, { b: 1 }).a; }
+ok	if (typeof v === "string") { const p: Promise<string> = Promise.resolve(v); }
+TS2769	f(v);
+TS2769	f(w.v);
+TS2769	if (typeof v === "number") f(v);
+ok	let z: string | number[] = c ? "a" : [1]; if (typeof z === "string") { f(z); z = [2]; const p: 2 = f(z); }
+ok	let z: string | number[] = "a"; for (let n = 0; n < 3; n++) { if (typeof z === "string") { f(z); z = [2]; } else { f(z, 2); z = "a"; } }
+ok	let z: string | null = null; z = "b"; const p: 1 = f(z);
+ok	let z: string | undefined; if (!z) z = "b"; const p: 1 = f(z);
+ok	class B { v: string | number = 1; m() { if (typeof this.v === "string") { const p: 1 = f(this.v); } } }
+ok	class Box<T> { constructor(public t: T) {} } if (typeof v === "string") { const p: Box<string> = new Box(v); const q: string = new Box(v).t; }
+ok	if (typeof v === "string") { const p: string = g(c ? v : "z"); }
+ok	if (typeof v === "string") { const p: string = g(g(g(v))); }
+ok	if (typeof v === "string") { const p: string = g(v!); }
+ok	if (typeof v === "string") { run(() => { f(v); }); }
+ok	let z: string | number[] = c ? "a" : [1]; if (typeof z === "string") { const p: 1 = f(z, (z = [1], "a")); }
+ok	if (typeof v === "string") { const p: { a: string; b: { q: string[] } } = g({ a: v, b: { q: [v] } }); }
+ok	const p: string | undefined = g(v && typeof v === "string" ? v : undefined);

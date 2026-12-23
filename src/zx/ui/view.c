@@ -404,6 +404,7 @@ static void update_frame(double time, enum Refresh refresh) {
       }
       free(request);
     }
+    zx_ui_input_asked();
     const char *id =
         zx_ui.bundle->nrootkids
             ? zx_ui_node_string(&zx_ui.bundle->node[zx_ui.bundle->rootkids[0]], SEM_ID)

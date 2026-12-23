@@ -4,6 +4,7 @@
 #include "../../ui/rich_text.h"
 #include "../../ui/css/border.h"
 #include "../../ui/layout/internal.h"
+#include <limits.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -40,6 +41,38 @@ static void focus_changed(const Node *node, int event) {
         zx_ui.editor.value ? zx_ui.editor.value : zx_ui_node_string(node, SEM_VALUE);
     ZxValue value = zx_utf8(zx_ui.runtime, text);
     zx_event_call(zx_ui.runtime, zx_ui.events.heap->items[event], value);
+  }
+}
+
+/* The selection that the program asks for in "number start end all". Every request has
+ * a higher number than the one before; "all" is 1 for a field that selects its text
+ * whenever it gets the focus. */
+static int place_asked(const Node *node, int focuses) {
+  const char *asked = zx_ui_node_string(node, SEM_TEXT_SELECTION);
+  char *next;
+  long number = strtol(asked, &next, 10), start = strtol(next, &next, 10),
+       end = strtol(next, &next, 10), all = strtol(next, NULL, 10);
+  if (!*asked || !zx_ui.editor.value) {
+    return 0;
+  }
+  if (number > zx_ui.selection_asked) {
+    zx_ui.selection_asked = (int)number;
+  } else if (focuses && all) {
+    start = 0;
+    end = INT_MAX;
+  } else {
+    return 0;
+  }
+  text_input_place(&zx_ui.editor, end < 0 ? 0 : (size_t)end,
+                   start < 0 ? 0 : (size_t)start);
+  zx_ui.selection_request_token = (zx_ui.selection_request_token + 1) & 0x7fffffff;
+  return 1;
+}
+
+void zx_ui_input_asked(void) {
+  Node *node = zx_ui_input_node();
+  if (node && place_asked(node, 0)) {
+    zx_ui_input_selection(node);
   }
 }
 
@@ -86,7 +119,7 @@ static void input_focus(int index, int caret, int notify) {
        * caret first can change a rich editor's text before the real placement. */
       if (caret >= 0) {
         text_input_place(&zx_ui.editor, (size_t)caret, (size_t)caret);
-      } else {
+      } else if (!place_asked(&zx_ui.bundle->node[index], 1)) {
         text_input_select(&zx_ui.editor, strlen(zx_ui.editor.value), 0);
       }
     }
@@ -565,10 +598,18 @@ void zx_ui_input_position(const AppButton *button, int x, int y, int extend,
                           int clicks) {
   /* Hit-test the displayed text before publishing the selection. A selection
    * handler can replace that text, for example by exposing Markdown source. */
+  Node *before = zx_ui_input_node();
   if (clicks) {
     input_focus(button->arg, -1, 0);
   }
   if (!zx_ui.editor.value) {
+    return;
+  }
+  Node *node = zx_ui_input_node();
+  if (clicks && node != before && zx_ui.editor.anchor != zx_ui.editor.cursor) {
+    /* The field selected its text as it got the focus; the press that gave it the
+     * focus doesn't place the caret. */
+    zx_ui_input_selection(node);
     return;
   }
   input_metrics(&zx_ui.bundle->scene.editor, button, zx_ui_input_node());

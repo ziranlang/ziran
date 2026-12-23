@@ -655,6 +655,7 @@ void zx_ui_close(void) {
   zx_ui.pending_caret = zx_ui.pending_caret_valid = zx_ui.pending_caret_token = 0;
   zx_ui.selection_valid = zx_ui.selection_anchor = zx_ui.selection_caret = 0;
   zx_ui.selection_request_token = 0;
+  zx_ui.selection_asked = 0;
   ui_bounds_dispose(&zx_ui.measurements);
   zx_ui.page_preloads = NULL;
   zx_ui.runtime = NULL;

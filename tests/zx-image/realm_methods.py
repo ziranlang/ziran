@@ -2,7 +2,7 @@
 """Check that a new realm has the methods of plain values."""
 from js_json_adapter import ROOT, run
 
-EXPECTED = '[object Object] true Symbol(a) true 10 3 bound f [object Array] 2\n'
+EXPECTED = '[object Object] true Symbol(a) true 10 3 bound f [object Array] 2\ntrue true true\n'
 
 
 def main():

@@ -37,6 +37,7 @@ static void picture_drop(void *picture) {
   glDeleteSync(picture);
 }
 
+void (*android_gpu_ask)(void);
 int android_scene3d_gpu(void *, void *, unsigned, int, int) __attribute__((weak));
 void android_scene3d_gpu_close(void) __attribute__((weak));
 
@@ -59,6 +60,7 @@ static struct {
   EGLSurface idle, surface;
   GpuRenderer *renderer;
   int ages, width, height;
+  int asked; /* a new scene is on its way */
   int presented_width, presented_height;
   PFNEGLSWAPBUFFERSWITHDAMAGEKHRPROC swap_damage;
   PFNEGLSETDAMAGEREGIONKHRPROC set_damage;
@@ -237,6 +239,14 @@ static int present(int force) {
   if (!gpu.renderer || !gpu.current || gpu.surface == EGL_NO_SURFACE) {
     return 0;
   }
+  if (!gpu_scene_usable(gpu.current)) {
+    /* The window keeps what it shows until the pictures are there again. */
+    if (!gpu.asked && android_gpu_ask) {
+      gpu.asked = 1;
+      android_gpu_ask();
+    }
+    return 0;
+  }
 #if ZIRAN_ANDROID_FRAME_TIMING
   uint64_t started = frame_now();
 #endif
@@ -358,6 +368,7 @@ static void draw(void *unused) {
   }
   GpuScene *old = gpu.current;
   gpu.current = next;
+  gpu.asked = 0;
 #if ZIRAN_ANDROID_INPUT_TIMING
   gpu.current_input = next_input;
 #endif
@@ -365,6 +376,7 @@ static void draw(void *unused) {
     gpu_renderer_forget(gpu.renderer);
   }
   gpu_scene_destroy(old);
+  gpu_renderer_sweep(gpu.renderer);
   watch(&hold);
 }
 

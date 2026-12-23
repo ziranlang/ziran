@@ -81,6 +81,9 @@ void gpu_image_renewable(GpuImage *);
  * and has to be made again. */
 int gpu_image_usable(const GpuImage *);
 int gpu_scene_usable(const GpuScene *);
+/* How many pixels of a picture of W by H can become one, across and down, while SOURCE,
+ * whose box is in display pixels, shows all the display can. */
+int gpu_picture_reduction(const AppImage *source, int w, int h);
 int gpu_image_width(const GpuImage *);
 int gpu_image_height(const GpuImage *);
 int gpu_builder_image(GpuBuilder *, GpuImage *, float x, float y, float w, float h,

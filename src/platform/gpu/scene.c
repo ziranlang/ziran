@@ -827,6 +827,25 @@ int gpu_scene_usable(const GpuScene *s) {
   return s != NULL;
 }
 
+int gpu_picture_reduction(const AppImage *source, int w, int h) {
+  /* Parts of a sheet are given in its own pixels, and a mask is drawn with them. */
+  int part = source->sx || source->sy || source->sw || source->sh;
+  if (part || (source->tinted && !source->html) || source->w <= 0 || source->h <= 0) {
+    return 1;
+  }
+  int whole = source->object_fit == OBJECT_CONTAIN ||
+              (source->resource < 0 && source->object_fit != OBJECT_COVER);
+  int scale = 1;
+  for (;;) {
+    int wide = w / (scale * 2) >= source->w, high = h / (scale * 2) >= source->h;
+    if (whole ? !wide && !high : !wide || !high) {
+      return scale;
+    }
+    /* Powers of two also prepare the picture for smooth sampling. */
+    scale *= 2;
+  }
+}
+
 int gpu_image_width(const GpuImage *image) {
   return image ? image->width : 0;
 }

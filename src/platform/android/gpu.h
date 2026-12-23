@@ -14,6 +14,9 @@ void android_gpu_interval(double);
 /* Views that OWNER drives stop until the next scene. Returns the moment they show. */
 double android_gpu_hold(int owner);
 int android_gpu_presented(int width, int height);
+/* Asks for a new scene: pictures of the last one went with the graphics context.
+ * Called on the render thread. */
+extern void (*android_gpu_ask)(void);
 /* Frees the images that no picture shows. */
 /* SCENES also frees what 3D scenes hold on the graphics chip. */
 void android_gpu_trim(int scenes);

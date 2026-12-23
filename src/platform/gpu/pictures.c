@@ -1,0 +1,829 @@
+#include "pictures.h"
+#include "internal.h"
+#include "../../bundle_format.h"
+#ifdef __ARM_NEON
+#include <arm_neon.h>
+#endif
+#include <math.h>
+#include <pthread.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct Picture {
+  int resource, mask;
+  GpuImage *pixels; /* NULL for one that is far away or failed */
+  int w, h;         /* the whole picture */
+  float part[4];    /* x, y, w and h of what the pixels cover of it */
+  int reduction;    /* how many of its pixels became one, across and down */
+  int paged, failed;
+  int finest;       /* a sharper one failed */
+  int used;         /* a scene has had it */
+  unsigned mounted; /* the last scene with it, or 0 before the first */
+  unsigned pass;    /* the last scene that asked for it */
+  float distance;   /* there, from the visible part in windows */
+  struct Picture *next;
+} Picture;
+
+enum { Queued, Running, Done };
+
+typedef struct Job {
+  int id, state;
+  AppImage source; /* without its bytes; in display pixels */
+  int mask, paged;
+  int awaited;  /* a scene changes when it's there */
+  int prepared; /* no scene has it yet */
+  unsigned mounted;
+  GpuImage *pixels;
+  int w, h, reduction;
+  float part[4];
+  struct Job *next;
+} Job;
+
+/* In windows: decode pictures this near ahead of time, and drop them beyond. */
+static const float AHEAD = 1, BEYOND = 1.5f;
+
+/* How many may wait or be decoded: of the visible ones, and with those close by. */
+enum { BUCKETS = 256, VISIBLE_JOBS = 16, NEAR_JOBS = 6 };
+
+static struct {
+  GpuPictureHost host;
+  Picture *buckets[BUCKETS];
+  float scale;
+  int ahead;           /* the scene is for later */
+  unsigned pass, last; /* this scene, and the last one that was shown */
+  int refused;         /* too many waited */
+  char error[96];
+} store;
+
+static struct {
+  pthread_mutex_t lock;
+  pthread_cond_t done;
+  Job *jobs;
+  int id;
+} work = {.lock = PTHREAD_MUTEX_INITIALIZER, .done = PTHREAD_COND_INITIALIZER};
+
+static int rgba(const AppImage *source) {
+  return source->mime && !strcmp(source->mime, "image/x-ziran-rgba");
+}
+
+static Picture **bucket(int resource) {
+  return &store.buckets[(unsigned)resource % BUCKETS];
+}
+
+static Picture *find(int resource, int mask) {
+  Picture *p = *bucket(resource);
+  while (p && (p->resource != resource || p->mask != mask)) {
+    p = p->next;
+  }
+  return p;
+}
+
+static size_t bytes_of(const Picture *p) {
+  return p->pixels ? (size_t)p->pixels->width * p->pixels->height *
+                         gpu_pixel_bytes(p->pixels->mask)
+                   : 0;
+}
+
+static int resident(const Picture *p) {
+  return p && p->pixels && gpu_image_usable(p->pixels);
+}
+
+static void drop_pixels(Picture *p) {
+  gpu_image_release(p->pixels);
+  p->pixels = NULL;
+}
+
+static void forget(Picture *p) {
+  Picture **slot = bucket(p->resource);
+  while (*slot != p) {
+    slot = &(*slot)->next;
+  }
+  *slot = p->next;
+  drop_pixels(p);
+  free(p);
+}
+
+/* Calls VISIT for every picture, which may forget it. */
+static void each(void (*visit)(Picture *)) {
+  for (int i = 0; i < BUCKETS; i++) {
+    for (Picture *p = store.buckets[i], *next; p; p = next) {
+      next = p->next;
+      visit(p);
+    }
+  }
+}
+
+static int fail(const char *what, int resource) {
+  snprintf(store.error, sizeof store.error, "%s %d", what, resource);
+  return 0;
+}
+
+const char *gpu_pictures_error(void) {
+  return store.error;
+}
+
+static Job *job_find(int id) {
+  Job *job = work.jobs;
+  while (job && job->id != id) {
+    job = job->next;
+  }
+  return job;
+}
+
+static Job *job_for(int resource, int mask) {
+  Job *job = work.jobs;
+  while (job && (job->source.resource != resource || job->mask != mask)) {
+    job = job->next;
+  }
+  return job;
+}
+
+/* The scene thread alone adds and removes jobs, and only those no worker has. */
+static void job_remove(Job *job) {
+  pthread_mutex_lock(&work.lock);
+  Job **slot = &work.jobs;
+  while (*slot != job) {
+    slot = &(*slot)->next;
+  }
+  *slot = job->next;
+  pthread_mutex_unlock(&work.lock);
+  gpu_image_release(job->pixels);
+  free(job);
+}
+
+static int job_state(const Job *job) {
+  pthread_mutex_lock(&work.lock);
+  int state = job->state;
+  pthread_mutex_unlock(&work.lock);
+  return state;
+}
+
+/* Takes back a job that no worker has started. */
+static int job_cancel(Job *job) {
+  pthread_mutex_lock(&work.lock);
+  int queued = job->state == Queued;
+  if (queued) {
+    job->state = Done;
+  }
+  pthread_mutex_unlock(&work.lock);
+  if (queued) {
+    job_remove(job);
+  }
+  return queued;
+}
+
+static Job *job_add(const AppImage *source, int mask) {
+  Job *job = calloc(1, sizeof *job);
+  if (!job) {
+    return NULL;
+  }
+  job->source = *source;
+  job->source.bytes = NULL;
+  job->source.mime = NULL;
+  job->source.load = NULL;
+  job->source.result = NULL;
+  job->source.source = NULL;
+  job->mask = mask;
+  job->paged = source->paged && source->resource >= 0;
+  job->mounted = store.pass;
+  job->reduction = 1;
+  pthread_mutex_lock(&work.lock);
+  job->id = work.id = work.id == INT32_MAX ? 1 : work.id + 1;
+  job->next = work.jobs;
+  work.jobs = job;
+  pthread_mutex_unlock(&work.lock);
+  return job;
+}
+
+/* A picture that shows a tint through its alpha keeps nothing else. */
+static GpuImage *coverage(const GpuPixels *p) {
+  unsigned char *alpha = malloc((size_t)p->width * p->height);
+  if (!alpha) {
+    return NULL;
+  }
+  for (int y = 0; y < p->height; y++) {
+    const unsigned char *row = p->pixels + (size_t)y * p->stride;
+    for (int x = 0; x < p->width; x++) {
+      alpha[(size_t)y * p->width + x] = row[(size_t)x * 4 + 3];
+    }
+  }
+  GpuImage *image =
+      gpu_image_create(&(GpuPixels){alpha, p->width, p->height, p->width, GPU_MASK});
+  free(alpha);
+  return image;
+}
+
+static GpuImage *image_of(const GpuPixels *p, int mask) {
+  GpuImage *image = mask ? coverage(p) : gpu_image_create(p);
+  gpu_image_renewable(image);
+  return image;
+}
+
+/* The part of an image that isn't empty, unless that would save little. */
+static int filled(const unsigned char *pixels, int w, int h, size_t stride,
+                  int rect[4]) {
+  /* Pictures without a margin should cost only two reads. */
+  if (pixels[3] && pixels[(h - 1) * stride + 4 * (size_t)(w - 1) + 3]) {
+    return 0;
+  }
+  int left = w, right = 0, top = h, bottom = 0;
+  for (int y = 0; y < h; y++) {
+    const unsigned char *row = pixels + (size_t)y * stride;
+    int x = 0;
+    while (x < w && !row[4 * x + 3]) {
+      x++;
+    }
+    if (x == w) {
+      continue;
+    }
+    top = top == h ? y : top;
+    bottom = y + 1;
+    left = x < left ? x : left;
+    x = w;
+    while (x > right && !row[4 * (x - 1) + 3]) {
+      x--;
+    }
+    right = x;
+  }
+  if (!bottom) {
+    return 0;
+  }
+  /* One empty pixel around the picture keeps its edge smooth. */
+  left -= left > 0;
+  top -= top > 0;
+  right += right < w;
+  bottom += bottom < h;
+  if ((int64_t)(right - left) * (bottom - top) > (int64_t)w * h * 7 / 8) {
+    return 0;
+  }
+  rect[0] = left;
+  rect[1] = top;
+  rect[2] = right - left;
+  rect[3] = bottom - top;
+  return 1;
+}
+
+int gpu_picture_wanted(int id) {
+  pthread_mutex_lock(&work.lock);
+  Job *job = job_find(id);
+  int wanted = job && job->state == Queued;
+  if (wanted) {
+    job->state = Running;
+  }
+  pthread_mutex_unlock(&work.lock);
+  return wanted;
+}
+
+/* How far SOURCE, in display pixels, lets a picture of W by H be reduced. */
+static int reduction(const AppImage *source, int w, int h) {
+  int scale = gpu_picture_reduction(source, w, h), longest = w > h ? w : h;
+  while (source->decode_edge > 0 && longest / (scale * 2) >= source->decode_edge) {
+    scale *= 2;
+  }
+  while (longest / scale > 16384 || (int64_t)(w / scale) * (h / scale) > 16777216) {
+    scale *= 2;
+  }
+  return scale;
+}
+
+int gpu_picture_reduce(int id, int w, int h) {
+  int result = 0;
+  pthread_mutex_lock(&work.lock);
+  Job *job = job_find(id);
+  if (job && w > 0 && h > 0) {
+    job->w = w;
+    job->h = h;
+    result = job->reduction = reduction(&job->source, w, h);
+  }
+  pthread_mutex_unlock(&work.lock);
+  return result;
+}
+
+void gpu_picture_done(int id, const GpuPixels *p) {
+  pthread_mutex_lock(&work.lock);
+  Job *job = job_find(id); /* a running job stays until it's done */
+  pthread_mutex_unlock(&work.lock);
+  if (!job) {
+    return;
+  }
+  GpuImage *image = NULL;
+  if (p && p->width > 0 && p->height > 0 && job->w > 0) {
+    int rect[4] = {0, 0, p->width, p->height};
+    if (job->paged && (int64_t)job->w * job->h >= 512 * 512) {
+      filled(p->pixels, p->width, p->height, p->stride, rect);
+    }
+    GpuPixels part = {p->pixels + (size_t)rect[1] * p->stride + (size_t)rect[0] * 4,
+                      rect[2], rect[3], p->stride, 0};
+    image = image_of(&part, job->mask);
+    float across = (float)job->w / p->width, down = (float)job->h / p->height;
+    job->part[0] = rect[0] * across;
+    job->part[1] = rect[1] * down;
+    job->part[2] = rect[2] * across;
+    job->part[3] = rect[3] * down;
+  }
+  pthread_mutex_lock(&work.lock);
+  job->pixels = image;
+  job->state = Done;
+  pthread_cond_broadcast(&work.done);
+  pthread_mutex_unlock(&work.lock);
+}
+
+static Picture *insert(int resource, int mask) {
+  Picture *p = calloc(1, sizeof *p);
+  if (p) {
+    p->resource = resource;
+    p->mask = mask;
+    p->mounted = store.pass;
+    p->next = *bucket(resource);
+    *bucket(resource) = p;
+  }
+  return p;
+}
+
+/* Puts a finished job among the pictures. */
+static void keep(Job *job) {
+  Picture *p = find(job->source.resource, job->mask);
+  if (!job->pixels && resident(p)) {
+    p->finest = 1;
+  } else if (job->pixels || !job->prepared) {
+    if (!p && (p = insert(job->source.resource, job->mask)) && job->prepared) {
+      p->mounted = 0;
+    }
+    if (p && !(resident(p) && p->reduction <= job->reduction)) {
+      drop_pixels(p);
+      p->pixels = job->pixels;
+      job->pixels = NULL;
+      p->failed = !p->pixels;
+      p->w = job->w;
+      p->h = job->h;
+      p->reduction = job->reduction;
+      p->paged = job->paged;
+      memcpy(p->part, job->part, sizeof p->part);
+    }
+  }
+  job_remove(job);
+}
+
+int gpu_pictures_collect(void) {
+  int ready = 0;
+  for (Job *job = work.jobs, *next; job; job = next) {
+    next = job->next;
+    if (job_state(job) == Done) {
+      ready |= job->awaited || store.refused;
+      store.refused = 0;
+      keep(job);
+    }
+  }
+  return ready;
+}
+
+/* Has a job that nobody has started decode for the size of SOURCE. */
+static void resize(Job *job, const AppImage *source) {
+  pthread_mutex_lock(&work.lock);
+  if (job->state == Queued) {
+    job->source.w = source->w;
+    job->source.h = source->h;
+  }
+  pthread_mutex_unlock(&work.lock);
+}
+
+/* Has JOB done, by this thread or the worker that is at it. */
+static void finish(Job *job, const AppImage *source) {
+  resize(job, source);
+  if (job_state(job) == Queued) {
+    store.host.decode(job->id, source, 1);
+  }
+  pthread_mutex_lock(&work.lock);
+  while (job->state == Running) {
+    pthread_cond_wait(&work.done, &work.lock);
+  }
+  job->state = Done; /* or it couldn't start */
+  pthread_mutex_unlock(&work.lock);
+  keep(job);
+}
+
+static int in_flight(void) {
+  int count = 0;
+  for (Job *job = work.jobs; job; job = job->next) {
+    count += !job->prepared && !job->paged;
+  }
+  return count;
+}
+
+static int later(const AppImage *source, int mask, int awaited, int prepared,
+                 int limit) {
+  Job *job = job_for(source->resource, mask);
+  if (job) {
+    resize(job, source);
+    job->awaited |= awaited;
+    job->prepared &= prepared;
+    job->mounted = store.pass;
+    return 1;
+  }
+  if (limit && in_flight() >= limit) {
+    store.refused = 1;
+    return 0;
+  }
+  job = job_add(source, mask);
+  if (!job) {
+    return 0;
+  }
+  job->awaited = awaited;
+  job->prepared = prepared;
+  if (!store.host.decode(job->id, source, 0)) {
+    job_cancel(job);
+    return 0;
+  }
+  return 1;
+}
+
+int gpu_picture_known(int resource) {
+  return find(resource, 0) || find(resource, 1) || job_for(resource, 0) ||
+         job_for(resource, 1);
+}
+
+int gpu_picture_prepare(const AppImage *source) {
+  AppImage image = *source;
+  image.w = image.h = 0; /* nobody knows how large it will be shown */
+  return gpu_picture_known(image.resource) || later(&image, 0, 0, 1, 0);
+}
+
+/* Nobody knew of the tint when a small packaged picture was prepared. */
+static Picture *tinted(const AppImage *source) {
+  Job *job = job_for(source->resource, 0);
+  if (job && job->prepared && !job_cancel(job)) {
+    finish(job, source);
+  }
+  Picture *p = find(source->resource, 0);
+  if (!p || p->used || !p->pixels || !p->pixels->pixels) {
+    return NULL;
+  }
+  Picture *mask = insert(source->resource, 1);
+  if (!mask) {
+    return NULL;
+  }
+  const GpuImage *from = p->pixels;
+  mask->pixels = image_of(
+      &(GpuPixels){from->pixels, from->width, from->height, (size_t)from->width * 4, 0},
+      1);
+  mask->w = p->w;
+  mask->h = p->h;
+  mask->reduction = p->reduction;
+  mask->paged = p->paged;
+  memcpy(mask->part, p->part, sizeof mask->part);
+  forget(p);
+  if (!mask->pixels) {
+    forget(mask);
+    return NULL;
+  }
+  return mask;
+}
+
+static unsigned little(const unsigned char *b) {
+  return b[0] | b[1] << 8 | b[2] << 16 | (unsigned)b[3] << 24;
+}
+
+static void premultiply(unsigned char *out, const unsigned char *src, int w) {
+#ifdef __ARM_NEON
+  while (w >= 8) {
+    uint8x8x4_t pixel = vld4_u8(src);
+    for (int i = 0; i < 3; i++) {
+      uint16x8_t product = vmull_u8(pixel.val[i], pixel.val[3]);
+      uint16x8_t biased = vaddq_u16(product, vdupq_n_u16(128));
+      pixel.val[i] = vaddhn_u16(biased, vshrq_n_u16(biased, 8));
+    }
+    vst4_u8(out, pixel);
+    src += 32;
+    out += 32;
+    w -= 8;
+  }
+#endif
+  for (int x = 0; x < w; x++, src += 4, out += 4) {
+    unsigned alpha = src[3];
+    out[0] = (unsigned char)((src[0] * alpha + 127) / 255);
+    out[1] = (unsigned char)((src[1] * alpha + 127) / 255);
+    out[2] = (unsigned char)((src[2] * alpha + 127) / 255);
+    out[3] = (unsigned char)alpha;
+  }
+}
+
+/* Straight RGBA of a canvas or a live frame, behind its dimensions. */
+static Picture *raw(const AppImage *source, int mask) {
+  Picture *p = find(source->resource, mask);
+  p = p ? p : insert(source->resource, mask);
+  if (!p) {
+    return NULL;
+  }
+  drop_pixels(p);
+  p->failed = 1;
+  unsigned w = source->length >= 8 ? little(source->bytes) : 0;
+  unsigned h = source->length >= 8 ? little(source->bytes + 4) : 0;
+  if (!w || !h || w > 16384 || h > 16384 || w * h > 16777216 ||
+      source->length - 8 != (size_t)w * h * 4) {
+    return p;
+  }
+  int rect[4] = {0, 0, (int)w, (int)h};
+  if (source->resource < 0 && w * h >= 4096 && w * h <= 512 * 512) {
+    filled(source->bytes + 8, (int)w, (int)h, (size_t)w * 4, rect);
+  }
+  size_t stride = (size_t)rect[2] * 4;
+  unsigned char *pixels = malloc(stride * rect[3]);
+  if (!pixels) {
+    return p;
+  }
+  for (int y = 0; y < rect[3]; y++) {
+    premultiply(pixels + y * stride,
+                source->bytes + 8 + ((size_t)(rect[1] + y) * w + rect[0]) * 4, rect[2]);
+  }
+  p->pixels = image_of(&(GpuPixels){pixels, rect[2], rect[3], stride, 0}, mask);
+  free(pixels);
+  p->failed = !p->pixels;
+  p->w = (int)w;
+  p->h = (int)h;
+  p->reduction = 1;
+  for (int i = 0; i < 4; i++) {
+    p->part[i] = (float)rect[i];
+  }
+  return p;
+}
+
+static AppImage on_display(const AppImage *source, float zoom) {
+  AppImage image = *source;
+  float scale = store.scale * (app_page_image(source) ? 1 : fmaxf(1, zoom));
+  image.w = (int)ceilf(image.w * scale);
+  image.h = (int)ceilf(image.h * scale);
+  return image;
+}
+
+/* The picture as it can be shown now, or NULL while it's decoded elsewhere. SOURCE has
+ * the pixels it covers and DISTANCE is the way to the visible part. */
+static Picture *load(const AppImage *source, int mask, float distance) {
+  int page = app_page_image(source), packaged = source->resource >= 0;
+  Picture *p = find(source->resource, mask);
+  if (p &&
+      (p->failed ||
+       (resident(p) && (p->finest || p->reduction <= reduction(source, p->w, p->h))))) {
+    return p;
+  }
+  if (!page && distance > AHEAD && (p || !source->result)) {
+    return p;
+  }
+  if (rgba(source)) {
+    return raw(source, mask);
+  }
+  if (!p && mask && packaged && (p = tinted(source))) {
+    return p;
+  }
+  /* What the program brings along is there from the first picture on, and one that was
+   * lost with the graphics context comes back at once. Others follow when they are
+   * ready, as in React Native. */
+  int lost = p && p->pixels && !resident(p);
+  if (distance <= 0 && !store.ahead && !resident(p) && (packaged || lost)) {
+    Job *job = job_for(source->resource, mask);
+    job = job ? job : job_add(source, mask);
+    if (job) {
+      job->prepared = 0;
+      finish(job, source);
+    }
+    return find(source->resource, mask);
+  }
+  if (store.ahead && !packaged) {
+    return p; /* it would go before the page is shown */
+  }
+  if (store.ahead) {
+    later(source, mask, 0, 1, 0);
+  } else {
+    int limit = page ? 0 : distance <= 0 ? VISIBLE_JOBS : NEAR_JOBS;
+    later(source, mask, page || distance <= 0 || source->result, 0, limit);
+  }
+  return p;
+}
+
+int gpu_picture_capture(GpuBuilder *b, const AppImage *image) {
+  AppImage at = *image;
+  if (!image->bytes || !image->length) {
+    return 1;
+  }
+  int mask = image->tinted != 0;
+  AppImage shown = on_display(image, gpu_builder_scale(b));
+  /* The frame offset moves a picture by less than one unit. */
+  float distance =
+      gpu_builder_distance(b, image->x - 1, image->y - 1, image->w + 2, image->h + 2);
+  Picture *p = load(&shown, mask, distance);
+  if (!p) {
+    return 1;
+  }
+  p->distance = p->pass == store.pass ? fminf(p->distance, distance) : distance;
+  p->pass = store.pass;
+  app_image_result(image, !p->failed);
+  if (p->failed) {
+    return image->resource < 0 || fail("cannot decode image resource", image->resource);
+  }
+  if (!resident(p) || (distance > 0 && !gpu_builder_moving(b))) {
+    return 1;
+  }
+  int sw = at.sw ? at.sw : p->w, sh = at.sh ? at.sh : p->h;
+  if (at.sx < 0 || at.sy < 0 || sw <= 0 || sh <= 0 || sw > p->w - at.sx ||
+      sh > p->h - at.sy) {
+    return fail("source rectangle exceeds image resource", image->resource);
+  }
+  if (at.w <= 0 || at.h <= 0) {
+    return 1;
+  }
+  double sx = at.sx, sy = at.sy, width = sw, height = sh;
+  int wide = (int64_t)at.w * sh > (int64_t)at.h * sw;
+  if (at.object_fit == OBJECT_COVER) {
+    if (wide) {
+      height = (double)at.h * sw / at.w;
+      sy += (sh - height) * at.object_y / 100;
+    } else {
+      width = (double)at.w * sh / at.h;
+      sx += (sw - width) * at.object_x / 100;
+    }
+  } else if (at.object_fit == OBJECT_CONTAIN || at.resource < 0) {
+    int contain = at.object_fit == OBJECT_CONTAIN;
+    int fitted = (int)(wide ? (int64_t)at.h * sw / sh : (int64_t)at.w * sh / sw);
+    fitted = fitted > 0 ? fitted : 1;
+    if (wide) {
+      at.x += (int)((int64_t)(at.w - fitted) * (contain ? at.object_x : 50) / 100);
+      at.w = fitted;
+    } else {
+      at.y += (int)((int64_t)(at.h - fitted) * (contain ? at.object_y : 50) / 100);
+      at.h = fitted;
+    }
+  }
+  double left = fmax(sx, p->part[0]), top = fmax(sy, p->part[1]);
+  double right = fmin(sx + width, (double)p->part[0] + p->part[2]);
+  double bottom = fmin(sy + height, (double)p->part[1] + p->part[3]);
+  if (right <= left || bottom <= top) {
+    return 1;
+  }
+  double x = at.x + (at.frame_x - roundf(at.frame_x));
+  double y = at.y + (at.frame_y - roundf(at.frame_y));
+  double dx = at.w / width, dy = at.h / height;
+  p->used = 1;
+  return gpu_builder_image(
+      b, p->pixels, (float)(x + (left - sx) * dx), (float)(y + (top - sy) * dy),
+      (float)((right - left) * dx), (float)((bottom - top) * dy), at.radius,
+      mask ? (uint32_t)(at.tint << 8) | style_background_alpha(at.tint) : 0xffffffff,
+      (float)((left - p->part[0]) / p->part[2]),
+      (float)((top - p->part[1]) / p->part[3]),
+      (float)((right - p->part[0]) / p->part[2]),
+      (float)((bottom - p->part[1]) / p->part[3]));
+}
+
+void gpu_picture_gone(int resource) {
+  for (int mask = 0; mask < 2; mask++) {
+    Picture *p = find(resource, mask);
+    if (p) {
+      forget(p);
+    }
+    Job *job = job_for(resource, mask);
+    if (job) {
+      job_cancel(job);
+    }
+  }
+}
+
+/* Whether a scene has PICTURE. */
+static int in_scene(const Picture *p) {
+  return p->mounted && p->mounted == store.last;
+}
+
+static void drop_far(Picture *p) {
+  if (p->pass == store.last && p->distance > BEYOND && !p->paged) {
+    drop_pixels(p);
+  }
+}
+
+static void drop_released(Picture *p) {
+  if (p->resource < 0 && p->mounted != store.pass) {
+    forget(p);
+  }
+}
+
+void gpu_pictures_begin(const App *app, float scale, int shown) {
+  store.scale = scale;
+  store.ahead = !shown;
+  store.pass++;
+  if (!shown) {
+    return;
+  }
+  gpu_pictures_collect();
+  each(drop_far);
+  for (int i = 0; i < app->nimage; i++) {
+    const AppImage *image = &app->image[i];
+    if (image->svg || image->scene3d || (!image->bytes && !image->load)) {
+      continue;
+    }
+    for (int mask = 0; mask < 2; mask++) {
+      Picture *p = find(image->resource, mask);
+      if (p) {
+        p->mounted = store.pass;
+      }
+      Job *job = work.jobs ? job_for(image->resource, mask) : NULL;
+      if (job) {
+        job->mounted = store.pass;
+      }
+    }
+  }
+  each(drop_released);
+  for (Job *job = work.jobs, *next; job; job = next) {
+    next = job->next;
+    if (!job->prepared && job->mounted != store.pass) {
+      job_cancel(job);
+    }
+  }
+  store.last = store.pass;
+}
+
+static struct {
+  size_t bytes;
+  Picture *oldest;
+} idle;
+
+/* Pages that were prepared go before those someone has seen. */
+static void find_idle(Picture *p) {
+  if (p->resource < 0 || in_scene(p) || !p->pixels) {
+    return;
+  }
+  idle.bytes += bytes_of(p);
+  Picture *oldest = idle.oldest;
+  if (!oldest || p->used < oldest->used ||
+      (p->used == oldest->used && p->mounted < oldest->mounted)) {
+    idle.oldest = p;
+  }
+}
+
+static void limit_idle(size_t limit) {
+  for (;;) {
+    idle.bytes = 0;
+    idle.oldest = NULL;
+    each(find_idle);
+    if (idle.bytes <= limit || !idle.oldest) {
+      return;
+    }
+    forget(idle.oldest);
+  }
+}
+
+void gpu_pictures_end(const App *app) {
+  for (int i = 0; !store.ahead && i < app->nimage; i++) {
+    const AppImage *image = &app->image[i];
+    int mask = image->tinted != 0;
+    if (app_page_image(image) && !find(image->resource, mask)) {
+      AppImage source = on_display(image, 1);
+      later(&source, mask, 1, 0, 0);
+    }
+  }
+  limit_idle(store.host.idle);
+}
+
+static struct {
+  int scarce, hidden, pages;
+} trim;
+
+/* Icons stay while the window is there: few bytes that many controls use. */
+enum { ICON = 1 << 20, ICONS = 4 << 20 };
+
+static void trim_picture(Picture *p) {
+  int icon = !p->paged && bytes_of(p) <= ICON;
+  if (in_scene(p)) {
+    /* A page beside the visible one would have to be there at the next touch. */
+    if (trim.scarce && !p->paged && !(p->pass == store.last && p->distance <= 0)) {
+      drop_pixels(p);
+    }
+  } else if ((!icon && (trim.scarce || !p->used)) || (trim.hidden && !p->used)) {
+    trim.pages |= p->paged;
+    forget(p);
+  }
+}
+
+int gpu_pictures_trim(int scarce, int hidden) {
+  trim.scarce = scarce;
+  trim.hidden = hidden;
+  trim.pages = 0;
+  for (Job *job = work.jobs, *next; job; job = next) {
+    next = job->next;
+    int page = job->prepared && job->paged;
+    if ((page || (hidden && job->prepared)) && job_cancel(job)) {
+      trim.pages |= page;
+    }
+  }
+  each(trim_picture);
+  limit_idle(scarce ? ICONS : store.host.idle / 3);
+  return trim.pages;
+}
+
+void gpu_pictures_open(const GpuPictureHost *host) {
+  store.host = *host;
+}
+
+void gpu_pictures_close(void) {
+  each(forget);
+  while (work.jobs) {
+    job_remove(work.jobs);
+  }
+  memset(&store, 0, sizeof store);
+}

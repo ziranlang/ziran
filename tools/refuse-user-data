@@ -1,0 +1,19 @@
+#!/bin/sh
+# Ends a test with status 97 when the app it is about to start would open a user's own records:
+#     tools/refuse-user-data [COMMAND [ARGUMENT...]]
+# Call it with the environment of the app. Every account's home counts, because inside
+# `unshare -r` the user is root. tools/private-app makes private folders by itself.
+set -eu
+data=$(realpath -m -- "${XDG_DATA_HOME:-${HOME:?}/.local/share}")
+IFS='
+'
+for home in $(getent passwd | cut -d: -f6 | sort -u); do
+  own=$(realpath -m -- "$home/.local/share")
+  case "$data/" in
+    "$own"/*)
+      echo "refuse-user-data: $data holds records of a user; give the test a folder of its own" >&2
+      exit 97
+      ;;
+  esac
+done
+[ "$#" -eq 0 ] || exec "$@"

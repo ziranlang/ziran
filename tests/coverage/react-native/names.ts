@@ -75,7 +75,10 @@ if (import.meta.main) {
   const real = new Set(
     JSON.parse(fs.readFileSync(path.join(here, "names.json"), "utf8"))
   );
-  const mine = exported(path.join(root, "modules/react/native.d.ts"));
+  /* zx_view_AppRegistry is for the compiler: it opens the window of an index.js. */
+  const mine = exported(path.join(root, "modules/react/native.d.ts")).filter(
+    (name) => !name.startsWith("zx_view_")
+  );
   const extra = mine.filter((name) => !real.has(name));
   const added = extra.filter((name) => !ours.has(name));
   const gone = [...ours].filter((name) => !extra.includes(name));

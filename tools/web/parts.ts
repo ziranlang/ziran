@@ -14,9 +14,14 @@ import { VALUE_BUILTIN } from "../../src/zx/opcodes.ts";
 // that function's address. Both are found by following the calls: a function that was
 // told "no" is looked at again once the answer changes.
 
-/** The engine is linked with its function table here, which tells the address of a
- *  function from other numbers. The finished table begins at 1 as usual. */
-export const TABLE_BASE = 1281301;
+/** The engine is linked twice, with its function table at each of these places. All that
+ *  differs are the addresses of functions, so join() knows every one of them. The finished
+ *  table begins at 1 as usual. */
+export const TABLE_BASES = [1281301, 1346837];
+const TABLE_BASE = TABLE_BASES[0];
+/** Sections that join() adds: where the addresses are, and the names of functions. */
+const ADDRESSES = "zx-addresses";
+const NAMES = "zx-names";
 
 const MARK = 0x5a000000;
 const ASK = 0x5a800000;
@@ -201,6 +206,15 @@ class Writer {
       this.byte(byte | 128);
     }
   }
+  /** A section of our own. */
+  section(name: string, content: Uint8Array) {
+    const title = new TextEncoder().encode(name);
+    this.byte(0);
+    this.unsigned(content.length + title.length + 1);
+    this.unsigned(title.length);
+    this.copy(title);
+    this.copy(content);
+  }
   done() {
     return this.bytes.subarray(0, this.at);
   }
@@ -240,10 +254,129 @@ interface Kept {
   refused: number[];
 }
 
+interface Section {
+  id: number;
+  start: number;
+  end: number;
+}
+
+const text = new TextDecoder();
+
+function sections(bytes: Uint8Array) {
+  const found: Section[] = [];
+  const reader = new Reader(bytes, 8);
+  while (reader.at < bytes.length) {
+    const id = bytes[reader.at++];
+    const size = reader.unsigned();
+    found.push({ id, start: reader.at, end: reader.at + size });
+    reader.at += size;
+  }
+  return found;
+}
+
+interface Segment {
+  /** Where its bytes are in the file, and in the memory unless the program copies them. */
+  start: number;
+  end: number;
+  address?: number;
+  /** What stands before its size. */
+  head: Uint8Array;
+}
+
+function segments(bytes: Uint8Array, start: number) {
+  const reader = new Reader(bytes, start);
+  const found: Segment[] = [];
+  for (let count = reader.unsigned(); count > 0; count--) {
+    const from = reader.at;
+    let address: number | undefined;
+    if (reader.unsigned() === 0) {
+      reader.at++;
+      address = reader.signed();
+      reader.at++;
+    }
+    const head = bytes.subarray(from, reader.at);
+    const size = reader.unsigned();
+    found.push({ start: reader.at, end: reader.at + size, address, head });
+    reader.at += size;
+  }
+  return found;
+}
+
+/** The word whose third byte is there. The data leaves out many zeros. */
+function wordAt(bytes: Uint8Array, at: number, { start, end }: Segment) {
+  return [1, 0, -1, -2].reduce((sum, k) => {
+    const from = at + k;
+    return sum * 256 + (from >= start && from < end ? bytes[from] : 0);
+  }, 0);
+}
+
+/** The engine that was linked twice, with SYMBOLS, the names that Emscripten writes for
+ *  its functions. It also says where all addresses of functions are. */
+export function join(first: Uint8Array, second: Uint8Array, symbols: string) {
+  const all = sections(first);
+  const others = sections(second);
+  const distance = TABLE_BASES[1] - TABLE_BASES[0];
+  const list = all.find(({ id }) => id === 9)!;
+  const size = new Reader(first, list.start + 3);
+  size.skipNumber();
+  size.at++;
+  const count = size.unsigned();
+  const data = all.flatMap(({ id, start }) =>
+    id === 11 ? segments(first, start) : []
+  );
+  const found: number[] = [];
+  const odd = (at: number) =>
+    Error(`the engine's two links differ at ${at.toString(16)} in another way`);
+  if (all.length !== others.length || first.length !== second.length) {
+    throw odd(0);
+  }
+  for (const [i, { id, start, end }] of all.entries()) {
+    if (id !== others[i].id || start !== others[i].start || end !== others[i].end) {
+      throw odd(start);
+    }
+    // The table itself only begins elsewhere.
+    for (let at = start; id !== 4 && id !== 9 && at < end; at++) {
+      if (first[at] === second[at]) {
+        continue;
+      }
+      let place = at;
+      let one = -1;
+      let other = -1;
+      if (id === 11) {
+        // Only the third byte of an address differs.
+        const segment = data.find((one) => at >= one.start && at < one.end);
+        if (segment) {
+          [one, other] = [first, second].map((bytes) => wordAt(bytes, at, segment));
+        }
+      } else if (id === 10) {
+        while (first[place - 1] >= 128) {
+          place--;
+        }
+        const reader = new Reader(first, place);
+        [one, other] = [reader.signed(), new Reader(second, place).signed()];
+        place--;
+        at = first[place] === Op.I32Const ? reader.at - 1 : -1;
+      }
+      const index = one - TABLE_BASE;
+      if (at < 0 || other - one !== distance || index < 0 || index >= count) {
+        throw odd(place);
+      }
+      found.push(place);
+    }
+  }
+  const out = new Writer(first.length + symbols.length + 2 * found.length + 64);
+  out.copy(first);
+  const places = new Writer(2 * found.length);
+  found.forEach((at, i) => places.unsigned(at - (found[i - 1] ?? 0)));
+  out.section(ADDRESSES, places.done());
+  out.section(NAMES, new TextEncoder().encode(symbols.trim()));
+  return out.done();
+}
+
 /** One engine, read once for any number of programs. */
 export class Engine {
   private readonly bytes: Uint8Array;
-  private readonly sections: { id: number; start: number; end: number }[] = [];
+  private readonly sections: Section[];
   private readonly bodies: Body[] = [];
   private readonly elements: number[] = [];
   private readonly roots: number[] = [];
@@ -253,27 +386,75 @@ export class Engine {
   private imported = 0;
   /** The function that reports a missing part. */
   private missing = -1;
+  /** Where the numbers are that are addresses, in the code and in the data. */
+  private readonly addresses = new Set<number>();
+  private readonly names = new Map<number, string>();
+  /** Bodies with position-independent code, where any small number can be one of the
+   *  table's places. */
+  readonly relative = new Set<Body>();
 
   constructor(bytes: Uint8Array) {
     this.bytes = bytes;
-    const reader = new Reader(bytes, 8);
-    while (reader.at < bytes.length) {
-      const id = bytes[reader.at++];
-      const size = reader.unsigned();
-      this.sections.push({ id, start: reader.at, end: reader.at + size });
-      reader.at += size;
-    }
-    for (const section of this.sections) {
-      this.read(section.id, new Reader(bytes, section.start), section.end);
+    this.sections = sections(bytes);
+    // The data needs the addresses, which come last.
+    for (const own of [true, false]) {
+      for (const { id, start, end } of this.sections) {
+        if ((id === 0) === own) {
+          this.read(id, new Reader(bytes, start), end);
+        }
+      }
     }
     if (this.missing < 0) {
       throw Error("this engine has no parts");
+    }
+    if (!this.addresses.size) {
+      throw Error("this engine does not say where its addresses are");
+    }
+    const first = this.name(this.elements[0]);
+    if (first !== "zx_table_first") {
+      throw Error(`the engine's function table begins with ${first}`);
+    }
+    this.findRelative();
+  }
+
+  name(index: number) {
+    return this.names.get(index) ?? `function ${index}`;
+  }
+
+  /** Finds position-independent code by the beginning of the table, which no other code
+   *  uses. */
+  private findRelative() {
+    for (const at of this.addresses) {
+      const body = this.bodies.findIndex((one) => at >= one.code && at < one.end);
+      const reader = new Reader(this.bytes, at + 1);
+      const index = this.imported + body;
+      if (body < 0 || reader.signed() !== TABLE_BASE || index === this.elements[0]) {
+        continue;
+      }
+      // Added to the place of a function here, or kept for that in a local.
+      const next = this.bytes[reader.at];
+      if (![Op.LocalSet, Op.LocalTee, Op.LocalGet, Op.I32Const].includes(next)) {
+        throw Error(`cannot tell which functions ${this.name(index)} calls`);
+      }
+      this.relative.add(this.bodies[body]);
     }
   }
 
   private read(id: number, reader: Reader, end: number) {
     const { bytes } = this;
-    if (id === 2) {
+    if (id === 0) {
+      const name = text.decode(reader.name());
+      if (name === ADDRESSES) {
+        for (let at = 0; reader.at < end;) {
+          this.addresses.add((at += reader.unsigned()));
+        }
+      } else if (name === NAMES) {
+        for (const line of text.decode(bytes.subarray(reader.at, end)).split("\n")) {
+          const colon = line.indexOf(":");
+          this.names.set(Number(line.slice(0, colon)), line.slice(colon + 1));
+        }
+      }
+    } else if (id === 2) {
       for (let count = reader.unsigned(); count > 0; count--) {
         reader.name();
         reader.name();
@@ -296,7 +477,6 @@ export class Engine {
         }
       }
     } else if (id === 7) {
-      const text = new TextDecoder();
       for (let count = reader.unsigned(); count > 0; count--) {
         const name = text.decode(reader.name());
         const kind = bytes[reader.at++];
@@ -370,8 +550,7 @@ export class Engine {
     // Blocks inside code that is left out, while DEAD.
     let dead = false;
     let inside = 0;
-    // Whether it computes addresses from the first one, as position-independent code does.
-    let relative = false;
+    const relative = this.relative.has(body);
     // What is known of the values on the stack, the last one on top.
     let stack: Entry[] = [];
     const push = (at: number, value?: number) => stack.push({ at, value, pure: true });
@@ -597,7 +776,7 @@ export class Engine {
             }
             continue;
           }
-          if (value >= TABLE_BASE && value < TABLE_BASE + elements) {
+          if (this.addresses.has(start)) {
             const target = this.elements[value - TABLE_BASE];
             const next = bytes[reader.at];
             if (top && (next === Op.I32Eq || next === Op.I32Ne)) {
@@ -612,19 +791,13 @@ export class Engine {
             } else {
               makes.push(address(target));
               calls.push(target);
-              relative ||= value === TABLE_BASE;
             }
             push(out.at);
             out.byte(Op.I32Const);
             out.signed(value - TABLE_BASE + 1);
             continue;
           }
-          if (
-            relative &&
-            value > 0 &&
-            value < elements &&
-            bytes[reader.at] === Op.I32Add
-          ) {
+          if (relative && value > 0 && value < elements) {
             makes.push(address(this.elements[value]));
             calls.push(this.elements[value]);
           }
@@ -796,58 +969,61 @@ export class Engine {
         }
       }
     }
-    return { bytes: this.write(kept), known, kept };
+    return { bytes: this.finish(kept), known, kept };
+  }
+
+  finish(kept: Map<number, Kept>) {
+    this.check(kept);
+    return this.write(kept);
+  }
+
+  /** No code that is left leads to a function that is not. */
+  private check(kept: Map<number, Kept>) {
+    const lost = (index: number) => index >= this.imported && !kept.has(index);
+    const missing = [...this.roots, ...this.named].find(lost);
+    if (missing !== undefined) {
+      throw Error(`${this.name(missing)} would be missing in the engine`);
+    }
+    for (const [index, { calls }] of kept) {
+      const called = calls.find(lost);
+      if (called !== undefined) {
+        throw Error(
+          `${this.name(called)} would be missing in the engine, but ${this.name(index)} calls it`
+        );
+      }
+    }
   }
 
   /** Data with the addresses of functions, which it returns, as the finished table has
    *  them. A block may lack the zeros it would begin or end with, also of an address. */
-  private readData(start: number) {
-    const reader = new Reader(this.bytes, start);
-    const segments: { head: Uint8Array; at: number; data: Uint8Array }[] = [];
+  private readData(from: number) {
     const named = new Set<number>();
-    for (let count = reader.unsigned(); count > 0; count--) {
-      const from = reader.at;
-      if (reader.unsigned() !== 0) {
-        const size = reader.unsigned();
-        const head = this.bytes.subarray(from, reader.at);
-        segments.push({
-          head,
-          at: -1,
-          data: this.bytes.subarray(reader.at, reader.at + size)
-        });
-        reader.at += size;
-        continue;
+    const words = [...this.addresses].filter((at) => at >= from);
+    const found = segments(this.bytes, from).map((segment) => {
+      const { start, end, address, head } = segment;
+      const own = words.filter((at) => at >= start && at < end);
+      // An address of which the data leaves out some bytes gets them back.
+      const first = Math.min(start, ...own.map((at) => at - 2));
+      const last = Math.max(end, ...own.map((at) => at + 2));
+      if (address === undefined && last - first !== end - start) {
+        throw Error("this engine's data ends inside an address");
       }
-      reader.at++;
-      const address = reader.signed();
-      reader.at++;
-      const size = reader.unsigned();
-      const before = address & 3;
-      const whole = new Uint8Array((before + size + 3) & ~3);
-      whole.set(this.bytes.subarray(reader.at, reader.at + size), before);
-      reader.at += size;
-      const view = new DataView(whole.buffer);
-      let first = before;
-      let last = before + size;
-      for (let at = 0; at < whole.length; at += 4) {
-        const index = view.getUint32(at, true) - TABLE_BASE;
-        if (index >= 0 && index < this.elements.length) {
-          named.add(this.elements[index]);
-          view.setUint32(at, index + 1, true);
-          first = Math.min(first, at);
-          last = Math.max(last, at + 4);
-        }
+      const data = new Uint8Array(last - first);
+      data.set(this.bytes.subarray(start, end), start - first);
+      const view = new DataView(data.buffer);
+      for (const at of own) {
+        const index = wordAt(this.bytes, at, segment) - TABLE_BASE;
+        named.add(this.elements[index]);
+        view.setUint32(at - 2 - first, index + 1, true);
       }
-      segments.push({
-        head: Uint8Array.of(0),
-        at: address - before + first,
-        data: whole.subarray(first, last)
-      });
-    }
-    return { segments, named };
+      return address === undefined
+        ? { head, at: -1, data }
+        : { head: Uint8Array.of(0), at: address - start + first, data };
+    });
+    return { segments: found, named };
   }
 
-  private write(kept: Map<number, Kept>) {
+  write(kept: Map<number, Kept>) {
     const out = new Writer(this.bytes.length);
     out.copy(this.bytes, 0, 8);
     for (const { id, start, end } of this.sections) {
@@ -881,7 +1057,7 @@ export class Engine {
         });
         content = code.done();
       } else if (id === 11) {
-        const data = new Writer(end - start + 64);
+        const data = new Writer(end - start + 8 * this.addresses.size + 64);
         data.unsigned(this.segments.length);
         for (const segment of this.segments) {
           data.copy(segment.head);
@@ -889,8 +1065,8 @@ export class Engine {
             data.byte(Op.I32Const);
             data.signed(segment.at);
             data.byte(Op.End);
-            data.unsigned(segment.data.length);
           }
+          data.unsigned(segment.data.length);
           data.copy(segment.data);
         }
         content = data.done();
@@ -901,6 +1077,25 @@ export class Engine {
       out.unsigned(content.length);
       out.copy(content);
     }
+    // Should one of these be called after all, the trace of the error says which. See
+    // src/platform/web/explained.ts.
+    const lost = [...new Set(this.elements)]
+      .filter((index) => index >= this.imported && !kept.has(index))
+      .sort((a, b) => a - b);
+    const names = new Writer(32 * lost.length);
+    names.unsigned(lost.length);
+    for (const index of lost) {
+      const name = new TextEncoder().encode("without " + this.name(index));
+      names.unsigned(index);
+      names.unsigned(name.length);
+      names.copy(name);
+    }
+    const list = names.done();
+    const functions = new Writer(list.length + 8);
+    functions.byte(1);
+    functions.unsigned(list.length);
+    functions.copy(list);
+    out.section("name", functions.done());
     return out.done();
   }
 }

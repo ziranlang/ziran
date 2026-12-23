@@ -1,3 +1,4 @@
+import { explained } from "./explained.ts";
 import { rgbaCanvas } from "./images.ts";
 import { collation, localeData } from "./locale.ts";
 import type { PageHost } from "./page-host.ts";
@@ -416,7 +417,7 @@ export async function prepareNatives(
         current.refresh();
         return current.write(result);
       } catch (error) {
-        return -current.string(error instanceof Error ? error.message : String(error));
+        return -current.string(explained(error).message);
       }
     },
     zxHostCompare(a: number, aLength: number, b: number, bLength: number) {
@@ -446,7 +447,7 @@ export async function prepareNatives(
         current.refresh();
         return current.write(result);
       } catch (error) {
-        return -current.string(error instanceof Error ? error.message : String(error));
+        return -current.string(explained(error).message);
       }
     },
     zxHostServiceFinished() {
@@ -607,6 +608,8 @@ export async function prepareNatives(
     entryActive = true;
     try {
       step();
+    } catch (error) {
+      throw explained(error);
     } finally {
       entryActive = false;
       scheduleDisposal();
@@ -1341,7 +1344,7 @@ export async function prepareNatives(
           wasm._zx_web_start();
         } catch (error) {
           entryCompletion = undefined;
-          reject(error);
+          reject(explained(error));
         } finally {
           entryActive = false;
           schedulePump();

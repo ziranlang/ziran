@@ -1601,12 +1601,14 @@ static int html_constructor(ZxNative entry) {
   return 0;
 }
 
-/* Programs reach the document through the html.document import. */
+/* Programs reach the document through the html.document import. With true they ask for
+ * it only if the program shows a page: a command has a document, but no window. */
 static ZxValue html_document(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                              size_t count) {
   (void)fn;
-  (void)args;
-  (void)count;
+  if (count && zx_truth(args[0]) && r->program.view < 0) {
+    return zx_void();
+  }
   return zx_call(r, r->builtins[ZX_BUILTIN_DOCUMENT], NULL, 0);
 }
 

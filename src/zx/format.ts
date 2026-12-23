@@ -216,7 +216,19 @@ export function decode(
         code[dst++] = words[args + j];
       }
       bindings?.operations?.add(op);
-      if (bindings && op === OP.NATIVE) {
+      const name = op === OP.NATIVE ? strings[words[args + 1]] : "";
+      // html.document(true) only asks whether the program shows a page. Every engine
+      // knows that, so the program needs no document for it.
+      const next = words[pc + 5] / 4;
+      const asks =
+        name === "html.document" &&
+        i + 1 < length &&
+        words[pc + 3] === OP.CALL &&
+        words[pc + 4] === 3 &&
+        words[next + 1] === words[args];
+      if (asks) {
+        // Nothing to provide.
+      } else if (bindings && op === OP.NATIVE) {
         bindings.natives.add(strings[words[args + 1]]);
       } else if (op === OP.BUILTIN) {
         bindings?.builtins?.add(words[args + 1]);

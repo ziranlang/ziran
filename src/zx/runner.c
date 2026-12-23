@@ -1,6 +1,9 @@
 #define _GNU_SOURCE
 #include "../platform/image.h"
 #include "run_config.h"
+#ifdef _WIN32
+#include "html_missing.h"
+#endif
 #include "host_bindings.h"
 #include "image.h"
 #include "../../modules/json/host.h"
@@ -738,6 +741,7 @@ double zx_run_html_timers(ZxRuntime *r, int run) {
 void zx_run_providers_prepare(ZxRuntime *r, RunProviders providers) {
 #ifdef _WIN32
   register_builtins(r, providers);
+  zx_register_native(r, "html.document", html_missing);
 #else
   if (providers.needs_html) {
     load_html(r);

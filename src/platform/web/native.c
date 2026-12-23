@@ -33,6 +33,8 @@ EM_JS(void, host_service_finished, (), { Module.zxHostServiceFinished(); });
 #endif
 EM_JS(void, host_release, (unsigned id), { Module.zxHostRelease(id); });
 EM_JS(double, host_now, (), { return Module.zxHostNow(); });
+/* A worker has no page. */
+EM_JS(int, host_page, (), { return typeof document !== "undefined"; });
 EM_JS(void, host_started, (int success, int error),
       { Module.zxHostStarted(success, error); });
 #ifndef ZX_NO_ASYNC
@@ -1343,8 +1345,9 @@ static void install_document(ZxRuntime *r) {
 /* The page's document as the platform import html.document. */
 static ZxValue html_document(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   (void)fn;
-  (void)args;
-  (void)n;
+  if (n && zx_truth(args[0]) && !host_page()) {
+    return zx_void();
+  }
   ZxValue document = r->builtins[ZX_BUILTIN_DOCUMENT];
   return document.type == ZX_FUNCTION ? zx_call(r, document, NULL, 0) : document;
 }

@@ -381,9 +381,70 @@ int zx_ir_units(Invocation *ctx, ZxValue *out, const ZxValue *text, const ZxValu
   return 1;
 }
 
+/* The place in a text of LENGTH units that an argument of slice or substring means. */
+static double text_place(double at, double length, int from_end) {
+  at = trunc(at);
+  if (from_end && at < 0) {
+    at += length;
+  }
+  return at > 0 ? at < length ? at : length : 0;
+}
+
+/* The part of BASE that slice or substring takes, by BIT, while the method is the
+ * runner's own. Refuses what the method itself has to do; see zx_ir_units. */
+int zx_ir_text_part(Invocation *ctx, ZxValue *out, const ZxValue *base,
+                    const ZxValue *from, const ZxValue *to, uint32_t bit) {
+  ZxRuntime *r = ctx->runtime;
+  if (!(r->texts.methods & bit) || base->type != ZX_STRING || base->heap->builtin ||
+      from->type != ZX_NUMBER || (to && to->type != ZX_NUMBER) || collection_due(r)) {
+    return 0;
+  }
+  double length = (double)base->heap->length;
+  double start = text_place(from->number, length, bit == ZX_TEXT_SLICE);
+  double end = to ? text_place(to->number, length, bit == ZX_TEXT_SLICE) : length;
+  if (end < start && bit == ZX_TEXT_SPAN) {
+    double first = end;
+    end = start;
+    start = first;
+  }
+  *out = zx_string_units(r, *base, start, end > start ? end - start : 0);
+  return 1;
+}
+
 /* The order of two texts by their units. */
 int zx_ir_text_order(const ZxValue *left, const ZxValue *right) {
   return zx_string_order(*left, *right);
+}
+
+/* The text of a number. It refuses as zx_ir_units does. */
+int zx_ir_number_text(Invocation *ctx, const ZxValue *number, ZxValue *out) {
+  if (number->type != ZX_NUMBER || collection_due(ctx->runtime)) {
+    return 0;
+  }
+  *out = zx_text(ctx->runtime, *number);
+  return 1;
+}
+
+/* The number of a text of at most 15 digits and nothing else. */
+int zx_ir_digits(const ZxValue *text, ZxValue *out) {
+  if (text->type != ZX_STRING) {
+    return 0;
+  }
+  const uint16_t *units = text->heap->text;
+  size_t length = text->heap->length;
+  uint64_t number = 0;
+  if (length - 1 >= 15) {
+    return 0;
+  }
+  for (size_t i = 0; i < length; i++) {
+    unsigned digit = units[i] - (unsigned)'0';
+    if (digit > 9) {
+      return 0;
+    }
+    number = number * 10 + digit;
+  }
+  *out = zx_number((double)number);
+  return 1;
 }
 
 /* TEXT if a longer text can share its buffer, else NULL. */
@@ -686,6 +747,9 @@ ZxValue zx_guest_enter(ZxRuntime *r, ZxValue closure, const ZxValue *args,
 const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_leaf),
                                           SYMBOL(zx_ir_units),
                                           SYMBOL(zx_ir_text_order),
+                                          SYMBOL(zx_ir_digits),
+                                          SYMBOL(zx_ir_number_text),
+                                          SYMBOL(zx_ir_text_part),
                                           SYMBOL(zx_ir_text_append),
                                           SYMBOL(zx_ir_text_made),
                                           SYMBOL(zx_ir_method),

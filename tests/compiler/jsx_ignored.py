@@ -14,6 +14,7 @@ type Props = { hint?: string; color?: string; size?: number };
 export function Field(props: Props) {
   return <p>{props.size}</p>;
 }
+export const Moving = { Field };
 '''
 PAGE = '''import { Field as Input } from "FROM";
 const more = { hint: "a" };
@@ -25,6 +26,15 @@ export default () => (
       color="red"
     />
     <Input hint="b" {...more} />
+  </window>
+);
+'''
+MEMBERS = '''import * as All from "FROM";
+import { Moving } from "FROM";
+export default () => (
+  <window>
+    <All.Field size={1} hint="a" />
+    <Moving.Field color="red" hint="b" />
   </window>
 );
 '''
@@ -48,11 +58,17 @@ with tempfile.TemporaryDirectory(prefix='ziran-jsx-ignored-') as directory:
         (folder / 'page.tsx').write_text(PAGE.replace('FROM', name))
         found = compile(folder, 'check', 'page.tsx')
         assert found == expected, (name, found)
+        (folder / 'page.tsx').write_text(MEMBERS.replace('FROM', name))
+        found = compile(folder, 'check', 'page.tsx')
+        assert found == [('5:25', 'hint has no effect on Field yet'),
+                         ('6:19', 'color has no effect on Field yet')], (name, found)
 
 # A property that the React module reads has an effect, so the list may not name it.
 listed = set(re.findall(r'\\"([\w-]+)\\"', (REACT / 'native_ignored.h').read_text()))
 code = ''.join(path.read_text() for path in REACT.glob('native*.[ch]')
                if path.name not in ('native_ignored.h', 'native_types.h'))
 read = {name for name in listed if f'"{name}"' in code.replace('\\"', "'")}
+# Scroll views follow this one, text fields don't yet.
+read -= {'scrollEnabled'}
 assert listed and not read, sorted(read)
 print('PASS properties without effect are named once, also from an image')

@@ -369,8 +369,15 @@ static void read_sheet(ZxRuntime *r, Sheets *sheets, char *css, int layer,
   }
 }
 
+static ZxValue sheet_of(ZxRuntime *, Node *);
+static char *sheet_css(ZxRuntime *, ZxValue, Node *);
+
 /* The text of a style or link element that is a sheet of its page, or nothing. */
 static char *sheet_text(ZxRuntime *r, Node *node, Node *root) {
+  if (node->sheet.type == ZX_USERDATA) { /* A script may have changed it. */
+    ZxValue sheet = sheet_of(r, node);
+    return sheet.type == ZX_USERDATA ? sheet_css(r, sheet, root) : NULL;
+  }
   const char *type = attribute(node, "type");
   if ((!element_in(node, "style") && node->linked_css.type != ZX_STRING) ||
       node->sheet_disabled || !media_matches(r, root, attribute(node, "media")) ||
@@ -390,8 +397,13 @@ static Sheets *sheets_of(ZxRuntime *r, Node *root) {
   /* The texts of all sheets, each with a zero at its end. */
   char *text = NULL;
   size_t length = 0, room = 0;
-  for (Node *n = first(root); n; n = following(root, n)) {
-    char *css = sheet_text(r, n, root);
+  size_t adopted = root->adopted.type == ZX_ARRAY ? root->adopted.heap->length : 0;
+  Node *n = first(root);
+  for (size_t i = 0; n || i < adopted; n = n ? following(root, n) : NULL) {
+    ZxValue sheet = n ? zx_void() : root->adopted.heap->items[i++];
+    char *css = n                                ? sheet_text(r, n, root)
+                : list_class(sheet) == CSS_SHEET ? sheet_css(r, sheet, root)
+                                                 : NULL;
     size_t size = css ? strlen(css) + 1 : 0;
     if (length + size > room) {
       room = (length + size) * 2;

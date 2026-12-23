@@ -326,9 +326,23 @@ static int in_page(Node *node) {
   return node->html.type == HTML_DOCUMENT || node->shadow_host.type != ZX_VOID;
 }
 
+static void rule_declarations(ZxRuntime *, ZxValue, Declarations *);
+static void store_rule(ZxValue, ZxValue);
+
+/* The declarations that a style object writes: those of an element or of a rule. */
+static void own_declarations(ZxRuntime *r, ZxValue style, Declarations *list) {
+  const ZxValue *state = list_state(style);
+  Node *node = zx_userdata_data(state[STYLE_NODE], &node_class);
+  if (!node) {
+    rule_declarations(r, state[STYLE_NODE], list);
+  } else if (!zx_truth(state[STYLE_COMPUTED])) {
+    declarations_read(list, attribute(node, "style"));
+  }
+}
+
 /* The value of the property KEY of a style object. */
 static ZxValue read_style(ZxRuntime *r, ZxValue style, const char *key) {
-  Node *node = unwrap(list_state(style)[STYLE_NODE]);
+  Node *node = zx_userdata_data(list_state(style)[STYLE_NODE], &node_class);
   char value[CSS_VALUE * 2] = "", part[64];
   int important = 0;
   key = plain_property(key);
@@ -341,7 +355,7 @@ static ZxValue read_style(ZxRuntime *r, ZxValue style, const char *key) {
     return zx_utf8(r, value);
   }
   Declarations list = {0};
-  declarations_read(&list, attribute(node, "style"));
+  own_declarations(r, style, &list);
   const Shorthand *shorthand = shorthand_named(key);
   const Declaration *own = declaration_named(&list, key);
   if (own) {
@@ -354,9 +368,14 @@ static ZxValue read_style(ZxRuntime *r, ZxValue style, const char *key) {
   return zx_utf8(r, value);
 }
 
-static void store_style(ZxRuntime *r, Node *node, Declarations *list) {
-  ZxValue text = declarations_text(r, list);
+static void store_style(ZxRuntime *r, ZxValue style, Declarations *list) {
+  ZxValue owner = list_state(style)[STYLE_NODE], text = declarations_text(r, list);
+  Node *node = zx_userdata_data(owner, &node_class);
   declarations_free(list);
+  if (!node) {
+    store_rule(owner, text);
+    return;
+  }
   const char *old = attribute(node, "style");
   char *now = zx_to_utf8(r, text);
   int same = old && !strcmp(old, now);
@@ -395,12 +414,11 @@ static void need_own_style(ZxRuntime *r, ZxValue style, const char *how,
 
 static void write_style(ZxRuntime *r, ZxValue style, const char *key, ZxValue value,
                         int important) {
-  Node *node = unwrap(list_state(style)[STYLE_NODE]);
   char *text =
       zx_to_utf8(r, value.type == ZX_NULL ? zx_utf8(r, "") : zx_text(r, value));
   Declarations list = {0}, given = {0};
   key = plain_property(key);
-  declarations_read(&list, attribute(node, "style"));
+  own_declarations(r, style, &list);
   int changed;
   if (!text[strspn(text, " \t\r\n\f")]) {
     changed = remove_property(&list, key);
@@ -423,7 +441,7 @@ static void write_style(ZxRuntime *r, ZxValue style, const char *key, ZxValue va
   declarations_free(&given);
   free(text);
   if (changed) {
-    store_style(r, node, &list);
+    store_style(r, style, &list);
   } else {
     declarations_free(&list);
   }
@@ -444,13 +462,12 @@ static size_t style_names(ZxRuntime *r, ZxValue style, size_t number, char name[
     return count;
   }
   Declarations list = {0};
-  declarations_read(&list, attribute(unwrap(list_state(style)[STYLE_NODE]), "style"));
+  own_declarations(r, style, &list);
   count = list.count;
   if (number < count) {
     snprintf(name, 64, "%s", list.items[number].name);
   }
   declarations_free(&list);
-  (void)r;
   return count;
 }
 
@@ -465,8 +482,6 @@ static ZxValue style_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                             size_t count) {
   (void)fn;
   ZxValue style = args[0], key = args[1];
-  Node *node = unwrap(list_state(style)[STYLE_NODE]);
-  int computed = zx_truth(list_state(style)[STYLE_COMPUTED]);
   char name[64] = "", property[128];
   double index = key.type == ZX_NUMBER ? key.number : -1;
   if (key.type != ZX_NUMBER) {
@@ -480,7 +495,7 @@ static ZxValue style_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       char *text = zx_to_utf8(r, zx_text(r, args[2]));
       declarations_read(&list, text);
       free(text);
-      store_style(r, node, &list);
+      store_style(r, style, &list);
     } else if (index < 0 && !token_in("length parentRule", name) &&
                style_member(name, property)) {
       char how[128];
@@ -501,15 +516,14 @@ static ZxValue style_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   if (!strcmp(name, "cssText")) {
     Declarations list = {0};
-    if (!computed) {
-      declarations_read(&list, attribute(node, "style"));
-    }
+    own_declarations(r, style, &list);
     ZxValue text = declarations_text(r, &list);
     declarations_free(&list);
     return text;
   }
   if (!strcmp(name, "parentRule")) {
-    return zx_null();
+    ZxValue owner = list_state(style)[STYLE_NODE];
+    return zx_userdata_data(owner, &node_class) ? zx_null() : owner;
   }
   return key.type == ZX_STRING && style_member(name, property)
              ? read_style(r, style, property)
@@ -539,10 +553,7 @@ static ZxValue style_method(ZxRuntime *r, ZxValue style, const char *name,
     Declarations list = {0};
     char value[CSS_VALUE * 2];
     int important = 0;
-    if (!zx_truth(list_state(style)[STYLE_COMPUTED])) {
-      declarations_read(&list,
-                        attribute(unwrap(list_state(style)[STYLE_NODE]), "style"));
-    }
+    own_declarations(r, style, &list);
     const Declaration *own = declaration_named(&list, plain_property(key));
     const Shorthand *shorthand = shorthand_named(key);
     if (own) {
@@ -659,8 +670,9 @@ static int style_operation(ZxRuntime *r, int operation, const ZxValue *args,
   return 1;
 }
 
-static ZxValue style_object(ZxRuntime *r, Node *node, int computed, ZxValue pseudo) {
-  ZxValue state[] = {node->self, zx_boolean(computed),
+/* The styles of OWNER, an element or a rule. */
+static ZxValue style_object(ZxRuntime *r, ZxValue owner, int computed, ZxValue pseudo) {
+  ZxValue state[] = {owner, zx_boolean(computed),
                      pseudo.type == ZX_STRING ? pseudo : zx_utf8(r, "")};
   return zx_userdata(r, &list_classes[STYLE_DECLARATION], NULL,
                      zx_native_closure(r, style_access, state, 3));
@@ -675,21 +687,7 @@ static ZxValue computed_style(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     failed(r, "TypeError", "Window", "getComputedStyle",
            "parameter 1 is not of type 'Element'.");
   }
-  return style_object(r, node, 1, count > 1 ? args[1] : zx_void());
-}
-
-static ZxValue match_media(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                           size_t count) {
-  if (!count) {
-    zx_error("matchMedia requires a query");
-  }
-  char *media = zx_to_utf8(r, args[0]);
-  int matches = media_matches(r, unwrap(fn.heap->items[0]), media);
-  free(media);
-  ZxValue result = zx_object(r, NULL, NULL, 0);
-  put(r, result, "media", args[0]);
-  put(r, result, "matches", zx_boolean(matches));
-  return result;
+  return style_object(r, node->self, 1, count > 1 ? args[1] : zx_void());
 }
 
 static ZxValue supports_css(ZxRuntime *r, ZxValue fn, const ZxValue *args,

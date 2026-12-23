@@ -295,7 +295,9 @@ export const Memory = {
   Array: 14,
   Bytes: 15,
   Units: 16,
-  UnitData: 17
+  UnitData: 17,
+  TreeData: 18,
+  Tree: 19
 } as const;
 
 function sizeClass(bytes: number) {
@@ -613,6 +615,10 @@ export class LinearMemory {
       return text;
     }
     return decoder.decode(this.bytes.subarray(at, at + length));
+  }
+
+  textAt(at: number, length: number) {
+    return this.text(at, length, markDecoder);
   }
 
   // a, b and c are i32 except a text value for Utf8, a byte string for Data
